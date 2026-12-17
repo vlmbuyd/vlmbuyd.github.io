@@ -53,11 +53,10 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: var(--photo-focus, center);
   /* 스케치북 톤에 맞춰 사진을 살짝 바래게 둡니다. 마우스를 올리면 원래 색이 돌아옵니다. */
   filter: sepia(0.18) saturate(0.82) contrast(0.96) brightness(0.98);
-  transition:
-    filter 600ms var(--ease),
-    transform 900ms var(--ease);
+  transition: filter 600ms var(--ease);
 }
 .frame:has(.photo)::after {
   content: '';
@@ -68,11 +67,11 @@
   opacity: 0.55;
   pointer-events: none;
 }
-.card:hover .photo {
+.card:is(:hover, :focus-visible) .photo {
   filter: none;
-  transform: scale(1.05);
 }
-.drawn {
+.frame .drawn {
+  width: 100%;
   height: 100%;
   border-radius: 0;
 }

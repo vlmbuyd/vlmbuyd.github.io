@@ -282,7 +282,8 @@
   margin-top: 62px;
 }
 .flowHead {
-  margin-bottom: 32px;
+  max-width: 740px;
+  margin: 0 auto 32px;
   padding-top: 30px;
   border-top: 1px solid var(--line);
   font-size: clamp(24px, 2.6vw, 30px);
@@ -303,13 +304,13 @@
   --gap: clamp(60px, 6.4vw, 78px);
   max-width: none;
   display: grid;
-  grid-template-columns: 1fr 1.08fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--gap);
   align-items: start;
 }
 .clippings {
   display: grid;
-  gap: 14px;
+  gap: 26px;
 }
 .pquote {
   margin: 0;
@@ -371,6 +372,24 @@
   margin-top: 1em;
 }
 
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
+  /* 두 열의 높이는 그대로 두고, 글을 읽는 위치에서만 연필 메모를 펼친다. */
+  .flow[data-ready] .paired .clippings {
+    transition: transform 480ms var(--ease);
+  }
+  .flow[data-ready] .paired .mine {
+    transition: opacity 300ms 140ms, transform 400ms 110ms var(--ease);
+  }
+  .flow[data-ready] .paired:not([data-open], :focus-within, :target) .clippings {
+    transform: translateX(calc(50% + var(--gap) / 2));
+  }
+  .flow[data-ready] .paired:not([data-open], :focus-within, :target) .mine {
+    opacity: 0;
+    transform: translateX(-18px);
+    transition-delay: 0ms;
+    pointer-events: none;
+  }
+}
 @media (min-width: 901px) {
   .flow {
     width: min(100% - 148px, 1050px);
@@ -378,6 +397,7 @@
 }
 @media (max-width: 900px) {
   .paired {
+    max-width: 740px;
     grid-template-columns: 1fr;
     gap: 0;
   }

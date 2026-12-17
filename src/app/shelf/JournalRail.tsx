@@ -12,7 +12,6 @@ type Entry = {
   excerpt?: string;
   date: string;
   dateLabel: string;
-  color: string;
   picture: ReactNode;
 };
 
@@ -42,17 +41,17 @@ export default function JournalRail({ entries }: { entries: Entry[] }) {
   }, [active]);
 
   if (!entries.length) return null;
+  const current = entries[active];
   return (
     <div className={s.shelf}>
       <div className={s.strip} ref={strip} style={vars({ '--count': entries.length })}>
-        {entries.map(({ id, title, label, excerpt, date, dateLabel, color, picture }, i) => (
+        {entries.map(({ id, title, label, excerpt, picture }, i) => (
           <Link
             key={id}
             href={`/posts/${id}`}
             data-ph="journal_open"
             data-ph-index={i}
             className={s.book}
-            style={vars({ '--paper': color })}
             data-open={active === i}
             aria-label={[label, title].filter(Boolean).join(' ')}
             aria-describedby={active === i && excerpt ? 'intro-' + id : undefined}
@@ -70,40 +69,47 @@ export default function JournalRail({ entries }: { entries: Entry[] }) {
               strip.current?.querySelectorAll('a')[next]?.focus({ preventScroll: true });
             }}
           >
+            <div className={s.picture} aria-hidden="true">
+              {picture}
+            </div>
             <span className={s.spine} aria-hidden="true">
               <span>{number(i + 1)}</span>
               <strong>{title.replace(/^[\d-]+주차:\s*/, '')}</strong>
             </span>
-            <div className={s.preview}>
-              <div className={s.caption}>
-                <span>{label}</span>
-                <time dateTime={date}>{dateLabel}</time>
-              </div>
-              <div className={s.picture}>{picture}</div>
-              <strong>{title}</strong>
-              {excerpt && <p id={'intro-' + id}>{excerpt}</p>}
-            </div>
           </Link>
         ))}
       </div>
-      {entries.length > 1 && (
-        <div className={s.controls}>
-          <button type="button" aria-label="이전 글 미리보기" disabled={active === 0} onClick={() => setActive(active - 1)}>
-            <svg viewBox="0 0 40 20" aria-hidden="true">
-              <path d="M12 2 2 10l11 8M3 10q18-1 34 0" />
-            </svg>
-          </button>
-          <span aria-live="polite" aria-atomic="true">
-            {number(active + 1)} / {number(entries.length)}
-            <span className="sr-only">{entries[active].title}</span>
-          </span>
-          <button type="button" aria-label="다음 글 미리보기" disabled={active === last} onClick={() => setActive(active + 1)}>
-            <svg viewBox="0 0 40 20" aria-hidden="true">
-              <path d="M27 2 38 10 27 18M37 10q-16 1-34 0" />
-            </svg>
-          </button>
+      <div className={s.foot}>
+        <div className={s.preview} aria-live="polite" aria-atomic="true">
+          <div className={s.caption}>
+            {current.label && <span>{current.label}</span>}
+            <time dateTime={current.date}>{current.dateLabel}</time>
+          </div>
+          <h3>
+            <Link href={`/posts/${current.id}`} data-ph="journal_open" data-ph-index={active}>
+              {current.title} <span aria-hidden="true">↗</span>
+            </Link>
+          </h3>
+          {current.excerpt && <p id={'intro-' + current.id}>{current.excerpt}</p>}
         </div>
-      )}
+        {entries.length > 1 && (
+          <div className={s.controls}>
+            <button type="button" aria-label="이전 글 미리보기" disabled={active === 0} onClick={() => setActive(active - 1)}>
+              <svg viewBox="0 0 40 20" aria-hidden="true">
+                <path d="M12 2 2 10l11 8M3 10q18-1 34 0" />
+              </svg>
+            </button>
+            <span>
+              {number(active + 1)} / {number(entries.length)}
+            </span>
+            <button type="button" aria-label="다음 글 미리보기" disabled={active === last} onClick={() => setActive(active + 1)}>
+              <svg viewBox="0 0 40 20" aria-hidden="true">
+                <path d="M27 2 38 10 27 18M37 10q-16 1-34 0" />
+              </svg>
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

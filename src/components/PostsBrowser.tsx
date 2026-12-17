@@ -52,15 +52,13 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
   const show = (c: Cat) => value === 'all' || value === c;
   const drawn = posts.filter((p) => p.category !== 'journal');
   const journals = posts.filter((p) => p.category === 'journal');
-  const left = drawn.filter((_, i) => i % 2 === 0);
-  const right = drawn.filter((_, i) => i % 2 === 1);
 
   return (
     <div className={clsx('wrap', s.layout)}>
       <aside className={s.intro}>
         <div className={s.sticky}>
           <span className="eyebrow" data-reveal="">
-            Notes
+            Writing
           </span>
           <h1 className={s.title} aria-live="polite">
             {value === 'all' ? '모든 글' : CATEGORY_META[value as Cat].label}
@@ -88,16 +86,9 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
           <section className={s.section}>
             {value === 'all' && <h2 className={s.sectionTitle}>{CATEGORY_META.article.label}</h2>}
             <div className={s.columns}>
-              <div className={s.col}>
-                {left.filter((p) => show(p.category)).map((p, i) => (
-                  <PostCard key={p.id} post={p} index={i} />
-                ))}
-              </div>
-              <div className={clsx(s.col, s.offset)}>
-                {right.filter((p) => show(p.category)).map((p, i) => (
-                  <PostCard key={p.id} post={p} index={i} />
-                ))}
-              </div>
+              {drawn.filter((p) => show(p.category)).map((p, i) => (
+                <PostCard key={p.id} post={p} index={i} />
+              ))}
             </div>
           </section>
         )}

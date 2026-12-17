@@ -31,14 +31,14 @@ function NightThumb({ art, logo, shape = 'card', boil = 'hover', draw = false, c
   const unit = Math.min(W, H);
   const cx = W / 2 + (r() - 0.5) * W * 0.06;
   const cy = H / 2 + (r() - 0.5) * H * 0.05;
-  const scale = (unit * 0.72) / 200;
+  const scale = (unit * 0.675) / 200;
   const rot = (r() - 0.5) * 10;
   const motifTransform = `translate(${cx - 100 * scale} ${cy - 100 * scale}) rotate(${rot.toFixed(1)} ${100 * scale} ${100 * scale}) scale(${scale.toFixed(3)})`;
 
   // 빛이 번져 나오는 자리와 흩날리는 입자
   const gx = 18 + r() * 64;
   const gy = 12 + r() * 60;
-  const dust = Array.from({ length: 22 }, () => ({ x: r() * W, y: r() * H, o: 0.15 + r() * 0.35, d: 0.45 + r() * 0.76 }));
+  const dust = Array.from({ length: 16 }, () => ({ x: r() * W, y: r() * H, o: 0.12 + r() * 0.26, d: 0.45 + r() * 0.76 }));
   const useLogo = isLogo(logo);
   const logoSize = unit * 0.66;
   const id = useId();
@@ -68,7 +68,7 @@ function NightThumb({ art, logo, shape = 'card', boil = 'hover', draw = false, c
               transform={`translate(${cx - logoSize / 2} ${cy - logoSize / 2}) rotate(${(rot / 2).toFixed(1)} ${logoSize / 2} ${logoSize / 2}) scale(${(logoSize / 200).toFixed(3)})`}
             />
           ) : (
-            <Doodle name={art.motif} asGroup transform={motifTransform} {...NIGHT_PENCIL} boil={boil} draw={draw} />
+            <Doodle name={art.motif} asGroup transform={motifTransform} {...NIGHT_PENCIL} weight={4.1} offset={2} boil={boil} draw={draw} />
           )}
         </g>
       </svg>
@@ -134,5 +134,19 @@ function PaperThumb({ art, logo, shape = 'card', boil = 'hover', draw = false, c
  * - paper: 색연필 종이와 빗금. 공부 노트와 일상 기록
  */
 export default function Thumbnail(props: Props) {
+  if (props.art.seed.startsWith('knot-ep-1-')) {
+    return (
+      <div className={clsx(s.thumb, s[props.shape ?? 'card'], s.episode, 'thumb', props.className)} aria-hidden="true">
+        <svg viewBox="0 0 320 220">
+          <g filter="url(#pencil)" fill="none" strokeLinecap="round" strokeWidth="14">
+            <path d="M104 92v23m21-43v63" stroke="#686083" />
+            <path d="M146 85v36m1-16c15-1 13 10 27 10l40-1" stroke="#335b65" />
+            <path d="M170 92l44-1" stroke="#446973" />
+          </g>
+          <text x="160" y="169" textAnchor="middle" fontFamily="var(--font-hand)" fontSize="21" fill="#384858">knot   EP. 1</text>
+        </svg>
+      </div>
+    );
+  }
   return props.art.look === 'paper' ? <PaperThumb {...props} /> : <NightThumb {...props} />;
 }

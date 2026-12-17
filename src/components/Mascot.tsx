@@ -1,18 +1,16 @@
 import clsx from 'clsx';
 import s from './Mascot.module.css';
 
-/** 유월의 y에서 날아오르는 종이비행기. */
+/** 첫 장의 게임판을 그리던 아이. 작은 크기에서는 앞머리와 눈웃음만 남긴다. */
 export default function Mascot({ size = 44, mood = 'idle', className }: { size?: number; mood?: 'idle' | 'still'; className?: string }) {
   return (
     <svg className={clsx(s.mascot, mood === 'idle' && s.idle, className)} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <g filter="url(#pencil)">
-        <g fill="none" stroke="currentColor" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M7 14Q6 47 29 15C24 31 19 60 7 55C-3 49 23 38 36 33" />
-          <path d="M25 25L60 7 48 41 39 31Z" fill="var(--accent)" stroke="var(--accent)" />
-          <path d="M29 25L56 11 40 29Z" fill="currentColor" strokeWidth="2.4" />
-          <path d="m39 31 18-20" stroke="var(--bg)" strokeWidth="3.1" />
-        </g>
-        <path className={s.spark} fill="var(--accent)" d="M33 41Q34 50 43 51Q35 52 33 61Q31 52 23 51Q32 49 33 41Z" />
+      <g filter="url(#pencil-mark)" stroke="currentColor" strokeWidth="3.9" fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <path className={s.tuft} d="M29 16Q30 6 20 5M29 15Q32 5 39 6" />
+        <path d="M10 34C0 33 4 47 13 46Q20 61 40 57C53 55 58 45 55 32" />
+        <path fill="var(--accent)" d="M9 35C2 18 21 10 36 14Q55 15 60 35Q50 35 44 30L46 35Q37 35 28 27Q23 36 15 37Z" />
+        <path strokeWidth="4.7" d="M26 40v1.8M45 39v1.8" />
+        <path strokeWidth="3.3" d="M32 48q4 5 9-1" />
       </g>
     </svg>
   );

@@ -1,4 +1,5 @@
 /** 글 카드. 주제에 맞춘 연필 그림 썸네일을 씁니다. */
+import { journalPhotoStyle } from '@/lib/journalPhoto';
 import Link from 'next/link';
 import Thumbnail from './Thumbnail';
 import { formatDate } from '@/lib/format';
@@ -11,7 +12,7 @@ export default function PostCard({ post, index = 0, showDescription = true }: { 
     <Link href={`/posts/${post.id}`} className={`${s.card} dance-on-hover`} data-reveal="" style={vars({ '--d': index % 4 })}>
       {post.category === 'journal' && post.photo ? (
         <div className={s.print}>
-          <img src={post.photo} alt="" loading="lazy" decoding="async" />
+          <img src={post.photo} style={journalPhotoStyle(post.photo)} alt="" loading="lazy" decoding="async" />
         </div>
       ) : (
         <Thumbnail art={post.art} logo={post.logo} />

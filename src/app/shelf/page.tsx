@@ -8,6 +8,7 @@ import { getPosts, getSeries, postArt, type Post } from '@/lib/content';
 import { personalSeries, seriesStatus } from '@/lib/shelf';
 import { vars } from '@/lib/css';
 import { formatDate } from '@/lib/format';
+import { journalPhotoStyle } from '@/lib/journalPhoto';
 import Shelves from './Shelves';
 import BookList from './BookList';
 import JournalRail from './JournalRail';
@@ -16,7 +17,7 @@ import s from './library.module.css';
 
 export const metadata: Metadata = {
   title: '서재',
-  description: '개발 서가에는 공부 노트와 연재를, 기록 서가에는 독서 기록과 회고를 모았습니다.',
+  description: '개발 서가에는 학습 노트와 연재를, 기록 서가에는 독서 기록과 회고를 모았습니다.',
 };
 
 function excerpt({ body, data }: Post) {
@@ -46,8 +47,11 @@ function journalEntry(post: Post) {
     excerpt: excerpt(post),
     date: date.toISOString(),
     dateLabel: formatDate(date, 'short'),
-    color: art.bg,
-    picture: photo ? <img src={photo} loading="lazy" alt="" /> : <Thumbnail art={{ ...art, look: 'paper' }} shape="wide" />,
+    picture: photo ? (
+      <img src={photo} style={journalPhotoStyle(photo)} loading="lazy" decoding="async" alt="" />
+    ) : (
+      <Thumbnail art={{ ...art, look: 'paper' }} shape="square" />
+    ),
   };
 }
 
@@ -63,7 +67,7 @@ export default function ShelfPage() {
   const dev = (
     <>
       <h2>
-        공부 노트 <small>{study.length}가지 주제</small>
+        학습 노트 <small>{study.length}가지 주제</small>
       </h2>
       <div className={s.volumes}>
         {study.map((v, i) => (

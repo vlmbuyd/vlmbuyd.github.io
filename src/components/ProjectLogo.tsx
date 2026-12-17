@@ -51,13 +51,7 @@ function Logo({ id }: { id: LogoId }) {
   const gradient = useId();
   switch (id) {
     case 'knot':
-      return (
-        <>
-          <image href="/brand/knot.svg" x="9" y="46" width="182" height="108" />
-          <path d="M28 50 L17 39 M43 40 L39 24 M56 34 L59 26" fill="none" stroke="#9CB5F8" strokeWidth="4.8" strokeLinecap="round" />
-          <path d={spark(163, 153, 9)} fill="#B9CCF9" stroke="#E4EAFE" strokeWidth="2" />
-        </>
-      );
+      return <image href="/brand/knot.svg" x="9" y="46" width="182" height="108" />;
     case 'hanjari':
       return <HanjariIcon />;
     // 랜딩의 손글씨를 진주색 연필로 따라 씁니다.

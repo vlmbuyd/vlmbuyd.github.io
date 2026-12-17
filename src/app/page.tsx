@@ -8,12 +8,10 @@ import { getProjects, getPublished, toSummary } from '@/lib/content';
 import { formatDate } from '@/lib/format';
 import '@/styles/home.css';
 
-const picks = ['사용자의-84는-어디서-떠났을까', '스스로-일하고-함께-일하는-훅', '우테코-레벨3-회고-부족함을-드러내기'];
+const picks = ['사용자의-84는-어디서-떠났을까', '디자이너도-기획자도-믿지-않는-아키텍처', '팀-ai-워크플로우를-만들고-결정권을-나누기까지'];
 
 export default function Home() {
-  const projects = getProjects()
-    .filter((p) => p.data.featured)
-    .slice(0, 4);
+  const featured = getProjects().find((p) => p.id === 'knot');
   const published = getPublished();
   const selected = picks.flatMap((id) => published.filter((p) => p.id === id)).map(toSummary);
   const recent = published.filter((p) => !picks.includes(p.id)).slice(0, 3);
@@ -21,27 +19,26 @@ export default function Home() {
   return (
     <div className="home">
       <HeroStory />
-      <section className="wrap section" id="work">
-        <div className="section-head" data-reveal="">
-          <div>
-            <span className="eyebrow">Selected work</span>
-            <h2>프로젝트</h2>
+      {featured && (
+        <section className="wrap section" id="work">
+          <div className="section-head" data-reveal="">
+            <div>
+              <span className="eyebrow">Project</span>
+              <h2>지금 만드는 프로젝트</h2>
+            </div>
+            <Link href="/projects" className="arrow-link">
+              모든 프로젝트 <span className="arrow">→</span>
+            </Link>
           </div>
-          <Link href="/projects" className="arrow-link">
-            모든 프로젝트 <span className="arrow">→</span>
-          </Link>
-        </div>
-        <div className="projects">
-          {projects.map((p, i) => (
-            <ProjectCard key={p.id} project={p} index={i} size={i === 0 ? 'large' : 'normal'} />
-          ))}
-        </div>
-      </section>
+          <ProjectCard project={featured} size="large" />
+        </section>
+      )}
       <section className="wrap section">
         <div className="section-head" data-reveal="">
           <div>
             <span className="eyebrow">Selected writing</span>
             <h2>대표 글</h2>
+            <p className="selection hand">knot을 만들며 사용자 경험, 코드 설계, 협업 방식을 바꾼 이야기를 한 편씩 골랐습니다.</p>
           </div>
           <Link href="/posts" className="arrow-link">
             모든 글 <span className="arrow">→</span>

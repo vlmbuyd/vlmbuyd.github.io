@@ -3,13 +3,13 @@
   overflow: visible;
   color: var(--text);
 }
-.spark {
-  transform-origin: 33px 51px;
+.tuft {
+  transform-origin: 29px 16px;
   transition: transform 600ms var(--ease);
 }
 @media (prefers-reduced-motion: no-preference) {
-  :global(a:hover) .idle .spark,
-  :global(a:focus-visible) .idle .spark {
-    transform: translate(4px, -3px) rotate(90deg) scale(1.1);
+  :global(a:hover) .idle .tuft,
+  :global(a:focus-visible) .idle .tuft {
+    transform: rotate(-14deg) scaleY(1.14);
   }
 }

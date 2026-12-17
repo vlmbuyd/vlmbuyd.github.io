@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 76 76" color="#f4eddb">
-  <rect x="-6" y="-6" width="76" height="76" rx="17" fill="#191818"/>
-      <g fill="none" stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M7 14Q6 47 29 15C24 31 19 60 7 55C-3 49 23 38 36 33" />
-        <path d="M25 25L60 7 48 41 39 31Z" fill="#91afff" stroke="#91afff" />
-        <path d="M29 25L56 11 40 29Z" fill="currentColor" stroke-width="2.4" />
-        <path d="m39 31 18-20" stroke="#191818" stroke-width="3.1" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 72 72" color="#f4eddb">
+  <rect x="-4" y="-4" width="72" height="72" rx="16" fill="#191818"/>
+  <g stroke="currentColor" stroke-width="3.9" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M29 16Q30 6 20 5M29 15Q32 5 39 6" />
+        <path d="M10 34C0 33 4 47 13 46Q20 61 40 57C53 55 58 45 55 32" />
+        <path fill="#7899ed" d="M9 35C2 18 21 10 36 14Q55 15 60 35Q50 35 44 30L46 35Q37 35 28 27Q23 36 15 37Z" />
+        <path stroke-width="4.7" d="M26 40v1.8M45 39v1.8" />
+        <path stroke-width="3.3" d="M32 48q4 5 9-1" />
       </g>
-      <path fill="#91afff" d="M33 41Q34 50 43 51Q35 52 33 61Q31 52 23 51Q32 49 33 41Z" />
 </svg>

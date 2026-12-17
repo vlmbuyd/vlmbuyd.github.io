@@ -48,8 +48,8 @@ export const CATEGORY_META = {
     hint: '만들다 부딪히고, 끝까지 파고들어 알게 된 것들',
   },
   study: {
-    label: '공부 노트',
-    hint: '공부하며 옆에 적어 둔 것들',
+    label: '학습 노트',
+    hint: '공부하다 끄적인 것들',
   },
   journal: {
     label: '떠도는 생각들',

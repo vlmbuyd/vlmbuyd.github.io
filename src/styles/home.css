@@ -17,7 +17,12 @@
   font-size: clamp(28px, 3.6vw, 44px);
   letter-spacing: -0.045em;
 }
-.home .projects,
+.home .selection {
+  color: var(--accent);
+  font-size: clamp(20px, 2vw, 24px);
+  line-height: 1.4;
+  word-break: keep-all;
+}
 .home .posts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -75,12 +80,9 @@
   }
 }
 @media (max-width: 760px) {
-  .home .projects,
   .home .posts {
     grid-template-columns: minmax(0, 1fr);
     gap: 42px;
-  }
-  .home .posts {
     max-width: 440px;
     margin-inline: auto;
   }

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import clsx from 'clsx';
 import BookCover from '@/components/BookCover';
+import ReadingFlow from './ReadingFlow';
 import TocRail from '@/components/TocRail';
 import { getBook, getBooks, paraHtml, type BookBlock } from '@/lib/books';
 import { vars } from '@/lib/css';
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 const dateLabel = (d?: string) => (d ? d.replace(/-/g, '.') : '');
 
 type Rendered = { block: BookBlock; html: string[] };
-/** 밑줄 친 구절 몇 개와, 그 구절을 읽고 바로 이어 적은 내 글 하나를 한 묶음으로 봅니다. */
+/** 한 구절 바로 뒤에 쓴 메모만 그 구절의 여백에 둔다. */
 type Entry = { id: string; quotes: Rendered[]; note?: Rendered };
 type Section = { id?: string; title?: string; entries: Entry[] };
 
@@ -50,13 +51,16 @@ export default async function BookPage({ params }: Params) {
       html: block.type === 'heading' ? [] : await Promise.all(block.paras.map((p) => paraHtml(p))),
     })),
   );
-  // 차례대로 읽으며 구절은 모아 두고, 내 글이 나오면 앞의 구절들과 한 묶음으로 닫습니다.
+  // 기존 목차 주소를 유지한 채 메모가 달린 마지막 구절만 따로 꺼낸다.
   const sections: Section[] = [{ entries: [] }];
   let pending: Rendered[] = [];
   let n = 0;
   const flush = (note?: Rendered) => {
     if (pending.length === 0 && !note) return;
-    sections[sections.length - 1].entries.push({ id: `e-${++n}`, quotes: pending, note });
+    const entries = sections[sections.length - 1].entries;
+    const key = `e-${++n}`;
+    if (note && pending.length > 1) entries.push({ id: `${key}-quotes`, quotes: pending.splice(0, pending.length - 1) });
+    entries.push({ id: key, quotes: pending, note });
     pending = [];
   };
   rendered.forEach((r, k) => {
@@ -64,13 +68,15 @@ export default async function BookPage({ params }: Params) {
       flush();
       sections.push({ id: `sec-${k}`, title: r.block.text, entries: [] });
     } else if (r.block.type === 'quote') {
-      // 읽는 중에 적은 메모는 바로 앞 구절에 연결합니다.
+      // 읽는 중인 책은 이전에 발급한 구절 주소를 유지한다.
       if (reading && rendered[k + 1]?.block.type === 'mine') flush();
       pending.push(r);
     } else if (r.html.length > 0) flush(r);
   });
   flush();
   const visible = sections.filter((x) => x.entries.length > 0 || x.title);
+  const review = visible.findIndex((section) => /^(읽고 나서|서평|총평|전체 평가)$/.test(section.title ?? ''));
+  if (review > 0) visible.unshift(...visible.splice(review, 1));
   const toc = visible.flatMap((sec) => [
     ...(sec.title && sec.id ? [{ depth: 2, slug: sec.id, text: sec.title }] : []),
     ...sec.entries
@@ -175,7 +181,7 @@ export default async function BookPage({ params }: Params) {
         </nav>
       )}
 
-      <div className={clsx('wrap', s.flow)}>
+      <ReadingFlow>
         {visible.map((sec, si) => (
           <div key={sec.id ?? `top-${si}`} className={s.flowSec}>
             {sec.title && (
@@ -186,7 +192,7 @@ export default async function BookPage({ params }: Params) {
             {sec.entries.map((e) => {
               const paired = e.note && e.quotes.length > 0;
               return (
-                <div key={e.id} id={e.id} className={clsx(s.entry, 'pencil-emphasis', paired && s.paired)} style={vars({ '--underline': underlineImage(e.id) })}>
+                <div key={e.id} id={e.id} data-pair={paired || undefined} className={clsx(s.entry, 'pencil-emphasis', paired && s.paired)} style={vars({ '--underline': underlineImage(e.id) })}>
                   {e.quotes.length > 0 && (
                     <div className={s.clippings}>
                       {e.quotes.map(({ block, html }, qi) => (
@@ -244,7 +250,7 @@ export default async function BookPage({ params }: Params) {
             })}
           </div>
         ))}
-      </div>
+      </ReadingFlow>
       <TocRail headings={toc} />
 
       <nav className={clsx('wrap', s.bookNav)} aria-label="다른 책">

@@ -12,6 +12,8 @@ import { track } from './analytics';
  */
 
 const N = 44;
+// 매초 같은 횟수로 파동을 계산해 60Hz와 120Hz에서 같은 박자로 튕깁니다.
+const STEP_MS = 1000 / 480;
 const SPARK_COLORS = ['#8FA6EC', '#DDB877', '#D9A0A4', '#A2BC9C', '#B7A8DB'];
 
 type StringState = {
@@ -19,7 +21,6 @@ type StringState = {
   path: SVGPathElement;
   width: number;
   height: number;
-  rect: DOMRect;
   tone: 'quiet' | 'play';
   reach: number;
   grab: number;
@@ -27,7 +28,7 @@ type StringState = {
   u: Float32Array;
   v: Float32Array;
   held: number;
-  holdTarget: number;
+  lastStep: number;
   lastSide: number;
   running: boolean;
   energy: number;
@@ -37,7 +38,7 @@ const strings = new Set<StringState>();
 let raf = 0;
 let bound = false;
 
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let motion: MediaQueryList;
 
 let plucks = 0;
 let lastSent = 0;
@@ -69,26 +70,25 @@ function draw(s: StringState) {
 }
 
 function measure(s: StringState) {
-  s.rect = s.el.getBoundingClientRect();
-  s.width = s.rect.width;
-  s.height = s.rect.height;
+  const { width, height } = s.el.getBoundingClientRect();
+  if (!width || !height) return;
+  s.width = width;
+  s.height = height;
   s.el.setAttribute('viewBox', `0 0 ${s.width} ${s.height}`);
   draw(s);
 }
 
-function step(s: StringState) {
+function step(s: StringState, now: number) {
   const { u, v } = s;
-  // 두 번 나눠 계산해 물결이 조금 더 빨리 퍼지게 합니다.
-  for (let k = 0; k < 2; k++) {
+  // 탭이 한동안 백그라운드에 있으면 지난 프레임을 모두 재생하지 않습니다.
+  s.lastStep = Math.max(now - 64, s.lastStep);
+  while (s.lastStep + STEP_MS <= now) {
     for (let i = 1; i < N - 1; i++) {
       const a = 0.42 * (u[i - 1] + u[i + 1] - 2 * u[i]);
-      v[i] = (v[i] + a) * (1 - (s.held > 0 ? 0.06 : s.damping));
+      v[i] = (v[i] + a) * (1 - s.damping);
     }
     for (let i = 1; i < N - 1; i++) u[i] += v[i];
-    if (s.held > 0) {
-      u[s.held] += (s.holdTarget - u[s.held]) * 0.4;
-      v[s.held] = 0;
-    }
+    s.lastStep += STEP_MS;
   }
   let max = 0;
   for (let i = 1; i < N - 1; i++) {
@@ -98,27 +98,25 @@ function step(s: StringState) {
   s.energy = max;
 }
 
-function tick() {
+function flatten(s: StringState) {
+  s.u.fill(0);
+  s.v.fill(0);
+  s.energy = 0;
+  s.held = -1;
+  s.running = false;
+}
+
+function tick(now: number) {
   raf = 0;
   let alive = false;
   for (const s of strings) {
     if (!s.running) continue;
-    step(s);
-    if (s.held < 0 && s.energy < 0.04) {
-      s.u.fill(0);
-      s.v.fill(0);
-      s.energy = 0;
-      s.running = false;
-    }
+    step(s, now);
+    if (s.energy < 0.09) flatten(s);
     draw(s);
     if (s.running) alive = true;
   }
   if (alive) raf = requestAnimationFrame(tick);
-}
-
-function wake(s: StringState) {
-  s.running = true;
-  if (!raf) raf = requestAnimationFrame(tick);
 }
 
 /** 튕긴 자리에서 연필 가루를 흩뿌립니다. 움직임은 브라우저 애니메이션에 맡겨 가볍게 처리합니다. */
@@ -150,80 +148,96 @@ function sparks(s: StringState, x: number, power: number) {
   }
 }
 
-function indexAt(s: StringState, clientX: number) {
-  const t = (clientX - s.rect.left) / s.width;
+function indexAt(s: StringState, x: number) {
+  const t = x / s.width;
   return Math.max(1, Math.min(N - 2, Math.round(t * (N - 1))));
 }
 
-function release(s: StringState, x: number) {
-  const power = Math.abs(s.u[s.held] ?? 0);
+/** 잡은 곳에서 양 끝까지 줄 전체를 당겨 놓아야 빠르게 스쳐도 진동이 남습니다. */
+function bend(s: StringState, index: number, dy: number) {
+  s.held = index;
+  s.running = false;
+  s.energy = Math.abs(dy);
+  s.v.fill(0);
+  for (let i = 1; i < N - 1; i++) {
+    const t = i < index ? i / index : (N - 1 - i) / (N - 1 - index);
+    s.u[i] = dy * t * (2 - t);
+  }
+  draw(s);
+}
+
+function release(s: StringState) {
+  if (s.held < 0) return;
+  if (s.energy > 3) sparks(s, s.width * s.held / (N - 1), s.energy);
   s.held = -1;
-  sparks(s, x, power);
-  wake(s);
+  s.running = true;
+  s.lastStep = performance.now();
+  if (!raf) raf = requestAnimationFrame(tick);
 }
 
 function onMove(e: PointerEvent) {
+  if (motion.matches || e.pointerType === 'touch') return;
   for (const s of strings) {
-    const r = s.rect;
-    const lineY = r.top + r.height / 2;
-    const inX = e.clientX >= r.left && e.clientX <= r.right;
-    const dy = e.clientY - lineY;
-    const side = Math.sign(dy) || s.lastSide;
-
-    if (s.held > 0) {
-      if (!inX || Math.abs(dy) > s.grab) {
-        release(s, e.clientX - r.left);
-      } else {
-        // 붙잡은 자리가 커서를 따라 옆으로도 미끄러집니다.
-        s.held = indexAt(s, e.clientX);
-        s.holdTarget = Math.max(-s.reach, Math.min(s.reach, dy));
-      }
-    } else if (inX && Math.abs(dy) <= s.grab && side !== s.lastSide && s.lastSide !== 0) {
-      // 줄을 가로지르는 순간에만 붙잡습니다. 그래서 그냥 지나가도 한 번 '팅' 하고 튕깁니다.
-      s.held = indexAt(s, e.clientX);
-      s.holdTarget = Math.max(-s.reach, Math.min(s.reach, dy));
-      notePluck();
-      wake(s);
+    const r = s.el.getBoundingClientRect();
+    const dy = e.clientY - (r.top + r.height / 2);
+    if (!r.width || e.clientX < r.left || e.clientX > r.right) {
+      release(s);
+      s.lastSide = 0;
+      continue;
     }
-    s.lastSide = inX ? side : 0;
+    const side = Math.sign(dy) || s.lastSide;
+    const crossed = side !== s.lastSide && s.lastSide !== 0;
+    if (s.held > 0 || crossed) {
+      if (s.held < 0) notePluck();
+      bend(s, indexAt(s, e.clientX - r.left), s.reach * Math.tanh(1.6 * dy / s.grab));
+      if (Math.abs(dy) >= s.grab) release(s);
+    }
+    s.lastSide = side;
   }
 }
 
 function onDown(e: PointerEvent) {
+  if (motion.matches || e.button !== 0) return;
   for (const s of strings) {
-    const r = s.rect;
-    const lineY = r.top + r.height / 2;
-    if (e.clientX < r.left || e.clientX > r.right || Math.abs(e.clientY - lineY) > 16) continue;
-    // 줄 바로 위를 누르면 세게 한 번 튕깁니다.
-    const i = indexAt(s, e.clientX);
-    const kick = s.reach * 1.4 * (Math.random() > 0.5 ? 1 : -1);
-    for (let k = -3; k <= 3; k++) {
-      const j = i + k;
-      if (j > 0 && j < N - 1) s.v[j] += kick * (1 - Math.abs(k) / 4) * 0.5;
-    }
-    sparks(s, e.clientX - r.left, s.reach * 1.6);
+    const r = s.el.getBoundingClientRect();
+    const dy = e.clientY - (r.top + r.height / 2);
+    if (!r.width || e.clientX < r.left || e.clientX > r.right || Math.abs(dy) > 16) continue;
+    bend(s, indexAt(s, e.clientX - r.left), s.reach * (dy < 0 ? -1 : 1));
+    release(s);
     notePluck();
-    wake(s);
   }
 }
 
-let measureQueued = false;
-function remeasure() {
-  if (measureQueued) return;
-  measureQueued = true;
-  requestAnimationFrame(() => {
-    measureQueued = false;
-    for (const s of strings) measure(s);
-  });
+function releaseAll() {
+  for (const s of strings) {
+    s.lastSide = 0;
+    release(s);
+  }
+}
+
+function stopMotion() {
+  if (!motion.matches) return;
+  cancelAnimationFrame(raf);
+  raf = 0;
+  for (const s of strings) {
+    s.lastSide = 0;
+    flatten(s);
+    draw(s);
+    s.el.querySelectorAll('.spark').forEach((dot) => dot.remove());
+  }
 }
 
 export function initPluck(root: ParentNode = document) {
-  if (reducedMotion()) return;
   if (!bound) {
+    motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    motion.addEventListener('change', stopMotion);
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerdown', onDown, { passive: true });
-    window.addEventListener('scroll', remeasure, { passive: true });
-    window.addEventListener('resize', remeasure);
+    window.addEventListener('pointerup', releaseAll, { passive: true });
+    window.addEventListener('pointercancel', releaseAll);
+    document.addEventListener('pointerleave', releaseAll);
+    window.addEventListener('scroll', releaseAll, { passive: true });
+    window.addEventListener('blur', releaseAll);
     bound = true;
   }
   for (const s of strings) if (!s.el.isConnected) strings.delete(s);
@@ -239,15 +253,14 @@ export function initPluck(root: ParentNode = document) {
       path,
       width: 0,
       height: 0,
-      rect: el.getBoundingClientRect(),
       tone,
-      reach: Number(el.dataset.reach ?? (tone === 'quiet' ? 8 : 20)),
+      reach: Number(el.dataset.reach ?? (tone === 'quiet' ? 11 : 30)),
       grab: Number(el.dataset.grab ?? (tone === 'quiet' ? 24 : 44)),
-      damping: tone === 'quiet' ? 0.03 : 0.011,
+      damping: tone === 'quiet' ? 0.022 : 0.014,
       u: new Float32Array(N),
       v: new Float32Array(N),
       held: -1,
-      holdTarget: 0,
+      lastStep: 0,
       lastSide: 0,
       running: false,
       energy: 0,

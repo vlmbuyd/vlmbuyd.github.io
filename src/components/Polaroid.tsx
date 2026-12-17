@@ -10,6 +10,7 @@ import Planet, { planetFor } from './Planet';
 import { formatDate } from '@/lib/format';
 import { hash } from '@/lib/hash';
 import { vars } from '@/lib/css';
+import { journalPhotoStyle } from '@/lib/journalPhoto';
 import type { PostSummary } from '@/lib/content';
 import s from './Polaroid.module.css';
 
@@ -32,7 +33,7 @@ export default function Polaroid({ post, index = 0 }: { post: PostSummary; index
       <div className={s.frame}>
         {post.photo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className={s.photo} src={post.photo} alt="" loading="lazy" decoding="async" />
+          <img className={s.photo} src={post.photo} style={journalPhotoStyle(post.photo)} alt="" loading="lazy" decoding="async" />
         ) : (
           <Thumbnail art={post.art} logo={post.logo} shape="card" className={s.drawn} />
         )}

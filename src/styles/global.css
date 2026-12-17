@@ -427,6 +427,8 @@ main {
   z-index: 1;
 }
 .hand-mark-line {
+  /* 선은 글자 바깥까지 뻗으므로 공통 svg 폭 제한을 받지 않는다. */
+  max-width: none;
   position: absolute;
   pointer-events: none;
   overflow: visible;
@@ -445,13 +447,15 @@ main {
   stroke-width: 2.4;
 }
 .hand-mark--circle {
-  margin: 0 0.3em;
+  margin: 0 0.38em;
+  max-width: calc(100% - 0.76em);
+  line-height: 1.35;
 }
 .hand-mark--circle .hand-mark-line {
-  left: -0.55em;
-  top: -0.42em;
-  width: calc(100% + 1.1em);
-  height: calc(100% + 0.84em);
+  left: calc(-6% - 0.38em);
+  top: -0.34em;
+  width: calc(112% + 0.76em);
+  height: calc(100% + 0.68em);
   stroke-width: 2.2;
 }
 .hand-mark .draw {

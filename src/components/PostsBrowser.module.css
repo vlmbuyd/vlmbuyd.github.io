@@ -1,7 +1,7 @@
 .layout {
   display: grid;
-  grid-template-columns: minmax(260px, 0.72fr) 1.5fr;
-  gap: 56px;
+  grid-template-columns: minmax(235px, 0.62fr) minmax(0, 1.6fr);
+  gap: clamp(28px, 4vw, 56px);
   padding-top: 56px;
 }
 .sticky {
@@ -113,16 +113,8 @@
 }
 .columns {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  align-items: start;
-}
-.col {
-  display: grid;
-  gap: 16px;
-}
-.offset {
-  padding-top: 72px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(18px, 2.2vw, 32px) clamp(16px, 1.6vw, 24px);
 }
 
 /* 회고는 스케치북에 붙인 사진처럼 */
@@ -160,9 +152,7 @@
 }
 @media (max-width: 600px) {
   .columns {
-    grid-template-columns: 1fr;
-  }
-  .offset {
-    padding-top: 0;
-  }
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(18px, 2.2vw, 32px) clamp(16px, 1.6vw, 24px);
 }

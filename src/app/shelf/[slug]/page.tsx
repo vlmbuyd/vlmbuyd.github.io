@@ -33,8 +33,8 @@ export default async function SeriesPage({ params }: Params) {
   const notes = series.posts.filter(isNote);
   const published = series.posts.filter((p) => !isNote(p));
   const groups = [
-    { key: 'posts', eyebrow: 'Posts', title: '블로그에 올린 글', hint: '누구에게 보여 줘도 좋게 다듬어 올린 글입니다.', items: published },
-    { key: 'notes', eyebrow: 'Notes', title: '공부하며 적은 노트', hint: '스터디하며 혼자 정리해 둔 노트입니다. 블로그 글 목록에는 섞지 않았습니다.', items: notes },
+    { key: 'posts', eyebrow: 'Posts', title: '블로그에 올린 글', items: published },
+    { key: 'notes', eyebrow: 'Notes', title: '학습 노트', hint: '공부하다 끄적인 것들', items: notes },
   ].filter((g) => g.items.length > 0);
   const status = seriesStatus(series);
   const study = allSeries.filter((v) => v.data.kind === 'study');
@@ -86,7 +86,7 @@ export default async function SeriesPage({ params }: Params) {
             <h2 className={s.groupTitle}>
               {g.title} <span className={clsx(s.groupCount, 'mono')}>{g.items.length}</span>
             </h2>
-            <p className={clsx(s.groupHint, 'faint')}>{g.hint}</p>
+            {g.hint && <p className={clsx(s.groupHint, 'faint')}>{g.hint}</p>}
             <PluckLine tone="play" />
             <ChapterList posts={g.items} />
           </section>

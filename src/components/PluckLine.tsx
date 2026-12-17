@@ -8,8 +8,8 @@ import s from './PluckLine.module.css';
 
 export default function PluckLine({ tone = 'play', className, style }: { tone?: 'quiet' | 'play'; className?: string; style?: CSSProperties }) {
   return (
-    <svg className={clsx(s.pluck, tone === 'quiet' && s.quiet, className)} style={style} data-pluck="" data-tone={tone} aria-hidden="true" preserveAspectRatio="none">
-      <path d="M0 1 L10000 1" />
+    <svg className={clsx(s.pluck, tone === 'quiet' && s.quiet, className)} style={style} data-pluck="" data-tone={tone} aria-hidden="true" viewBox="0 0 100 2" preserveAspectRatio="none">
+      <path d="M0 1 H100" />
     </svg>
   );
 }

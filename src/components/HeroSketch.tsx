@@ -9,7 +9,7 @@ const wash = 'var(--sketch-wash)';
 function Spark({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${size})`}>
-      <path className={s.spark} fill={blue} stroke={blue} d="M0-13Q1-2 11 0Q1 1 0 13Q-1 1-11 0Q-1-1 0-13Z" />
+      <path style={{ animationDelay: `-${x / 91}s` }} className={s.spark} fill={blue} stroke={blue} d="M0-13Q1-2 11 0Q1 1 0 13Q-1 1-11 0Q-1-1 0-13Z" />
     </g>
   );
 }
@@ -226,10 +226,16 @@ export default function HeroSketch({ art }: { art: Art }) {
     <svg viewBox="0 0 550 415" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <g filter="url(#pencil)">
         <Scene />
+      </g>
+      <g filter="url(#pencil)">
         <Spark x={72} y={art === 'board' ? 119 : 41} />
         <Spark x={472} y={66} size={0.75} />
         <Spark x={490} y={art === 'mountain' ? 185 : 356} size={0.55} />
-        <path d="M47 146l-7 1m3-4v8m433 4h10m-5-5v11M103 57h1m16-17h1m298 17h1m90 71h1m-14 132h1M91 364h1" strokeWidth="3" opacity=".7" />
+        <g className={s.motes} strokeWidth="3">
+          <path d="M47 146l-7 1m3-4v8m433 4h10m-5-5v11" />
+          <path d="M103 57h1m16-17h1m298 17h1m90 71h1m-14 132h1M91 364h1" />
+          <path d="M53 205h.2m10-130h.2m288-37h.2m116 137h.2M184 361h.2m167 12h.2" stroke={blue} />
+        </g>
       </g>
     </svg>
   );
