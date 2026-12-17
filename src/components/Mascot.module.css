@@ -12,12 +12,22 @@
   transform-origin: 41px 23.9px;
   transition: transform 520ms var(--ease);
 }
+.sun {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 600ms var(--ease);
+}
 .stroke {
   stroke-dasharray: 100;
   stroke-dashoffset: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .idle .stroke {
+  .idle .sun {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 600ms var(--ease);
+}
+.stroke {
     animation: draw 1.1s 0.25s var(--ease) both;
   }
   :global(a:hover) .idle .sheet,
@@ -28,8 +38,17 @@
   :global(a:focus-visible) .idle .fold {
     transform: scale(1.18) rotate(-6deg);
   }
+  :global(a:hover) .idle .sun,
+  :global(a:focus-visible) .idle .sun {
+    transform: scale(1.35);
+  }
   :global(a:hover) .idle .stroke,
-  :global(a:focus-visible) .idle .stroke {
+  :global(a:focus-visible) .idle .sun {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 600ms var(--ease);
+}
+.stroke {
     animation: redraw 0.9s var(--ease) both;
   }
 }
