@@ -102,6 +102,22 @@ export const projectSchema = z.object({
   point: z.object({ title: z.string(), body: z.string() }).optional(),
   /** 아카이브 항목을 눌렀을 때 갈 곳. 없으면 사례 페이지나 첫 링크로 갑니다. */
   archiveHref: z.string().optional(),
+  /**
+   * 본문의 "## 01. 제목" 절마다 순서대로 붙이는 정보.
+   * kind 는 어떤 종류의 일인지(제품 개선, 트러블슈팅, 설계 등), lead 는 목록과 첫머리에 보일 한두 문장,
+   * reads 는 같은 이야기를 더 길게 쓴 블로그 글이나 발표입니다.
+   */
+  parts: z
+    .array(
+      z.object({
+        kind: z.string(),
+        lead: z.string().optional(),
+        reads: z
+          .array(z.object({ label: z.string(), href: z.string(), type: z.enum(['blog', 'talk', 'code']).default('blog'), note: z.string().optional() }))
+          .default([]),
+      }),
+    )
+    .default([]),
 });
 
 const link = z.object({ label: z.string(), href: z.string() });

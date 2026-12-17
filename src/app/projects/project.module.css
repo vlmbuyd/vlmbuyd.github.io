@@ -186,7 +186,7 @@
   letter-spacing: -0.045em;
 }
 
-/* 더 자세히 / 트러블슈팅 */
+/* 이 프로젝트에서 한 일 */
 .dives {
   list-style: none;
   margin: 0;
@@ -217,7 +217,28 @@
   line-height: 1;
   color: var(--accent);
 }
+.diveKind {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--accent);
+}
+.diveReads {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+.diveReads span {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--text-2);
+}
 .diveTitle {
+  display: block;
   font-size: 20px;
   font-weight: 650;
   letter-spacing: -0.04em;
@@ -268,11 +289,93 @@
   max-width: 860px;
 }
 .partNo {
-  display: block;
-  font-family: var(--font-hand);
-  font-size: 30px;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 650;
   color: var(--accent);
-  margin: 18px 0 6px;
+  margin: 28px 0 10px;
+}
+.partNo small {
+  font-family: var(--font-mono, monospace);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+.partLead {
+  margin-top: 22px;
+  font-size: clamp(17px, 1.6vw, 20px);
+  line-height: 1.75;
+  color: var(--text-2);
+  max-width: 760px;
+}
+.partJump {
+  display: inline-block;
+  margin-top: 18px;
+  font-size: 14px;
+  color: var(--text-3);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--line-strong);
+}
+.partJump:hover {
+  color: var(--accent);
+}
+.partMore {
+  max-width: 760px;
+  padding-top: 64px;
+  scroll-margin-top: 96px;
+}
+.partMore h2 {
+  font-size: 22px;
+  letter-spacing: -0.04em;
+  margin-bottom: 18px;
+}
+.partMore ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.partMore a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  row-gap: 4px;
+  padding: 18px 22px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  transition:
+    transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color var(--t-base) var(--ease);
+}
+.partMore a:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+}
+.partMore small {
+  font-size: 12px;
+  color: var(--accent);
+}
+.partMore strong {
+  grid-column: 1;
+  font-size: 17px;
+  letter-spacing: -0.03em;
+}
+.partMore span {
+  grid-column: 1;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+.partMore i {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+  font-style: normal;
+  color: var(--text-3);
 }
 .partTitle {
   font-size: clamp(32px, 4.4vw, 54px);

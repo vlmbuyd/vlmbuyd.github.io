@@ -9,6 +9,8 @@ import s from '../../project.module.css';
 
 type Params = { params: Promise<{ slug: string; part: string }> };
 
+const READ_KIND = { blog: '블로그 글', talk: '발표 영상', code: '코드' } as const;
+
 export function generateStaticParams() {
   return getProjects().flatMap((p) => projectParts(p).parts.map((x) => ({ slug: p.id, part: x.slug })));
 }
@@ -39,18 +41,63 @@ export default async function ProjectPartPage({ params }: Params) {
           ← {project.data.title} 한눈에 보기
         </Link>
         <span className={s.partNo} data-reveal="">
-          트러블슈팅 {cur.slug} / {String(parts.length).padStart(2, '0')}
+          {cur.kind ?? '이야기'}
+          <small>
+            {cur.slug} / {String(parts.length).padStart(2, '0')}
+          </small>
         </span>
         <h1 className={s.partTitle} data-reveal="">
           {cur.title}
         </h1>
+        {cur.kind && (
+          <p className={s.partLead} data-reveal="">
+            {cur.teaser}
+          </p>
+        )}
+        {cur.reads.length > 0 && (
+          <a href="#more" className={s.partJump} data-reveal="">
+            {cur.reads.some((r) => r.type === 'talk') ? '블로그 글과 발표로 더 길게 이야기했습니다' : '블로그 글로 더 길게 썼습니다'} ↓
+          </a>
+        )}
       </header>
       <div className="wrap">
         <div className={s.partBody}>
           <PluckLine tone="quiet" />
           <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />
         </div>
-        <nav className={s.partNav} aria-label="다른 트러블슈팅">
+        {cur.reads.length > 0 && (
+          <section id="more" className={s.partMore} aria-labelledby="more-title">
+            <h2 id="more-title">더 길게 읽고 보기</h2>
+            <ul>
+              {cur.reads.map((r) => {
+                const external = /^https?:/.test(r.href);
+                const inner = (
+                  <>
+                    <small>{READ_KIND[r.type]}</small>
+                    <strong>{r.label}</strong>
+                    {r.note && <span>{r.note}</span>}
+                  </>
+                );
+                return (
+                  <li key={r.href}>
+                    {external ? (
+                      <a href={r.href} target="_blank" rel="noopener" data-ph="project_read" data-ph-part={cur.slug}>
+                        {inner}
+                        <i aria-hidden="true">↗</i>
+                      </a>
+                    ) : (
+                      <Link href={r.href} data-ph="project_read" data-ph-part={cur.slug}>
+                        {inner}
+                        <i aria-hidden="true">→</i>
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+        <nav className={s.partNav} aria-label="다른 이야기">
           {prev ? (
             <Link href={`/projects/${project.id}/${prev.slug}`}>
               <small>이전 {prev.slug}</small>

@@ -14,6 +14,8 @@ import LinkIcon from '@/components/LinkIcon';
 
 type Params = { params: Promise<{ slug: string }> };
 
+const READ_LABEL = { blog: '블로그 글', talk: '발표 영상', code: '코드' } as const;
+
 export function generateStaticParams() {
   return getProjects().map((p) => ({ slug: p.id }));
 }
@@ -166,8 +168,8 @@ export default async function ProjectPage({ params }: Params) {
       {parts.length > 0 && (
         <section className={clsx('wrap', s.section)} aria-labelledby="dives-title">
           <div className={s.sectionHead} data-reveal="">
-            <h2 id="dives-title">더 자세히 / 트러블슈팅</h2>
-            <span className="muted">문제를 어떻게 정의하고 풀었는지, 한 편씩 따로 읽을 수 있습니다.</span>
+            <h2 id="dives-title">이 프로젝트에서 한 일</h2>
+            <span className="muted">기획과 설계, 문제 해결, 팀 운영까지 한 편씩 따로 읽을 수 있습니다.</span>
           </div>
           {introHtml && <div className="prose" dangerouslySetInnerHTML={{ __html: introHtml }} />}
           <ol className={s.dives}>
@@ -176,8 +178,16 @@ export default async function ProjectPage({ params }: Params) {
                 <Link href={`/projects/${project.id}/${p.slug}`} className={s.dive} data-ph="project_dive" data-ph-project={project.id} data-ph-part={p.slug}>
                   <span className={s.diveNo}>{p.slug}</span>
                   <span>
+                    {p.kind && <span className={s.diveKind}>{p.kind}</span>}
                     <span className={s.diveTitle}>{p.title}</span>
                     <p className={s.diveTeaser}>{p.teaser}</p>
+                    {p.reads.length > 0 && (
+                      <span className={s.diveReads}>
+                        {Array.from(new Set(p.reads.map((r) => r.type))).map((t) => (
+                          <span key={t}>{READ_LABEL[t]}</span>
+                        ))}
+                      </span>
+                    )}
                   </span>
                   <span className={s.diveGo} aria-hidden="true">
                     →

@@ -212,7 +212,8 @@ export function toSummary(post: Post): PostSummary {
   };
 }
 
-export type ProjectPart = { n: number; slug: string; title: string; body: string; teaser: string };
+export type PartRead = { label: string; href: string; type: 'blog' | 'talk' | 'code'; note?: string };
+export type ProjectPart = { n: number; slug: string; title: string; body: string; teaser: string; kind?: string; reads: PartRead[] };
 
 /**
  * 프로젝트 본문에서 "## 01. 제목" 처럼 번호가 붙은 절을 떼어 내, 각각 따로 읽는 깊이 보기 페이지로 만듭니다.
@@ -229,7 +230,16 @@ export function projectParts(project: Project): { intro: string; parts: ProjectP
     const title = head.replace(/^\d+\.\s*/, '').trim();
     const first = body.split(/\n\s*\n/)[0] ?? '';
     const teaser = first.replace(/\*\*[^*]+?\.\*\*\s*/, '').replace(/[*=()]{2}/g, '').trim();
-    return { n: i + 1, slug: String(i + 1).padStart(2, '0'), title, body, teaser };
+    const meta = project.data.parts[i];
+    return {
+      n: i + 1,
+      slug: String(i + 1).padStart(2, '0'),
+      title,
+      body,
+      teaser: meta?.lead ?? teaser,
+      kind: meta?.kind,
+      reads: meta?.reads ?? [],
+    };
   });
   return { intro, parts };
 }
