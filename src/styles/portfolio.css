@@ -466,7 +466,6 @@
 /* 프로젝트 페이지 안: 역할과 숫자를 먼저 보이고, 사례는 카드로 골라 하나씩 펼칩니다. */
 .portfolio--embedded {
   display: block;
-  max-width: 1080px;
 }
 .pf-summary {
   display: grid;
