@@ -12,8 +12,7 @@ export function AboutPath() {
   return (
     <div className="about" id="about">
       <section className="wrap block journey">
-        <OpenSource />
-        <div>
+        <div className="journey-path">
           <h2 className="block-title" data-reveal="">
             걸어온 길
           </h2>
@@ -52,6 +51,9 @@ export function AboutPath() {
           </ol>
           <PluckLine tone="quiet" />
         </div>
+        <aside className="journey-side">
+          <OpenSource />
+        </aside>
       </section>
     </div>
   );

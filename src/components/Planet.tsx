@@ -29,12 +29,14 @@ type Props = {
   /** 몸통 색 */
   fill?: string;
   className?: string;
+  /** 연필로 다시 그린 것처럼: 선은 흔들리고, 몸통은 빗금으로 칠합니다. */
+  sketch?: boolean;
 };
 
-export default function Planet({ id, width = 120, ink = 'var(--ink)', fill = 'var(--paper)', className }: Props) {
+export default function Planet({ id, width = 120, ink = 'var(--ink)', fill = 'var(--paper)', className, sketch = false }: Props) {
   return (
     <span
-      className={clsx(s.planet, className)}
+      className={clsx(s.planet, sketch && s.sketch, className)}
       style={vars({
         width: typeof width === 'number' ? `${width}px` : width,
         aspectRatio: `1 / ${RATIO[id]}`,

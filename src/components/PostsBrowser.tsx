@@ -110,10 +110,18 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                 key={category}
                 id={category}
                 ref={category === 'journal' ? journal : undefined}
-                className={s.section}
+                className={clsx(s.section, category === 'journal' && s.sketchbook)}
                 aria-label={CATEGORY_META[category].label}
               >
-                <h2 className="sr-only">{CATEGORY_META[category].label}</h2>
+                {category === 'journal' ? (
+                  <header className={s.bookHead}>
+                    <span className={clsx(s.bookKicker, 'mono')}>Journal / {groups.journal.length}</span>
+                    <h2 className="hand">{CATEGORY_META.journal.label}</h2>
+                    <p className="faint">{CATEGORY_META.journal.hint}</p>
+                  </header>
+                ) : (
+                  <h2 className="sr-only">{CATEGORY_META[category].label}</h2>
+                )}
                 {category === 'article' ? (
                   topics.map((t) => (
                     <div key={t.key} className={s.topic}>

@@ -5,6 +5,7 @@ import clsx from 'clsx';
 import BrandIcon from '@/components/BrandIcon';
 import Thumbnail from '@/components/Thumbnail';
 import SharedThumb from '@/components/SharedThumb';
+import Planet, { planetFor } from '@/components/Planet';
 import PluckLine from '@/components/PluckLine';
 import PostCard from '@/components/PostCard';
 import TocRail from '@/components/TocRail';
@@ -42,6 +43,8 @@ export default async function PostPage({ params }: Params) {
   // 개발 이야기는 머리 그림을 바깥 카드와 같은 그림으로 두고, velog 썸네일은 본문 첫머리로 옮깁니다.
   // 본문이 이미 그림으로 시작하면 두 장이 겹쳐 보이니 넣지 않습니다.
   const article = category === 'article';
+  // 우아한테크코스 회고에는 행성 친구가 제목 옆에 앉아 있습니다.
+  const woowa = tags.some((t) => /우아한테크코스|우테코/.test(t));
   const firstLine = post.body.split('\n').find((l) => l.trim()) ?? '';
   const opensWithImage = /^(>\s*)?(!\[|<img|<p[^>]*>\s*<img)/.test(firstLine.trim());
   const cover = article && velogThumbnail && !opensWithImage ? velogThumbnail : undefined;
@@ -71,9 +74,12 @@ export default async function PostPage({ params }: Params) {
       <article data-article="">
         <header className={clsx('wrap', s.head)}>
           <div>
-            <Link href={back.href} className={clsx('eyebrow', s.back)} data-reveal="">
-              {back.label}
-            </Link>
+            <div className={s.kicker}>
+              <Link href={back.href} className={clsx('eyebrow', s.back)} data-reveal="">
+                {back.label}
+              </Link>
+              {woowa && <Planet id={planetFor(post.id)} width={88} ink="var(--text)" fill="var(--accent)" sketch className={s.planet} />}
+            </div>
             <h1 className={s.title} data-reveal="">
               {title}
             </h1>

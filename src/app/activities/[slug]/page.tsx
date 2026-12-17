@@ -211,7 +211,9 @@ export default async function ActivityPage({ params }: Params) {
             </p>
           )}
           {g.feature === 'talk' && d.talk && <TalkFeature {...d.talk} related={talkRelated} />}
-          {g.display === 'cards' ? (
+          {g.display === 'levels' ? (
+            <RetroLevels lessons={g.lessons.map((l) => ({ ...l, links: l.links.map((x) => ({ ...x, ...resolve(x.href) })) }))} items={g.items} />
+          ) : g.display === 'cards' ? (
             <div className="post-cards">
               {g.items.map((it, k) => {
                 const post = it.main.internal && it.main.href?.startsWith('/posts/') ? byId.get(decodeURIComponent(it.main.href.split('/')[2])) : undefined;
@@ -319,5 +321,68 @@ export default async function ActivityPage({ params }: Params) {
         </Link>
       </nav>
     </div>
+  );
+}
+
+type LevelItem = { title: string; meta?: string; note?: string; level?: string; main: { href?: string; internal?: boolean } };
+type Lesson = { label: string; found: string; action: string; result: string; links: { label: string; href?: string; internal?: boolean }[] };
+
+/** 회고를 레벨마다 한 줄로 나누고, 회고에서 찾은 문제와 액션 아이템을 위에 둡니다. */
+function RetroLevels({ lessons, items }: { lessons: Lesson[]; items: LevelItem[] }) {
+  const levels = [...new Set(items.map((it) => it.level ?? '그 밖의 회고'))];
+  const ext = (internal?: boolean) => (internal ? {} : { target: '_blank', rel: 'noopener' });
+  return (
+    <>
+      {lessons.length > 0 && (
+        <div className="lessons">
+          {lessons.map((l, i) => (
+            <article key={l.label} className="lesson" data-reveal="" style={vars({ '--d': i })}>
+              <p className="lesson-label">{l.label}</p>
+              <p className="lesson-found">{l.found}</p>
+              <p className="lesson-action">
+                <span className="lesson-chip">액션 아이템</span> {l.action}
+              </p>
+              <span className="lesson-arrow hand" aria-hidden="true">
+                ↓
+              </span>
+              <p className="lesson-result">{l.result}</p>
+              <div className="lesson-links">
+                {l.links.map((x) =>
+                  x.href ? (
+                    <a key={x.label} className="r-extra" href={x.href} {...ext(x.internal)}>
+                      {x.label} {x.internal ? '→' : '↗'}
+                    </a>
+                  ) : null,
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+      <ol className="levels">
+        {levels.map((lv) => {
+          const list = items.filter((it) => (it.level ?? '그 밖의 회고') === lv);
+          return (
+            <li key={lv} className="level" data-reveal="">
+              <div className="level-name">
+                <strong>{lv}</strong>
+                <span className="mono faint">{list.length}편</span>
+              </div>
+              <div className="level-items">
+                {list.map((it) => (
+                  <a key={it.title} className="level-card" href={it.main.href} {...ext(it.main.internal)}>
+                    <span className="mono faint">{it.meta}</span>
+                    <strong>
+                      {it.title} <span aria-hidden="true">{it.main.internal ? '→' : '↗'}</span>
+                    </strong>
+                    {it.note && <span className="muted">{it.note}</span>}
+                  </a>
+                ))}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </>
   );
 }

@@ -218,3 +218,50 @@
   font-size: 18px;
   color: #d9b26a;
 }
+
+/* 떠도는 생각들은 스프링 스케치북 한 권 위에 붙입니다. 개발 이야기의 카드와 바탕부터 다르게 둡니다. */
+.section.sketchbook {
+  position: relative;
+  margin-top: 24px;
+  padding: 64px clamp(18px, 3vw, 40px) 52px;
+  border-top: 0;
+  border-radius: 6px 6px 22px 22px;
+  background:
+    radial-gradient(120% 80% at 20% 0%, rgba(236, 228, 211, 0.05), transparent 60%),
+    #221f1b;
+  box-shadow:
+    0 0 0 1px rgba(236, 228, 211, 0.08),
+    0 28px 60px -30px rgba(0, 0, 0, 0.7);
+}
+.section.sketchbook::before {
+  content: '';
+  position: absolute;
+  inset: -12px 28px auto;
+  height: 26px;
+  background: radial-gradient(circle at 50% 60%, transparent 5px, rgba(236, 228, 211, 0.55) 5.5px, rgba(236, 228, 211, 0.55) 7px, transparent 7.5px) 0 0 / 30px 26px repeat-x;
+  filter: url(#pencil);
+  pointer-events: none;
+}
+:global([data-theme='light']) .section.sketchbook {
+  background: #efe7d6;
+}
+.bookHead {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 26px;
+}
+.bookHead h2 {
+  font-size: clamp(30px, 3vw, 40px);
+  font-weight: 400;
+  line-height: 1.1;
+  color: #d9b26a;
+}
+.bookHead p {
+  font-size: 14px;
+}
+.bookKicker {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}

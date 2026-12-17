@@ -16,3 +16,18 @@
   mask-image: var(--ink-mask);
   background: var(--p-ink);
 }
+
+/* 연필 스케치: 사이트의 다른 손그림처럼 선이 살짝 흔들리고, 몸통은 색연필 빗금으로 채웁니다. */
+.sketch {
+  filter: url(#pencil-mark);
+}
+.sketch .fill {
+  background: repeating-linear-gradient(-38deg, var(--p-fill) 0 1.3px, transparent 1.3px 5px);
+  opacity: 0.6;
+}
+.sketch .ink {
+  opacity: 0.92;
+}
+.sketch:hover {
+  filter: url(#pencil-boil);
+}

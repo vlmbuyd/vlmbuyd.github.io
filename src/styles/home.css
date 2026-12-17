@@ -58,14 +58,33 @@
 }
 .home .journey {
   display: grid;
-  grid-template-columns: 30% minmax(0, 1fr);
-  align-items: center;
-  gap: 7%;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+  align-items: start;
+  gap: clamp(40px, 6vw, 88px);
   padding-top: 60px;
 }
-.home .journey > .open-source {
-  align-self: start;
-  margin-top: 76px;
+/* 오른쪽 칸은 걸어온 길과 같은 높이에서 시작하고, 스크롤하는 동안 옆에 머뭅니다. */
+.home .journey-side {
+  position: sticky;
+  top: calc(var(--header-h) + 32px);
+}
+.home .journey-side .open-source {
+  gap: 10px;
+}
+.home .journey-side .open-source h2 {
+  font-size: clamp(26px, 3vw, 36px);
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+}
+.home .journey-side .open-source p {
+  margin: -2px 0 16px;
+  font-size: 22px;
+}
+.home .journey-side .open-source a {
+  padding: 18px 0 20px;
+}
+.home .journey-side .open-source strong {
+  font-size: 16.5px;
 }
 @media (max-width: 1040px) {
   .home .journey {
@@ -104,8 +123,7 @@
     padding-top: 30px;
     gap: 50px;
   }
-  .home .journey > .open-source {
-    margin: 0;
-    order: 2;
+  .home .journey-side {
+    position: static;
   }
 }

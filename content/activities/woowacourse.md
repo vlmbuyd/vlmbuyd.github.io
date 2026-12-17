@@ -198,21 +198,37 @@ records:
       - { title: 사용자의 84%는 어디서 떠났을까, meta: 제품, href: 'https://velog.io/@vlmbuyd/사용자의-84는-어디서-떠났을까' }
   - group: 회고
     part: 글
-    note: 회고마다 부족했던 점을 먼저 찾고, 다음 레벨에서 해 볼 일을 정했습니다.
+    display: levels
+    note: 회고마다 부족했던 점을 먼저 찾고, 다음 레벨의 액션 아이템을 정했습니다. 액션 아이템을 실제로 해 보고, 다음 회고에서 다시 돌아봤습니다.
+    lessons:
+      - label: 레벨1 회고에서 찾은 문제
+        found: 테크살롱에서 꼬리 질문에 답하지 못했습니다.
+        action: 깊게 파려면 좁게 가기
+        result: 좁은 주제를 설명할 수 있을 만큼 파는 딥다이브 스터디를 만들었습니다.
+        links:
+          - { label: 3-4주차 회고, href: 'https://velog.io/@vlmbuyd/우아한테크코스-8기-레벨13-4주차-회고-나만의-뾰족한-송곳-만들기' }
+          - { label: 레벨1 전체 회고, href: 'https://velog.io/@vlmbuyd/우아한테크코스-8기-레벨1-회고-우리-모두-각자만의-우테코를-하고-있으니까' }
+      - label: 레벨2 회고에서 찾은 문제
+        found: 모르는 것을 묻지 못하고 아는 척 넘어가곤 했습니다.
+        action: 이해될 때까지 묻기
+        result: 레벨3에서는 화이트보드 앞에서 이해한 내용을 설명하며 팀과 생각을 맞췄습니다.
+        links:
+          - { label: 레벨2 전체 회고, href: 'https://velog.io/@vlmbuyd/우테코-레벨2-회고-함께-얘기하고-싶은-사람' }
+          - { label: 레벨3 전체 회고, href: 'https://velog.io/@vlmbuyd/우테코-레벨3-회고-부족함을-드러내기' }
     items:
-      - { title: '1주차: 헤맨 만큼 내 땅이다', meta: '2026.03.01', href: 'https://velog.io/@vlmbuyd/우아한테크코스-8기-레벨1-회고-헤맨-만큼-내-땅이다' }
-      - { title: '2주차: 나를 불안하게 하는 그 일을 하기', meta: '2026.03.11', href: 'https://velog.io/@vlmbuyd/우테코-레벨1-회고-2주차-나를-불안하게-하는-그-일을-하기' }
-      - { title: '3-4주차: 나만의 뾰족한 송곳 만들기', meta: '2026.03.21', href: 'https://velog.io/@vlmbuyd/우아한테크코스-8기-레벨13-4주차-회고-나만의-뾰족한-송곳-만들기' }
-      - { title: '레벨1 전체: 우리 모두 각자만의 우테코를', meta: '2026.05.16', href: 'https://velog.io/@vlmbuyd/우아한테크코스-8기-레벨1-회고-우리-모두-각자만의-우테코를-하고-있으니까' }
-      - { title: '레벨2 1-4주차: 날카로움이 무기가 되지 않기를', meta: '2026.05.25', href: 'https://velog.io/@vlmbuyd/우테코-레벨2-회고-1-4주차-날카로움이-무기가-되지-않기를' }
-      - { title: '레벨2 5-7주차: 벽을 눕히면 다리가 된다', meta: '2026.07.14', href: 'https://velog.io/@vlmbuyd/우테코-레벨2-회고-벽을-눕히면-다리가-된다' }
-      - { title: '레벨2 전체: 저울을 내려놓고', meta: '2026.09.18', href: 'https://velog.io/@vlmbuyd/우테코-레벨2-회고-함께-얘기하고-싶은-사람' }
-      - { title: '레벨3 전체: 부족함을 드러내기', meta: '2026.10.06', href: 'https://velog.io/@vlmbuyd/우테코-레벨3-회고-부족함을-드러내기' }
-      - { title: 'knot EP.1 모두의 일을 각자의 책임으로 나누기까지', meta: '2026.10.11', href: 'https://velog.io/@vlmbuyd/knot-EP.-1-모두의-일을-각자의-책임으로-나누기까지' }
-      - { title: 'AI 시대, 이렇게 죽을 순 없어', meta: '2026.04.23', href: 'https://velog.io/@vlmbuyd/AI-시대에-이렇게-죽을-순-없어' }
-      - { title: '오늘은 일단 글을 쓰고, 내일 다시 코드를 짜야겠다', meta: '2026.09.24', href: 'https://velog.io/@vlmbuyd/우리의-미래는-불확실하기에-더-아름답다' }
-      - { title: 이 정도는 누구나 하는 거지, meta: '2026.10.27', href: 'https://velog.io/@vlmbuyd/이-정도는-다-하는-거지' }
-      - { title: 아무도 대신 치러줄 수 없는 시험, meta: '2026.11.20', href: 'https://velog.io/@vlmbuyd/아무도-대신-치러줄-수-없는-시험' }
+      - { level: 레벨1, title: '1주차: 헤맨 만큼 내 땅이다', meta: '2026.03.01', note: '연극, 첫 미션, 남에게 설명하기', href: 'https://velog.io/@vlmbuyd/우아한테크코스-8기-레벨1-회고-헤맨-만큼-내-땅이다' }
+      - { level: 레벨1, title: '2주차: 나를 불안하게 하는 그 일을 하기', meta: '2026.03.11', note: '첫 페어 프로그래밍과 TDD 사이클', href: 'https://velog.io/@vlmbuyd/우테코-레벨1-회고-2주차-나를-불안하게-하는-그-일을-하기' }
+      - { level: 레벨1, title: '3-4주차: 나만의 뾰족한 송곳 만들기', meta: '2026.03.21', note: 'JS, 함수형 스터디와 테크살롱 발표', href: 'https://velog.io/@vlmbuyd/우아한테크코스-8기-레벨13-4주차-회고-나만의-뾰족한-송곳-만들기' }
+      - { level: 레벨1, title: '레벨1 전체: 우리 모두 각자만의 우테코를', meta: '2026.05.16', note: '깊게 파려면 좁게, 버릴 수 있는 용기', href: 'https://velog.io/@vlmbuyd/우아한테크코스-8기-레벨1-회고-우리-모두-각자만의-우테코를-하고-있으니까' }
+      - { level: 레벨2, title: '1-4주차: 날카로움이 무기가 되지 않기를', meta: '2026.05.25', note: '페어 프로그래밍과 좋은 리더에 대한 고민', href: 'https://velog.io/@vlmbuyd/우테코-레벨2-회고-1-4주차-날카로움이-무기가-되지-않기를' }
+      - { level: 레벨2, title: '5-7주차: 벽을 눕히면 다리가 된다', meta: '2026.07.14', note: '레벨2 중반의 고비', href: 'https://velog.io/@vlmbuyd/우테코-레벨2-회고-벽을-눕히면-다리가-된다' }
+      - { level: 레벨2, title: '레벨2 전체: 저울을 내려놓고', meta: '2026.09.18', note: '토론장이 무서워진 이유와 다시 이야기하고 싶은 사람', href: 'https://velog.io/@vlmbuyd/우테코-레벨2-회고-함께-얘기하고-싶은-사람' }
+      - { level: 레벨3, title: '레벨3 전체: 부족함을 드러내기', meta: '2026.10.06', note: '질문을 삼키지 않기, 우리만의 대화법', href: 'https://velog.io/@vlmbuyd/우테코-레벨3-회고-부족함을-드러내기' }
+      - { level: 프로젝트, title: 'knot EP.1 모두의 일을 각자의 책임으로 나누기까지', meta: '2026.10.11', note: '모두의 일은 누구의 일도 아니었다', href: 'https://velog.io/@vlmbuyd/knot-EP.-1-모두의-일을-각자의-책임으로-나누기까지' }
+      - { level: 그 밖의 회고, title: 'AI 시대, 이렇게 죽을 순 없어', meta: '2026.04.23', note: '클로드 코드 스터디를 마치며', href: 'https://velog.io/@vlmbuyd/AI-시대에-이렇게-죽을-순-없어' }
+      - { level: 그 밖의 회고, title: '오늘은 일단 글을 쓰고, 내일 다시 코드를 짜야겠다', meta: '2026.09.24', note: '개발자로 살 수 있을지에 대한 불안', href: 'https://velog.io/@vlmbuyd/우리의-미래는-불확실하기에-더-아름답다' }
+      - { level: 그 밖의 회고, title: '이 정도는 누구나 하는 거지', meta: '2026.10.27', note: '쌓아 온 시간이 당연해지지 않도록', href: 'https://velog.io/@vlmbuyd/이-정도는-다-하는-거지' }
+      - { level: 그 밖의 회고, title: '아무도 대신 치러줄 수 없는 시험', meta: '2026.11.20', note: '수능 날 생각한 시험과 공부', href: 'https://velog.io/@vlmbuyd/아무도-대신-치러줄-수-없는-시험' }
 ---
 
 ## 한 일

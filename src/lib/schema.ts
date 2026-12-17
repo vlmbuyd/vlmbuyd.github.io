@@ -163,7 +163,12 @@ export const activitySchema = z.object({
         /** talk: 이 묶음 맨 위에 발표 영상을 함께 보여 줍니다. */
         feature: z.enum(['talk']).optional(),
         /** cards: 블로그로 옮겨 온 글이면 썸네일 카드로 보여 줍니다. */
-        display: z.enum(['list', 'cards']).default('list'),
+        /** levels: 항목의 level마다 줄을 나눠 타임라인처럼 보여 줍니다. */
+        display: z.enum(['list', 'cards', 'levels']).default('list'),
+        /** 회고에서 찾은 문제와 다음 레벨의 액션 아이템 */
+        lessons: z
+          .array(z.object({ label: z.string(), found: z.string(), action: z.string(), result: z.string(), links: z.array(link).default([]) }))
+          .default([]),
         /** 같은 이름의 상위 구역 아래에 묶어 보여 줍니다. */
         part: z.string().optional(),
         items: z.array(
@@ -172,6 +177,7 @@ export const activitySchema = z.object({
             href: z.string().optional(),
             note: z.string().optional(),
             meta: z.coerce.string().optional(),
+            level: z.string().optional(),
             extra: z.array(link.extend({ embed: z.boolean().optional() })).default([]),
             presentation: z.enum(['demo', 'functional']).optional(),
             /** 이 페이지 안에서 바로 열어 볼 방법 */
