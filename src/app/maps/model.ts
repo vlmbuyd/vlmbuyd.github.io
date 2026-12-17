@@ -19,7 +19,7 @@ export const canvasSchema = z.object({
         text: z.string().optional(),
         label: z.string().optional(),
         color,
-      }),
+      })
     )
     .min(1),
   edges: z.array(
@@ -33,12 +33,12 @@ export const canvasSchema = z.object({
       toEnd: end.default('arrow'),
       label: z.string().optional(),
       color,
-    }),
+    })
   ),
 });
 export type Canvas = z.infer<typeof canvasSchema>;
 export type Card = Canvas['nodes'][number] & { html: string; plain: string; inset: number };
-export type Board = { nodes: Card[]; edges: Canvas['edges']; width: number; height: number };
+export type Board = { origin: { x: number; y: number }; nodes: Card[]; edges: Canvas['edges']; width: number; height: number };
 
 export function ink(color?: string) {
   const palette = ['var(--graphite)', '#f28383', '#eba272', '#d9b451', '#73bc9c', '#79b6f1', '#bf99f1'];

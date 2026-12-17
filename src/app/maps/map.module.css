@@ -35,6 +35,7 @@
 }
 .bar h1 {
   flex: 1;
+  min-width: 0;
   font-size: 18px;
   letter-spacing: -0.035em;
 }
@@ -110,7 +111,8 @@
   padding: 12px;
 }
 .help {
-  top: 76px;
+  top: 10px;
+  z-index: 5;
   right: 14px;
   font-size: 15px;
   padding: 20px;
@@ -336,7 +338,7 @@
   padding: 6px;
 }
 .details {
-  top: 74px;
+  top: 10px;
   left: 50%;
   transform: translateX(-50%);
   padding: 6px 10px 6px 16px;
@@ -426,5 +428,261 @@
   .details {
     padding: 4px 4px 4px 10px;
     font-size: 13px;
+  }
+}
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.mark {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  filter: url(#pencil-mark);
+}
+.action,
+.tools button,
+.bar .editButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.shell .action,
+.bar .editButton {
+  border: none;
+  border-radius: 10px;
+  color: var(--accent-strong);
+  font-weight: 600;
+  background: var(--accent-soft);
+}
+.shell .action:enabled:is(:hover, :focus-visible),
+.bar .editButton[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.tools {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  gap: 5px;
+  padding: 7px clamp(12px, 4vw, 64px);
+  border-bottom: var(--rule);
+}
+.tools > span {
+  flex: 1;
+  margin-left: 8px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.tools span[data-warning] {
+  color: var(--accent-strong);
+}
+.details .editActions {
+  display: flex;
+  width: auto;
+}
+.details .editActions button:not(.action) {
+  color: var(--text-2);
+}
+.details .unlink {
+  border: var(--rule);
+  min-width: 30px;
+  min-height: 30px;
+  padding: 3px;
+  margin-right: 10px;
+}
+.details > span {
+  flex: 1;
+  padding: 0 6px;
+}
+.details .unlink:enabled:hover,
+.editActions button:last-child:enabled:hover {
+  color: color-mix(in srgb, red 45%, var(--text));
+  background: color-mix(in srgb, red 8%, var(--bg-soft));
+}
+.dialog {
+  width: min(460px, calc(100% - 24px));
+  max-width: 100%;
+  margin: auto;
+  max-height: calc(100dvh - 32px);
+  padding: 22px;
+  border: var(--rule);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  overscroll-behavior: contain;
+  font-size: 15px;
+}
+.dialog::backdrop {
+  background: rgba(12, 11, 9, 0.48);
+  backdrop-filter: blur(3px);
+}
+.dialog form {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.dialog :is(header, footer),
+.dimension,
+.write,
+.swatches {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dialog header .mark {
+  height: 24px;
+  width: 24px;
+  color: var(--accent);
+}
+.dialog h2 {
+  font: normal 30px/1.15 var(--font-hand);
+  flex: 1;
+}
+.dialog header button {
+  font-size: 21px;
+}
+.write {
+  justify-content: space-between;
+  margin-bottom: -8px;
+}
+.write button {
+  color: var(--accent-strong);
+  font-size: 14px;
+}
+.dialog textarea,
+.dialog input,
+.preview {
+  background: var(--bg);
+  color: var(--text);
+  border: var(--rule);
+  border-radius: 9px;
+  width: 100%;
+  font: 16px/1.55 var(--font-sans);
+  padding: 10px;
+}
+.dialog textarea {
+  resize: vertical;
+  min-height: 54px;
+  max-height: 42dvh;
+}
+.preview {
+  height: 146px;
+  overflow: auto;
+}
+.dimension label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.dimension input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.swatches {
+  gap: 0;
+}
+.swatches button {
+  padding: 5px;
+  display: grid;
+  place-items: center;
+}
+.swatches span {
+  width: 19px;
+  height: 19px;
+  border-radius: 46% 54% 50% 46%;
+  background: currentColor;
+  filter: url(#pencil-mark);
+}
+.swatches [aria-pressed='true'] span {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.dialog footer {
+  border-top: var(--rule);
+  padding-top: 14px;
+  justify-content: flex-end;
+}
+.dialog footer button {
+  min-width: 68px;
+}
+@media (max-width: 710px) {
+  .tools {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 6px;
+  }
+  .tools > span {
+    flex: auto;
+    order: 1;
+    width: 100%;
+    text-align: center;
+    margin: 0;
+    font-size: 12px;
+  }
+  .tools button,
+  .details .editActions button {
+    padding-inline: 7px;
+  }
+  .tools .mark,
+  .details .mark {
+    width: 17px;
+    height: 17px;
+  }
+}
+@media (max-width: 610px) {
+  .bar h1 {
+    font-size: 13px;
+    line-height: 1.28;
+  }
+  .bar .editButton {
+    padding-inline: 7px;
+  }
+  .bar .editButton span {
+    display: none;
+  }
+  .shell .details .editActions {
+    overflow: visible;
+  }
+  .shell[data-editing] .details strong {
+    display: none;
+  }
+  .details .editActions {
+    flex: 1;
+    justify-content: space-around;
+  }
+  .details .editActions .mark {
+    display: none;
+  }
+  .details .editActions button {
+    padding: 5px;
+  }
+  .dialog {
+    padding: 16px;
+  }
+}
+@media (max-width: 390px) {
+  .bar .editButton .mark {
+    display: none;
+  }
+  .bar .search input {
+    width: 84px;
+  }
+  .tools button {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+  .tools button:nth-last-of-type(2) .mark {
+    display: none;
   }
 }

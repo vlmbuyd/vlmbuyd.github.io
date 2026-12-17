@@ -10,7 +10,9 @@ function line(n: Card) {
   const w = n.width,
     h = n.height,
     r = Math.min(12, w / 6, h / 6);
-  return `M${r} 0Q${w * 0.48} 1 ${w - r} 0Q${w + 1} -1 ${w} ${r}Q${w - 1} ${h * 0.6} ${w} ${h - r}Q${w + 1} ${h} ${w - r} ${h}Q${w * 0.4} ${h - 1} ${r} ${h}Q-1 ${h} 0 ${h - r}Q1 ${h * 0.53} 0 ${r}Q0 -1 ${r} 0Z`;
+  return `M${r} 0Q${w * 0.48} 1 ${w - r} 0Q${w + 1} -1 ${w} ${r}Q${w - 1} ${h * 0.6} ${w} ${h - r}Q${w + 1} ${h} ${w - r} ${h}Q${w * 0.4} ${
+    h - 1
+  } ${r} ${h}Q-1 ${h} 0 ${h - r}Q1 ${h * 0.53} 0 ${r}Q0 -1 ${r} 0Z`;
 }
 const Tile = memo(function Tile({ n, active, neighbor }: { n: Card; active: boolean; neighbor: boolean }) {
   const group = n.type === 'group';
@@ -35,7 +37,7 @@ const Tile = memo(function Tile({ n, active, neighbor }: { n: Card; active: bool
   );
 });
 
-export const Scene = memo(function Scene({ nodes, edges, width, height, active }: { active?: string } & Board) {
+export const Scene = memo(function Scene({ nodes, edges, width, height, active, layout }: { active?: string; layout: Card[] } & Board) {
   const layer = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const root = layer.current!;
@@ -60,8 +62,14 @@ export const Scene = memo(function Scene({ nodes, edges, width, height, active }
       for (const row of rows) row.el.style.fontSize = row.lo + 'px';
     }
     fit();
-    document.fonts.ready.then(fit);
-  }, []);
+    let cancelled = false;
+    document.fonts.ready.then(() => {
+      if (!cancelled) fit();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [layout]);
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
   const paths = useMemo(() => edges.map((e) => ({ ...e, ...connect(byId.get(e.fromNode)!, byId.get(e.toNode)!, e, nodes) })), [nodes, edges, byId]);
   const neighbors = new Set(edges.flatMap((e) => (active === e.toNode ? [e.fromNode] : active === e.fromNode ? [e.toNode] : [])));
@@ -102,7 +110,7 @@ export const Scene = memo(function Scene({ nodes, edges, width, height, active }
             <span key={e.id} className={s.edgeLabel} style={{ left: e.x, top: e.y }}>
               {e.label}
             </span>
-          ),
+          )
       )}
     </div>
   );
