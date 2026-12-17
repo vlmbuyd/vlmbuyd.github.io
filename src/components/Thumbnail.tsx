@@ -146,19 +146,5 @@ export default function Thumbnail(props: Props) {
       </div>
     );
   }
-  if (props.art.seed.startsWith('knot-ep-1-')) {
-    return (
-      <div className={clsx(s.thumb, s[props.shape ?? 'card'], s.episode, 'thumb', props.className)} aria-hidden="true">
-        <svg viewBox="0 0 320 220">
-          <g filter="url(#pencil)" fill="none" strokeLinecap="round" strokeWidth="14">
-            <path d="M104 92v23m21-43v63" stroke="#686083" />
-            <path d="M146 85v36m1-16c15-1 13 10 27 10l40-1" stroke="#335b65" />
-            <path d="M170 92l44-1" stroke="#446973" />
-          </g>
-          <text x="160" y="169" textAnchor="middle" fontFamily="var(--font-hand)" fontSize="21" fill="#384858">knot   EP. 1</text>
-        </svg>
-      </div>
-    );
-  }
   return props.art.look === 'paper' ? <PaperThumb {...props} /> : <NightThumb {...props} />;
 }

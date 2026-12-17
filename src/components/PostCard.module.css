@@ -109,3 +109,12 @@
   transform: rotate(-4deg);
   clip-path: polygon(3% 0, 98% 1%, 100% 78%, 98% 100%, 1% 97%, 0 36%);
 }
+
+/* 연재 글은 제목 위에 몇 번째 이야기인지 손글씨로 적습니다. */
+.episode {
+  font-family: var(--font-hand);
+  font-size: 17px;
+  line-height: 1;
+  color: var(--accent);
+  margin-bottom: 8px;
+}

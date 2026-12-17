@@ -27,6 +27,7 @@ export default function PostCard({ post, index = 0, showDescription = true }: { 
             {post.review.rating != null && <span className={s.stars}>{'★'.repeat(Math.round(post.review.rating))}</span>}
           </p>
         )}
+        {post.episode && <p className={s.episode}>{post.episode}</p>}
         <h3 className={s.title}>{post.category === 'journal' ? post.title.replace(/^\[[^\]]+\]\s*/, '') : post.title}</h3>
         {showDescription && post.description && <p className={s.desc}>{post.description}</p>}
       </div>

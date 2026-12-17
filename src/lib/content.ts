@@ -182,7 +182,18 @@ export type PostSummary = {
   logo?: string;
   photo?: string;
   review?: Post['data']['review'];
+  /** 연재 글이면 몇 번째 이야기인지. 예: knot EP. 1 */
+  episode?: string;
 };
+
+/** 번호를 붙여 읽는 연재. 시리즈 아이디와 카드에 보일 이름 */
+const EPISODE_SERIES: Record<string, string> = { 'velog-knot': 'knot' };
+
+export function episodeOf(post: Post) {
+  const { series, seriesOrder } = post.data;
+  const name = series ? EPISODE_SERIES[series] : undefined;
+  return name && seriesOrder ? `${name} EP. ${seriesOrder}` : undefined;
+}
 
 export function toSummary(post: Post): PostSummary {
   const d = post.data;
@@ -197,6 +208,7 @@ export function toSummary(post: Post): PostSummary {
     logo: d.logo,
     photo: d.photo,
     review: d.review,
+    episode: episodeOf(post),
   };
 }
 
