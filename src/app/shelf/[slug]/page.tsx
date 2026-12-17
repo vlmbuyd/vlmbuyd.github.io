@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import clsx from 'clsx';
 import Thumbnail from '@/components/Thumbnail';
 import PluckLine from '@/components/PluckLine';
+import ViewTrigger from '@/components/ViewTrigger';
 import { artFor, getSeries, isNote, readingMinutes, type Post } from '@/lib/content';
 import { formatDate } from '@/lib/format';
 import { renderMarkdown } from '@/lib/markdown';
@@ -58,6 +59,28 @@ export default async function SeriesPage({ params }: Params) {
           {intro && <div className={clsx('prose', s.intro)} data-reveal="" dangerouslySetInnerHTML={{ __html: intro }} />}
         </div>
       </header>
+
+      {d.maps.length > 0 && (
+        <section className={clsx('wrap', s.chapters)}>
+          <p className="eyebrow">Maps</p>
+          <h2 className={s.groupTitle}>그리며 정리한 컨셉맵</h2>
+          <p className={clsx(s.groupHint, 'faint')}>개념이 서로 어떻게 이어지는지 직접 그려 보며 공부했습니다. 누르면 크게 펼쳐 볼 수 있습니다.</p>
+          <div className={s.maps}>
+            {d.maps.map((m, i) => (
+              <ViewTrigger key={m.src} uid={`map-${series.id}-${i}`} view={{ type: 'image', src: m.src, alt: m.title }} href={m.href} eyebrow="컨셉맵" title={m.title} note={m.note}>
+                <span className={s.mapCard}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={m.src} alt="" loading="lazy" decoding="async" />
+                  <span className={s.mapMeta}>
+                    <span className={s.mapTitle}>{m.title}</span>
+                    {m.note && <span className="faint">{m.note}</span>}
+                  </span>
+                </span>
+              </ViewTrigger>
+            ))}
+          </div>
+        </section>
+      )}
 
       {series.posts.length === 0 ? (
         <section className={clsx('wrap', s.chapters)}>

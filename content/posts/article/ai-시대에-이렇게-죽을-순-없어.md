@@ -4,7 +4,7 @@ description: "AI 시대의 개발자 어떻게 살아남을 것인가"
 date: 2026-04-23T10:18:50.405Z
 updated: 2026-12-16T23:32:03.962Z
 category: article
-tags: ["AI"]
+tags: ["AI", "개발자 성장", "에세이"]
 source: "https://velog.io/@vlmbuyd/AI-시대에-이렇게-죽을-순-없어"
 motif: spark
 color: lavender

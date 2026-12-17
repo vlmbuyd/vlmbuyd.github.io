@@ -24,13 +24,25 @@ type Props = {
   className?: string;
   /** 버튼 대신 줄 전체를 누를 수 있게 할 때 넣는 내용 */
   children?: React.ReactNode;
+  /** 질문과 답변을 나란히 펼칠 때처럼 창을 넓게 씁니다. */
+  wide?: boolean;
 };
 
-export default function ViewTrigger({ uid, view, html, href, eyebrow, title, note, byline, links = [], label = '여기서 보기', className, children }: Props) {
+export default function ViewTrigger({ uid, view, html, href, eyebrow, title, note, byline, links = [], label = '여기서 보기', className, children, wide }: Props) {
   const embed = view ? embedSrc(view, href) : undefined;
-  if (!embed && !html) return null;
+  const image = view?.type === 'image' ? view : undefined;
+  if (!embed && !html && !image) return null;
   const tplId = `view-${uid}`;
-  const sourceLabel = view?.type === 'youtube' ? 'YouTube에서 보기' : href?.includes('github.com') ? 'GitHub에서 보기' : '원래 자리에서 보기';
+  const sourceLabel =
+    view?.type === 'youtube'
+      ? 'YouTube에서 보기'
+      : view?.type === 'pdf'
+        ? 'PDF 새 창에서 열기'
+        : view?.type === 'image'
+          ? '원본 그림 열기'
+          : href?.includes('github.com')
+            ? 'GitHub에서 보기'
+            : '원래 자리에서 보기';
 
   return (
     <>
@@ -46,9 +58,16 @@ export default function ViewTrigger({ uid, view, html, href, eyebrow, title, not
           <span>{label}</span>
         </button>
       )}
-      <div id={tplId} hidden>
+      <div id={tplId} hidden data-wide={wide ? '' : undefined}>
         <div className="v-main">
           {embed && <div className="v-embed" style={vars({ '--ratio': embed.ratio })} data-embed-src={embed.src} data-embed-title={title} />}
+          {image && (
+            <div className="v-image" data-zoomable="">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={image.src} alt={image.alt ?? title} loading="lazy" decoding="async" />
+              <span className="v-image-hint hand">눌러서 크게 보기, 끌어서 둘러보기</span>
+            </div>
+          )}
           {html && (
             <div className="v-doc">
               {byline && (
@@ -66,9 +85,9 @@ export default function ViewTrigger({ uid, view, html, href, eyebrow, title, not
           <p className="v-title">{title}</p>
           {note && <p className="v-note">{note}</p>}
           <ul className="v-links">
-            {href && (
+            {(href ?? image?.src) && (
               <li>
-                <a className="arrow-link" href={href} target="_blank" rel="noopener">
+                <a className="arrow-link" href={href ?? image?.src} target="_blank" rel="noopener">
                   {sourceLabel} <span className="arrow">↗</span>
                 </a>
               </li>

@@ -2,7 +2,7 @@
  * 링크 옆에 붙는 손그림 아이콘. 주소를 보고 유튜브, 노션, 피그마, 깃허브, 문서, 일반 링크 중 하나로 그립니다.
  * 선은 연필 필터로 살짝 떨리게 하고, 한 곳만 포인트 색으로 칠합니다.
  */
-export type LinkKind = 'youtube' | 'notion' | 'figma' | 'github' | 'velog' | 'site';
+export type LinkKind = 'youtube' | 'notion' | 'figma' | 'github' | 'velog' | 'site' | 'post' | 'project' | 'pdf' | 'drive';
 
 export function linkKind(href = ''): LinkKind {
   if (/youtu\.?be/.test(href)) return 'youtube';
@@ -10,6 +10,10 @@ export function linkKind(href = ''): LinkKind {
   if (/figma\.com/.test(href)) return 'figma';
   if (/github\.com/.test(href)) return 'github';
   if (/velog\.io/.test(href)) return 'velog';
+  if (/drive\.google\.com/.test(href)) return 'drive';
+  if (/\.pdf($|[?#])/i.test(href)) return 'pdf';
+  if (href.startsWith('/posts')) return 'post';
+  if (href.startsWith('/projects')) return 'project';
   return 'site';
 }
 
@@ -48,6 +52,32 @@ export default function LinkIcon({ href, kind, size = 18 }: { href?: string; kin
           <>
             <rect x="3.5" y="3.5" width="17" height="17" rx="4.5" />
             <path d="M8 8 L9.2 8.2 L10.6 14.2 C12 12.4 13.2 10.4 13.5 8.3 L15.3 8.5 C14.9 11.4 12.6 14.4 10.2 16.2 L9 16.1" stroke="var(--accent)" />
+          </>
+        )}
+        {k === 'post' && (
+          <>
+            <path d="M6 3.6 H14.6 L18.6 7.6 V19.2 C18.6 19.9 18 20.4 17.3 20.4 H6 C5.3 20.4 4.8 19.9 4.8 19.2 V4.8 C4.8 4.1 5.3 3.6 6 3.6 Z" />
+            <path d="M14.4 3.8 V7.8 H18.4" />
+            <path d="M8 11.4 H15.4 M8 14.4 H15 M8 17.2 H12.4" stroke="var(--accent)" />
+          </>
+        )}
+        {k === 'project' && (
+          <>
+            <path d="M3.8 7.2 L12 3.6 L20.2 7.2 L12 10.9 Z" />
+            <path d="M3.8 7.2 V16.6 L12 20.4 V10.9 M20.2 7.2 V16.6 L12 20.4" />
+            <path d="M12 10.9 L20.2 7.2 V16.6 L12 20.4 Z" fill="var(--accent)" fillOpacity=".35" stroke="var(--accent)" />
+          </>
+        )}
+        {k === 'pdf' && (
+          <>
+            <path d="M6 3.6 H14.6 L18.6 7.6 V19.2 C18.6 19.9 18 20.4 17.3 20.4 H6 C5.3 20.4 4.8 19.9 4.8 19.2 V4.8 C4.8 4.1 5.3 3.6 6 3.6 Z" />
+            <path d="M7.6 12.2 H16 V17 H7.6 Z" fill="var(--accent)" fillOpacity=".3" stroke="var(--accent)" />
+          </>
+        )}
+        {k === 'drive' && (
+          <>
+            <path d="M8.4 4 H15.6 L21 13.4 L17.4 19.6 H6.6 L3 13.4 Z" />
+            <path d="M3 13.4 H21 M8.4 4 L12.2 10.6 M15.6 4 L9 15.6" stroke="var(--accent)" />
           </>
         )}
         {k === 'site' && (

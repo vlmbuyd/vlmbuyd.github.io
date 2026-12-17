@@ -4,7 +4,7 @@ description: "그동안 진행했던 React 프로젝트에서는 별다른 고�
 date: 2025-03-17T07:12:10.026Z
 updated: 2026-12-14T04:07:34.756Z
 category: article
-tags: ["아키텍처"]
+tags: ["아키텍처", "FSD", "Atomic Design"]
 source: "https://velog.io/@vlmbuyd/UI-계층-설계-FSD-Atomic-Design-Pattern-적용기-2a3rothv"
 motif: layers
 color: sky

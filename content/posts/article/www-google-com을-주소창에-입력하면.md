@@ -4,7 +4,7 @@ description: "브라우저 동작 원리"
 date: 2025-08-06T07:40:24.112Z
 updated: 2026-12-16T17:58:13.934Z
 category: article
-tags: ["네트워크"]
+tags: ["네트워크", "브라우저", "DNS"]
 source: "https://velog.io/@vlmbuyd/www.google.com을-주소창에-입력하면"
 motif: address
 color: sage

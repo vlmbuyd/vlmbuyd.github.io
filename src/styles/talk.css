@@ -127,10 +127,61 @@
     margin: 6px 0 0;
     padding: 14px 0 0;
     border-top: 1px solid var(--line);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 22px;
+    display: grid;
+    gap: 8px;
     font-size: 14.5px;
+  }
+/* 영상, 글, 프로젝트 링크를 같은 꼴의 아이콘 줄로 맞춥니다. */
+.talk .talk-link {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px 10px 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg-soft);
+    color: var(--text);
+    transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease), transform var(--t-base) var(--ease);
+  }
+.talk .talk-link .link-icon {
+    justify-self: center;
+    width: 38px;
+    height: 38px;
+    padding: 7px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    box-sizing: border-box;
+  }
+.talk .tl-text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+.talk .tl-kind {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    color: var(--text-3);
+  }
+.talk .tl-title {
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.4;
+  }
+.talk .talk-link .arrow {
+    color: var(--text-3);
+    transition: transform var(--t-base) var(--ease), color var(--t-fast) var(--ease);
+  }
+.talk .talk-link:hover {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    background: color-mix(in srgb, var(--accent) 7%, var(--bg-soft));
+    transform: translateX(3px);
+  }
+.talk .talk-link:hover .arrow {
+    color: var(--accent);
+    transform: translateX(3px);
   }
 @media (max-width: 860px) {.talk {
       grid-template-columns: 1fr;

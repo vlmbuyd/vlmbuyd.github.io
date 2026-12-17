@@ -7,7 +7,9 @@ export type View =
   | { type: 'figma' }
   | { type: 'drive' }
   | { type: 'iframe'; src?: string }
-  | { type: 'doc'; file: string; lang?: string };
+  | { type: 'doc'; file: string; lang?: string }
+  | { type: 'pdf'; src?: string }
+  | { type: 'image'; src: string; alt?: string };
 
 export function youtubeId(href: string) {
   const m = href.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/);
@@ -21,8 +23,15 @@ export function embedSrc(view: View, href = ''): { src: string; ratio: string } 
     case 'figma':
       return { src: `https://www.figma.com/embed?embed_host=share&url=${encodeURIComponent(href)}`, ratio: '16 / 10' };
     case 'drive': {
+      const file = href.match(/file\/d\/([\w-]+)/)?.[1];
+      if (file) return { src: `https://drive.google.com/file/d/${file}/preview`, ratio: '4 / 3' };
       const id = href.match(/folders\/([\w-]+)/)?.[1];
       return id ? { src: `https://drive.google.com/embeddedfolderview?id=${id}#grid`, ratio: '16 / 10' } : undefined;
+    }
+    case 'pdf': {
+      const src = view.src ?? href;
+      const file = src.match(/drive\.google\.com\/file\/d\/([\w-]+)/)?.[1];
+      return { src: file ? `https://drive.google.com/file/d/${file}/preview` : `${src}#view=FitH`, ratio: '4 / 3' };
     }
     case 'iframe':
       return { src: view.src ?? href, ratio: '16 / 10' };

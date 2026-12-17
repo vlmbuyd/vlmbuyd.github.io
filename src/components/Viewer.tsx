@@ -34,6 +34,7 @@ export default function Viewer() {
       if (!dialog.current || !tpl || !body.current) return;
       body.current.replaceChildren(...[...tpl.children].map((c) => c.cloneNode(true)));
       body.current.scrollTop = 0;
+      dialog.current.toggleAttribute('data-wide', tpl.hasAttribute('data-wide'));
       mountEmbeds(body.current);
       lastTrigger = trigger;
       dialog.current.showModal();
@@ -65,6 +66,22 @@ export default function Viewer() {
         return;
       }
       if (target.closest('[data-viewer-close]')) return close();
+      // 큰 그림은 누르면 누른 곳을 중심으로 확대하고, 다시 누르면 줄입니다.
+      const zoom = target.closest<HTMLElement>('[data-zoomable]');
+      if (zoom && !zoom.dataset.dragged) {
+        const img = zoom.querySelector('img');
+        if (img) {
+          const r = img.getBoundingClientRect();
+          const fx = (e.clientX - r.left) / r.width;
+          const fy = (e.clientY - r.top) / r.height;
+          zoom.classList.toggle('is-zoomed');
+          requestAnimationFrame(() => {
+            zoom.scrollLeft = fx * zoom.scrollWidth - zoom.clientWidth / 2;
+            zoom.scrollTop = fy * zoom.scrollHeight - zoom.clientHeight / 2;
+          });
+        }
+      }
+      if (zoom) delete zoom.dataset.dragged;
       // 바깥 어두운 곳을 누르면 닫습니다.
       if (target === dialog.current) close();
     };
@@ -74,11 +91,34 @@ export default function Viewer() {
         close();
       }
     };
+    // 확대한 그림은 끌어서 둘러봅니다.
+    let drag: { el: HTMLElement; x: number; y: number; sl: number; st: number } | null = null;
+    const onDown = (e: PointerEvent) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>('[data-zoomable].is-zoomed');
+      if (el) drag = { el, x: e.clientX, y: e.clientY, sl: el.scrollLeft, st: el.scrollTop };
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 4) drag.el.dataset.dragged = '1';
+      drag.el.scrollLeft = drag.sl - dx;
+      drag.el.scrollTop = drag.st - dy;
+    };
+    const onUp = () => {
+      drag = null;
+    };
     document.addEventListener('click', onClick);
     document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
     return () => {
       document.removeEventListener('click', onClick);
       document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
     };
   }, []);
 

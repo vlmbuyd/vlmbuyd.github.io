@@ -636,3 +636,42 @@
     padding: 56px 0 72px;
   }
 }
+
+/* 시리즈 페이지의 컨셉맵 카드 */
+.maps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 18px;
+  margin-top: 22px;
+}
+.mapCard {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  text-align: left;
+  transition: border-color var(--t-fast) var(--ease), transform var(--t-base) var(--ease);
+}
+.mapCard img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #1b1b1b;
+}
+.mapMeta {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px 16px;
+  font-size: 13.5px;
+}
+.mapTitle {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.mapCard:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  transform: translateY(-3px);
+}

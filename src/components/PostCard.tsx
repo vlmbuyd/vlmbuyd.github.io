@@ -1,7 +1,6 @@
 /** 글 카드. 주제에 맞춘 연필 그림 썸네일을 씁니다. */
 import Link from 'next/link';
 import Thumbnail from './Thumbnail';
-import { CATEGORY_META } from '@/data/site';
 import { formatDate } from '@/lib/format';
 import { vars } from '@/lib/css';
 import type { PostSummary } from '@/lib/content';
@@ -22,7 +21,11 @@ export default function PostCard({ post, index = 0, showDescription = true }: { 
         {showDescription && post.description && <p className={s.desc}>{post.description}</p>}
       </div>
       <div className={s.meta}>
-        <span>{CATEGORY_META[post.category].label}</span>
+        <ul className={s.tags} aria-label="태그">
+          {post.tags.slice(0, 3).map((tag) => (
+            <li key={tag}>#{tag}</li>
+          ))}
+        </ul>
         <time dateTime={post.date}>{formatDate(new Date(post.date), 'short')}</time>
       </div>
     </Link>

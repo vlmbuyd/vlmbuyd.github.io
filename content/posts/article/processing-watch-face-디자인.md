@@ -4,7 +4,7 @@ description: "Processing을 이용한 다이노 Watch Face 디자인"
 date: 2023-11-08T13:27:46.657Z
 updated: 2026-12-10T04:25:05.484Z
 category: article
-tags: ["개발일지"]
+tags: ["Processing", "인터랙션", "Watch Face"]
 source: "https://velog.io/@vlmbuyd/Processing-Watch-Face-디자인"
 motif: watch
 color: oat

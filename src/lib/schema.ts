@@ -48,6 +48,8 @@ export const seriesSchema = z.object({
   color: z.string().optional(),
   order: z.number().default(100),
   status: z.enum(['writing', 'done', 'planned']).default('writing'),
+  /** 공부하며 그린 컨셉맵이나 보드. 시리즈 페이지에서 크게 펼쳐 볼 수 있습니다. */
+  maps: z.array(z.object({ title: z.string(), note: z.string().optional(), src: z.string(), href: z.string().optional() })).default([]),
 });
 
 export const projectSchema = z.object({
@@ -97,6 +99,10 @@ export const viewSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('drive') }),
   z.object({ type: z.literal('iframe'), src: z.string().optional() }),
   z.object({ type: z.literal('doc'), file: z.string(), lang: z.string().optional() }),
+  /** public 아래에 둔 PDF나 구글 드라이브 파일. 브라우저의 PDF 뷰어로 이 자리에서 엽니다. */
+  z.object({ type: z.literal('pdf'), src: z.string().optional() }),
+  /** 크게 그린 그림(컨셉맵 등). 누르면 확대해 끌어 볼 수 있습니다. */
+  z.object({ type: z.literal('image'), src: z.string(), alt: z.string().optional() }),
 ]);
 
 export const activitySchema = z.object({

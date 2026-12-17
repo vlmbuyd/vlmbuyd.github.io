@@ -9,7 +9,7 @@ import Link from 'next/link';
 import clsx from 'clsx';
 import { track } from '@/scripts/analytics';
 import '@/styles/talk.css';
-import LinkIcon from './LinkIcon';
+import LinkIcon, { linkKind } from './LinkIcon';
 
 type RelLink = { label: string; href: string; internal?: boolean };
 type Props = { title: string; event: string; youtube: string; description: string; points?: string[]; related?: RelLink[] };
@@ -65,23 +65,45 @@ export default function TalkFeature({ title, event, youtube, description, points
         )}
         <ul className="talk-links">
           <li>
-            <a className="arrow-link" href={watch} target="_blank" rel="noopener">
-              <LinkIcon kind="youtube" /> YouTube에서 보기 <span className="arrow">↗</span>
+            <a className="talk-link" href={watch} target="_blank" rel="noopener">
+              <LinkIcon kind="youtube" size={22} />
+              <span className="tl-text">
+                <span className="tl-kind">발표 영상</span>
+                <span className="tl-title">YouTube에서 보기</span>
+              </span>
+              <span className="arrow">↗</span>
             </a>
           </li>
-          {related.map((l) => (
-            <li key={l.href}>
-              {l.internal ? (
-                <Link className="arrow-link" href={l.href}>
-                  {l.label} <span className="arrow">→</span>
-                </Link>
-              ) : (
-                <a className="arrow-link" href={l.href} target="_blank" rel="noopener">
-                  {l.label} <span className="arrow">↗</span>
-                </a>
-              )}
-            </li>
-          ))}
+          {related.map((l) => {
+            const kind = linkKind(l.href);
+            // "블로그 글: 제목"처럼 적은 이름은 갈래와 제목으로 나눠 보여 줍니다.
+            const [head, ...rest] = l.label.split(': ');
+            const title = rest.length ? rest.join(': ') : l.label;
+            const tag = rest.length ? head : kind === 'project' ? '프로젝트' : kind === 'post' || kind === 'velog' ? '블로그 글' : '자료';
+            const inner = (
+              <>
+                <LinkIcon kind={kind} size={22} />
+                <span className="tl-text">
+                  <span className="tl-kind">{tag}</span>
+                  <span className="tl-title">{title.replace(/ 프로젝트$/, '')}</span>
+                </span>
+                <span className="arrow">{l.internal || l.href.startsWith('/') ? '→' : '↗'}</span>
+              </>
+            );
+            return (
+              <li key={l.href}>
+                {l.internal || l.href.startsWith('/') ? (
+                  <Link className="talk-link" href={l.href}>
+                    {inner}
+                  </Link>
+                ) : (
+                  <a className="talk-link" href={l.href} target="_blank" rel="noopener">
+                    {inner}
+                  </a>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </div>
     </section>

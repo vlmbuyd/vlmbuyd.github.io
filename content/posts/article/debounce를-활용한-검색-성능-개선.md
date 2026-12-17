@@ -4,7 +4,7 @@ description: "Debounce를 활용한 TMDB 영화 검색 페이지 성능 개선"
 date: 2024-06-27T11:56:30.031Z
 updated: 2026-12-12T11:38:07.160Z
 category: article
-tags: ["문제해결"]
+tags: ["성능 최적화", "Debounce", "검색"]
 source: "https://velog.io/@vlmbuyd/Debounce를-활용한-검색-성능-개선"
 motif: stopwatch
 color: ochre
