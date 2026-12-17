@@ -16,7 +16,6 @@ stats:
   - { value: '13', unit: '편', label: '회고' }
 links:
   - { label: 테코톡 영상, href: 'https://www.youtube.com/watch?v=8iYymePD_sg' }
-  - { label: 팀원 피드백 원문, href: 'https://ajar-relish-001.notion.site/419b43517522800f8893f9401cfb357f' }
   - { label: knot 서비스, href: 'https://knoted.kr' }
 talk:
   title: 'AI는 더 잘 쓰고, 사람은 더 믿어보기로 했습니다'
@@ -138,7 +137,7 @@ records:
 
 ## 이해될 때까지 묻기
 
-레벨2 회고에서는 모르는 것을 묻지 못하고 아는 척 넘어가곤 했다는 점을 찾았습니다. 레벨3부터는 화이트보드 앞에서 이해한 내용을 설명하며 팀과 생각을 맞췄고, 팀원에게 "작은 것 하나라도 얼렁뚱땅 넘어가지 않을 수 있었다"는 피드백을 받았습니다.
+레벨2 회고에서는 모르는 것을 묻지 못하고 아는 척 넘어가곤 했다는 점을 찾았습니다. 레벨3부터는 화이트보드 앞에서 이해한 내용을 설명하며 팀과 생각을 맞췄습니다.
 
 ## knot
 

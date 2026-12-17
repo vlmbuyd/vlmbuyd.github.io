@@ -86,34 +86,6 @@ export const STATS = [
   { value: '13', unit: '편', label: '회고 글', detail: '레벨별, 주차별 회고와 프로젝트 회고' },
 ];
 
-/** knot 팀원들이 회고에서 꼽아 준 강점. 원문은 옮기지 않고 요지만 남깁니다. */
-export const FEEDBACK = [
-  {
-    strength: '결정 기준을 세우고 팀이 바로 움직이게 했습니다',
-    when: '레벨4 스프린트 1',
-  },
-  {
-    strength: '이해될 때까지 묻고 기술 토론을 이끌었습니다',
-    when: '레벨3 5주차',
-  },
-  {
-    strength: '팀원이 기획부터 개발까지 맡도록 일하는 방식을 바꿨습니다',
-    when: '레벨4 스프린트 3',
-  },
-  {
-    strength: '문서와 QA 기준으로 서비스 품질을 지켰습니다',
-    when: '레벨4 스프린트 2',
-  },
-  {
-    strength: '사용 기록으로 제품을 판단했습니다',
-    when: '레벨4 스프린트 3',
-  },
-  {
-    strength: '회고와 피드백 시간을 먼저 제안했습니다',
-    when: '레벨3 8주차',
-  },
-];
-
 export const TIMELINE: TimelineItem[] = [
   { period: '2026.02 ~ 2026.12', title: '우아한테크코스 8기', detail: '웹 프론트엔드 (유월)', kind: 'program' , slug: 'woowacourse' },
   { period: '2025.01 ~ 2025.12', title: 'SW중심대학사업단 창업 부문', detail: '프로젝트 2건 선정, OUCH!와 프록스', kind: 'activity' , slug: 'sw-univ' },

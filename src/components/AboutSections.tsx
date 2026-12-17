@@ -1,20 +1,18 @@
 /**
  * 소개 내용. 별도의 소개 쪽 없이 첫 화면 아래에 이어 붙입니다.
- * 이야기와 사진, 숫자와 팀원의 한마디, 걸어온 길과 도구를 각각 따로 가져다 놓을 수 있습니다.
+ * 이야기와 사진, 숫자, 걸어온 길과 도구를 각각 따로 가져다 놓을 수 있습니다.
  */
 import Link from 'next/link';
 import ActivityMark from '@/components/ActivityMark';
 import BrandIcon from '@/components/BrandIcon';
 import Doodle from '@/components/Doodle';
 import PluckLine from '@/components/PluckLine';
-import { FEEDBACK, INTRO, SKILLS, STATS, TIMELINE } from '@/data/resume';
+import { INTRO, SKILLS, STATS, TIMELINE } from '@/data/resume';
 import { SITE } from '@/data/site';
-import { PENCILS } from '@/lib/palette';
 import { vars } from '@/lib/css';
 import '@/styles/about.css';
 
 const kindLabel = { education: '학력', program: '교육', activity: '활동', work: '경력' } as const;
-const NOTE_TINTS = [PENCILS.ochre, PENCILS.sky, PENCILS.sage, PENCILS.rose, PENCILS.lavender, PENCILS.oat];
 
 const LINKS = [
   { id: 'github', label: 'GitHub', href: SITE.links.github },
@@ -85,22 +83,6 @@ export function AboutNumbers() {
         </dl>
       </section>
 
-      <section className="wrap block">
-        <h2 className="block-title" data-reveal="">
-          함께한 팀원이 꼽아 준 강점
-        </h2>
-        <p className="muted block-lead" data-reveal="">
-          knot 팀원 네 명이 레벨3부터 레벨5까지 회고에서 남겨 준 피드백을 한 줄씩 추렸습니다.
-        </p>
-        <div className="fb-notes">
-          {FEEDBACK.map((f, i) => (
-            <figure key={f.strength} className="fb-note" data-reveal="" style={vars({ '--d': i % 3, '--tint': NOTE_TINTS[i % NOTE_TINTS.length], '--r': `${((i * 5) % 7) - 3}deg` })}>
-              <p className="fb-strength">{f.strength}</p>
-              <figcaption className="fb-when">{f.when}</figcaption>
-            </figure>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }
