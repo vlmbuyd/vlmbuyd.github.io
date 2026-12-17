@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import OpenSource from './OpenSource';
 import ActivityMark from '@/components/ActivityMark';
-import Doodle from '@/components/Doodle';
 import PluckLine from '@/components/PluckLine';
 import { TIMELINE } from '@/data/resume';
 import { vars } from '@/lib/css';
@@ -40,16 +39,12 @@ export function AboutPath() {
                     {t.detail && <p className="muted t-detail">{t.detail}</p>}
                   </div>
                   <span className="t-sticker" aria-hidden="true">
-                    {t.kind === 'education' ? (
-                      <Doodle name="books" ink="var(--graphite)" paper="var(--surface-2)" tint="var(--accent)" weight={4.4} boil="always" />
-                    ) : (
-                      <ActivityMark
-                        slug={t.slug}
-                        motif={{ 'sw-univ': 'bulb', capstone: 'layers', umc: 'bubble' }[t.slug ?? ''] ?? 'compass'}
-                        weight={4.4}
-                        boil="always"
-                      />
-                    )}
+                    <ActivityMark
+                      slug={t.mark ?? t.slug}
+                      motif={t.kind === 'education' ? 'books' : ({ 'sw-univ': 'bulb', capstone: 'layers', umc: 'bubble' }[t.slug ?? ''] ?? 'compass')}
+                      weight={4.4}
+                      boil="always"
+                    />
                   </span>
                 </div>
               </li>

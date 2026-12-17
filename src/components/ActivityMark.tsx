@@ -3,11 +3,12 @@
  * 나머지는 연필 낙서로 같은 톤을 맞춥니다.
  */
 import Doodle from './Doodle';
-import { LikelionMark, UmcMark, OrbitMark } from './OrgMarks';
+import { HanyangMark, LikelionMark, UmcMark, OrbitMark } from './OrgMarks';
 
 export default function ActivityMark({ slug, motif, weight = 5, boil = 'none', draw = false, className }: { slug?: string; motif?: string; weight?: number; boil?: 'none' | 'always'; draw?: boolean; className?: string }) {
   if (slug === 'woowacourse') return <OrbitMark className={className} />;
   if (slug === 'likelion') return <LikelionMark className={className} />;
   if (slug === 'umc') return <UmcMark className={className} />;
+  if (slug === 'hanyang') return <HanyangMark className={className} />;
   return <Doodle name={motif ?? 'star'} ink="var(--graphite)" paper="var(--surface-2)" tint="var(--accent)" weight={weight} boil={boil} draw={draw} className={className} />;
 }

@@ -9,6 +9,7 @@ export type TimelineItem = {
   title: string;
   detail?: string;
   kind: 'education' | 'program' | 'activity' | 'work';
+  mark?: 'hanyang';
   /** 활동 페이지가 있으면 src/content/activities 의 파일 이름 */
   slug?: string;
 };
@@ -89,7 +90,7 @@ export const TIMELINE: TimelineItem[] = [
   { period: '2024.06 ~ 2025.06', title: '산학협력 캡스톤디자인 (가비아)', detail: 'Open API 기반 웹 서비스 기획과 개발', kind: 'activity' , slug: 'capstone' },
   { period: '2024.03 ~ 2025.08', title: 'UMC 6 ~ 8기 Web 파트', detail: '6기 팀매니저 개발, 7기와 8기 Web 파트장', kind: 'activity' , slug: 'umc' },
   { period: '2024.03 ~ 2024.12', title: '멋쟁이사자처럼 12기', detail: '우아톤과 중앙 해커톤, 축제 웹앱과 동아리 홈페이지 개발', kind: 'activity' , slug: 'likelion' },
-  { period: '2020.03 ~ 2026.02', title: '한양대학교 ERICA', detail: 'ICT융합학부 미디어테크놀로지 전공', kind: 'education' },
+  { period: '2020.03 ~ 2026.02', title: '한양대학교 ERICA', detail: 'ICT융합학부 미디어테크놀로지 전공', kind: 'education', mark: 'hanyang' },
 ];
 
 export const SKILLS = [
