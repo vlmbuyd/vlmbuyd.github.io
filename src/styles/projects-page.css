@@ -50,7 +50,8 @@
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 56px 32px;
-    padding-top: 48px;
+    padding-top: 32px;
+    align-items: start;
   }
 @media (max-width: 960px) {.projects-page .grid {
       grid-template-columns: repeat(2, 1fr);

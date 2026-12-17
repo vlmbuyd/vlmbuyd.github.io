@@ -5,7 +5,7 @@ role: 6기 Web 파트원, 7기와 8기 한양대 ERICA Web 파트장
 period: '2024.03 ~ 2025.08'
 start: 2024-03-02
 kind: club
-summary: 대학생 개발 연합 동아리 UMC에서 6기에는 파트원으로 워크북 스터디를 했고, 7기와 8기에는 한양대 ERICA 지부의 Web 파트장으로 스터디를 운영하며 파트원들의 미션 PR을 직접 리뷰했습니다.
+summary: 대학생 개발 연합 동아리 UMC에서 6기에는 파트원으로 웹 스터디에 참여했고, 7기와 8기에는 한양대 ERICA 지부의 Web 파트장으로 스터디를 운영하며 파트원들의 미션 PR을 직접 리뷰했습니다.
 motif: bubble
 color: sage
 order: 3
@@ -32,9 +32,6 @@ records:
       - title: 6기 Web 스터디
         meta: '2024'
         href: 'https://github.com/UMC-6th-study/Web-1'
-      - title: 8기 워크북 개인 기록
-        meta: '2025'
-        href: 'https://github.com/vlmbuyd/umc-8th-web-study'
 ---
 
 ## 배우는 사람에서 돕는 사람으로

@@ -5,7 +5,7 @@ summary: 팀 프로젝트의 일정, 할 일, 역할을 한곳에서 관리하�
 period: '2024.06 ~ 2025.06'
 start: 2024-06-12
 type: team
-team: SW중심대학사업단 창업 부문 프로젝트
+team: 학생 팀 프로젝트
 role: 프론트엔드 개발 전담
 stack: [React, TypeScript, TanStack Query, Zustand]
 highlights:
@@ -14,7 +14,6 @@ highlights:
   - 로그인 여부에 따라 첫 화면을 나누는 라우트 가드
 links:
   - { label: GitHub, href: 'https://github.com/Teammanagers/Frontend-V2' }
-activity: sw-univ
 motif: layers
 color: lavender
 order: 7

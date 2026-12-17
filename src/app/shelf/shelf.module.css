@@ -312,3 +312,300 @@
     display: none;
   }
 }
+
+/* 책 상세: 다시 그린 표지와 읽기 흐름 */
+.bigCover {
+  width: 100%;
+  max-width: 300px;
+  transform: rotate(-2deg);
+  transition: transform 520ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.bigCover:hover {
+  transform: rotate(0.6deg) translateY(-6px);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-top: 8px;
+}
+.buyBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  transition:
+    transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color var(--t-base) var(--ease),
+    color var(--t-base) var(--ease);
+}
+.buyBtn:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.tags {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.count {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 56px;
+}
+.jump a {
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 13.5px;
+  color: var(--text-2);
+  transition:
+    border-color var(--t-base) var(--ease),
+    color var(--t-base) var(--ease);
+}
+.jump a:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.flow {
+  display: grid;
+  gap: 26px;
+  max-width: 800px;
+  margin-inline: auto;
+  padding-top: 72px;
+}
+.flowHead {
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  font-size: clamp(24px, 2.8vw, 32px);
+  letter-spacing: -0.045em;
+  scroll-margin-top: calc(var(--header-h) + 24px);
+}
+.flowHead:first-child {
+  margin-top: 0;
+}
+.pquote {
+  position: relative;
+  margin: 0;
+  padding: 28px 30px 22px;
+  border-radius: 3px 3px 14px 3px;
+  color: #23211d;
+  background-color: #f1ebdd;
+  background-image: repeating-linear-gradient(transparent 0 31px, rgba(91, 116, 214, 0.13) 31px 32px);
+  background-position: 0 18px;
+  box-shadow: 0 18px 28px -20px rgba(0, 0, 0, 0.8);
+  transform: rotate(var(--r, 0deg));
+}
+.pquote blockquote {
+  margin: 0;
+  display: grid;
+  gap: 16px;
+}
+.pquote p {
+  font-size: 16.5px;
+  line-height: 32px;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.pquote strong {
+  font-weight: 700;
+  background: linear-gradient(transparent 62%, rgba(91, 116, 214, 0.28) 62% 92%, transparent 92%);
+}
+.pquote figcaption {
+  margin-top: 14px;
+  font-size: 12px;
+  color: #8a8372;
+}
+.mine {
+  position: relative;
+  display: grid;
+  gap: 18px;
+  padding: 28px 30px 30px;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--accent);
+  background:
+    radial-gradient(70% 90% at 100% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
+    var(--surface);
+}
+.mineTag {
+  justify-self: start;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+.mine p {
+  font-size: 17px;
+  line-height: 1.95;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  word-break: keep-all;
+}
+.mine strong {
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  .flow {
+    gap: 20px;
+  }
+  .pquote {
+    padding: 24px 20px 18px;
+  }
+  .mine {
+    padding: 22px 20px 24px;
+  }
+}
+
+/* ───────── 두 서가 ───────── */
+.rooms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 640px;
+  margin-top: 8px;
+}
+.roomLink {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    border-color 240ms var(--ease),
+    transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.roomLink span {
+  font-size: 11px;
+  color: var(--text-3);
+}
+.roomLink strong {
+  font-size: 17px;
+  letter-spacing: -0.03em;
+}
+.roomLink small {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.roomLink:hover {
+  transform: translateY(-2px);
+  border-color: var(--text-3);
+}
+.roomDev {
+  border-radius: 3px;
+}
+.roomRec {
+  border-radius: 16px;
+}
+.roomRec strong {
+  font-family: var(--font-serif);
+  font-weight: 500;
+}
+
+.room {
+  position: relative;
+  margin-top: 96px;
+  padding: 72px 0 96px;
+  scroll-margin-top: calc(var(--header-h, 64px) + 8px);
+}
+.room + .room {
+  margin-top: 0;
+}
+/* 개발 서가: 차가운 바탕에 모눈 */
+.devRoom {
+  background-color: color-mix(in srgb, var(--bg) 94%, #7d93c9);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--text) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--text) 5%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+/* 기록 서가: 따뜻한 바탕에 종이 결 */
+.recRoom {
+  --rec-accent: #d9a0a4;
+  background-color: color-mix(in srgb, var(--bg) 92%, #c89a72);
+}
+.recRoom::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.18;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+}
+.recRoom > :global(.wrap) {
+  position: relative;
+}
+.roomHead {
+  display: grid;
+  gap: 10px;
+  max-width: 40em;
+  margin-bottom: 40px;
+}
+.roomHead h2 {
+  font-size: clamp(30px, 3.6vw, 42px);
+  letter-spacing: -0.05em;
+}
+.roomNo {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+}
+.recRoom .roomNo {
+  font-size: 19px;
+  letter-spacing: 0;
+  color: var(--rec-accent);
+}
+.recTitle {
+  font-family: var(--font-serif);
+  font-weight: 500;
+}
+.railBlock + .railBlock {
+  margin-top: 64px;
+}
+.railName {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--text-2);
+}
+.railName span {
+  color: var(--text-3);
+}
+.recName {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.recName span {
+  font-size: 12px;
+}
+
+@media (max-width: 720px) {
+  .rooms {
+    grid-template-columns: 1fr 1fr;
+  }
+  .room {
+    padding: 56px 0 72px;
+  }
+}

@@ -22,8 +22,10 @@ export default function ProjectCard({ project, index = 0, size = 'normal' }: { p
       data-reveal=""
       style={vars({ '--d': index % 3 })}
     >
-      <div className={s.visual}>
-        {cover ? <Screen src={cover} alt={`${title} 화면`} frame={frame === 'phone' ? 'phone' : frame === 'app' ? 'app' : 'browser'} play="hover" /> : <div className={s.blank} />}
+      <div className={clsx(s.visual, frame === 'phone' && s.isPhone)}>
+        <div className={s.stage}>
+          {cover ? <Screen src={cover} alt={`${title} 화면`} frame={frame === 'phone' ? 'phone' : frame === 'app' ? 'app' : frame === 'bare' ? 'bare' : 'browser'} play="hover" className={s.screen} /> : <div className={s.blank} />}
+        </div>
         <span className={s.sticker} aria-hidden="true">
           {isLogo(logo) ? <ProjectLogo id={logo} className="dancer" /> : <Doodle name={motif ?? 'pencil'} className="dancer" weight={4.4} />}
         </span>

@@ -1,17 +1,16 @@
 'use client';
 /**
- * 상단. 왼쪽에는 연필을 꽂은 얼굴(홈), 오른쪽에는 공책 옆에 붙이는 인덱스 탭이 위에서 매달려 있습니다.
- * 지금 있는 곳의 탭은 한 칸 더 당겨져 내려와 있고, 마우스를 올린 탭은 살짝 내려왔다가 튕기며 올라갑니다.
- * 글을 읽으며 아래로 내려가면 탭이 접혀 올라가 본문을 가리지 않습니다.
+ * 상단. 왼쪽에는 사이트의 마크와 이름, 오른쪽에는 알약 모양 메뉴가 있습니다.
+ * 메뉴 안의 밝은 표시는 지금 있는 곳을 따라가고, 마우스를 올리면 그 칸으로 미끄러져 갑니다.
+ * 글을 읽으며 아래로 내려가면 상단이 흐려져 본문을 가리지 않습니다.
  */
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import Mascot from './Mascot';
 import ThemeToggle from './ThemeToggle';
 import { NAV, SITE } from '@/data/site';
-import { vars } from '@/lib/css';
 import s from './Header.module.css';
 
 export default function Header() {
@@ -19,6 +18,27 @@ export default function Header() {
   const path = raw.replace(/\/$/, '') || '/';
   const [scrolled, setScrolled] = useState(false);
   const [tucked, setTucked] = useState(false);
+  const [hover, setHover] = useState<number | null>(null);
+  const [box, setBox] = useState<{ x: number; w: number } | null>(null);
+  const list = useRef<HTMLUListElement>(null);
+
+  const activeIndex = NAV.findIndex((item) => [item.href, ...item.also].some((href) => path === href || path.startsWith(href + '/')));
+  const target = hover ?? activeIndex;
+
+  const measure = useCallback(() => {
+    const ul = list.current;
+    if (!ul || target < 0) return setBox(null);
+    const el = ul.querySelectorAll<HTMLElement>(':scope > li')[target];
+    if (el) setBox({ x: el.offsetLeft, w: el.offsetWidth });
+  }, [target]);
+
+  useLayoutEffect(measure, [measure]);
+  useEffect(() => {
+    window.addEventListener('resize', measure);
+    // 글꼴이 늦게 들어와 칸 너비가 바뀌면 다시 잽니다.
+    document.fonts?.ready.then(measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [measure]);
 
   useEffect(() => {
     let last = window.scrollY;
@@ -44,27 +64,28 @@ export default function Header() {
       <div className={clsx('wrap', s.inner)}>
         <Link href="/" className={s.home} aria-label="홈으로">
           <span className={s.face}>
-            <Mascot size={46} />
+            <Mascot size={30} />
           </span>
-          <span className={clsx(s.name, 'hand')}>{SITE.name}</span>
-          <span className={clsx(s.bubble, 'hand')} aria-hidden="true">
-            처음으로!
-          </span>
+          <span className={s.name}>{SITE.name}</span>
         </Link>
 
-        <nav aria-label="주요 메뉴" className={s.tabsWrap}>
-          <ul className={s.tabs}>
-            {NAV.map((item) => {
-              const active = [item.href, ...item.also].some((href) => path === href || path.startsWith(href + '/'));
-              return (
-                <li key={item.href} style={vars({ '--tab': item.color })}>
-                  <Link href={item.href} className={clsx(s.tab, active && s.active)} aria-current={active ? 'page' : undefined}>
-                    <span className={s.en}>{item.en}</span>
-                    <span className={s.label}>{item.label}</span>
-                  </Link>
-                </li>
-              );
-            })}
+        <nav aria-label="주요 메뉴" className={s.navWrap}>
+          <ul ref={list} className={s.pill} onPointerLeave={() => setHover(null)}>
+            {box && <span className={clsx(s.thumb, hover !== null && hover !== activeIndex && s.thumbHover)} style={{ transform: `translateX(${box.x}px)`, width: box.w }} aria-hidden="true" />}
+            {NAV.map((item, i) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className={clsx(s.link, i === activeIndex && s.active)}
+                  aria-current={i === activeIndex ? 'page' : undefined}
+                  onPointerEnter={() => setHover(i)}
+                  onFocus={() => setHover(i)}
+                  onBlur={() => setHover(null)}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
           </ul>
         </nav>
 

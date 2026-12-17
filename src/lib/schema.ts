@@ -111,6 +111,8 @@ export const activitySchema = z.object({
   motif: z.string().optional(),
   color: z.string().optional(),
   order: z.number().default(100),
+  /** 프로젝트 쪽 activity 와 별개로, 이 활동에서 만든 것으로 함께 보여 줄 프로젝트 */
+  projectIds: z.array(z.string()).default([]),
   stats: z.array(z.object({ value: z.string(), unit: z.string().default(''), label: z.string() })).default([]),
   links: z.array(link).default([]),
   /** 맨 위에 크게 보여 줄 발표 영상 */

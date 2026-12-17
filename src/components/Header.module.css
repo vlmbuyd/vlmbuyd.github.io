@@ -4,223 +4,148 @@
   z-index: 50;
   height: var(--header-h);
   pointer-events: none;
+  transition: transform 420ms var(--ease);
 }
 .header::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(var(--bg) 30%, transparent);
+  background: linear-gradient(var(--bg) 40%, transparent);
   opacity: 0;
   transition: opacity var(--t-base) var(--ease);
 }
 .scrolled::before {
-  opacity: 0.94;
+  opacity: 0.92;
 }
 .inner {
   position: relative;
   height: 100%;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 14px;
 }
 .inner > * {
   pointer-events: auto;
 }
 
-/* ── 홈: 연필 꽂은 얼굴 ── */
 .home {
-  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: var(--header-h);
+  gap: 10px;
+  height: 40px;
 }
 .face {
   display: block;
   transition: transform 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .name {
-  font-size: 25px;
-  line-height: 1;
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
   color: var(--text);
-  transform: translateY(2px);
-}
-.bubble {
-  position: absolute;
-  left: 40px;
-  top: 4px;
-  padding: 1px 9px 2px;
-  border-radius: 10px 10px 10px 2px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 17px;
-  line-height: 1.3;
-  white-space: nowrap;
-  opacity: 0;
-  transform: translate(-6px, 6px) scale(0.6);
-  transform-origin: 0 100%;
-  transition:
-    opacity 160ms var(--ease),
-    transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  pointer-events: none;
 }
 .home:hover .face,
 .home:focus-visible .face {
-  transform: rotate(-10deg) translateY(-2px);
+  transform: rotate(-24deg) scale(1.06);
 }
-.home:hover .face :global(.m-pencil) {
-  transform: rotate(18deg);
-}
-.home:hover .face :global(.m-eyes) {
-  opacity: 0;
-}
-.home:hover .face :global(.m-happy) {
-  opacity: 1;
-}
-.home:hover .bubble,
-.home:focus-visible .bubble {
-  opacity: 1;
-  transform: translate(0, -14px) scale(1) rotate(-3deg);
+.home:hover .face :global(.m-dot) {
+  transform: translate(2px, -2px) scale(1.08);
 }
 .home:active .face {
-  transform: scale(0.9) rotate(-4deg);
+  transform: scale(0.92);
   transition-duration: 90ms;
 }
 
-/* ── 인덱스 탭 ── */
-.tabsWrap {
+/* ── 알약 메뉴 ── */
+.navWrap {
   margin-left: auto;
 }
-.tabs {
-  display: flex;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.tab {
-  --drop: 0px;
+.pill {
   position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-end;
-  min-width: 76px;
-  height: 58px;
-  margin-top: -6px;
-  padding: 0 14px 10px;
-  border-radius: 0 0 12px 12px;
-  background: var(--surface);
+  gap: 2px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border-radius: 999px;
   border: 1px solid var(--line);
-  border-top: 0;
-  color: var(--text-2);
-  transform: translateY(calc(var(--drop) - 8px));
-  transition:
-    transform 560ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    background-color var(--t-fast) var(--ease),
-    color var(--t-fast) var(--ease);
+  background: color-mix(in srgb, var(--bg-soft) 78%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
 }
-/* 탭 아래쪽의 색연필 띠 */
-.tab::after {
-  content: '';
+.thumb {
   position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 5px;
-  height: 3px;
-  border-radius: 3px;
-  background: var(--tab);
-  opacity: 0.7;
-  transform: scaleX(0.3);
-  transform-origin: 0 50%;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  box-shadow:
+    inset 0 0 0 1px var(--line-strong),
+    0 6px 16px -10px rgba(0, 0, 0, 0.7);
   transition:
-    transform 420ms var(--ease),
-    opacity var(--t-fast);
+    transform 380ms cubic-bezier(0.32, 0.9, 0.3, 1),
+    width 380ms cubic-bezier(0.32, 0.9, 0.3, 1),
+    background-color 200ms var(--ease);
+  pointer-events: none;
 }
-.en {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-3);
-  line-height: 1.4;
-  transition: color var(--t-fast);
+.thumbHover {
+  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
-.label {
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.3;
+.link {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 15px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: var(--text-2);
+  transition: color 160ms var(--ease);
 }
-.tab:hover,
-.tab:focus-visible {
-  --drop: 7px;
+.link:hover,
+.link:focus-visible,
+.active {
   color: var(--text);
 }
-.tab:hover::after {
-  transform: scaleX(1);
-  opacity: 1;
-}
-.tab:active {
-  --drop: 12px;
-  transition-duration: 120ms;
-}
-.tab.active {
-  --drop: 14px;
-  background: var(--tab);
-  border-color: transparent;
-  color: var(--ink);
-}
-.tab.active .en {
-  color: rgba(28, 27, 25, 0.6);
-}
-.tab.active::after {
-  background: rgba(28, 27, 25, 0.3);
-  transform: scaleX(1);
-  height: 2px;
-}
-.tab.active:hover {
-  --drop: 18px;
+.link:active {
+  transform: scale(0.97);
+  transition: transform 90ms var(--ease), color 160ms var(--ease);
 }
 
-/* 읽어 내려갈 때는 탭을 접어 둡니다. */
-.tucked .tab {
-  --drop: -22px;
+/* 읽어 내려갈 때는 상단을 위로 접어 둡니다. */
+.tucked {
+  transform: translateY(-100%);
 }
-.tucked .tab.active {
-  --drop: -14px;
-}
-.tucked .tab:hover {
-  --drop: 7px;
+.tucked:focus-within,
+.tucked:hover {
+  transform: none;
 }
 
 .theme {
-  margin-top: 14px;
+  margin: 0;
 }
 
 @media (max-width: 720px) {
   .name {
     display: none;
   }
-  .tabs {
-    gap: 4px;
+  .link {
+    padding: 0 11px;
+    font-size: 13.5px;
   }
-  .tab {
-    min-width: 0;
-    height: 50px;
-    padding: 0 12px 9px;
-  }
-  .en {
-    display: none;
-  }
-  .label {
-    font-size: 14px;
-  }
-  .theme {
-    margin-top: 12px;
+  .inner {
+    gap: 8px;
   }
 }
 @media (max-width: 380px) {
-  .tab {
-    padding: 0 9px 9px;
+  .link {
+    padding: 0 8px;
+    font-size: 13px;
   }
 }

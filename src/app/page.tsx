@@ -1,74 +1,31 @@
 import Link from 'next/link';
-import StoryBook from '@/components/StoryBook';
-import PluckLine from '@/components/PluckLine';
+import HeroStory from '@/components/HeroStory';
 import PostCard from '@/components/PostCard';
 import ProjectCard from '@/components/ProjectCard';
 import Contact from '@/components/Contact';
 import Doodle from '@/components/Doodle';
-import ShelfAccordion from '@/components/ShelfAccordion';
-import { INTRO, PRINCIPLES } from '@/data/resume';
+import { AboutNumbers, AboutPath, AboutStory } from '@/components/AboutSections';
+import StripRail from '@/components/StripRail';
+import { PRINCIPLES } from '@/data/resume';
 import { getPosts, getProjects, toSummary } from '@/lib/content';
-import { bookItems, studyItems } from '@/lib/shelf';
+import { bookItems, studyItems, writtenItems } from '@/lib/shelf';
 import { vars } from '@/lib/css';
 import '@/styles/home.css';
-
-const RULES = 9;
 
 export default function Home() {
   const projects = getProjects().filter((p) => p.data.featured).slice(0, 4);
   const latest = getPosts().slice(0, 4).map(toSummary);
-  const shelf = [...studyItems(), ...bookItems().slice(0, 6)];
+  const series = [...studyItems(), ...writtenItems()];
+  const books = bookItems();
 
   return (
     <div className="home">
       {/* 첫 화면: 공책 한 장 */}
       <section className="hero">
-        <div className="rules" aria-hidden="true">
-          {Array.from({ length: RULES }, (_, i) => (
-            <PluckLine key={i} tone="play" className="rule" style={{ top: `calc(var(--rule) * ${i + 1})` }} />
-          ))}
-          <span className="margin-line" />
-        </div>
-
-        <div className="wrap hero-grid">
-          <div className="hero-copy">
-            <p className="greet hand" data-reveal="">
-              {INTRO.greeting}
-            </p>
-            <h1 className="headline" data-reveal="" style={vars({ '--d': 1 })}>
-              {INTRO.headline.map((line) => (
-                <span key={line} className="hl-line">
-                  {line}
-                </span>
-              ))}
-              <span className="hl-line">
-                {INTRO.lastLine.before}
-                <span className="circled">
-                  {INTRO.lastLine.circled}
-                  <svg viewBox="0 0 120 70" preserveAspectRatio="none" aria-hidden="true" data-draw="">
-                    <path className="draw" style={vars({ '--i': 6 })} pathLength={1} d="M70 6 C34 2 6 16 7 36 C8 58 46 66 76 62 C104 58 118 44 114 28 C110 12 84 4 52 9" />
-                  </svg>
-                </span>
-                {INTRO.lastLine.after}
-              </span>
-            </h1>
-            <p className="hero-lead" data-reveal="" style={vars({ '--d': 2 })}>
-              {INTRO.lead}
-            </p>
-            <div className="cta" data-reveal="" style={vars({ '--d': 3 })}>
-              <Link href="/projects" className="btn btn--solid">
-                프로젝트 보기
-              </Link>
-              <Link href="/about" className="btn">
-                소개 읽기
-              </Link>
-            </div>
-          </div>
-          <div className="hero-art" data-reveal="" style={vars({ '--d': 2 })}>
-            <StoryBook />
-          </div>
-        </div>
+        <HeroStory />
       </section>
+
+      <AboutStory />
 
       {/* 프로젝트 */}
       <section className="wrap section" id="work">
@@ -88,10 +45,6 @@ export default function Home() {
         </div>
       </section>
 
-      <div className="wrap">
-        <PluckLine tone="quiet" />
-      </div>
-
       {/* 일하는 방식 */}
       <section className="wrap section">
         <div className="section-head" data-reveal="">
@@ -108,6 +61,9 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      <AboutNumbers />
+      <AboutPath />
 
       {/* 최근 글 */}
       <section className="wrap section">
@@ -138,7 +94,10 @@ export default function Home() {
             서재 구경하기 <span className="arrow">→</span>
           </Link>
         </div>
-        <ShelfAccordion items={shelf} label="공부 노트와 읽은 책" initial={4} />
+        <p className="eyebrow" style={{ marginBottom: 14 }}>개발 서가, 공부 노트와 연재</p>
+        <StripRail items={series} label="개발 서가" tone="dev" />
+        <p className="eyebrow" style={{ margin: '64px 0 14px' }}>기록 서가, 읽은 책</p>
+        <StripRail items={books} label="읽은 책" tone="rec" />
       </section>
 
       <div className="section">

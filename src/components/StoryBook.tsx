@@ -29,9 +29,8 @@ function Art({ art }: { art: (typeof STORY_PAGES)[number]['art'] }) {
   return <Doodle name={art} ink={INK} paper={PAPER} tint={BLUE} weight={4} boil="always" className={s.doodle} />;
 }
 
-export default function StoryBook() {
+export default function StoryBook({ index: i, onIndex }: { index: number; onIndex: (n: number) => void }) {
   const N = STORY_PAGES.length;
-  const [i, setI] = useState(0);
   const [from, setFrom] = useState<{ index: number; dir: 1 | -1 } | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const startX = useRef<number | null>(null);
@@ -39,7 +38,7 @@ export default function StoryBook() {
   const go = (n: number, how: string) => {
     if (n === i || n < 0 || n >= N) return;
     setFrom({ index: i, dir: n > i ? 1 : -1 });
-    setI(n);
+    onIndex(n);
     track('story_page', { page: n + 1, how });
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setFrom(null), 660);
@@ -77,18 +76,16 @@ export default function StoryBook() {
               from && k === from.index && (from.dir === 1 ? s.outFwd : s.outBack),
             )}
             aria-hidden={k !== i}
-            aria-label={`${k + 1}장 ${p.title}`}
+            aria-label={`${k + 1}장 ${p.title}. ${p.text}`}
           >
             <div className={s.art}>
               <Art art={p.art} />
             </div>
-            <div className={s.text}>
-              <p className={clsx(s.when, 'hand')}>{p.when}</p>
-              <h2 className={s.title}>{p.title}</h2>
-              <p className={s.body}>{p.text}</p>
-            </div>
-            <span className={clsx(s.pageNo, 'hand')} aria-hidden="true">
-              {k + 1} / {N}
+            <span className={s.pageNo} aria-hidden="true">
+              {String(k + 1).padStart(2, '0')} / {String(N).padStart(2, '0')}
+            </span>
+            <span className={clsx(s.when, 'hand')} aria-hidden="true">
+              {p.when}
             </span>
           </article>
         ))}
@@ -106,9 +103,6 @@ export default function StoryBook() {
         <button type="button" className={clsx(s.arrow, s.arrowNext)} onClick={() => go(i + 1, 'next')} disabled={i === N - 1} aria-label="다음 장">
           →
         </button>
-        <a href="#work" className={s.skip} data-ph="story_skip">
-          건너뛰기 ↓
-        </a>
       </div>
     </section>
   );

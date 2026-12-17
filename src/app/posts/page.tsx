@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import SubNav from '@/components/SubNav';
 import PostsBrowser from '@/components/PostsBrowser';
 import { getPosts, toSummary } from '@/lib/content';
 
@@ -8,5 +9,10 @@ export const metadata: Metadata = {
 };
 
 export default function PostsPage() {
-  return <PostsBrowser posts={getPosts().map(toSummary)} />;
+  return (
+    <>
+      <SubNav current="posts" />
+      <PostsBrowser posts={getPosts().map(toSummary)} />
+    </>
+  );
 }

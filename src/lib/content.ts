@@ -96,8 +96,11 @@ export function getActivities(): Activity[] {
 
 /** 활동과 그 활동에서 만든 프로젝트를 함께 돌려줍니다. */
 export function getActivitiesWithProjects() {
-  const projects = getProjects();
-  return getActivities().map((activity) => ({ activity, projects: projects.filter((p) => p.data.activity === activity.id) }));
+  const all = getArchive();
+  return getActivities().map((activity) => {
+    const mine = all.filter((p) => p.data.activity === activity.id || activity.data.projectIds.includes(p.id));
+    return { activity, projects: mine.filter((p) => p.data.caseStudy), light: mine.filter((p) => !p.data.caseStudy) };
+  });
 }
 
 export function activityOf(project: Project) {

@@ -23,22 +23,22 @@ export const SITE = {
   },
 };
 
-/** 상단 메뉴. 공책 인덱스 탭처럼 위에서 매달려 있습니다. also 는 같은 탭으로 표시할 다른 경로입니다. */
+/** 상단 메뉴는 네 칸까지만 둡니다. also 는 같은 칸으로 표시할 다른 경로입니다. */
 export const NAV = [
-  { href: '/projects', label: '작업', en: 'Work', color: '#8FA6EC', also: [] as string[] },
-  { href: '/activities', label: '활동', en: 'Path', color: '#A2BC9C', also: [] as string[] },
-  { href: '/posts', label: '글', en: 'Notes', color: '#DDB877', also: ['/shelf'] },
-  { href: '/about', label: '소개', en: 'Me', color: '#D9A0A4', also: [] as string[] },
+  { href: '/portfolio', label: '포트폴리오', also: ['/projects'] as string[] },
+  { href: '/activities', label: '활동', also: [] as string[] },
+  { href: '/posts', label: '글', also: ['/shelf'] as string[] },
 ] as const;
 
 /** 바닥글에서 보여 줄 전체 길 */
 export const SITEMAP = [
   { href: '/', label: '처음' },
-  { href: '/projects', label: '작업' },
+  { href: '/portfolio', label: '포트폴리오' },
+  { href: '/projects', label: '작업 모음' },
   { href: '/activities', label: '활동' },
   { href: '/posts', label: '글' },
   { href: '/shelf', label: '서재' },
-  { href: '/about', label: '소개' },
+  { href: '/#about', label: '소개' },
 ] as const;
 
 export const CATEGORY_META = {
@@ -51,7 +51,7 @@ export const CATEGORY_META = {
     hint: '공부하며 옆에 적어 둔 것들',
   },
   journal: {
-    label: '머물다 간 마음',
+    label: '떠도는 생각들',
     hint: '지나간 하루 중에 오래 남은 생각들',
   },
   review: {

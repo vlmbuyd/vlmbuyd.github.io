@@ -1,59 +1,111 @@
 import type { Metadata } from 'next';
 import clsx from 'clsx';
-import ShelfAccordion from '@/components/ShelfAccordion';
-import { bookItems, reviewItems, studyItems } from '@/lib/shelf';
+import StripRail from '@/components/StripRail';
+import SubNav from '@/components/SubNav';
+import { bookItems, journalItems, reviewItems, studyItems, writtenItems } from '@/lib/shelf';
 import { vars } from '@/lib/css';
 import s from './shelf.module.css';
 
 export const metadata: Metadata = {
   title: '서재',
-  description: '공부하며 엮은 노트와 읽으며 밑줄 그은 책, 보고 난 뒤의 감상을 모아 둔 서재입니다.',
+  description: '개발하며 엮은 공부 노트와 연재, 그리고 읽은 책과 회고 같은 개인 기록을 두 개의 서가에 나눠 꽂아 두었습니다.',
 };
+
+const pad = (n: number) => String(n).padStart(2, '0');
 
 export default function ShelfPage() {
   const study = studyItems();
+  const written = writtenItems();
   const books = bookItems();
+  const journals = journalItems();
   const reviews = reviewItems();
   return (
     <div>
+      <SubNav current="shelf" />
       <header className={clsx('wrap', s.head)}>
         <span className="eyebrow" data-reveal="">
           Library
         </span>
         <h1 className={s.h1} data-reveal="" style={vars({ '--d': 1 })}>
-          <span className={s.serif}>Notes &amp; books,</span>
-          <span className={s.ko}>공부하며 엮고, 읽으며 밑줄 그은 것들</span>
+          <span className={s.serif}>Two shelves,</span>
+          <span className={s.ko}>개발자로서의 서가와 나를 위한 서가</span>
         </h1>
         <p className={clsx('muted', s.lead)} data-reveal="" style={vars({ '--d': 2 })}>
-          세로선을 누르면 그 기록이 카드로 펼쳐지고, 카드를 한 번 더 누르면 안으로 들어갑니다. 공부 노트, 읽은 책, 보고 난 뒤의 감상을 나눠 두었습니다.
+          모든 책은 흑백으로 꽂혀 있고, 마우스를 올리거나 고른 책만 제 색을 찾습니다. 책등마다 번호와 이름이 적혀 있어 들춰 보지 않아도 무엇이 꽂혀 있는지 알 수
+          있습니다.
         </p>
+        <nav className={s.rooms} aria-label="서가 고르기" data-reveal="" style={vars({ '--d': 3 })}>
+          <a href="#dev" className={clsx(s.roomLink, s.roomDev)}>
+            <span className="mono">01</span>
+            <strong>개발 서가</strong>
+            <small>
+              공부 노트 {pad(study.length)} / 연재 {pad(written.length)}
+            </small>
+          </a>
+          <a href="#records" className={clsx(s.roomLink, s.roomRec)}>
+            <span className="mono">02</span>
+            <strong>기록 서가</strong>
+            <small>
+              책 {pad(books.length)} / 회고와 생각 {pad(journals.length)}
+            </small>
+          </a>
+        </nav>
       </header>
 
-      <section className={clsx('wrap', s.group)} aria-labelledby="shelf-study">
-        <div className={s.groupHead} data-reveal="">
-          <h2 id="shelf-study">개발 공부</h2>
-          <span className="mono faint">{String(study.length).padStart(2, '0')}</span>
+      <section id="dev" className={clsx(s.room, s.devRoom)} aria-labelledby="room-dev">
+        <div className="wrap">
+          <div className={s.roomHead} data-reveal="">
+            <span className={clsx(s.roomNo, 'mono')}>01 / DEV SHELF</span>
+            <h2 id="room-dev">개발 서가</h2>
+            <p className="muted">공부하며 엮은 노트와 직접 이어 쓴 연재입니다. 표지를 누르면 첫 글부터 차례대로 읽을 수 있습니다.</p>
+          </div>
+          <div className={s.railBlock}>
+            <h3 className={clsx(s.railName, 'mono')}>
+              공부 노트 <span>{pad(study.length)}</span>
+            </h3>
+            <StripRail items={study} label="공부 노트" tone="dev" />
+          </div>
+          {written.length > 0 && (
+            <div className={s.railBlock}>
+              <h3 className={clsx(s.railName, 'mono')}>
+                이어 쓴 연재 <span>{pad(written.length)}</span>
+              </h3>
+              <StripRail items={written} label="이어 쓴 연재" tone="dev" />
+            </div>
+          )}
         </div>
-        <p className={clsx('muted', s.groupNote)}>스터디를 이끌며 파고든 것들을 한 편씩 엮고 있습니다.</p>
-        <ShelfAccordion items={study} label="공부 노트" />
       </section>
 
-      <section className={clsx('wrap', s.group)} aria-labelledby="shelf-books">
-        <div className={s.groupHead} data-reveal="">
-          <h2 id="shelf-books">읽은 책</h2>
-          <span className="mono faint">{String(books.length).padStart(2, '0')}</span>
+      <section id="records" className={clsx(s.room, s.recRoom)} aria-labelledby="room-rec">
+        <div className="wrap">
+          <div className={s.roomHead} data-reveal="">
+            <span className={clsx(s.roomNo, 'hand')}>02, 나를 위한 서가</span>
+            <h2 id="room-rec" className={s.recTitle}>
+              기록 서가
+            </h2>
+            <p className="muted">끝까지 읽은 책과 밑줄 그은 문장, 지나온 시간을 돌아본 회고를 모았습니다. 회고는 글 목록에도 함께 꽂혀 있습니다.</p>
+          </div>
+          <div className={s.railBlock}>
+            <h3 className={clsx(s.railName, s.recName)}>
+              읽은 책 <span className="mono">{pad(books.length)}</span>
+            </h3>
+            <StripRail items={books} label="읽은 책" tone="rec" />
+          </div>
+          <div className={s.railBlock}>
+            <h3 className={clsx(s.railName, s.recName)}>
+              회고와 떠도는 생각 <span className="mono">{pad(journals.length)}</span>
+            </h3>
+            <StripRail items={journals} label="회고와 떠도는 생각" tone="rec" />
+          </div>
+          {reviews.length > 0 && (
+            <div className={s.railBlock}>
+              <h3 className={clsx(s.railName, s.recName)}>
+                보고 난 뒤 <span className="mono">{pad(reviews.length)}</span>
+              </h3>
+              <StripRail items={reviews} label="영화와 애니메이션" tone="rec" />
+            </div>
+          )}
         </div>
-        <p className={clsx('muted', s.groupNote)}>밑줄 그은 문장과 읽고 나서 끄적인 생각을 남겼습니다.</p>
-        <ShelfAccordion items={books} label="읽은 책" initial={1} />
-      </section>
-
-      <section className={clsx('wrap', s.group)} aria-labelledby="shelf-reviews">
-        <div className={s.groupHead} data-reveal="">
-          <h2 id="shelf-reviews">보고 난 뒤</h2>
-          <span className="mono faint">{String(reviews.length).padStart(2, '0')}</span>
-        </div>
-        <p className={clsx('muted', s.groupNote)}>영화와 애니메이션을 보고 난 뒤의 마음입니다. 줄거리는 밝히지 않습니다.</p>
-        <ShelfAccordion items={reviews} label="영화와 애니메이션" empty="이곳에는 곧 영화와 애니메이션 감상을 채워 두겠습니다." />
       </section>
     </div>
   );

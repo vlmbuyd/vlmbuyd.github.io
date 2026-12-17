@@ -5,7 +5,7 @@ summary: 흩어져 있던 교내 동아리와 학회 정보를 한곳에 모은 
 period: '2025.01 ~ 2025.12'
 start: 2025-01-01
 type: team
-team: SW중심대학사업단 창업 부문 프로젝트
+team: 한양대 ERICA 학생 팀
 role: 프론트엔드 개발, 동아리 관리자 기능 전체 담당
 stack: [React, TypeScript, TanStack Query, PWA]
 highlights:
@@ -16,7 +16,6 @@ highlights:
 links:
   - { label: 서비스 바로가기, href: 'https://hanjari.site' }
   - { label: GitHub, href: 'https://github.com/ERICA-Club-Hub/Frontend' }
-activity: sw-univ
 logo: hanjari
 motif: compass
 color: ochre

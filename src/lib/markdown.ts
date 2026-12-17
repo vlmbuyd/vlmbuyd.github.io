@@ -136,3 +136,14 @@ export async function renderMarkdown(md: string, opts: { resolveLink?: (href: st
   const html = (await marked.parse(md)) as string;
   return { html: html.replace(/<img (?![^>]*loading=)/g, '<img loading="lazy" decoding="async" '), headings };
 }
+
+/**
+ * 한 문단짜리 글을 감싸는 p 없이 HTML 로 바꿉니다. 글 안의 줄바꿈은 <br> 로 살립니다.
+ * 책 기록처럼 문단 단위로 나눠 그릴 때 씁니다.
+ */
+export async function renderInline(text: string) {
+  // 숫자로 시작하는 문단이 목록으로 바뀌지 않도록 마침표를 막아 둡니다.
+  const safe = text.replace(/^(\d+)\.\s/, '$1\\. ').replace(/\n/g, '  \n');
+  const { html } = await renderMarkdown(safe);
+  return html.trim().replace(/^<p>/, '').replace(/<\/p>$/, '');
+}

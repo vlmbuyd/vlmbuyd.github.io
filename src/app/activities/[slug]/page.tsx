@@ -6,7 +6,8 @@ import ProjectCard from '@/components/ProjectCard';
 import TalkFeature from '@/components/TalkFeature';
 import QABoard from '@/components/QABoard';
 import ViewTrigger from '@/components/ViewTrigger';
-import Doodle from '@/components/Doodle';
+import ActivityMark from '@/components/ActivityMark';
+import ArchiveTile from '@/components/ArchiveTile';
 import { docHtml, KIND_LABEL } from '@/lib/activity';
 import { getActivitiesWithProjects, makeLinkResolver } from '@/lib/content';
 import { renderMarkdown } from '@/lib/markdown';
@@ -33,7 +34,7 @@ export default async function ActivityPage({ params }: Params) {
   const rows = getActivitiesWithProjects();
   const i = rows.findIndex((r) => r.activity.id === slug);
   if (i < 0) notFound();
-  const { activity, projects } = rows[i];
+  const { activity, projects, light } = rows[i];
   const next = rows[(i + 1) % rows.length].activity;
   const d = activity.data;
   const resolve = makeLinkResolver();
@@ -76,7 +77,7 @@ export default async function ActivityPage({ params }: Params) {
           </p>
         </div>
         <div className="head-art dance-on-hover" data-draw="" data-reveal="" style={vars({ '--d': 2 })} aria-hidden="true">
-          <Doodle name={d.motif ?? 'star'} ink="var(--graphite)" paper="var(--surface-2)" tint="var(--accent)" weight={4} draw boil="always" className="dancer" />
+          <ActivityMark slug={activity.id} motif={d.motif} weight={4} draw boil="always" className="dancer" />
         </div>
       </header>
 
@@ -150,6 +151,20 @@ export default async function ActivityPage({ params }: Params) {
           <div className="projects">
             {projects.map((p, k) => (
               <ProjectCard key={p.id} project={p} index={k} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {light.length > 0 && (
+        <section className="wrap block">
+          <div className="block-head" data-reveal="">
+            <h2>가볍게 소개하는 작업</h2>
+            <span className="mono faint">{String(light.length).padStart(2, '0')}</span>
+          </div>
+          <div className="projects">
+            {light.map((p, k) => (
+              <ArchiveTile key={p.id} project={p} index={k} />
             ))}
           </div>
         </section>

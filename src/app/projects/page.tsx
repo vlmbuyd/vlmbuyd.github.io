@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import PluckLine from '@/components/PluckLine';
+import Link from 'next/link';
 import ProjectCard from '@/components/ProjectCard';
 import ArchiveTile from '@/components/ArchiveTile';
 import { getArchive, getProjects } from '@/lib/content';
@@ -12,8 +12,8 @@ export default function ProjectsPage() {
   const projects = getProjects();
   const team = projects.filter((p) => p.data.type === 'team');
   const personal = projects.filter((p) => p.data.type === 'personal');
-  const [lead, ...restTeam] = team;
-  const archive = getArchive().filter((p) => p.data.cover || !p.data.caseStudy);
+  const shown = new Set(projects.map((p) => p.id));
+  const archive = getArchive().filter((p) => !shown.has(p.id) && (p.data.cover || !p.data.caseStudy));
   return (
     <div className="projects-page">
       <header className="wrap head">
@@ -21,11 +21,16 @@ export default function ProjectsPage() {
           Projects
         </span>
         <h1 data-reveal="" style={vars({ '--d': 1 })}>
-          <span className="serif-line">Things I&apos;ve built,</span>
-          <span className="ko">그리고 그 과정에서 고민한 것들</span>
+          <span className="serif-line">Things I&apos;ve built.</span>
+          <span className="ko">작업 모음</span>
         </h1>
         <p className="muted lead" data-reveal="" style={vars({ '--d': 2 })}>
-          사용자가 실제로 쓰는 서비스를 팀과 함께 만들었고, 매일 쓰는 도구는 직접 만들어 쓰고 있습니다. 각 프로젝트에서 맡은 일과 풀어 낸 문제를 정리했습니다.
+          제출용 포트폴리오는 따로 모았습니다. 이곳에는 그 밖에 팀과 함께, 또 혼자 만든 작업을 가볍게 소개합니다.
+        </p>
+        <p data-reveal="" style={vars({ '--d': 3 })}>
+          <Link href="/portfolio" className="arrow-link">
+            제출용 포트폴리오 보기 <span className="arrow">→</span>
+          </Link>
         </p>
       </header>
 
@@ -34,14 +39,8 @@ export default function ProjectsPage() {
           <h2>팀 프로젝트</h2>
           <span className="mono faint">{String(team.length).padStart(2, '0')}</span>
         </div>
-        <PluckLine tone="quiet" />
-        {lead && (
-          <div className="lead-project">
-            <ProjectCard project={lead} size="large" />
-          </div>
-        )}
         <div className="grid">
-          {restTeam.map((p, i) => (
+          {team.map((p, i) => (
             <ProjectCard key={p.id} project={p} index={i} />
           ))}
         </div>
@@ -52,7 +51,6 @@ export default function ProjectsPage() {
           <h2>개인 프로젝트</h2>
           <span className="mono faint">{String(personal.length).padStart(2, '0')}</span>
         </div>
-        <PluckLine tone="quiet" />
         <div className="grid">
           {personal.map((p, i) => (
             <ProjectCard key={p.id} project={p} index={i} />
@@ -68,7 +66,6 @@ export default function ProjectsPage() {
           </div>
           <span className="mono faint">{String(archive.length).padStart(2, '0')}</span>
         </div>
-        <PluckLine tone="quiet" />
         <div className="grid grid--archive">
           {archive.map((p, i) => (
             <ArchiveTile key={p.id} project={p} index={i} />

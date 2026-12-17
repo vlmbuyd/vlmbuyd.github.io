@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import PluckLine from '@/components/PluckLine';
-import Doodle from '@/components/Doodle';
+import ActivityMark from '@/components/ActivityMark';
 import { KIND_LABEL } from '@/lib/activity';
 import { getActivitiesWithProjects } from '@/lib/content';
 import { vars } from '@/lib/css';
@@ -31,11 +30,10 @@ export default function ActivitiesPage() {
       <ol className="wrap list">
         {rows.map(({ activity: a, projects }, i) => (
           <li key={a.id} data-reveal="" style={vars({ '--d': i % 3 })}>
-            <PluckLine tone="quiet" />
             <Link className="row dance-on-hover" href={`/activities/${a.id}`} data-ph="activity_open" data-ph-activity={a.id}>
               <span className="period mono">{a.data.period}</span>
               <span className="mark" aria-hidden="true">
-                <Doodle name={a.data.motif ?? 'star'} ink="var(--graphite)" paper="var(--surface-2)" tint="var(--accent)" weight={5} boil="none" className="dancer" />
+                <ActivityMark slug={a.id} motif={a.data.motif} className="dancer" />
               </span>
               <span className="text">
                 <span className="kind">{KIND_LABEL[a.data.kind]}</span>
@@ -60,9 +58,6 @@ export default function ActivitiesPage() {
           </li>
         ))}
       </ol>
-      <div className="wrap">
-        <PluckLine tone="quiet" />
-      </div>
     </div>
   );
 }

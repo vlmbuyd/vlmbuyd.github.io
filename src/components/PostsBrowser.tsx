@@ -64,7 +64,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
           <h1 className={s.title} data-reveal="">
             <span>만들고, 파고들고,</span>
             <span>
-              <em>머물렀던</em> 것들.
+              <em>떠돌던</em> 생각들.
             </span>
           </h1>
           <p className={clsx(s.lead, 'muted')} data-reveal="">

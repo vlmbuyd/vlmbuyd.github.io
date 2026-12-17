@@ -16,13 +16,21 @@
     border-bottom: 1px solid var(--line);
     background: var(--surface);
   }
+  /* 창 모서리의 점: 평소에는 모두 같은 회색이고, 카드에 마우스를 올리면 신호등 색이 켜집니다. */
   .bar i {
     width: 8px;
     height: 8px;
     border-radius: 50%;
     background: var(--text-3);
     opacity: 0.45;
+    transition: background-color 320ms var(--ease), opacity 320ms var(--ease);
   }
+  .screen:hover .bar i {
+    opacity: 0.85;
+  }
+  .screen:hover .bar i:nth-child(1) { background: #ec6a5e; }
+  .screen:hover .bar i:nth-child(2) { background: #f4bf4f; }
+  .screen:hover .bar i:nth-child(3) { background: #61c554; }
   .glass {
     position: relative;
     aspect-ratio: 16 / 10;
@@ -58,9 +66,7 @@
     height: 30px;
     background: #1b1b1f;
   }
-  .barApp i:nth-child(1) { background: #ec6a5e; opacity: 0.8; }
-  .barApp i:nth-child(2) { background: #f4bf4f; opacity: 0.8; }
-  .barApp i:nth-child(3) { background: #61c554; opacity: 0.8; }
+
   /* 틀 없이: 워치페이스처럼 검은 바탕 위의 화면 */
   .bare {
     border: 0;

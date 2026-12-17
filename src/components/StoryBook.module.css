@@ -3,7 +3,7 @@
 }
 .stack {
   position: relative;
-  height: clamp(440px, 36vw, 492px);
+  height: clamp(380px, 32vw, 440px);
   perspective: 1600px;
   outline-offset: 8px;
   touch-action: pan-y;
@@ -12,23 +12,15 @@
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: 4px;
-  padding: 22px 26px 20px;
-  border-radius: 4px 8px 8px 4px;
+  grid-template-rows: minmax(0, 1fr);
+  padding: 44px 28px 40px;
+  border-radius: 20px;
   color: #2a2824;
   background-color: #f1ebdd;
-  /* 공책 모눈 */
-  background-image:
-    linear-gradient(rgba(91, 116, 214, 0.1) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(91, 116, 214, 0.1) 1px, transparent 1px);
-  background-size: 20px 20px;
-  background-position: 10px 10px;
+  background-image: radial-gradient(120% 90% at 20% 0%, rgba(255, 255, 255, 0.5), transparent 60%);
   box-shadow:
-    0 1px 0 rgba(0, 0, 0, 0.08),
-    0 26px 56px -22px rgba(0, 0, 0, 0.6),
-    -6px 0 0 -2px #e4dcc8,
-    -9px 0 0 -4px #d6cdb6;
+    0 1px 0 rgba(255, 255, 255, 0.4) inset,
+    0 30px 60px -28px rgba(0, 0, 0, 0.65);
   transform-origin: 0 50%;
   backface-visibility: hidden;
   opacity: 0;
@@ -115,35 +107,21 @@
   filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.25));
 }
 
-.text {
-  display: grid;
-  gap: 4px;
-  padding-top: 10px;
-  border-top: 1.5px dashed rgba(42, 40, 36, 0.28);
-}
 .when {
-  font-size: 24px;
-  line-height: 1.1;
-  color: #4a63c8;
-}
-.title {
+  position: absolute;
+  left: 24px;
+  top: 16px;
   font-size: 22px;
-  letter-spacing: -0.04em;
-  line-height: 1.25;
-  color: #23211d;
-}
-.body {
-  font-size: 14.5px;
-  line-height: 1.7;
-  color: #4a463e;
-  letter-spacing: -0.015em;
-  min-height: 5.1em;
+  line-height: 1;
+  color: #4a63c8;
 }
 .pageNo {
   position: absolute;
-  right: 18px;
-  top: 12px;
-  font-size: 17px;
+  right: 22px;
+  top: 20px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
   color: #8a8372;
 }
 
@@ -227,27 +205,18 @@
   border-color: var(--accent);
   transform: scale(1.2);
 }
-.skip {
-  margin-left: auto;
-  font-size: 14px;
-  color: var(--text-3);
-  transition: color var(--t-fast) var(--ease);
-}
-.skip:hover {
-  color: var(--text);
-}
 
 @media (max-width: 900px) {
   .stack {
-    height: 470px;
+    height: 400px;
   }
 }
 @media (max-width: 420px) {
   .stack {
-    height: 500px;
+    height: 360px;
   }
   .page {
-    padding: 18px 18px 16px;
+    padding: 40px 18px 32px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
