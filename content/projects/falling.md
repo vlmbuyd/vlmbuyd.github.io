@@ -12,6 +12,7 @@ highlights:
   - 축제 기간 누적 사용자 2,600명
   - 카카오맵 위에 직접 만든 오버레이와 날짜, 행사별 필터
   - 초성만으로도 부스를 찾는 검색
+  - 축제 현장에서 QR 피켓을 들고 직접 홍보
 links:
   - { label: 서비스 바로가기, href: 'https://falling-erica.web.app' }
   - { label: GitHub, href: 'https://github.com/Likelion-Festival/frontend' }
@@ -23,10 +24,12 @@ featured: true
 order: 5
 point:
   title: 축제 기간 2,600명이 쓴 첫 실서비스
-  body: 공연 일정과 부스 위치를 찾는 학생 2,600명이 축제 기간 동안 사용했습니다. 지도 위에 직접 만든 오버레이로 날짜와 행사별 부스를 걸러 보고, 초성만 입력해도 부스를 찾을 수 있도록 했습니다.
-cover: /archive/falling/thumbnail.webp
-frame: bare
+  body: 축제 3일 동안 공연 일정과 부스 위치를 찾는 학생 2,600명이 사용했습니다. 지도 위에 직접 만든 오버레이로 날짜와 행사별 부스를 걸러 보고, 초성만 입력해도 부스를 찾을 수 있도록 했습니다. 만든 뒤에는 축제 현장에서 QR 피켓을 들고 직접 서비스를 알리며, 쓰는 학생들의 목소리를 곁에서 들었습니다.
+cover: /archive/falling/falling-home.webp
+frame: phone
 shots:
+  - { src: /archive/falling/falling-home.webp, alt: 축제 배너와 프로그램, 공지가 담긴 홈 화면, caption: 축제 프로그램과 공지를 모은 홈 }
+  - { src: /archive/falling/picket.webp, alt: 주황색 티셔츠를 입고 QR 피켓을 든 채 축제 현장에서 서비스를 알리는 모습, caption: 축제 현장에서 피켓을 들고 직접 알린 날 }
   - { src: /archive/falling/appImage.webp, alt: 지도와 공연 일정 화면이 담긴 휴대폰 두 대, caption: 부스 지도와 공연 일정 }
 ---
 

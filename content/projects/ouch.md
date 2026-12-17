@@ -23,8 +23,12 @@ order: 6
 point:
   title: 통역 역할을 벗어나지 않는 실시간 AI 통역
   body: 대화가 길어지면 모델이 통역을 멈추고 직접 대답하는 문제가 있었습니다. 통역 지침을 매 턴마다 다시 넣어 누가 말하는지와 어느 언어로 옮길지를 알려 주자, 긴 진료 대화에서도 통역 역할을 지켰습니다.
-cover: /archive/ouch/ouch-login.webp
+cover: /archive/ouch/ouch-home.webp
 frame: phone
+shots:
+  - { src: /archive/ouch/ouch-home.webp, alt: 자가 진단과 통역, 추천 병원이 모인 OUCH 홈 화면, caption: 자가 진단과 통역으로 이어지는 홈 }
+  - { src: /archive/ouch/ouch-interpret.webp, alt: 실시간 통역을 시작할지 묻는 화면, caption: 진료실에서 시작하는 실시간 통역 }
+  - { src: /archive/ouch/ouch-hospital.webp, alt: 진료과별 병원과 약국 목록 화면, caption: 진료과에 맞는 병원 찾기 }
 ---
 
 ## 어떤 서비스인가요

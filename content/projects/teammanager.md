@@ -15,10 +15,16 @@ highlights:
 links:
   - { label: 첫 버전, href: 'https://github.com/Teammanagers/FrontEnd' }
   - { label: 두 번째 버전, href: 'https://github.com/Teammanagers/Frontend-V2' }
+logo: teammanager
 motif: calendar
 color: lavender
 order: 7
 caseStudy: true
+cover: /archive/teammanager/teammanager-home.webp
+frame: browser
+shots:
+  - { src: /archive/teammanager/teammanager-home.webp, alt: 공지와 다가오는 일정, 투두리스트가 모인 팀 홈 화면, caption: 팀의 일정과 할 일을 모은 홈 }
+  - { src: /archive/teammanager/teammanager-calendar.webp, alt: 월간 캘린더와 다가오는 일정 목록 화면, caption: 함께 정한 일정을 보는 캘린더 }
 ---
 
 ## 캘린더와 다가오는 일정

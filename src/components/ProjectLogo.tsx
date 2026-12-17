@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import clsx from 'clsx';
 
-export const PROJECT_LOGOS = ['knot', 'knotword', 'plop', 'hanjari', 'falling', 'ouch', 'recipick', 'likelion'] as const;
+export const PROJECT_LOGOS = ['knot', 'knotword', 'plop', 'hanjari', 'falling', 'ouch', 'recipick', 'likelion', 'teammanager'] as const;
 export type LogoId = (typeof PROJECT_LOGOS)[number];
 
 const INK = '#1C1B19';
@@ -121,6 +121,20 @@ function Logo({ id }: { id: LogoId }) {
           <Shape d={roundSquare(30, 30, 140, 36)} fill="#EE5D4E" />
           <Shape d="M56 98 L144 98 C144 130 122 146 100 146 C78 146 56 130 56 98 Z" fill="#F6F2E9" />
           <path d="M84 84 C76 74 90 68 82 56 M104 84 C96 74 110 68 102 56 M124 84 C116 74 130 68 122 56" fill="none" stroke="#F6F2E9" strokeWidth="5" strokeLinecap="round" />
+        </>
+      );
+    // 팀매니저: 파란 그라데이션으로 이어 그린 M
+    case 'teammanager':
+      return (
+        <>
+          <defs>
+            <linearGradient id={gradient} x1="0" y1="0.2" x2="1" y2="0.8">
+              <stop stopColor="#555aff" />
+              <stop offset=".6" stopColor="#6093ff" />
+              <stop offset="1" stopColor="#79acff" />
+            </linearGradient>
+          </defs>
+          <path transform="translate(20 48) scale(0.5)" d="M28 88L92 32 92 176 176 28 196 168 272 28 292 168" stroke={`url(#${gradient})`} strokeWidth="60" strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </>
       );
     // 멋쟁이사자처럼: 공식 심볼 (주황색 각진 사자)
