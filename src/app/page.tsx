@@ -5,15 +5,17 @@ import ProjectCard from '@/components/ProjectCard';
 import Contact from '@/components/Contact';
 import { AboutPath } from '@/components/AboutSections';
 import { getProjects, getPublished, toSummary } from '@/lib/content';
+import { PENCILS, type PencilName } from '@/lib/palette';
 import '@/styles/home.css';
 
 // 벨로그에서 좋아요를 많이 받은 순서. 개발 글과 회고를 함께 둡니다.
-const picks: { id: string; size: BentoItem['size']; tone: BentoItem['tone'] }[] = [
+// 회고는 기본 그림이 비슷해지므로 그림과 색을 글마다 따로 고릅니다.
+const picks: { id: string; size: BentoItem['size']; tone: BentoItem['tone']; motif?: string; color?: PencilName }[] = [
   { id: 'knot-망한-회의-100번-하고-만든-서비스', size: 'hero', tone: 'glow' },
-  { id: '아무도-대신-치러줄-수-없는-시험', size: 'small', tone: 'tint' },
-  { id: '이-정도는-다-하는-거지', size: 'small', tone: 'plain' },
-  { id: '디자이너도-기획자도-믿지-않는-아키텍처', size: 'small', tone: 'plain' },
-  { id: '우리의-미래는-불확실하기에-더-아름답다', size: 'wide', tone: 'tint' },
+  { id: '아무도-대신-치러줄-수-없는-시험', size: 'small', tone: 'tint', motif: 'stopwatch', color: 'rose' },
+  { id: '이-정도는-다-하는-거지', size: 'small', tone: 'plain', motif: 'sprout', color: 'sage' },
+  { id: '디자이너도-기획자도-믿지-않는-아키텍처', size: 'small', tone: 'plain', color: 'blue' },
+  { id: '우리의-미래는-불확실하기에-더-아름답다', size: 'wide', tone: 'tint', motif: 'letter', color: 'lavender' },
 ];
 const RECENT_LAYOUT: Pick<BentoItem, 'size' | 'tone'>[] = [
   { size: 'third', tone: 'tint' },
@@ -27,8 +29,14 @@ export default function Home() {
   const featured = getProjects().find((p) => p.id === 'knot');
   const published = getPublished();
   const pickIds = picks.map((p) => p.id);
-  const selected: BentoItem[] = picks.flatMap(({ id, size, tone }) =>
-    published.filter((p) => p.id === id).map((p) => ({ post: toSummary(p), size, tone })),
+  const selected: BentoItem[] = picks.flatMap(({ id, size, tone, motif, color }) =>
+    published
+      .filter((p) => p.id === id)
+      .map((p) => {
+        const post = toSummary(p);
+        const art = { ...post.art, ...(motif && { motif }), ...(color && { bg: PENCILS[color] }) };
+        return { post: { ...post, art }, size, tone };
+      }),
   );
   const recent: BentoItem[] = published
     .filter((p) => !pickIds.includes(p.id))
