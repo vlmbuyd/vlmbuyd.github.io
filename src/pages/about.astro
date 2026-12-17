@@ -3,7 +3,7 @@ import Base from '@/layouts/Base.astro';
 import Doodle from '@/components/Doodle.astro';
 import PluckLine from '@/components/PluckLine.astro';
 import Contact from '@/components/Contact.astro';
-import { INTRO, PRINCIPLES, SKILLS, TIMELINE } from '@/data/resume';
+import { FEEDBACK, FEEDBACK_SOURCE, INTRO, PRINCIPLES, SKILLS, STATS, TIMELINE } from '@/data/resume';
 import { SITE } from '@/data/site';
 
 const kindLabel = { education: '학력', program: '교육', activity: '활동', work: '경력' } as const;
@@ -21,6 +21,7 @@ const kindLabel = { education: '학력', program: '교육', activity: '활동', 
       <div class="links" data-reveal style="--d:4">
         <a href={SITE.links.github} target="_blank" rel="noopener" class="arrow-link">GitHub <span class="arrow">↗</span></a>
         <a href={SITE.links.velog} target="_blank" rel="noopener" class="arrow-link">velog <span class="arrow">↗</span></a>
+        {SITE.links.linkedin && <a href={SITE.links.linkedin} target="_blank" rel="noopener" class="arrow-link">LinkedIn <span class="arrow">↗</span></a>}
         {SITE.links.email && <a href={`mailto:${SITE.links.email}`} class="arrow-link">메일 <span class="arrow">→</span></a>}
       </div>
     </div>
@@ -30,6 +31,23 @@ const kindLabel = { education: '학력', program: '교육', activity: '활동', 
       </div>
       <p class="hand caption">종이 위의 게임에서 화면 위의 경험까지</p>
     </div>
+  </section>
+
+  <!-- 숫자로 본 우아한테크코스 -->
+  <section class="wrap block">
+    <div class="block-head" data-reveal>
+      <h2 class="block-title">우아한테크코스에서 남긴 것</h2>
+      <a href="/activities/woowacourse" class="arrow-link">활동 자세히 보기 <span class="arrow">→</span></a>
+    </div>
+    <dl class="stats">
+      {STATS.map((st, i) => (
+        <div class="stat" data-reveal style={`--d:${i}`}>
+          <dt class="stat-label">{st.label}</dt>
+          <dd class="stat-value"><span class="num-big">{st.value}</span><span class="unit">{st.unit}</span></dd>
+          <dd class="stat-detail muted">{st.detail}</dd>
+        </div>
+      ))}
+    </dl>
   </section>
 
   <!-- 일하는 방식 -->
@@ -46,6 +64,27 @@ const kindLabel = { education: '학력', program: '교육', activity: '활동', 
     </div>
   </section>
 
+  <!-- 팀원이 남긴 말 -->
+  <section class="wrap block">
+    <div class="block-head" data-reveal>
+      <h2 class="block-title">함께한 팀원이 남긴 말</h2>
+      <a href={FEEDBACK_SOURCE} target="_blank" rel="noopener" class="arrow-link">피드백 원문 <span class="arrow">↗</span></a>
+    </div>
+    <p class="muted block-lead" data-reveal>knot 팀원 네 명에게 레벨3부터 레벨5까지 받은 피드백에서 그대로 옮겼습니다.</p>
+    <div class="quotes">
+      {FEEDBACK.map((f, i) => (
+        <figure class="quote" data-reveal style={`--d:${i % 3}`}>
+          <svg class="qmark" viewBox="0 0 40 30" aria-hidden="true"><path d="M4 26c-1-8 2-16 10-20M22 26c-1-8 2-16 10-20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" filter="url(#pencil)" /></svg>
+          <blockquote>{f.quote}</blockquote>
+          <figcaption>
+            <span class="q-strength">{f.strength}</span>
+            <span class="mono q-when">{f.when}</span>
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  </section>
+
   <!-- 걸어온 길: 면접관이 빠르게 훑는 곳이라 차분하게 둡니다. -->
   <section class="wrap block">
     <h2 class="block-title" data-reveal>걸어온 길</h2>
@@ -57,7 +96,11 @@ const kindLabel = { education: '학력', program: '교육', activity: '활동', 
             <span class="period mono">{t.period}</span>
             <span class="kind">{kindLabel[t.kind]}</span>
             <div>
-              <p class="t-title">{t.title}</p>
+              {t.slug ? (
+                <a class="t-title t-link" href={`/activities/${t.slug}`}>{t.title} <span class="arrow">→</span></a>
+              ) : (
+                <p class="t-title">{t.title}</p>
+              )}
               {t.detail && <p class="muted t-detail">{t.detail}</p>}
             </div>
           </div>
@@ -86,6 +129,124 @@ const kindLabel = { education: '학력', program: '교육', activity: '활동', 
 </Base>
 
 <style>
+  .block-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .block-head .block-title {
+    margin-bottom: 0;
+  }
+  .block-lead {
+    margin-top: 10px;
+    font-size: 14.5px;
+  }
+  .stats {
+    margin: 32px 0 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--line);
+  }
+  .stat {
+    padding: 22px 20px 4px 0;
+    display: grid;
+    gap: 6px;
+    align-content: start;
+  }
+  .stat + .stat {
+    padding-left: 20px;
+    border-left: 1px solid var(--line);
+  }
+  .stat dd {
+    margin: 0;
+  }
+  .stat-label {
+    font-size: 13.5px;
+    color: var(--text-2);
+  }
+  .num-big {
+    font-family: var(--font-serif);
+    font-size: clamp(48px, 5.6vw, 72px);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .unit {
+    margin-left: 4px;
+    font-size: 15px;
+    color: var(--text-3);
+  }
+  .stat-detail {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .quotes {
+    margin-top: 32px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  .quote {
+    margin: 0;
+    padding: 22px 22px 20px;
+    border-radius: var(--radius);
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    display: grid;
+    gap: 14px;
+    align-content: space-between;
+  }
+  .qmark {
+    width: 28px;
+    color: var(--accent);
+  }
+  .quote blockquote {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.75;
+    letter-spacing: -0.02em;
+  }
+  .quote figcaption {
+    display: grid;
+    gap: 4px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+  }
+  .q-strength {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+  .q-when {
+    font-size: 11.5px;
+    color: var(--text-3);
+  }
+  .t-link {
+    display: inline-block;
+    transition: color var(--t-fast) var(--ease);
+  }
+  .t-link:hover {
+    color: var(--accent);
+  }
+  @media (max-width: 960px) {
+    .stats {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .stat:nth-child(3) {
+      padding-left: 0;
+      border-left: 0;
+    }
+    .quotes {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 600px) {
+    .quotes {
+      grid-template-columns: 1fr;
+    }
+  }
+
   .story {
     display: grid;
     grid-template-columns: 1.2fr 1fr;

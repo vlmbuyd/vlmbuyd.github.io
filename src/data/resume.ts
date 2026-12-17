@@ -9,6 +9,8 @@ export type TimelineItem = {
   title: string;
   detail?: string;
   kind: 'education' | 'program' | 'activity' | 'work';
+  /** 활동 페이지가 있으면 src/content/activities 의 파일 이름 */
+  slug?: string;
 };
 
 export const INTRO = {
@@ -54,6 +56,9 @@ export const STATS = [
   { value: '13', unit: '편', label: '회고 글', detail: '레벨별, 주차별 회고와 프로젝트 회고' },
 ];
 
+/** 팀원 피드백 원문이 모여 있는 공개 페이지 */
+export const FEEDBACK_SOURCE = 'https://ajar-relish-001.notion.site/419b43517522800f8893f9401cfb357f';
+
 /** knot 팀원 네 명에게 레벨3부터 레벨5까지 받은 피드백 원문 */
 export const FEEDBACK = [
   {
@@ -89,11 +94,11 @@ export const FEEDBACK = [
 ];
 
 export const TIMELINE: TimelineItem[] = [
-  { period: '2026.02 ~ 2026.12', title: '우아한테크코스 8기', detail: '웹 프론트엔드 (유월)', kind: 'program' },
-  { period: '2025.01 ~ 2025.12', title: 'SW중심대학사업단 창업 부문', detail: '프로젝트 2건 선정 및 수행', kind: 'activity' },
-  { period: '2024.06 ~ 2025.06', title: '산학협력 캡스톤디자인 (가비아)', detail: 'Open API 기반 웹 서비스 기획과 개발', kind: 'activity' },
-  { period: '2024.03 ~ 2025.08', title: 'UMC 6 ~ 8기 Web 파트', detail: '대학생 개발 연합 동아리, 7기와 8기 Web 파트장', kind: 'activity' },
-  { period: '2024.03 ~ 2024.12', title: '멋쟁이사자처럼 12기', detail: '프론트엔드', kind: 'activity' },
+  { period: '2026.02 ~ 2026.12', title: '우아한테크코스 8기', detail: '웹 프론트엔드 (유월)', kind: 'program' , slug: 'woowacourse' },
+  { period: '2025.01 ~ 2025.12', title: 'SW중심대학사업단 창업 부문', detail: '프로젝트 2건 선정 및 수행', kind: 'activity' , slug: 'sw-univ' },
+  { period: '2024.06 ~ 2025.06', title: '산학협력 캡스톤디자인 (가비아)', detail: 'Open API 기반 웹 서비스 기획과 개발', kind: 'activity' , slug: 'capstone' },
+  { period: '2024.03 ~ 2025.08', title: 'UMC 6 ~ 8기 Web 파트', detail: '대학생 개발 연합 동아리, 7기와 8기 Web 파트장', kind: 'activity' , slug: 'umc' },
+  { period: '2024.03 ~ 2024.12', title: '멋쟁이사자처럼 12기', detail: '프론트엔드', kind: 'activity' , slug: 'likelion' },
   { period: '2020.03 ~ 2026.02', title: '한양대학교 ERICA', detail: 'ICT융합학부 미디어테크놀로지 전공', kind: 'education' },
 ];
 
