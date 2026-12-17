@@ -85,7 +85,7 @@ src/
 평소 FSD 아키텍쳐밖에 접해본 경험이 없고, 또 마침 이러한 UI 아키텍쳐에 관심이 많았던 터라 호기심이 생겨 해당 디자인 패턴에 대해 조사하기 시작했다.
 
 
-🧐 **Atomic Pattern 이란?**
+**Atomic Design Pattern이란?**
 
 `Atomic Design Pattern`은 UI 컴포넌트를 계층적으로 나누어 설계하는 방법론으로, 
 재사용성과 유지보수성을 높이는 것을 목표로 한다.
@@ -93,19 +93,19 @@ src/
 ![](https://velog.velcdn.com/images/prox_/post/3fadc76c-5885-4ba9-8ec6-5835a2a3ea80/image.png)
 [출처](https://fe-developers.kakaoent.com/2022/220505-how-page-part-use-atomic-design-system/)
 
-**⚛️ `Atom` (원자)**
+**`Atom` (원자)**
 
 더 이상 분해할 수 없는 기본적인 HTML 요소(input, button 등).
 
 UI를 구성하는 가장 작은 단위.
 
-**🔗 `Molecule` (분자)**
+**`Molecule` (분자)**
 
 여러 개의 Atom을 조합하여 특정 기능을 수행하는 복합 UI 컴포넌트.
 
 예: 입력 폼, 카드 등.
 
-**🏛️ `Organisms` (유기체)**
+**`Organisms` (유기체)**
 
 여러 개의 Molecule을 조합하여 보다 복잡한 UI 블록을 구성.
 
@@ -145,27 +145,27 @@ UI를 구성하는 가장 작은 단위.
 
 ### FSD Layer 구조를 얼굴에 비유하기
 
-**🎨 shared/ui (털, 피부 등)**
+**shared/ui (털, 피부 등)**
 
 - 여러 부위에서 공통적으로 사용되는 스타일과 UI 요소
 - 예: 털, 피부처럼 특정 부위에 국한되지 않고 전반적으로 활용되는 공통 요소
 
-**🔹 entities (눈동자, 눈꺼풀)**
+**entities (눈동자, 눈꺼풀)**
 
 - 눈을 구성하는 개별 객체들 (예: 눈동자, 눈꺼풀)
 - 시스템의 핵심 데이터를 정의하는 계층
 
-**⚙ features (눈 깜빡이기, 보기)**
+**features (눈 깜빡이기, 보기)**
 
 - 특정 동작이나 기능을 담당 (예: 눈을 깜빡인다, 본다)
 - `entities`를 사용하여 비즈니스 로직을 수행함
 
-**🧩 widgets (눈)**
+**widgets (눈)**
 
 - 독립적인 UI 단위 (예: 눈)
 - 여러 `entities`와 `features`를 조립하여 독립적인 UI를 구성함
 
-**📄 pages (얼굴)**
+**pages (얼굴)**
 
 - 완성된 하나의 독립적인 페이지 (예: 얼굴)
 - 여러 개의 `features`와 `widgets`를 조립하여 하나의 페이지를 구성함
@@ -178,12 +178,12 @@ UI를 구성하는 가장 작은 단위.
 
 ### `shared/ui/..`
 
-📌 **역할**
+**역할**
 
 - 여러 부위에서 공통적으로 사용되는 스타일과 UI 요소
 - 최소한의 상태와 로직만을 포함하는 전역적으로 재사용되는 UI 컴포넌트
 
-💡 **특징**
+**특징**
 
 - GNB, Footer같은 전역 레벨의 UI
 - input, button 같은 Atoms 레벨의 UI
@@ -191,7 +191,7 @@ UI를 구성하는 가장 작은 단위.
 
 <br>
 
-❓ **경계가 애매한 경우**
+**경계가 애매한 경우**
 
 shared 레벨의 전역적으로 사용이 확실한 파일이나,
 atoms 레벨의 여러 레이어에서 반복적으로 사용가능한 UI 컴포넌트라면
@@ -220,7 +220,7 @@ FSD는 Atomic Design Pattern처럼 **UI의 구조를 기준으로 분리하는 �
 
 ### `entities`
 
-📌 **역할**
+**역할**
 
 - **도메인 모델의 핵심 데이터 자체를 정의하고 관리**
     
@@ -229,13 +229,13 @@ FSD는 Atomic Design Pattern처럼 **UI의 구조를 기준으로 분리하는 �
     즉, **이 데이터가 무엇인지**와 **어떻게 가져오고 저장할 것인지**를 다루는 계층이라고 할수 있다.
     
 
-💡 **특징**
+**특징**
 
-✅ **도메인 모델 정의** → User, Product, Order 등 데이터 구조 정의
+- **도메인 모델 정의** → User, Product, Order 등 데이터 구조 정의
 
-✅ **API 호출 및 데이터 저장** → 백엔드 API와 연결하여 데이터를 가져오고, Redux/Zustand 등에서 관리
+- **API 호출 및 데이터 저장** → 백엔드 API와 연결하여 데이터를 가져오고, Redux/Zustand 등에서 관리
 
-✅ **비즈니스 로직 포함 가능** → 데이터 변형, 상태 관리, 유효성 검사
+- **비즈니스 로직 포함 가능** → 데이터 변형, 상태 관리, 유효성 검사
 
 
 
@@ -249,23 +249,23 @@ ui를 다루지 않는다
 
 <br>
 
-👀 **코드 예시**
+**코드 예시**
 
 
-📁 **파일 구조**
+**파일 구조**
 
 ```
-📂 src
- ├── 📂 entities
- │    ├── 📂 user
- │    │    ├── 📂 api        # API 호출 (server actions, fetch, axios, react-query)
- │    │    │    ├── userService.ts
- │    │    ├── 📂 model      # 상태 관리, 데이터 가공, 비즈니스 로직
- │    │    │    ├── userStore.ts
- │    │    ├── 📂 types      # 데이터 타입 정의
- │    │    │    ├── user.ts
- │    │    ├── 📂 lib        # 유틸 함수
- │    │    │    ├── formatDate.ts
+src
+└── entities
+    └── user
+        ├── api        # API 호출 (server actions, fetch, axios, react-query)
+        │   └── userService.ts
+        ├── model      # 상태 관리, 데이터 가공, 비즈니스 로직
+        │   └── userStore.ts
+        ├── types      # 데이터 타입 정의
+        │   └── user.ts
+        └── lib        # 유틸 함수
+            └── formatDate.ts
 ```
 
 - `api/userService` (API 호출 및 데이터 가공)
@@ -281,7 +281,7 @@ ui를 다루지 않는다
     };
     ```
     
-    ✔️ 백엔드에서 User 데이터를 가져오는 API 호출 관리
+    백엔드에서 User 데이터를 가져오는 API 호출 관리
     
     
 - `model/types.ts` (도메인 데이터 타입 정의)
@@ -295,7 +295,7 @@ ui를 다루지 않는다
     };
     ```
     
-    ✔️ User 데이터 구조 정의 (이 데이터가 무엇인지 설명)
+    User 데이터 구조 정의 (이 데이터가 무엇인지 설명)
     
     
 - `model/userStore.ts` (도메인 상태 정의)
@@ -317,23 +317,23 @@ ui를 다루지 않는다
     }));
     ```
     
-    ✔️ User 데이터를 관리하는 Zustand 상태 저장소
+    User 데이터를 관리하는 Zustand 상태 저장소
     
 <br>
 
 ### `Features`
 
-📌 **역할**
+**역할**
 
 - **특정 기능을 수행하는 단위**
 - `entities`에서 정의한 데이터를 가지고 **특정 기능 및 동작 처리**
 
-💡 **특징**
+**특징**
 
 - 기능 중심의 로직을 포함 (본다, 깜빡인다, 로그인한다, 검색한다)
 - `entities`를 사용하여 데이터를 조작하고 **UI 또는 비즈니스 로직을 수행**
 
-👀 **예시**
+**예시**
 
 - auth → 로그인, 로그아웃 기능
 - cart → 장바구니 추가/삭제 기능
@@ -343,17 +343,17 @@ ui를 다루지 않는다
 
 ### `Widgets`
 
-📌 **역할**
+**역할**
 
 - **독립적으로 동작하는 UI 블록**
 - 여러 `entities`와 `features`를 조립하여 **만든 하나의 완전한 UI 블록**
 
-💡 **특징**
+**특징**
 
 - `entities`를 사용하여 UI를 구성
 - 특정 기능이 아니라 **UI 구조 자체를 담당**
 
-👀 **예시**
+**예시**
 
 - UserProfile → 사용자 정보를 표시하는 UI
 - CartWidget → 장바구니 정보를 표시하는 UI
