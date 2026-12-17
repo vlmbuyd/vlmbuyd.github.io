@@ -1,11 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 72 72" color="#f4eddb">
-  <rect x="-4" y="-4" width="72" height="72" rx="16" fill="#191818"/>
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <g transform="rotate(-4 32 34)" stroke="currentColor" stroke-width="3.4">
-      <path d="M12 13.5C21 12.6 31 12.2 41 12.4L52.5 23.6C52.8 33 52.4 43 51.6 53.2C39 54.2 25 54.3 13.2 53.6C12.2 40 11.8 26 12 13.5Z" />
-      <path fill="#7899ed" d="M41 12.4L41.6 23.9L52.5 23.6Z" />
-    </g>
-    <circle cx="31.6" cy="41.2" r="4" fill="#7899ed" />
-    <path stroke="#7899ed" stroke-width="4.4" d="M37 21.6C29.5 23.6 23 30 22.2 39.2C21.6 46.6 25.8 51 31.4 51C37.2 51 41 47 41 41.6C41 36.2 37 32.4 31.8 32.4C27.6 32.4 24.2 34.6 22.6 38.2" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 68 68" color="#f4eddb">
+  <rect x="-2" y="-2" width="68" height="68" rx="16" fill="#191818"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#7899ed" transform="translate(2.4 1.8)" d="M30.6 15.2C41.8 14.4 49.6 22.4 49 33.2C48.4 43.6 40.2 50.4 29.8 49.8C19.4 49.2 12.8 41.4 13.4 31.4C14 21.6 20.6 15.8 30.6 15.2Z" />
+    <path fill="none" stroke="currentColor" stroke-width="3.6" d="M27.6 13.4C38.6 12 46.8 19.4 46.6 30C46.4 40.8 38.6 47.6 28.2 47.4C17.8 47.2 10.6 40 11 29.8C11.4 20.6 17.4 14.6 27.6 13.4C30.2 13.2 32.6 13.6 34.4 14.4" />
+    <path fill="currentColor" d="M52 6.5C52.6 10 53.6 11 57 11.6C53.6 12.2 52.6 13.2 52 16.7C51.4 13.2 50.4 12.2 47 11.6C50.4 11 51.4 10 52 6.5Z" />
   </g>
 </svg>
