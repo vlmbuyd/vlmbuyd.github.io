@@ -85,7 +85,7 @@ export const STATS = [
 
 export const TIMELINE: TimelineItem[] = [
   { period: '2026.02 ~ 2026.12', title: '우아한테크코스 8기', detail: '웹 프론트엔드 (유월)', kind: 'program' , slug: 'woowacourse' },
-  { period: '2025.01 ~ 2025.12', title: 'SW중심대학사업단 창업 부문', detail: '프로젝트 2건 선정, OUCH!와 프록스', kind: 'activity' , slug: 'sw-univ' },
+  { period: '2025.01 ~ 2025.12', title: 'SW중심대학사업단 창업 부문', detail: 'OUCH! 팀장으로 기획과 디자인, 프론트엔드 개발 담당', kind: 'activity' , slug: 'sw-univ' },
   { period: '2024.06 ~ 2025.06', title: '산학협력 캡스톤디자인 (가비아)', detail: 'Open API 기반 웹 서비스 기획과 개발', kind: 'activity' , slug: 'capstone' },
   { period: '2024.03 ~ 2025.08', title: 'UMC 6 ~ 8기 Web 파트', detail: '6기 팀매니저 개발, 7기와 8기 Web 파트장', kind: 'activity' , slug: 'umc' },
   { period: '2024.03 ~ 2024.12', title: '멋쟁이사자처럼 12기', detail: '우아톤과 중앙 해커톤, 축제 웹앱과 동아리 홈페이지 개발', kind: 'activity' , slug: 'likelion' },
