@@ -5,7 +5,7 @@ kind: study
 motif: cubes
 color: blue
 order: 2
-status: writing
+status: done
 maps:
   - { title: 타입 추론 컨셉맵, note: tsc가 타입을 추론하고 넓히고 좁히는 과정을 단계별로 그렸습니다., src: /maps/type-inference.webp }
 ---
