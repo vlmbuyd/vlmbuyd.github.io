@@ -44,7 +44,7 @@ function journalEntry(post: Post) {
     id: post.id,
     title: (headline || title).trim(),
     label,
-    excerpt: excerpt(post),
+    excerpt: post.data.motif === 'boostcamp' ? post.data.description : excerpt(post),
     date: date.toISOString(),
     dateLabel: formatDate(date, 'short'),
     picture: photo ? (
@@ -88,24 +88,29 @@ export default function ShelfPage() {
       <div className={s.series}>
         {writing.map((v) => (
           <article key={v.id}>
-            <h3>
-              <Link href={`/shelf/${v.id}`}>
-                {v.data.title}{' '}
-                <small>
-                  {v.posts.length}편 <span aria-hidden="true">↗</span>
-                </small>
-              </Link>
-            </h3>
-            <ol>
-              {v.posts
-                .filter((p) => p.data.category !== 'journal')
-                .slice(0, 3)
-                .map((p) => (
-                  <li key={p.id}>
-                    <Link href={`/posts/${p.id}`}>{p.data.title}</Link>
-                  </li>
-                ))}
-            </ol>
+            <Link className={s.item} href={`/shelf/${v.id}`} aria-label={v.data.title + ' 연재 전체 보기'}>
+              <Volume series={v} />
+            </Link>
+            <div>
+              <h3>
+                <Link href={`/shelf/${v.id}`}>
+                  {v.data.title}{' '}
+                  <small>
+                    {v.posts.length}편 <span aria-hidden="true">↗</span>
+                  </small>
+                </Link>
+              </h3>
+              <ol>
+                {v.posts
+                  .filter((p) => p.data.category !== 'journal')
+                  .slice(0, 3)
+                  .map((p) => (
+                    <li key={p.id}>
+                      <Link href={`/posts/${p.id}`}>{p.data.title}</Link>
+                    </li>
+                  ))}
+              </ol>
+            </div>
           </article>
         ))}
       </div>
@@ -119,7 +124,13 @@ export default function ShelfPage() {
         <Link className={s.item} key={b.id} href={`/shelf/books/${b.id}`} data-ph="book_open" data-ph-status={b.status} style={vars({ '--order': i })}>
           <BookCover id={b.id} title={b.coverTitle} author={b.author} color={b.color} />
           <div className={s.detail}>
-            {b.status === 'reading' ? <span className={s.inProgress}>읽는 중</span> : <span>{b.when}</span>}
+            {b.status === 'reading' && b.started ? (
+              <time className={s.inProgress} dateTime={b.started}>
+                {b.started.slice(0, 7).replace('-', '.')}부터
+              </time>
+            ) : (
+              <span>{b.when || b.author}</span>
+            )}
             {b.quoteCount ? '밑줄 ' + b.quoteCount + '곳' : '독서 기록'}
           </div>
         </Link>

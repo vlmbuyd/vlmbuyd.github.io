@@ -10,7 +10,7 @@ export default function Volume({ series, number }: { series: Series; number?: nu
   const personal = personalSeries(series);
   return (
     <div className={clsx(s.volume, personal && s.night)}>
-      {kind === 'study' ? (
+      {kind === 'study' || ['velog-knot', 'velog-react'].includes(series.id) ? (
         <VolumeArt id={series.id} />
       ) : (
         <Thumbnail art={artFor({ seed: series.id, kind, motif, color, look: personal ? 'night' : 'paper' })} shape="cover" />

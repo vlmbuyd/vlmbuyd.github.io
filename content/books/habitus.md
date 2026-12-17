@@ -3,7 +3,6 @@ title: 아비투스
 author: 도리스 메르틴
 status: done
 when: '2023.03'
-started: 2023-03-20
 finished: 2023-03-20
 stars: 2
 color: sage

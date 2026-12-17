@@ -1,6 +1,6 @@
 ---
 title: "React"
-description: "velog에서 이어 쓴 React 시리즈입니다."
+description: "상태를 바꾸면 화면에는 언제 반영될까? React가 컴포넌트를 호출하고 DOM을 바꾸기까지의 과정을 따라가 봤다."
 kind: writing
 order: 52
 status: writing

@@ -146,7 +146,7 @@ export default async function BookPage({ params }: Params) {
           {b.line && <p className={s.line}>{b.line}</p>}
           <dl className={s.stats}>
             <div>
-              <dt>{reading ? '읽기 시작' : '읽은 기간'}</dt>
+              <dt>{reading ? '읽기 시작' : b.started && b.finished ? '읽은 기간' : '완독일'}</dt>
               <dd>{reading ? dateLabel(b.started) : period}</dd>
             </div>
             {reading && b.lastMarkedPage > 0 && (

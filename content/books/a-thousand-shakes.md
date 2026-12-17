@@ -3,7 +3,6 @@ title: 천 번을 흔들려야 어른이 된다
 author: 김난도
 status: done
 when: '2023.02'
-started: 2023-02-12
 finished: 2023-02-12
 stars: 3
 color: ochre

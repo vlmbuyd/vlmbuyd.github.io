@@ -6,11 +6,13 @@ import s from './library.module.css';
 type Study = { paper: string; art: ComponentType };
 
 const studies: Partial<Record<string, Study>> = {
-  javascript: { paper: '#ebcfa1', art: Gecko },
-  typescript: { paper: '#a9bfed', art: Oxpecker },
-  functional: { paper: '#c2d3b2', art: Rabbits },
+  javascript: { paper: '#ebcfa1', art: EventLoop },
+  typescript: { paper: '#a9bfed', art: Generic },
+  functional: { paper: '#c2d3b2', art: CompositionPipe },
   'object-oriented': { paper: '#f6ebd3', art: Composition },
-  network: { paper: '#a0cfcf', art: Squirrel },
+  network: { paper: '#a0cfcf', art: HttpExchange },
+  'velog-knot': { paper: '#d6cde9', art: Knot },
+  'velog-react': { paper: '#b2deeb', art: ReactAtom },
   'system-design': { paper: '#bbb7d7', art: Architecture },
 };
 
@@ -35,56 +37,55 @@ export default function VolumeArt({ id }: { id: string }) {
   );
 }
 
-function Gecko() {
+// 큐에서 꺼낸 일을 스택에 쌓는 자바스크립트 이벤트 루프.
+function EventLoop() {
   return (
-    <g transform="rotate(-9 120 90)">
-      <path d="M96 99Q35 77 30 118Q28 150 60 145Q83 140 76 122Q72 114 59 120Q71 125 59 131Q42 133 46 120Q47 103 89 117Q114 134 165 102Q195 100 216 74Q224 63 211 57Q175 44 148 72Q118 61 96 99Z" fill="#92ae64" />
-      <path d="M112 101Q83 85 90 71L109 50M98 49L111 51 113 39M111 51L123 47M155 88L144 62 159 37M148 36L160 37 162 25M160 37L172 34M98 114L89 139 108 154M96 161L108 154 113 165M109 154L120 150M161 104L157 129 182 127M185 117L182 127 192 129M182 127L185 140" strokeWidth="6" />
-      <path d="M112 101Q83 85 90 71L109 50M155 88L144 62 159 37M98 114L89 139 108 154M161 104L157 129 182 127" stroke="#c8dd91" strokeWidth="3.5" />
-      <circle cx="183" cy="69" r="11" fill="#f5bc65" />
-      <circle cx="187" cy="69" r="4" fill="#202127" />
-      <path d="M191 84Q201 87 210 77" strokeWidth="3" />
-      <path d="M116 90L128 111M131 81L141 103M68 99L66 105M81 103L78 110" stroke="#f4cb77" strokeWidth="7" />
-      <path d="M102 100L104 101M144 80L148 83M54 99L53 101" strokeWidth="4" />
+    <g transform="rotate(-7 118 93)">
+      <path d="M43 96C35 33 104 3 156 30M137 10L159 31 132 39" strokeWidth="6" />
+      <path d="M193 84C212 146 144 185 84 159M101 179L80 158 108 148" stroke="#775023" strokeWidth="6" />
+      <g fill="#fff5d5">
+        <path d="M54 120l6-60 89-2-7 70z" />
+        <path d="M69 127l2-73 92 1-2 77z" />
+      </g>
+      <path d="M86 46l90 3-4 74-89-3z" fill="#f8c443" />
+      <path d="M117 72l-1 25q-1 17-15 7m54-28c-9-11-29-2-19 7 6 5 22 6 19 17-2 9-16 11-24 2" strokeWidth="7" />
+      <circle cx="185" cy="50" r="9" fill="#846092" />
+      <circle cx="51" cy="138" r="9" fill="#fff6dd" />
     </g>
   );
 }
 
-function Oxpecker() {
+// 서로 다른 모양을 같은 타입 매개변수에 넣는다.
+function Generic() {
   return (
-    <>
-      <path d="M19 154Q111 155 218 123L216 135Q127 161 28 165Z" fill="#b38151" />
-      <path d="M37 154Q23 148 20 135Q40 134 47 153ZM175 133Q173 118 195 110Q195 129 175 133ZM194 144Q199 158 220 156Q209 139 194 144Z" fill="#90ae83" strokeWidth="3.2" />
-      <path d="M95 109L87 145 79 149M87 145L94 150M118 110L122 141 115 146M122 141L132 145" />
-      <path d="M141 83Q171 104 213 105L210 114 197 118 204 123Q157 124 125 111Z" fill="#72645d" />
-      <path d="M55 62C53 14 123 9 128 62Q143 67 162 100Q113 139 77 112Q59 101 55 62Z" fill="#f7ebd5" />
-      <path d="M54 57C58 9 118 15 128 60Q113 55 97 69Q74 62 54 75Z" fill="#977e69" />
-      <path d="M100 70C119 45 141 72 179 106Q108 112 100 70Z" fill="#877468" />
-      <path d="M114 80L149 100M130 79L153 93M65 85L69 92M81 88L86 97M86 104L95 110M163 110L192 113" strokeWidth="2.6" />
-      <path d="M56 53Q39 51 20 62L57 71Z" fill="#e04d36" />
-      <circle cx="77" cy="51" r="10.5" fill="#ffbd50" />
-      <circle cx="76" cy="50" r="4.6" fill="#171611" stroke="none" />
-      <circle cx="74" cy="48" r="1.8" fill="#fff8dc" stroke="none" />
-      <path d="M37 41L28 34M46 32L42 21M29 50L17 48" strokeWidth="3.2" />
-    </>
+    <g transform="rotate(4 118 92)">
+      <path d="M33 99L116 25 205 100 118 162Z" strokeDasharray="4 10" strokeWidth="3.5" />
+      <circle cx="119" cy="27" r="17" fill="#fff1c9" />
+      <path d="M76 151l-36 4 14-33z" fill="#ce7972" />
+      <path d="M163 128l34-5 4 33-34 5z" fill="#f4efdd" />
+      <path d="M73 60L32 92l42 27m91-59 39 28-39 30" strokeWidth="9" stroke="#17497b" />
+      <path d="M86 58l66-1v16h-24l-2 51-17 2 1-52H86z" fill="#357ac8" />
+      <circle cx="118" cy="158" r="6" fill="#183c76" />
+    </g>
   );
 }
 
-function Rabbits() {
+function CompositionPipe() {
   return (
-    <>
-      <path d="M90 99Q91 80 105 78C91 67 98 55 101 48C78 13 92 -13 112 42H122C125 -7 149 1 135 49Q151 74 131 80Q153 89 150 125H89Z" fill="#fffbef" />
-      <path d="M107 82L118 91 133 81Q149 84 151 121H84Q81 94 107 82Z" fill="#6783a5" />
-      <path d="M107 96L117 91 131 96 130 85 117 91 107 84Z" fill="#e16d49" strokeWidth="3" />
-      <path d="M109 60V63M126 60V63M115 68L119 71 122 68M147 101L174 70M165 56L179 43M178 65L193 61" strokeWidth="3.6" />
-      <path d="M23 116H218V136H23Z" fill="#bd7956" />
-      {[56, 183].map((x, i) => (
-        <g key={x} transform={`translate(${x} 132) rotate(${i ? 10 : -10})`}>
-          <path d="M-26 30Q-36 10 -20 -6C-44 -51 -17 -62 -8 -10L5 -10C4 -62 30 -56 17 -6Q32 9 21 30Z" fill={i ? '#ece6d8' : '#e6c6a1'} />
-        </g>
-      ))}
-      <path d="M25 176Q24 149 58 149Q83 149 90 176M147 176Q149 147 182 148Q210 146 219 176" fill="#d79b6c" />
-    </>
+    <g transform="rotate(-8 117 86)">
+      <path d="M13 97q107-11 208-2M207 80l16 16-17 13" strokeWidth="4" />
+      <g fill="#f4ca67">
+        <circle cx="28" cy="66" r="9" />
+        <circle cx="46" cy="93" r="10" />
+        <circle cx="21" cy="120" r="8" />
+      </g>
+      <path d="M75 58l42-28 47 25-45 33z" fill="#f5f0d9" />
+      <path d="M75 58l44 30 45-33-1 78-44 24-44-23z" fill="#66aa8a" />
+      <path d="M74 58l45 30v69l-45-23z" fill="#d6e4be" />
+      <path d="M88 85q9 3 12 21l10 30m-11-30-14 15" strokeWidth="5" />
+      <path d="M134 110l13-8m-13 19 13-8" stroke="#fdf0cd" />
+      <path d="M184 61l15-11 11 15-16 10zM175 125l12-11 12 12-11 12z" fill="#688bc4" />
+    </g>
   );
 }
 
@@ -110,21 +111,56 @@ function Composition() {
   );
 }
 
-function Squirrel() {
+function HttpExchange() {
   return (
-    <>
-      <path d="M124 136C54 189 4 113 29 76C22 9 105 0 104 51C102 71 81 68 78 58C66 74 103 88 124 136Z" fill="#bc8568" />
-      <path d="M84 40Q64 29 52 61T66 124M67 89Q74 112 95 118M44 109Q51 129 71 142" stroke="#f7c793" strokeWidth="4" />
-      <path d="M99 142Q83 116 104 95L129 76Q115 63 128 45Q120 30 131 12Q146 23 147 33L160 34Q166 22 175 22L174 45Q192 53 197 65Q192 87 166 84L158 117Q158 133 142 144Q159 144 158 154L106 155Z" fill="#bf8c69" />
-      <path d="M142 143Q151 116 143 96L152 76Q171 76 178 72M118 145Q145 144 142 123Q138 105 117 114M188 69L196 66M174 76L178 78" />
-      <circle cx="164" cy="55" r="6" fill="#28241f" />
-      <path d="M100 162H210" />
-      <g transform="rotate(22 183 114)">
-        <path d="M165 104Q164 129 183 137Q202 128 200 104Z" fill="#e9ba6c" />
-        <path d="M162 107Q164 84 181 91Q185 83 182 80Q190 82 188 91Q204 93 203 108Z" fill="#755238" />
+    <g transform="rotate(-4 118 90)">
+      <path d="M11 59L93 57l-2 69-81-1z" fill="#fff7df" />
+      <path d="M11 76l81-1m-69-9h2m10 0h2" />
+      <g stroke="#1e6080" strokeWidth="3.5">
+        <circle cx="51" cy="100" r="17" fill="#a1d5db" />
+        <ellipse cx="51" cy="100" rx="7" ry="17" />
+        <path d="M35 100h32" />
       </g>
-      <path d="M147 92L168 97Q179 102 168 111L143 110" fill="#dba077" />
-    </>
+      {[0, 27, 54].map((dy) => (
+        <g key={dy} transform={`translate(0 ${dy})`}>
+          <path d="M156 48h66l-1 26-65 1z" fill="#507caa" />
+          <path d="M165 62h19m25-1h2" stroke="#fff8df" />
+        </g>
+      ))}
+      <path d="M60 41Q109-5 175 27l-18 5m18-5-9-15" />
+      <path d="M177 141Q122 180 56 145l9 17m-9-17 18-3" stroke="#1c5b70" />
+      <g stroke="none" fill="#1b3640" fontSize="22" fontWeight="700" fontFamily="var(--font-mono)">
+        <text x="103" y="80">
+          GET
+        </text>
+        <text x="104" y="118" fill="#24584a">
+          200
+        </text>
+      </g>
+    </g>
+  );
+}
+
+function Knot() {
+  return (
+    <g transform="rotate(-5 118 88)">
+      <path d="M30 71l-1 46m42-91-1 123" stroke="#665485" strokeWidth="30" />
+      <path d="M112 65v52m1-17c28 0 21 17 51 17l50-1" stroke="#296679" strokeWidth="29" />
+      <path d="M156 72l57-1" stroke="#57705c" strokeWidth="25" />
+      <path d="M24 73l-1 36m41-81-1 104m43-61v38m54-41h37m-58 39q5 6 32 5l37-1" stroke="#f6e9db" strokeWidth="3.2" opacity=".7" />
+    </g>
+  );
+}
+
+function ReactAtom() {
+  return (
+    <g transform="rotate(-9 118 91)" stroke="#1b516b" strokeWidth="6.5">
+      {[0, 60, 120].map((angle) => (
+        <ellipse key={angle} transform={`rotate(${angle} 118 91)`} cx="118" cy="91" rx="93" ry="34" />
+      ))}
+      <circle cx="118" cy="91" r="16" fill="#1aa0c8" strokeWidth="4" />
+      <path d="M111 87q3-5 9-4" stroke="#fff7dc" strokeWidth="3" />
+    </g>
   );
 }
 

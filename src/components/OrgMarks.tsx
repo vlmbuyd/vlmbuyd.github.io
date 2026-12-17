@@ -51,3 +51,27 @@ export function UmcMark({ className, ink = 'var(--graphite)' }: Props) {
     </svg>
   );
 }
+
+export function OrbitMark({ className, ink = 'var(--graphite)' }: Props) {
+  return (
+    <svg className={clsx('org-mark', className)} viewBox="0 0 200 200" role="img" aria-label="우아한테크코스 행성이">
+      <g stroke={ink} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="3.8" filter="url(#pencil)">
+        <path d="M105 147l5 18q-3 14 4 12 10-7 3-16l-4-16m10-2q4 12 12 9 13 5 9-9-3-6-9 0l-5-6" />
+        <g transform="rotate(-16 103 98)">
+          <path d="M52 90Q8 92 16 107q4 8 39 8M151 89q43 5 38 16-3 8-37 9" />
+          <path d="M53 104C45 30 157 26 154 101c-2 63-96 65-101 3Z" fill="var(--surface-2)" />
+          <path
+            d="M51 100Q13 100 36 106C74 114 159 110 174 103Q177 99 154 98L153 87Q199 90 190 107C176 128 33 129 15 111Q0 93 52 87Z"
+            fill="#819be1"
+            fillOpacity=".73"
+          />
+          <path d="M34 110Q90 129 169 109" strokeWidth="2" opacity=".7" />
+          <path d="M115 143Q139 137 146 124Q109 131 77 126Q85 143 115 143Z" fill="url(#hatch)" stroke="none" opacity=".34" />
+          <path d="M83 73l.2 2m26-6v2M96 90v2" strokeWidth="5.5" />
+        </g>
+        <path d="M40 20L44 38 57 35 50 46 59 54 45 53 41 65 36 51 23 55 29 44 21 35 35 37Z" fill="#e3bd6e" fillOpacity=".9" strokeWidth="3.1" />
+        <path d="M163 36v12m-6-6h12M35 147l1 7m-4-3h7" strokeWidth="2.5" />
+      </g>
+    </svg>
+  );
+}

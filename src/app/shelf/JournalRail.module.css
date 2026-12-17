@@ -90,8 +90,8 @@
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 24px;
-  margin-top: 20px;
-  align-items: start;
+  margin-bottom: 13px;
+  align-items: center;
 }
 .caption,
 .controls {
@@ -104,21 +104,33 @@
 .caption span {
   color: var(--accent);
 }
-.preview h3 {
-  margin-top: 8px;
+.headlines {
+  display: grid;
+  align-items: center;
+}
+.headlines > span {
+  visibility: hidden;
+  pointer-events: none;
+}
+.headlines > * {
+  grid-area: 1 / 1;
+  color: var(--text);
   font: 600 clamp(21px, 2.4cqw, 28px)/1.4 var(--font-serif);
   letter-spacing: -0.04em;
   text-wrap: balance;
 }
-.preview h3 span {
+.headlines h3 span {
   font-size: 0.7em;
   color: var(--accent);
 }
-.preview a:is(:hover, :focus-visible) {
+.headlines a:is(:hover, :focus-visible) {
   color: var(--accent);
 }
+.preview {
+  margin-top: 16px;
+}
 .preview p {
-  margin-top: 9px;
+  margin-top: 7px;
   max-width: 48em;
   color: var(--text-2);
   font-size: 15px;
@@ -147,13 +159,31 @@
 }
 @container (max-width: 620px) {
   .foot {
-    grid-template-columns: 1fr;
-    gap: 6px;
-    margin-top: 4px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
   }
   .controls {
-    grid-row: 1;
-    justify-content: center;
+    gap: 0;
+  }
+  .controls button {
+    width: 39px;
+  }
+  .controls span {
+    display: none;
+  }
+  .headlines > * {
+    font-size: 19px;
+    line-height: 1.35;
+  }
+  .caption {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  .preview p {
+    font-size: 14px;
+  }
+  .strip {
+    --extension: clamp(156px, 58cqw, 266px);
   }
 }
 @media (prefers-reduced-motion: no-preference) {

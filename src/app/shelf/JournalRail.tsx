@@ -44,6 +44,38 @@ export default function JournalRail({ entries }: { entries: Entry[] }) {
   const current = entries[active];
   return (
     <div className={s.shelf}>
+      <div className={s.foot}>
+        <div className={s.headlines} aria-live="polite" aria-atomic="true">
+          {/* 가장 긴 제목의 높이만큼 자리를 잡아 사진이 위아래로 움직이지 않게 한다. */}
+          {entries.map((entry) => (
+            <span key={entry.id} aria-hidden="true">
+              {entry.title} ↗
+            </span>
+          ))}
+          <h3>
+            <Link href={`/posts/${current.id}`} data-ph="journal_open" data-ph-index={active}>
+              {current.title} <span aria-hidden="true">↗</span>
+            </Link>
+          </h3>
+        </div>
+        {entries.length > 1 && (
+          <div className={s.controls}>
+            <button type="button" aria-label="이전 글 미리보기" disabled={active === 0} onClick={() => setActive(active - 1)}>
+              <svg viewBox="0 0 40 20" aria-hidden="true">
+                <path d="M12 2 2 10l11 8M3 10q18-1 34 0" />
+              </svg>
+            </button>
+            <span>
+              {number(active + 1)} / {number(entries.length)}
+            </span>
+            <button type="button" aria-label="다음 글 미리보기" disabled={active === last} onClick={() => setActive(active + 1)}>
+              <svg viewBox="0 0 40 20" aria-hidden="true">
+                <path d="M27 2 38 10 27 18M37 10q-16 1-34 0" />
+              </svg>
+            </button>
+          </div>
+        )}
+      </div>
       <div className={s.strip} ref={strip} style={vars({ '--count': entries.length })}>
         {entries.map(({ id, title, label, excerpt, picture }, i) => (
           <Link
@@ -79,36 +111,12 @@ export default function JournalRail({ entries }: { entries: Entry[] }) {
           </Link>
         ))}
       </div>
-      <div className={s.foot}>
-        <div className={s.preview} aria-live="polite" aria-atomic="true">
-          <div className={s.caption}>
-            {current.label && <span>{current.label}</span>}
-            <time dateTime={current.date}>{current.dateLabel}</time>
-          </div>
-          <h3>
-            <Link href={`/posts/${current.id}`} data-ph="journal_open" data-ph-index={active}>
-              {current.title} <span aria-hidden="true">↗</span>
-            </Link>
-          </h3>
-          {current.excerpt && <p id={'intro-' + current.id}>{current.excerpt}</p>}
+      <div className={s.preview}>
+        <div className={s.caption}>
+          {current.label && <span>{current.label}</span>}
+          <time dateTime={current.date}>{current.dateLabel}</time>
         </div>
-        {entries.length > 1 && (
-          <div className={s.controls}>
-            <button type="button" aria-label="이전 글 미리보기" disabled={active === 0} onClick={() => setActive(active - 1)}>
-              <svg viewBox="0 0 40 20" aria-hidden="true">
-                <path d="M12 2 2 10l11 8M3 10q18-1 34 0" />
-              </svg>
-            </button>
-            <span>
-              {number(active + 1)} / {number(entries.length)}
-            </span>
-            <button type="button" aria-label="다음 글 미리보기" disabled={active === last} onClick={() => setActive(active + 1)}>
-              <svg viewBox="0 0 40 20" aria-hidden="true">
-                <path d="M27 2 38 10 27 18M37 10q-16 1-34 0" />
-              </svg>
-            </button>
-          </div>
-        )}
+        {current.excerpt && <p id={'intro-' + current.id}>{current.excerpt}</p>}
       </div>
     </div>
   );
