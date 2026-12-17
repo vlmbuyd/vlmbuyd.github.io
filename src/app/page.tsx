@@ -5,18 +5,14 @@ import ProjectCard from '@/components/ProjectCard';
 import Contact from '@/components/Contact';
 import Doodle from '@/components/Doodle';
 import { AboutNumbers, AboutPath, AboutStory } from '@/components/AboutSections';
-import StripRail from '@/components/StripRail';
 import { PRINCIPLES } from '@/data/resume';
 import { getProjects, getPublished, toSummary } from '@/lib/content';
-import { bookItems, studyItems, writtenItems } from '@/lib/shelf';
 import { vars } from '@/lib/css';
 import '@/styles/home.css';
 
 export default function Home() {
   const projects = getProjects().filter((p) => p.data.featured).slice(0, 4);
   const latest = getPublished().slice(0, 4).map(toSummary);
-  const series = [...studyItems(), ...writtenItems()];
-  const books = bookItems();
 
   return (
     <div className="home">
@@ -81,23 +77,6 @@ export default function Home() {
             <PostCard key={p.id} post={p} index={i} showDescription={false} />
           ))}
         </div>
-      </section>
-
-      {/* 서재 */}
-      <section className="wrap section">
-        <div className="section-head row" data-reveal="">
-          <div>
-            <span className="eyebrow">Library</span>
-            <h2>공부하며 엮고, 읽으며 밑줄 그은 책</h2>
-          </div>
-          <Link href="/shelf" className="arrow-link">
-            서재 구경하기 <span className="arrow">→</span>
-          </Link>
-        </div>
-        <p className="eyebrow" style={{ marginBottom: 14 }}>개발 서가, 공부 노트와 연재</p>
-        <StripRail items={series} label="개발 서가" tone="dev" />
-        <p className="eyebrow" style={{ margin: '64px 0 14px' }}>기록 서가, 읽은 책</p>
-        <StripRail items={books} label="읽은 책" tone="rec" />
       </section>
 
       <div className="section">

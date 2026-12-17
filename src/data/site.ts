@@ -27,7 +27,8 @@ export const SITE = {
 export const NAV = [
   { href: '/portfolio', label: '포트폴리오', also: ['/projects'] as string[] },
   { href: '/activities', label: '활동', also: [] as string[] },
-  { href: '/posts', label: '글', also: ['/shelf'] as string[] },
+  { href: '/posts', label: '글', also: [] as string[] },
+  { href: '/shelf', label: '서재', also: [] as string[] },
 ] as const;
 
 /** 바닥글에서 보여 줄 전체 길 */

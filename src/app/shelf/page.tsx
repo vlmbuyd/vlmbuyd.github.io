@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import clsx from 'clsx';
 import StripRail from '@/components/StripRail';
-import SubNav from '@/components/SubNav';
 import { bookItems, journalItems, reviewItems, studyItems, writtenItems } from '@/lib/shelf';
 import { vars } from '@/lib/css';
 import s from './shelf.module.css';
@@ -21,7 +20,6 @@ export default function ShelfPage() {
   const reviews = reviewItems();
   return (
     <div>
-      <SubNav current="shelf" />
       <header className={clsx('wrap', s.head)}>
         <span className="eyebrow" data-reveal="">
           Library
