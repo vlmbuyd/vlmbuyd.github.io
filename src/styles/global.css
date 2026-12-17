@@ -474,3 +474,33 @@ main {
 :root[data-theme='light'] .knot-mark {
   filter: brightness(0.55) saturate(1.65);
 }
+
+/* 글 카드 그림이 글 머리로 옮겨 가는 전환. 나머지 화면은 짧게 겹쳐 바뀝니다. */
+::view-transition-group(.thumb-morph) {
+  animation-duration: 520ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-old(.thumb-morph),
+::view-transition-new(.thumb-morph) {
+  height: 100%;
+  object-fit: cover;
+}
+::view-transition-old(root) {
+  animation: 220ms ease both page-out;
+}
+::view-transition-new(root) {
+  animation: 360ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both page-in;
+}
+@keyframes page-out {
+  to { opacity: 0; }
+}
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(10px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

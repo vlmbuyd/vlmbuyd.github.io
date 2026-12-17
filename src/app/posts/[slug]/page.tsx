@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import clsx from 'clsx';
 import BrandIcon from '@/components/BrandIcon';
 import Thumbnail from '@/components/Thumbnail';
+import SharedThumb from '@/components/SharedThumb';
 import PluckLine from '@/components/PluckLine';
 import PostCard from '@/components/PostCard';
 import TocRail from '@/components/TocRail';
@@ -38,6 +39,12 @@ export default async function PostPage({ params }: Params) {
   const { html, headings } = await renderMarkdown(post.body, { resolveLink: (href) => resolve(href).href ?? href });
   const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
   const minutes = readingMinutes(post.body);
+  // 개발 이야기는 머리 그림을 바깥 카드와 같은 그림으로 두고, velog 썸네일은 본문 첫머리로 옮깁니다.
+  // 본문이 이미 그림으로 시작하면 두 장이 겹쳐 보이니 넣지 않습니다.
+  const article = category === 'article';
+  const firstLine = post.body.split('\n').find((l) => l.trim()) ?? '';
+  const opensWithImage = /^(>\s*)?(!\[|<img|<p[^>]*>\s*<img)/.test(firstLine.trim());
+  const cover = article && velogThumbnail && !opensWithImage ? velogThumbnail : undefined;
 
   const all = getPosts();
   const series = post.data.series ? getSeries().find((x) => x.id === post.data.series) : undefined;
@@ -81,8 +88,9 @@ export default async function PostPage({ params }: Params) {
               </p>
             )}
           </div>
+          <SharedThumb id={post.id}>
           <div className={clsx(s.art, 'boil-on-hover')} data-reveal="">
-            {velogThumbnail ? (
+            {velogThumbnail && !article ? (
               <figure className={s.original}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={velogThumbnail} alt={title + ' 대표 이미지'} fetchPriority="high" />
@@ -97,6 +105,7 @@ export default async function PostPage({ params }: Params) {
               <Thumbnail art={postArt(post)} logo={logo} shape="wide" />
             )}
           </div>
+          </SharedThumb>
         </header>
 
         <div className="wrap">
@@ -149,6 +158,12 @@ export default async function PostPage({ params }: Params) {
           </aside>
 
           <div className={clsx(s.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(post.id) })}>
+            {cover && (
+              <figure className={s.cover}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={cover} alt={title + ' 대표 이미지'} />
+              </figure>
+            )}
             {spoiler ? <SpoilerGate html={html} /> : <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />}
 
             <span data-read-end={post.id} aria-hidden="true" />

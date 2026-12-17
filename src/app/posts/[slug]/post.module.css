@@ -261,3 +261,17 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* velog에서 쓰던 대표 이미지는 본문을 여는 그림으로 둡니다. */
+.cover {
+  margin: 0 0 2.4em;
+}
+.cover img {
+  display: block;
+  width: min(100%, 640px);
+  max-height: 320px;
+  margin-inline: auto;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}

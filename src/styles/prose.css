@@ -114,6 +114,13 @@
   margin-inline: auto;
   height: auto;
 }
+/* 큰 그림이 글을 덮지 않도록 높이와 너비를 조금 줄입니다. 비율은 그대로 둡니다. */
+.prose img {
+  width: auto;
+  max-width: min(100%, 640px);
+  max-height: min(64svh, 520px);
+  object-fit: contain;
+}
 .prose figure {
   margin: 2em 0;
 }

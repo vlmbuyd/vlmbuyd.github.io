@@ -6,6 +6,7 @@
 import Link from 'next/link';
 import clsx from 'clsx';
 import Thumbnail from './Thumbnail';
+import SharedThumb from './SharedThumb';
 import Planet, { planetFor } from './Planet';
 import { formatDate } from '@/lib/format';
 import { hash } from '@/lib/hash';
@@ -30,6 +31,7 @@ export default function Polaroid({ post, index = 0 }: { post: PostSummary; index
   return (
     <Link href={`/posts/${post.id}`} className={clsx(s.card, 'boil-on-hover')} data-reveal="" style={vars({ '--tilt': `${tilt}deg`, '--tape': tape, '--d': index % 4 })}>
       <span className={s.tape} aria-hidden="true" />
+      <SharedThumb id={post.id}>
       <div className={s.frame}>
         {post.photo ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -38,6 +40,7 @@ export default function Polaroid({ post, index = 0 }: { post: PostSummary; index
           <Thumbnail art={post.art} logo={post.logo} shape="card" className={s.drawn} />
         )}
       </div>
+      </SharedThumb>
       <div className={s.caption}>
         {kicker && <span className={s.kicker}>{kicker}</span>}
         <p className={clsx(s.title)}>{title}</p>

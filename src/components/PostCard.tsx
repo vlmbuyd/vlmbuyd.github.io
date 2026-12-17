@@ -2,6 +2,7 @@
 import { journalPhotoStyle } from '@/lib/journalPhoto';
 import Link from 'next/link';
 import Thumbnail from './Thumbnail';
+import SharedThumb from './SharedThumb';
 import { formatDate } from '@/lib/format';
 import { vars } from '@/lib/css';
 import type { PostSummary } from '@/lib/content';
@@ -10,13 +11,15 @@ import s from './PostCard.module.css';
 export default function PostCard({ post, index = 0, showDescription = true }: { post: PostSummary; index?: number; showDescription?: boolean }) {
   return (
     <Link href={`/posts/${post.id}`} className={`${s.card} dance-on-hover`} data-reveal="" style={vars({ '--d': index % 4 })}>
-      {post.category === 'journal' && post.photo ? (
-        <div className={s.print}>
-          <img src={post.photo} style={journalPhotoStyle(post.photo)} alt="" loading="lazy" decoding="async" />
-        </div>
-      ) : (
-        <Thumbnail art={post.art} logo={post.logo} />
-      )}
+      <SharedThumb id={post.id}>
+        {post.category === 'journal' && post.photo ? (
+          <div className={s.print}>
+            <img src={post.photo} style={journalPhotoStyle(post.photo)} alt="" loading="lazy" decoding="async" />
+          </div>
+        ) : (
+          <Thumbnail art={post.art} logo={post.logo} />
+        )}
+      </SharedThumb>
       <div className={s.body}>
         {post.review && (
           <p className={s.reviewOf}>
