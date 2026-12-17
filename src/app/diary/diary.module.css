@@ -261,12 +261,13 @@
   color: var(--text-3);
 }
 
-/* 넘기는 가장자리. 누르면 바로 앞뒤 장으로 갑니다. 마우스를 올리면 어디로 가는지 보여 줍니다. */
+/* 넘기는 여백. 본문 글자 밖의 넓은 좌우 여백 어디를 눌러도 앞뒤 장으로 갑니다.
+ * 화살표는 장 위에 마우스가 있을 때만 옅게 보이고, 여백에 올리면 또렷해집니다. */
 .edge {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: clamp(48px, 5.4vw, 72px);
+  width: clamp(84px, 24%, 240px);
   padding: 0;
   border: 0;
   background: none;
@@ -278,48 +279,62 @@
 .edgePrev {
   left: 0;
   border-radius: 6px 0 0 6px;
-  cursor: w-resize;
 }
 .edgeNext {
   right: 0;
   border-radius: 0 16px 16px 0;
-  cursor: e-resize;
 }
 .edgeHint {
   position: sticky;
-  top: 46vh;
+  top: 48vh;
   display: block;
+  width: 28px;
   margin-top: 46px;
-  font-size: 19px;
-  line-height: 1.2;
-  white-space: nowrap;
-  writing-mode: vertical-rl;
-  margin-inline: auto;
-  opacity: 0.35;
-  transition: opacity 0.25s, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s;
+  font-size: 20px;
+  line-height: 1;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.3s, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s;
 }
 .edgePrev .edgeHint {
-  transform: rotate(180deg);
+  margin-left: clamp(14px, 2vw, 28px);
+}
+.edgeNext .edgeHint {
+  margin-left: auto;
+  margin-right: clamp(14px, 2vw, 28px);
+}
+.sheet:hover .edgeHint {
+  opacity: 0.28;
 }
 .edgeNext:hover {
-  background: linear-gradient(270deg, color-mix(in srgb, var(--ink) 12%, transparent), transparent);
+  background: linear-gradient(270deg, color-mix(in srgb, var(--ink) 9%, transparent), transparent);
   color: var(--ink);
 }
 .edgePrev:hover {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 12%, transparent), transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 9%, transparent), transparent);
   color: var(--ink);
 }
-.edge:hover .edgeHint {
+.sheet .edge:hover .edgeHint {
   opacity: 1;
 }
 .edgeNext:hover .edgeHint {
   transform: translateX(4px);
 }
 .edgePrev:hover .edgeHint {
-  transform: rotate(180deg) translateX(4px);
+  transform: translateX(-4px);
 }
 .edge:active .edgeHint {
   transition-duration: 0.12s;
+}
+
+/* 본문은 글자가 있는 곳만 누를 수 있게 해서, 짧은 줄 옆 빈 곳은 여백처럼 눌러 넘길 수 있습니다. */
+.body {
+  pointer-events: none;
+}
+.body > * {
+  width: fit-content;
+  max-width: 100%;
+  pointer-events: auto;
 }
 
 /* 좁은 화면: 목차는 위에 두고 일기는 스크롤로만 읽습니다. */

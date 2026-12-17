@@ -7,7 +7,7 @@ start: 2024-09-01
 type: team
 team: 멋쟁이사자처럼 12기
 role: 프론트엔드 개발
-stack: [React, TypeScript, PWA, CSS Modules]
+stack: [React, TypeScript, PWA]
 highlights:
   - 축제 기간 누적 사용자 2,600명
   - 카카오맵 위에 직접 만든 오버레이와 날짜, 행사별 필터

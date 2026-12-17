@@ -7,7 +7,7 @@ start: 2025-03-17
 type: team
 team: 산학협력 캡스톤디자인 (가비아)
 role: 팀장, 기획과 디자인, 프론트엔드 개발
-stack: [React, TypeScript, PWA, WebRTC]
+stack: [React, TypeScript]
 highlights:
   - 가비아와 함께한 산학협력 캡스톤디자인, 다섯 명 팀의 팀장
   - 증상에 맞는 진료과 추천과 주변 병원 지도

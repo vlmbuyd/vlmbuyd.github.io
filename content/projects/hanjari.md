@@ -7,7 +7,7 @@ start: 2025-01-01
 type: team
 team: 한양대 ERICA 학생 팀
 role: 프론트엔드 개발, 동아리 관리자 기능 전체 담당
-stack: [React, TypeScript, TanStack Query, PWA]
+stack: [React, TypeScript]
 highlights:
   - 출시 후 6개월 동안 누적 사용자 3,216명, 월간 활성 사용자 약 1,700명
   - 재방문율 22%, 유입의 96% 이상이 광고 없는 자연 유입

@@ -7,10 +7,10 @@ start: 2025-01-03
 type: team
 team: 멋쟁이사자처럼 한양대 ERICA
 role: 메인 페이지 레이아웃과 인터랙션 구현
-stack: [Next.js, TypeScript, TailwindCSS]
+stack: [Next.js, TypeScript]
 highlights:
-  - IntersectionObserver로 만든 스크롤 등장 애니메이션 훅
-  - 라이브러리 없이 마우스 좌표로 계산한 3D 틸트 카드
+  - 스크롤에 맞춰 섹션이 부드럽게 나타나는 메인 페이지
+  - 마우스를 따라 기울어지는 카드
 links:
   - { label: 서비스 바로가기, href: 'https://ericalion.vercel.app/' }
   - { label: GitHub, href: 'https://github.com/HYU-ERICA-Likelion/Front' }

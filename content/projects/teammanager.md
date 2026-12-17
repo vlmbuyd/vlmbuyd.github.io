@@ -8,10 +8,11 @@ type: team
 activity: umc
 team: UMC 6기 팀매니저 팀
 role: 프론트엔드 개발
-stack: [React, TypeScript, TanStack Query, Zustand]
+stack: [React, TypeScript]
 highlights:
   - 캘린더와 다가오는 일정 목록에 등록한 일정 반영
   - 팀별로 캘린더 데이터를 구분하고 권한에 따라 할 일 편집 기능 제공
+  - 두 번째 버전에서 처음으로 FSD 구조를 도입
 links:
   - { label: 첫 버전, href: 'https://github.com/Teammanagers/FrontEnd' }
   - { label: 두 번째 버전, href: 'https://github.com/Teammanagers/Frontend-V2' }
@@ -38,3 +39,5 @@ shots:
 ## 맡은 일
 
 캘린더와 다가오는 일정 화면, 팀별 할 일 목록을 만들었습니다. UMC 6기에서 첫 버전을 만든 뒤에도 팀과 함께 두 번째 버전까지 이어 갔습니다.
+
+두 번째 버전에서는 처음으로 ((FSD))(Feature-Sliced Design)를 도입해 봤습니다. 화면, 기능, 도메인 단위로 폴더를 나누면서 어떤 코드를 어느 층에 둘지 팀과 함께 고민했고, 기능이 늘어나도 어디를 고치면 되는지 찾기 쉬워졌습니다.

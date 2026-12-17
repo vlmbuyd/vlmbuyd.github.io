@@ -2,7 +2,7 @@
 /**
  * 일기장. 왼쪽 목차는 화면에 붙어 있고, 오른쪽은 묶음 하나만 보여 줍니다.
  * - 일기: 모든 장을 위에서 아래로 이어 붙여, 스크롤만으로 쭉 읽어 내려갑니다.
- *   장의 오른쪽 가장자리를 누르면 다음 일기로, 왼쪽 가장자리를 누르면 이전 일기로 넘어갑니다.
+ *   장의 오른쪽 넓은 여백을 누르면 다음 일기로, 왼쪽 여백을 누르면 이전 일기로 넘어갑니다.
  *   방향키로도 넘길 수 있습니다.
  * - 블로그에 올린 회고: 목차에서 고르면 일기 자리에 회고 목록이 대신 나타납니다.
  */
@@ -274,7 +274,7 @@ function Sheet({
           aria-label={`이전 일기 ${newer.date}`}
           tabIndex={-1}
         >
-          <span className={clsx(s.edgeHint, "hand")}>← 이전 일기</span>
+          <span className={s.edgeHint} aria-hidden="true">←</span>
         </button>
       )}
       {older && (
@@ -285,7 +285,7 @@ function Sheet({
           aria-label={`다음 일기 ${older.date}`}
           tabIndex={-1}
         >
-          <span className={clsx(s.edgeHint, "hand")}>다음 일기 →</span>
+          <span className={s.edgeHint} aria-hidden="true">→</span>
         </button>
       )}
     </article>
