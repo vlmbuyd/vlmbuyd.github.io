@@ -59,7 +59,7 @@
     filter 600ms var(--ease),
     transform 900ms var(--ease);
 }
-.frame::after {
+.frame:has(.photo)::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -103,7 +103,7 @@
 
 .sticker {
   position: absolute !important;
-  right: -18px;
+  right: -4px;
   bottom: 54px;
   z-index: 3;
   transform: rotate(14deg) scale(0.85);
@@ -111,5 +111,5 @@
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
 }
 .card:hover .sticker {
-  transform: rotate(-8deg) scale(1.15) translate(6px, -10px);
+  transform: rotate(-8deg) scale(1.08) translate(-3px, -10px);
 }

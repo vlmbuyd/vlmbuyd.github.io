@@ -22,7 +22,7 @@ export default function PostCard({ post, index = 0, showDescription = true }: { 
       </div>
       <div className={s.meta}>
         <ul className={s.tags} aria-label="태그">
-          {post.tags.slice(0, 3).map((tag) => (
+          {post.tags.slice(0, 2).map((tag) => (
             <li key={tag}>#{tag}</li>
           ))}
         </ul>

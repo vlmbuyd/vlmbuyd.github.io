@@ -3,30 +3,13 @@
   overflow: visible;
   color: var(--text);
 }
-.mascot :global(.m-ring) {
-  transform-origin: 32px 32px;
-  transform-box: view-box;
-  transition: transform 700ms cubic-bezier(0.34, 1.2, 0.64, 1);
+.spark {
+  transform-origin: 44px 13px;
+  transition: transform 600ms var(--ease);
 }
-.mascot :global(.m-dot) {
-  transform-origin: 32px 32px;
-  transform-box: view-box;
-  transition: transform 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.idle :global(.m-dot) {
-  animation: breathe 6s ease-in-out infinite;
-}
-@keyframes breathe {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(0.88);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .idle :global(.m-dot) {
-    animation: none;
+@media (prefers-reduced-motion: no-preference) {
+  :global(a:hover) .idle .spark,
+  :global(a:focus-visible) .idle .spark {
+    transform: translate(4px, -3px) rotate(90deg) scale(1.1);
   }
 }

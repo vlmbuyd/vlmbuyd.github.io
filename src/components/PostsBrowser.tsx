@@ -40,6 +40,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
   }, [value]);
 
   const choose = (v: string) => {
+    if (window.scrollY > 100) window.scrollTo(0, 0);
     setValue(v);
     track('filter_change', { category: v });
     const url = new URL(location.href);
@@ -61,15 +62,9 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
           <span className="eyebrow" data-reveal="">
             Notes
           </span>
-          <h1 className={s.title} data-reveal="">
-            <span>만들고, 파고들고,</span>
-            <span>
-              <em>떠돌던</em> 생각들.
-            </span>
+          <h1 className={s.title} aria-live="polite">
+            {value === 'all' ? '모든 글' : CATEGORY_META[value as Cat].label}
           </h1>
-          <p className={clsx(s.lead, 'muted')} data-reveal="">
-            일하며 부딪히고 끝까지 파고든 이야기와, 그 시간을 지나며 오래 남은 마음을 함께 적어 둡니다.
-          </p>
           <ul className={s.index} ref={listRef} role="tablist" aria-label="글 분류">
             <span className={s.mark} style={{ transform: `translateY(${mark.y}px)`, width: mark.w }} aria-hidden="true" />
             {items.map((item) => (

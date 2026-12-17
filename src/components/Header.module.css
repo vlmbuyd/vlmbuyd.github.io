@@ -46,11 +46,9 @@
 }
 .home:hover .face,
 .home:focus-visible .face {
-  transform: rotate(-24deg) scale(1.06);
+  transform: rotate(-9deg) scale(1.06);
 }
-.home:hover .face :global(.m-dot) {
-  transform: translate(2px, -2px) scale(1.08);
-}
+
 .home:active .face {
   transform: scale(0.92);
   transition-duration: 90ms;

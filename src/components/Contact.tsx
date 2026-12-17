@@ -6,10 +6,8 @@
 import { useState } from 'react';
 import clsx from 'clsx';
 import Doodle from './Doodle';
-import PluckLine from './PluckLine';
 import BrandIcon from './BrandIcon';
 import { CONTACTS, SITE } from '@/data/site';
-import { vars } from '@/lib/css';
 import { track } from '@/scripts/analytics';
 import '@/styles/contact.css';
 
@@ -27,50 +25,51 @@ export default function Contact({ size = 'page', id = 'contact' }: { size?: 'pag
   };
   return (
     <section className={clsx('contact', 'wrap', `contact--${size}`)} id={id} aria-labelledby={`${id}-title`}>
-      <div className="intro">
-        <span className="eyebrow" data-reveal="">
-          Contact
-        </span>
-        <h2 id={`${id}-title`} data-reveal="" style={vars({ '--d': 1 })}>
-          <span className="serif">
-            Say <em>hello,</em>
-          </span>
-          <span className="ko">어떤 이야기든 반갑습니다.</span>
+      <a className="postcard dance-on-hover boil-on-hover" href={`mailto:${SITE.links.email}`} aria-label="메일 보내기" data-ph="contact_email" data-draw="">
+        <Doodle name="letter" ink="var(--graphite)" paper="var(--surface-2)" tint="var(--accent)" weight={4} draw boil="hover" className="dancer" />
+      </a>
+      <div className="channels" data-reveal="">
+        <h2 id={`${id}-title`} className="hand">
+          편하게 메일 주세요.
         </h2>
-        <p className="muted lead" data-reveal="" style={vars({ '--d': 2 })}>
-          함께 일하는 이야기, 글에 대한 의견, 작은 질문까지 편하게 연락 주세요. 가장 빠른 길은 메일입니다.
-        </p>
-        <div className="art dance-on-hover" data-draw="" aria-hidden="true">
-          <Doodle name="letter" ink="var(--graphite)" paper="var(--surface-2)" tint="var(--accent)" weight={4} draw boil="always" className="dancer" />
+        <div className="mail">
+          <a href={`mailto:${SITE.links.email}`} data-ph="contact_email">
+            {SITE.links.email}
+          </a>
+          <button type="button" onClick={copy} title="메일 주소 복사" aria-label="메일 주소 복사">
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              {copied ? (
+                <path d="m4 13 5 5L21 5" />
+              ) : (
+                <>
+                  <rect x="8" y="8" width="13" height="13" rx="2" />
+                  <path d="M15 5q0-2-2-2H5q-2 0-2 2v9q0 2 2 2" />
+                </>
+              )}
+            </svg>
+            <span role="status" className="hand">
+              {copied ? '복사했습니다.' : ''}
+            </span>
+          </button>
+        </div>
+        <div className="networks">
+          {CONTACTS.filter((c) => c.href).map((c) => (
+            <a key={c.id} href={c.href} target="_blank" rel="noopener me" data-ph={`contact_${c.id}`}>
+              <BrandIcon id={c.id} size={20} /> {c.label} <span aria-hidden="true">↗</span>
+            </a>
+          ))}
         </div>
       </div>
-
-      <ul className="list">
-        {CONTACTS.map((c, i) => (
-          <li key={c.id} data-reveal="" style={vars({ '--d': i })}>
-            <PluckLine tone="quiet" />
-            <div className="row">
-              <a className="channel" href={c.href} {...(c.id === 'email' ? {} : { target: '_blank', rel: 'noopener me' })} data-ph={`contact_${c.id}`}>
-                <span className="glyph">
-                  <BrandIcon id={c.id as 'email'} size={24} />
-                </span>
-                <span className="label mono">{c.label}</span>
-                <span className="value">{c.value}</span>
-                <span className="note">{c.note}</span>
-                <span className="arrow" aria-hidden="true">
-                  {c.id === 'email' ? '→' : '↗'}
-                </span>
-              </a>
-              {c.id === 'email' && (
-                <button type="button" className={clsx('copy', copied && 'is-done')} onClick={copy} aria-label="메일 주소 복사">
-                  <span className="copy-idle">복사</span>
-                  <span className="copy-done hand">복사했어요!</span>
-                </button>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

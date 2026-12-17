@@ -49,8 +49,10 @@ export default function Header() {
       requestAnimationFrame(() => {
         const y = window.scrollY;
         setScrolled(y > 8);
-        setTucked(y > 240 && y > last);
-        last = y;
+        if (Math.abs(y - last) > 5 || y <= 240) {
+          setTucked(y > 240 && y > last);
+          last = y;
+        }
         ticking = false;
       });
     };
@@ -60,11 +62,11 @@ export default function Header() {
   }, []);
 
   return (
-    <header className={clsx(s.header, scrolled && s.scrolled, tucked && s.tucked)}>
+    <header data-tucked={tucked || undefined} className={clsx(s.header, scrolled && s.scrolled, tucked && s.tucked)}>
       <div className={clsx('wrap', s.inner)}>
         <Link href="/" className={s.home} aria-label="홈으로">
           <span className={s.face}>
-            <Mascot size={30} />
+            <Mascot size={38} />
           </span>
           <span className={s.name}>{SITE.name}</span>
         </Link>

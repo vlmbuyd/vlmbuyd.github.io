@@ -10,6 +10,8 @@ import SpoilerGate from '@/components/SpoilerGate';
 import { CATEGORY_META, REVIEW_KIND_LABEL } from '@/data/site';
 import { getPost, getPosts, getSeries, isNote, makeLinkResolver, postArt, readingMinutes, toSummary } from '@/lib/content';
 import { renderMarkdown } from '@/lib/markdown';
+import { underlineImage } from '@/lib/handmark';
+import { vars } from '@/lib/css';
 import { formatDate } from '@/lib/format';
 import s from './post.module.css';
 
@@ -28,7 +30,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function PostPage({ params }: Params) {
   const post = getPost((await params).slug);
   if (!post) notFound();
-  const { title, description, date, updated, category, tags, review, spoiler, source, photo, logo } = post.data;
+  const { title, description, date, category, tags, review, spoiler, source, photo, logo } = post.data;
   const resolve = makeLinkResolver();
   const { html, headings } = await renderMarkdown(post.body, { resolveLink: (href) => resolve(href).href ?? href });
   const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
@@ -93,7 +95,7 @@ export default async function PostPage({ params }: Params) {
         </div>
 
         <div className={clsx('wrap', s.body)}>
-          <aside className={s.meta} data-reveal="">
+          <aside className={s.meta}>
             <dl>
               <div>
                 <dt>날짜</dt>
@@ -101,12 +103,6 @@ export default async function PostPage({ params }: Params) {
                   <time dateTime={date.toISOString()}>{formatDate(date)}</time>
                 </dd>
               </div>
-              {updated && (
-                <div>
-                  <dt>고친 날</dt>
-                  <dd>{formatDate(updated)}</dd>
-                </div>
-              )}
               <div>
                 <dt>읽는 시간</dt>
                 <dd>{minutes}분</dd>
@@ -143,7 +139,7 @@ export default async function PostPage({ params }: Params) {
             )}
           </aside>
 
-          <div className={s.main}>
+          <div className={clsx(s.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(post.id) })}>
             {spoiler ? <SpoilerGate html={html} /> : <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />}
 
             <span data-read-end={post.id} aria-hidden="true" />

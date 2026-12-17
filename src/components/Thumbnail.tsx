@@ -3,6 +3,7 @@
  * 어두운 바탕에 색 하나가 번져 나오는 그라데이션, 고운 입자, 가는 선으로 그린 낙서(또는 다시 그린 로고)를 얹습니다.
  * 글마다 항상 같은 조합으로 그립니다.
  */
+import { useId } from 'react';
 import clsx from 'clsx';
 import Doodle from './Doodle';
 import { ProjectLogoGroup, isLogo } from './ProjectLogo';
@@ -41,7 +42,7 @@ function NightThumb({ art, logo, shape = 'card', boil = 'hover', draw = false, c
   const dust = Array.from({ length: 46 }, () => ({ x: r() * W, y: r() * H, o: 0.12 + r() * 0.5, d: 0.5 + r() * 1.1 }));
   const useLogo = isLogo(logo);
   const logoSize = unit * 0.6;
-  const id = `g${art.seed.replace(/[^a-z0-9]/gi, '').slice(0, 14)}${shape}`;
+  const id = useId();
 
   return (
     <div className={clsx(s.thumb, s[shape], 'thumb', className)} style={vars({ '--thumb-bg': art.bg })}>
@@ -65,10 +66,9 @@ function NightThumb({ art, logo, shape = 'card', boil = 'hover', draw = false, c
             <ProjectLogoGroup
               id={logo}
               transform={`translate(${cx - logoSize / 2} ${cy - logoSize / 2}) rotate(${(rot / 2).toFixed(1)} ${logoSize / 2} ${logoSize / 2}) scale(${(logoSize / 200).toFixed(3)})`}
-              className={clsx(boil === 'hover' && 'boil-target')}
             />
           ) : (
-            <Doodle name={art.motif} asGroup transform={motifTransform} ink={LINE} paper="transparent" tint="transparent" weight={2.4} offset={0} boil={boil} draw={draw} />
+            <Doodle name={art.motif} asGroup transform={motifTransform} ink={LINE} paper="transparent" tint="transparent" weight={2.4} smooth offset={0} boil={boil} draw={draw} />
           )}
         </g>
       </svg>
@@ -82,9 +82,9 @@ function PaperThumb({ art, logo, shape = 'card', boil = 'hover', draw = false, c
   const r = rng(art.seed + shape);
   const unit = Math.min(W, H);
   const cx = W / 2 + (r() - 0.5) * W * 0.08;
-  const cy = H / 2 + (r() - 0.5) * H * 0.06;
+  const cy = H * (shape === 'cover' ? 0.446 : 0.5) + (r() - 0.5) * H * 0.06;
   const blob = blobPath(cx + (r() - 0.5) * unit * 0.12, cy + (r() - 0.5) * unit * 0.1, unit * 0.42, unit * 0.36, r, 7);
-  const scale = (unit * 0.64) / 200;
+  const scale = (unit * (shape === 'cover' ? 0.54 : 0.64)) / 200;
   const rot = (r() - 0.5) * 12;
   const motifTransform = `translate(${cx - 100 * scale} ${cy - 100 * scale}) rotate(${rot.toFixed(1)} ${100 * scale} ${100 * scale}) scale(${scale.toFixed(3)})`;
 

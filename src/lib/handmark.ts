@@ -34,3 +34,9 @@ export function handMarkHtml(kind: HandMarkKind, inner: string, seed: string) {
   const box = kind === 'under' ? '0 0 100 12' : '0 0 120 60';
   return `<span class="hand-mark hand-mark--${kind}" data-draw><span class="hand-mark-text">${inner}</span><svg class="hand-mark-line" viewBox="${box}" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="draw" pathLength="1" d="${d}"/></svg></span>`;
 }
+
+/** 여러 줄에 걸친 강조는 줄마다 같은 연필선을 그립니다. */
+export function underlineImage(seed: string) {
+  const ink = encodeURIComponent(underlinePath(seed));
+  return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 12' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%23738fe3' stroke-width='3' stroke-linecap='round' d='${ink}'/%3E%3C/svg%3E")`;
+}

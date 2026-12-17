@@ -15,6 +15,7 @@ type Props = {
   tint?: string;
   /** 선 굵기 (200 좌표 기준) */
   weight?: number;
+  smooth?: boolean;
   draw?: boolean;
   boil?: 'always' | 'hover' | 'none';
   /** 칠한 면을 선에서 살짝 어긋나게 찍어 색연필 느낌을 냅니다. */
@@ -33,6 +34,7 @@ export default function Doodle({
   tint = '#8FA6EC',
   weight = 4,
   draw = false,
+  smooth = false,
   boil = 'none',
   offset = 4,
   className,
@@ -42,12 +44,12 @@ export default function Doodle({
 }: Props) {
   const strokes = DOODLES[name] ?? DOODLES.pencil;
   const fillColor = (f?: string) => (f === 'paper' ? paper : f === 'tint' ? tint : f === 'ink' ? ink : 'none');
-  const filter = boil === 'always' ? 'url(#pencil-boil)' : 'url(#pencil)';
+  const filter = smooth ? undefined : boil === 'always' ? 'url(#pencil-boil)' : 'url(#pencil)';
   const fills = strokes.filter((s) => s.fill);
 
   const body = (
     <g
-      className={clsx('doodle', boil === 'hover' && 'boil-target', asGroup && className)}
+      className={clsx('doodle', !smooth && boil === 'hover' && 'boil-target', asGroup && className)}
       transform={asGroup ? transform : undefined}
       filter={filter}
       style={vars({ '--draw-delay': `${delay}ms` })}

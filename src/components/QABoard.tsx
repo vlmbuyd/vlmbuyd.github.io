@@ -30,8 +30,8 @@ export default async function QABoard({ file, title, note, repo, topics }: Props
   const entries = readEmbedJson<Entry[]>(`${file}.json`) ?? [];
   const rendered = await Promise.all(
     entries.map(async (e) => {
-      const answer = (await renderMarkdown(e.body)).html;
-      const question = e.question ? (await renderMarkdown(e.question)).html : '';
+      const answer = (await renderMarkdown(e.body, { headingIds: false })).html;
+      const question = e.question ? (await renderMarkdown(e.question, { headingIds: false })).html : '';
       const title = esc(shortTitle(e.issueTitle));
       // 내가 올린 질문은 질문 한 칸, 내가 단 답변은 질문과 답변 두 칸으로 나눠 보여 줍니다.
       const html =

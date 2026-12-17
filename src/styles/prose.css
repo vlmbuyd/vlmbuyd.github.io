@@ -44,6 +44,13 @@
 .prose a:hover {
   text-decoration-color: var(--accent);
 }
+.pencil-emphasis :is(p, li) strong:not(:has(.hand-mark), .hand-mark strong) {
+  font-weight: 550;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding-bottom: 5px;
+  background: var(--underline) left bottom / 100% 7px no-repeat;
+}
 .prose strong {
   font-weight: 700;
   /* 형광펜 대신 색연필로 슥 칠한 듯한 밑줄 */

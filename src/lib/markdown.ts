@@ -45,7 +45,7 @@ const stripTags = (html: string) =>
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'");
 
-export async function renderMarkdown(md: string, opts: { resolveLink?: (href: string) => string } = {}) {
+export async function renderMarkdown(md: string, opts: { resolveLink?: (href: string) => string; headingIds?: boolean } = {}) {
   const slugger = new GithubSlugger();
   const headings: Heading[] = [];
   const marked = new Marked({ gfm: true, breaks: false, async: true });
@@ -114,6 +114,7 @@ export async function renderMarkdown(md: string, opts: { resolveLink?: (href: st
     renderer: {
       heading({ tokens, depth }) {
         const inner = this.parser.parseInline(tokens);
+        if (opts.headingIds === false) return `<h${depth}>${inner}</h${depth}>\n`;
         const text = stripTags(inner).trim();
         const slug = slugger.slug(text);
         headings.push({ depth, slug, text });

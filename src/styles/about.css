@@ -188,7 +188,7 @@
   }
 .about .t-row {
     display: grid;
-    grid-template-columns: 200px 64px 1fr;
+    grid-template-columns: 164px 40px minmax(0, 1fr);
     gap: 20px;
     align-items: baseline;
     padding: 22px 0;
@@ -375,7 +375,7 @@
 }
 .about .t-dot {
   position: absolute;
-  left: -36px;
+  left: -30px;
   top: 30px;
   width: 12px;
   height: 12px;
@@ -396,13 +396,14 @@
 }
 .about .t-row {
   position: relative;
+  padding-right: 74px;
 }
 .about .t-sticker {
   position: absolute;
   right: 0;
   top: 50%;
-  width: 96px;
-  height: 96px;
+  width: 72px;
+  height: 72px;
   display: grid;
   place-items: center;
   pointer-events: none;
@@ -419,10 +420,10 @@
 .about .t-sticker img {
   object-fit: contain;
 }
-.about .timeline > li:hover .sticker,
-.about .timeline > li:focus-within .sticker {
+.about .timeline > li:hover .t-sticker,
+.about .timeline > li:focus-within .t-sticker {
   opacity: 1;
-  transform: translate(0, -58%) rotate(8deg) scale(1);
+  transform: translate(0, -50%) rotate(8deg) scale(.88);
 }
 .about .timeline > li:hover .t-title {
   color: var(--accent);

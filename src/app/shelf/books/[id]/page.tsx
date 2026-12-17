@@ -6,6 +6,7 @@ import BookCover from '@/components/BookCover';
 import TocRail from '@/components/TocRail';
 import { getBook, getBooks, paraHtml, type BookBlock } from '@/lib/books';
 import { vars } from '@/lib/css';
+import { underlineImage } from '@/lib/handmark';
 import s from '../../shelf.module.css';
 
 type Params = { params: Promise<{ id: string }> };
@@ -27,7 +28,11 @@ type Entry = { id: string; quotes: Rendered[]; note?: Rendered };
 type Section = { id?: string; title?: string; entries: Entry[] };
 
 const pageOf = (q: Rendered) => (q.block.type === 'quote' && q.block.page ? q.block.page.replace(/p$/, '') : '');
-const plain = (s: string) => s.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const plain = (s: string) =>
+  s
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 export default async function BookPage({ params }: Params) {
   const { id } = await params;
@@ -73,24 +78,53 @@ export default async function BookPage({ params }: Params) {
       }),
   ]);
   const mineCount = b.blocks.filter((x) => x.type === 'mine' && x.paras.length > 0).length;
-  const period = b.started && b.finished && b.started !== b.finished ? `${dateLabel(b.started)} ~ ${dateLabel(b.finished)}` : dateLabel(b.finished) || b.when;
+  const period =
+    b.started && b.finished
+      ? b.started === b.finished
+        ? dateLabel(b.started) + ' (하루)'
+        : dateLabel(b.started) + ' ~ ' + dateLabel(b.finished)
+      : dateLabel(b.finished) || b.when;
 
   return (
     <article>
-      <header className={clsx('wrap', s.book)}>
-        <div className={clsx(s.bigCover)} data-reveal="">
-          <BookCover id={b.id} title={b.title} author={b.author} color={b.color} boil="always" />
+      <header className={clsx('wrap', s.reading)}>
+        <div className={s.bigCover} data-reveal="">
+          <BookCover id={b.id} title={b.title} author={b.author} color={b.color} />
         </div>
-        <div className={s.info}>
-          <Link href="/shelf" className={clsx('eyebrow', s.back)} data-reveal="">
-            ← Library / 읽은 책
+        <div className={s.info} data-reveal="">
+          <Link href="/shelf/#records" className={clsx('eyebrow', s.back)}>
+            ← 기록 서가
           </Link>
-          <h1 className={s.title} data-reveal="" style={vars({ '--d': 1 })}>
-            {b.title}
-          </h1>
-          <p className={s.meta} data-reveal="" style={vars({ '--d': 2 })}>
+          <div className={s.bookTitle}>
+            <h1 className={s.title}>{b.title}</h1>
+            <a
+              className={s.buyBtn}
+              href={b.buy}
+              target="_blank"
+              rel="noopener"
+              data-ph="book_buy"
+              data-ph-title={b.title}
+              aria-label="교보문고에서 찾기 (새 창)"
+              title="교보문고에서 찾기"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="24"
+                height="24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 8Q8 5 2 6v13q6-1 10 2 4-3 10-2v-7M12 8v13M15 10l7-7m-6 0h6v6" />
+              </svg>
+            </a>
+          </div>
+          <p className={s.meta}>
             <span>{b.author}</span>
-            <span className="mono">{period} 완독</span>
+            <span>{[...b.categories, b.format].filter(Boolean).join(' / ')}</span>
             {b.stars > 0 && (
               <span className={s.stars} aria-label={`별 ${b.stars}개`}>
                 {'★'.repeat(b.stars)}
@@ -98,24 +132,21 @@ export default async function BookPage({ params }: Params) {
               </span>
             )}
           </p>
-          <p className={s.line} data-reveal="" style={vars({ '--d': 3 })}>
-            {b.line}
-          </p>
-          <div className={s.actions} data-reveal="" style={vars({ '--d': 4 })}>
-            <a className={s.buyBtn} href={b.buy} target="_blank" rel="noopener" data-ph="book_buy" data-ph-title={b.title}>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 6.5C10.2 5.2 7.8 4.6 4.5 4.8v12.6c3.3-.2 5.7.4 7.5 1.7 1.8-1.3 4.2-1.9 7.5-1.7V4.8c-3.3-.2-5.7.4-7.5 1.7Z" />
-                <path d="M12 6.5v12.6" />
-              </svg>
-              교보문고에서 찾아보기
-            </a>
-            <span className={clsx(s.tags, 'mono')}>
-              {[...b.categories, b.format].filter(Boolean).join(' / ')}
-            </span>
-          </div>
-          <p className={clsx(s.count, 'mono')} data-reveal="" style={vars({ '--d': 5 })}>
-            밑줄 {b.quoteCount}곳{mineCount > 0 ? ` / 내가 적은 글 ${mineCount}편` : ''}
-          </p>
+          <p className={s.line}>{b.line}</p>
+          <dl className={s.stats}>
+            <div>
+              <dt>읽은 기간</dt>
+              <dd>{period}</dd>
+            </div>
+            <div>
+              <dt>밑줄</dt>
+              <dd>{b.quoteCount}곳</dd>
+            </div>
+            <div>
+              <dt>메모</dt>
+              <dd>{mineCount}편</dd>
+            </div>
+          </dl>
         </div>
       </header>
 
@@ -140,34 +171,56 @@ export default async function BookPage({ params }: Params) {
               </h2>
             )}
             {sec.entries.map((e) => {
-              const pages = e.quotes.map(pageOf).filter(Boolean);
+              const paired = e.note && e.quotes.length > 0;
               return (
-                <div key={e.id} id={e.id} className={clsx(s.entry, e.note && e.quotes.length > 0 && s.entryLinked)}>
-                  {e.quotes.map(({ block, html }, qi) => (
-                    <figure key={qi} className={s.pquote} data-reveal="" style={vars({ '--r': `${((qi % 3) - 1) * 0.35}deg` })}>
-                      <blockquote>
-                        {html.map((h, k) => (
-                          <p key={k} dangerouslySetInnerHTML={{ __html: h }} />
-                        ))}
-                      </blockquote>
-                      {block.type === 'quote' && block.page && <figcaption className="mono">p.{block.page.replace(/p$/, '')}</figcaption>}
-                    </figure>
-                  ))}
+                <div key={e.id} id={e.id} className={clsx(s.entry, 'pencil-emphasis', paired && s.paired)} style={vars({ '--underline': underlineImage(e.id) })}>
+                  {e.quotes.length > 0 && (
+                    <div className={s.clippings}>
+                      {e.quotes.map(({ block, html }, qi) => (
+                        <figure key={qi} className={s.pquote}>
+                          <blockquote>
+                            {html.map((h, k) => (
+                              <p key={k} dangerouslySetInnerHTML={{ __html: h }} />
+                            ))}
+                          </blockquote>
+                          {block.type === 'quote' && block.page && <figcaption className="mono">p.{block.page.replace(/p$/, '')}</figcaption>}
+                        </figure>
+                      ))}
+                    </div>
+                  )}
                   {e.note && (
-                    <section className={s.mine} data-reveal="" aria-label="내가 적은 글">
-                      <span className={clsx(s.mineTag, 'mono')}>
-                        {e.quotes.length > 0 ? (
-                          <>
-                            <span className={s.mineArrow} aria-hidden="true">
-                              ↳
-                            </span>
-                            {pages.length > 0 ? `p.${pages.join(', p.')} 구절을 읽고 적은 글` : '위 구절을 읽고 적은 글'}
-                          </>
-                        ) : (
-                          '내가 적은 글'
-                        )}
-                        {e.note.block.type === 'mine' && e.note.block.date ? ` / ${e.note.block.date}` : ''}
-                      </span>
+                    <section className={s.mine} aria-label="내가 적은 글">
+                      {paired && (
+                        <svg
+                          className={s.thread}
+                          viewBox="0 0 80 42"
+                          aria-hidden="true"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.3"
+                          strokeLinecap="round"
+                          filter="url(#pencil)"
+                        >
+                          <path d="M3 32Q20 37 36 17C47 2 29 5 34 18Q41 34 75 15M63 13L76 15 71 27" />
+                        </svg>
+                      )}
+                      <div className={s.pen}>
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 28 28"
+                          width="24"
+                          height="24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinejoin="round"
+                          strokeLinecap="round"
+                          filter="url(#pencil)"
+                        >
+                          <path d="m3 23 2-7L19 2q4-1 6 5L11 21l-8 2zm2-7 6 5m5-16 6 5M3 26q4-3 11-1t12-1" />
+                        </svg>
+                        {e.note.block.type === 'mine' && e.note.block.date}
+                      </div>
                       {e.note.html.map((h, k) => (
                         <p key={k} dangerouslySetInnerHTML={{ __html: h }} />
                       ))}
@@ -196,7 +249,7 @@ export default async function BookPage({ params }: Params) {
             <span>{next.title}</span>
           </Link>
         ) : (
-          <Link href="/shelf" className={s.bookNavNext}>
+          <Link href="/shelf/#records" className={s.bookNavNext}>
             <small>서재로</small>
             <span>다른 기록 보기</span>
           </Link>

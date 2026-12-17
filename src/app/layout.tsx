@@ -17,7 +17,7 @@ import { SITE } from '@/data/site';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
-  title: { default: `${SITE.title} | 프론트엔드 개발자의 작업과 기록`, template: `%s | ${SITE.title}` },
+  title: { default: `${SITE.title} | 프론트엔드 개발자의 작업과 기록`, template: `${SITE.title} | %s` },
   description: SITE.description,
   icons: { icon: '/favicon.svg', apple: '/apple-touch-icon.png' },
   alternates: { types: { 'application/rss+xml': '/rss.xml' } },

@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import clsx from 'clsx';
-import Thumbnail from '@/components/Thumbnail';
+import Volume from '../Volume';
+import { personalSeries, seriesStatus } from '@/lib/shelf';
 import PluckLine from '@/components/PluckLine';
 import ViewTrigger from '@/components/ViewTrigger';
-import { artFor, decodeSlug, getSeries, isNote, readingMinutes, type Post } from '@/lib/content';
+import { decodeSlug, getSeries, isNote, readingMinutes, type Post } from '@/lib/content';
 import { formatDate } from '@/lib/format';
 import { renderMarkdown } from '@/lib/markdown';
 import { vars } from '@/lib/css';
@@ -25,26 +26,27 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function SeriesPage({ params }: Params) {
   const { slug } = await params;
-  const series = getSeries().find((v) => v.id === decodeSlug(slug));
+  const allSeries = getSeries();
+  const series = allSeries.find((v) => v.id === decodeSlug(slug));
   if (!series) notFound();
   const d = series.data;
-  const art = artFor({ seed: series.id, kind: d.kind === 'study' ? 'study' : 'article', motif: d.motif, color: d.color, look: 'night' });
   const notes = series.posts.filter(isNote);
   const published = series.posts.filter((p) => !isNote(p));
   const groups = [
     { key: 'posts', eyebrow: 'Posts', title: '블로그에 올린 글', hint: '누구에게 보여 줘도 좋게 다듬어 올린 글입니다.', items: published },
     { key: 'notes', eyebrow: 'Notes', title: '공부하며 적은 노트', hint: '스터디하며 혼자 정리해 둔 노트입니다. 블로그 글 목록에는 섞지 않았습니다.', items: notes },
   ].filter((g) => g.items.length > 0);
-  const status = d.status === 'done' ? '완결' : d.status === 'planned' ? '준비 중' : '쓰는 중';
+  const status = seriesStatus(series);
+  const study = allSeries.filter((v) => v.data.kind === 'study');
   const intro = series.body.trim() ? (await renderMarkdown(series.body)).html : '';
   return (
     <div>
       <header className={clsx('wrap', s.book)}>
         <div className="dance-on-hover" data-reveal="">
-          <Thumbnail art={art} shape="cover" />
+          <Volume series={series} number={study.findIndex((v) => v.id === series.id) + 1} />
         </div>
         <div className={s.info}>
-          <Link href="/shelf" className={clsx('eyebrow', s.back)} data-reveal="">
+          <Link href={personalSeries(series) ? '/shelf/#records' : '/shelf/#dev'} className={clsx('eyebrow', s.back)} data-reveal="">
             ← Library
           </Link>
           <h1 className={s.title} data-reveal="" style={vars({ '--d': 1 })}>

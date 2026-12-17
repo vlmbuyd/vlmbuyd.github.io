@@ -18,8 +18,6 @@ type Props = {
   author?: string;
   color: string;
   className?: string;
-  /** 마우스를 올리면 그림이 살짝 떨립니다. */
-  boil?: 'hover' | 'always' | 'none';
 };
 
 function wave(y: number, amp: number, phase: number) {
@@ -28,7 +26,7 @@ function wave(y: number, amp: number, phase: number) {
   return d;
 }
 
-export default function BookCover({ id, title, author, color, className, boil = 'hover' }: Props) {
+export default function BookCover({ id, title, author, color, className }: Props) {
   const spec = coverSpec(id);
   const tint = pencil(color) ?? '#E2D8C3';
   const r = rng(id);
@@ -42,7 +40,7 @@ export default function BookCover({ id, title, author, color, className, boil = 
         : 'translate(110 36) scale(0.4)';
 
   return (
-    <div className={clsx(s.cover, boil === 'hover' && 'boil-on-hover', className)} data-layout={spec.layout} style={vars({ '--tint': tint })}>
+    <div className={clsx(s.cover, className)} data-layout={spec.layout} style={vars({ '--tint': tint })}>
       <svg className={s.art} viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
           <radialGradient id={`${uid}-g`} cx={spec.layout === 'corner' ? '78%' : '50%'} cy={spec.layout === 'corner' ? '80%' : '38%'} r="75%">
@@ -50,10 +48,6 @@ export default function BookCover({ id, title, author, color, className, boil = 
             <stop offset="0.55" stopColor={tint} stopOpacity="0.1" />
             <stop offset="1" stopColor={tint} stopOpacity="0" />
           </radialGradient>
-          <filter id={`${uid}-n`} x="0" y="0" width="100%" height="100%">
-            <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch" />
-            <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0" />
-          </filter>
         </defs>
         <rect width="300" height="400" fill="#121315" />
         <rect width="300" height="400" fill={`url(#${uid}-g)`} />
@@ -69,9 +63,8 @@ export default function BookCover({ id, title, author, color, className, boil = 
           <circle key={i} cx={p.x} cy={p.y} r={p.d} fill="#fff" opacity={p.o} />
         ))}
         <g transform={motifAt}>
-          <Doodle name={spec.motif} asGroup ink={spec.layout === 'band' ? LINE : LINE} paper="transparent" tint="transparent" weight={2.4} offset={0} boil={boil === 'always' ? 'always' : 'hover'} />
+          <Doodle name={spec.motif} asGroup ink={LINE} paper="transparent" tint="transparent" weight={2.4} smooth offset={0} />
         </g>
-        <rect width="300" height="400" filter={`url(#${uid}-n)`} opacity="0.28" style={{ mixBlendMode: 'soft-light' }} />
       </svg>
       <span className={s.fold} aria-hidden="true" />
       <div className={s.text}>

@@ -79,6 +79,16 @@
   align-self: start;
   font-size: 13.5px;
 }
+@media (min-width: 861px) {
+  .meta {
+    transition: opacity 240ms ease, transform 260ms var(--ease);
+  }
+  :global(body:has(header[data-tucked])) .meta:not(:focus-within) {
+    opacity: 0;
+    transform: translateY(-10px);
+    pointer-events: none;
+  }
+}
 .meta dl {
   margin: 0;
   display: grid;

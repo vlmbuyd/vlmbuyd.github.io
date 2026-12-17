@@ -34,7 +34,7 @@ const spark = (cx: number, cy: number, r: number) => {
 };
 
 /** 앱 아이콘 원본의 비율과 색을 유지하고 바깥 테두리에 연필 효과를 입힙니다. */
-function AppIcon({ id }: { id: 'knot' | 'hanjari' }) {
+function HanjariIcon({ smooth }: { smooth: boolean }) {
   const clip = useId();
   const frame = roundSquare(22, 22, 156, 40);
   return (
@@ -42,8 +42,8 @@ function AppIcon({ id }: { id: 'knot' | 'hanjari' }) {
       <defs>
         <clipPath id={clip}><path d={frame} /></clipPath>
       </defs>
-      <image href={`/brand/${id}.svg`} x="22" y="22" width="156" height="156" clipPath={`url(#${clip})`} />
-      <path d={frame} fill="none" stroke={INK} strokeWidth="4" filter="url(#pencil)" />
+      <image href="/brand/hanjari.svg" x="22" y="22" width="156" height="156" clipPath={`url(#${clip})`} />
+      <path d={frame} fill="none" stroke={INK} strokeWidth="4" filter={smooth ? undefined : "url(#pencil)"} />
     </>
   );
 }
@@ -53,11 +53,12 @@ function logoFilter(id: LogoId, boil = false) {
   return boil ? 'url(#pencil-boil)' : 'url(#pencil)';
 }
 
-function Logo({ id }: { id: LogoId }) {
+function Logo({ id, smooth = false }: { id: LogoId; smooth?: boolean }) {
   switch (id) {
     case 'knot':
+      return <image href="/brand/knot.svg" x="9" y="46" width="182" height="108" />;
     case 'hanjari':
-      return <AppIcon id={id} />;
+      return <HanjariIcon smooth={smooth} />;
     // knot 워드마크: 실제 랜딩의 손글씨. 알갱이가 모여 글씨가 되는 느낌을 점선 획으로 살렸습니다.
     case 'knotword':
       return (
@@ -78,7 +79,7 @@ function Logo({ id }: { id: LogoId }) {
     case 'plop':
       return (
         <>
-          <Shape d={roundSquare(26, 26, 148, 44)} fill="#15231D" />
+          <Shape d={roundSquare(26, 26, 148, 44)} fill="#15231D" hatch={!smooth} />
           <path d="M44 138 C44 124 156 124 156 138 C156 152 44 152 44 138 Z" fill="none" stroke="#A1E8CE" strokeWidth="3" opacity="0.45" />
           <path d="M66 138 C66 130 134 130 134 138 C134 146 66 146 66 138 Z" fill="none" stroke="#A1E8CE" strokeWidth="3" opacity="0.75" />
           <Shape
@@ -115,7 +116,7 @@ function Logo({ id }: { id: LogoId }) {
     case 'ouch':
       return (
         <>
-          <Shape d={roundSquare(30, 30, 140, 36)} fill="#2FB5AE" />
+          <Shape d={roundSquare(30, 30, 140, 36)} fill="#2FB5AE" hatch={!smooth} />
           <Shape d="M88 58 L112 58 L112 88 L142 88 L142 112 L112 112 L112 142 L88 142 L88 112 L58 112 L58 88 L88 88 Z" fill="#F6F2E9" hatch={false} />
         </>
       );
@@ -123,7 +124,7 @@ function Logo({ id }: { id: LogoId }) {
     case 'recipick':
       return (
         <>
-          <Shape d={roundSquare(30, 30, 140, 36)} fill="#EE5D4E" />
+          <Shape d={roundSquare(30, 30, 140, 36)} fill="#EE5D4E" hatch={!smooth} />
           <Shape d="M56 98 L144 98 C144 130 122 146 100 146 C78 146 56 130 56 98 Z" fill="#F6F2E9" hatch={false} />
           <path d="M84 84 C76 74 90 68 82 56 M104 84 C96 74 110 68 102 56 M124 84 C116 74 130 68 122 56" fill="none" stroke="#F6F2E9" strokeWidth="5" strokeLinecap="round" />
         </>
@@ -132,7 +133,7 @@ function Logo({ id }: { id: LogoId }) {
     case 'likelion':
       return (
         <g transform="translate(28 64) scale(1.2)">
-          <Shape d="M0 0L34.85 21.8083V60H85.1583V45.9333H41.8833V0H0ZM85.15 0V21.8083L120 0H85.15Z" fill="#FF6A1A" w={3.2} />
+          <Shape d="M0 0L34.85 21.8083V60H85.1583V45.9333H41.8833V0H0ZM85.15 0V21.8083L120 0H85.15Z" fill="#FF6A1A" hatch={!smooth} w={3.2} />
         </g>
       );
   }
@@ -140,7 +141,7 @@ function Logo({ id }: { id: LogoId }) {
 
 export default function ProjectLogo({ id, className, boil = false }: { id: LogoId; className?: string; boil?: boolean }) {
   return (
-    <svg className={clsx('project-logo', className)} viewBox="0 0 200 200" aria-hidden="true">
+    <svg className={clsx('project-logo', id === 'knot' && 'knot-mark', className)} viewBox="0 0 200 200" aria-hidden="true">
       <g filter={logoFilter(id, boil)}>
         <Logo id={id} />
       </g>
@@ -151,8 +152,8 @@ export default function ProjectLogo({ id, className, boil = false }: { id: LogoI
 /** 다른 SVG 안에 그릴 때 */
 export function ProjectLogoGroup({ id, transform, className }: { id: LogoId; transform?: string; className?: string }) {
   return (
-    <g transform={transform} className={className} filter={logoFilter(id)}>
-      <Logo id={id} />
+    <g transform={transform} className={className}>
+      <Logo id={id} smooth />
     </g>
   );
 }

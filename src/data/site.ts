@@ -71,8 +71,7 @@ export const REVIEW_KIND_LABEL = {
 
 /** 연락 수단. 소개 페이지, 홈 화면 끝, 바닥글에 함께 쓰입니다. */
 export const CONTACTS = [
-  { id: 'email', label: 'Email', value: SITE.links.email, href: SITE.links.email ? `mailto:${SITE.links.email}` : '', note: '편하게 메일 주세요' },
-  { id: 'linkedin', label: 'LinkedIn', value: '김예안', href: SITE.links.linkedin, note: '이력과 경력' },
-  { id: 'github', label: 'GitHub', value: '@vlmbuyd', href: SITE.links.github, note: '코드와 프로젝트' },
-  { id: 'velog', label: 'velog', value: '@vlmbuyd', href: SITE.links.velog, note: '원래 글을 쓰던 곳' },
-].filter((c) => c.href);
+  { id: 'linkedin', label: 'LinkedIn', href: SITE.links.linkedin },
+  { id: 'github', label: 'GitHub', href: SITE.links.github },
+  { id: 'velog', label: 'velog', href: SITE.links.velog },
+] as const;
