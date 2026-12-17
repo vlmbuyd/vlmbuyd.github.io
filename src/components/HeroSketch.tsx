@@ -6,14 +6,6 @@ const blue = 'var(--accent)';
 const paper = 'var(--bg)';
 const wash = 'var(--sketch-wash)';
 
-function Spark({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${size})`}>
-      <path style={{ animationDelay: `-${x / 91}s` }} className={s.spark} fill={blue} stroke={blue} d="M0-13Q1-2 11 0Q1 1 0 13Q-1 1-11 0Q-1-1 0-13Z" />
-    </g>
-  );
-}
-
 function Friend({ other = false }: { other?: boolean }) {
   return (
     <>
@@ -25,12 +17,10 @@ function Friend({ other = false }: { other?: boolean }) {
       ) : (
         <>
           <path d="M-46-2Q-64-54-13-58Q28-65 48-32L57-10Q44-9 26-23L33-9Q16-8 3-21L9-8Q-11-9-22-23Q-21-5-37 3Z" fill={wash} />
-          <path d="M-11-58q-8-20-23-19M-9-58q0-15 12-16M-35-25l4-8m3 10 3-7" />
         </>
       )}
       <path strokeWidth="5" d="M-10 3v4M23 1v4" />
       <path d="M1 15q7 10 16-1" />
-      <path d="M-24 11l-2 6m8-6-2 5m52-9-1 6m6-6-1 5" stroke={blue} strokeWidth="2.6" />
     </>
   );
 }
@@ -47,7 +37,6 @@ function Friends() {
       <path d="M37 232q233-8 476-1m-493 4 8-1m492-3h12" />
       <path d="M128 227q-7-21 20-24l29 9c13-4 25 2 27 14l-6 8-57-3zm228 5c-5-16 12-24 26-19l18-6q27 2 22 23z" fill={paper} />
       <path d="M182 234l-2-8m11 8-1-8m184-3-2 9m-8-8-1 6" />
-      <path stroke={blue} d="M251 68l-7-17m22 14 2-20m11 27 12-16" />
     </>
   );
 }
@@ -72,17 +61,6 @@ function Board() {
       ))}
       <path d="M146 310l4-22q-14-15 4-21 18 1 7 20l8 23q-10 8-23 0Z" fill={blue} />
       <path d="M406 287l1-53 31 12-31 12" fill={blue} />
-      <g transform="translate(63 273) rotate(-14)">
-        <path d="M-25-11 0-23 22-10 21 17-3 29-26 15Z" fill={paper} />
-        <path d="M-25-11-2 3 22-10M-2 3v25" />
-        <path d="M0-10h1M-18 1h1m5 13h1m16-4h1m5-3h1m5-3h1" strokeWidth="5" />
-      </g>
-      <g transform="translate(279 345) rotate(-16)">
-        <path d="M0 0l25-11h108q10 10 0 21H25Z" fill={paper} />
-        <path d="M25-11h89v21H25z" fill={blue} />
-        <path d="M26 0h86m8-10v20M3 0h8" />
-      </g>
-      <path d="M47 316q8 18 23 21m-15-25q5 12 14 14m401-25-9 18m16-14-5 9" strokeWidth="2" />
     </>
   );
 }
@@ -110,9 +88,7 @@ function Together() {
       <path className={s.draw} pathLength={1} d="M150 268C150 196 196 168 262 196" />
       <path className={s.draw} style={{ animationDelay: '0.35s' }} pathLength={1} stroke={blue} strokeWidth="4.5" d="M392 152C396 222 352 248 288 214" />
       <path d="M262 196q14 4 26 18" strokeDasharray="3 7" />
-      <g transform="translate(276 205)">
-        <path className={s.spark} fill={blue} stroke={blue} d="M0-15Q1-2 13 0Q1 1 0 15Q-1 1-13 0Q-1-1 0-15Z" />
-      </g>
+      <circle cx="276" cy="205" r="5" fill={blue} stroke="none" />
       <Pencil x={150} y={268} angle={112} tone="var(--sketch-wash)" />
       <Pencil x={392} y={152} angle={-68} />
     </>
@@ -141,7 +117,6 @@ function Street() {
       <path d="M346 278q-24-8-40-20" />
       <path d="M418 92q-4-36 30-36 34-1 35 22 1 24-31 22l-16 12 2-13q-17-1-20-7Z" fill={paper} />
       <path d="M449 70v12m0 9v.5" stroke={blue} strokeWidth="5" />
-      <path d="M392 108l-10-10m18 2 2-12" stroke={blue} />
     </>
   );
 }
@@ -182,7 +157,6 @@ function Meeting() {
       <path d="M124 198v39m19-60v74m19-55v36m18-33h30m-47 12q0 15 46 15" stroke={blue} strokeWidth="12" />
       <path d="M249 166h168l-26 26H272Zm25 41h115l-20 26h-74Zm23 37h65l-14 19h-31Z" fill={wash} />
       <path d="M390 188l49 35-23 1 14 26-14 7-13-30-15 16Z" fill={blue} />
-      <path d="M384 180l-11-11m18 9 1-15m7 19 12-10" stroke={blue} />
     </>
   );
 }
@@ -194,7 +168,6 @@ function Summit() {
       <path d="M127 205l35-11 10 14 17-13 24 6m89-25 37-16 15 16 21-26 37 12-45-66z" fill={wash} />
       <path d="M249 241l-64 77m114-90q84 1 43 22t67 32q31 7-15 34" strokeDasharray="6 10" stroke={blue} />
       <path d="M367 96V33l51 15-51 22Z" fill={blue} />
-      <path d="M76 90q-26-1-11-20 8-8 19-2 11-32 40-18 12 6 14 17 26-4 28 22Z" />
       <path d="M55 335h402m-218 12h145M76 345h60" opacity=".48" />
       <g transform="translate(180 285) scale(.7)">
         <Friend />
@@ -212,16 +185,6 @@ export default function HeroSketch({ art }: { art: Art }) {
     <svg viewBox="0 0 550 415" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <g filter="url(#pencil)">
         <Scene />
-      </g>
-      <g filter="url(#pencil)">
-        <Spark x={72} y={art === 'board' ? 119 : 41} />
-        <Spark x={472} y={66} size={0.75} />
-        <Spark x={490} y={art === 'mountain' ? 185 : 356} size={0.55} />
-        <g className={s.motes} strokeWidth="3">
-          <path d="M47 146l-7 1m3-4v8m433 4h10m-5-5v11" />
-          <path d="M103 57h1m16-17h1m298 17h1m90 71h1m-14 132h1M91 364h1" />
-          <path d="M53 205h.2m10-130h.2m288-37h.2m116 137h.2M184 361h.2m167 12h.2" stroke={blue} />
-        </g>
       </g>
     </svg>
   );
