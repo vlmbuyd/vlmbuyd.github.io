@@ -1,20 +1,39 @@
 import Link from 'next/link';
 import HeroStory from '@/components/HeroStory';
-import PostCard from '@/components/PostCard';
+import WritingBento, { type BentoItem } from '@/components/WritingBento';
 import ProjectCard from '@/components/ProjectCard';
 import Contact from '@/components/Contact';
 import { AboutPath } from '@/components/AboutSections';
 import { getProjects, getPublished, toSummary } from '@/lib/content';
-import { formatDate } from '@/lib/format';
 import '@/styles/home.css';
 
-const picks = ['사용자의-84는-어디서-떠났을까', '디자이너도-기획자도-믿지-않는-아키텍처', '팀-ai-워크플로우를-만들고-결정권을-나누기까지'];
+// 벨로그에서 좋아요를 많이 받은 순서. 개발 글과 회고를 함께 둡니다.
+const picks: { id: string; size: BentoItem['size']; tone: BentoItem['tone'] }[] = [
+  { id: 'knot-망한-회의-100번-하고-만든-서비스', size: 'hero', tone: 'glow' },
+  { id: '아무도-대신-치러줄-수-없는-시험', size: 'small', tone: 'tint' },
+  { id: '이-정도는-다-하는-거지', size: 'small', tone: 'plain' },
+  { id: '디자이너도-기획자도-믿지-않는-아키텍처', size: 'small', tone: 'plain' },
+  { id: '우리의-미래는-불확실하기에-더-아름답다', size: 'wide', tone: 'tint' },
+];
+const RECENT_LAYOUT: Pick<BentoItem, 'size' | 'tone'>[] = [
+  { size: 'third', tone: 'tint' },
+  { size: 'third', tone: 'plain' },
+  { size: 'third', tone: 'glow' },
+  { size: 'half', tone: 'plain' },
+  { size: 'half', tone: 'tint' },
+];
 
 export default function Home() {
   const featured = getProjects().find((p) => p.id === 'knot');
   const published = getPublished();
-  const selected = picks.flatMap((id) => published.filter((p) => p.id === id)).map(toSummary);
-  const recent = published.filter((p) => !picks.includes(p.id)).slice(0, 3);
+  const pickIds = picks.map((p) => p.id);
+  const selected: BentoItem[] = picks.flatMap(({ id, size, tone }) =>
+    published.filter((p) => p.id === id).map((p) => ({ post: toSummary(p), size, tone })),
+  );
+  const recent: BentoItem[] = published
+    .filter((p) => !pickIds.includes(p.id))
+    .slice(0, RECENT_LAYOUT.length)
+    .map((p, i) => ({ post: toSummary(p), ...RECENT_LAYOUT[i] }));
 
   return (
     <div className="home">
@@ -36,31 +55,22 @@ export default function Home() {
       <section className="wrap section">
         <div className="section-head" data-reveal="">
           <div>
-            <span className="eyebrow">Selected writing</span>
-            <h2>대표 글</h2>
-            <p className="selection hand">knot을 만들며 사용자 경험, 코드 설계, 협업 방식을 바꾼 이야기를 한 편씩 골랐습니다.</p>
+            <span className="eyebrow">Popular writing</span>
+            <h2>반응이 좋았던 글</h2>
+            <p className="selection hand">벨로그에서 좋아요를 많이 받은 개발 글과 회고를 골랐습니다.</p>
           </div>
           <Link href="/posts" className="arrow-link">
             모든 글 <span className="arrow">→</span>
           </Link>
         </div>
-        <div className="posts">
-          {selected.map((p, i) => (
-            <PostCard key={p.id} post={p} index={i} showDescription={false} />
-          ))}
+        <WritingBento items={selected} label="반응이 좋았던 글" />
+        <div className="section-head recent-head" data-reveal="">
+          <div>
+            <span className="eyebrow">Latest</span>
+            <h2>최근에 올린 글</h2>
+          </div>
         </div>
-        <div className="recent" data-reveal="">
-          <h3 className="hand">최근 글</h3>
-          {recent.map(({ id, data }) => (
-            <Link key={id} href={`/posts/${id}`}>
-              <span>{data.title}</span>
-              <time dateTime={data.date.toISOString()}>{formatDate(data.date, 'short')}</time>
-              <span className="arrow" aria-hidden="true">
-                ↗
-              </span>
-            </Link>
-          ))}
-        </div>
+        <WritingBento items={recent} label="최근에 올린 글" />
       </section>
       <AboutPath />
       <Contact />

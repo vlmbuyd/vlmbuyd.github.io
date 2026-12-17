@@ -92,3 +92,12 @@
     padding-top: 30px;
   }
 }
+
+.home .recent-head {
+  margin-top: 96px;
+}
+@media (max-width: 760px) {
+  .home .recent-head {
+    margin-top: 64px;
+  }
+}

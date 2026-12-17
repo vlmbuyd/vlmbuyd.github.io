@@ -1,0 +1,255 @@
+.bento {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: minmax(236px, auto);
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cell {
+  display: flex;
+  min-width: 0;
+}
+.hero {
+  grid-column: span 4;
+  grid-row: span 2;
+}
+.small,
+.third {
+  grid-column: span 2;
+}
+.wide {
+  grid-column: span 4;
+}
+.half {
+  grid-column: span 3;
+}
+
+.card {
+  --bento-ink: var(--text);
+  --bento-paper: var(--card-bg);
+  --card-bg: var(--surface);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr auto;
+  width: 100%;
+  border-radius: 18px;
+  background: var(--card-bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 640ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 320ms var(--ease);
+}
+.card:is(:hover, :focus-visible) {
+  transform: translateY(-6px) rotate(-0.35deg);
+  box-shadow:
+    inset 0 0 0 1px var(--line-strong),
+    0 18px 40px -24px rgba(0, 0, 0, 0.55);
+}
+.card:active {
+  transform: translateY(-2px) scale(0.985);
+  transition-duration: 160ms;
+}
+
+/* 바탕 세 가지 */
+.tint {
+  --card-bg: color-mix(in srgb, var(--tint) 13%, var(--surface));
+}
+.glow {
+  background:
+    radial-gradient(120% 90% at 92% 100%, color-mix(in srgb, var(--tint) 34%, transparent) 0%, transparent 62%),
+    radial-gradient(60% 50% at 0% 0%, color-mix(in srgb, var(--tint-2) 12%, transparent) 0%, transparent 70%),
+    var(--card-bg);
+}
+
+.top {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 12.5px;
+  letter-spacing: -0.01em;
+}
+.top time {
+  color: var(--text-3);
+  font: 12px var(--font-mono);
+}
+
+.body {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  padding: 22px 24px 8px;
+}
+.title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.42;
+  letter-spacing: -0.035em;
+  word-break: keep-all;
+  transition: color 240ms var(--ease);
+}
+.card:is(:hover, :focus-visible) .title {
+  color: var(--accent);
+}
+.desc {
+  margin: 10px 0 0;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.6;
+  word-break: keep-all;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.art {
+  position: relative;
+  grid-column: 2;
+  grid-row: 3;
+  justify-self: end;
+  align-self: end;
+  width: 124px;
+  margin: 0 12px 10px 0;
+  transition: transform 700ms cubic-bezier(0.34, 1.7, 0.64, 1);
+}
+.card:is(:hover, :focus-visible) .art {
+  transform: translate(-4px, -6px) rotate(-4deg) scale(1.07);
+}
+.svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.blob {
+  position: absolute;
+  inset: 8% 4% 6% 10%;
+  border-radius: 48% 52% 44% 56% / 55% 42% 58% 45%;
+  background: color-mix(in srgb, var(--tint) 34%, transparent);
+  filter: url(#pencil);
+  transform: rotate(-8deg);
+  transition: transform 700ms cubic-bezier(0.34, 1.7, 0.64, 1);
+}
+.card:is(:hover, :focus-visible) .blob {
+  transform: rotate(4deg) scale(1.1);
+}
+
+/* 가장 큰 카드 */
+.hero .body {
+  padding: 30px 32px 8px;
+}
+.hero .title {
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.3;
+  letter-spacing: -0.045em;
+}
+.hero .desc {
+  max-width: 30em;
+  font-size: 16.5px;
+}
+.hero .top {
+  padding-inline: 32px;
+}
+.hero .art {
+  width: clamp(190px, 24vw, 270px);
+  margin: 0 22px 18px 0;
+}
+
+/* 옆으로 긴 카드: 글은 왼쪽, 그림은 오른쪽 */
+.wide .body,
+.half .body {
+  grid-column: 1;
+  grid-row: 2 / 4;
+  padding-bottom: 24px;
+}
+.wide .art,
+.half .art {
+  grid-column: 2;
+  grid-row: 2 / 4;
+}
+.wide .art {
+  width: 150px;
+}
+
+@media (max-width: 900px) {
+  .bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: auto;
+    gap: 12px;
+  }
+  .hero,
+  .wide {
+    grid-column: span 2;
+    grid-row: auto;
+  }
+  .small,
+  .third,
+  .half {
+    grid-column: span 1;
+  }
+  .half .body {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .half .art {
+    grid-row: 3;
+  }
+  .hero .art {
+    width: 168px;
+  }
+  .art {
+    width: 104px;
+  }
+}
+@media (max-width: 600px) {
+  .bento {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero,
+  .wide,
+  .small,
+  .third,
+  .half {
+    grid-column: auto;
+  }
+  .wide .body {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .wide .art {
+    grid-row: 3;
+    width: 112px;
+  }
+  .hero .body {
+    padding: 24px 22px 4px;
+  }
+  .hero .top {
+    padding-inline: 22px;
+  }
+  .title {
+    font-size: 19px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .art,
+  .blob {
+    transition: none;
+  }
+  .card:is(:hover, :focus-visible),
+  .card:is(:hover, :focus-visible) .art {
+    transform: none;
+  }
+}
