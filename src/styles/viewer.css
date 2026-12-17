@@ -187,7 +187,8 @@ html.viewer-open {
   cursor: grabbing;
 }
 .v-image.is-zoomed img {
-  width: 300%;
+  width: auto;
+  min-width: 300%;
   max-width: none;
 }
 .v-image-hint {

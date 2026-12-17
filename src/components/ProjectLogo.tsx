@@ -1,18 +1,10 @@
-/**
- * 프로젝트 로고를 연필 그림 톤으로 다시 그린 것.
- * 원래 로고의 모양과 색은 그대로 알아볼 수 있게 두고, 선은 흔들리고 면은 색연필로 칠한 느낌만 입혔습니다.
- * 면은 선에서 살짝 어긋나게 찍고, 그 위에 빗금을 한 겹 더 올립니다.
- */
+import { useId } from 'react';
 import clsx from 'clsx';
 
 export const PROJECT_LOGOS = ['knot', 'knotword', 'plop', 'hanjari', 'falling', 'ouch', 'recipick', 'likelion'] as const;
 export type LogoId = (typeof PROJECT_LOGOS)[number];
 
 const INK = '#1C1B19';
-
-/** knot 앱 아이콘: 기둥 두 개와 매듭 줄기. 실제 아이콘(512 좌표)의 모양을 그대로 따릅니다. */
-const KNOT_MARK =
-  'M121.008 207.339C134.346 207.339 145.016 218.007 145.016 231.342V283.792C145.016 297.572 134.346 309.129 121.008 309.129C107.67 309.129 97 298.016 97 284.237V231.786C97 218.007 107.67 207.339 121.008 207.339ZM184.14 162C198.367 162 209.482 173.112 209.482 187.336V323.797C209.482 338.021 198.367 349.578 184.14 349.578C169.913 349.578 158.354 338.021 158.354 323.797V187.781C158.354 173.557 169.913 162 184.14 162ZM311.294 208.672H394.878C405.993 208.672 414.44 217.118 414.44 228.23C414.44 239.343 405.993 247.788 394.878 247.788H311.294C300.179 247.788 291.732 239.343 291.732 228.23C291.732 217.118 300.179 208.672 311.294 208.672ZM245.05 215.34C258.832 215.34 269.058 225.563 269.058 239.343C269.058 249.122 270.392 256.678 277.505 262.901C284.174 268.68 293.066 270.902 301.513 270.458C310.405 270.013 314.851 266.902 324.187 266.902H394.878C405.993 266.902 414.44 275.347 414.44 286.459C414.44 297.572 405.993 306.017 394.878 306.017H323.743C315.296 306.017 309.071 303.795 303.292 299.35C296.178 294.016 291.288 287.793 283.729 287.348C275.727 286.459 269.947 289.126 267.279 294.905C264.612 301.572 262.833 307.351 257.498 312.24C253.497 315.796 249.496 317.574 243.716 317.574C230.378 317.574 220.597 306.462 220.597 293.127V240.232C220.597 226.452 231.267 215.34 245.05 215.34Z';
 
 /** knot 손글씨: k 기둥, k 고리, n, o, t 순서로 이어지는 한 획 + t 가로획 */
 const KNOT =
@@ -34,10 +26,6 @@ function Shape({ d, fill, ink = INK, w = 4, hatch = true }: { d: string; fill: s
   );
 }
 
-const pill = (x: number, y: number, w: number, h: number) => {
-  const r = Math.min(w, h) / 2;
-  return `M${x + r} ${y} L${x + w - r} ${y} A${r} ${r} 0 0 1 ${x + w - r} ${y + h} L${x + r} ${y + h} A${r} ${r} 0 0 1 ${x + r} ${y} Z`;
-};
 const roundSquare = (x: number, y: number, s: number, r: number) =>
   `M${x + r} ${y} L${x + s - r} ${y + 1} Q${x + s} ${y} ${x + s} ${y + r} L${x + s - 1} ${y + s - r} Q${x + s} ${y + s} ${x + s - r} ${y + s} L${x + r} ${y + s - 1} Q${x} ${y + s} ${x} ${y + s - r} L${x + 1} ${y + r} Q${x} ${y} ${x + r} ${y} Z`;
 const spark = (cx: number, cy: number, r: number) => {
@@ -45,20 +33,31 @@ const spark = (cx: number, cy: number, r: number) => {
   return `M${cx} ${cy - r} C${cx + k} ${cy - k} ${cx + k} ${cy - k} ${cx + r} ${cy} C${cx + k} ${cy + k} ${cx + k} ${cy + k} ${cx} ${cy + r} C${cx - k} ${cy + k} ${cx - k} ${cy + k} ${cx - r} ${cy} C${cx - k} ${cy - k} ${cx - k} ${cy - k} ${cx} ${cy - r} Z`;
 };
 
+/** 앱 아이콘 원본의 비율과 색을 유지하고 바깥 테두리에 연필 효과를 입힙니다. */
+function AppIcon({ id }: { id: 'knot' | 'hanjari' }) {
+  const clip = useId();
+  const frame = roundSquare(22, 22, 156, 40);
+  return (
+    <>
+      <defs>
+        <clipPath id={clip}><path d={frame} /></clipPath>
+      </defs>
+      <image href={`/brand/${id}.svg`} x="22" y="22" width="156" height="156" clipPath={`url(#${clip})`} />
+      <path d={frame} fill="none" stroke={INK} strokeWidth="4" filter="url(#pencil)" />
+    </>
+  );
+}
+
+function logoFilter(id: LogoId, boil = false) {
+  if (id === 'knot' || id === 'hanjari') return undefined;
+  return boil ? 'url(#pencil-boil)' : 'url(#pencil)';
+}
+
 function Logo({ id }: { id: LogoId }) {
   switch (id) {
-    // knot: 실제 앱 아이콘. 크림색 판 위에 회색 연필로 칠한 기둥과 매듭 줄기.
     case 'knot':
-      return (
-        <>
-          <Shape d={roundSquare(30, 30, 140, 36)} fill="#FAF9F7" ink={INK} hatch={false} />
-          <g transform="translate(100 100) scale(0.4) translate(-255.7 -255.8)">
-            <path d={KNOT_MARK} fill="#6B706C" transform="translate(7 6)" />
-            <path d={KNOT_MARK} fill="url(#hatch)" opacity="0.3" transform="translate(7 6)" />
-            <path d={KNOT_MARK} fill="none" stroke={INK} strokeWidth="10" strokeLinejoin="round" strokeLinecap="round" />
-          </g>
-        </>
-      );
+    case 'hanjari':
+      return <AppIcon id={id} />;
     // knot 워드마크: 실제 랜딩의 손글씨. 알갱이가 모여 글씨가 되는 느낌을 점선 획으로 살렸습니다.
     case 'knotword':
       return (
@@ -88,23 +87,6 @@ function Logo({ id }: { id: LogoId }) {
             hatch={false}
           />
           <path d="M86 92 L86 104 M114 92 L114 104" stroke="#19392B" strokeWidth="8" strokeLinecap="round" />
-        </>
-      );
-    // 한자리: 남색 앱 아이콘 위, 한 붓으로 그린 고리와 반짝이 둘
-    case 'hanjari':
-      return (
-        <>
-          <Shape d={roundSquare(22, 22, 156, 40)} fill="#1B2F5B" />
-          <path
-            d="M68 124 C56 108 70 92 84 100 C98 108 88 130 76 124 C66 118 78 94 92 78 C106 62 128 62 134 80 C140 98 132 120 124 138"
-            fill="none"
-            stroke="#F6F2E9"
-            strokeWidth="10"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path d={spark(68, 66, 11)} fill="#F6F2E9" />
-          <path d={spark(130, 150, 16)} fill="#F6F2E9" />
         </>
       );
     // FAll:ing: 분홍 기울어진 글자
@@ -159,7 +141,7 @@ function Logo({ id }: { id: LogoId }) {
 export default function ProjectLogo({ id, className, boil = false }: { id: LogoId; className?: string; boil?: boolean }) {
   return (
     <svg className={clsx('project-logo', className)} viewBox="0 0 200 200" aria-hidden="true">
-      <g filter={boil ? 'url(#pencil-boil)' : 'url(#pencil)'}>
+      <g filter={logoFilter(id, boil)}>
         <Logo id={id} />
       </g>
     </svg>
@@ -169,7 +151,7 @@ export default function ProjectLogo({ id, className, boil = false }: { id: LogoI
 /** 다른 SVG 안에 그릴 때 */
 export function ProjectLogoGroup({ id, transform, className }: { id: LogoId; transform?: string; className?: string }) {
   return (
-    <g transform={transform} className={className} filter="url(#pencil)">
+    <g transform={transform} className={className} filter={logoFilter(id)}>
       <Logo id={id} />
     </g>
   );

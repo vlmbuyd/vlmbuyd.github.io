@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "npx serve out",
     "lint": "tsc --noEmit",
-    "import:velog": "node scripts/import-velog.mjs"
+    "import:velog": "node scripts/import-velog.mjs",
+    "maps": "node scripts/export-maps.mjs"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
@@ -32,6 +33,8 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "playwright-core": "^1.66.0",
+    "sharp": "^0.35.6",
     "typescript": "^6.0.3"
   }
 }

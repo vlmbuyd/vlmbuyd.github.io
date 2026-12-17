@@ -236,7 +236,7 @@
       padding-top: 40px;
     }
 .about .story-art {
-      max-width: 320px;
+      justify-self: center;
     }
 .about .t-row {
       grid-template-columns: 1fr;
@@ -280,7 +280,7 @@
   width: 100%;
   aspect-ratio: 4 / 5;
   object-fit: cover;
-  object-position: 54% 62%;
+  height: auto;
   border-radius: 1px;
 }
 .about .story-photo::before {
@@ -439,7 +439,7 @@
     padding-right: 72px;
   }
   .about .story-photo {
-    width: 132px;
+    width: min(75vw, 248px);
     right: 0;
   }
 }

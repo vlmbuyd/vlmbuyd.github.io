@@ -94,6 +94,8 @@ export default function Viewer() {
     // 확대한 그림은 끌어서 둘러봅니다.
     let drag: { el: HTMLElement; x: number; y: number; sl: number; st: number } | null = null;
     const onDown = (e: PointerEvent) => {
+      // 터치 화면은 브라우저의 기본 스크롤과 관성을 사용합니다.
+      if (e.pointerType === 'touch') return;
       const el = (e.target as HTMLElement).closest<HTMLElement>('[data-zoomable].is-zoomed');
       if (el) drag = { el, x: e.clientX, y: e.clientY, sl: el.scrollLeft, st: el.scrollTop };
     };
@@ -113,12 +115,14 @@ export default function Viewer() {
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('pointermove', onMove);
     document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onUp);
     return () => {
       document.removeEventListener('click', onClick);
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onUp);
     };
   }, []);
 

@@ -51,7 +51,7 @@ export function AboutStory() {
         <div className="story-art" data-reveal="" style={vars({ '--d': 2 })}>
           <figure className="story-photo">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/photos/me.webp" alt="모자를 쓰고 바위 언덕 위에 서 있는 김예안" loading="lazy" />
+            <img src="/photos/yean-and-cat.webp" alt="창가에서 삼색 고양이와 나란히 앉은 김예안" width="960" height="1200" loading="lazy" />
           </figure>
         </div>
       </section>

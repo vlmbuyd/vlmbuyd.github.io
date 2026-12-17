@@ -5,7 +5,7 @@ import clsx from 'clsx';
 import Thumbnail from '@/components/Thumbnail';
 import PluckLine from '@/components/PluckLine';
 import ViewTrigger from '@/components/ViewTrigger';
-import { artFor, getSeries, isNote, readingMinutes, type Post } from '@/lib/content';
+import { artFor, decodeSlug, getSeries, isNote, readingMinutes, type Post } from '@/lib/content';
 import { formatDate } from '@/lib/format';
 import { renderMarkdown } from '@/lib/markdown';
 import { vars } from '@/lib/css';
@@ -19,13 +19,13 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const x = getSeries().find((v) => v.id === slug);
+  const x = getSeries().find((v) => v.id === decodeSlug(slug));
   return x ? { title: x.data.title, description: x.data.description } : {};
 }
 
 export default async function SeriesPage({ params }: Params) {
   const { slug } = await params;
-  const series = getSeries().find((v) => v.id === slug);
+  const series = getSeries().find((v) => v.id === decodeSlug(slug));
   if (!series) notFound();
   const d = series.data;
   const art = artFor({ seed: series.id, kind: d.kind === 'study' ? 'study' : 'article', motif: d.motif, color: d.color, look: 'night' });
@@ -70,7 +70,7 @@ export default async function SeriesPage({ params }: Params) {
               <ViewTrigger key={m.src} uid={`map-${series.id}-${i}`} view={{ type: 'image', src: m.src, alt: m.title }} href={m.href} eyebrow="컨셉맵" title={m.title} note={m.note}>
                 <span className={s.mapCard}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={m.src} alt="" loading="lazy" decoding="async" />
+                  <img src={m.preview ?? m.src} alt="" loading="lazy" decoding="async" />
                   <span className={s.mapMeta}>
                     <span className={s.mapTitle}>{m.title}</span>
                     {m.note && <span className="faint">{m.note}</span>}

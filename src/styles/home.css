@@ -229,6 +229,13 @@
     }
 
   }
+@media (max-width: 760px) {
+  .home .projects,
+  .home .principles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 560px) {.home .hero {
       --rule: 48px;
     }
