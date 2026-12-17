@@ -112,6 +112,20 @@ export async function renderMarkdown(md: string, opts: { resolveLink?: (href: st
       Object.assign(token, { type: 'html', raw: code.raw, text: html, pre: false, block: true });
     },
     renderer: {
+      blockquote({ tokens }) {
+        // 첫 줄의 표지만 걷어 내고, 인라인 코드와 강조 표시는 본문과 같은 방식으로 그린다.
+        const first = tokens[0];
+        const marker = first?.type === 'paragraph' && first.tokens?.[0];
+        if (marker && marker.type === 'text' && /^\[!question\](?:\n|$)/i.test(marker.text)) {
+          const body = marker.text.replace(/^\[!question\]\n?/i, '');
+          const rest = first.tokens?.slice(1) ?? [];
+          if (body) rest.unshift({ ...marker, text: body });
+          const blocks = tokens.slice(1);
+          if (rest.length) blocks.unshift({ ...first, tokens: rest });
+          return `<aside class="study-question" aria-label="내 질문"><div class="question-label hand"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" filter="url(#pencil)"><path d="M20 3C1-2-4 28 15 29S34 4 18 3M11 12C10 5 24 7 19 14Q15 17 15 19M15 23v.7"/></svg>궁금한 점</div>${this.parser.parse(blocks)}</aside>\n`;
+        }
+        return `<blockquote>\n${this.parser.parse(tokens)}</blockquote>\n`;
+      },
       heading({ tokens, depth }) {
         const inner = this.parser.parseInline(tokens);
         if (opts.headingIds === false) return `<h${depth}>${inner}</h${depth}>\n`;

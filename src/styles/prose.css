@@ -72,6 +72,36 @@
   border-left: 2px solid var(--accent);
   color: var(--text-2);
 }
+.prose .study-question {
+  margin-block: 1.8em;
+  padding: 1em clamp(18px, 3vw, 28px) 1.15em;
+  border-radius: 4px 12px 5px 10px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  line-height: 1.85;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.study-question .question-label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 23px;
+  line-height: 1.2;
+  color: var(--accent);
+  margin-bottom: 0.45em;
+}
+.question-label svg {
+  width: 25px;
+  height: 25px;
+  transform: rotate(-7deg);
+}
+.prose .study-question > :last-child {
+  margin-bottom: 0;
+}
+.prose .study-question p + p {
+  margin-top: 0.85em;
+}
 .prose hr {
   border: 0;
   height: 1px;

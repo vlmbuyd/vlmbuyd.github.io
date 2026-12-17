@@ -34,9 +34,13 @@
 }
 
 /* 회고의 사진은 테이프로 붙인 사진처럼 */
+.head:has(.photo) {
+  align-items: center;
+}
 .photo {
   position: relative;
-  margin: 0;
+  width: min(100%, var(--photo-width, 580px));
+  margin: 0 auto;
   padding: 12px 12px 34px;
   background: #efe9dc;
   border-radius: 4px;
@@ -50,8 +54,7 @@
 .photo img {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
+  height: auto;
   filter: sepia(0.14) saturate(0.88);
 }
 .tape {
@@ -124,8 +127,26 @@
   max-width: var(--wrap-text);
 }
 .source {
-  margin-top: 48px;
-  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 42px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 600;
+  transition: background 200ms, border-color 200ms;
+}
+.source span:first-of-type {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.source:is(:hover, :focus-visible) {
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 8%, transparent);
 }
 .seriesBox {
   margin-top: 56px;

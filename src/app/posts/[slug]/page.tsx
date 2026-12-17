@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import clsx from 'clsx';
+import BrandIcon from '@/components/BrandIcon';
 import Thumbnail from '@/components/Thumbnail';
 import PluckLine from '@/components/PluckLine';
 import PostCard from '@/components/PostCard';
@@ -14,6 +15,7 @@ import { underlineImage } from '@/lib/handmark';
 import { chapterNumber } from '@/lib/shelf';
 import { vars } from '@/lib/css';
 import { formatDate } from '@/lib/format';
+import { journalPhotoStyle } from '@/lib/journalPhoto';
 import s from './post.module.css';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -55,7 +57,7 @@ export default async function PostPage({ params }: Params) {
     older = idx < same.length - 1 ? same[idx + 1] : undefined;
   }
   const related = note ? [] : realm.filter((p) => p.id !== post.id && (p.data.tags.some((t) => tags.includes(t)) || p.data.category === category)).slice(0, 2);
-  const back = note && series ? { href: `/shelf/${series.id}`, label: `공부 노트 / ${series.data.title}` } : { href: `/posts?c=${category}`, label: CATEGORY_META[category].label };
+  const back = note && series ? { href: `/shelf/${series.id}`, label: `학습 노트 / ${series.data.title}` } : { href: `/posts?c=${category}`, label: CATEGORY_META[category].label };
 
   return (
     <>
@@ -75,13 +77,13 @@ export default async function PostPage({ params }: Params) {
             )}
             {note && (
               <p className={clsx(s.noteTag, 'hand')} data-reveal="">
-                블로그에 올린 글이 아니라, 공부하며 혼자 정리해 둔 노트입니다.
+                {category === 'study' ? '공부하다 끄적인 것들' : '보고 나서 끄적인 것들'}
               </p>
             )}
           </div>
           <div className={clsx(s.art, 'boil-on-hover')} data-reveal="">
             {photo ? (
-              <figure className={s.photo}>
+              <figure className={s.photo} style={journalPhotoStyle(photo)}>
                 <span className={s.tape} aria-hidden="true" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={photo} alt="" />
@@ -146,13 +148,11 @@ export default async function PostPage({ params }: Params) {
 
             <span data-read-end={post.id} aria-hidden="true" />
             {source && (
-              <p className={clsx(s.source, 'faint')}>
-                이 글은{' '}
-                <a className="link-line" href={source} target="_blank" rel="noopener">
-                  velog
-                </a>
-                에 먼저 올렸습니다.
-              </p>
+              <a className={s.source} href={source} target="_blank" rel="noopener" aria-label="velog에서 원문 읽기 (새 창)" data-ph="velog_original" data-ph-post={post.id}>
+                <BrandIcon id="velog" size={21} />
+                <span>velog에서 원문 읽기</span>
+                <span aria-hidden="true" className="arrow">↗</span>
+              </a>
             )}
 
             {series && chapters.length > 1 && (
