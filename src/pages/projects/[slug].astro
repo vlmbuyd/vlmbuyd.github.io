@@ -3,6 +3,8 @@ import { render } from 'astro:content';
 import Base from '@/layouts/Base.astro';
 import Thumbnail from '@/components/Thumbnail.astro';
 import PluckLine from '@/components/PluckLine.astro';
+import Screen from '@/components/Screen.astro';
+import { activityOf } from '@/lib/activity';
 import { artFor, getProjects, type Project } from '@/lib/content';
 
 export async function getStaticPaths() {
@@ -17,6 +19,8 @@ const { project, next } = Astro.props as { project: Project; next: Project };
 const { Content } = await render(project);
 const d = project.data;
 const art = artFor({ seed: project.id, kind: 'project', motif: d.motif, color: d.color });
+const activity = await activityOf(project);
+const shots = d.shots.length > 0 ? d.shots : d.cover ? [{ src: d.cover, alt: `${d.title} 화면`, caption: undefined }] : [];
 const nextArt = artFor({ seed: next.id, kind: 'project', motif: next.data.motif, color: next.data.color });
 ---
 <Base title={d.title} description={`${d.title}: ${d.tagline}`}>
@@ -32,12 +36,24 @@ const nextArt = artFor({ seed: next.id, kind: 'project', motif: next.data.motif,
       </div>
     </header>
 
+    {shots.length > 0 && (
+      <section class:list={['wrap', 'shots', `shots--${d.frame}`]} aria-label="실제 화면">
+        {shots.map((sh, i) => (
+          <figure class="shot" data-reveal style={`--d:${i % 3}`}>
+            <Screen src={sh.src} alt={sh.alt} frame={sh.src.includes('architecture') ? 'bare' : d.frame} eager={i === 0} />
+            {sh.caption && <figcaption class="hand">{sh.caption}</figcaption>}
+          </figure>
+        ))}
+      </section>
+    )}
+
     <div class="wrap"><PluckLine tone="quiet" /></div>
 
     <div class="wrap body">
       <aside class="facts" data-reveal>
         <dl>
           <div><dt>기간</dt><dd>{d.period}</dd></div>
+          {activity && <div><dt>어디서</dt><dd><a class="link-line" href={`/activities/${activity.id}`}>{activity.data.short} →</a></dd></div>}
           {d.team && <div><dt>함께한 사람</dt><dd>{d.team}</dd></div>}
           {d.role && <div><dt>맡은 일</dt><dd>{d.role}</dd></div>}
         </dl>
@@ -52,6 +68,13 @@ const nextArt = artFor({ seed: next.id, kind: 'project', motif: next.data.motif,
 
       <div class="main-col" data-reveal style="--d:1">
         <p class="summary">{d.summary}</p>
+        {d.point && (
+          <section class="point" aria-label="이 프로젝트의 핵심">
+            <p class="point-label hand">이 프로젝트에서 가장 보여 드리고 싶은 것</p>
+            <h2 class="point-title">{d.point.title}</h2>
+            <p class="point-body">{d.point.body}</p>
+          </section>
+        )}
         {d.highlights.length > 0 && (
           <ul class="highlights">
             {d.highlights.map((h) => <li>{h}</li>)}
@@ -150,6 +173,51 @@ const nextArt = artFor({ seed: next.id, kind: 'project', motif: next.data.motif,
     font-size: 20px;
     line-height: 1.7;
     letter-spacing: -0.025em;
+  }
+  .point {
+    margin: 32px 0 0;
+    padding: 24px 26px 26px;
+    border-radius: var(--radius);
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+    background: color-mix(in srgb, var(--accent) 6%, var(--bg-soft));
+  }
+  .point-label {
+    font-size: 21px;
+    color: var(--accent);
+  }
+  .point-title {
+    margin-top: 4px;
+    font-size: clamp(20px, 2vw, 24px);
+    letter-spacing: -0.035em;
+    line-height: 1.4;
+  }
+  .point-body {
+    margin-top: 10px;
+    color: var(--text-2);
+    line-height: 1.75;
+  }
+  .shots {
+    display: flex;
+    gap: 28px;
+    overflow-x: auto;
+    padding: 8px 0 40px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+  }
+  .shot {
+    flex: none;
+    width: min(680px, 82vw);
+    margin: 0;
+    scroll-snap-align: start;
+    display: grid;
+    gap: 10px;
+  }
+  .shots--phone .shot {
+    width: 240px;
+  }
+  .shot figcaption {
+    font-size: 19px;
+    color: var(--text-2);
   }
   .highlights {
     list-style: none;

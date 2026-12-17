@@ -1,0 +1,149 @@
+---
+/**
+ * 실제 화면을 기기 틀에 담아 보여 줍니다.
+ * mp4는 화면에 들어오면 조용히 재생하고, 움직임 줄이기 설정에서는 첫 장면만 보여 줍니다.
+ */
+interface Props {
+  src: string;
+  alt: string;
+  frame?: 'browser' | 'phone' | 'app' | 'bare';
+  /** 목록처럼 작게 쓸 때는 hover에서만 재생합니다. */
+  play?: 'view' | 'hover';
+  eager?: boolean;
+  class?: string;
+}
+const { src, alt, frame = 'browser', play = 'view', eager = false, class: cls } = Astro.props;
+const isVideo = src.endsWith('.mp4');
+const poster = isVideo ? src.replace(/\.mp4$/, '.webp') : undefined;
+---
+<figure class:list={['screen', `screen--${frame}`, cls]} data-screen={isVideo ? play : undefined}>
+  {frame === 'browser' && (
+    <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+  )}
+  {frame === 'app' && (
+    <div class="bar bar--app" aria-hidden="true"><i></i><i></i><i></i></div>
+  )}
+  <div class="glass">
+    {isVideo ? (
+      <video src={src} poster={poster} muted loop playsinline preload="none" aria-label={alt}></video>
+    ) : (
+      <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+    )}
+  </div>
+</figure>
+
+<script>
+  const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function boot() {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const v = e.target.querySelector('video');
+          if (!v) continue;
+          if (e.isIntersecting && !reduce()) v.play().catch(() => {});
+          else v.pause();
+        }
+      },
+      { threshold: 0.35 },
+    );
+    document.querySelectorAll<HTMLElement>('[data-screen]').forEach((el) => {
+      if (el.dataset.bound) return;
+      el.dataset.bound = '1';
+      const v = el.querySelector('video');
+      if (!v) return;
+      if (el.dataset.screen === 'view') {
+        io.observe(el);
+      } else {
+        const host = el.closest('a, [data-screen-host]') ?? el;
+        host.addEventListener('pointerenter', () => !reduce() && v.play().catch(() => {}));
+        host.addEventListener('pointerleave', () => v.pause());
+        host.addEventListener('focusin', () => !reduce() && v.play().catch(() => {}));
+        host.addEventListener('focusout', () => v.pause());
+      }
+    });
+  }
+  document.addEventListener('astro:page-load', boot);
+</script>
+
+<style>
+  .screen {
+    margin: 0;
+    position: relative;
+    border-radius: 12px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    overflow: hidden;
+    box-shadow: 0 24px 48px -32px rgba(0, 0, 0, 0.8);
+  }
+  .bar {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    height: 26px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .bar i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-3);
+    opacity: 0.45;
+  }
+  .glass {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    background: #0d0d0f;
+  }
+  .glass img,
+  .glass video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+  }
+  /* 휴대폰: 둥근 테두리 안에 세로 화면 */
+  .screen--phone {
+    width: min(100%, 260px);
+    margin-inline: auto;
+    padding: 9px;
+    border-radius: 34px;
+    background: #111114;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .screen--phone .glass {
+    aspect-ratio: 9 / 19;
+    border-radius: 26px;
+    overflow: hidden;
+  }
+  .screen--phone .glass img {
+    object-fit: cover;
+  }
+  /* 앱 창 */
+  .bar--app {
+    height: 30px;
+    background: #1b1b1f;
+  }
+  .bar--app i:nth-child(1) { background: #ec6a5e; opacity: 0.8; }
+  .bar--app i:nth-child(2) { background: #f4bf4f; opacity: 0.8; }
+  .bar--app i:nth-child(3) { background: #61c554; opacity: 0.8; }
+  /* 틀 없이: 워치페이스처럼 검은 바탕 위의 화면 */
+  .screen--bare {
+    border: 0;
+    background: #000;
+    border-radius: 18px;
+  }
+  .screen--bare .glass {
+    background: #000;
+  }
+  .screen--bare .glass img {
+    object-fit: cover;
+    object-position: center;
+  }
+  .screen--bare .glass video {
+    object-fit: contain;
+  }
+</style>

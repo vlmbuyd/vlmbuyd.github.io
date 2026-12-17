@@ -23,8 +23,10 @@ order: 5
 point:
   title: 축제 기간 2,600명이 쓴 첫 실서비스
   body: 공연 일정과 부스 위치를 찾는 학생 2,600명이 축제 기간 동안 사용했습니다. 지도 위에 직접 만든 오버레이로 날짜와 행사별 부스를 걸러 보고, 초성만 입력해도 부스를 찾을 수 있도록 했습니다.
-cover: /archive/falling/appImage.webp
-frame: phone
+cover: /archive/falling/thumbnail.webp
+frame: bare
+shots:
+  - { src: /archive/falling/appImage.webp, alt: 지도와 공연 일정 화면이 담긴 휴대폰 두 대, caption: 부스 지도와 공연 일정 }
 ---
 
 ## 어떤 서비스인가요

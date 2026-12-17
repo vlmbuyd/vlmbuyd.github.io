@@ -11,7 +11,7 @@ interface Props {
   size?: 'large' | 'normal';
 }
 const { project, index = 0, size = 'normal' } = Astro.props;
-const { title, tagline, summary, period, type, stack, highlights, motif, color } = project.data;
+const { title, tagline, summary, period, type, stack, highlights, motif, color, point } = project.data;
 const art = artFor({ seed: project.id, kind: 'project', motif, color });
 ---
 <a href={`/projects/${project.id}`} class:list={['project', `project--${size}`]} data-reveal style={`--d:${index % 3}`}>
@@ -24,13 +24,15 @@ const art = artFor({ seed: project.id, kind: 'project', motif, color });
     <h3 class="name">{title}</h3>
     <p class="tagline">{tagline}</p>
     {size === 'large' && <p class="summary">{summary}</p>}
-    {highlights.length > 0 && (
+    {point ? (
+      <p class="point"><span class="point-label hand">이것만은 꼭</span>{point.title}</p>
+    ) : highlights.length > 0 && (
       <ul class="highlights">
         {highlights.slice(0, 2).map((h) => <li>{h}</li>)}
       </ul>
     )}
     <ul class="stack">
-      {stack.slice(0, size === 'large' ? 6 : 4).map((s) => <li>{s}</li>)}
+      {stack.slice(0, size === 'large' ? 4 : 3).map((s) => <li>{s}</li>)}
     </ul>
   </div>
 </a>
@@ -104,6 +106,20 @@ const art = artFor({ seed: project.id, kind: 'project', motif, color });
     margin-top: 10px;
     border-radius: 50%;
     background: var(--accent);
+  }
+  .point {
+    margin-top: 16px;
+    display: grid;
+    gap: 2px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.55;
+  }
+  .point-label {
+    font-size: 19px;
+    font-weight: 400;
+    color: var(--accent);
   }
   .stack {
     display: flex;

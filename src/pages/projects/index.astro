@@ -2,12 +2,14 @@
 import Base from '@/layouts/Base.astro';
 import ProjectCard from '@/components/ProjectCard.astro';
 import PluckLine from '@/components/PluckLine.astro';
-import { getProjects } from '@/lib/content';
+import ArchiveTile from '@/components/ArchiveTile.astro';
+import { getArchive, getProjects } from '@/lib/content';
 
 const projects = await getProjects();
 const team = projects.filter((p) => p.data.type === 'team');
 const personal = projects.filter((p) => p.data.type === 'personal');
 const [lead, ...restTeam] = team;
+const archive = (await getArchive()).filter((p) => p.data.cover || !p.data.caseStudy);
 ---
 <Base title="프로젝트" description="팀과 함께, 그리고 혼자 만든 프로젝트를 모았습니다.">
   <header class="wrap head">
@@ -41,6 +43,20 @@ const [lead, ...restTeam] = team;
     <PluckLine tone="quiet" />
     <div class="grid">
       {personal.map((p, i) => <ProjectCard project={p} index={i} />)}
+    </div>
+  </section>
+
+  <section class="wrap group archive" id="archive">
+    <div class="group-head" data-reveal>
+      <div>
+        <h2>화면으로 보는 아카이브</h2>
+        <p class="muted sub">사례로 풀어 쓰지 않은 작업까지 실제 화면으로 짧게 모았습니다. 마우스를 올리면 영상이 재생됩니다.</p>
+      </div>
+      <span class="mono faint">{String(archive.length).padStart(2, '0')}</span>
+    </div>
+    <PluckLine tone="quiet" />
+    <div class="grid grid--archive">
+      {archive.map((p, i) => <ArchiveTile project={p} index={i} />)}
     </div>
   </section>
 </Base>
@@ -83,6 +99,13 @@ const [lead, ...restTeam] = team;
   .group-head h2 {
     font-size: 22px;
     letter-spacing: -0.03em;
+  }
+  .sub {
+    margin-top: 8px;
+    font-size: 14.5px;
+  }
+  .grid--archive {
+    gap: 48px 28px;
   }
   .lead-project {
     padding: 48px 0 16px;
