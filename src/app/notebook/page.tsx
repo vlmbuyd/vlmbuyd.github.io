@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-const FROM = { notebook: '손으로 쓴 공책', memo: '휴대폰 메모', team: '팀 회고에서' } as const;
+const FROM = { notebook: '손으로 쓴 공책', memo: '휴대폰 메모', team: '하루 회고' } as const;
 const fmt = (d: Date) => `${String(d.getUTCFullYear()).slice(2)}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.${String(d.getUTCDate()).padStart(2, '0')}`;
 
 export default async function NotebookPage() {
