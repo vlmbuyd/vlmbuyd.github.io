@@ -10,12 +10,12 @@ import Fold from './Fold';
 import s from './notebook.module.css';
 
 export const metadata: Metadata = {
-  title: '공책',
-  description: '개발 이야기 밖에서, 공책과 휴대폰 메모장에 적어 둔 말들.',
+  title: '일기',
+  description: '개발 이야기 밖에서, 일기장과 휴대폰 메모장에 적어 둔 말들.',
   robots: { index: false },
 };
 
-const FROM = { notebook: '손으로 쓴 공책', memo: '휴대폰 메모', team: '하루 회고' } as const;
+const FROM = { notebook: '손으로 쓴 일기', memo: '휴대폰 메모', team: '하루 회고' } as const;
 const fmt = (d: Date) => `${String(d.getUTCFullYear()).slice(2)}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.${String(d.getUTCDate()).padStart(2, '0')}`;
 
 export default async function NotebookPage() {
@@ -34,15 +34,15 @@ export default async function NotebookPage() {
       <NotebookGate />
       <header className={clsx('wrap', s.head)}>
         <span className="eyebrow" data-reveal="">
-          Notebook
+          Diary
         </span>
         <h1 className="hand" data-reveal="" style={vars({ '--d': 1 })}>
-          유월의 공책
+          일기
         </h1>
         <p className={s.small} data-reveal="" style={vars({ '--d': 2 })}>
           여기는 조금 더 솔직해지는 곳입니다. 잘 다듬은 문장보다 그날의 마음을 그대로 두었고, 띄어쓰기와 사람 이름만 살짝 고쳤어요. 개발 이야기는 한 줄도 없으니 편하게 넘겨 보셔도 됩니다.
         </p>
-        <nav className={s.tabs} aria-label="공책 안의 묶음" data-reveal="" style={vars({ '--d': 3 })}>
+        <nav className={s.tabs} aria-label="일기 안의 묶음" data-reveal="" style={vars({ '--d': 3 })}>
           <a href="#diary">
             가볍게 쓴 일기 <span className="mono">{entries.length}</span>
           </a>

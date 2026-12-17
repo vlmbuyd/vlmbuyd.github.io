@@ -225,7 +225,7 @@
   padding-top: 40px;
   border-top: 2px solid var(--line);
 }
-/* 맨 끝에 접어 둔 쪽지. 공책으로 가는 작은 입구입니다. */
+/* 맨 끝에 접어 둔 쪽지. 일기장으로 가는 작은 입구입니다. */
 .tuck {
   display: flex;
   align-items: baseline;
