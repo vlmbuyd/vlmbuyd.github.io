@@ -135,6 +135,9 @@ export default function ShelfPage() {
 
   const records = (
     <>
+      <p className={s.recordsIntro}>
+        저는 책과 영화, 애니메이션과 드라마를 좋아합니다. 보고 읽는 데서 그치지 않고 그 안에 담긴 메시지를 찾아 오래 곱씹어 보는 편입니다. 그렇게 떠오른 생각을 글로 남겨 두는 일을 즐깁니다.
+      </p>
       <BookList finished={bookRail('finished')} reading={bookRail('reading')} counts={{ finished: books.filter((b) => b.status === 'finished').length, reading: books.filter((b) => b.status === 'reading').length }} />
       {reviews.length > 0 && (
         <>

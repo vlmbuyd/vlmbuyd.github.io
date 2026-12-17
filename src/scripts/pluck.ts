@@ -2,28 +2,31 @@ import { track } from './analytics';
 /**
  * 고무줄처럼 휘는 구분선.
  *
- * 줄은 양 끝이 고정된 곡선 하나입니다. 마우스가 줄 가까이 다가오면 커서가 있는 자리를 꼭짓점으로
- * 줄이 부드럽게 따라 휘고, 커서가 멀어지면 놓친 고무줄처럼 몇 번 출렁이다 제자리로 돌아옵니다.
- * 휘는 양과 돌아오는 움직임은 용수철 하나로 계산해, 빠르게 스쳐도 끊기지 않고 이어집니다.
+ * 줄은 양 끝이 고정된 곡선 하나입니다. 커서가 줄을 가로지르는 순간 줄을 붙잡고, 그 뒤로는 커서를
+ * 말랑하게 따라 늘어납니다. 너무 멀리 당기거나 줄 밖으로 벗어나면 그 자리에서 탁 놓이고,
+ * 빠르게 몇 번 떨리다 제자리로 돌아옵니다.
+ * 붙잡은 동안과 놓은 뒤를 서로 다른 용수철로 계산해, 당길 때는 부드럽고 놓을 때는 탄력 있게 움직입니다.
  *
  * 사용법: <svg data-pluck data-tone="play|quiet"> 안에 <path> 하나.
  * 줄이 글자를 가리지 않도록 pointer-events 없이 창 전체의 커서 위치로 계산합니다.
  */
 
 // 매초 같은 횟수로 계산해 60Hz와 120Hz 화면에서 같은 박자로 움직입니다.
-const STEP = 1 / 240;
+const STEP = 1 / 480;
+
+type Spring = { k: number; c: number };
 
 type Line = {
   el: SVGSVGElement;
   path: SVGPathElement;
   width: number;
   height: number;
-  /** 커서가 줄에서 이만큼 안에 들어오면 줄을 붙잡습니다. */
+  /** 줄 바로 위아래로 이만큼 안에서 가로지르면 붙잡습니다. */
   zone: number;
-  /** 가장 많이 휘는 정도 */
-  reach: number;
-  stiffness: number;
-  damping: number;
+  /** 이보다 멀리 당기면 줄이 손에서 빠져나갑니다. */
+  snap: number;
+  hold: Spring;
+  free: Spring;
   /** 꼭짓점의 위치(x)와 휜 정도(y), 그 속도 */
   x: number;
   y: number;
@@ -31,9 +34,17 @@ type Line = {
   vy: number;
   tx: number;
   ty: number;
+  /** 바로 전 커서가 줄의 위아래 어느 쪽에 있었는지 */
+  side: number;
   held: boolean;
   last: number;
   running: boolean;
+};
+
+/** 진동수(Hz)와 감쇠비로 용수철을 만듭니다. 감쇠비가 작을수록 오래 떨립니다. */
+const spring = (hz: number, ratio: number): Spring => {
+  const w = 2 * Math.PI * hz;
+  return { k: w * w, c: 2 * ratio * w };
 };
 
 const lines = new Set<Line>();
@@ -58,7 +69,7 @@ function draw(l: Line) {
   // 2차 곡선의 조절점은 실제 꼭짓점보다 두 배 멀리 있어야 커서 높이에 꼭짓점이 닿습니다.
   const cx = Math.max(0, Math.min(l.width, l.x));
   l.path.setAttribute('d', `M0 ${mid} Q${cx.toFixed(1)} ${(mid + l.y * 2).toFixed(2)} ${l.width} ${mid}`);
-  l.el.style.setProperty('--e', Math.min(1, Math.abs(l.y) / (l.reach * 0.7)).toFixed(3));
+  l.el.style.setProperty('--e', Math.min(1, Math.abs(l.y) / (l.snap * 0.6)).toFixed(3));
 }
 
 function measure(l: Line) {
@@ -75,15 +86,16 @@ function integrate(l: Line, now: number) {
   // 탭이 한동안 백그라운드에 있으면 지난 시간을 모두 재생하지 않습니다.
   let dt = Math.min(0.064, (now - l.last) / 1000);
   l.last = now;
-  // 붙잡고 있을 때는 커서를 단단히 따라가고, 놓으면 덜 감쇠해 여러 번 출렁입니다.
-  const k = l.held ? l.stiffness * 2.4 : l.stiffness;
-  const c = l.held ? l.damping * 2.2 : l.damping;
+  const { k, c } = l.held ? l.hold : l.free;
   while (dt > 0) {
     const h = Math.min(STEP, dt);
     l.vy += (k * (l.ty - l.y) - c * l.vy) * h;
     l.y += l.vy * h;
-    l.vx += (k * 0.6 * (l.tx - l.x) - c * 1.4 * l.vx) * h;
-    l.x += l.vx * h;
+    // 꼭짓점은 붙잡은 동안에만 커서를 따라 옆으로 움직이고, 놓인 뒤에는 그 자리에서 떱니다.
+    if (l.held) {
+      l.vx += (l.hold.k * (l.tx - l.x) - l.hold.c * l.vx) * h;
+      l.x += l.vx * h;
+    }
     dt -= h;
   }
 }
@@ -94,7 +106,7 @@ function tick(now: number) {
   for (const l of lines) {
     if (!l.running) continue;
     integrate(l, now);
-    const still = !l.held && Math.abs(l.y) < 0.05 && Math.abs(l.vy) < 0.5;
+    const still = !l.held && Math.abs(l.y) < 0.04 && Math.abs(l.vy) < 0.6;
     if (still) {
       l.y = l.vy = l.vx = 0;
       l.running = false;
@@ -124,21 +136,31 @@ function onMove(e: PointerEvent) {
   for (const l of lines) {
     const r = l.el.getBoundingClientRect();
     const dy = e.clientY - (r.top + r.height / 2);
-    const inside = r.width > 0 && e.clientX > r.left && e.clientX < r.right && Math.abs(dy) < l.zone;
-    if (!inside) {
+    const side = Math.sign(dy) || l.side;
+    const across = e.clientX > r.left && e.clientX < r.right && r.width > 0;
+    const crossed = l.side !== 0 && side !== l.side;
+    l.side = Math.abs(dy) < 400 ? side : 0;
+    if (!across) {
       letGo(l);
       continue;
     }
     if (!l.held) {
+      // 줄을 가로질렀거나 줄 위에 거의 닿았을 때만 붙잡습니다. 가까이 지나가기만 하면 그대로 둡니다.
+      if (!((crossed && Math.abs(dy) < l.zone) || Math.abs(dy) < 3)) continue;
       l.held = true;
+      l.vx = 0;
       notePull();
       // 처음 닿은 자리에서 휘기 시작해야 줄이 엉뚱한 곳에서 튀어나오지 않습니다.
-      if (!l.running) l.x = e.clientX - r.left;
+      l.x = e.clientX - r.left;
+    }
+    if (Math.abs(dy) > l.snap) {
+      letGo(l);
+      continue;
     }
     l.tx = e.clientX - r.left;
     // 가장자리로 갈수록 덜 휘어서 양 끝이 고정된 줄처럼 보입니다.
     const edge = Math.sin((Math.PI * Math.max(0, Math.min(r.width, l.tx))) / r.width);
-    l.ty = l.reach * Math.tanh(dy / l.reach) * (0.35 + 0.65 * edge);
+    l.ty = dy * (0.3 + 0.7 * edge);
     wake(l);
   }
 }
@@ -154,6 +176,7 @@ function stopMotion() {
   for (const l of lines) {
     l.held = l.running = false;
     l.y = l.vy = l.vx = l.ty = 0;
+    l.side = 0;
     draw(l);
   }
 }
@@ -182,16 +205,18 @@ export function initPluck(root: ParentNode = document) {
       path,
       width: 0,
       height: 0,
-      zone: Number(el.dataset.grab ?? (quiet ? 22 : 34)),
-      reach: Number(el.dataset.reach ?? (quiet ? 12 : 22)),
-      stiffness: quiet ? 260 : 210,
-      damping: quiet ? 9 : 5.2,
+      zone: Number(el.dataset.grab ?? (quiet ? 26 : 44)),
+      snap: Number(el.dataset.reach ?? (quiet ? 26 : 44)),
+      // 붙잡은 동안에는 살짝 늦게 따라와 말랑하게, 놓은 뒤에는 빠르게 여러 번 떨립니다.
+      hold: spring(quiet ? 7 : 6, 0.82),
+      free: quiet ? spring(6.4, 0.13) : spring(5.4, 0.1),
       x: 0,
       y: 0,
       vx: 0,
       vy: 0,
       tx: 0,
       ty: 0,
+      side: 0,
       held: false,
       last: 0,
       running: false,

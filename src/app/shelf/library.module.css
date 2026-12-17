@@ -374,3 +374,16 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+
+/* 책과 작품 기록 맨 위의 짧은 소개 */
+.recordsIntro {
+  max-width: 34em;
+  margin: 0 0 40px;
+  padding-left: 16px;
+  border-left: 2px solid var(--line-strong);
+  font-size: 16px;
+  line-height: 1.85;
+  color: var(--text-2);
+  text-wrap: pretty;
+  word-break: keep-all;
+}
