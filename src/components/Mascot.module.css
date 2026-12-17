@@ -3,13 +3,49 @@
   overflow: visible;
   color: var(--text);
 }
-.tuft {
-  transform-origin: 29px 16px;
+.sheet {
+  transform-origin: 32px 34px;
+  transform: rotate(-4deg);
   transition: transform 600ms var(--ease);
 }
+.fold {
+  transform-origin: 41px 23.9px;
+  transition: transform 520ms var(--ease);
+}
+.stroke {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+}
 @media (prefers-reduced-motion: no-preference) {
-  :global(a:hover) .idle .tuft,
-  :global(a:focus-visible) .idle .tuft {
-    transform: rotate(-14deg) scaleY(1.14);
+  .idle .stroke {
+    animation: draw 1.1s 0.25s var(--ease) both;
+  }
+  :global(a:hover) .idle .sheet,
+  :global(a:focus-visible) .idle .sheet {
+    transform: rotate(-9deg) translateY(-1px);
+  }
+  :global(a:hover) .idle .fold,
+  :global(a:focus-visible) .idle .fold {
+    transform: scale(1.18) rotate(-6deg);
+  }
+  :global(a:hover) .idle .stroke,
+  :global(a:focus-visible) .idle .stroke {
+    animation: redraw 0.9s var(--ease) both;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+@keyframes redraw {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  35% {
+    stroke-dashoffset: 100;
+  }
+  100% {
+    stroke-dashoffset: 0;
   }
 }
