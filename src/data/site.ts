@@ -50,10 +50,10 @@ export const ARTICLE_TOPICS = [
   { key: 'basics', title: '원리와 구현', hint: '동작 원리를 끝까지 따라가 본 기록', tags: [] as string[] },
 ] as const;
 
-/** 떠도는 생각들은 우아한테크코스에서 쓴 회고와 그 밖의 회고로 나눕니다. */
+/** 회고는 우아한테크코스에서 쓴 회고와, 그 밖에 떠도는 생각들로 나눕니다. */
 export const JOURNAL_TOPICS = [
-  { key: 'woowa', title: '우아한테크코스 회고', hint: '레벨마다, 원정대를 마칠 때마다 멈춰 서서 적은 것', tags: ['우아한테크코스'] },
-  { key: 'else', title: '그 밖의 회고', hint: '공부 밖에서 오래 붙잡은 생각', tags: [] as string[] },
+  { key: 'woowa', title: '우아한테크코스 회고', hint: '레벨과 원정대를 하나씩 마칠 때마다 돌아본 기록', tags: ['우아한테크코스'] },
+  { key: 'else', title: '떠도는 생각들', hint: '개발 밖에서 오래 곱씹은 생각', tags: [] as string[] },
 ] as const;
 
 export const CATEGORY_META = {
@@ -66,8 +66,8 @@ export const CATEGORY_META = {
     hint: '공부하다 끄적인 것들',
   },
   journal: {
-    label: '떠도는 생각들',
-    hint: '지나간 하루 중에 오래 남은 생각들',
+    label: '회고',
+    hint: '한 시기를 마칠 때마다, 그리고 오래 남은 생각을 정리한 글',
   },
   review: {
     label: '보고 난 뒤',

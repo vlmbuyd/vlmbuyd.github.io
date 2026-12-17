@@ -160,7 +160,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                       </div>
                     ))}
                     <p className={s.tuck}>
-                      <span className="hand">회고만큼 각 잡지 않은 글은 따로 적어 둡니다.</span>
+                      <span className="hand">여기 담지 못한 이야기가 더 궁금하시다면</span>
                       <Link href="/diary" className={clsx(s.tuckLink, 'hand')} onClick={() => track('notebook_open', { from: 'posts' })}>
                         일기장 펼쳐 보기
                       </Link>
