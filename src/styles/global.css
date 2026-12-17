@@ -1,0 +1,397 @@
+@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+@import '@fontsource/instrument-serif/400.css';
+@import '@fontsource/instrument-serif/400-italic.css';
+@import '@fontsource/nanum-pen-script/400.css';
+@import '@fontsource/gowun-batang/400.css';
+@import '@fontsource-variable/jetbrains-mono';
+
+/* ───────────────────────── 토큰 ───────────────────────── */
+:root {
+  /* 어두운 스케치북 */
+  --bg: #121110;
+  --bg-soft: #181715;
+  --surface: #1e1d1a;
+  --surface-2: #26241f;
+  --line: rgba(236, 228, 211, 0.1);
+  --line-strong: rgba(236, 228, 211, 0.2);
+  --text: #ece4d3;
+  --text-2: #b4ad9e;
+  --text-3: #7c776c;
+  --graphite: #cfc8b8;
+
+  /* 포인트: 볼펜 잉크 파랑 */
+  --accent: #8fa6ec;
+  --accent-strong: #a9bcf5;
+  --accent-soft: rgba(143, 166, 236, 0.14);
+  --on-accent: #10131f;
+
+  --paper: #f3eee3;
+  --ink: #1c1b19;
+
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', sans-serif;
+  --font-serif: 'Instrument Serif', 'Gowun Batang', 'Times New Roman', serif;
+  --font-hand: 'Nanum Pen Script', var(--font-sans);
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* 움직임은 모두 이 값들로만 만듭니다. */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --t-fast: 180ms;
+  --t-base: 420ms;
+  --t-slow: 800ms;
+  --t-draw: 1100ms;
+
+  --radius: 14px;
+  --radius-lg: 22px;
+  --wrap: 1120px;
+  --wrap-text: 720px;
+  --header-h: 68px;
+
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --bg: #f6f2e9;
+  --bg-soft: #efe9dc;
+  --surface: #fbf8f1;
+  --surface-2: #ebe4d4;
+  --line: rgba(40, 36, 30, 0.1);
+  --line-strong: rgba(40, 36, 30, 0.2);
+  --text: #23211d;
+  --text-2: #5a554b;
+  --text-3: #8d877a;
+  --graphite: #3a3732;
+
+  --accent: #3550c8;
+  --accent-strong: #2a41aa;
+  --accent-soft: rgba(53, 80, 200, 0.1);
+  --on-accent: #fbf8f1;
+
+  color-scheme: light;
+}
+
+/* ───────────────────────── 기본 ───────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-h) + 24px);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.7;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color var(--t-base) var(--ease), color var(--t-base) var(--ease);
+}
+
+/* 종이 결: 화면 전체에 아주 옅은 연필 가루 */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+:root[data-theme='light'] body::before {
+  opacity: 0.18;
+  mix-blend-mode: multiply;
+}
+
+img,
+svg,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+
+p {
+  margin: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ───────────────────────── 레이아웃 도구 ───────────────────────── */
+.wrap {
+  width: min(100% - 40px, var(--wrap));
+  margin-inline: auto;
+}
+.wrap-text {
+  width: min(100% - 40px, var(--wrap-text));
+  margin-inline: auto;
+}
+
+main {
+  padding-top: var(--header-h);
+}
+
+.serif {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.hand {
+  font-family: var(--font-hand);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.1;
+}
+.mono {
+  font-family: var(--font-mono);
+  letter-spacing: 0;
+}
+.accent {
+  color: var(--accent);
+}
+.muted {
+  color: var(--text-2);
+}
+.faint {
+  color: var(--text-3);
+}
+
+/* 섹션 머리말: "01 / 만든 것들" */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.eyebrow::before {
+  content: '';
+  width: 18px;
+  height: 1px;
+  background: currentColor;
+}
+
+/* 작은 꼬리표 */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+/* 밑줄 링크: 펜으로 긋듯 왼쪽에서 오른쪽으로 */
+.link-line {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size var(--t-base) var(--ease), color var(--t-fast) var(--ease);
+  padding-bottom: 2px;
+}
+.link-line:hover {
+  background-size: 100% 1px;
+}
+
+.arrow-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--text);
+}
+.arrow-link .arrow {
+  transition: transform var(--t-base) var(--ease);
+}
+.arrow-link:hover .arrow {
+  transform: translateX(4px);
+}
+
+/* ───────────────────────── 등장 애니메이션 ─────────────────────────
+   data-reveal: 아래에서 살짝 떠오르며 나타납니다. (모든 페이지 공통)
+   data-draw  : 안의 선이 펜으로 그려집니다. (개인적인 공간에서만 씁니다)
+*/
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity var(--t-slow) var(--ease),
+    transform var(--t-slow) var(--ease);
+  transition-delay: calc(var(--d, 0) * 70ms);
+}
+[data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+
+[data-draw] .draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+[data-draw].is-in .draw {
+  animation: pen-draw var(--t-draw) var(--ease) forwards;
+  animation-delay: calc(var(--i, 0) * 90ms + var(--draw-delay, 0ms));
+}
+[data-draw] .fill-in {
+  opacity: 0;
+}
+[data-draw].is-in .fill-in {
+  animation: fill-in 600ms var(--ease) forwards;
+  animation-delay: calc(var(--i, 0) * 90ms + var(--draw-delay, 0ms) + 380ms);
+}
+
+@keyframes pen-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes fill-in {
+  to {
+    opacity: 1;
+  }
+}
+
+/* 스크립트가 꺼져 있어도 내용은 보이도록 */
+.no-js [data-reveal] {
+  opacity: 1;
+  transform: none;
+}
+.no-js [data-draw] .draw {
+  stroke-dashoffset: 0;
+}
+.no-js [data-draw] .fill-in {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ───────────────────────── 페이지 전환 ───────────────────────── */
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+::view-transition-old(main) {
+  animation: vt-out 220ms var(--ease-in-out) both;
+}
+::view-transition-new(main) {
+  animation: vt-in 520ms var(--ease) both;
+}
+::view-transition-group(*) {
+  animation-duration: 520ms;
+  animation-timing-function: var(--ease);
+}
+
+/* 마우스를 올리면 낙서가 GIF처럼 떨립니다. (개인적인 공간의 카드에만 씁니다) */
+.boil-on-hover:hover .boil-target {
+  filter: url(#pencil-boil);
+}
+@media (prefers-reduced-motion: reduce) {
+  .boil-on-hover:hover .boil-target {
+    filter: url(#pencil);
+  }
+}
+
+/* 테마 전환: 원이 퍼지듯 바뀝니다. */
+.theme-switching::view-transition-old(root),
+.theme-switching::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+.theme-switching::view-transition-new(root) {
+  animation: theme-wipe 620ms var(--ease) both;
+}
+@keyframes theme-wipe {
+  from {
+    clip-path: circle(0% at calc(100% - 60px) 34px);
+  }
+  to {
+    clip-path: circle(150% at calc(100% - 60px) 34px);
+  }
+}
+
+[hidden] {
+  display: none !important;
+}

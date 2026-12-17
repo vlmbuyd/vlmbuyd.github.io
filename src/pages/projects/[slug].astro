@@ -1,0 +1,245 @@
+---
+import { render } from 'astro:content';
+import Base from '@/layouts/Base.astro';
+import Thumbnail from '@/components/Thumbnail.astro';
+import PluckLine from '@/components/PluckLine.astro';
+import { artFor, getProjects, type Project } from '@/lib/content';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((project, i) => ({
+    params: { slug: project.id },
+    props: { project, next: projects[(i + 1) % projects.length] },
+  }));
+}
+
+const { project, next } = Astro.props as { project: Project; next: Project };
+const { Content } = await render(project);
+const d = project.data;
+const art = artFor({ seed: project.id, kind: 'project', motif: d.motif, color: d.color });
+const nextArt = artFor({ seed: next.id, kind: 'project', motif: next.data.motif, color: next.data.color });
+---
+<Base title={d.title} description={`${d.title}: ${d.tagline}`}>
+  <article>
+    <header class="wrap head">
+      <div class="head-text">
+        <a href="/projects" class="eyebrow back" data-reveal>{d.type === 'team' ? 'Team project' : 'Personal project'}</a>
+        <h1 data-reveal style="--d:1">{d.title}</h1>
+        <p class="tagline" data-reveal style="--d:2">{d.tagline}</p>
+      </div>
+      <div data-reveal style="--d:1">
+        <Thumbnail art={art} shape="wide" boil="none" transitionName={`project-${project.id}`} />
+      </div>
+    </header>
+
+    <div class="wrap"><PluckLine tone="quiet" /></div>
+
+    <div class="wrap body">
+      <aside class="facts" data-reveal>
+        <dl>
+          <div><dt>기간</dt><dd>{d.period}</dd></div>
+          {d.team && <div><dt>함께한 사람</dt><dd>{d.team}</dd></div>}
+          {d.role && <div><dt>맡은 일</dt><dd>{d.role}</dd></div>}
+        </dl>
+        {d.links.length > 0 && (
+          <ul class="links">
+            {d.links.map((l) => (
+              <li><a href={l.href} target="_blank" rel="noopener" class="arrow-link">{l.label} <span class="arrow">↗</span></a></li>
+            ))}
+          </ul>
+        )}
+      </aside>
+
+      <div class="main-col" data-reveal style="--d:1">
+        <p class="summary">{d.summary}</p>
+        {d.highlights.length > 0 && (
+          <ul class="highlights">
+            {d.highlights.map((h) => <li>{h}</li>)}
+          </ul>
+        )}
+        <div class="prose"><Content /></div>
+      </div>
+
+      <aside class="stack" data-reveal style="--d:2">
+        <p class="stack-label">Built with</p>
+        <ul>
+          {d.stack.map((s) => <li><span class="gt">&gt;</span> {s}</li>)}
+        </ul>
+      </aside>
+    </div>
+  </article>
+
+  <nav class="wrap next" aria-label="다음 프로젝트">
+    <PluckLine tone="quiet" />
+    <a href={`/projects/${next.id}`} class="next-link">
+      <div>
+        <span class="eyebrow">Next project</span>
+        <p class="next-title">{next.data.title}</p>
+        <p class="muted">{next.data.tagline}</p>
+      </div>
+      <div class="next-art"><Thumbnail art={nextArt} shape="card" boil="none" transitionName={`project-${next.id}`} /></div>
+    </a>
+  </nav>
+</Base>
+
+<style>
+  .head {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 48px;
+    align-items: end;
+    padding: 56px 0 48px;
+  }
+  .back:hover {
+    color: var(--accent);
+  }
+  h1 {
+    margin-top: 16px;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(56px, 8vw, 112px);
+    line-height: 0.95;
+    letter-spacing: -0.035em;
+  }
+  .tagline {
+    margin-top: 20px;
+    font-size: clamp(18px, 1.8vw, 22px);
+    color: var(--text-2);
+    letter-spacing: -0.02em;
+  }
+  .body {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr) 220px;
+    gap: 56px;
+    padding-top: 48px;
+  }
+  .facts,
+  .stack {
+    position: sticky;
+    top: calc(var(--header-h) + 32px);
+    align-self: start;
+  }
+  dl {
+    margin: 0;
+    display: grid;
+    gap: 18px;
+    font-size: 14.5px;
+  }
+  dt {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--text-3);
+    margin-bottom: 3px;
+  }
+  dd {
+    margin: 0;
+  }
+  .links {
+    list-style: none;
+    margin: 28px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+    font-size: 14.5px;
+  }
+  .main-col {
+    max-width: var(--wrap-text);
+  }
+  .summary {
+    font-size: 20px;
+    line-height: 1.7;
+    letter-spacing: -0.025em;
+  }
+  .highlights {
+    list-style: none;
+    margin: 28px 0 40px;
+    padding: 20px 24px;
+    border-radius: var(--radius);
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    display: grid;
+    gap: 8px;
+  }
+  .highlights li {
+    display: flex;
+    gap: 10px;
+  }
+  .highlights li::before {
+    content: '';
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin-top: 11px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .stack-label {
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+  .stack ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+  }
+  .stack li {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 18px;
+    color: var(--text-2);
+  }
+  .gt {
+    color: var(--text-3);
+  }
+  .next {
+    padding-top: 120px;
+  }
+  .next-link {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 40px;
+    align-items: center;
+    padding-top: 40px;
+  }
+  .next-title {
+    margin: 12px 0 6px;
+    font-family: var(--font-serif);
+    font-size: clamp(36px, 4.6vw, 60px);
+    line-height: 1;
+    transition: color var(--t-fast) var(--ease);
+  }
+  .next-link:hover .next-title {
+    color: var(--accent);
+  }
+  .next-art {
+    transition: transform var(--t-base) var(--ease);
+  }
+  .next-link:hover .next-art {
+    transform: translateY(-4px);
+  }
+  @media (max-width: 1080px) {
+    .body {
+      grid-template-columns: 200px minmax(0, 1fr);
+    }
+    .stack {
+      position: static;
+      grid-column: 2;
+    }
+  }
+  @media (max-width: 820px) {
+    .head,
+    .body,
+    .next-link {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+    .facts,
+    .stack {
+      position: static;
+      grid-column: auto;
+    }
+  }
+</style>

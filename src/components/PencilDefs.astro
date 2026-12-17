@@ -1,0 +1,44 @@
+---
+/**
+ * 사이트 전체가 함께 쓰는 연필 필터.
+ * - pencil      : 선을 살짝 흔들고 연필 가루 같은 결을 입힙니다.
+ * - pencil-boil : 같은 효과를 1초에 일곱 번 정도 바꿔 GIF처럼 선이 떨리게 합니다.
+ * - grain       : 색연필로 칠한 면의 종이 결
+ */
+---
+<svg class="pencil-defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="pencil" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="warp" />
+      <feDisplacementMap in="SourceGraphic" in2="warp" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="wobbly" />
+      <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="8" result="grain" />
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.4 0 0 0 1.9" result="grainA" />
+      <feComposite in="wobbly" in2="grainA" operator="in" />
+    </filter>
+    <filter id="pencil-boil" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="warp">
+        <animate attributeName="seed" values="3;11;19;27" dur="0.56s" calcMode="discrete" repeatCount="indefinite" />
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="warp" scale="3.6" xChannelSelector="R" yChannelSelector="G" result="wobbly" />
+      <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="8" result="grain" />
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.4 0 0 0 1.9" result="grainA" />
+      <feComposite in="wobbly" in2="grainA" operator="in" />
+    </filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="4" stitchTiles="stitch" />
+      <feColorMatrix type="matrix" values="0 0 0 0 0.1  0 0 0 0 0.09  0 0 0 0 0.08  0 0 0 0.9 -0.32" />
+    </filter>
+    <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+      <line x1="0" y1="0" x2="0" y2="7" stroke="#F3EEE3" stroke-width="4.2" stroke-linecap="round" />
+    </pattern>
+  </defs>
+</svg>
+
+<style>
+  .pencil-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+</style>

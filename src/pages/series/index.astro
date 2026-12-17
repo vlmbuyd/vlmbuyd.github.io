@@ -1,0 +1,106 @@
+---
+import Base from '@/layouts/Base.astro';
+import BookCover from '@/components/BookCover.astro';
+import { getSeries } from '@/lib/content';
+
+const all = await getSeries();
+const shelves = [
+  { title: '공부하며 엮은 책', hint: '한 주제를 오래 붙잡고 공부한 기록입니다.', items: all.filter((s) => s.data.kind === 'study') },
+  { title: '이어서 쓴 글', hint: '한 번에 다 담지 못해 나눠 쓴 이야기입니다.', items: all.filter((s) => s.data.kind === 'writing') },
+].filter((s) => s.items.length > 0);
+let n = 0;
+---
+<Base title="책장" description="공부한 주제와 연재한 글을 책처럼 엮어 꽂아 두었습니다.">
+  <header class="wrap head">
+    <span class="eyebrow" data-reveal>Bookshelf</span>
+    <h1 data-reveal style="--d:1">
+      <span class="serif-en">A shelf of <em>things</em> I studied.</span>
+    </h1>
+    <p class="muted lead" data-reveal style="--d:2">
+      타입스크립트, 객체지향, 네트워크처럼 오래 붙잡은 주제를 한 권씩 엮었습니다. 책을 꺼내 보면 공부한 순서대로 글이 놓여 있습니다.
+    </p>
+  </header>
+
+  {shelves.map((shelf) => (
+    <section class="wrap shelf-section">
+      <div class="shelf-head" data-reveal>
+        <h2>{shelf.title}</h2>
+        <p class="hand hint">{shelf.hint}</p>
+      </div>
+      <div class="shelf">
+        {shelf.items.map((s) => <BookCover series={s} index={n++} />)}
+      </div>
+      <div class="board" aria-hidden="true"></div>
+    </section>
+  ))}
+</Base>
+
+<style>
+  .head {
+    display: grid;
+    gap: 20px;
+    padding: 72px 0 24px;
+  }
+  h1 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(46px, 6vw, 84px);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    max-width: 12em;
+  }
+  h1 em {
+    color: var(--accent);
+  }
+  .lead {
+    max-width: 34em;
+  }
+  .shelf-section {
+    padding-top: 96px;
+  }
+  .shelf-head {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-bottom: 36px;
+  }
+  .shelf-head h2 {
+    font-size: 24px;
+    letter-spacing: -0.035em;
+  }
+  .hint {
+    font-size: 22px;
+    color: var(--accent);
+  }
+  .shelf {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 40px 28px;
+    padding: 0 16px;
+  }
+  .board {
+    height: 12px;
+    margin-top: -42px;
+    border-radius: 3px;
+    background: linear-gradient(var(--surface-2), var(--surface));
+    box-shadow: 0 18px 30px -16px rgba(0, 0, 0, 0.7);
+    position: relative;
+    z-index: -1;
+  }
+  @media (max-width: 960px) {
+    .shelf {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .board {
+      display: none;
+    }
+  }
+  @media (max-width: 560px) {
+    .shelf {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 32px 20px;
+      padding: 0;
+    }
+  }
+</style>

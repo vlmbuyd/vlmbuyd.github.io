@@ -1,0 +1,92 @@
+---
+import PluckLine from './PluckLine.astro';
+import { NAV, SITE } from '@/data/site';
+const year = new Date().getFullYear();
+---
+<footer class="footer">
+  <div class="wrap">
+    <PluckLine tone="play" />
+    <div class="grid">
+      <div class="sign">
+        <p class="hand note">여기까지 읽어 주셔서 고맙습니다.</p>
+        <p class="big">
+          또 놀러 오세요<span class="accent">.</span>
+        </p>
+      </div>
+      <nav class="cols" aria-label="바닥글">
+        <div>
+          <p class="label">둘러보기</p>
+          <ul>
+            {NAV.map((n) => <li><a class="link-line" href={n.href}>{n.label}</a></li>)}
+          </ul>
+        </div>
+        <div>
+          <p class="label">이어지는 곳</p>
+          <ul>
+            <li><a class="link-line" href={SITE.links.github} target="_blank" rel="noopener">GitHub ↗</a></li>
+            <li><a class="link-line" href={SITE.links.velog} target="_blank" rel="noopener">velog ↗</a></li>
+            <li><a class="link-line" href="/rss.xml">RSS</a></li>
+            {SITE.links.email && <li><a class="link-line" href={`mailto:${SITE.links.email}`}>메일</a></li>}
+          </ul>
+        </div>
+      </nav>
+    </div>
+    <p class="copy mono">© {year} {SITE.handle}. Drawn with a pencil, built with Astro.</p>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    margin-top: 140px;
+    padding-bottom: 40px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 40px;
+    padding: 56px 0 64px;
+  }
+  .note {
+    font-size: 24px;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .big {
+    font-family: var(--font-serif);
+    font-size: clamp(40px, 6vw, 72px);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--text-3);
+    margin-bottom: 14px;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+    color: var(--text-2);
+  }
+  ul a:hover {
+    color: var(--text);
+  }
+  .copy {
+    font-size: 12px;
+    color: var(--text-3);
+  }
+  @media (max-width: 720px) {
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

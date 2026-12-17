@@ -1,0 +1,28 @@
+{
+  "name": "vlmbuyd.github.io",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "import:velog": "node scripts/import-velog.mjs"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^8.2.0",
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource/gowun-batang": "^5.3.1",
+    "@fontsource/instrument-serif": "^5.3.1",
+    "@fontsource/nanum-pen-script": "^5.3.1",
+    "astro": "^7.5.2",
+    "pretendard": "^1.3.9"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "^6.0.3"
+  }
+}

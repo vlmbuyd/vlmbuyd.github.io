@@ -1,0 +1,103 @@
+---
+import Thumbnail from './Thumbnail.astro';
+import { artFor, type Series } from '@/lib/content';
+
+interface Props {
+  series: Series & { posts: unknown[] };
+  index?: number;
+}
+const { series, index = 0 } = Astro.props;
+const { title, kind, motif, color, status } = series.data;
+const count = series.posts.length;
+const art = artFor({ seed: series.id, kind: kind === 'study' ? 'study' : 'article', motif, color });
+const statusLabel = status === 'done' ? '완결' : status === 'planned' ? '준비 중' : '쓰는 중';
+---
+<a href={`/series/${series.id}`} class:list={['book', 'boil-on-hover', { 'is-empty': count === 0 }]} data-reveal style={`--d:${index % 5}`}>
+  <div class="cover">
+    <Thumbnail art={art} shape="cover" transitionName={`book-${series.id}`} />
+    <div class="spine" aria-hidden="true"></div>
+    <div class="label">
+      <span class="vol mono">VOL. {String(index + 1).padStart(2, '0')}</span>
+      <span class="cover-title">{title}</span>
+    </div>
+  </div>
+  <div class="caption">
+    <span class="status">{statusLabel}</span>
+    <span class="count mono">{count}편</span>
+  </div>
+</a>
+
+<style>
+  .book {
+    display: block;
+    perspective: 1000px;
+  }
+  .cover {
+    position: relative;
+    border-radius: 4px 12px 12px 4px;
+    overflow: hidden;
+    transform-origin: 0% 50%;
+    transform-style: preserve-3d;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.04) inset,
+      0 14px 28px -18px rgba(0, 0, 0, 0.8);
+    transition:
+      transform var(--t-slow) var(--ease),
+      box-shadow var(--t-slow) var(--ease);
+  }
+  .cover :global(.thumb) {
+    border-radius: 0;
+  }
+  .book:hover .cover {
+    transform: rotateY(-16deg) translateY(-6px);
+    box-shadow:
+      14px 22px 36px -18px rgba(0, 0, 0, 0.85),
+      0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  }
+  .spine {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 16px;
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.32), rgba(0, 0, 0, 0.05) 60%, rgba(255, 255, 255, 0.12) 80%, transparent);
+  }
+  .label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px 16px 16px 26px;
+    color: #1c1b19;
+  }
+  .vol {
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    opacity: 0.7;
+  }
+  .cover-title {
+    font-family: var(--font-serif);
+    font-size: clamp(18px, 1.8vw, 22px);
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    background: rgba(243, 238, 227, 0.88);
+    padding: 8px 10px;
+    border-radius: 6px;
+    align-self: flex-start;
+  }
+  .caption {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--text-3);
+  }
+  .status {
+    color: var(--text-2);
+  }
+  .is-empty .cover {
+    filter: saturate(0.35) brightness(0.7);
+  }
+  .is-empty:hover .cover {
+    filter: saturate(0.6) brightness(0.85);
+  }
+</style>

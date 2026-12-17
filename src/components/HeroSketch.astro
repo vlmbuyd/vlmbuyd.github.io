@@ -1,0 +1,372 @@
+---
+/**
+ * 첫 화면의 종이 한 장.
+ * 어릴 적 종이에 그리던 게임을 연필로 그려 두었고, 누르면 주인공이 깃발까지 달려갑니다.
+ */
+const ink = '#2a2824';
+const blue = '#5b74d6';
+const ochre = '#d9a640';
+const rose = '#d27c84';
+
+// 동전: 주인공이 지나가는 시점(%)과 함께
+const coins = [
+  { x: 186, y: 160, at: 25 },
+  { x: 272, y: 118, at: 41 },
+  { x: 332, y: 206, at: 57 },
+];
+let n = 0;
+const i = () => `--i:${n++}`;
+---
+<figure class="sketch" data-draw>
+  <div class="paper">
+    <span class="tape tape--l" aria-hidden="true"></span>
+    <span class="tape tape--r" aria-hidden="true"></span>
+
+    <svg class="game" viewBox="0 0 400 300" role="img" aria-labelledby="sketch-title">
+      <title id="sketch-title">연필로 그린 작은 게임: 주인공이 발판을 건너 깃발까지 가는 그림</title>
+      <g filter="url(#pencil-boil)" fill="none" stroke={ink} stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <!-- 하늘 -->
+        <path class="draw" style={i()} pathLength="1" d="M58 74 Q56 56 76 58 Q84 40 104 48 Q122 40 126 60 Q144 62 138 78 Q120 84 96 80 Q70 84 58 74 Z" />
+        <path class="draw" style={i()} pathLength="1" d="M300 40 m-14 0 a14 14 0 1 0 28 0 a14 14 0 1 0 -28 0" />
+        <path class="draw" style={i()} pathLength="1" d="M300 14 L300 20 M300 60 L300 66 M274 40 L280 40 M320 40 L326 40 M282 22 L286 26 M314 54 L318 58 M318 22 L314 26 M282 58 L286 54" stroke-width="1.8" />
+
+        <!-- 땅과 구덩이 -->
+        <path class="draw" style={i()} pathLength="1" d="M8 250 L124 250 L124 292" />
+        <path class="draw" style={i()} pathLength="1" d="M158 292 L158 250 L394 250" />
+        <path class="draw" style={i()} pathLength="1" d="M16 262 L30 276 M40 262 L54 276 M64 262 L78 276 M88 262 L102 276 M176 262 L190 276 M210 262 L224 276 M244 262 L258 276 M278 262 L292 276 M312 262 L326 276 M346 262 L360 276 M372 262 L386 276" stroke-width="1.4" opacity="0.75" />
+
+        <!-- 발판 -->
+        <path class="draw" style={i()} pathLength="1" d="M150 190 L214 190 L214 200 L150 200 Z" />
+        <path class="draw" style={i()} pathLength="1" d="M238 150 L304 150 L304 160 L238 160 Z" />
+
+        <!-- 적 -->
+        <g class="enemy">
+          <path class="draw" style={i()} pathLength="1" d="M214 250 Q214 226 230 226 Q246 226 246 250 Z" />
+          <path d="M224 238 L224 240 M236 238 L236 240" stroke-width="3" />
+        </g>
+
+        <!-- 깃발 -->
+        <path class="draw" style={i()} pathLength="1" d="M366 250 L366 156" />
+        <path class="fill-in" style={i()} d="M366 158 L394 170 L366 182 Z" fill={rose} stroke="none" />
+        <path class="draw" style={i()} pathLength="1" d="M366 158 L394 170 L366 182" />
+
+        <!-- 동전 -->
+        {coins.map((c, k) => (
+          <g class="coin" style={`--at:${c.at}`} data-coin={k}>
+            <circle cx={c.x} cy={c.y} r="8" fill={ochre} stroke={ink} class="fill-in" />
+            <path d={`M${c.x} ${c.y - 4} L${c.x} ${c.y + 4}`} stroke-width="1.6" />
+          </g>
+        ))}
+
+        <!-- 점프 경로 -->
+        <path class="trail draw" style={i()} pathLength="1" d="M60 214 L118 214 Q144 150 172 154 L202 154 Q226 96 262 114 L292 114 Q312 80 332 214" stroke={blue} stroke-width="1.6" stroke-dasharray="0.012 0.018" opacity="0.8" />
+
+        <!-- 주인공 -->
+        <g class="hero" data-hero>
+          <g class="hero-body">
+            <circle cx="40" cy="216" r="9" fill="#f3eee3" />
+            <path d="M40 225 L40 238 M40 229 L31 234 M40 229 L49 233" />
+            <path class="legs legs-a" d="M40 238 L33 250 M40 238 L47 250" />
+            <path class="legs legs-b" d="M40 238 L38 250 M40 238 L43 250" />
+            <path d="M37 214 L37 215 M43 214 L43 215" stroke-width="2.6" />
+          </g>
+        </g>
+      </g>
+
+      <!-- 손글씨 -->
+      <text x="16" y="34" class="hand-text" fill={ink}>STAGE 1</text>
+      <text x="16" y="56" class="hand-text small" fill={ink} data-score>coin 0 / 3</text>
+      <text x="318" y="140" class="hand-text clear" fill={blue} data-clear>CLEAR!</text>
+    </svg>
+
+    <button class="play" type="button" data-play>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5 L13 8 L4 13.5 Z" /></svg>
+      <span data-play-label>눌러서 플레이</span>
+    </button>
+  </div>
+  <figcaption class="hand">
+    <svg viewBox="0 0 60 40" aria-hidden="true"><path d="M6 34 C14 18 30 10 52 8 M44 2 L53 8 L45 15" /></svg>
+    어릴 적 종이 위에 그리던 게임
+  </figcaption>
+</figure>
+
+<script>
+  function setup() {
+    const root = document.querySelector<HTMLElement>('.sketch');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    const btn = root.querySelector<HTMLButtonElement>('[data-play]')!;
+    const label = root.querySelector<HTMLElement>('[data-play-label]')!;
+    const score = root.querySelector<SVGTextElement>('[data-score]')!;
+    const DURATION = 3600;
+    let timers: number[] = [];
+
+    btn.addEventListener('click', () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+      root.classList.remove('is-playing', 'is-clear');
+      // 애니메이션을 처음부터 다시 시작하기 위해 한 프레임 쉬어 갑니다.
+      void root.offsetWidth;
+      root.classList.add('is-playing');
+      btn.disabled = true;
+      score.textContent = 'coin 0 / 3';
+      let got = 0;
+      root.querySelectorAll<SVGGElement>('[data-coin]').forEach((coin) => {
+        coin.classList.remove('got');
+        const at = Number(getComputedStyle(coin).getPropertyValue('--at'));
+        timers.push(
+          window.setTimeout(() => {
+            got += 1;
+            coin.classList.add('got');
+            score.textContent = `coin ${got} / 3`;
+          }, (DURATION * at) / 100),
+        );
+      });
+      timers.push(
+        window.setTimeout(() => {
+          root.classList.add('is-clear');
+          btn.disabled = false;
+          label.textContent = '한 번 더';
+        }, DURATION * 0.66),
+      );
+    });
+  }
+  document.addEventListener('astro:page-load', setup);
+</script>
+
+<style>
+  .sketch {
+    margin: 0;
+    position: relative;
+  }
+  .paper {
+    position: relative;
+    padding: 22px 22px 18px;
+    background: #f1ebdd;
+    border-radius: 6px;
+    transform: rotate(1.6deg);
+    box-shadow:
+      0 1px 0 rgba(0, 0, 0, 0.08),
+      0 24px 60px -18px rgba(0, 0, 0, 0.55),
+      0 8px 20px -10px rgba(0, 0, 0, 0.4);
+    /* 모눈 */
+    background-image:
+      linear-gradient(rgba(91, 116, 214, 0.1) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(91, 116, 214, 0.1) 1px, transparent 1px);
+    background-size: 20px 20px;
+    background-position: 10px 10px;
+    transition: transform var(--t-slow) var(--ease);
+  }
+  .sketch:hover .paper {
+    transform: rotate(0.6deg) translateY(-4px);
+  }
+  .tape {
+    position: absolute;
+    top: -12px;
+    width: 86px;
+    height: 26px;
+    background: rgba(226, 216, 195, 0.7);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    backdrop-filter: blur(1px);
+  }
+  .tape--l {
+    left: 18px;
+    transform: rotate(-6deg);
+  }
+  .tape--r {
+    right: 22px;
+    transform: rotate(5deg);
+  }
+  .game {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .hand-text {
+    font-family: var(--font-hand);
+    font-size: 24px;
+  }
+  .hand-text.small {
+    font-size: 19px;
+    opacity: 0.75;
+  }
+  .clear {
+    font-size: 30px;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .legs-b {
+    opacity: 0;
+  }
+  .trail {
+    opacity: 0;
+  }
+  .is-in .trail {
+    opacity: 0.8;
+  }
+
+  /* 플레이: 프레임을 끊어서 움직여 GIF처럼 보이게 합니다. */
+  .is-playing .hero {
+    animation: run 3600ms forwards;
+  }
+  .is-playing .legs-a {
+    animation: legs 220ms steps(1) infinite;
+  }
+  .is-playing .legs-b {
+    animation: legs 220ms steps(1) infinite reverse;
+  }
+  .coin {
+    transition: opacity 260ms steps(3), transform 260ms steps(3);
+  }
+  .coin.got {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+  .is-clear .clear {
+    animation: clear 700ms var(--ease) forwards;
+  }
+  .is-clear .legs-a,
+  .is-clear .legs-b {
+    animation: none;
+  }
+  .is-clear .legs-b {
+    opacity: 0;
+  }
+
+  @keyframes legs {
+    0% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0;
+    }
+  }
+  /* 발 위치 기준: 출발 (40, 250) */
+  @keyframes run {
+    0% {
+      transform: translate(0, 0);
+      animation-timing-function: steps(6);
+    }
+    13% {
+      transform: translate(78px, 0);
+      animation-timing-function: steps(3);
+    }
+    18% {
+      transform: translate(104px, -96px);
+      animation-timing-function: steps(3);
+    }
+    24% {
+      transform: translate(132px, -60px);
+      animation-timing-function: steps(3);
+    }
+    29% {
+      transform: translate(160px, -60px);
+      animation-timing-function: steps(3);
+    }
+    35% {
+      transform: translate(190px, -140px);
+      animation-timing-function: steps(3);
+    }
+    41% {
+      transform: translate(222px, -100px);
+      animation-timing-function: steps(3);
+    }
+    45% {
+      transform: translate(250px, -100px);
+      animation-timing-function: steps(3);
+    }
+    50% {
+      transform: translate(270px, -150px);
+      animation-timing-function: steps(4);
+    }
+    57% {
+      transform: translate(292px, 0);
+      animation-timing-function: steps(3);
+    }
+    64% {
+      transform: translate(312px, 0);
+      animation-timing-function: steps(2);
+    }
+    70% {
+      transform: translate(312px, -18px);
+      animation-timing-function: steps(2);
+    }
+    76% {
+      transform: translate(312px, 0);
+      animation-timing-function: steps(2);
+    }
+    82% {
+      transform: translate(312px, -18px);
+      animation-timing-function: steps(2);
+    }
+    100% {
+      transform: translate(312px, 0);
+    }
+  }
+  @keyframes clear {
+    from {
+      opacity: 0;
+      transform: translateY(8px) rotate(-8deg) scale(0.8);
+    }
+    to {
+      opacity: 1;
+      transform: rotate(-8deg);
+    }
+  }
+
+  .play {
+    position: absolute;
+    right: 18px;
+    bottom: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 16px 0 14px;
+    border-radius: 999px;
+    background: #23211d;
+    color: #f1ebdd;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.6);
+    transition: transform var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+  }
+  .play svg {
+    width: 12px;
+    height: 12px;
+    fill: currentColor;
+  }
+  .play:hover {
+    transform: translateY(-2px);
+    background: #3550c8;
+  }
+  .play:active {
+    transform: translateY(0) scale(0.97);
+  }
+  .play:disabled {
+    opacity: 0.5;
+    cursor: default;
+    transform: none;
+  }
+
+  figcaption {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 22px 0 0 8px;
+    font-size: 22px;
+    color: var(--accent);
+  }
+  figcaption svg {
+    width: 40px;
+    height: 28px;
+    transform: translateY(-8px);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>

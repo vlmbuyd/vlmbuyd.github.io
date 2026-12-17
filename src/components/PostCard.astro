@@ -1,0 +1,94 @@
+---
+import Thumbnail from './Thumbnail.astro';
+import { CATEGORY_META } from '@/data/site';
+import { formatDate, postArt, type Post } from '@/lib/content';
+
+interface Props {
+  post: Post;
+  /** 목록 필터용 */
+  index?: number;
+  showDescription?: boolean;
+  /** 전체 목록에서의 순서 */
+  order?: number;
+}
+const { post, index = 0, showDescription = true, order = 0 } = Astro.props;
+const { title, description, category, date, review } = post.data;
+const art = postArt(post);
+---
+<a href={`/posts/${post.id}`} class="card boil-on-hover" data-reveal data-category={category} data-order={order} style={`--d:${index % 4};--o:${order}`}>
+  <Thumbnail art={art} transitionName={`thumb-${post.id}`} />
+  <div class="body">
+    {review && <p class="review-of">{review.title}{review.rating != null && <span class="stars" aria-label={`별점 ${review.rating}점`}>{'★'.repeat(Math.round(review.rating))}</span>}</p>}
+    <h3 class="title">{title}</h3>
+    {showDescription && description && <p class="desc">{description}</p>}
+  </div>
+  <div class="meta">
+    <span>{CATEGORY_META[category].label}</span>
+    <time datetime={date.toISOString()}>{formatDate(date, 'short')}</time>
+  </div>
+</a>
+
+<style>
+  .card {
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--bg-soft);
+    transition:
+      border-color var(--t-base) var(--ease),
+      background-color var(--t-base) var(--ease),
+      transform var(--t-base) var(--ease),
+      opacity var(--t-slow) var(--ease);
+  }
+  .card :global(.thumb svg) {
+    transition: transform var(--t-slow) var(--ease);
+  }
+  .card:hover {
+    border-color: var(--line-strong);
+    background: var(--surface);
+  }
+  .card:hover :global(.thumb svg) {
+    transform: scale(1.035);
+  }
+  .body {
+    padding: 18px 10px 0;
+    flex: 1;
+  }
+  .review-of {
+    font-size: 13px;
+    color: var(--text-3);
+    margin-bottom: 6px;
+    display: flex;
+    gap: 8px;
+  }
+  .stars {
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+  .title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(20px, 1.9vw, 23px);
+    line-height: 1.38;
+    letter-spacing: -0.02em;
+  }
+  .desc {
+    margin-top: 10px;
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--text-2);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    padding: 22px 10px 8px;
+    font-size: 12.5px;
+    color: var(--text-3);
+  }
+</style>
