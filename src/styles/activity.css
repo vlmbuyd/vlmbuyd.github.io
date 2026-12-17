@@ -127,6 +127,11 @@
     margin: 0;
     padding: 0;
   }
+/* 발표 영상 소개 바로 아래에 다른 발표 목록이 붙으면 한 덩어리로 읽히므로, 사이를 넉넉히 띄웁니다. */
+.activity .talk + .records,
+.activity .talk + * {
+    margin-top: 88px;
+  }
 .activity .record {
     display: grid;
     grid-template-columns: 170px minmax(0, 1fr);
