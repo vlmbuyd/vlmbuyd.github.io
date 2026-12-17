@@ -132,12 +132,12 @@
   border-radius: 6px;
   box-shadow: 0 6px 20px #14162220;
 }
-.pf-sheet dl:not(.pf-brief) {
+.pf-sheet dl.pf-facts {
   margin: 28px 0 0;
   color: var(--text-2);
   font-size: 15px;
 }
-.pf-sheet dl:not(.pf-brief) div {
+.pf-sheet dl.pf-facts div {
   display: grid;
   grid-template-columns: 80px 1fr;
   gap: 4px;
@@ -297,7 +297,7 @@
   .pf-sheet + .pf-sheet {
     margin-top: 74px;
   }
-  .pf-sheet dl:not(.pf-brief) div {
+  .pf-sheet dl.pf-facts div {
     grid-template-columns: 60px 1fr;
   }
 }
@@ -340,14 +340,14 @@
 .pf-brief .pf-brief-result dd {
   font-weight: 650;
 }
-/* 첫 장의 사례 목록 */
+/* 첫 장의 사례 목록. 그림을 위에 두고 문제 한 줄을 붙인 카드입니다. */
 .pf-cases-title {
   margin-top: 40px;
 }
 .pf-cases {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
   margin: 18px 0 8px;
   padding: 0;
   list-style: none;
@@ -356,13 +356,13 @@
   grid-column: 1 / -1;
 }
 .pf-cases a {
-  position: relative;
   display: grid;
-  gap: 6px;
+  grid-template-rows: auto 1fr;
   height: 100%;
-  padding: 18px 44px 18px 20px;
+  overflow: hidden;
   border: 1px solid var(--line-strong);
   border-radius: 14px;
+  background: var(--bg-soft);
   transition:
     transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
     border-color 0.25s;
@@ -370,6 +370,12 @@
 .pf-cases a:hover {
   transform: translateY(-3px) rotate(-0.3deg);
   border-color: var(--accent);
+}
+.pf-case-text {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 16px 20px 20px;
 }
 .pf-case-no {
   font-size: 11.5px;
@@ -389,18 +395,273 @@
   line-height: 1.6;
   color: var(--text-2);
 }
-.pf-case-go {
-  position: absolute;
-  right: 18px;
-  top: 18px;
-  font-family: var(--font-hand);
-  font-size: 22px;
-  color: var(--text-3);
-  transition: transform 0.3s var(--ease), color 0.2s;
+
+/* 사례 카드 위 그림 칸. 화면, 안내 형식, 숫자를 같은 크기로 담습니다. */
+.pf-tab-visual {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--surface) 54%, var(--accent-soft));
+  border-bottom: 1px solid var(--line-strong);
 }
-.pf-cases a:hover .pf-case-go {
-  transform: translateX(4px);
+.pf-tab-visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+.pf-mock {
+  display: inline-grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 18px 22px;
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow: 0 6px 20px #14162214;
+  color: var(--text);
+  font-size: 15px;
+}
+.pf-mock-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.pf-mock-line svg {
+  color: #d9822b;
+  flex: none;
+}
+.pf-mock-button {
+  height: 34px;
+  padding: 0 16px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.pf-statmock {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.pf-statmock-label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.pf-statmock-num {
+  font-size: clamp(22px, 3vw, 30px);
+  color: var(--text-2);
+}
+.pf-statmock-num b {
   color: var(--accent);
+}
+.pf-mock-figure {
+  display: grid;
+  justify-items: center;
+}
+
+/* 프로젝트 페이지 안: 역할과 숫자를 먼저 보이고, 사례는 카드로 골라 하나씩 펼칩니다. */
+.portfolio--embedded {
+  display: block;
+  max-width: 1080px;
+}
+.pf-summary {
+  display: grid;
+  gap: 22px;
+  margin: 28px 0 0;
+}
+.portfolio--embedded .pf-summary {
+  margin: 0 0 40px;
+}
+.pf-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pf-roles li {
+  padding: 5px 13px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line-strong));
+  border-radius: 999px;
+  color: var(--accent-strong);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  font-size: 14px;
+  font-weight: 600;
+}
+.pf-sheet .pf-stats,
+.pf-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--line-strong);
+}
+.pf-sheet .pf-stats div,
+.pf-stats div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 0;
+  padding: 16px 18px 18px;
+  background: var(--bg-soft);
+}
+.pf-stats dd {
+  margin: 0;
+  color: var(--accent-strong);
+  font-size: clamp(19px, 2vw, 24px);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.pf-stats dt {
+  color: var(--text-2);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.pf-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.pf-tab {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--bg-soft);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+.pf-tab:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--line-strong));
+}
+.pf-tab[aria-selected='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.pf-tab .pf-tab-visual {
+  aspect-ratio: 4 / 3;
+}
+.pf-tab .pf-mock {
+  transform: scale(0.72);
+}
+.pf-tab .pf-statmock-num {
+  font-size: 19px;
+}
+.pf-tab-text {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 12px 14px 14px;
+}
+.pf-tab-label {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.pf-tab strong {
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.pf-tab[aria-selected='true'] .pf-tab-label {
+  color: var(--accent-strong);
+}
+.pf-panels {
+  scroll-margin-top: calc(var(--header-h, 64px) + 16px);
+  margin-top: 40px;
+  max-width: 820px;
+}
+.pf-panels .pf-sheet + .pf-sheet {
+  margin-top: 0;
+}
+.pf-screen figcaption {
+  margin-top: 12px;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: center;
+}
+.pf-sheet footer .pf-ref--read {
+  padding: 4px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line-strong));
+  border-radius: 999px;
+  color: var(--accent-strong);
+}
+.pf-other {
+  margin-top: 56px;
+  max-width: 820px;
+}
+.pf-sheet .pf-other h3,
+.pf-other h3 {
+  margin: 0 0 14px;
+  padding-left: 0;
+  font-size: clamp(18px, 1.8vw, 21px);
+}
+.pf-sheet .pf-other h3::before {
+  display: none;
+}
+.pf-other ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pf-other li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--line-strong);
+  color: var(--text);
+  font-size: 15.5px;
+  line-height: 1.6;
+}
+.pf-other li span {
+  flex: 1 1 24em;
+}
+.pf-other a {
+  color: var(--accent-strong);
+  font-size: 13px;
+}
+.pf-other a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 960px) {
+  .pf-tabs {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 8px;
+  }
+  .pf-tab {
+    flex: 0 0 min(220px, 62vw);
+    scroll-snap-align: start;
+  }
+  .pf-stats,
+  .pf-sheet .pf-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (max-width: 760px) {
   .pf-brief,
@@ -455,8 +716,35 @@
      바로 아래에 같은 내용이 자세히 이어지고, 각 장이 A4 한 장을 넘지 않게 합니다. */
   .pf-cases-title,
   .pf-cases,
-  .pf-brief {
+  .pf-brief,
+  .pf-screen-only,
+  .pf-screen figcaption {
     display: none;
+  }
+  /* 종이에서는 각 장이 A4 한 장에 들어가도록 화면 그림과 그 밖의 일 목록을 뺍니다. 그림은 웹 페이지에서 봅니다. */
+  .portfolio .pf-screen,
+  .pf-other {
+    display: none;
+  }
+  .pf-summary {
+    margin-top: 14px;
+    gap: 10px;
+  }
+  .pf-roles li {
+    padding: 2px 10px;
+    font-size: 12px;
+  }
+  .pf-stats div {
+    padding: 8px 10px 10px !important;
+  }
+  .pf-stats dd {
+    font-size: 17px;
+  }
+  .pf-stats dt {
+    font-size: 11px;
+  }
+  .pf-mock-figure {
+    margin-top: 12px !important;
   }
   .pf-sheet > * {
     flex: none;

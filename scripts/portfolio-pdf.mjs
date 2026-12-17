@@ -62,10 +62,12 @@ async function print(browser, origin) {
     }));
   }, site);
   assert(sizes.length, '인쇄할 .pf-sheet가 없습니다.');
-  sizes.forEach(({ width, height, contentWidth, contentHeight }, i) => {
-    assert(Math.abs(width - a4.width) <= 2 && height >= a4.height - 8 && height <= a4.height + 1, `${i + 1}쪽 크기를 확인해 주세요. ${width} × ${height}px`);
-    assert(contentWidth <= width + 1 && contentHeight <= height + 1, `${i + 1}쪽 본문이 넘칩니다. ${contentWidth} × ${contentHeight}px`);
-  });
+  // 넘치는 쪽을 한 번에 모두 알려 줘서, 여러 쪽을 고칠 때 빌드를 여러 번 돌리지 않게 합니다.
+  const problems = sizes.flatMap(({ width, height, contentWidth, contentHeight }, i) => [
+    ...(Math.abs(width - a4.width) <= 2 && height >= a4.height - 8 && height <= a4.height + 1 ? [] : [`${i + 1}쪽 크기를 확인해 주세요. ${width} × ${height}px`]),
+    ...(contentWidth <= width + 1 && contentHeight <= height + 1 ? [] : [`${i + 1}쪽 본문이 넘칩니다. ${contentWidth} × ${contentHeight}px`]),
+  ]);
+  assert(!problems.length, `${problems.join('\n')}\n(쪽마다 높이 ${sizes.map((s) => s.height).join(', ')}px, A4는 ${a4.height}px)`);
 
   // 인쇄용 한글 머리말이 시스템 글꼴로 대체되면 Linux에서는 빈 사각형으로 남습니다.
   const session = await page.context().newCDPSession(page);
