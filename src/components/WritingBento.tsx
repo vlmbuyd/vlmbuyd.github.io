@@ -12,7 +12,7 @@ import type { PostSummary } from '@/lib/content';
 import s from './WritingBento.module.css';
 
 export type BentoTone = 'plain' | 'tint' | 'glow';
-export type BentoItem = { post: PostSummary; size: 'hero' | 'wide' | 'small' | 'half' | 'third'; tone: BentoTone };
+export type BentoItem = { post: PostSummary; size: 'hero' | 'wide' | 'small' | 'half' | 'third'; tone: BentoTone; badge?: string };
 
 function kindOf(post: PostSummary) {
   if (post.episode) return post.episode;
@@ -26,7 +26,7 @@ function titleOf(post: PostSummary) {
 export default function WritingBento({ items, label }: { items: BentoItem[]; label: string }) {
   return (
     <ul className={s.bento} aria-label={label}>
-      {items.map(({ post, size, tone }, i) => (
+      {items.map(({ post, size, tone, badge }, i) => (
         <li key={post.id} className={clsx(s.cell, s[size])} data-reveal="" style={vars({ '--d': i % 4 })}>
           <Link
             href={`/posts/${post.id}`}
@@ -34,7 +34,10 @@ export default function WritingBento({ items, label }: { items: BentoItem[]; lab
             style={vars({ '--tint': post.art.bg, '--tint-2': post.art.tint })}
           >
             <p className={s.top}>
-              <span>{kindOf(post)}</span>
+              <span className={s.kind}>
+                {badge && <span className={clsx(s.badge, badge === '새 글' && s.fresh)}>{badge}</span>}
+                {kindOf(post)}
+              </span>
               <time dateTime={post.date}>{formatDate(new Date(post.date), 'short')}</time>
             </p>
             <div className={s.body}>

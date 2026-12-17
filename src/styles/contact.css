@@ -24,38 +24,15 @@
   font-size: clamp(25px, 2.3vw, 32px);
   font-weight: 400;
 }
-.contact .mail,
 .contact .networks {
   display: flex;
   gap: 8px;
   align-items: center;
 }
-
-.contact .mail button {
-  width: 32px;
-  height: 42px;
-  color: var(--text-2);
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-.contact .mail button span {
-  position: absolute;
-  bottom: 92%;
-  left: 0;
-  background: var(--bg);
-  padding: 2px;
-  width: max-content;
-  color: var(--accent);
-  font-size: 21px;
-}
 .contact .networks {
   margin-top: 20px;
   gap: 4px;
   flex-wrap: wrap;
-}
-.contact .mail button:is(:hover, :focus-visible) {
-  color: var(--accent);
 }
 @media (max-width: 720px) {
   .contact {
@@ -67,10 +44,6 @@
   }
   .contact .postcard {
     width: 155px;
-  }
-  .contact .mail {
-    justify-content: center;
-    gap: 0;
   }
   .contact .networks {
     gap: 4px;

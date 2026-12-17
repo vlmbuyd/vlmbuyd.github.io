@@ -24,15 +24,15 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
 
   const topicOf = (post: PostSummary) =>
     ARTICLE_TOPICS.find((t) => t.tags.length === 0 || t.tags.some((tag) => post.tags.includes(tag)))!.key;
-  /** 연재 글(knot EP. 1, 2, …)은 1편부터 차례로 놓고, 나머지는 최근 글부터 둡니다. */
+  /** 모든 묶음을 오래된 글부터 놓습니다. 연재 글(knot EP. 1, 2, …)은 편 순서를 따릅니다. */
   const byEpisode = (a: PostSummary, b: PostSummary) =>
-    a.order != null && b.order != null ? a.order - b.order : a.order != null ? -1 : b.order != null ? 1 : 0;
+    a.order != null && b.order != null ? a.order - b.order : a.date.localeCompare(b.date);
   const topics = ARTICLE_TOPICS.map((t) => ({ ...t, items: groups.article.filter((post) => topicOf(post) === t.key).sort(byEpisode) })).filter(
     (t) => t.items.length > 0,
   );
   const journalOf = (post: PostSummary) =>
     JOURNAL_TOPICS.find((t) => t.tags.length === 0 || t.tags.some((tag) => post.tags.includes(tag)))!.key;
-  const journalTopics = JOURNAL_TOPICS.map((t) => ({ ...t, items: groups.journal.filter((post) => journalOf(post) === t.key) })).filter(
+  const journalTopics = JOURNAL_TOPICS.map((t) => ({ ...t, items: groups.journal.filter((post) => journalOf(post) === t.key).sort(byEpisode) })).filter(
     (t) => t.items.length > 0,
   );
 
