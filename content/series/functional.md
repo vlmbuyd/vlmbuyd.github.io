@@ -15,6 +15,11 @@ chapters:
     from: 10
     to: 18
     note: '함수에 숨은 인자를 드러내고, 타임라인을 격리하기'
+book:
+  title: '쏙쏙 들어오는 함수형 코딩'
+  author: '에릭 노먼드'
+  publisher: '제이펍'
+  href: 'https://ebook-product.kyobobook.co.kr/dig/epd/ebook/E000002993446'
 ---
 
 쏙쏙 들어오는 함수형 코딩으로 스터디를 진행했습니다. 코드 스멜을 넣은 실습 코드를 직접 만들고, 세 페어가 같은 코드를 리팩터링했습니다.

@@ -53,6 +53,8 @@ export const seriesSchema = z.object({
   maps: z.array(z.object({ title: z.string(), note: z.string().optional(), id: z.string().regex(/^[a-z0-9-]+$/) })).default([]),
   // 노트를 장이나 주제로 나눌 때 씁니다. from~to는 노트의 seriesOrder 범위, orders는 그 번호를 직접 고를 때 씁니다.
   chapters: z.array(z.object({ title: z.string(), from: z.number().optional(), to: z.number().optional(), orders: z.array(z.number()).optional(), note: z.string().optional() })).default([]),
+  /** 스터디에서 함께 읽은 교재 */
+  book: z.object({ title: z.string(), author: z.string(), publisher: z.string().optional(), href: z.string().url().optional() }).optional(),
 });
 
 /** 일기: 손으로 쓴 일기, 휴대폰에 적어 둔 메모, 하루 회고. 날짜가 곧 파일 이름입니다. */

@@ -6,4 +6,9 @@ motif: network
 color: sky
 order: 5
 status: done
+book:
+  title: 'HTTP 완벽 가이드'
+  author: '데이빗 고울리 외'
+  publisher: '인사이트'
+  href: 'https://ebook.insightbook.co.kr/book/118'
 ---

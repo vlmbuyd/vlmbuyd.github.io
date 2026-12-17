@@ -59,6 +59,19 @@ export default async function SeriesPage({ params }: Params) {
           <p className={clsx(s.meta, 'mono')} data-reveal="" style={vars({ '--d': 3 })}>
             {status} / {series.posts.length}편
           </p>
+          {d.book && (
+            <p className={s.textbook} data-reveal="" style={vars({ '--d': 3 })}>
+              <span className={clsx(s.textbookLabel, 'mono')}>함께 읽은 책</span>
+              {d.book.href ? (
+                <a href={d.book.href} target="_blank" rel="noopener noreferrer" data-ph="textbook_open">
+                  {d.book.title} <span aria-hidden="true">↗</span>
+                </a>
+              ) : (
+                <strong>{d.book.title}</strong>
+              )}
+              <span className="faint">{[d.book.author, d.book.publisher].filter(Boolean).join(', ')}</span>
+            </p>
+          )}
           {intro && <div className={clsx('prose', s.intro)} data-reveal="" dangerouslySetInnerHTML={{ __html: intro }} />}
         </div>
       </header>

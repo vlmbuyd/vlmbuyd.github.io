@@ -25,6 +25,11 @@ chapters:
     from: 29
     to: 42
     note: '유효한 상태만 표현하는 타입'
+book:
+  title: '이펙티브 타입스크립트'
+  author: '댄 밴더캄'
+  publisher: '인사이트'
+  href: 'https://ebook.insightbook.co.kr/book/104'
 ---
 
 이펙티브 타입스크립트 스터디를 이끌며 질문 7개를 올리고 19개에 답했습니다. tsc가 타입을 추론하고, 넓히고, 좁히는 과정을 컨셉맵으로 직접 그렸습니다.

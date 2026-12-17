@@ -2,8 +2,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Lexer, Parser, TextRenderer } from 'marked';
 import BookCover from '@/components/BookCover';
-import { jackets } from '@/components/BookCoverArt';
-import { pencil } from '@/lib/palette';
 import Thumbnail from '@/components/Thumbnail';
 import { getBooks, type Book } from '@/lib/books';
 import { getPosts, getSeries, postArt, type Post } from '@/lib/content';
@@ -39,8 +37,6 @@ function excerpt({ body, data }: Post) {
 }
 
 function bookEntry(b: Book): RailEntry {
-  const jacket = jackets[b.id];
-  const base = jacket?.base ?? '#2f2c2a';
   const period = b.status === 'reading' && b.started ? b.started.slice(0, 7).replace('-', '.') + '부터' : b.when;
   return {
     id: b.id,
@@ -49,7 +45,6 @@ function bookEntry(b: Book): RailEntry {
     excerpt: b.line,
     meta: [b.author, period, b.quoteCount ? '밑줄 ' + b.quoteCount + '곳' : ''].filter(Boolean),
     picture: <BookCover id={b.id} title={b.coverTitle} author={b.author} color={b.color} />,
-    spine: { base, wash: jacket?.wash ?? pencil(b.color) ?? '#6b6560' },
   };
 }
 

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { vars } from '@/lib/css';
 import s from './JournalRail.module.css';
 
@@ -16,8 +16,6 @@ export type RailEntry = {
   /** 날짜 옆에 덧붙일 짧은 정보 (저자, 밑줄 수 등) */
   meta?: string[];
   picture: ReactNode;
-  /** 접힌 책등에 칠할 색. 책처럼 보여 줄 때만 씁니다. */
-  spine?: { base: string; wash: string };
 };
 
 const number = (n: number) => String(n).padStart(2, '0');
@@ -27,7 +25,7 @@ const HOVER_DELAY = 90;
 
 type Props = {
   entries: RailEntry[];
-  /** journal: 사진을 흑백으로 접어 두는 회고, book: 색이 있는 책등으로 접어 두는 기록 */
+  /** journal: 사진을 흑백으로 접어 두는 회고, book: 표지를 흑백 사진처럼 접어 두고 펼치면 책을 세워 보여 주는 기록 */
   kind?: 'journal' | 'book';
   noun?: string;
   track?: string;
@@ -101,7 +99,7 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
         )}
       </div>
       <div className={s.strip} ref={strip} style={vars({ '--count': entries.length })} onPointerLeave={() => window.clearTimeout(timer.current)}>
-        {entries.map(({ id, href, title, label, excerpt, picture, spine }, i) => (
+        {entries.map(({ id, href, title, label, excerpt, picture }, i) => (
           <Link
             key={id}
             href={href}
@@ -111,7 +109,6 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
             data-open={active === i}
             aria-label={[label, title].filter(Boolean).join(' ')}
             aria-describedby={active === i && excerpt ? 'intro-' + id : undefined}
-            style={spine ? ({ '--spine-base': spine.base, '--spine-wash': spine.wash } as CSSProperties) : undefined}
             onPointerEnter={(e) => {
               // 키보드로 책을 펼칠 때 정지한 포인터 아래의 책이 다시 열리지 않게 합니다.
               if (e.pointerType !== 'mouse' || i === active) return;
@@ -129,7 +126,14 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
             }}
           >
             <div className={s.picture} aria-hidden="true">
-              {picture}
+              {kind === 'book' ? (
+                <>
+                  <div className={s.backdrop}>{picture}</div>
+                  <div className={s.front}>{picture}</div>
+                </>
+              ) : (
+                picture
+              )}
             </div>
             <span className={s.spine} aria-hidden="true">
               <span>{number(i + 1)}</span>

@@ -12,7 +12,7 @@ const studies: Partial<Record<string, Study>> = {
   javascript: { paper: '#e6cf9f', accent: '#c9962f', art: EventLoop },
   typescript: { paper: '#b6c6e6', accent: '#3d6fc0', art: Generic },
   functional: { paper: '#c6d3b6', accent: '#5f9a7a', art: Pipe },
-  'object-oriented': { paper: '#eadfc6', accent: '#c46a4f', art: Objects },
+  'object-oriented': { paper: '#e9e0cb', accent: '#c4553e', art: Objects },
   network: { paper: '#b0cfcd', accent: '#2f7d86', art: Exchange },
   'system-design': { paper: '#c4c1da', accent: '#6a62a8', art: Layers },
   'velog-knot': { paper: '#efede8', accent: '#5f625e', art: Knot },
@@ -68,21 +68,41 @@ function Pipe({ accent }: { accent: string }) {
   );
 }
 
-// 메시지를 주고받는 두 객체
+// 원 안의 원. 오브젝트 표지의 구성을 빌려, 큰 테두리(시스템) 안에서 겹치는 원(객체)과 가로지르는 선(메시지)으로 다시 그렸습니다.
 function Objects({ accent }: { accent: string }) {
-  // 책의 중심 생각: 객체는 메시지를 주고받으며 협력합니다. 세 객체가 메시지를 건네는 장면입니다.
+  const thin = { strokeWidth: 2.1 };
   return (
     <>
-      <rect x="54" y="96" width="78" height="64" rx="14" />
-      <circle cx="214" cy="140" r="36" fill={accent} />
-      <path d="M118 236l34-58 34 58z" />
-      <path d="M140 118c22-14 40-14 54-4" strokeWidth="5" />
-      <path d="M186 104l10 10-13 5" strokeWidth="5" />
-      <path d="M202 184c-4 20-14 32-30 40" strokeWidth="5" />
-      <path d="M168 212l4 14 12-6" strokeWidth="5" />
-      <path d="M118 214c-22-4-34-18-38-40" strokeWidth="5" />
-      <path d="M72 182l8-10 9 9" strokeWidth="5" />
-      <path d="M74 120h38M74 138h22" strokeWidth="4.5" />
+      {/* 테두리 뒤를 가로지르는 두 띠 */}
+      <path d="M-20 18 L32 -18 L330 330 L276 368 Z" fill="#7fa79b" fillOpacity="0.78" stroke="none" />
+      <path d="M320 30 L338 66 L-18 338 L-36 300 Z" fill="#dcb768" fillOpacity="0.72" stroke="none" />
+      <circle cx="150" cy="172" r="104" fill="#efe7d4" stroke="none" />
+      {/* 겹치는 원들 */}
+      <circle cx="122" cy="132" r="34" fill="#d99aa6" fillOpacity="0.85" stroke="none" />
+      <circle cx="150" cy="140" r="30" fill={accent} fillOpacity="0.9" stroke="none" />
+      <circle cx="198" cy="128" r="21" fill="#8c4a6c" fillOpacity="0.85" stroke="none" />
+      <circle cx="146" cy="190" r="40" fill="#6d6a3e" fillOpacity="0.62" stroke="none" />
+      <circle cx="196" cy="180" r="32" fill="#4f8f82" fillOpacity="0.8" stroke="none" />
+      <circle cx="184" cy="214" r="25" fill="#e2c94f" fillOpacity="0.78" stroke="none" />
+      <circle cx="120" cy="222" r="18" fill="#c8513b" fillOpacity="0.9" stroke="none" />
+      <circle cx="138" cy="172" r="16" fill="#d8573d" strokeWidth="4" />
+      <circle cx="92" cy="186" r="12" fill="#8fb59e" strokeWidth="3.4" />
+      <circle cx="84" cy="154" r="10" fill="#c8513b" strokeWidth="3.4" />
+      {/* 점처럼 작은 객체 */}
+      <circle cx="138" cy="172" r="4.5" fill="#26231f" stroke="none" />
+      <circle cx="176" cy="148" r="7" fill="#26231f" stroke="none" />
+      <circle cx="207" cy="181" r="10" fill="#2c3f5c" stroke="none" />
+      <circle cx="200" cy="226" r="6" fill="#26231f" stroke="none" />
+      <circle cx="160" cy="236" r="4" fill="#c8513b" stroke="none" />
+      <circle cx="230" cy="232" r="7" fill="#b9617a" stroke="none" />
+      <circle cx="104" cy="248" r="9" fill="#d9846a" stroke="none" />
+      <circle cx="160" cy="94" r="4.5" fill="#c8513b" stroke="none" />
+      <circle cx="70" cy="204" r="4" fill="#3d4f8a" stroke="none" />
+      {/* 객체 사이를 가로지르는 메시지 */}
+      <path d="M70 160 L238 196 M86 118 L224 240 M108 102 L188 238 M214 100 L178 244 M66 196 L214 132" {...thin} />
+      <path d="M160 92 L176 104 M164 86 L180 98 M240 176 L262 172 M238 184 L260 180 M196 236 L210 254 M202 232 L216 250" {...thin} />
+      {/* 시스템의 경계 */}
+      <circle cx="150" cy="172" r="104" fill="none" strokeWidth="11" />
     </>
   );
 }

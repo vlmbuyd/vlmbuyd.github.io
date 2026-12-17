@@ -199,35 +199,60 @@
     --extension: clamp(156px, 58cqw, 266px);
   }
 }
-/* 기록 서가의 책: 접힌 책은 색이 있는 책등으로, 펼친 책은 표지를 가운데 세워 보여 줍니다. */
-.shelf[data-kind='book'] .book {
-  background: var(--spine-base, #2a2826);
-  border-radius: 2px 4px 4px 2px;
-  box-shadow: inset 3px 0 6px -3px #0007, inset -1px 0 0 #ffffff14;
+/* 기록 서가의 책: 접힌 책은 표지를 가까이서 찍은 흑백 사진처럼, 펼친 책은 흐려진 표지 앞에 책을 세워 보여 줍니다. */
+.backdrop,
+.front {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+.backdrop {
+  width: calc(var(--open) * 1.08);
+  transform: rotate(-4deg) scale(1.06);
+}
+.backdrop > * {
+  border-radius: 0;
+  box-shadow: none;
+}
+.front {
+  width: calc(var(--rail-height) * 0.8 * 0.75);
+  opacity: 0;
+  transform: translateY(10px) scale(0.97);
 }
 .shelf[data-kind='book'] .picture {
-  filter: none;
-  opacity: 0;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(ellipse 70% 80% at 50% 55%, var(--spine-wash, #555), var(--spine-base, #2a2826) 78%);
+  overflow: hidden;
+  filter: grayscale(1) contrast(1.08) brightness(0.42);
+}
+.shelf[data-kind='book'] .picture::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 45%, #0000 40%, #000a),
+    url(/textures/grain.png);
+  background-size: auto, 180px;
+  mix-blend-mode: multiply;
+  opacity: 0.85;
+  pointer-events: none;
+}
+.shelf[data-kind='book'] .book:not([data-open='true']):is(:hover, :focus-visible) .picture {
+  filter: grayscale(0.5) contrast(1.04) brightness(0.62);
 }
 .shelf[data-kind='book'] .book[data-open='true'] .picture {
+  filter: none;
+}
+.shelf[data-kind='book'] .book[data-open='true'] .backdrop {
+  filter: blur(7px) brightness(0.58) saturate(0.85);
+}
+.shelf[data-kind='book'] .book[data-open='true'] .front {
   opacity: 1;
+  transform: none;
 }
-.shelf[data-kind='book'] .picture > * {
-  width: calc(var(--rail-height) * 0.82 * 0.75);
-  flex: none;
-}
-.shelf[data-kind='book'] .spine {
-  background: linear-gradient(90deg, #0000, #ffffff0d 40%, #0000 60%, #0002);
-}
-.shelf[data-kind='book'] .spine strong {
-  opacity: 0.92;
-  font-size: clamp(13px, 1.25cqw, 15px);
-}
-.shelf[data-kind='book'] .book:not([data-open='true']):is(:hover, :focus-visible) {
-  background: color-mix(in srgb, var(--spine-base, #2a2826) 78%, var(--spine-wash, #555));
+.front > * {
+  box-shadow:
+    0 24px 34px -16px #000c,
+    0 4px 10px -4px #0008;
 }
 .meta {
   color: var(--text-2);
@@ -238,8 +263,13 @@
       filter var(--t-base) var(--ease),
       opacity 520ms var(--ease);
   }
-  .shelf[data-kind='book'] .book[data-open='true'] .picture {
-    transition-delay: 120ms;
+  .backdrop {
+    transition: filter 700ms var(--ease);
+  }
+  .front {
+    transition:
+      opacity 520ms var(--ease) 140ms,
+      transform 700ms var(--ease) 140ms;
   }
   .headlines h3,
   .preview {

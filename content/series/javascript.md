@@ -20,6 +20,11 @@ chapters:
     from: 7
     to: 9
     note: '콜 스택과 이벤트 루프, 프로미스'
+book:
+  title: '모던 자바스크립트 Deep Dive'
+  author: '이웅모'
+  publisher: '위키북스'
+  href: 'https://wikibook.co.kr/mjs/'
 ---
 
 모던 자바스크립트 딥다이브를 교재로 우아한테크코스 JS/TS 스터디를 이끌며 쓴 노트입니다. 주마다 한 주제를 맡아 정리하고, 모르는 부분은 질문으로 먼저 적은 뒤 답을 고쳐 가며 공부했습니다.
