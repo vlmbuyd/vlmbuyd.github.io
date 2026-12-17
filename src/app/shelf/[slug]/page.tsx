@@ -82,7 +82,7 @@ export default async function SeriesPage({ params }: Params) {
         </section>
       )}
 
-      {series.posts.length === 0 ? (
+      {series.posts.length === 0 && !(d.status === 'planned' && intro) ? (
         <section className={clsx('wrap', s.chapters)}>
           <p className="eyebrow">Contents</p>
           <PluckLine tone="play" />
