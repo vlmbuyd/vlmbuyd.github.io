@@ -146,13 +146,12 @@ function Logo({ id }: { id: LogoId }) {
           <path d="M84 84 C76 74 90 68 82 56 M104 84 C96 74 110 68 102 56 M124 84 C116 74 130 68 122 56" fill="none" stroke="#F6F2E9" strokeWidth="5" strokeLinecap="round" />
         </>
       );
-    // 멋쟁이사자처럼: 계단처럼 꺾인 주황 기호와 하얀 깃발
+    // 멋쟁이사자처럼: 공식 심볼 (주황색 각진 사자)
     case 'likelion':
       return (
-        <>
-          <Shape d="M34 58 L80 58 L104 82 L104 128 L156 128 L156 156 L76 156 L76 94 L60 78 L34 78 Z" fill="#F08A24" />
-          <Shape d="M126 58 L170 50 L132 90 Z" fill="#F6F2E9" hatch={false} />
-        </>
+        <g transform="translate(28 64) scale(1.2)">
+          <Shape d="M0 0L34.85 21.8083V60H85.1583V45.9333H41.8833V0H0ZM85.15 0V21.8083L120 0H85.15Z" fill="#FF6A1A" w={3.2} />
+        </g>
       );
   }
 }
