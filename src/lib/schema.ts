@@ -62,6 +62,8 @@ export const projectSchema = z.object({
   team: z.string().optional(),
   stack: z.array(z.string()).default([]),
   highlights: z.array(z.string()).default([]),
+  /** 이 서비스로 할 수 있는 일. 상세 페이지 첫머리에 보여 줍니다. */
+  features: z.array(z.object({ title: z.string(), body: z.string() })).default([]),
   links: z.array(z.object({ label: z.string(), href: z.string() })).default([]),
   motif: z.string().optional(),
   color: z.string().optional(),

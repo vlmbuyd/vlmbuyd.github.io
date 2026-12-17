@@ -1,26 +1,26 @@
 # vlmbuyd.github.io
 
-프론트엔드 개발자 김예안의 블로그 겸 포트폴리오입니다.
+김예안의 블로그 겸 포트폴리오입니다. Next.js(App Router)를 정적 내보내기로 빌드해 GitHub Pages에 올립니다.
 
-**https://vlmbuyd.github.io**
+## 실행
 
-![첫 화면](docs/preview.webp)
-
-## 무엇이 있나요
-
-- **프로젝트**: knot, 한자리, FAll:ing 등 각 프로젝트에서 집중한 한 가지를 정리한 사례와 실제 화면 아카이브
-- **활동**: 우아한테크코스, 멋쟁이사자처럼, UMC에서 한 일. 발표 영상과 스터디 기록을 페이지 안에서 바로 볼 수 있습니다.
-- **글**: 개발 글, 학습 노트, 회고, 감상. 공부한 주제는 책장에 책처럼 엮었습니다.
-- **소개**: 일하는 방식과 걸어온 길, 연락처
-
-## 만든 방법
-
-Astro와 TypeScript로 만들고 GitHub Actions로 GitHub Pages에 배포합니다. 썸네일과 일러스트는 SVG 연필 필터로 직접 그렸습니다.
-
-```sh
+```bash
 npm install
-npm run dev            # 로컬 실행
-npm run import:velog   # velog 글 가져오기
+npm run dev     # 개발 서버
+npm run build   # out/ 에 정적 파일 생성
 ```
 
-글은 `src/content/posts`, 프로젝트는 `src/content/projects`, 이력은 `src/data/resume.ts`에서 고칩니다.
+## 구조
+
+- `content/` 글, 프로젝트, 활동, 시리즈 마크다운
+- `src/app/` 페이지
+- `src/components/` 화면 부품
+- `src/data/` 사이트 정보, 이력, 책 기록
+- `src/lib/` 마크다운 변환, 손그림 도구
+- `.github/workflows/deploy.yml` main에 올리면 빌드해서 배포
+
+글에 손으로 그은 밑줄과 동그라미를 넣는 규칙은 `CLAUDE.md`를 봐 주세요.
+
+## 분석(PostHog)
+
+저장소 Settings → Secrets and variables → Actions → Variables 에 `PUBLIC_POSTHOG_KEY`, `PUBLIC_POSTHOG_HOST`를 넣으면 다음 배포부터 켜집니다.

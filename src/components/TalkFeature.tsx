@@ -1,0 +1,88 @@
+'use client';
+/**
+ * 발표 영상을 이 페이지에서 바로 재생합니다.
+ * 처음에는 썸네일만 두고, 누르면 그 자리에서 영상으로 바뀝니다.
+ * 옆에는 발표 설명과 함께 읽을 글을 둡니다.
+ */
+import { useState } from 'react';
+import Link from 'next/link';
+import clsx from 'clsx';
+import { track } from '@/scripts/analytics';
+import '@/styles/talk.css';
+
+type RelLink = { label: string; href: string; internal?: boolean };
+type Props = { title: string; event: string; youtube: string; description: string; points?: string[]; related?: RelLink[] };
+
+export default function TalkFeature({ title, event, youtube, description, points = [], related = [] }: Props) {
+  const [playing, setPlaying] = useState(false);
+  const thumb = `https://i.ytimg.com/vi/${youtube}/hqdefault.jpg`;
+  const watch = `https://www.youtube.com/watch?v=${youtube}`;
+  return (
+    <section className="talk" data-reveal="">
+      <div className={clsx('player', playing && 'is-playing')}>
+        {!playing && (
+          <button
+            type="button"
+            className="poster"
+            aria-label={`${title} 영상 재생`}
+            onClick={() => {
+              track('talk_play', { video: youtube, page: location.pathname });
+              setPlaying(true);
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={thumb} alt="" loading="lazy" decoding="async" width={480} height={360} />
+            <span className="play" aria-hidden="true">
+              <svg viewBox="0 0 64 64">
+                <path d="M32 6 C48 5 59 16 58 32 C58 47 47 58 32 58 C16 59 6 48 6 32 C5 17 17 6 32 6 Z" className="ring" />
+                <path d="M26 21 L44 32 L26 43.5 Z" className="tri" />
+              </svg>
+            </span>
+            <span className="hint hand">여기서 바로 볼 수 있어요</span>
+          </button>
+        )}
+        {playing && (
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${youtube}?autoplay=1&rel=0&modestbranding=1`}
+            title={`${title} 발표 영상`}
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+        )}
+      </div>
+      <div className="side">
+        <span className="eyebrow">{event}</span>
+        <h3>{title}</h3>
+        <p className="desc">{description}</p>
+        {points.length > 0 && (
+          <ul className="points">
+            {points.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        )}
+        <ul className="talk-links">
+          <li>
+            <a className="arrow-link" href={watch} target="_blank" rel="noopener">
+              YouTube에서 보기 <span className="arrow">↗</span>
+            </a>
+          </li>
+          {related.map((l) => (
+            <li key={l.href}>
+              {l.internal ? (
+                <Link className="arrow-link" href={l.href}>
+                  {l.label} <span className="arrow">→</span>
+                </Link>
+              ) : (
+                <a className="arrow-link" href={l.href} target="_blank" rel="noopener">
+                  {l.label} <span className="arrow">↗</span>
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}

@@ -348,36 +348,29 @@ main {
 
 /* 마우스를 올리면 낙서가 GIF처럼 떨립니다. (개인적인 공간의 카드에만 씁니다) */
 .boil-on-hover:hover .boil-target {
-  filter: url(#pencil-wild);
+  filter: url(#pencil-boil);
 }
 
-/* 그림에 마우스를 올리면 프레임을 끊어 가며 들썩입니다. GIF 처럼 보이도록 steps 로 움직입니다. */
+/* 그림에 마우스를 올리면 천천히 한 번 기울었다 돌아옵니다. 눈에 띄되 정신 사납지 않게 둡니다. */
 .dance-on-hover .dancer {
   transform-box: fill-box;
   transform-origin: 50% 70%;
+  transition: transform 520ms cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 .dance-on-hover:hover .dancer {
-  animation: doodle-dance 640ms steps(1) infinite;
-  filter: url(#pencil-wild);
+  animation: doodle-sway 2.6s ease-in-out infinite alternate;
 }
-@keyframes doodle-dance {
+@keyframes doodle-sway {
   0% {
-    transform: rotate(0deg) translate(0, 0) scale(1.04);
+    transform: rotate(-1.6deg) translateY(0) scale(1.02);
   }
-  25% {
-    transform: rotate(-5deg) translate(-4px, -6px) scale(1.07);
-  }
-  50% {
-    transform: rotate(4deg) translate(3px, -10px) scale(1.06);
-  }
-  75% {
-    transform: rotate(-2deg) translate(-2px, -4px) scale(1.08);
+  100% {
+    transform: rotate(1.6deg) translateY(-3px) scale(1.035);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .boil-on-hover:hover .boil-target,
   .dance-on-hover:hover .dancer {
-    filter: url(#pencil);
     animation: none;
   }
 }

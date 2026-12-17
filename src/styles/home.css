@@ -70,7 +70,7 @@
     vector-effect: non-scaling-stroke;
     filter: url(#pencil);
   }
-.home .lead {
+.home .hero-lead {
     max-width: 30em;
     margin-top: calc(var(--rule) * 0.5);
     font-size: 18px;
@@ -213,7 +213,7 @@
 .home .greet {
       font-size: 28px;
     }
-.home .lead {
+.home .hero-lead {
       font-size: 16.5px;
     }
 .home .margin-line {

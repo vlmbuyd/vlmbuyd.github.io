@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: { default: `${SITE.title} | 프론트엔드 개발자의 작업과 기록`, template: `%s | ${SITE.title}` },
   description: SITE.description,
-  icons: { icon: '/favicon.svg' },
+  icons: { icon: '/favicon.svg', apple: '/apple-touch-icon.png' },
   alternates: { types: { 'application/rss+xml': '/rss.xml' } },
   openGraph: { type: 'website', locale: SITE.locale, siteName: SITE.title },
   twitter: { card: 'summary_large_image' },

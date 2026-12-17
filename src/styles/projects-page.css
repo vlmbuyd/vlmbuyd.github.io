@@ -1,0 +1,65 @@
+.projects-page .head {
+    display: grid;
+    gap: 20px;
+    padding: 72px 0 24px;
+  }
+.projects-page h1 {
+    display: grid;
+    gap: 6px;
+  }
+.projects-page .serif-line {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(48px, 6.4vw, 88px);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+.projects-page .ko {
+    font-size: clamp(22px, 2.6vw, 32px);
+    letter-spacing: -0.04em;
+    color: var(--text-2);
+    font-weight: 600;
+  }
+.projects-page .lead {
+    max-width: 36em;
+  }
+.projects-page .group {
+    padding-top: 96px;
+  }
+.projects-page .group-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+.projects-page .group-head h2 {
+    font-size: 22px;
+    letter-spacing: -0.03em;
+  }
+.projects-page .sub {
+    margin-top: 8px;
+    font-size: 14.5px;
+  }
+.projects-page .grid.grid--archive {
+    gap: 48px 28px;
+  }
+.projects-page .lead-project {
+    padding: 48px 0 16px;
+  }
+.projects-page .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 56px 32px;
+    padding-top: 48px;
+  }
+@media (max-width: 960px) {.projects-page .grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+  }
+@media (max-width: 600px) {.projects-page .grid {
+      grid-template-columns: 1fr;
+    }
+
+  }
+

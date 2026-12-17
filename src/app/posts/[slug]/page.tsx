@@ -109,7 +109,7 @@ export default async function PostPage({ params }: Params) {
                 <div>
                   <dt>묶음</dt>
                   <dd>
-                    <Link className="link-line" href={`/study/${series.id}`}>
+                    <Link className="link-line" href={`/shelf/${series.id}`}>
                       {series.data.title}
                     </Link>{' '}
                     <span className="faint">

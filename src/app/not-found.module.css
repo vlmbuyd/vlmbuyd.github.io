@@ -1,0 +1,4 @@
+.nf { display: grid; justify-items: center; gap: 12px; padding: 96px 0 40px; text-align: center; }
+.doodle { width: 160px; height: 160px; }
+.note { font-size: 28px; color: var(--accent); }
+.nf h1 { font-size: 120px; line-height: 1; margin-bottom: 16px; }

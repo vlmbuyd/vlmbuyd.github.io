@@ -1,0 +1,336 @@
+.head {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 56px;
+  align-items: center;
+  padding-top: 72px;
+}
+.back {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+}
+.status {
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.title {
+  margin: 16px 0 14px;
+  font-size: clamp(44px, 6vw, 84px);
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+}
+.tagline {
+  font-size: clamp(19px, 2vw, 26px);
+  color: var(--text-2);
+  letter-spacing: -0.035em;
+}
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 32px;
+}
+.art {
+  position: relative;
+}
+
+/* 한눈에 보기 */
+.glance {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 56px;
+  padding-top: 96px;
+}
+.label {
+  display: block;
+  margin-bottom: 14px;
+  font-family: var(--font-hand);
+  font-size: 24px;
+  color: var(--accent);
+}
+.summary {
+  font-size: clamp(18px, 1.7vw, 21px);
+  line-height: 1.8;
+  letter-spacing: -0.025em;
+}
+.facts {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+.facts dl {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+}
+.facts dt {
+  font-size: 12.5px;
+  color: var(--text-3);
+  margin-bottom: 4px;
+}
+.facts dd {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.65;
+}
+.chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  padding-top: 56px;
+}
+.feature {
+  position: relative;
+  padding: 26px 24px 24px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  transition:
+    transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color var(--t-base) var(--ease);
+}
+.feature:hover {
+  transform: translateY(-5px) rotate(-0.5deg);
+  border-color: var(--line-strong);
+}
+.featureNo {
+  display: block;
+  margin-bottom: 14px;
+  font-family: var(--font-hand);
+  font-size: 34px;
+  line-height: 1;
+  color: var(--accent);
+}
+.feature h3 {
+  font-size: 19px;
+  margin-bottom: 8px;
+}
+.feature p {
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--text-2);
+}
+
+/* 핵심 한 가지 */
+.point {
+  margin-top: 72px;
+  padding: 34px 38px 36px;
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--line-strong);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.pointTitle {
+  font-size: clamp(24px, 2.6vw, 32px);
+  letter-spacing: -0.045em;
+  margin: 6px 0 12px;
+}
+.pointBody {
+  max-width: 44em;
+  font-size: 16.5px;
+  line-height: 1.8;
+  color: var(--text-2);
+}
+.highlights {
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.highlights li {
+  position: relative;
+  padding-left: 18px;
+  font-size: 15.5px;
+  line-height: 1.7;
+}
+.highlights li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.72em;
+  width: 7px;
+  height: 2px;
+  background: var(--accent);
+  transform: rotate(-12deg);
+}
+
+.section {
+  padding-top: 112px;
+}
+.sectionHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 36px;
+  flex-wrap: wrap;
+}
+.sectionHead h2 {
+  font-size: clamp(26px, 3vw, 36px);
+  letter-spacing: -0.045em;
+}
+
+/* 더 자세히 / 트러블슈팅 */
+.dives {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.dive {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 22px;
+  align-items: start;
+  padding: 26px 8px 26px 0;
+  border-top: 1px solid var(--line);
+  transition:
+    padding-left 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color var(--t-base) var(--ease);
+}
+.dives li:last-child .dive {
+  border-bottom: 1px solid var(--line);
+}
+.dive:hover {
+  padding-left: 14px;
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+.diveNo {
+  font-family: var(--font-hand);
+  font-size: 40px;
+  line-height: 1;
+  color: var(--accent);
+}
+.diveTitle {
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.4;
+}
+.diveTeaser {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--text-2);
+}
+.diveGo {
+  align-self: center;
+  font-size: 22px;
+  color: var(--text-3);
+  transition:
+    transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    color var(--t-fast) var(--ease);
+}
+.dive:hover .diveGo {
+  transform: translateX(6px);
+  color: var(--accent);
+}
+
+.next {
+  padding-top: 112px;
+}
+.nextLink {
+  display: grid;
+  gap: 6px;
+  padding: 36px 0 8px;
+  transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.nextLink:hover {
+  transform: translateX(8px);
+}
+.nextTitle {
+  font-size: clamp(30px, 4vw, 52px);
+  letter-spacing: -0.05em;
+  font-weight: 750;
+}
+
+/* 깊이 보기 */
+.partHead {
+  padding-top: 72px;
+}
+.partHead > * {
+  max-width: 860px;
+}
+.partNo {
+  display: block;
+  font-family: var(--font-hand);
+  font-size: 30px;
+  color: var(--accent);
+  margin: 18px 0 6px;
+}
+.partTitle {
+  font-size: clamp(32px, 4.4vw, 54px);
+  letter-spacing: -0.05em;
+  line-height: 1.2;
+}
+.partBody {
+  max-width: 760px;
+  padding-top: 40px;
+}
+.partNav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  max-width: 760px;
+  padding-top: 72px;
+}
+.partNav a {
+  display: grid;
+  gap: 4px;
+  padding: 20px 22px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  transition:
+    transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color var(--t-base) var(--ease);
+}
+.partNav a:hover {
+  transform: translateY(-4px);
+  border-color: var(--line-strong);
+}
+.partNav small {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.partNavNext {
+  text-align: right;
+}
+
+@media (max-width: 960px) {
+  .head,
+  .glance {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  .features {
+    grid-template-columns: 1fr;
+  }
+  .point {
+    padding: 26px 22px;
+  }
+  .dive {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .diveGo {
+    display: none;
+  }
+  .partNav {
+    grid-template-columns: 1fr;
+  }
+}

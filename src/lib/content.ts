@@ -179,3 +179,25 @@ export function toSummary(post: Post): PostSummary {
     review: d.review,
   };
 }
+
+export type ProjectPart = { n: number; slug: string; title: string; body: string; teaser: string };
+
+/**
+ * 프로젝트 본문에서 "## 01. 제목" 처럼 번호가 붙은 절을 떼어 내, 각각 따로 읽는 깊이 보기 페이지로 만듭니다.
+ * 번호 붙은 절이 없으면 본문을 그대로 한 페이지에 둡니다.
+ */
+export function projectParts(project: Project): { intro: string; parts: ProjectPart[] } {
+  const chunks = project.body.split(/^## /m);
+  const intro = chunks[0].trim();
+  const numbered = chunks.slice(1).filter((c) => /^\d+\.\s/.test(c));
+  if (numbered.length < 2) return { intro: project.body, parts: [] };
+  const parts = numbered.map((c, i) => {
+    const [head, ...rest] = c.split('\n');
+    const body = rest.join('\n').trim();
+    const title = head.replace(/^\d+\.\s*/, '').trim();
+    const first = body.split(/\n\s*\n/)[0] ?? '';
+    const teaser = first.replace(/\*\*[^*]+?\.\*\*\s*/, '').replace(/[*=()]{2}/g, '').trim();
+    return { n: i + 1, slug: String(i + 1).padStart(2, '0'), title, body, teaser };
+  });
+  return { intro, parts };
+}

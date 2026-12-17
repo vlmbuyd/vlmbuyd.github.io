@@ -1,0 +1,120 @@
+.acts .head {
+    display: grid;
+    gap: 20px;
+    padding: 72px 0 56px;
+  }
+.acts h1 {
+    display: grid;
+    gap: 6px;
+  }
+.acts .serif-line {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(48px, 6.4vw, 88px);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+.acts .serif-line em {
+    color: var(--accent);
+  }
+.acts .ko {
+    font-size: clamp(22px, 2.6vw, 32px);
+    letter-spacing: -0.04em;
+    color: var(--text-2);
+    font-weight: 600;
+  }
+.acts .lead {
+    max-width: 38em;
+  }
+.acts .list {
+    list-style: none;
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+.acts .row {
+    display: grid;
+    grid-template-columns: 170px 72px minmax(0, 1fr) 24px;
+    gap: 28px;
+    align-items: start;
+    padding: 32px 0;
+  }
+.acts .period {
+    padding-top: 6px;
+    font-size: 13px;
+    color: var(--text-3);
+  }
+.acts .mark {
+    width: 64px;
+    height: 64px;
+    opacity: 0.9;
+  }
+.acts .text {
+    display: grid;
+    gap: 6px;
+  }
+.acts .kind {
+    font-size: 13px;
+    color: var(--text-3);
+  }
+.acts .title {
+    font-size: clamp(22px, 2.6vw, 30px);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    transition: color var(--t-fast) var(--ease);
+  }
+.acts .role {
+    color: var(--text-2);
+  }
+.acts .summary {
+    max-width: 46em;
+    margin-top: 6px;
+    font-size: 15.5px;
+    color: var(--text-2);
+  }
+.acts .made {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+  }
+.acts .made-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--text-3);
+    margin-right: 4px;
+  }
+.acts .arrow {
+    padding-top: 6px;
+    color: var(--text-3);
+    transition: transform var(--t-base) var(--ease), color var(--t-fast) var(--ease);
+  }
+.acts .row:hover .title {
+    color: var(--accent);
+  }
+.acts .row:hover .arrow {
+    color: var(--accent);
+    transform: translateX(4px);
+  }
+@media (max-width: 820px) {.acts .row {
+      grid-template-columns: 48px minmax(0, 1fr);
+      gap: 16px;
+      padding: 26px 0;
+    }
+.acts .period {
+      grid-column: 1 / -1;
+      padding: 0;
+    }
+.acts .mark {
+      width: 44px;
+      height: 44px;
+    }
+.acts .arrow {
+      display: none;
+    }
+
+  }
+

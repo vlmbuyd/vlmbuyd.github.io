@@ -1,0 +1,262 @@
+.book {
+  position: relative;
+}
+.stack {
+  position: relative;
+  height: clamp(440px, 36vw, 492px);
+  perspective: 1600px;
+  outline-offset: 8px;
+  touch-action: pan-y;
+}
+.page {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 4px;
+  padding: 22px 26px 20px;
+  border-radius: 4px 8px 8px 4px;
+  color: #2a2824;
+  background-color: #f1ebdd;
+  /* 공책 모눈 */
+  background-image:
+    linear-gradient(rgba(91, 116, 214, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(91, 116, 214, 0.1) 1px, transparent 1px);
+  background-size: 20px 20px;
+  background-position: 10px 10px;
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.08),
+    0 26px 56px -22px rgba(0, 0, 0, 0.6),
+    -6px 0 0 -2px #e4dcc8,
+    -9px 0 0 -4px #d6cdb6;
+  transform-origin: 0 50%;
+  backface-visibility: hidden;
+  opacity: 0;
+  visibility: hidden;
+}
+.current {
+  opacity: 1;
+  visibility: visible;
+  z-index: 2;
+}
+.outFwd {
+  visibility: visible;
+  opacity: 1;
+  z-index: 3;
+  animation: turn-away 640ms cubic-bezier(0.55, 0.05, 0.25, 1) forwards;
+}
+.outBack {
+  visibility: visible;
+  opacity: 1;
+  z-index: 1;
+}
+.inBack {
+  z-index: 3;
+  animation: turn-back 640ms cubic-bezier(0.25, 0.6, 0.35, 1) both;
+}
+@keyframes turn-away {
+  0% {
+    transform: rotateY(0);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotateY(-100deg);
+    opacity: 0;
+  }
+}
+@keyframes turn-back {
+  0% {
+    transform: rotateY(-100deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotateY(0);
+    opacity: 1;
+  }
+}
+
+.art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  overflow: hidden;
+}
+.doodle {
+  width: min(78%, 250px);
+  height: auto;
+  max-height: 100%;
+}
+.logoArt {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(72%, 230px);
+  aspect-ratio: 1;
+}
+.logoBack {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.55;
+}
+.logo {
+  position: relative;
+  width: 74%;
+  height: auto;
+  transform: rotate(-5deg);
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.25));
+}
+
+.text {
+  display: grid;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1.5px dashed rgba(42, 40, 36, 0.28);
+}
+.when {
+  font-size: 24px;
+  line-height: 1.1;
+  color: #4a63c8;
+}
+.title {
+  font-size: 22px;
+  letter-spacing: -0.04em;
+  line-height: 1.25;
+  color: #23211d;
+}
+.body {
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: #4a463e;
+  letter-spacing: -0.015em;
+  min-height: 5.1em;
+}
+.pageNo {
+  position: absolute;
+  right: 18px;
+  top: 12px;
+  font-size: 17px;
+  color: #8a8372;
+}
+
+/* 첫 장: 종이 게임은 책 안에 맞게 얌전히 놓습니다 */
+.page :global(.hero-sketch) {
+  width: 100%;
+}
+.page :global(.hero-sketch .paper),
+.page :global(.hero-sketch:hover .paper) {
+  transform: none;
+  padding: 6px 6px 0;
+  background: transparent;
+  box-shadow: none;
+}
+.page :global(.hero-sketch .tape),
+.page :global(.hero-sketch figcaption) {
+  display: none;
+}
+.page :global(.hero-sketch .game) {
+  width: auto;
+  max-width: 100%;
+  max-height: 232px;
+  margin: 0 auto;
+  display: block;
+}
+.page :global(.hero-sketch .play) {
+  right: 6px;
+  bottom: 4px;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 22px;
+}
+.arrow {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  font-size: 17px;
+  transition:
+    transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color var(--t-fast) var(--ease),
+    opacity var(--t-fast) var(--ease);
+}
+.arrow:hover:not(:disabled) {
+  background: var(--surface);
+  transform: translateX(-2px);
+}
+.arrowNext:hover:not(:disabled) {
+  transform: translateX(2px);
+}
+.arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.dots {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--text-3);
+  transition:
+    transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease);
+}
+.dot:hover {
+  transform: scale(1.25);
+}
+.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  transform: scale(1.2);
+}
+.skip {
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--text-3);
+  transition: color var(--t-fast) var(--ease);
+}
+.skip:hover {
+  color: var(--text);
+}
+
+@media (max-width: 900px) {
+  .stack {
+    height: 470px;
+  }
+}
+@media (max-width: 420px) {
+  .stack {
+    height: 500px;
+  }
+  .page {
+    padding: 18px 18px 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .outFwd,
+  .inBack {
+    animation: none;
+  }
+  .outFwd {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

@@ -58,7 +58,7 @@
   display: block;
 }
 .project:hover .sticker {
-  transform: rotate(4deg) scale(1.12);
+  transform: rotate(-2deg) scale(1.07);
 }
 .top {
   display: flex;

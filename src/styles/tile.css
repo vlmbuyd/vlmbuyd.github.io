@@ -1,0 +1,101 @@
+.tile {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+    color: inherit;
+  }
+.tile .stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 236px;
+    padding: 18px;
+    border-radius: 14px;
+    background:
+      radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
+      var(--bg-soft);
+    border: 1px solid var(--line);
+    overflow: hidden;
+    transition: border-color var(--t-base) var(--ease);
+  }
+.tile:hover .stage {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  }
+.tile .stage .screen {
+    width: 100%;
+    transition: transform var(--t-base) var(--ease);
+  }
+.tile:hover .stage .screen {
+    transform: translateY(-4px);
+  }
+.tile .stage--phone {
+    padding: 14px 18px 0;
+    align-items: start;
+  }
+.tile .stage--phone .screen--phone {
+    width: 150px;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+.tile .stage--bare .screen {
+    border-radius: 10px;
+  }
+.tile .doodle {
+    width: 100%;
+  }
+.tile .meta {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    margin-top: 8px;
+    font-size: 12.5px;
+    color: var(--text-3);
+  }
+.tile .year {
+    font-size: 12px;
+  }
+.tile .name {
+    font-size: 19px;
+    letter-spacing: -0.03em;
+    transition: color var(--t-fast) var(--ease);
+  }
+.tile:hover .name {
+    color: var(--accent);
+  }
+.tile .line {
+    color: var(--text-2);
+    font-size: 14.5px;
+    line-height: 1.6;
+  }
+.tile .foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 4px;
+  }
+.tile .stack {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+.tile .stack li {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text-3);
+  }
+.tile .go {
+    font-size: 13px;
+    color: var(--text-3);
+    white-space: nowrap;
+    transition: color var(--t-fast) var(--ease);
+  }
+.tile:hover .go {
+    color: var(--accent);
+  }
+

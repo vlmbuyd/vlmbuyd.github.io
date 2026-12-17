@@ -1,0 +1,209 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import clsx from 'clsx';
+import Thumbnail from '@/components/Thumbnail';
+import PluckLine from '@/components/PluckLine';
+import ShotDeck from '@/components/ShotDeck';
+import { activityOf, artFor, getProjects, projectParts } from '@/lib/content';
+import { renderMarkdown } from '@/lib/markdown';
+import { vars } from '@/lib/css';
+import s from '../project.module.css';
+
+type Params = { params: Promise<{ slug: string }> };
+
+export function generateStaticParams() {
+  return getProjects().map((p) => ({ slug: p.id }));
+}
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { slug } = await params;
+  const p = getProjects().find((x) => x.id === slug);
+  return p ? { title: p.data.title, description: `${p.data.title}: ${p.data.tagline}` } : {};
+}
+
+export default async function ProjectPage({ params }: Params) {
+  const { slug } = await params;
+  const all = getProjects();
+  const i = all.findIndex((p) => p.id === slug);
+  if (i < 0) notFound();
+  const project = all[i];
+  const next = all[(i + 1) % all.length];
+  const d = project.data;
+  const art = artFor({ seed: project.id, kind: 'project', motif: d.motif, color: d.color });
+  const activity = activityOf(project);
+  const { intro, parts } = projectParts(project);
+  const shots = d.shots.length > 0 ? d.shots : d.cover ? [{ src: d.cover, alt: `${d.title} 화면`, caption: undefined }] : [];
+  const body = parts.length === 0 && intro.trim() ? (await renderMarkdown(intro)).html : '';
+  const introHtml = parts.length > 0 && intro.trim() ? (await renderMarkdown(intro)).html : '';
+
+  return (
+    <article>
+      <header className={clsx('wrap', s.head)}>
+        <div>
+          <Link href="/projects" className={clsx('eyebrow', s.back)} data-reveal="">
+            {d.type === 'team' ? 'Team project' : 'Personal project'}
+            {d.status && <span className={clsx(s.status, 'hand')}>{d.status}</span>}
+          </Link>
+          <h1 className={s.title} data-reveal="" style={vars({ '--d': 1 })}>
+            {d.title}
+          </h1>
+          <p className={s.tagline} data-reveal="" style={vars({ '--d': 2 })}>
+            {d.tagline}
+          </p>
+          {d.links.length > 0 && (
+            <div className={s.cta} data-reveal="" style={vars({ '--d': 3 })}>
+              {d.links.map((l, k) => (
+                <a key={l.href} href={l.href} target="_blank" rel="noopener" className={clsx('btn', k === 0 && 'btn--solid')} data-ph="project_link" data-ph-project={project.id}>
+                  {l.label} ↗
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className={clsx(s.art, 'dance-on-hover')} data-reveal="" style={vars({ '--d': 1 })}>
+          <Thumbnail art={art} logo={d.logo} shape="wide" boil="none" />
+        </div>
+      </header>
+
+      {/* 한눈에 보기: 설명, 맡은 일, 핵심 기능을 가장 먼저 보여 줍니다. */}
+      <section className={clsx('wrap', s.glance)} aria-label="한눈에 보기">
+        <div data-reveal="">
+          <span className={s.label}>이런 서비스입니다</span>
+          <p className={s.summary}>{d.summary}</p>
+        </div>
+        <aside className={s.facts} data-reveal="" style={vars({ '--d': 1 })}>
+          <dl>
+            {d.role && (
+              <div>
+                <dt>맡은 일</dt>
+                <dd>{d.role}</dd>
+              </div>
+            )}
+            <div>
+              <dt>기간</dt>
+              <dd>{d.period}</dd>
+            </div>
+            {d.team && (
+              <div>
+                <dt>함께한 사람</dt>
+                <dd>{d.team}</dd>
+              </div>
+            )}
+            {activity && (
+              <div>
+                <dt>어디서</dt>
+                <dd>
+                  <Link href={`/activities/${activity.id}`} className="arrow-link">
+                    {activity.data.short} <span className="arrow">→</span>
+                  </Link>
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt>사용 기술</dt>
+              <dd>
+                <ul className={s.chips}>
+                  {d.stack.map((t) => (
+                    <li key={t} className="chip">
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          </dl>
+        </aside>
+      </section>
+
+      {d.features.length > 0 && (
+        <div className="wrap">
+        <ul className={s.features}>
+          {d.features.map((f, k) => (
+            <li key={f.title} className={s.feature} data-reveal="" style={vars({ '--d': k })}>
+              <span className={s.featureNo}>{k + 1}</span>
+              <h3>{f.title}</h3>
+              <p>{f.body}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+      )}
+
+      {(d.point || d.highlights.length > 0) && (
+        <div className="wrap">
+          <section className={s.point} data-reveal="" aria-label="이 프로젝트의 핵심">
+            {d.point && (
+              <>
+                <span className={s.label}>이 프로젝트에서 가장 보여 드리고 싶은 것</span>
+                <h2 className={s.pointTitle}>{d.point.title}</h2>
+                <p className={s.pointBody}>{d.point.body}</p>
+              </>
+            )}
+            {d.highlights.length > 0 && (
+              <ul className={s.highlights}>
+                {d.highlights.map((h) => (
+                  <li key={h}>{h}</li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      )}
+
+      {shots.length > 0 && (
+        <section className={clsx('wrap', s.section)} aria-label="실제 화면">
+          <div className={s.sectionHead} data-reveal="">
+            <h2>실제 화면</h2>
+            <span className="muted">넘겨 보거나 목록에서 골라 볼 수 있습니다.</span>
+          </div>
+          <ShotDeck shots={shots} frame={d.frame} name={project.id} />
+        </section>
+      )}
+
+      {parts.length > 0 && (
+        <section className={clsx('wrap', s.section)} aria-labelledby="dives-title">
+          <div className={s.sectionHead} data-reveal="">
+            <h2 id="dives-title">더 자세히 / 트러블슈팅</h2>
+            <span className="muted">문제를 어떻게 정의하고 풀었는지, 한 편씩 따로 읽을 수 있습니다.</span>
+          </div>
+          {introHtml && <div className="prose" dangerouslySetInnerHTML={{ __html: introHtml }} />}
+          <ol className={s.dives}>
+            {parts.map((p, k) => (
+              <li key={p.slug} data-reveal="" style={vars({ '--d': k % 4 })}>
+                <Link href={`/projects/${project.id}/${p.slug}`} className={s.dive} data-ph="project_dive" data-ph-project={project.id} data-ph-part={p.slug}>
+                  <span className={s.diveNo}>{p.slug}</span>
+                  <span>
+                    <span className={s.diveTitle}>{p.title}</span>
+                    <p className={s.diveTeaser}>{p.teaser}</p>
+                  </span>
+                  <span className={s.diveGo} aria-hidden="true">
+                    →
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {body && (
+        <section className={clsx('wrap', s.section)}>
+          <div className={s.sectionHead} data-reveal="">
+            <h2>더 자세히</h2>
+          </div>
+          <div className="prose" dangerouslySetInnerHTML={{ __html: body }} />
+        </section>
+      )}
+
+      <nav className={clsx('wrap', s.next)} aria-label="다음 프로젝트">
+        <PluckLine tone="quiet" />
+        <Link href={`/projects/${next.id}`} className={s.nextLink}>
+          <span className="eyebrow">Next project</span>
+          <span className={s.nextTitle}>{next.data.title}</span>
+          <span className="muted">{next.data.tagline}</span>
+        </Link>
+      </nav>
+    </article>
+  );
+}

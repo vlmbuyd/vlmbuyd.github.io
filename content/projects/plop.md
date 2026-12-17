@@ -10,6 +10,10 @@ stack: [React, TypeScript, Vite, Electron, Supabase, MCP]
 highlights:
   - 받아쓰기 도중에도 문장을 고치고 타이핑할 수 있는 음성 입력
   - 최근 8주의 기록에서 습관적인 시간대를 찾아 빈 시간에 먼저 제안
+features:
+  - { title: 툭 던지기, body: 할 일을 말하거나 적어 두기만 하면 AI 비서가 날짜와 시간을 정리합니다. }
+  - { title: 받아쓰기, body: 말하는 도중에도 문장을 고치고 이어서 타이핑할 수 있습니다. }
+  - { title: 빈 시간 제안, body: 최근 8주의 기록에서 습관적인 시간대를 찾아 비어 있는 시간에 먼저 제안합니다. }
 links:
   - { label: 웹에서 체험하기, href: 'https://plop-8be.pages.dev/' }
   - { label: GitHub, href: 'https://github.com/vlmbuyd/plop' }

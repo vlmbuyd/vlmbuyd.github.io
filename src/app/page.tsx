@@ -1,15 +1,14 @@
 import Link from 'next/link';
-import HeroSketch from '@/components/HeroSketch';
+import StoryBook from '@/components/StoryBook';
 import PluckLine from '@/components/PluckLine';
 import PostCard from '@/components/PostCard';
 import ProjectCard from '@/components/ProjectCard';
 import Contact from '@/components/Contact';
-import SketchDust from '@/components/SketchDust';
 import Doodle from '@/components/Doodle';
-import Spine, { ShelfRow } from '@/components/Spine';
+import ShelfAccordion from '@/components/ShelfAccordion';
 import { INTRO, PRINCIPLES } from '@/data/resume';
-import { BOOKS } from '@/data/books';
-import { getPosts, getProjects, getSeries, toSummary } from '@/lib/content';
+import { getPosts, getProjects, toSummary } from '@/lib/content';
+import { bookItems, studyItems } from '@/lib/shelf';
 import { vars } from '@/lib/css';
 import '@/styles/home.css';
 
@@ -18,8 +17,7 @@ const RULES = 9;
 export default function Home() {
   const projects = getProjects().filter((p) => p.data.featured).slice(0, 4);
   const latest = getPosts().slice(0, 4).map(toSummary);
-  const series = getSeries().filter((s) => s.data.kind === 'study');
-  const books = BOOKS.slice(0, 5);
+  const shelf = [...studyItems(), ...bookItems().slice(0, 6)];
 
   return (
     <div className="home">
@@ -54,7 +52,7 @@ export default function Home() {
                 {INTRO.lastLine.after}
               </span>
             </h1>
-            <p className="lead" data-reveal="" style={vars({ '--d': 2 })}>
+            <p className="hero-lead" data-reveal="" style={vars({ '--d': 2 })}>
               {INTRO.lead}
             </p>
             <div className="cta" data-reveal="" style={vars({ '--d': 3 })}>
@@ -67,13 +65,13 @@ export default function Home() {
             </div>
           </div>
           <div className="hero-art" data-reveal="" style={vars({ '--d': 2 })}>
-            <HeroSketch />
+            <StoryBook />
           </div>
         </div>
       </section>
 
       {/* 프로젝트 */}
-      <section className="wrap section">
+      <section className="wrap section" id="work">
         <div className="section-head row" data-reveal="">
           <div>
             <span className="eyebrow">Selected work</span>
@@ -129,11 +127,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 연필 가루 스케치북 */}
-      <div className="section">
-        <SketchDust />
-      </div>
-
       {/* 서재 */}
       <section className="wrap section">
         <div className="section-head row" data-reveal="">
@@ -145,38 +138,7 @@ export default function Home() {
             서재 구경하기 <span className="arrow">→</span>
           </Link>
         </div>
-        <ShelfRow label="공부 노트와 읽은 책">
-          {series.map((s, i) => (
-            <Spine
-              key={s.id}
-              href={`/shelf/${s.id}`}
-              title={s.data.title}
-              sub={`${s.posts.length}편`}
-              note={s.data.description}
-              noteHead="공부 노트"
-              color={s.data.color}
-              motif={s.data.motif}
-              height={0.94 - (i % 3) * 0.05}
-              thick="thick"
-              index={i}
-            />
-          ))}
-          {books.map((b, i) => (
-            <Spine
-              key={b.id}
-              href={`/shelf/books/${b.id}`}
-              title={b.title}
-              sub={b.author}
-              note={b.line}
-              noteHead={`${b.when} 읽음`}
-              color={b.color}
-              height={b.height}
-              thick={i % 2 ? 'thin' : 'normal'}
-              index={series.length + i}
-              ribbon={b.status === 'reading'}
-            />
-          ))}
-        </ShelfRow>
+        <ShelfAccordion items={shelf} label="공부 노트와 읽은 책" initial={4} />
       </section>
 
       <div className="section">
