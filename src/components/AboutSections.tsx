@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import OpenSource from './OpenSource';
 import ActivityMark from '@/components/ActivityMark';
 import PluckLine from '@/components/PluckLine';
 import { TIMELINE } from '@/data/resume';
@@ -51,9 +50,6 @@ export function AboutPath() {
           </ol>
           <PluckLine tone="quiet" />
         </div>
-        <aside className="journey-side">
-          <OpenSource />
-        </aside>
       </section>
     </div>
   );
