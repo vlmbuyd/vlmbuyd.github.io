@@ -122,6 +122,13 @@ export const activitySchema = z.object({
   projectIds: z.array(z.string()).default([]),
   stats: z.array(z.object({ value: z.string(), unit: z.string().default(''), label: z.string() })).default([]),
   links: z.array(link).default([]),
+  /**
+   * 구역을 보여 줄 순서. talk, projects, light, thread:<파일>, group:<묶음 이름>.
+   * 비워 두면 발표 영상, 프로젝트, 질문과 답변, 기록 묶음 순서로 보여 줍니다.
+   */
+  sections: z.array(z.string()).optional(),
+  /** sections 에 part:<이름> 으로 넣는 큰 구역의 제목과 설명 */
+  parts: z.array(z.object({ name: z.string(), eyebrow: z.string(), note: z.string().optional() })).optional(),
   /** 맨 위에 크게 보여 줄 발표 영상 */
   talk: z
     .object({
@@ -151,6 +158,12 @@ export const activitySchema = z.object({
       z.object({
         group: z.string(),
         note: z.string().optional(),
+        /** talk: 이 묶음 맨 위에 발표 영상을 함께 보여 줍니다. */
+        feature: z.enum(['talk']).optional(),
+        /** cards: 블로그로 옮겨 온 글이면 썸네일 카드로 보여 줍니다. */
+        display: z.enum(['list', 'cards']).default('list'),
+        /** 같은 이름의 상위 구역 아래에 묶어 보여 줍니다. */
+        part: z.string().optional(),
         items: z.array(
           z.object({
             title: z.string(),

@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Fragment } from 'react';
+import clsx from 'clsx';
 import { notFound } from 'next/navigation';
 import PluckLine from '@/components/PluckLine';
 import ProjectCard from '@/components/ProjectCard';
@@ -9,7 +11,8 @@ import ViewTrigger from '@/components/ViewTrigger';
 import ActivityMark from '@/components/ActivityMark';
 import ArchiveTile from '@/components/ArchiveTile';
 import { docHtml, KIND_LABEL } from '@/lib/activity';
-import { getActivitiesWithProjects, makeLinkResolver } from '@/lib/content';
+import { getActivitiesWithProjects, getPosts, makeLinkResolver, toSummary } from '@/lib/content';
+import PostCard from '@/components/PostCard';
 import { renderMarkdown } from '@/lib/markdown';
 import { vars } from '@/lib/css';
 import '@/styles/activity.css';
@@ -62,6 +65,19 @@ export default async function ActivityPage({ params }: Params) {
       ),
     })),
   );
+
+  const byId = new Map(getPosts().map((p) => [p.id, p]));
+  const featured = new Set(d.records.filter((g) => g.feature === 'talk').length ? ['talk'] : []);
+  const order =
+    d.sections ??
+    [
+      ...(featured.has('talk') ? [] : ['talk']),
+      'projects',
+      'light',
+      ...d.threads.map((t) => 'thread:' + t.file),
+      ...d.records.map((g) => 'group:' + g.group),
+    ];
+  const partNote: Record<string, { eyebrow: string; note?: string }> = Object.fromEntries((d.parts ?? []).map((p) => [p.name, { eyebrow: p.eyebrow, note: p.note }]));
 
   return (
     <div className="activity">
@@ -133,18 +149,15 @@ export default async function ActivityPage({ params }: Params) {
         </div>
       </div>
 
-      {d.talk && (
-        <section className="wrap block">
+      {order.map((key) => {
+        if (key === 'talk') return d.talk ? <Fragment key={key}>{<section className="wrap block">
           <div className="block-head" data-reveal="">
             <h2>발표 영상</h2>
             <p className="muted">썸네일을 누르면 이 자리에서 바로 재생됩니다.</p>
           </div>
           <TalkFeature {...d.talk} related={talkRelated} />
-        </section>
-      )}
-
-      {projects.length > 0 && (
-        <section className="wrap block">
+        </section>}</Fragment> : null;
+        if (key === 'projects') return projects.length > 0 ? <Fragment key={key}>{<section className="wrap block">
           <div className="block-head" data-reveal="">
             <h2>이곳에서 만든 프로젝트</h2>
             <span className="mono faint">{String(projects.length).padStart(2, '0')}</span>
@@ -154,11 +167,8 @@ export default async function ActivityPage({ params }: Params) {
               <ProjectCard key={p.id} project={p} index={k} />
             ))}
           </div>
-        </section>
-      )}
-
-      {light.length > 0 && (
-        <section className="wrap block">
+        </section>}</Fragment> : null;
+        if (key === 'light') return light.length > 0 ? <Fragment key={key}>{<section className="wrap block">
           <div className="block-head" data-reveal="">
             <h2>가볍게 소개하는 작업</h2>
             <span className="mono faint">{String(light.length).padStart(2, '0')}</span>
@@ -168,17 +178,29 @@ export default async function ActivityPage({ params }: Params) {
               <ArchiveTile key={p.id} project={p} index={k} />
             ))}
           </div>
-        </section>
-      )}
-
-      {d.threads.map((t) => (
-        <section key={t.file} className="wrap block">
-          <QABoard {...t} />
-        </section>
-      ))}
-
-      {records.map((g) => (
-        <section key={g.group} className="wrap block" id={slugify(g.group)}>
+        </section>}</Fragment> : null;
+        if (key.startsWith('part:')) {
+          const name = key.slice(5);
+          return (
+            <header key={key} className="wrap part-head" id={slugify(name)} data-reveal="">
+              <span className="eyebrow">{partNote[name]?.eyebrow ?? 'PART'}</span>
+              <h2>{name}</h2>
+              {partNote[name]?.note && <p className="muted">{partNote[name].note}</p>}
+            </header>
+          );
+        }
+        if (key.startsWith('thread:')) {
+          const t = d.threads.find((x) => x.file === key.slice(7));
+          return t ? (
+            <section key={key} className="wrap block in-part">
+              <QABoard {...t} />
+            </section>
+          ) : null;
+        }
+        const g = records.find((x) => 'group:' + x.group === key);
+        if (!g) return null;
+        return (
+        <section key={g.group} className={clsx("wrap block", g.part && "in-part")} id={slugify(g.group)}>
           <div className="block-head" data-reveal="">
             <h2>{g.group}</h2>
             <span className="mono faint">{String(g.items.length).padStart(2, '0')}</span>
@@ -188,6 +210,22 @@ export default async function ActivityPage({ params }: Params) {
               {g.note}
             </p>
           )}
+          {g.feature === 'talk' && d.talk && <TalkFeature {...d.talk} related={talkRelated} />}
+          {g.display === 'cards' ? (
+            <div className="post-cards">
+              {g.items.map((it, k) => {
+                const post = it.main.internal && it.main.href?.startsWith('/posts/') ? byId.get(decodeURIComponent(it.main.href.split('/')[2])) : undefined;
+                return post ? (
+                  <PostCard key={it.title} post={toSummary(post)} index={k} showDescription={false} />
+                ) : (
+                  <a key={it.title} className="post-card-fallback" href={it.main.href} target="_blank" rel="noopener">
+                    <span className="mono faint">{it.meta}</span>
+                    <strong>{it.title} ↗</strong>
+                  </a>
+                );
+              })}
+            </div>
+          ) : (
           <ul className="records">
             {g.items.map((it, k) => {
               const uid = `${activity.id}-${slugify(g.group)}-${k}`;
@@ -266,9 +304,11 @@ export default async function ActivityPage({ params }: Params) {
               );
             })}
           </ul>
+          )}
           <PluckLine tone="quiet" />
         </section>
-      ))}
+        );
+      })}
 
       <nav className="wrap next" aria-label="다음 활동">
         <PluckLine tone="quiet" />

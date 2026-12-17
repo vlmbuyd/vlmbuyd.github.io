@@ -5,7 +5,7 @@ role: 웹 프론트엔드 크루, 유월
 period: '2026.02 ~ 2026.12'
 start: 2026-02-01
 kind: program
-summary: 10개월 동안 레벨1부터 레벨5까지 미션과 팀 프로젝트를 거쳤습니다. 스터디 네 개를 이끌고, 여섯 번 발표하고, 회고 열세 편을 남겼습니다.
+summary: 10개월 동안 레벨1부터 레벨5까지 미션과 팀 프로젝트를 거쳤습니다. 딥다이브 스터디 네 개를 이끌고, 여섯 번 발표하고, 팀 프로젝트 knot을 만들었습니다.
 motif: summit
 color: blue
 order: 1
@@ -29,77 +29,40 @@ talk:
   related:
     - { label: '블로그 글: 팀 AI 워크플로우를 만들고, 결정권을 나누기로 했습니다', href: 'https://velog.io/@vlmbuyd/팀-AI-워크플로우를-만들고-결정권을-나누기까지' }
     - { label: knot 프로젝트, href: '/projects/knot' }
+sections:
+  - group:발표
+  - projects
+  - part:스터디
+  - group:이끈 스터디
+  - group:JavaScript 딥다이브
+  - group:이펙티브 타입스크립트
+  - thread:effective-typescript
+  - group:함수형 프로그래밍 딥다이브
+  - group:객체지향 설계
+  - part:글
+  - group:기술 글
+  - group:회고
+parts:
+  - name: 스터디
+    eyebrow: STUDY
+    note: 레벨1 테크살롱에서 꼬리 질문에 답하지 못한 뒤로, 넓게 훑기보다 좁은 주제를 남에게 설명할 수 있을 만큼 파는 스터디를 직접 만들었습니다. 스터디마다 정리한 노트는 서재에 시리즈로 모아 두었습니다.
+  - name: 글
+    eyebrow: WRITING
+    note: 공부한 기준을 knot 코드에 적용해 본 기술 글과, 레벨마다 남긴 회고입니다.
 threads:
   - file: effective-typescript
-    title: 이펙티브 타입스크립트 스터디에서 남긴 질문과 답변
-    note: 스터디 토론에서 직접 올린 질문과 단 답변을 세 주제로 묶었습니다. 누르면 원문을 이 페이지에서 바로 읽을 수 있습니다.
+    title: 질문과 답변으로 이어 간 토론
+    note: 매주 각자 질문을 올리고 서로의 질문에 답을 달았습니다. 타입스크립트가 어디까지 보장하고 어디서부터는 개발자의 몫인지, 안전성과 유연성 사이에서 무엇을 골라야 하는지를 두고 치열하게 따졌습니다. 질문을 누르면 왼쪽에 질문, 오른쪽에 제 답변이 나란히 열립니다.
     repo: woowacourse-study/2026-effective-typescript-study
     topics:
       - { id: scope, title: 타입스크립트가 보장하는 범위 }
       - { id: safety, title: 안전성과 유연성 사이 }
       - { id: design, title: 요구사항을 타입으로 설계하기 }
 records:
-  - group: 이끈 스터디
-    note: 좁은 주제를 남에게 설명할 수 있을 만큼 파는 것을 목표로 삼았습니다.
-    items:
-      - title: JavaScript 딥다이브
-        note: 모던 자바스크립트 딥다이브를 읽으며 스코프부터 실행 컨텍스트, 이벤트 루프까지 코드가 실행되는 순서를 보드에 직접 그렸습니다.
-        href: /maps/execution-steps/
-        meta: 실행 과정 따라가기
-      - title: 이펙티브 타입스크립트
-        note: 타입스크립트가 어디까지 보장하는지 토론했습니다. 질문 7개를 올리고 질문 19개에 답했습니다.
-        href: 'https://github.com/woowacourse-study/2026-effective-typescript-study'
-        meta: GitHub
-        extra:
-          - { label: '블로그 글: 타입 검사를 통과한 코드가 런타임에 터졌다', href: 'https://velog.io/@vlmbuyd/타입-검사를-통과한-코드가-런타임에-터졌다' }
-      - title: 함수형 프로그래밍 딥다이브
-        note: 코드 스멜을 넣은 실습 코드를 직접 만들고, 세 페어가 같은 코드를 리팩터링했습니다.
-        href: 'https://github.com/woowacourse-study/2026-fp-deep-dive/blob/main/part1/practice/ch3-5/base-code.js'
-        meta: 직접 만든 실습 코드
-        view: { type: doc, file: fp-base-code.js, lang: js }
-        extra:
-          - { label: 실습 코드 원본, href: 'https://github.com/woowacourse-study/2026-fp-deep-dive/blob/main/part1/practice/ch3-5/base-code.js' }
-          - { label: 스터디 저장소, href: 'https://github.com/woowacourse-study/2026-fp-deep-dive' }
-          - { label: 리팩터링 PR, href: 'https://github.com/woowacourse-study/2026-fp-deep-dive/pull/3' }
-          - { label: 코드랩, embed: true, href: 'https://functional-expedition.netlify.app/' }
-      - title: 객체지향 설계
-        note: 오브젝트를 끝까지 읽고 정리한 뒤, 같은 관점으로 knot의 녹음 바 훅을 다시 살펴봤습니다.
-        href: 'https://github.com/woowacourse-study/2026-object-oriented-design/blob/main/01.%EA%B0%9D%EC%B2%B4,%20%EC%84%A4%EA%B3%84/%EB%B6%88%ED%95%84%EC%9A%94%ED%95%9C%20%EC%84%B8%EB%B6%80%20%EA%B5%AC%ED%98%84%EC%9D%84%20%EC%BA%A1%EC%8A%90%ED%99%94%ED%95%98%EC%97%AC%20%EA%B2%B0%ED%95%A9%EB%8F%84%20%EB%82%AE%EC%B6%94%EA%B8%B0_%EC%9C%A0%EC%9B%94.md'
-        meta: '정리 글: 세부 구현을 캡슐화해 결합도 낮추기'
-        view: { type: doc, file: ood-encapsulation.md }
-        extra:
-          - { label: 스터디 저장소, href: 'https://github.com/woowacourse-study/2026-object-oriented-design' }
-          - { label: '블로그 글: 스스로 일하고, 함께 일하는 훅', href: 'https://velog.io/@vlmbuyd/스스로-일하고-함께-일하는-훅' }
-  - group: 그리며 공부한 컨셉맵
-    note: 헷갈리는 개념은 서로 어떻게 이어지는지 직접 그려 보며 정리했습니다. 카드를 골라 앞뒤로 이어진 개념을 따라갈 수 있습니다.
-    items:
-      - title: 실행 컨텍스트 컨셉맵
-        meta: 개념 지도
-        note: 소스코드 평가와 실행, 렉시컬 환경, 콜 스택이 실행 컨텍스트가 만들어지고 사라지는 동안 어떻게 이어지는지 개념 사이의 관계로 그렸습니다.
-        href: /maps/execution-context/
-        extra:
-          - { label: 함수 호출 12단계, href: /maps/execution-steps/ }
-          - { label: '공부 노트: 실행 컨텍스트', href: /posts/실행-컨텍스트-식별자와-실행-순서를-관리하는-환경 }
-      - title: 실행 컨텍스트의 변화
-        meta: 함수 호출 12단계
-        note: 함수를 호출하면서 달라지는 콜 스택과 렉시컬 환경을 열두 단계로 비교해 보세요.
-        href: /maps/execution-steps/
-      - title: 타입 추론 컨셉맵
-        meta: TypeScript
-        note: tsc가 타입을 추론하고, 넓히고, 좁히는 과정을 딥다이브 스터디에서 단계별로 그렸습니다.
-        href: /maps/type-inference/
-        extra:
-          - { label: '블로그 글: 타입 검사를 통과한 코드가 런타임에 터졌다', href: 'https://velog.io/@vlmbuyd/타입-검사를-통과한-코드가-런타임에-터졌다' }
   - group: 발표
-    note: 대학교 때는 대본 없이 발표하지 못했습니다. 그래서 발표 기회가 오면 먼저 맡았습니다.
+    feature: talk
+    note: 대학교 때는 대본 없이 발표하지 못했습니다. 그래서 발표 기회가 오면 먼저 맡았고, 테코톡과 데모데이, 테크살롱에서 여섯 번 발표했습니다.
     items:
-      - title: 'AI는 더 잘 쓰고, 사람은 더 믿어보기로 했습니다'
-        meta: 테코톡
-        note: 요청 한 문장이 PR이 되는 팀 AI 워크플로우를 만들고, 팀원과 결정권을 나눈 과정을 발표했습니다.
-        href: 'https://www.youtube.com/watch?v=8iYymePD_sg'
-        view: { type: youtube, id: 8iYymePD_sg }
-        extra:
-          - { label: 블로그 글, href: 'https://velog.io/@vlmbuyd/팀-AI-워크플로우를-만들고-결정권을-나누기까지' }
       - title: 퍼널 분석과 가설 검증으로 첫 사용 경험 개선하기
         meta: 데모데이
         note: 팀을 대표해 데모데이 발표를 세 번 맡았습니다. 서비스 소개와 시연, 가설 검증, 꾸준히 쓴 사용자 세 명의 인터뷰 결과를 차례로 발표했습니다.
@@ -120,7 +83,110 @@ records:
         presentation: functional
         extra:
           - { label: 코드랩, embed: true, href: 'https://functional-expedition.netlify.app/' }
+  - group: 이끈 스터디
+    part: 스터디
+    note: 네 개의 스터디를 차례로 만들고 이끌었습니다. 이름을 누르면 아래에서 스터디마다 한 일을, 서재 노트를 누르면 공부하며 정리한 글을 볼 수 있습니다.
+    items:
+      - title: JavaScript 딥다이브
+        note: 모던 자바스크립트 딥다이브를 읽으며 스코프부터 실행 컨텍스트, 이벤트 루프까지 코드가 실행되는 순서를 직접 그렸습니다.
+        href: '/activities/woowacourse/#JavaScript-딥다이브'
+        extra:
+          - { label: 서재 노트, href: /shelf/javascript/ }
+      - title: 이펙티브 타입스크립트
+        note: 타입스크립트가 어디까지 보장하는지 토론했습니다. 질문 7개를 올리고 질문 19개에 답했습니다.
+        href: '/activities/woowacourse/#이펙티브-타입스크립트'
+        extra:
+          - { label: 서재 노트, href: /shelf/typescript/ }
+      - title: 함수형 프로그래밍 딥다이브
+        note: 코드 스멜을 넣은 실습 코드를 직접 만들고, 세 페어가 같은 코드를 리팩터링했습니다.
+        href: '/activities/woowacourse/#함수형-프로그래밍-딥다이브'
+        extra:
+          - { label: 서재 노트, href: /shelf/functional/ }
+      - title: 객체지향 설계
+        note: 오브젝트를 끝까지 읽고 정리한 뒤, 같은 관점으로 knot의 녹음 바 훅을 다시 살펴봤습니다.
+        href: '/activities/woowacourse/#객체지향-설계'
+        extra:
+          - { label: 서재 노트, href: /shelf/object-oriented/ }
+  - group: JavaScript 딥다이브
+    part: 스터디
+    note: 헷갈리는 개념은 서로 어떻게 이어지는지 직접 그려 보며 정리했습니다. 카드를 골라 앞뒤로 이어진 개념을 따라갈 수 있습니다.
+    items:
+      - title: 실행 컨텍스트 컨셉맵
+        meta: 개념 지도
+        note: 소스코드 평가와 실행, 렉시컬 환경, 콜 스택이 실행 컨텍스트가 만들어지고 사라지는 동안 어떻게 이어지는지 개념 사이의 관계로 그렸습니다.
+        href: /maps/execution-context/
+        extra:
+          - { label: '공부 노트: 실행 컨텍스트', href: /posts/실행-컨텍스트-식별자와-실행-순서를-관리하는-환경 }
+      - title: 실행 컨텍스트의 변화
+        meta: 함수 호출 12단계
+        note: 함수를 호출하면서 달라지는 콜 스택과 렉시컬 환경을 열두 단계로 비교해 보세요.
+        href: /maps/execution-steps/
+      - title: 스터디에서 정리한 노트
+        meta: 서재
+        note: 스코프, 클로저, this, 이벤트 루프까지 공부하며 정리한 노트를 시리즈로 모았습니다.
+        href: /shelf/javascript/
+  - group: 이펙티브 타입스크립트
+    part: 스터디
+    note: 아이템을 읽고 끝내지 않고, 타입스크립트가 왜 이렇게 설계됐는지를 서로에게 물었습니다. 타입 체크를 통과해도 런타임은 보장되지 않는 이유, 구조적 타이핑의 유연성을 어디까지 허용할지, 타입 단언은 언제 괜찮은지를 두고 매주 토론했습니다. 타입은 자바스크립트를 대신하지 않고 설명한다는 철학을 그렇게 몸으로 익혔습니다.
+    items:
+      - title: 타입 추론 컨셉맵
+        meta: 개념 지도
+        note: tsc가 타입을 추론하고, 넓히고, 좁히는 과정을 단계별로 그렸습니다.
+        href: /maps/type-inference/
+      - title: 타입 검사를 통과한 코드가 런타임에 터졌다
+        meta: 블로그 글
+        note: 스터디에서 나눈 질문을 knot에서 겪은 오류와 이어 정리했습니다.
+        href: 'https://velog.io/@vlmbuyd/타입-검사를-통과한-코드가-런타임에-터졌다'
+      - title: 아이템별로 정리한 노트
+        meta: 서재
+        note: 아이템마다 남긴 질문과 생각을 시리즈로 모았습니다.
+        href: /shelf/typescript/
+        extra:
+          - { label: 스터디 저장소, href: 'https://github.com/woowacourse-study/2026-effective-typescript-study' }
+  - group: 함수형 프로그래밍 딥다이브
+    part: 스터디
+    note: 쏙쏙 들어오는 함수형 코딩을 읽고, 코드를 데이터와 계산, 액션으로 나누는 연습을 했습니다.
+    items:
+      - title: 직접 만든 실습 코드
+        meta: 실습
+        note: 코드 스멜을 일부러 넣은 실습 코드를 만들고, 세 페어가 같은 코드를 리팩터링했습니다.
+        href: 'https://github.com/woowacourse-study/2026-fp-deep-dive/blob/main/part1/practice/ch3-5/base-code.js'
+        view: { type: doc, file: fp-base-code.js, lang: js }
+        extra:
+          - { label: 리팩터링 PR, href: 'https://github.com/woowacourse-study/2026-fp-deep-dive/pull/3' }
+          - { label: 코드랩, embed: true, href: 'https://functional-expedition.netlify.app/' }
+      - title: '관심사 분리를 해도 왜 여전히 찜찜할까?'
+        meta: 블로그 글
+        note: 스터디에서 배운 기준으로 knot의 코드를 다시 나눠 본 글입니다.
+        href: 'https://velog.io/@vlmbuyd/좋은-함수란-무엇인가-관심사-분리와-함수형-프로그래밍-그-어딘가'
+      - title: 장마다 정리한 노트
+        meta: 서재
+        note: 계산과 액션, 계층형 설계, 일급 함수, 타임라인까지 정리한 노트를 시리즈로 모았습니다.
+        href: /shelf/functional/
+        extra:
+          - { label: 스터디 저장소, href: 'https://github.com/woowacourse-study/2026-fp-deep-dive' }
+  - group: 객체지향 설계
+    part: 스터디
+    note: 오브젝트를 끝까지 읽고, 같은 관점으로 knot의 녹음 바 훅을 다시 설계했습니다.
+    items:
+      - title: 세부 구현을 캡슐화해 결합도 낮추기
+        meta: 정리 글
+        note: 스터디 저장소에 올린 정리 글입니다.
+        href: 'https://github.com/woowacourse-study/2026-object-oriented-design/blob/main/01.%EA%B0%9D%EC%B2%B4,%20%EC%84%A4%EA%B3%84/%EB%B6%88%ED%95%84%EC%9A%94%ED%95%9C%20%EC%84%B8%EB%B6%80%20%EA%B5%AC%ED%98%84%EC%9D%84%20%EC%BA%A1%EC%8A%90%ED%99%94%ED%95%98%EC%97%AC%20%EA%B2%B0%ED%95%A9%EB%8F%84%20%EB%82%AE%EC%B6%94%EA%B8%B0_%EC%9C%A0%EC%9B%94.md'
+        view: { type: doc, file: ood-encapsulation.md }
+      - title: 스스로 일하고, 함께 일하는 훅
+        meta: 블로그 글
+        note: 책임과 협력의 관점으로 녹음 바 훅을 나눈 과정을 정리했습니다.
+        href: 'https://velog.io/@vlmbuyd/스스로-일하고-함께-일하는-훅'
+      - title: 장마다 정리한 노트
+        meta: 서재
+        note: 장바구니 훅과 영화 할인 정책 예제로 장마다 정리한 노트를 시리즈로 모았습니다.
+        href: /shelf/object-oriented/
+        extra:
+          - { label: 스터디 저장소, href: 'https://github.com/woowacourse-study/2026-object-oriented-design' }
   - group: 기술 글
+    part: 글
+    display: cards
     items:
       - { title: 타입 검사를 통과한 코드가 런타임에 터졌다, meta: TypeScript, href: 'https://velog.io/@vlmbuyd/타입-검사를-통과한-코드가-런타임에-터졌다' }
       - { title: '관심사 분리를 해도 왜 여전히 찜찜할까? (feat. 함수형 프로그래밍)', meta: 함수형, href: 'https://velog.io/@vlmbuyd/좋은-함수란-무엇인가-관심사-분리와-함수형-프로그래밍-그-어딘가' }
@@ -131,6 +197,7 @@ records:
       - { title: '팀 AI 워크플로우를 만들고, 결정권을 나누기로 했습니다', meta: AI, href: 'https://velog.io/@vlmbuyd/팀-AI-워크플로우를-만들고-결정권을-나누기까지' }
       - { title: 사용자의 84%는 어디서 떠났을까, meta: 제품, href: 'https://velog.io/@vlmbuyd/사용자의-84는-어디서-떠났을까' }
   - group: 회고
+    part: 글
     note: 회고마다 부족했던 점을 먼저 찾고, 다음 레벨에서 해 볼 일을 정했습니다.
     items:
       - { title: '1주차: 헤맨 만큼 내 땅이다', meta: '2026.03.01', href: 'https://velog.io/@vlmbuyd/우아한테크코스-8기-레벨1-회고-헤맨-만큼-내-땅이다' }
@@ -148,14 +215,17 @@ records:
       - { title: 아무도 대신 치러줄 수 없는 시험, meta: '2026.11.20', href: 'https://velog.io/@vlmbuyd/아무도-대신-치러줄-수-없는-시험' }
 ---
 
-## 깊게 파려면 좁게
+## 한 일
 
-레벨1 테크살롱에서 꼬리 질문에 답하지 못했습니다. 그래서 넓게 훑기보다 좁은 주제를 남에게 설명할 수 있을 만큼 파는 딥다이브 스터디를 직접 만들었습니다. JavaScript, 이펙티브 타입스크립트, 함수형 프로그래밍, 객체지향 설계 스터디를 차례로 이끌었고, 공부한 기준을 knot 코드에 적용해 글로 정리했습니다.
+- 딥다이브 스터디 네 개를 만들고 이끌었습니다. JavaScript, 이펙티브 타입스크립트, 함수형 프로그래밍, 객체지향 설계를 차례로 팠습니다.
+- 테코톡과 데모데이, 테크살롱에서 여섯 번 발표했습니다.
+- 레벨3부터는 FE 3명, BE 2명으로 knot을 만들며 기획과 디자인을 전담했습니다.
+- 공부한 기준을 knot 코드에 적용해 기술 글 여덟 편을 쓰고, 레벨마다 회고를 남겼습니다.
 
-## 이해될 때까지 묻기
+## 얻은 것
 
-레벨2 회고에서는 모르는 것을 묻지 못하고 아는 척 넘어가곤 했다는 점을 찾았습니다. 레벨3부터는 화이트보드 앞에서 이해한 내용을 설명하며 팀과 생각을 맞췄습니다.
+**깊게 파려면 좁게.** 레벨1 테크살롱에서 꼬리 질문에 답하지 못했습니다. 그 뒤로 넓게 훑기보다 좁은 주제를 남에게 설명할 수 있을 만큼 파는 쪽을 골랐습니다.
 
-## knot
+**이해될 때까지 묻기.** 레벨2 회고에서 모르는 것을 묻지 못하고 아는 척 넘어가곤 했다는 점을 찾았습니다. 레벨3부터는 화이트보드 앞에서 이해한 내용을 설명하며 팀과 생각을 맞췄습니다.
 
-레벨3부터는 FE 3명, BE 2명으로 팀 프로젝트 knot을 만들었습니다. 기획과 디자인을 전담하며 제품의 방향과 범위를 정했고, 퍼널 분석으로 첫 사용 이탈의 원인을 찾았습니다.
+**제품을 보는 눈.** knot에서 퍼널 분석으로 첫 사용 이탈의 원인을 찾고 가설을 검증했습니다. 무엇을 만들지보다 왜 만드는지를 먼저 묻게 됐습니다.
