@@ -1,8 +1,7 @@
 'use client';
 /**
- * 연필로 그린 책장.
- * 얇은 책등이 줄지어 꽂혀 있고, 누른 한 권만 천천히 펼쳐져 표지를 보여 줍니다.
- * 표지를 한 번 더 누르면 그 책의 기록으로 들어갑니다. 다른 책등을 누르면 앞의 책은 다시 꽂힙니다.
+ * 가는 세로선과 몇 개의 막대가 나란히 서 있다가, 누른 하나만 둥근 카드로 천천히 펼쳐집니다.
+ * 카드를 한 번 더 누르면 그 기록 안으로 들어갑니다. 다른 선을 누르면 앞의 카드는 다시 접힙니다.
  */
 import { useRef, useState } from 'react';
 import Link from 'next/link';
@@ -14,8 +13,12 @@ import { track } from '@/scripts/analytics';
 import type { ShelfItem } from '@/lib/shelf';
 import s from './ShelfAccordion.module.css';
 
-const INK = '#1C1B19';
-const PAPER = '#F3EEE3';
+/** 몇 번째 선이 막대가 되는지, 막대는 어떤 색인지. 선 둘에 막대 하나씩 번갈아 놓습니다. */
+const BAR_TONES = ['oat', 'blue', 'rose'] as const;
+function strip(k: number) {
+  if (k % 3 !== 2) return { bar: false, tone: 'oat', skew: k % 2 === 0 ? 1.4 : -1.2 };
+  return { bar: true, tone: BAR_TONES[Math.floor(k / 3) % 3], skew: 0 };
+}
 
 /** 밑줄 그을 앞 구절: 첫 쉼표나 마침표까지, 길면 열여섯 글자 근처에서 끊습니다. */
 function head(text: string) {
@@ -33,11 +36,8 @@ export default function ShelfAccordion({ items, label, empty, initial = 0 }: { i
   if (items.length === 0) {
     return (
       <div className={s.wrap}>
-        <div className={s.emptyShelf}>
-          <p className="hand">{empty ?? '아직 꽂힌 책이 없습니다.'}</p>
-        </div>
-        <div className={s.board}>
-          <span className={clsx(s.boardLabel, 'hand')}>{label}</span>
+        <div className={s.empty}>
+          <p className="hand">{empty ?? '아직 채워진 기록이 없습니다.'}</p>
         </div>
       </div>
     );
@@ -66,12 +66,13 @@ export default function ShelfAccordion({ items, label, empty, initial = 0 }: { i
         {items.map((it, k) => {
           const on = k === active;
           const [lead, rest] = it.quote ? head(it.quote) : ['', ''];
+          const st = strip(k);
           return (
             <div
               key={it.id}
               role="listitem"
-              className={clsx(s.slot, on && s.active)}
-              style={vars({ '--tint': it.color, '--w': `${it.width}px`, '--h': it.height, '--lean': `${((k * 7) % 5) - 2}deg` })}
+              className={clsx(s.slot, on && s.active, st.bar ? s.bar : s.lines, s[st.tone])}
+              style={vars({ '--skew': `${st.skew}deg` })}
             >
               <button
                 ref={(el) => {
@@ -82,35 +83,30 @@ export default function ShelfAccordion({ items, label, empty, initial = 0 }: { i
                 onClick={() => pick(k, 'spine')}
                 aria-expanded={on}
                 aria-label={`${it.kind} ${it.title} 펼치기`}
+                title={it.title}
                 tabIndex={on ? -1 : 0}
               >
-                <span className={s.rim} aria-hidden="true" />
-                <span className={s.mini} aria-hidden="true">
-                  <Doodle name={it.motif} ink={INK} paper={PAPER} tint={PAPER} weight={7} boil="none" />
-                </span>
                 <span className={s.spineTitle}>{it.title}</span>
-                <span className={s.spineBand} aria-hidden="true" />
               </button>
 
               <Link href={it.href} className={s.card} tabIndex={on ? 0 : -1} aria-hidden={!on} data-ph="shelf_book" data-ph-title={it.title}>
-                <span className={s.cover} aria-hidden="true">
-                  <span className={s.coverArt}>
-                    <Doodle name={it.motif} ink={INK} paper={PAPER} tint={PAPER} weight={4.2} boil="always" />
+                <span className={s.cardHead}>
+                  <span className={s.kind}>
+                    <span className={s.kindIcon} aria-hidden="true">
+                      <Doodle name={it.motif} ink="currentColor" paper="transparent" tint="transparent" weight={9} boil="none" />
+                    </span>
+                    {it.kind}
                   </span>
-                  <span className={clsx(s.stamp, 'mono')}>{it.kind}</span>
-                </span>
-                <span className={s.label}>
-                  <span className={clsx(s.meta, 'mono')}>
+                  <span className={clsx(s.date, 'mono')}>
                     {it.meta}
                     {it.sub ? ` / ${it.sub}` : ''}
                   </span>
+                </span>
+                <span className={s.cardBody}>
                   <span className={s.title}>{it.title}</span>
                   <span className={clsx(s.line, 'hand')}>{it.line}</span>
                   {it.quote && (
                     <span className={s.quote}>
-                      <span className={s.mark} aria-hidden="true">
-                        “
-                      </span>
                       <span className={s.uline}>
                         {lead}
                         <svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
@@ -124,13 +120,13 @@ export default function ShelfAccordion({ items, label, empty, initial = 0 }: { i
                     펼쳐 읽기 <span aria-hidden="true">→</span>
                   </span>
                 </span>
+                <span className={s.art} aria-hidden="true">
+                  <Doodle name={it.motif} ink="var(--text)" paper="var(--surface)" tint="var(--accent)" weight={4.2} boil="always" offset={3} />
+                </span>
               </Link>
             </div>
           );
         })}
-      </div>
-      <div className={s.board}>
-        <span className={clsx(s.boardLabel, 'hand')}>{label}</span>
       </div>
     </div>
   );

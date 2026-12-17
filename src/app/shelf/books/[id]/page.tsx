@@ -119,7 +119,7 @@ export default async function BookPage({ params }: Params) {
         ) : (
           <Link href="/shelf" className={s.bookNavNext}>
             <small>서재로</small>
-            <span>다른 선반 보기</span>
+            <span>다른 기록 보기</span>
           </Link>
         )}
       </nav>
