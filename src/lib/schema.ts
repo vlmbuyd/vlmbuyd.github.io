@@ -103,7 +103,7 @@ export const projectSchema = z.object({
   /** false면 사례 페이지 없이 아카이브에만 실립니다. */
   caseStudy: z.boolean().default(true),
   /** 이 프로젝트에서 가장 보여 주고 싶은 한 가지 */
-  point: z.object({ title: z.string(), body: z.string() }).optional(),
+  point: z.object({ title: z.string(), body: z.string(), photo: z.object({ src: z.string(), alt: z.string(), caption: z.string().optional() }).optional() }).optional(),
   /** 아카이브 항목을 눌렀을 때 갈 곳. 없으면 사례 페이지나 첫 링크로 갑니다. */
   archiveHref: z.string().optional(),
   /**

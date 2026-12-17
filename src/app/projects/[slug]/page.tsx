@@ -137,13 +137,19 @@ export default async function ProjectPage({ params }: Params) {
 
       {(d.point || d.highlights.length > 0) && (
         <div className="wrap">
-          <section className={s.point} data-reveal="" aria-label="이 프로젝트의 핵심">
+          <section className={clsx(s.point, d.point?.photo && s.pointWithPhoto)} data-reveal="" aria-label="이 프로젝트의 핵심">
             {d.point && (
-              <>
-                <span className={s.label}>이 프로젝트에서 가장 보여 드리고 싶은 것</span>
+              <div className={s.pointText}>
+                <span className={s.label}>{project.id === 'knot' ? '이 프로젝트에서 가장 보여 드리고 싶은 것' : '한눈에 보기'}</span>
                 <h2 className={s.pointTitle}>{d.point.title}</h2>
                 <p className={s.pointBody}>{d.point.body}</p>
-              </>
+              </div>
+            )}
+            {d.point?.photo && (
+              <figure className={s.pointPhoto}>
+                <img src={d.point.photo.src} alt={d.point.photo.alt} loading="lazy" decoding="async" />
+                {d.point.photo.caption && <figcaption>{d.point.photo.caption}</figcaption>}
+              </figure>
             )}
             {d.highlights.length > 0 && (
               <ul className={s.highlights}>

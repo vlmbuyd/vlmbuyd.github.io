@@ -454,3 +454,40 @@
   font-size: clamp(28px, 3.4vw, 42px);
   letter-spacing: -0.045em;
 }
+
+/* 핵심 한 줄 옆에 현장 사진을 함께 둘 때 */
+.pointWithPhoto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 300px);
+  gap: 28px 40px;
+  align-items: center;
+}
+.pointWithPhoto .highlights {
+  grid-column: 1 / -1;
+}
+.pointPhoto {
+  margin: 0;
+}
+.pointPhoto img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: var(--radius-md, 14px);
+  border: 1px solid var(--line);
+  transform: rotate(1.5deg);
+}
+.pointPhoto figcaption {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--text-3);
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .pointWithPhoto {
+    grid-template-columns: 1fr;
+  }
+  .pointPhoto {
+    max-width: 280px;
+  }
+}
