@@ -526,6 +526,61 @@
   font-size: 13.5px;
   line-height: 1.55;
 }
+.portfolio--embedded .pf-folio {
+  display: none;
+}
+.pf-numbers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 44px;
+  padding: 0;
+  list-style: none;
+}
+.pf-numbers a {
+  display: grid;
+  gap: 6px;
+  height: 100%;
+  padding: 20px 20px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--bg-soft);
+  transition: border-color var(--t-fast) var(--ease), transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pf-numbers a:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  transform: translateY(-3px);
+}
+.pf-numbers-value {
+  color: var(--accent-strong);
+  font-size: clamp(22px, 2.4vw, 30px);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.pf-numbers-label {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.pf-numbers-go {
+  margin-top: 6px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+.pf-numbers a:is(:hover, :focus-visible) .pf-numbers-go {
+  color: var(--accent);
+}
+.pf-tabs-hint {
+  margin: 0 0 16px;
+  color: var(--text-2);
+  font-size: 15px;
+}
+@media (max-width: 900px) {
+  .pf-numbers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .pf-tabs {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

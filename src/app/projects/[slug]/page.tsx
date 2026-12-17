@@ -135,7 +135,7 @@ export default async function ProjectPage({ params }: Params) {
       </div>
       )}
 
-      {(d.point || d.highlights.length > 0) && (
+      {project.id !== 'knot' && (d.point || d.highlights.length > 0) && (
         <div className="wrap">
           <section className={clsx(s.point, d.point?.photo && s.pointWithPhoto)} data-reveal="" aria-label="이 프로젝트의 핵심">
             {d.point && (
@@ -162,21 +162,6 @@ export default async function ProjectPage({ params }: Params) {
         </div>
       )}
 
-      {project.id === 'knot' && (
-        <section id="portfolio" className={s.portfolio} aria-labelledby="portfolio-title">
-          <div className={clsx('wrap', s.sectionHead, s.portfolioHead)} data-reveal="">
-            <span className={s.label}>포트폴리오</span>
-            <h2 id="portfolio-title">문제를 어떻게 풀었는지</h2>
-            <span className="muted">
-              사례마다 문제와 해결, 결과를 먼저 보여 드리고 자세한 과정은 그 아래에 이어집니다.{' '}
-              <a href="/portfolio/kim-yean-knot.pdf" className="arrow-link">
-                PDF로 받기 <span className="arrow">↓</span>
-              </a>
-            </span>
-          </div>
-          <KnotPortfolio embedded />
-        </section>
-      )}
 
       {shots.length > 0 && (
         <section className={clsx('wrap', s.section)} aria-label="실제 화면">
@@ -188,7 +173,62 @@ export default async function ProjectPage({ params }: Params) {
         </section>
       )}
 
-      {parts.length > 0 && (
+      {project.id === 'knot' && (
+        <section id="portfolio" className={s.portfolio} aria-labelledby="portfolio-title">
+          <div className={clsx('wrap', s.sectionHead, s.portfolioHead)} data-reveal="">
+            <span className={s.label}>포트폴리오</span>
+            <h2 id="portfolio-title">다섯 가지 문제를 이렇게 풀었습니다</h2>
+            <span className="muted">
+              숫자를 누르면 그 결과를 만든 사례가 바로 펼쳐집니다.{' '}
+              <a href="/portfolio/kim-yean-knot.pdf" className="arrow-link">
+                PDF로 받기 <span className="arrow">↓</span>
+              </a>
+            </span>
+          </div>
+          <KnotPortfolio embedded />
+        </section>
+      )}
+
+      {project.id === 'knot' && parts.length > 0 && (
+        <section className={clsx('wrap', s.section)} aria-labelledby="reads-title">
+          <div className={s.sectionHead} data-reveal="">
+            <h2 id="reads-title">글과 발표로 더 읽기</h2>
+            <span className="muted">사례마다 블로그에 쓴 글과 발표, 코드를 함께 모았습니다.</span>
+          </div>
+          <ol className={s.readList}>
+            {parts.map((p, k) => (
+              <li key={p.slug} className={s.readItem} data-reveal="" style={vars({ '--d': k % 4 })}>
+                <div className={s.readHead}>
+                  {p.kind && <span className={s.diveKind}>{p.kind}</span>}
+                  <Link href={`/projects/${project.id}/${p.slug}`} className={s.readTitle} data-ph="project_dive" data-ph-project={project.id} data-ph-part={p.slug}>
+                    {p.title} <span aria-hidden="true">→</span>
+                  </Link>
+                </div>
+                {p.reads.length > 0 && (
+                  <ul className={s.readLinks}>
+                    {p.reads.map((r) => {
+                      const external = !r.href.startsWith('/');
+                      return (
+                        <li key={r.href}>
+                          <a href={r.href} {...(external ? { target: '_blank', rel: 'noopener' } : {})} data-ph="project_read" data-ph-project={project.id}>
+                            <span className={s.readType}>{READ_LABEL[r.type]}</span>
+                            <span className={s.readLabel}>
+                              {r.label} <span aria-hidden="true">{external ? '↗' : '→'}</span>
+                            </span>
+                            {r.note && <span className={s.readNote}>{r.note}</span>}
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {project.id !== 'knot' && parts.length > 0 && (
         <section className={clsx('wrap', s.section)} aria-labelledby="dives-title">
           <div className={s.sectionHead} data-reveal="">
             <h2 id="dives-title">이 프로젝트에서 한 일</h2>

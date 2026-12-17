@@ -491,3 +491,79 @@
     max-width: 280px;
   }
 }
+
+/* knot: 사례마다 글과 발표, 코드를 바로 열 수 있게 모아 둡니다. */
+.readList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.readItem {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr);
+  gap: 18px 40px;
+  padding: 28px 0;
+  border-top: 1px solid var(--line);
+}
+.readItem:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.readTitle {
+  display: block;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.readTitle:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+.readLinks {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.readLinks a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+}
+.readLinks a:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+.readType {
+  grid-row: span 2;
+  align-self: start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.readLabel {
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+.readNote {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text-2);
+  word-break: keep-all;
+}
+@media (max-width: 760px) {
+  .readItem {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

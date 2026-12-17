@@ -246,6 +246,30 @@ const stats: [string, string][] = [
   ['296 → 1,738', '프론트엔드 자동 테스트 수'],
 ];
 
+/** 프로젝트 페이지 안에서 숫자를 누르면 그 숫자를 만든 사례가 바로 펼쳐집니다. */
+const numberCases: [string, string, CaseId][] = [
+  ['9% → 26%', '첫 문서를 연 사용자', 'first-use'],
+  ['7.5h → 2.4h', 'PR 병합 시간 중앙값', 'workflow'],
+  ['21 / 25', '팀원이 직접 쓴 기능 제안', 'workflow'],
+  ['296 → 1,738', '프론트엔드 자동 테스트', 'qa'],
+];
+
+function KeyNumbers() {
+  return (
+    <ul className="pf-numbers" aria-label="숫자로 보는 결과">
+      {numberCases.map(([value, label, id]) => (
+        <li key={value}>
+          <a href={`#${id}`} data-ph="portfolio_number" data-ph-section={id}>
+            <span className="pf-numbers-value mono">{value}</span>
+            <span className="pf-numbers-label">{label}</span>
+            <span className="pf-numbers-go">{labelOf(id)} 사례 보기 <span aria-hidden="true">→</span></span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Summary() {
   return (
     <div className="pf-summary">
@@ -581,7 +605,8 @@ export default function KnotPortfolio({ embedded = false }: { embedded?: boolean
   if (embedded) {
     return (
       <div className="portfolio portfolio--embedded wrap">
-        <Summary />
+        <KeyNumbers />
+        <p className="pf-tabs-hint">사례를 고르면 문제와 해결, 결과가 먼저 보이고 자세한 과정은 그 아래에 이어집니다.</p>
         <CaseTabs
           cases={caseIds.map((id, i) => {
             const Body = sheets[id];
