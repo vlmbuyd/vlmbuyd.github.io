@@ -9,7 +9,8 @@
   --open: min(100cqw, var(--spine) + var(--extension));
   position: relative;
   display: flex;
-  height: clamp(224px, 26cqw, 292px);
+  --rail-height: clamp(224px, 26cqw, 292px);
+  height: var(--rail-height);
   gap: var(--gap);
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -198,9 +199,66 @@
     --extension: clamp(156px, 58cqw, 266px);
   }
 }
+/* 기록 서가의 책: 접힌 책은 색이 있는 책등으로, 펼친 책은 표지를 가운데 세워 보여 줍니다. */
+.shelf[data-kind='book'] .book {
+  background: var(--spine-base, #2a2826);
+  border-radius: 2px 4px 4px 2px;
+  box-shadow: inset 3px 0 6px -3px #0007, inset -1px 0 0 #ffffff14;
+}
+.shelf[data-kind='book'] .picture {
+  filter: none;
+  opacity: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse 70% 80% at 50% 55%, var(--spine-wash, #555), var(--spine-base, #2a2826) 78%);
+}
+.shelf[data-kind='book'] .book[data-open='true'] .picture {
+  opacity: 1;
+}
+.shelf[data-kind='book'] .picture > * {
+  width: calc(var(--rail-height) * 0.82 * 0.75);
+  flex: none;
+}
+.shelf[data-kind='book'] .spine {
+  background: linear-gradient(90deg, #0000, #ffffff0d 40%, #0000 60%, #0002);
+}
+.shelf[data-kind='book'] .spine strong {
+  opacity: 0.92;
+  font-size: clamp(13px, 1.25cqw, 15px);
+}
+.shelf[data-kind='book'] .book:not([data-open='true']):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--spine-base, #2a2826) 78%, var(--spine-wash, #555));
+}
+.meta {
+  color: var(--text-2);
+}
 @media (prefers-reduced-motion: no-preference) {
   .picture {
-    transition: filter var(--t-base) var(--ease);
+    transition:
+      filter var(--t-base) var(--ease),
+      opacity 520ms var(--ease);
+  }
+  .shelf[data-kind='book'] .book[data-open='true'] .picture {
+    transition-delay: 120ms;
+  }
+  .headlines h3,
+  .preview {
+    animation: rail-in 460ms var(--ease) both;
+  }
+  .preview {
+    animation-delay: 60ms;
+  }
+  @keyframes rail-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  /* 좁은 화면에서도 책이 순간이동하지 않고 천천히 펼쳐지게 합니다. */
+  .book {
+    transition:
+      width 640ms var(--ease),
+      background-color var(--t-fast) var(--ease);
   }
   .book[data-open='true'] .picture {
     transition-duration: var(--t-slow);
@@ -215,13 +273,16 @@
     }
     .book {
       flex: 0 0 var(--spine);
-      transition: flex-grow 680ms var(--ease);
+      transition:
+        flex-grow 640ms var(--ease),
+        background-color var(--t-fast) var(--ease);
+      will-change: flex-grow;
     }
     .book[data-open='true'] {
       flex-grow: 10;
     }
     .picture img {
-      transition: object-position 680ms var(--ease);
+      transition: object-position 640ms var(--ease);
     }
   }
 }

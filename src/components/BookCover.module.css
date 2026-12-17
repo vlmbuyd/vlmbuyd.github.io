@@ -52,6 +52,8 @@
   opacity: 0.85;
 }
 .art {
+  /* 책마다 그림의 색이 달라도 서가에서 한 톤으로 보이게 채도를 낮춥니다. */
+  filter: saturate(0.62) sepia(0.06);
   flex: 1 1 0;
   width: 100%;
   min-height: 0;

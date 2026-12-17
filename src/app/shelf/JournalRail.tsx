@@ -1,38 +1,58 @@
 'use client';
 
 import Link from 'next/link';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { vars } from '@/lib/css';
 import s from './JournalRail.module.css';
 
-type Entry = {
+export type RailEntry = {
   id: string;
+  href: string;
   title: string;
   label?: string;
   excerpt?: string;
-  date: string;
-  dateLabel: string;
+  date?: string;
+  dateLabel?: string;
+  /** 날짜 옆에 덧붙일 짧은 정보 (저자, 밑줄 수 등) */
+  meta?: string[];
   picture: ReactNode;
+  /** 접힌 책등에 칠할 색. 책처럼 보여 줄 때만 씁니다. */
+  spine?: { base: string; wash: string };
 };
 
 const number = (n: number) => String(n).padStart(2, '0');
 
-export default function JournalRail({ entries }: { entries: Entry[] }) {
+/** 포인터가 책등 위를 빠르게 지나갈 때마다 펼치지 않도록 잠깐 머문 책만 엽니다. */
+const HOVER_DELAY = 90;
+
+type Props = {
+  entries: RailEntry[];
+  /** journal: 사진을 흑백으로 접어 두는 회고, book: 색이 있는 책등으로 접어 두는 기록 */
+  kind?: 'journal' | 'book';
+  noun?: string;
+  track?: string;
+};
+
+export default function JournalRail({ entries, kind = 'journal', noun = '글', track = 'journal_open' }: Props) {
   const [active, setActive] = useState(0);
   const strip = useRef<HTMLDivElement>(null);
+  const timer = useRef<number | undefined>(undefined);
   const last = entries.length - 1;
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   useLayoutEffect(() => {
     const rail = strip.current;
     if (!rail) return;
     const reveal = () => {
       if (rail.scrollWidth <= rail.clientWidth) return;
-      const book = rail.children[active] as HTMLElement;
+      const book = rail.children[active] as HTMLElement | undefined;
+      if (!book) return;
       const start = book.offsetLeft;
       const end = start + book.offsetWidth;
       // 책등을 펼쳐도 위아래로 읽던 위치는 그대로 둡니다.
-      if (start < rail.scrollLeft) rail.scrollLeft = start;
-      else if (end > rail.scrollLeft + rail.clientWidth) rail.scrollLeft = end - rail.clientWidth;
+      if (start < rail.scrollLeft) rail.scrollTo({ left: start, behavior: 'smooth' });
+      else if (end > rail.scrollLeft + rail.clientWidth) rail.scrollTo({ left: end - rail.clientWidth, behavior: 'smooth' });
     };
     reveal();
     const observer = new ResizeObserver(reveal);
@@ -41,9 +61,13 @@ export default function JournalRail({ entries }: { entries: Entry[] }) {
   }, [active]);
 
   if (!entries.length) return null;
-  const current = entries[active];
+  const current = entries[Math.min(active, last)];
+  const open = (i: number) => {
+    window.clearTimeout(timer.current);
+    setActive(i);
+  };
   return (
-    <div className={s.shelf}>
+    <div className={s.shelf} data-kind={kind}>
       <div className={s.foot}>
         <div className={s.headlines} aria-live="polite" aria-atomic="true">
           {/* 가장 긴 제목의 높이만큼 자리를 잡아 사진이 위아래로 움직이지 않게 한다. */}
@@ -52,15 +76,15 @@ export default function JournalRail({ entries }: { entries: Entry[] }) {
               {entry.title} ↗
             </span>
           ))}
-          <h3>
-            <Link href={`/posts/${current.id}`} data-ph="journal_open" data-ph-index={active}>
+          <h3 key={current.id}>
+            <Link href={current.href} data-ph={track} data-ph-index={active}>
               {current.title} <span aria-hidden="true">↗</span>
             </Link>
           </h3>
         </div>
         {entries.length > 1 && (
           <div className={s.controls}>
-            <button type="button" aria-label="이전 글 미리보기" disabled={active === 0} onClick={() => setActive(active - 1)}>
+            <button type="button" aria-label={`이전 ${noun} 미리보기`} disabled={active === 0} onClick={() => open(active - 1)}>
               <svg viewBox="0 0 40 20" aria-hidden="true">
                 <path d="M12 2 2 10l11 8M3 10q18-1 34 0" />
               </svg>
@@ -68,7 +92,7 @@ export default function JournalRail({ entries }: { entries: Entry[] }) {
             <span>
               {number(active + 1)} / {number(entries.length)}
             </span>
-            <button type="button" aria-label="다음 글 미리보기" disabled={active === last} onClick={() => setActive(active + 1)}>
+            <button type="button" aria-label={`다음 ${noun} 미리보기`} disabled={active === last} onClick={() => open(active + 1)}>
               <svg viewBox="0 0 40 20" aria-hidden="true">
                 <path d="M27 2 38 10 27 18M37 10q-16 1-34 0" />
               </svg>
@@ -76,23 +100,26 @@ export default function JournalRail({ entries }: { entries: Entry[] }) {
           </div>
         )}
       </div>
-      <div className={s.strip} ref={strip} style={vars({ '--count': entries.length })}>
-        {entries.map(({ id, title, label, excerpt, picture }, i) => (
+      <div className={s.strip} ref={strip} style={vars({ '--count': entries.length })} onPointerLeave={() => window.clearTimeout(timer.current)}>
+        {entries.map(({ id, href, title, label, excerpt, picture, spine }, i) => (
           <Link
             key={id}
-            href={`/posts/${id}`}
-            data-ph="journal_open"
+            href={href}
+            data-ph={track}
             data-ph-index={i}
             className={s.book}
             data-open={active === i}
             aria-label={[label, title].filter(Boolean).join(' ')}
             aria-describedby={active === i && excerpt ? 'intro-' + id : undefined}
-            onPointerMove={(e) => {
+            style={spine ? ({ '--spine-base': spine.base, '--spine-wash': spine.wash } as CSSProperties) : undefined}
+            onPointerEnter={(e) => {
               // 키보드로 책을 펼칠 때 정지한 포인터 아래의 책이 다시 열리지 않게 합니다.
-              if (e.pointerType === 'mouse' && i !== active) setActive(i);
+              if (e.pointerType !== 'mouse' || i === active) return;
+              window.clearTimeout(timer.current);
+              timer.current = window.setTimeout(() => setActive(i), HOVER_DELAY);
             }}
             onFocus={(e) => {
-              if (e.currentTarget.matches(':focus-visible')) setActive(i);
+              if (e.currentTarget.matches(':focus-visible')) open(i);
             }}
             onKeyDown={(e) => {
               const next = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: last }[e.key];
@@ -111,10 +138,15 @@ export default function JournalRail({ entries }: { entries: Entry[] }) {
           </Link>
         ))}
       </div>
-      <div className={s.preview}>
+      <div className={s.preview} key={current.id}>
         <div className={s.caption}>
           {current.label && <span>{current.label}</span>}
-          <time dateTime={current.date}>{current.dateLabel}</time>
+          {current.date && <time dateTime={current.date}>{current.dateLabel}</time>}
+          {current.meta?.map((m) => (
+            <span className={s.meta} key={m}>
+              {m}
+            </span>
+          ))}
         </div>
         {current.excerpt && <p id={'intro-' + current.id}>{current.excerpt}</p>}
       </div>

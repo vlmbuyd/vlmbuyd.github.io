@@ -10,7 +10,9 @@ const filters = [
   { status: 'reading', label: '읽는 중' },
 ] as const;
 
-export default function BookList(books: Record<Book['status'], ReactNode[]>) {
+type Props = Record<Book['status'], ReactNode[]> & { counts?: Record<Book['status'], number> };
+
+export default function BookList({ counts, ...books }: Props) {
   const [selected, setSelected] = useState<Book['status']>('finished');
   useLayoutEffect(() => {
     const sync = () => setSelected(new URLSearchParams(location.search).get('books') === 'reading' ? 'reading' : 'finished');
@@ -34,7 +36,7 @@ export default function BookList(books: Record<Book['status'], ReactNode[]>) {
         <div role="group" aria-label="독서 상태" className={s.tabs}>
           {filters.map(({ status, label }) => (
             <button type="button" key={status} data-ph="book_filter" data-ph-status={status} aria-pressed={selected === status} onClick={() => choose(status)}>
-              {label} <small>{books[status].length}권</small>
+              {label} <small>{counts?.[status] ?? books[status].length}권</small>
               <svg className={s.stroke} viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
                 <path d={underlinePath(status)} pathLength={1} />
               </svg>
@@ -43,7 +45,7 @@ export default function BookList(books: Record<Book['status'], ReactNode[]>) {
         </div>
       </div>
       {filters.map(({ status }) => (
-        <div className={s.books} key={status} hidden={selected !== status}>
+        <div className={counts ? s.bookRail : s.books} key={status} hidden={selected !== status}>
           {books[status]}
         </div>
       ))}

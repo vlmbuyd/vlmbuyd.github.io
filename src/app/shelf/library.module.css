@@ -82,6 +82,7 @@
   gap: 42px 5.5%;
   padding-inline: 2%;
 }
+.bookRail[hidden],
 .books[hidden] {
   display: none;
 }
@@ -347,4 +348,15 @@
   .tabs button svg:first-child {
     display: none;
   }
+}
+
+.aside {
+  margin-top: 64px;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.aside a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
