@@ -17,7 +17,7 @@ import s from './library.module.css';
 
 export const metadata: Metadata = {
   title: '서재',
-  description: '개발 서가에는 학습 노트와 연재를, 기록 서가에는 독서 기록과 회고를 모았습니다.',
+  description: '개발 서가에는 학습 노트와 한 주제로 이어 쓴 글을, 기록 서가에는 독서 기록과 회고를 모았습니다.',
 };
 
 function excerpt({ body, data }: Post) {
@@ -82,13 +82,13 @@ export default function ShelfPage() {
       </div>
       {writing.length > 0 && (
         <h2>
-          연재 <small>{writing.length}개 시리즈</small>
+          한 주제로 이어 쓴 글 <small>{writing.length}묶음</small>
         </h2>
       )}
       <div className={s.series}>
         {writing.map((v) => (
           <article key={v.id}>
-            <Link className={s.item} href={`/shelf/${v.id}`} aria-label={v.data.title + ' 연재 전체 보기'}>
+            <Link className={s.item} href={`/shelf/${v.id}`} aria-label={v.data.title + ' 이어 쓴 글 전체 보기'}>
               <Volume series={v} />
             </Link>
             <div>
