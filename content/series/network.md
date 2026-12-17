@@ -11,7 +11,7 @@ book:
   title: 'HTTP 완벽 가이드'
   author: '데이빗 고울리 외'
   publisher: '인사이트'
-  href: 'https://ebook.insightbook.co.kr/book/118'
+  href: 'https://product.kyobobook.co.kr/detail/S000001033001'
 chapters:
   - title: '1장 HTTP 개관'
     from: 1
