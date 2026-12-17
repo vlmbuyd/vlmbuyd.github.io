@@ -15,6 +15,7 @@ type Section = (typeof sections)[number];
 
 export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
   const [value, setValue] = useState<Section>('article');
+  const [sub, setSub] = useState<string>('');
   const journal = useRef<HTMLElement>(null);
   const groups = {
     article: posts.filter((post) => post.category === 'article'),
@@ -48,6 +49,12 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
     function sync() {
       const top = target?.getBoundingClientRect().top;
       setValue(top !== undefined && top <= threshold ? 'journal' : 'article');
+      // 지금 읽고 있는 하위 묶음: 화면 위쪽 기준선을 지난 마지막 묶음
+      let current = '';
+      document.querySelectorAll<HTMLElement>('[data-topic]').forEach((el) => {
+        if (el.getBoundingClientRect().top <= threshold + 40) current = el.dataset.topic!;
+      });
+      setSub(current);
     }
     // 예전 분류 주소와 글 상세에서 돌아오는 링크도 같은 위치로 보낸다.
     function restore() {
@@ -78,6 +85,12 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
     history.replaceState(history.state, '', url);
   };
 
+  const subtopics = { article: topics, journal: journalTopics };
+  const jump = (key: string) => {
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    document.getElementById('topic-' + key)?.scrollIntoView({ behavior, block: 'start' });
+  };
+
   return (
     <div className={clsx('wrap', s.layout)}>
       <aside className={s.intro}>
@@ -106,7 +119,24 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                     <span className={clsx(s.count, 'mono')}>{groups[category].length}</span>
                   </button>
                 ),
-            )}
+            ).flatMap((button, i) => {
+              const category = sections[i];
+              if (!button) return [];
+              if (category !== value || subtopics[category].length < 2) return [button];
+              return [
+                button,
+                <ul key={category + '-sub'} className={s.subIndex}>
+                  {subtopics[category].map((t) => (
+                    <li key={t.key}>
+                      <button type="button" aria-current={sub === t.key ? 'location' : undefined} onClick={() => jump(t.key)}>
+                        {t.title}
+                        <span className={clsx(s.count, 'mono')}>{t.items.length}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>,
+              ];
+            })}
           </nav>
         </div>
       </aside>
@@ -133,7 +163,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                 )}
                 {category === 'article' ? (
                   topics.map((t) => (
-                    <div key={t.key} className={s.topic}>
+                    <div key={t.key} id={'topic-' + t.key} data-topic={t.key} className={s.topic}>
                       <header className={s.topicHead}>
                         <h3>{t.title}</h3>
                         <span className={clsx(s.topicHint, 'hand')}>{t.hint}</span>
@@ -149,7 +179,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                 ) : (
                   <>
                     {journalTopics.map((t) => (
-                      <div key={t.key} className={s.topic}>
+                      <div key={t.key} id={'topic-' + t.key} data-topic={t.key} className={s.topic}>
                         <header className={s.topicHead}>
                           <h3>{t.title}</h3>
                           <span className={clsx(s.topicHint, 'hand')}>{t.hint}</span>
