@@ -17,7 +17,7 @@ logo: recipick
 motif: sprout
 color: sage
 order: 7
-cover: /archive/recipick/recipick-cook.webp
+cover: /archive/recipick/recipick-cover.webp
 frame: phone
 point:
   title: 화면을 보고 좋다는 것과, 부엌에서 고르는 것의 차이
