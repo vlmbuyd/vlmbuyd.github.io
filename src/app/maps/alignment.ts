@@ -5,6 +5,25 @@ type Axis = 'x' | 'y';
 export type Guides = Partial<Point>;
 export const GRID = 20;
 
+// 선택 영역은 화면에 그리되, 카드는 확대와 이동을 되돌린 맵 좌표로 판정한다.
+export function marquee(nodes: Card[], from: Point, to: Point, cam: Point & { k: number }, keep: string[]) {
+  const box = { left: Math.min(from.x, to.x), top: Math.min(from.y, to.y), width: Math.abs(to.x - from.x), height: Math.abs(to.y - from.y) };
+  const left = (box.left - cam.x) / cam.k;
+  const top = (box.top - cam.y) / cam.k;
+  const right = left + box.width / cam.k;
+  const bottom = top + box.height / cam.k;
+  const ids = new Set(keep);
+  for (const n of nodes) {
+    // 그룹 안에서 일부 카드만 고를 때 그룹 전체가 딸려오지 않게 한다.
+    const hit =
+      n.type === 'group' || n.inset > 0
+        ? left <= n.x && top <= n.y && right >= n.x + n.width && bottom >= n.y + n.height
+        : left < n.x + n.width && top < n.y + n.height && right > n.x && bottom > n.y;
+    if (hit) ids.add(n.id);
+  }
+  return { box, ids: [...ids] };
+}
+
 // 내보낸 .canvas의 좌표계에서 맞춰야 다시 열어도 격자가 움직이지 않는다.
 export function snap(value: number, origin: number) {
   return Math.round((value + origin) / GRID) * GRID - origin;

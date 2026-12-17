@@ -27,12 +27,14 @@ type Tools = {
   grid: boolean;
   toggleGrid: () => void;
   multi: boolean;
+  selecting?: number;
   toggleMulti: () => void;
   add: () => void;
   restore: () => void;
   travel: (redo: boolean) => void;
 };
-export function EditorTools({ draft, add, restore, travel, grid, toggleGrid, multi, toggleMulti }: Tools) {
+export function EditorTools({ draft, add, restore, travel, grid, toggleGrid, multi, selecting, toggleMulti }: Tools) {
+  const hint = multi ? '빈 곳에서 드래그하거나 카드를 하나씩 누르세요.' : draft.hasDraft ? '이 브라우저에 초안을 저장했어요.' : '이 브라우저에만 저장합니다.';
   return (
     <div className={s.tools} role="group" aria-label="컨셉맵 편집 도구">
       <button onClick={add} className={s.action}>
@@ -49,12 +51,12 @@ export function EditorTools({ draft, add, restore, travel, grid, toggleGrid, mul
         <Mark icon="snap" />
         <span>격자 맞춤</span>
       </button>
-      <button aria-label="여러 장 선택" title="여러 장 선택 (Shift + 클릭)" aria-pressed={multi} onClick={toggleMulti}>
+      <button aria-label="여러 장 선택" title="여러 장 선택 (Shift + 드래그 또는 클릭)" aria-pressed={multi} onClick={toggleMulti}>
         <Mark icon="multi" />
         <span>여러 장 선택</span>
       </button>
       <span role="status" data-warning={!!draft.warning || undefined}>
-        {draft.warning || (draft.hasDraft ? '이 브라우저에 초안을 저장했어요.' : '이 브라우저에만 저장합니다.')}
+        {draft.warning || (selecting === undefined ? hint : `${selecting}장 선택`)}
       </span>
       <button onClick={draft.download} title=".canvas 파일로 내보내기">
         <Mark icon="download" />

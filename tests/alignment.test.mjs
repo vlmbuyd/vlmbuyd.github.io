@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { arrange, clusters, snap, snapMove, translate } from '../src/app/maps/alignment.ts';
+import { arrange, clusters, marquee, snap, snapMove, translate } from '../src/app/maps/alignment.ts';
 
 const card = (id, x, y, width = 100, height = 80) => ({ id, x, y, width, height, type: 'text', inset: 0 });
 const origin = { x: -103, y: 47 };
@@ -40,4 +40,24 @@ test('주변 카드 중심이 가까우면 안내선에 맞추고 멀면 격자�
   assert.deepEqual(near, { delta: { x: 213, y: 133 }, guides: { x: 263 } });
   const far = snapMove({ nodes, origin }, nodes[0], members, { x: 211, y: 133 }, 4);
   assert.deepEqual(far, { delta: { x: 203, y: 133 }, guides: {} });
+});
+
+test('화면을 이동한 뒤 배율과 드래그 방향을 바꿔도 같은 카드를 고른다', () => {
+  const nodes = [card('a', -120, -10), card('b', 30, 40), card('c', 200, 40)];
+  for (const k of [0.1, 0.75, 1, 4]) {
+    const cam = { x: 300, y: 31, k };
+    const first = { x: 300 - 130 * k, y: 31 - 25 * k };
+    const last = { x: 300 + 160 * k, y: 31 + 80 * k };
+    const forward = marquee(nodes, first, last, cam, []);
+    assert.deepEqual(forward.ids, ['a', 'b']);
+    assert.deepEqual(marquee(nodes, last, first, cam, []), forward);
+    assert.deepEqual(marquee(nodes, last, first, cam, ['c', 'b']).ids, ['c', 'b', 'a']);
+  }
+});
+
+test('일부만 겹치는 그룹과 도해는 두고 안에 있는 카드만 고른다', () => {
+  const nodes = [{ ...card('group', 0, 0, 800, 400), type: 'group' }, { ...card('figure', 50, 50, 400, 300), inset: 40 }, card('child', 70, 90)];
+  const cam = { x: 0, y: 0, k: 1 };
+  assert.deepEqual(marquee(nodes, { x: 60, y: 80 }, { x: 150, y: 170 }, cam, []).ids, ['child']);
+  assert.deepEqual(marquee(nodes, { x: 0, y: 0 }, { x: 800, y: 400 }, cam, []).ids, ['group', 'figure', 'child']);
 });

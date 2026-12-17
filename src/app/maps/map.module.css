@@ -132,7 +132,6 @@
   touch-action: none;
   user-select: none;
   cursor: grab;
-  background: radial-gradient(var(--line-strong) 0.9px, transparent 1px) 0 0 / 23px 23px;
 }
 .frame:focus-visible {
   outline-offset: -2px;
@@ -687,8 +686,19 @@
   }
 }
 
-.frame[data-grid='false'] {
-  background: none;
+.frame[data-multi],
+.frame[data-selecting],
+.frame[data-selecting] * {
+  cursor: crosshair;
+}
+.marquee {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  border: 1.5px solid var(--accent);
+  border-radius: 4px;
+  background: var(--accent-soft);
+  transition: none;
 }
 .guideX,
 .guideY {

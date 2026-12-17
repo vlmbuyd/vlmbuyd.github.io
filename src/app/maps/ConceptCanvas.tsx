@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Fragment, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { track } from '@/scripts/analytics';
-import { arrange, clusters, GRID, snapMove, translate, type Guides } from './alignment';
+import { arrange, clusters, GRID, marquee, snapMove, translate, type Guides } from './alignment';
 import { bounds, content } from './board';
 import { useDraft, makeEdge, place } from './useDraft';
 import { EditorTools, CardDialog, Mark, type Input } from './Editor';
@@ -13,6 +13,15 @@ import s from './map.module.css';
 
 type Point = { x: number; y: number };
 type Camera = Point & { k: number };
+type Drag = {
+  origin: Point;
+  target?: string;
+  moved: boolean;
+  mode: 'select' | 'pan' | 'move';
+  retain: string[];
+  preview?: Card[];
+  members?: Map<string, Card>;
+};
 type Props = { map: Board; id: string; title: string; series: string; book: string };
 const limit = (x: number, min: number, max: number) => Math.max(min, Math.min(x, max));
 const center = (n: Card) => ({ x: n.x + n.width / 2, y: n.y + n.height / 2 });
@@ -35,6 +44,8 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
   const [selection, setSelection] = useState<string[]>([]);
   const selected = selection[0];
   const [multi, setMulti] = useState(false);
+  const [range, setRange] = useState<ReturnType<typeof marquee>>();
+  const highlighted = range?.ids ?? selection;
   const [grid, setGrid] = useState(true);
   const [guides, setGuides] = useState<Guides>({});
   const [fromActivity, setFromActivity] = useState(false);
@@ -48,7 +59,7 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
   const [stepIndex, setStep] = useState(0);
   const active = nodes.find((n) => n.id === selected);
   const points = useRef(new Map<number, Point>());
-  const drag = useRef<{ origin: Point; target?: string; moved: boolean; preview?: Card[]; members?: Map<string, Card>; pan: boolean }>(null);
+  const drag = useRef<Drag | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const ordered = useMemo(() => nodes.filter(readable).sort((a, b) => a.y - b.y || a.x - b.x), [nodes]);
   const steps = useMemo(() => ordered.filter((n) => n.type === 'group' && /^\d\d$/.test(n.plain)).sort((a, b) => a.plain.localeCompare(b.plain)), [ordered]);
@@ -63,7 +74,6 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
         return n ? [{ n, edge: e.id, label: e.label, forward: other === e.toNode }] : [];
       })
     : [];
-  const cell = GRID * cam.k * Math.pow(2, Math.max(0, Math.ceil(Math.log2(9 / (GRID * cam.k)))));
   const minZoom = Math.max(0.0001, Math.min((size.w - 18) / area.width, (size.h - 18) / area.height, 1));
   function view(c: Point, k: number) {
     setCam({ k, x: size.w / 2 - c.x * k, y: size.h / 2 - c.y * k });
@@ -185,6 +195,7 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
     const el = frame.current!;
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
+      if (drag.current?.mode === 'select') return;
       const r = el.getBoundingClientRect();
       zoom(Math.exp(-limit(e.deltaY * (e.ctrlKey ? 0.009 : e.deltaMode ? 0.06 : 0.002), -0.7, 0.7)), { x: e.clientX - r.left, y: e.clientY - r.top });
     };
@@ -203,12 +214,27 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
     e.currentTarget.setPointerCapture(e.pointerId);
     const p = pointer(e);
     points.current.set(e.pointerId, p);
-    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-node]')?.dataset.node;
-    if (points.current.size > 1 && editing) {
-      setMoving(undefined);
-      setGuides({});
+    if (points.current.size > 1) {
+      drag.current = null;
+      if (editing) {
+        setRange(undefined);
+        setMoving(undefined);
+        setGuides({});
+      }
+      return;
     }
-    drag.current = points.current.size === 1 ? { origin: p, target, moved: false, pan: e.shiftKey || !target || (!editing && cam.k < 0.3) } : null;
+    const canSelect = editing && !linking && (multi || e.shiftKey);
+    // 터치 브라우저는 빈 곳을 눌러도 가까운 카드를 대상으로 잡을 수 있다.
+    const hit = canSelect && e.pointerType === 'touch' ? document.elementFromPoint(e.clientX, e.clientY) : (e.target as Element);
+    const target = hit?.closest<HTMLElement>('[data-node]')?.dataset.node;
+    const pan = e.shiftKey || !target || (!editing && cam.k < 0.3);
+    drag.current = {
+      origin: p,
+      target,
+      moved: false,
+      mode: canSelect && !target ? 'select' : pan ? 'pan' : 'move',
+      retain: e.shiftKey ? selection : [],
+    };
   }
   function move(e: PointerEvent<HTMLDivElement>) {
     const all = points.current,
@@ -229,11 +255,16 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
     const d = drag.current;
     if (!d || all.size > 1) return;
     if (!d.moved && distance(p, d.origin) < 5) return;
+    if (d.mode === 'select') {
+      d.moved = true;
+      setRange(marquee(map.nodes, d.origin, p, cam, d.retain));
+      return;
+    }
     const dx = p.x - (d.moved ? prev : d.origin).x,
       dy = p.y - (d.moved ? prev : d.origin).y;
     d.moved = true;
     const target = nodes.find((n) => n.id === d.target);
-    if (!target || d.pan) {
+    if (!target || d.mode === 'pan') {
       setCam((c) => ({ ...c, x: c.x + dx, y: c.y + dy }));
     } else if (editing) {
       const anchor = map.nodes.find((n) => n.id === d.target)!;
@@ -269,6 +300,8 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
           else select(n.id);
         } else if (n) show(n);
         else if (!linking) select(undefined);
+      } else if (d.mode === 'select') {
+        setSelection(marquee(map.nodes, d.origin, pointer(e), cam, d.retain).ids);
       } else if (d.preview) {
         if (editing) {
           if (d.preview !== map.nodes) draft.commit(selection, { nodes: d.preview });
@@ -276,12 +309,15 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
       }
     }
     if (editing) {
+      setRange(undefined);
       setMoving(undefined);
       setGuides({});
     }
     drag.current = null;
   }
   function toggleEditor() {
+    drag.current = null;
+    setRange(undefined);
     select(undefined);
     setMulti(false);
     setLinking(false);
@@ -344,6 +380,7 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
     return () => document.removeEventListener('keydown', handle);
   }, [editing, form]);
   function startLink() {
+    setMulti(false);
     setMessage('연결할 카드를 누르거나 검색하세요.');
     setLinking(true);
     search('');
@@ -363,6 +400,13 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
       data-canvas={id}
       onKeyDown={(e) => {
         if (form || e.nativeEvent.isComposing) return;
+        if (drag.current?.mode === 'select') {
+          if (e.key === 'Escape') {
+            drag.current = null;
+            setRange(undefined);
+          }
+          return;
+        }
         if (e.key === 'Escape') {
           if (linking) {
             setLinking(false);
@@ -489,10 +533,10 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
           grid={grid}
           toggleGrid={() => setGrid(!grid)}
           multi={multi}
+          selecting={range?.ids.length}
           toggleMulti={() => {
             setLinking(false);
             setMulti(!multi);
-            if (multi) select(selected);
             frame.current?.focus({ preventScroll: true });
           }}
           add={() => {
@@ -518,19 +562,13 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
           onPointerCancel={up}
           onPointerUp={up}
           onLostPointerCapture={up}
-          data-grid={editing ? grid : undefined}
-          style={
-            editing
-              ? {
-                  backgroundSize: `${cell}px ${cell}px`,
-                  backgroundPosition: `${cam.x - map.origin.x * cam.k - cell / 2}px ${cam.y - map.origin.y * cam.k - cell / 2}px`,
-                }
-              : { backgroundPosition: `${cam.x}px ${cam.y}px` }
-          }
+          data-multi={(multi && !linking) || undefined}
+          data-selecting={!!range || undefined}
         >
           <div className={s.world} style={{ visibility: size.w ? 'visible' : 'hidden', transform: `translate(${cam.x}px,${cam.y}px) scale(${cam.k})` }}>
-            <Scene {...map} nodes={nodes} active={selected} selected={selection} layout={map.nodes} />
+            <Scene {...map} nodes={nodes} active={highlighted[0]} selected={highlighted} layout={map.nodes} />
           </div>
+          {range && <div aria-hidden="true" className={s.marquee} style={range.box} />}
           {guides.x !== undefined && <i aria-hidden="true" className={s.guideX} style={{ left: cam.x + guides.x * cam.k }} />}
           {guides.y !== undefined && <i aria-hidden="true" className={s.guideY} style={{ top: cam.y + guides.y * cam.k }} />}
         </div>
@@ -546,21 +584,22 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
                 편집할 수 있어요.
               </p>
             )}
-            <p>빈 곳을 끌어 이동하고 휠이나 두 손가락으로 확대하세요. 카드를 누르면 연결된 개념을 따라갈 수 있습니다.</p>
+            <p>빈 곳을 끌어 이동하고 휠이나 두 손가락으로 확대하세요.</p>
             {editing ? (
               <>
-                <p>Shift를 누르고 카드를 하나씩 클릭하거나 ‘여러 장 선택’을 켜세요. 함께 옮기거나 가로와 세로로 정렬할 수 있습니다.</p>
+                <p>‘여러 장 선택’을 켜고 빈 곳에서 드래그하거나 카드를 하나씩 누르세요. 선택한 카드를 함께 옮기거나 한 줄로 정렬할 수 있습니다.</p>
+                <p>Shift를 누른 채 빈 곳에서 드래그하면 선택에 추가됩니다. 드래그 도중 Esc를 누르면 취소됩니다.</p>
                 <p>방향키로 한 칸씩 옮깁니다. Alt를 누른 채로 끌거나 방향키를 누르면 격자에 맞추지 않습니다.</p>
                 <p>Ctrl 또는 ⌘와 Z를 함께 누르면 되돌립니다. Shift도 누르면 다시 실행합니다.</p>
               </>
             ) : (
-              <p>30% 이상에서 카드를 끌면 위치가 바뀝니다. 편집을 누르면 배치를 저장할 수 있습니다.</p>
+              <p>카드를 누르면 연결된 개념을 따라갈 수 있습니다. 30% 이상에서 카드를 끌면 위치가 바뀝니다. 편집을 누르면 배치를 저장할 수 있습니다.</p>
             )}
-            <p>Shift를 누르고 끌면 화면 전체가 움직입니다.</p>
+            <p>카드 위에서 Shift를 누르고 끌면 화면 전체가 움직입니다.</p>
             <p>개념 찾기 /　이동 방향키　확대와 축소 + −　전체 0　처음 Home</p>
           </div>
         )}
-        {active && (
+        {active && !range && (
           <div className={s.details} aria-live="polite">
             {editing && selection.length > 1 ? (
               <>
