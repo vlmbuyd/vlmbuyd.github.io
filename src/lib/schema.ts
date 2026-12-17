@@ -157,7 +157,8 @@ export const activitySchema = z.object({
             href: z.string().optional(),
             note: z.string().optional(),
             meta: z.coerce.string().optional(),
-            extra: z.array(link).default([]),
+            extra: z.array(link.extend({ embed: z.boolean().optional() })).default([]),
+            presentation: z.enum(['demo', 'functional']).optional(),
             /** 이 페이지 안에서 바로 열어 볼 방법 */
             view: viewSchema.optional(),
           }),

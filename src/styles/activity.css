@@ -149,7 +149,11 @@
     letter-spacing: -0.03em;
     transition: color var(--t-fast) var(--ease);
   }
-.activity a.r-title:hover {
+.activity button.r-title {
+    justify-self: start;
+    text-align: left;
+  }
+.activity :is(a, button).r-title:is(:hover, :focus-visible) {
     color: var(--accent);
   }
 .activity .r-arrow {

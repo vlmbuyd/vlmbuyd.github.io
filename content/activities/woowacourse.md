@@ -61,7 +61,7 @@ records:
           - { label: 실습 코드 원본, href: 'https://github.com/woowacourse-study/2026-fp-deep-dive/blob/main/part1/practice/ch3-5/base-code.js' }
           - { label: 스터디 저장소, href: 'https://github.com/woowacourse-study/2026-fp-deep-dive' }
           - { label: 리팩터링 PR, href: 'https://github.com/woowacourse-study/2026-fp-deep-dive/pull/3' }
-          - { label: 코드랩, href: 'https://functional-expedition.netlify.app/' }
+          - { label: 코드랩, embed: true, href: 'https://functional-expedition.netlify.app/' }
       - title: 객체지향 설계
         note: 오브젝트를 끝까지 읽고 정리한 뒤, 같은 관점으로 knot의 녹음 바 훅을 다시 살펴봤습니다.
         href: 'https://github.com/woowacourse-study/2026-object-oriented-design/blob/main/01.%EA%B0%9D%EC%B2%B4,%20%EC%84%A4%EA%B3%84/%EB%B6%88%ED%95%84%EC%9A%94%ED%95%9C%20%EC%84%B8%EB%B6%80%20%EA%B5%AC%ED%98%84%EC%9D%84%20%EC%BA%A1%EC%8A%90%ED%99%94%ED%95%98%EC%97%AC%20%EA%B2%B0%ED%95%A9%EB%8F%84%20%EB%82%AE%EC%B6%94%EA%B8%B0_%EC%9C%A0%EC%9B%94.md'
@@ -74,18 +74,18 @@ records:
     note: 헷갈리는 개념은 서로 어떻게 이어지는지 직접 그려 보며 정리했습니다. 카드를 골라 앞뒤로 이어진 개념을 따라갈 수 있습니다.
     items:
       - title: 실행 컨텍스트 컨셉맵
-        meta: Obsidian
+        meta: 개념 지도
         note: 소스코드 평가와 실행, 렉시컬 환경, 콜 스택이 실행 컨텍스트가 만들어지고 사라지는 동안 어떻게 이어지는지 개념 사이의 관계로 그렸습니다.
         href: /maps/execution-context/
         extra:
-          - { label: 단계별로 그린 FigJam 보드, href: 'https://www.figma.com/board/nAwVxSlFxv1sOYthUxm8Aw/?node-id=32-3236' }
+          - { label: 함수 호출 12단계, href: /maps/execution-steps/ }
           - { label: '공부 노트: 실행 컨텍스트', href: /posts/실행-컨텍스트-식별자와-실행-순서를-관리하는-환경 }
       - title: 실행 컨텍스트의 변화
-        meta: FigJam
+        meta: 함수 호출 12단계
         note: 함수를 호출하면서 달라지는 콜 스택과 렉시컬 환경을 열두 단계로 비교해 보세요.
         href: /maps/execution-steps/
       - title: 타입 추론 컨셉맵
-        meta: Obsidian
+        meta: TypeScript
         note: tsc가 타입을 추론하고, 넓히고, 좁히는 과정을 딥다이브 스터디에서 단계별로 그렸습니다.
         href: /maps/type-inference/
         extra:
@@ -103,8 +103,7 @@ records:
       - title: 퍼널 분석과 가설 검증으로 첫 사용 경험 개선하기
         meta: 데모데이
         note: 팀을 대표해 데모데이 발표를 세 번 맡았습니다. 서비스 소개와 시연, 가설 검증, 꾸준히 쓴 사용자 세 명의 인터뷰 결과를 차례로 발표했습니다.
-        href: 'https://drive.google.com/file/d/1fsCS0Lfo05OARaLLri99umDKOE-w3lPy/view'
-        view: { type: pdf }
+        presentation: demo
         extra:
           - { label: 블로그 글, href: 'https://velog.io/@vlmbuyd/사용자의-84는-어디서-떠났을까' }
       - title: 실행 컨텍스트
@@ -118,10 +117,9 @@ records:
       - title: 함수형 프로그래밍 맛보기
         meta: 테크살롱
         note: 처음으로 대본 없이 발표하고, 코드랩으로 함께 실습했습니다.
-        href: 'https://drive.google.com/file/d/1YPChTgQHEbjSvGOireJ6Uw-5_8VzYnLm/view'
-        view: { type: pdf }
+        presentation: functional
         extra:
-          - { label: 코드랩, href: 'https://functional-expedition.netlify.app/' }
+          - { label: 코드랩, embed: true, href: 'https://functional-expedition.netlify.app/' }
   - group: 기술 글
     items:
       - { title: 타입 검사를 통과한 코드가 런타임에 터졌다, meta: TypeScript, href: 'https://velog.io/@vlmbuyd/타입-검사를-통과한-코드가-런타임에-터졌다' }

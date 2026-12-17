@@ -13,6 +13,7 @@ import { getActivitiesWithProjects, makeLinkResolver } from '@/lib/content';
 import { renderMarkdown } from '@/lib/markdown';
 import { vars } from '@/lib/css';
 import '@/styles/activity.css';
+import Presentation from '@/components/Presentation';
 import LinkIcon from '@/components/LinkIcon';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -53,7 +54,7 @@ export default async function ActivityPage({ params }: Params) {
           const main = resolve(it.href);
           const extra = it.extra.map((l) => {
             const r = resolve(l.href);
-            return { label: l.label, href: r.href!, internal: r.internal };
+            return { label: l.label, href: r.href!, internal: r.internal, embed: l.embed };
           });
           const html = it.view?.type === 'doc' ? await docHtml(it.view.file, it.view.lang) : undefined;
           return { ...it, main, extra, html };
@@ -188,49 +189,82 @@ export default async function ActivityPage({ params }: Params) {
             </p>
           )}
           <ul className="records">
-            {g.items.map((it, k) => (
-              <li key={it.title} data-reveal="" style={vars({ '--d': k % 4 })}>
-                <PluckLine tone="quiet" />
-                <div className="record">
-                  <span className="r-meta mono">{it.meta ?? ''}</span>
-                  <div className="r-text">
-                    {it.main.href ? (
-                      <a className="r-title" data-ph={it.main.href.startsWith('/maps/') ? 'concept_open':undefined} data-ph-map={it.main.href.startsWith('/maps/') ? it.main.href.split('/')[2]:undefined} href={it.main.href} {...(it.main.internal ? {} : { target: '_blank', rel: 'noopener' })}>
-                        {it.title}{' '}
-                        <span className="r-arrow" aria-hidden="true">
-                          {it.main.internal ? '→' : '↗'}
-                        </span>
-                      </a>
-                    ) : (
-                      <p className="r-title">{it.title}</p>
-                    )}
-                    {it.note && <p className="r-note">{it.note}</p>}
-                    {(it.extra.length > 0 || it.view) && (
-                      <div className="r-actions">
-                        {it.view && (
-                          <ViewTrigger
-                            uid={`${activity.id}-${slugify(g.group)}-${k}`}
-                            view={it.view.type === 'doc' ? undefined : it.view}
-                            html={it.html}
-                            href={it.href}
-                            eyebrow={`${d.short} / ${g.group}`}
-                            title={it.title}
-                            note={it.note}
-                            links={it.extra}
-                            label={it.view.type === 'youtube' ? '여기서 영상 보기' : it.view.type === 'doc' ? '여기서 읽기' : '여기서 펼쳐 보기'}
-                          />
-                        )}
-                        {it.extra.map((l) => (
-                          <a key={l.href} className="r-extra" href={l.href} {...(l.internal ? {} : { target: '_blank', rel: 'noopener' })}>
-                            {!l.internal && <LinkIcon href={l.href} />} {l.label} {l.internal ? '→' : '↗'}
-                          </a>
-                        ))}
-                      </div>
-                    )}
+            {g.items.map((it, k) => {
+              const uid = `${activity.id}-${slugify(g.group)}-${k}`;
+              const links = it.extra.map((l) =>
+                l.embed ? (
+                  <ViewTrigger key={l.href} uid={uid + '-lab'} title={l.label} label={l.label} view={{ type: 'iframe' }} href={l.href} wide />
+                ) : (
+                  <a
+                    key={l.href}
+                    className="r-extra"
+                    href={l.href}
+                    {...(l.internal ? {} : { target: '_blank', rel: 'noopener' })}
+                    data-ph={l.href.startsWith('/maps/') ? 'concept_open' : undefined}
+                    data-ph-map={l.href.startsWith('/maps/') ? l.href.split('/')[2] : undefined}
+                  >
+                    {!l.internal && <LinkIcon href={l.href} />} {l.label} {l.internal ? '→' : '↗'}
+                  </a>
+                ),
+              );
+              return (
+                <li key={it.title} data-reveal="" style={vars({ '--d': k % 4 })}>
+                  <PluckLine tone="quiet" />
+                  <div className="record">
+                    <span className="r-meta mono">{it.meta ?? ''}</span>
+                    <div className="r-text">
+                      {it.presentation ? (
+                        <Presentation deck={it.presentation} title={it.title} note={it.note}>
+                          {links}
+                        </Presentation>
+                      ) : (
+                        <>
+                          {it.view ? (
+                            <button type="button" className="r-title" aria-haspopup="dialog" data-view-open={'view-' + uid}>
+                              {it.title}
+                            </button>
+                          ) : it.main.href ? (
+                            <a
+                              className="r-title"
+                              data-ph={it.main.href.startsWith('/maps/') ? 'concept_open' : undefined}
+                              data-ph-map={it.main.href.startsWith('/maps/') ? it.main.href.split('/')[2] : undefined}
+                              href={it.main.href}
+                              {...(it.main.internal ? {} : { target: '_blank', rel: 'noopener' })}
+                            >
+                              {it.title}{' '}
+                              <span className="r-arrow" aria-hidden="true">
+                                {it.main.internal ? '→' : '↗'}
+                              </span>
+                            </a>
+                          ) : (
+                            <p className="r-title">{it.title}</p>
+                          )}
+                          {it.note && <p className="r-note">{it.note}</p>}
+                          {(it.extra.length > 0 || it.view) && (
+                            <div className="r-actions">
+                              {it.view && (
+                                <ViewTrigger
+                                  uid={uid}
+                                  view={it.view.type === 'doc' ? undefined : it.view}
+                                  html={it.html}
+                                  href={it.href}
+                                  eyebrow={`${d.short} / ${g.group}`}
+                                  title={it.title}
+                                  note={it.note}
+                                  links={it.extra}
+                                  label={it.view.type === 'youtube' ? '여기서 영상 보기' : it.view.type === 'doc' ? '여기서 읽기' : '여기서 펼쳐 보기'}
+                                />
+                              )}
+                              {links}
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
           <PluckLine tone="quiet" />
         </section>
