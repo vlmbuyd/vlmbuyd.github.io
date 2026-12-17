@@ -121,6 +121,13 @@
   max-height: min(64svh, 520px);
   object-fit: contain;
 }
+/* 블로그에서 가져온 그림은 대부분 밝은 바탕을 전제로 배경 없이 그려져 있어,
+   어두운 화면에서는 글자가 바탕에 묻힙니다. 어두운 테마에서만 종이 한 장을 깔아 줍니다. */
+:root:not([data-theme='light']) .prose img {
+  background: #f3eee3;
+  padding: 10px;
+  box-sizing: border-box;
+}
 .prose figure {
   margin: 2em 0;
 }
