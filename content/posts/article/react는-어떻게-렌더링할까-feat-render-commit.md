@@ -9,7 +9,7 @@ series: velog-react
 seriesOrder: 1
 source: "https://velog.io/@vlmbuyd/React는-어떻게-렌더링할까-feat.-Render-Commit"
 velogThumbnail: /velog/4fbe4542-e6c.webp
-motif: react
+motif: rendercommit
 color: sky
 ---
 리액트의 렌더링 단계는 크게 **렌더 단계(Render Phase)**와 **커밋 단계(Commit Phase)**로 나눌 수 있다.

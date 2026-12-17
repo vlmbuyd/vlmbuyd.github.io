@@ -9,7 +9,7 @@ series: velog-knot
 seriesOrder: 2
 source: "https://velog.io/@vlmbuyd/knot-망한-회의-100번-하고-만든-서비스"
 velogThumbnail: /velog/999c25d0-85f.webp
-motif: bubble
+motif: meeting
 color: ochre
 ---
 "그거 어떻게 하기로 했더라?"
