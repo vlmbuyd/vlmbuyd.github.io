@@ -13,6 +13,7 @@ const paths = {
   snap: 'M7 3l-.3 18M17 3l-.3 18M3 7l18-.3M3 17l18-.3',
   multi: 'M3 4l12-.5V15H3ZM20 9l.3 11-11 .5M6 9l2 2 4-4',
   tick: 'M3 12l6 6L21 5',
+  upload: 'M12 16l.2-13M6 8l6-6 6 6M3 15l-.1 6h18l-.3-6',
 };
 export function Mark({ icon }: { icon: keyof typeof paths }) {
   return (
@@ -32,8 +33,9 @@ type Tools = {
   add: () => void;
   restore: () => void;
   travel: (redo: boolean) => void;
+  importCanvas: (file: File) => void;
 };
-export function EditorTools({ draft, add, restore, travel, grid, toggleGrid, multi, selecting, toggleMulti }: Tools) {
+export function EditorTools({ draft, add, restore, travel, importCanvas, grid, toggleGrid, multi, selecting, toggleMulti }: Tools) {
   const hint = multi ? '빈 곳에서 드래그하거나 카드를 하나씩 누르세요.' : draft.hasDraft ? '이 브라우저에 초안을 저장했어요.' : '이 브라우저에만 저장합니다.';
   return (
     <div className={s.tools} role="group" aria-label="컨셉맵 편집 도구">
@@ -58,6 +60,19 @@ export function EditorTools({ draft, add, restore, travel, grid, toggleGrid, mul
       <span role="status" data-warning={!!draft.warning || undefined}>
         {draft.warning || (selecting === undefined ? hint : `${selecting}장 선택`)}
       </span>
+      <label className={s.importer} title="옵시디언 등에서 만든 .canvas 파일 불러오기">
+        <Mark icon="upload" />
+        가져오기
+        <input
+          type="file"
+          accept=".canvas,application/json"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) importCanvas(file);
+            e.target.value = '';
+          }}
+        />
+      </label>
       <button onClick={draft.download} title=".canvas 파일로 내보내기">
         <Mark icon="download" />
         내보내기

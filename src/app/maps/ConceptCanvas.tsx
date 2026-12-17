@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Fragment, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { track } from '@/scripts/analytics';
 import { arrange, clusters, GRID, marquee, snapMove, translate, type Guides } from './alignment';
-import { bounds, content } from './board';
+import { bounds, content, toBoard } from './board';
 import { useDraft, makeEdge, place } from './useDraft';
 import { EditorTools, CardDialog, Mark, type Input } from './Editor';
 import { Scene } from './Scene';
@@ -61,6 +61,10 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
   const points = useRef(new Map<number, Point>());
   const drag = useRef<Drag | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  /** 빈 곳을 두 번 눌러 카드를 추가할 때 그 자리를 기억합니다. */
+  const addAt = useRef<Point | undefined>(undefined);
+  /** 이 브라우저 안에서 복사한 카드와 연결 */
+  const clipboard = useRef<{ nodes: Card[]; edges: Board['edges'] } | undefined>(undefined);
   const ordered = useMemo(() => nodes.filter(readable).sort((a, b) => a.y - b.y || a.x - b.x), [nodes]);
   const steps = useMemo(() => ordered.filter((n) => n.type === 'group' && /^\d\d$/.test(n.plain)).sort((a, b) => a.plain.localeCompare(b.plain)), [ordered]);
   const step = Math.min(stepIndex, steps.length - 1);
@@ -330,7 +334,8 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
   }
   function apply({ raw, width, height, color }: Input) {
     const old = form === 'edit' ? active : undefined;
-    const point = { x: (size.w / 2 - cam.x) / cam.k, y: (size.h / 2 - cam.y) / cam.k };
+    const point = addAt.current ?? { x: (size.w / 2 - cam.x) / cam.k, y: (size.h / 2 - cam.y) / cam.k };
+    addAt.current = undefined;
     const base = old ?? { id: crypto.randomUUID(), type: 'text' as const, inset: 0, ...place(nodes, point, width, height, grid ? map.origin : undefined) };
     const card: Card = { ...base, width, height, color, ...(base.type === 'group' ? { label: raw } : { text: raw }), ...content(raw) };
     draft.commit(selection, { nodes: old ? nodes.map((n) => (n.id === old.id ? card : n)) : [...nodes, card] });
@@ -345,6 +350,55 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
       edges: map.edges.filter((e) => !removed.has(e.fromNode) && !removed.has(e.toNode)),
     });
     clear();
+  }
+  /** 고른 카드와 그 사이의 연결을 한 번에 복제합니다. 붙여 넣은 카드는 격자 두 칸만큼 비켜 놓습니다. */
+  function pasteCards(source: { nodes: Card[]; edges: Board['edges'] }) {
+    if (!source.nodes.length) return;
+    const ids = new Map(source.nodes.map((n) => [n.id, crypto.randomUUID()]));
+    const shift = GRID * 2;
+    const copies = source.nodes.map((n) => ({ ...n, id: ids.get(n.id)!, x: n.x + shift, y: n.y + shift }));
+    const links = source.edges
+      .filter((e) => ids.has(e.fromNode) && ids.has(e.toNode))
+      .map((e) => ({ ...e, id: crypto.randomUUID(), fromNode: ids.get(e.fromNode)!, toNode: ids.get(e.toNode)! }));
+    draft.commit(selection, { nodes: [...map.nodes, ...copies], edges: [...map.edges, ...links] });
+    setSelection(copies.map((n) => n.id));
+    clipboard.current = { nodes: copies, edges: links };
+    setMessage(`${copies.length}장을 붙여 넣었어요.`);
+  }
+  function copySelection() {
+    const chosen = new Set(clusters(map.nodes, selection).members);
+    const picked = map.nodes.filter((n) => chosen.has(n.id));
+    if (!picked.length) return;
+    const edges = map.edges.filter((e) => chosen.has(e.fromNode) && chosen.has(e.toNode));
+    clipboard.current = { nodes: picked, edges };
+    // 다른 컨셉맵이나 옵시디언 캔버스에도 붙일 수 있도록 .canvas 형식으로 복사합니다.
+    navigator.clipboard?.writeText(JSON.stringify({ nodes: picked.map(({ id, type, text, label, x, y, width, height, color }) => ({ id, type, text, label, x: Math.round(x + map.origin.x), y: Math.round(y + map.origin.y), width, height, color })), edges })).catch(() => {});
+    setMessage(`${picked.length}장을 복사했어요.`);
+  }
+  async function pasteFromClipboard() {
+    try {
+      const text = await navigator.clipboard?.readText();
+      if (text?.trim().startsWith('{')) {
+        const board = toBoard(JSON.parse(text), map.origin);
+        const own = clipboard.current && board.nodes.every((n) => clipboard.current!.nodes.some((c) => c.id === n.id));
+        if (!own) return pasteCards({ nodes: board.nodes, edges: board.edges });
+      }
+    } catch {
+      // 읽을 수 없으면 이 브라우저에서 복사한 카드를 붙입니다.
+    }
+    if (clipboard.current) pasteCards(clipboard.current);
+  }
+  function importCanvas(file: File) {
+    file
+      .text()
+      .then((text) => {
+        const board = toBoard(JSON.parse(text), map.origin);
+        draft.commit(selection, { nodes: board.nodes, edges: board.edges });
+        select(undefined);
+        setMessage(`${file.name}을 불러왔어요. 되돌리기로 이전 상태로 돌아갈 수 있어요.`);
+        reset({ ...map, nodes: board.nodes, edges: board.edges });
+      })
+      .catch(() => setMessage('.canvas 파일을 읽지 못했어요. 형식을 확인해 주세요.'));
   }
   function lineUp(axis: 'x' | 'y') {
     const arranged = arrange(map, selection, axis, grid);
@@ -365,6 +419,18 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
     frame.current?.focus({ preventScroll: true });
   }
   const travelByKey = useEffectEvent(travel);
+  // 옵시디언 캔버스처럼 전체 선택, 복사, 붙여 넣기, 복제를 단축키로 씁니다.
+  const editKey = useEffectEvent((key: string) => {
+    if (key === 'KeyA') {
+      setSelection(map.nodes.map((n) => n.id));
+      setMessage(`${map.nodes.length}장을 모두 골랐어요.`);
+    } else if (key === 'KeyC') copySelection();
+    else if (key === 'KeyV') pasteFromClipboard();
+    else if (key === 'KeyD') {
+      const chosen = new Set(clusters(map.nodes, selection).members);
+      pasteCards({ nodes: map.nodes.filter((n) => chosen.has(n.id)), edges: map.edges.filter((e) => chosen.has(e.fromNode) && chosen.has(e.toNode)) });
+    }
+  });
   // 도구를 누르거나 카드가 사라져도 실행 취소가 동작하도록 편집 중에만 문서에서 받는다.
   useEffect(() => {
     if (!editing || form) return;
@@ -372,6 +438,11 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
       if (event.defaultPrevented || event.isComposing || event.altKey || !(event.ctrlKey || event.metaKey)) return;
       if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest('input, textarea, select, dialog'))) return;
       const key = event.code || 'Key' + event.key.toUpperCase();
+      if (key === 'KeyA' || key === 'KeyC' || key === 'KeyD' || key === 'KeyV') {
+        event.preventDefault();
+        if (!drag.current) editKey(key);
+        return;
+      }
       if (key !== 'KeyZ' && key !== 'KeyY') return;
       event.preventDefault();
       if (!drag.current) travelByKey(event.shiftKey || key === 'KeyY');
@@ -540,12 +611,14 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
             frame.current?.focus({ preventScroll: true });
           }}
           add={() => {
+            addAt.current = undefined;
             setMenu(false);
             setHelp(false);
             setLinking(false);
             setForm('add');
           }}
           travel={travel}
+          importCanvas={importCanvas}
           restore={() => {
             if (draft.restore()) reset(original);
           }}
@@ -558,6 +631,14 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
           tabIndex={0}
           aria-label={title + ' 작업 영역'}
           onPointerDown={down}
+          onDoubleClick={(e) => {
+            if (!editing || linking || (e.target as Element).closest('[data-node]')) return;
+            const r = e.currentTarget.getBoundingClientRect();
+            addAt.current = { x: (e.clientX - r.left - cam.x) / cam.k, y: (e.clientY - r.top - cam.y) / cam.k };
+            setMenu(false);
+            setHelp(false);
+            setForm('add');
+          }}
           onPointerMove={move}
           onPointerCancel={up}
           onPointerUp={up}
@@ -591,6 +672,9 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
                 <p>Shift를 누른 채 빈 곳에서 드래그하면 선택에 추가됩니다. 드래그 도중 Esc를 누르면 취소됩니다.</p>
                 <p>방향키로 한 칸씩 옮깁니다. Alt를 누른 채로 끌거나 방향키를 누르면 격자에 맞추지 않습니다.</p>
                 <p>Ctrl 또는 ⌘와 Z를 함께 누르면 되돌립니다. Shift도 누르면 다시 실행합니다.</p>
+                <p>빈 곳을 두 번 누르면 그 자리에 카드를 추가합니다.</p>
+                <p>Ctrl 또는 ⌘와 함께 A는 전체 선택, C는 복사, V는 붙여 넣기, D는 복제입니다. 복사한 카드는 옵시디언 캔버스에도 붙일 수 있습니다.</p>
+                <p>‘가져오기’로 옵시디언에서 만든 .canvas 파일을 그대로 불러올 수 있습니다.</p>
               </>
             ) : (
               <p>카드를 누르면 연결된 개념을 따라갈 수 있습니다. 30% 이상에서 카드를 끌면 위치가 바뀝니다. 편집을 누르면 배치를 저장할 수 있습니다.</p>

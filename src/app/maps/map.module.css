@@ -739,3 +739,21 @@
     font-size: 12px;
   }
 }
+
+.importer {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.importer input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.importer:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
