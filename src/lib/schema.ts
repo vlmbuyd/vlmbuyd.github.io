@@ -55,10 +55,11 @@ export const seriesSchema = z.object({
   chapters: z.array(z.object({ title: z.string(), from: z.number().optional(), to: z.number().optional(), orders: z.array(z.number()).optional(), note: z.string().optional() })).default([]),
 });
 
-/** 공책: 손으로 쓴 일기, 휴대폰에 적어 둔 메모, 팀 회고에서 가볍게 남긴 말. 날짜가 곧 파일 이름입니다. */
+/** 일기: 손으로 쓴 일기, 휴대폰에 적어 둔 메모, 하루 회고. 날짜가 곧 파일 이름입니다. */
 export const notebookSchema = z.object({
   date: z.coerce.date(),
-  title: z.string(),
+  /** 글쓴이의 말로 붙일 만한 제목이 있을 때만 둡니다. 없으면 첫 문장이 제목 역할을 합니다. */
+  title: z.string().optional(),
   from: z.enum(['notebook', 'memo', 'team']).default('notebook'),
   /** 날짜 옆에 덧붙일 말 (예: 2023년 회고, 오후 8시 38분) */
   when: z.string().optional(),

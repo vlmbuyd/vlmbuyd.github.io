@@ -1,0 +1,364 @@
+/* 일기: 블로그보다 한 톤 따뜻한 종이. 왼쪽 목록에서 고르면 오른쪽에 한 장씩 펼칩니다. */
+.page {
+  --ink: #d9b26a;
+  --sheet: #1d1b18;
+  --rule: rgba(236, 228, 211, 0.07);
+  padding-bottom: 120px;
+}
+:global([data-theme='light']) .page {
+  --ink: #9a6b1c;
+  --sheet: #fbf7ee;
+  --rule: rgba(60, 50, 30, 0.09);
+}
+
+.head {
+  display: grid;
+  gap: 14px;
+  padding-top: clamp(48px, 8vw, 96px);
+  padding-bottom: 40px;
+}
+.head h1 {
+  font-size: clamp(44px, 6vw, 72px);
+  font-weight: 400;
+  line-height: 1;
+  color: var(--ink);
+}
+/* 작은 글씨로 덧붙인 안내 */
+.small {
+  max-width: 46ch;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--text-3);
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.tabs a {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 14px;
+  color: var(--text-2);
+  text-decoration: none;
+  transition: border-color 0.2s, color 0.2s, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.tabs a:hover {
+  border-color: var(--ink);
+  color: var(--text);
+  transform: translateY(-2px) rotate(-1deg);
+}
+.tabs span {
+  margin-left: 4px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+/* 일기: 목록과 펼친 장 */
+.diary {
+  scroll-margin-top: 80px;
+}
+.browser {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 40px);
+}
+/* 넓은 화면에서는 목록과 본문이 화면 높이 안에서 각자 스크롤됩니다. */
+.side,
+.reader {
+  position: sticky;
+  top: 84px;
+  height: calc(100vh - 104px);
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--line);
+}
+.list,
+.reader {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.list {
+  position: relative;
+  flex: 1;
+  padding-right: 6px;
+  mask-image: linear-gradient(180deg, transparent, #000 18px, #000 calc(100% - 24px), transparent);
+}
+.years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 6px 12px 0;
+}
+.years button {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  font-size: 11.5px;
+  color: var(--text-3);
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.years button:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+  transform: translateY(-2px);
+}
+.yearGroup + .yearGroup {
+  margin-top: 22px;
+}
+.yearHead {
+  margin: 0 0 6px 10px;
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--ink);
+}
+.yearGroup ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.row {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.row time {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.row:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  transform: translateX(3px);
+}
+.rowOn {
+  background: var(--sheet);
+  color: var(--text);
+}
+.rowOn time {
+  color: var(--ink);
+}
+.rowText {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  word-break: keep-all;
+}
+.rowTitled {
+  font-weight: 700;
+}
+
+/* 펼친 한 장: 모든 일기를 같은 종이 위에 둡니다. */
+.sheet {
+  min-height: 100%;
+  padding: clamp(26px, 4vw, 48px) clamp(22px, 5vw, 64px) 32px;
+  border-radius: 6px 16px 16px 6px;
+  background: var(--sheet);
+  box-shadow: 0 0 0 1px var(--line);
+  animation: sheet-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sheetHead {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.sheetTitle {
+  margin-bottom: 14px;
+  font-size: clamp(21px, 2.4vw, 26px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+}
+.body {
+  max-width: 62ch;
+  font-size: 16.5px;
+  line-height: 2;
+  color: var(--text-2);
+  word-break: keep-all;
+}
+.body p + p {
+  margin-top: 1em;
+}
+.pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 40px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--line);
+}
+.pager button {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-3);
+  cursor: pointer;
+  transition: color 0.2s, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pager button:first-child:hover {
+  color: var(--ink);
+  transform: translateX(-4px);
+}
+.pager button:last-child:hover {
+  color: var(--ink);
+  transform: translateX(4px);
+}
+.inline {
+  display: none;
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* 좁은 화면: 목록 하나만 두고, 고른 일기를 그 자리에서 펼칩니다. */
+@media (max-width: 899px) {
+  .browser {
+    grid-template-columns: 1fr;
+  }
+  .side {
+    position: static;
+    height: auto;
+    border-right: 0;
+  }
+  .list {
+    overflow: visible;
+    padding-right: 0;
+    mask-image: none;
+  }
+  .reader {
+    display: none;
+  }
+  .inline {
+    display: block;
+    margin: 6px 0 14px;
+  }
+  /* 날짜는 바로 위 목록에 있으니 펼친 장에서는 뺍니다. */
+  .inline .sheetHead {
+    display: none;
+  }
+  .rowOn .rowText {
+    white-space: normal;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    animation: none;
+  }
+}
+
+/* 맨 위로 */
+.toTop {
+  position: fixed;
+  right: clamp(16px, 3vw, 32px);
+  bottom: clamp(16px, 3vw, 32px);
+  z-index: 50;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--line-strong, var(--line));
+  border-radius: 50%;
+  background: var(--bg);
+  font-size: 18px;
+  color: var(--text);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+  box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.6);
+  transition: opacity 0.25s, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s, border-color 0.2s;
+}
+.toTopShown {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.toTop:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+  transform: translateY(-3px);
+}
+
+/* 회고 */
+.retro {
+  max-width: 900px;
+  margin-top: 120px;
+  padding-top: 48px;
+  border-top: 2px solid var(--line);
+  scroll-margin-top: 90px;
+}
+.retroHead {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 36px;
+}
+.retroHead h2 {
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.retroGroup + .retroGroup {
+  margin-top: 40px;
+}
+.retroGroup h3 {
+  margin-bottom: 10px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.retroGroup ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.retroGroup a {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 16px;
+  padding: 13px 4px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+  transition: padding 0.3s, color 0.2s;
+}
+.retroGroup a:hover {
+  padding-left: 12px;
+  color: var(--ink);
+}
+.retroGroup time {
+  font-size: 12px;
+  color: var(--text-3);
+  padding-top: 3px;
+}
+
+
+@media (max-width: 720px) {
+  .retroGroup a {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
