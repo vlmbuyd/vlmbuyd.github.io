@@ -6,25 +6,30 @@ motif: cubes
 color: blue
 order: 2
 status: done
+period: { from: '2026-07', to: '2026-10' }
 maps:
   - { title: 타입 추론 컨셉맵, note: tsc가 타입을 추론하고 넓히고 좁히는 과정을 단계별로 그렸습니다., id: type-inference }
 chapters:
   - title: '1장 타입스크립트 알아보기'
     from: 1
     to: 5
-    note: '타입스크립트와 자바스크립트의 관계, 그리고 타입 체크가 보장하는 범위'
+    art: shield
+    note: '타입스크립트와 자바스크립트의 관계를 짚고, 타입 체크가 어디까지 보장하는지 토론했습니다.'
   - title: '2장 타입 시스템'
     from: 6
     to: 17
-    note: '타입 공간과 값 공간, readonly, 함수 표현식'
+    art: spaces
+    note: '타입 공간과 값 공간을 나눠 보고, readonly와 함수 표현식으로 타입을 다루는 법을 익혔습니다.'
   - title: '3장 타입 추론과 제어 흐름'
     from: 18
     to: 28
-    note: '언제 추론에 맡기고 언제 명시할지'
+    art: funnel
+    note: '타입이 넓혀지고 좁혀지는 과정을 따라가며, 언제 추론에 맡기고 언제 명시할지 기준을 세웠습니다.'
   - title: '4장 타입 설계'
     from: 29
     to: 42
-    note: '유효한 상태만 표현하는 타입'
+    art: blueprint
+    note: '유효한 상태만 표현하는 타입을 목표로, 타입을 먼저 설계하는 연습을 했습니다.'
 book:
   title: '이펙티브 타입스크립트'
   author: '댄 밴더캄'

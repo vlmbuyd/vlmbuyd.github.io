@@ -7,6 +7,7 @@ import { chapterNumber, personalSeries, seriesStatus } from '@/lib/shelf';
 import PluckLine from '@/components/PluckLine';
 import MapPreview from '@/app/maps/MapPreview';
 import PostCard from '@/components/PostCard';
+import ChapterArt, { type ChapterArtName } from '@/components/ChapterArt';
 import { decodeSlug, getSeries, isNote, readingMinutes, toSummary, type Post } from '@/lib/content';
 import { formatDate } from '@/lib/format';
 import { renderMarkdown } from '@/lib/markdown';
@@ -35,7 +36,7 @@ export default async function SeriesPage({ params }: Params) {
   const published = series.posts.filter((p) => !isNote(p));
   const groups = [
     { key: 'posts', eyebrow: 'Posts', title: '블로그에 올린 글', items: published },
-    { key: 'notes', eyebrow: 'Notes', title: '학습 노트', hint: '공부하다 끄적인 것들', items: notes },
+    { key: 'notes', eyebrow: 'Notes', title: '스터디 노트', hint: '공부하다 끄적인 것들', items: notes },
   ].filter((g) => g.items.length > 0);
   const status = seriesStatus(series);
   const study = allSeries.filter((v) => v.data.kind === 'study');
@@ -48,7 +49,7 @@ export default async function SeriesPage({ params }: Params) {
         </div>
         <div className={s.info}>
           <Link href={personalSeries(series) ? '/shelf/#records' : '/shelf/#dev'} className={clsx('eyebrow', s.back)} data-reveal="">
-            ← Library
+            ← 공부와 독서
           </Link>
           <h1 className={s.title} data-reveal="" style={vars({ '--d': 1 })}>
             {d.title}
@@ -109,7 +110,7 @@ export default async function SeriesPage({ params }: Params) {
                 ))}
               </div>
             ) : (
-              <NoteChapters posts={g.items} chapters={d.chapters} />
+              <NoteChapters posts={g.items} chapters={d.chapters} color={d.color} />
             )}
           </section>
         ))
@@ -118,32 +119,46 @@ export default async function SeriesPage({ params }: Params) {
   );
 }
 
-type Chapter = { title: string; from?: number; to?: number; orders?: number[]; note?: string };
+type Chapter = { title: string; from?: number; to?: number; orders?: number[]; note?: string; art?: string };
 
-/** 노트를 장마다 묶어, 왼쪽에 장 이름을 두고 오른쪽에 노트를 나열합니다. */
-function NoteChapters({ posts, chapters }: { posts: Post[]; chapters: Chapter[] }) {
-  if (chapters.length === 0) return <ChapterList posts={posts} />;
+const month = (d: Date) => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+
+/** 장마다 카드 한 장을 머리로 두고, 그 아래에 노트를 나열합니다. */
+function NoteChapters({ posts, chapters, color }: { posts: Post[]; chapters: Chapter[]; color?: string }) {
   const inChapter = (c: Chapter) => (p: Post) => {
     const o = p.data.seriesOrder ?? -1;
     if (c.orders) return c.orders.includes(o);
     return o >= (c.from ?? Infinity) && o <= (c.to ?? -Infinity);
   };
   const rest = posts.filter((p) => !chapters.some((c) => inChapter(c)(p)));
-  const parts = [...chapters.map((c) => ({ ...c, items: posts.filter(inChapter(c)) })), { title: '그 밖의 노트', note: undefined, items: rest }].filter(
-    (c) => c.items.length > 0,
-  );
+  const parts = [
+    ...chapters.map((c) => ({ ...c, items: posts.filter(inChapter(c)) })),
+    { title: chapters.length ? '그 밖의 노트' : '노트', note: undefined, art: 'notebook', items: rest },
+  ].filter((c) => c.items.length > 0);
   return (
     <div className={s.noteChapters}>
-      {parts.map((c) => (
-        <section key={c.title} className={s.noteChapter}>
-          <header className={s.noteChapterHead} data-reveal="">
-            <h3 className="hand">{c.title}</h3>
-            {c.note && <p className="faint">{c.note}</p>}
-            <span className={clsx(s.groupCount, 'mono')}>{c.items.length}편</span>
-          </header>
-          <ChapterList posts={c.items} />
-        </section>
-      ))}
+      {parts.map((c, i) => {
+        const dates = c.items.map((p) => p.data.date.valueOf()).sort((x, y) => x - y);
+        const first = month(new Date(dates[0]));
+        const last = month(new Date(dates[dates.length - 1]));
+        return (
+          <section key={c.title} id={`part-${i + 1}`} className={s.noteChapter}>
+            <header className={s.chapterCard} data-reveal="">
+              <div className={s.cardText}>
+                <p className={clsx(s.cardMeta, 'mono')}>
+                  Part {String(i + 1).padStart(2, '0')} / 노트 {c.items.length}편 / {first === last ? first : `${first} ~ ${last}`}
+                </p>
+                <h3>{c.title}</h3>
+                {c.note && <p className={s.cardNote}>{c.note}</p>}
+              </div>
+              <div className={s.cardArt}>
+                <ChapterArt name={(c.art ?? 'notebook') as ChapterArtName} color={color} />
+              </div>
+            </header>
+            <ChapterList posts={c.items} />
+          </section>
+        );
+      })}
     </div>
   );
 }

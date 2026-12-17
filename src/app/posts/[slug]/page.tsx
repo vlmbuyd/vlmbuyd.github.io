@@ -67,7 +67,7 @@ export default async function PostPage({ params }: Params) {
     older = idx < same.length - 1 ? same[idx + 1] : undefined;
   }
   const related = note ? [] : realm.filter((p) => p.id !== post.id && (p.data.tags.some((t) => tags.includes(t)) || p.data.category === category)).slice(0, 2);
-  const back = note && series ? { href: `/shelf/${series.id}`, label: `학습 노트 / ${series.data.title}` } : { href: `/posts?c=${category}`, label: CATEGORY_META[category].label };
+  const back = note && series ? { href: `/shelf/${series.id}`, label: `스터디 노트 / ${series.data.title}` } : { href: `/posts?c=${category}`, label: CATEGORY_META[category].label };
 
   return (
     <>

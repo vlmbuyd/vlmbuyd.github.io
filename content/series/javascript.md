@@ -6,20 +6,24 @@ motif: braces
 color: ochre
 order: 1
 status: done
+period: { from: '2026-03', to: '2026-09' }
 maps:
   - { title: 실행 컨텍스트 컨셉맵, note: 실행 컨텍스트가 만들어지고 사라지는 과정을 개념 사이의 관계로 그렸습니다., id: execution-context }
   - { title: 실행 컨텍스트의 변화, note: makeApi를 호출한 뒤 콜 스택과 렉시컬 환경이 어떻게 바뀌는지 열두 단계로 따라갑니다., id: execution-steps }
 chapters:
   - title: '코드가 실행되는 환경'
     orders: [1, 2, 4, 5]
-    note: '스코프와 호이스팅, 실행 컨텍스트, 클로저'
+    art: stack
+    note: '스코프와 호이스팅에서 출발해 실행 컨텍스트와 클로저까지, 코드가 어떤 환경에서 실행되는지 따라갔습니다.'
   - title: '객체와 프로토타입'
     orders: [3, 6]
-    note: '프로퍼티 어트리뷰트와 프로토타입 체인'
+    art: chain
+    note: '프로퍼티 어트리뷰트로 객체를 들여다보고, 프로토타입 체인으로 상속이 이어지는 방식을 정리했습니다.'
   - title: '비동기'
     from: 7
     to: 9
-    note: '콜 스택과 이벤트 루프, 프로미스'
+    art: loop
+    note: '콜 스택과 이벤트 루프, 프로미스를 거쳐 async/await까지 제어권이 어디로 넘어가는지 다시 읽었습니다.'
 book:
   title: '모던 자바스크립트 Deep Dive'
   author: '이웅모'

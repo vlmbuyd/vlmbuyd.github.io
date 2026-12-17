@@ -6,15 +6,18 @@ motif: layers
 color: sage
 order: 3
 status: done
+period: { from: '2026-03', to: '2026-06' }
 chapters:
   - title: '1부 액션과 계산, 데이터'
     from: 1
     to: 9
-    note: '코드를 셋으로 나누고, 계산을 꺼내는 연습'
+    art: trays
+    note: '코드를 액션과 계산, 데이터 셋으로 나누고, 액션 안에 숨은 계산을 꺼내는 연습을 했습니다.'
   - title: '2부 일급 추상'
     from: 10
     to: 18
-    note: '함수에 숨은 인자를 드러내고, 타임라인을 격리하기'
+    art: lanes
+    note: '함수에 숨은 인자를 드러내고, 서로 얽힌 타임라인을 떼어 내는 방법을 살펴봤습니다.'
 book:
   title: '쏙쏙 들어오는 함수형 코딩'
   author: '에릭 노먼드'

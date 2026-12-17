@@ -52,7 +52,9 @@ export const seriesSchema = z.object({
   /** 공부하며 그린 컨셉맵이나 보드. 시리즈 페이지에서 크게 펼쳐 볼 수 있습니다. */
   maps: z.array(z.object({ title: z.string(), note: z.string().optional(), id: z.string().regex(/^[a-z0-9-]+$/) })).default([]),
   // 노트를 장이나 주제로 나눌 때 씁니다. from~to는 노트의 seriesOrder 범위, orders는 그 번호를 직접 고를 때 씁니다.
-  chapters: z.array(z.object({ title: z.string(), from: z.number().optional(), to: z.number().optional(), orders: z.array(z.number()).optional(), note: z.string().optional() })).default([]),
+  chapters: z.array(z.object({ title: z.string(), from: z.number().optional(), to: z.number().optional(), orders: z.array(z.number()).optional(), note: z.string().optional(), art: z.string().optional() })).default([]),
+  /** 스터디를 한 기간. YYYY-MM. to 가 없으면 진행 중입니다. */
+  period: z.object({ from: z.string().regex(/^\d{4}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}$/).optional() }).optional(),
   /** 스터디에서 함께 읽은 교재 */
   book: z.object({ title: z.string(), author: z.string(), publisher: z.string().optional(), href: z.string().url().optional() }).optional(),
 });
