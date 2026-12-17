@@ -56,42 +56,39 @@ export default async function DiaryPage() {
         <p className={s.small} data-reveal="" style={vars({ '--d': 2 })}>
           {first}년부터 휴대폰 메모장과 일기장에 적어 온 글을 옮겨 두었습니다.
         </p>
-        <nav className={s.tabs} aria-label="일기 안의 묶음" data-reveal="" style={vars({ '--d': 3 })}>
-          <a href="#diary">
-            일기 <span className="mono">{items.length}</span>
-          </a>
-          <a href="#retro">
-            블로그에 올린 회고 <span className="mono">{retros.length}</span>
-          </a>
-        </nav>
       </header>
 
-      <section id="diary" className={clsx('wrap', s.diary)} aria-label="일기">
-        <DiaryBrowser items={items} />
-      </section>
-
-      <section id="retro" className={clsx('wrap', s.retro)} aria-label="블로그에 올린 회고">
-        <header className={s.retroHead}>
-          <h2>블로그에 올린 회고</h2>
-          <p className="faint">레벨이나 활동을 하나 마칠 때마다 정리해서 블로그에 올린 글입니다.</p>
-        </header>
-        {retroGroups.map((g) => (
-          <div key={g.key} className={s.retroGroup}>
-            <h3>
-              {g.title} <span className="mono faint">{g.items.length}</span>
-            </h3>
-            <ol>
-              {g.items.map((p) => (
-                <li key={p.id}>
-                  <Link href={`/posts/${p.id}`}>
-                    <time className="mono">{fmt(p.data.date)}</time>
-                    <span>{p.data.title}</span>
-                  </Link>
-                </li>
+      <section id="diary" className={clsx('wrap', s.diary)} aria-label="일기장">
+        <DiaryBrowser
+          items={items}
+          retroCount={retros.length}
+          retroGroups={retroGroups.map((g) => ({ key: g.key, title: g.title, count: g.items.length }))}
+          retro={
+            <div className={s.retro}>
+              <header className={s.retroHead}>
+                <h2>블로그에 올린 회고</h2>
+                <p className="faint">레벨이나 활동을 하나 마칠 때마다 정리해서 블로그에 올린 글입니다.</p>
+              </header>
+              {retroGroups.map((g) => (
+                <div key={g.key} id={`retro-${g.key}`} className={s.retroGroup}>
+                  <h3>
+                    {g.title} <span className="mono faint">{g.items.length}</span>
+                  </h3>
+                  <ol>
+                    {g.items.map((p) => (
+                      <li key={p.id}>
+                        <Link href={`/posts/${p.id}`}>
+                          <time className="mono">{fmt(p.data.date)}</time>
+                          <span>{p.data.title}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
               ))}
-            </ol>
-          </div>
-        ))}
+            </div>
+          }
+        />
       </section>
       <ScrollTop />
     </div>

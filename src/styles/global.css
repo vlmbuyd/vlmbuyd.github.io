@@ -285,8 +285,12 @@ main {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
 }
+/* 아직 그리기 전인 선은 감춥니다. 둥근 끝 때문에 시작점에 점 하나가 남아 보이지 않도록. */
+[data-draw]:not(.is-in) .draw {
+  stroke-opacity: 0;
+}
 [data-draw].is-in .draw {
-  animation: pen-draw var(--t-draw) var(--ease) forwards;
+  animation: pen-draw var(--t-draw) var(--ease) both;
   animation-delay: calc(var(--i, 0) * 90ms + var(--draw-delay, 0ms));
 }
 [data-draw] .fill-in {
@@ -298,8 +302,15 @@ main {
 }
 
 @keyframes pen-draw {
+  from {
+    stroke-opacity: 0;
+  }
+  6% {
+    stroke-opacity: 1;
+  }
   to {
     stroke-dashoffset: 0;
+    stroke-opacity: 1;
   }
 }
 @keyframes fill-in {

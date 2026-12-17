@@ -1,11 +1,12 @@
 "use client";
 /**
- * 메모 앱처럼 왼쪽에 날짜 목록, 오른쪽에 펼친 일기를 둡니다.
- * 본문은 페이지와 함께 스크롤되고, 넓은 화면에서는 목록만 화면에 붙어 따라옵니다.
- * 좁은 화면에서는 고른 일기가 목록 안에서 그 자리에 펼쳐집니다.
- * 왼쪽, 오른쪽 방향키로도 앞뒤 일기를 넘길 수 있습니다.
+ * 일기장. 왼쪽 목차는 화면에 붙어 있고, 오른쪽은 묶음 하나만 보여 줍니다.
+ * - 일기: 모든 장을 위에서 아래로 이어 붙여, 스크롤만으로 쭉 읽어 내려갑니다.
+ *   장의 오른쪽 가장자리를 누르면 다음 일기로, 왼쪽 가장자리를 누르면 이전 일기로 넘어갑니다.
+ *   방향키로도 넘길 수 있습니다.
+ * - 블로그에 올린 회고: 목차에서 고르면 일기 자리에 회고 목록이 대신 나타납니다.
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import s from "./diary.module.css";
 
@@ -20,199 +21,273 @@ export type DiaryItem = {
   html: string;
 };
 
+export type RetroGroup = { key: string; title: string; count: number };
+
+type Tab = "diary" | "retro";
+
+const HEAD_OFFSET = 88;
+
+export default function DiaryBrowser({
+  items,
+  retroGroups,
+  retroCount,
+  retro,
+}: {
+  items: DiaryItem[];
+  retroGroups: RetroGroup[];
+  retroCount: number;
+  retro: ReactNode;
+}) {
+  const [tab, setTab] = useState<Tab>("diary");
+  const [current, setCurrent] = useState(items[0].id);
+  const listRef = useRef<HTMLDivElement>(null);
+  const feedRef = useRef<HTMLDivElement>(null);
+  const jumping = useRef(0);
+  const years = [...new Set(items.map((i) => i.year))];
+  const index = Math.max(
+    0,
+    items.findIndex((i) => i.id === current),
+  );
+
+  const sheetOf = (id: string) =>
+    feedRef.current?.querySelector<HTMLElement>(`[data-entry="${CSS.escape(id)}"]`);
+
+  /** 목차에서 지금 읽는 줄이 보이도록 목록만 살짝 움직입니다. */
+  const followInList = useCallback((id: string) => {
+    const list = listRef.current;
+    const row = list?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
+    if (!list || !row || list.scrollHeight <= list.clientHeight) return;
+    const top = row.offsetTop - list.offsetTop;
+    if (top < list.scrollTop + 40 || top > list.scrollTop + list.clientHeight - 80)
+      list.scrollTo({ top: top - list.clientHeight / 3, behavior: "smooth" });
+  }, []);
+
+  const go = useCallback(
+    (id: string, smooth = true) => {
+      const el = sheetOf(id);
+      if (!el) return;
+      setCurrent(id);
+      followInList(id);
+      history.replaceState(null, "", `#${encodeURIComponent(id)}`);
+      // 스크롤이 끝날 때까지는 지나치는 장이 목차를 흔들지 않게 합니다.
+      jumping.current = window.setTimeout(() => (jumping.current = 0), smooth ? 700 : 50);
+      const y = el.getBoundingClientRect().top + window.scrollY - HEAD_OFFSET;
+      window.scrollTo({ top: y, behavior: smooth ? "smooth" : "auto" });
+    },
+    [followInList],
+  );
+
+  const turn = useCallback(
+    (step: 1 | -1) => {
+      const target = items[index + step];
+      if (target) go(target.id);
+    },
+    [go, index, items],
+  );
+
+  // 주소에 적힌 일기나 회고 묶음으로 바로 엽니다.
+  useEffect(() => {
+    const hash = decodeURIComponent(location.hash.slice(1));
+    if (hash === "retro" || retroGroups.some((g) => `retro-${g.key}` === hash)) {
+      setTab("retro");
+      return;
+    }
+    if (items.some((i) => i.id === hash)) requestAnimationFrame(() => go(hash, false));
+  }, [go, items, retroGroups]);
+
+  // 스크롤하며 지금 화면 위쪽에 걸린 장을 목차에 표시합니다.
+  useEffect(() => {
+    if (tab !== "diary") return;
+    const sheets = feedRef.current?.querySelectorAll<HTMLElement>("[data-entry]");
+    if (!sheets?.length) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (jumping.current) return;
+        const hit = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (!hit) return;
+        const id = (hit.target as HTMLElement).dataset.entry!;
+        setCurrent(id);
+        followInList(id);
+      },
+      { rootMargin: `-${HEAD_OFFSET + 10}px 0px -62% 0px` },
+    );
+    sheets.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [tab, followInList]);
+
+  // 방향키로 넘기기. 오른쪽은 다음(아래) 일기, 왼쪽은 이전(위) 일기입니다.
+  useEffect(() => {
+    if (tab !== "diary") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      if (e.key === "ArrowRight") turn(1);
+      else if (e.key === "ArrowLeft") turn(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [tab, turn]);
+
+  const switchTab = (next: Tab) => {
+    setTab(next);
+    history.replaceState(null, "", next === "retro" ? "#retro" : `#${encodeURIComponent(current)}`);
+    const top = (feedRef.current?.parentElement?.getBoundingClientRect().top ?? 0) + window.scrollY - HEAD_OFFSET;
+    if (window.scrollY > top) window.scrollTo({ top });
+    if (next === "diary") requestAnimationFrame(() => go(current, false));
+  };
+
+  const jumpYear = (y: number) => {
+    const first = items.find((i) => i.year === y);
+    if (first) go(first.id);
+  };
+
+  return (
+    <div className={s.browser}>
+      <aside className={s.side}>
+        <div className={s.tabs} role="tablist" aria-label="일기장 묶음">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "diary"}
+            className={clsx(tab === "diary" && s.tabOn)}
+            onClick={() => switchTab("diary")}
+          >
+            일기 <span className="mono">{items.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "retro"}
+            className={clsx(tab === "retro" && s.tabOn)}
+            onClick={() => switchTab("retro")}
+          >
+            블로그에 올린 회고 <span className="mono">{retroCount}</span>
+          </button>
+        </div>
+
+        {tab === "diary" ? (
+          <>
+            <nav className={s.years} aria-label="연도로 가기">
+              {years.map((y) => (
+                <button key={y} type="button" className="mono" onClick={() => jumpYear(y)}>
+                  {y}
+                </button>
+              ))}
+            </nav>
+            <div ref={listRef} className={s.list}>
+              {years.map((y) => (
+                <div key={y} data-year={y} className={s.yearGroup}>
+                  <h3 className={clsx(s.yearHead, "hand")}>{y}</h3>
+                  <ul>
+                    {items
+                      .filter((i) => i.year === y)
+                      .map((i) => {
+                        const on = i.id === current;
+                        return (
+                          <li key={i.id} data-id={i.id}>
+                            <button
+                              type="button"
+                              className={clsx(s.row, on && s.rowOn)}
+                              aria-current={on || undefined}
+                              onClick={() => go(i.id)}
+                            >
+                              <time className="mono">{i.date.slice(3)}</time>
+                              <span className={clsx(s.rowText, i.title && s.rowTitled)}>
+                                {i.title ?? i.preview}
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <nav className={s.retroNav} aria-label="회고 묶음">
+            {retroGroups.map((g) => (
+              <a key={g.key} href={`#retro-${g.key}`}>
+                {g.title} <span className="mono">{g.count}</span>
+              </a>
+            ))}
+          </nav>
+        )}
+      </aside>
+
+      <div className={s.main}>
+        <div ref={feedRef} className={s.feed} hidden={tab !== "diary"} role="tabpanel" aria-label="일기">
+          {items.map((item, i) => (
+            <Sheet
+              key={item.id}
+              item={item}
+              newer={items[i - 1]}
+              older={items[i + 1]}
+              onTurn={(step) => {
+                const target = items[i + step];
+                if (target) go(target.id);
+              }}
+            />
+          ))}
+          <p className={clsx(s.feedEnd, "hand")}>여기가 첫 장입니다.</p>
+        </div>
+        <div hidden={tab !== "retro"} role="tabpanel" aria-label="블로그에 올린 회고">
+          {retro}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** 한 장. 양쪽 가장자리가 넘기는 자리입니다. */
 function Sheet({
   item,
-  prev,
-  next,
-  position,
-  total,
-  onPick,
+  newer,
+  older,
+  onTurn,
 }: {
   item: DiaryItem;
-  prev?: DiaryItem;
-  next?: DiaryItem;
-  position: number;
-  total: number;
-  onPick: (id: string) => void;
+  newer?: DiaryItem;
+  older?: DiaryItem;
+  onTurn: (step: 1 | -1) => void;
 }) {
   return (
-    <article className={s.sheet} aria-labelledby={`h-${item.id}`}>
+    <article className={s.sheet} data-entry={item.id} id={item.id} aria-labelledby={`h-${item.id}`}>
       <header className={s.sheetHead}>
         <time className="mono" dateTime={item.iso}>
           {item.date}
         </time>
         {item.when && <span>{item.when}</span>}
-        <span className={s.flip}>
-          <button type="button" disabled={!prev} onClick={() => prev && onPick(prev.id)} aria-label="이전 일기">
-            ←
-          </button>
-          <span className="mono">
-            {position} / {total}
-          </span>
-          <button type="button" disabled={!next} onClick={() => next && onPick(next.id)} aria-label="다음 일기">
-            →
-          </button>
-        </span>
       </header>
       <h2 id={`h-${item.id}`} className={clsx(s.sheetTitle, !item.title && "sr-only")}>
         {item.title ?? item.preview}
       </h2>
       <div className={s.body} dangerouslySetInnerHTML={{ __html: item.html }} />
-      <nav className={s.pager} aria-label="다른 일기">
-        {prev ? (
-          <button type="button" className={s.pagePrev} onClick={() => onPick(prev.id)}>
-            <small>← 이전 일기</small>
-            <span className="mono">{prev.date}</span>
-            <span className={s.pageText}>{prev.title ?? prev.preview}</span>
-          </button>
-        ) : (
-          <span />
-        )}
-        {next ? (
-          <button type="button" className={s.pageNext} onClick={() => onPick(next.id)}>
-            <small>다음 일기 →</small>
-            <span className="mono">{next.date}</span>
-            <span className={s.pageText}>{next.title ?? next.preview}</span>
-          </button>
-        ) : (
-          <span />
-        )}
-      </nav>
+      {newer && (
+        <button
+          type="button"
+          className={clsx(s.edge, s.edgePrev)}
+          onClick={() => onTurn(-1)}
+          aria-label={`이전 일기 ${newer.date}`}
+          tabIndex={-1}
+        >
+          <span className={clsx(s.edgeHint, "hand")}>← 이전 일기</span>
+        </button>
+      )}
+      {older && (
+        <button
+          type="button"
+          className={clsx(s.edge, s.edgeNext)}
+          onClick={() => onTurn(1)}
+          aria-label={`다음 일기 ${older.date}`}
+          tabIndex={-1}
+        >
+          <span className={clsx(s.edgeHint, "hand")}>다음 일기 →</span>
+        </button>
+      )}
     </article>
-  );
-}
-
-export default function DiaryBrowser({ items }: { items: DiaryItem[] }) {
-  const [current, setCurrent] = useState(items[0].id);
-  const listRef = useRef<HTMLDivElement>(null);
-  const readerRef = useRef<HTMLDivElement>(null);
-  const years = [...new Set(items.map((i) => i.year))];
-  const index = items.findIndex((i) => i.id === current);
-  const item = items[index];
-  // 목록은 최근 것부터라, 앞 항목이 더 최근 일기입니다.
-  const newer = items[index - 1];
-  const older = items[index + 1];
-
-  useEffect(() => {
-    const id = decodeURIComponent(location.hash.slice(1));
-    if (items.some((i) => i.id === id)) setCurrent(id);
-  }, [items]);
-
-  const pick = (id: string, fromPager = false) => {
-    setCurrent(id);
-    history.replaceState(null, "", `#${encodeURIComponent(id)}`);
-    const wide = window.matchMedia("(min-width: 900px)").matches;
-    requestAnimationFrame(() => {
-      // 펼친 장의 머리가 화면 위로 올라가 있으면 머리가 보이도록 페이지를 올립니다.
-      const target = wide
-        ? readerRef.current
-        : listRef.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
-      if (target && target.getBoundingClientRect().top < 80)
-        target.scrollIntoView({ block: "start" });
-      if (fromPager && wide) {
-        const row = listRef.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
-        const list = listRef.current;
-        if (row && list) {
-          const top = row.offsetTop - list.clientHeight / 3;
-          list.scrollTo({ top, behavior: "smooth" });
-        }
-      }
-    });
-  };
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.metaKey || e.ctrlKey) return;
-      const el = e.target as HTMLElement | null;
-      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
-      if (e.key === "ArrowLeft" && older) pick(older.id, true);
-      else if (e.key === "ArrowRight" && newer) pick(newer.id, true);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-
-  const jumpYear = (y: number) => {
-    const el = listRef.current?.querySelector<HTMLElement>(
-      `[data-year="${y}"]`,
-    );
-    if (!el) return;
-    if (window.matchMedia("(min-width: 900px)").matches)
-      listRef.current!.scrollTo({ top: el.offsetTop - 4, behavior: "smooth" });
-    else el.scrollIntoView({ behavior: "smooth" });
-  };
-
-  return (
-    <div className={s.browser}>
-      <div className={s.side}>
-        <nav className={s.years} aria-label="연도로 가기">
-          {years.map((y) => (
-            <button
-              key={y}
-              type="button"
-              className="mono"
-              onClick={() => jumpYear(y)}
-            >
-              {y}
-            </button>
-          ))}
-        </nav>
-        <div ref={listRef} className={s.list}>
-          {years.map((y) => (
-            <div key={y} data-year={y} className={s.yearGroup}>
-              <h3 className={clsx(s.yearHead, "hand")}>{y}</h3>
-              <ul>
-                {items
-                  .filter((i) => i.year === y)
-                  .map((i) => {
-                    const on = i.id === current;
-                    return (
-                      <li key={i.id} data-id={i.id}>
-                        <button
-                          type="button"
-                          className={clsx(s.row, on && s.rowOn)}
-                          aria-current={on || undefined}
-                          aria-expanded={on}
-                          onClick={() => pick(i.id)}
-                        >
-                          <time className="mono">{i.date.slice(3)}</time>
-                          <span
-                            className={clsx(s.rowText, i.title && s.rowTitled)}
-                          >
-                            {i.title ?? i.preview}
-                          </span>
-                        </button>
-                        {on && (
-                          <div className={s.inline}>
-                            <Sheet
-                              item={i}
-                              prev={older}
-                              next={newer}
-                              position={items.length - index}
-                              total={items.length}
-                              onPick={(id) => pick(id, true)}
-                            />
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div ref={readerRef} className={s.reader}>
-        <Sheet
-          key={item.id}
-          item={item}
-          prev={older}
-          next={newer}
-          position={items.length - index}
-          total={items.length}
-          onPick={(id) => pick(id, true)}
-        />
-      </div>
-    </div>
   );
 }
