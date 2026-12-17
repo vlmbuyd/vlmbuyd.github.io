@@ -105,13 +105,19 @@ export default async function SeriesPage({ params }: Params) {
   );
 }
 
+function chapterNumber(post: Post, index: number) {
+  const order = post.data.seriesOrder;
+  const number = isNote(post) && Number.isInteger(order) ? order : index + 1;
+  return String(number).padStart(2, '0');
+}
+
 function ChapterList({ posts }: { posts: Post[] }) {
   return (
     <ol>
       {posts.map((p, i) => (
         <li key={p.id} data-reveal="" style={vars({ '--d': i % 6 })}>
           <Link href={`/posts/${p.id}`} className={s.chapter}>
-            <span className={clsx(s.chNum, 'mono')}>{String(i + 1).padStart(2, '0')}</span>
+            <span className={clsx(s.chNum, 'mono')}>{chapterNumber(p, i)}</span>
             <span className={s.chTitle}>{p.data.title}</span>
             <span className={clsx(s.chMeta, 'faint')}>
               {formatDate(p.data.date, 'short')} / {readingMinutes(p.body)}분
