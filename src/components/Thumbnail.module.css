@@ -1,0 +1,41 @@
+.thumb {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--thumb-bg);
+  isolation: isolate;
+}
+/* 종이 결. 필터 대신 미리 만든 작은 그림을 깔아 가볍게 그립니다. */
+.thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url(/textures/grain.png);
+  mix-blend-mode: multiply;
+  opacity: 0.7;
+  pointer-events: none;
+}
+.thumb svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.wide {
+  aspect-ratio: 2 / 1;
+}
+.card {
+  aspect-ratio: 16 / 11;
+}
+.cover {
+  aspect-ratio: 3 / 4;
+}
+.square {
+  aspect-ratio: 1;
+}
+.thumb :global(.doodle) {
+  transform-box: fill-box;
+}
+.logo {
+  width: 100%;
+  height: 100%;
+}

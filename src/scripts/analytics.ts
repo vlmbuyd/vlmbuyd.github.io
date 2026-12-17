@@ -1,13 +1,13 @@
 /**
  * PostHog 연결.
- * PUBLIC_POSTHOG_KEY가 없으면 아무것도 불러오지 않고, 이벤트는 조용히 버려집니다.
- * 페이지 이동(View Transitions)은 history 변경으로 잡아 $pageview와 $pageleave를 남기고,
+ * NEXT_PUBLIC_POSTHOG_KEY가 없으면 아무것도 불러오지 않고, 이벤트는 조용히 버려집니다.
+ * 페이지 이동은 history 변경으로 잡아 $pageview와 $pageleave를 남기고,
  * 세션 리플레이와 히트맵도 함께 켭니다.
  */
 import type { PostHog } from 'posthog-js';
 
-const KEY = import.meta.env.PUBLIC_POSTHOG_KEY as string | undefined;
-const HOST = (import.meta.env.PUBLIC_POSTHOG_HOST as string | undefined) || 'https://us.i.posthog.com';
+const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+const HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com';
 
 type Props = Record<string, unknown>;
 let ph: PostHog | undefined;
@@ -46,8 +46,8 @@ function onClick(e: MouseEvent) {
   }
 }
 
-/** 글 끝까지 읽었는지 */
-function watchReadEnd() {
+/** 글 끝까지 읽었는지. 페이지가 바뀔 때마다 부릅니다. */
+export function watchReadEnd() {
   const end = document.querySelector<HTMLElement>('[data-read-end]');
   if (!end) return;
   const io = new IntersectionObserver(([e]) => {
@@ -58,9 +58,11 @@ function watchReadEnd() {
   io.observe(end);
 }
 
+let started = false;
 export async function initAnalytics() {
+  if (started) return;
+  started = true;
   document.addEventListener('click', onClick, { capture: true });
-  document.addEventListener('astro:page-load', watchReadEnd);
   if (!KEY) return;
   const { default: posthog } = await import('posthog-js');
   posthog.init(KEY, {

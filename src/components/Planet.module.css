@@ -1,0 +1,18 @@
+.planet {
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+.fill,
+.ink {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: var(--fill-mask) center / contain no-repeat;
+  mask: var(--fill-mask) center / contain no-repeat;
+  background: var(--p-fill);
+}
+.ink {
+  -webkit-mask-image: var(--ink-mask);
+  mask-image: var(--ink-mask);
+  background: var(--p-ink);
+}

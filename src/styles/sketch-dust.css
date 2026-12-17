@@ -1,0 +1,95 @@
+.dustbook {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 56px;
+    align-items: center;
+    padding-top: 120px;
+  }
+.dustbook .sketch-copy {
+    display: grid;
+    gap: 16px;
+    align-content: center;
+  }
+.dustbook .sketch-copy h2 {
+    font-size: clamp(26px, 3vw, 36px);
+    letter-spacing: -0.04em;
+  }
+.dustbook .sketch-copy p {
+    max-width: 30em;
+  }
+.dustbook .scene {
+    margin-top: 12px;
+    padding-top: 18px;
+    border-top: 1px dashed var(--line);
+    display: grid;
+    gap: 4px;
+  }
+.dustbook .scene-count {
+    font-size: 12px;
+    color: var(--text-3);
+  }
+.dustbook .scene-title {
+    font-size: 27px;
+    line-height: 1.3;
+    color: var(--text);
+    min-height: 1.3em;
+  }
+.dustbook .scene-link {
+    justify-self: start;
+    font-size: 14.5px;
+  }
+.dustbook .dots {
+    display: flex;
+    gap: 10px;
+    margin-top: 6px;
+  }
+.dustbook .dot {
+    width: 12px;
+    height: 12px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1.5px solid var(--c);
+    background: transparent;
+    cursor: pointer;
+    transition: background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+  }
+.dustbook .dot:hover {
+    transform: scale(1.2);
+  }
+.dustbook .dot.is-on {
+    background: var(--c);
+  }
+.dustbook .sketch-paper {
+    position: relative;
+    aspect-ratio: 5 / 4;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background:
+      repeating-linear-gradient(0deg, transparent 0 31px, color-mix(in srgb, var(--text) 5%, transparent) 31px 32px),
+      var(--bg-soft);
+    overflow: hidden;
+  }
+.dustbook canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+    touch-action: pan-y;
+  }
+.dustbook .paper-hint {
+    position: absolute;
+    right: 18px;
+    top: 14px;
+    font-size: 19px;
+    color: var(--text-3);
+    pointer-events: none;
+  }
+@media (max-width: 860px) {.dustbook {
+      grid-template-columns: 1fr;
+      gap: 28px;
+      padding-top: 88px;
+    }
+
+  }
+

@@ -11,7 +11,7 @@ export const SITE = {
   handle: 'vlmbuyd',
   title: '김예안',
   description:
-    '종이 위에 게임을 그리던 아이가 지금은 화면 위에 경험을 그립니다. 프론트엔드 개발자 김예안의 작업과 기록을 모았습니다.',
+    '만드는 게 좋아서, 같이 만드는 게 더 좋아진 프론트엔드 개발자 김예안의 작업과 기록을 모았습니다.',
   url: 'https://vlmbuyd.github.io',
   locale: 'ko_KR',
   links: {
@@ -23,30 +23,40 @@ export const SITE = {
   },
 };
 
+/** 상단 메뉴. 공책 인덱스 탭처럼 위에서 매달려 있습니다. also 는 같은 탭으로 표시할 다른 경로입니다. */
 export const NAV = [
-  { href: '/about', label: '소개' },
-  { href: '/projects', label: '프로젝트' },
+  { href: '/projects', label: '작업', en: 'Work', color: '#8FA6EC', also: [] as string[] },
+  { href: '/activities', label: '활동', en: 'Path', color: '#A2BC9C', also: [] as string[] },
+  { href: '/posts', label: '글', en: 'Notes', color: '#DDB877', also: ['/shelf'] },
+  { href: '/about', label: '소개', en: 'Me', color: '#D9A0A4', also: [] as string[] },
+] as const;
+
+/** 바닥글에서 보여 줄 전체 길 */
+export const SITEMAP = [
+  { href: '/', label: '처음' },
+  { href: '/projects', label: '작업' },
   { href: '/activities', label: '활동' },
   { href: '/posts', label: '글' },
-  { href: '/series', label: '책장' },
+  { href: '/shelf', label: '서재' },
+  { href: '/about', label: '소개' },
 ] as const;
 
 export const CATEGORY_META = {
   article: {
-    label: '아티클',
-    hint: '공들여 다듬은 개발 이야기',
+    label: '만들며 배운 것',
+    hint: '만들다 부딪히고, 끝까지 파고들어 알게 된 것들',
   },
   study: {
-    label: '학습 노트',
-    hint: '공부하며 남긴 정리',
+    label: '공부 노트',
+    hint: '공부하며 옆에 적어 둔 것들',
   },
   journal: {
-    label: '회고와 일기',
-    hint: '지나온 시간을 돌아본 기록',
+    label: '머물다 간 마음',
+    hint: '지나간 하루 중에 오래 남은 생각들',
   },
   review: {
-    label: '감상',
-    hint: '영화, 애니메이션, 책을 보고 난 뒤',
+    label: '보고 난 뒤',
+    hint: '영화, 애니메이션, 책을 보고 난 뒤의 마음',
   },
 } as const;
 

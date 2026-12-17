@@ -1,42 +1,138 @@
 /**
- * 외부에서 가져온 마크다운(스터디 답변, 정리 글)을 빌드할 때 HTML로 바꿉니다.
- * 코드 블록은 본문과 같은 shiki 테마로 칠합니다.
+ * 마크다운을 빌드할 때 HTML로 바꿉니다.
+ * - 코드 블록은 shiki로 칠합니다. 밝은 화면과 어두운 화면 색을 함께 넣어 두고 CSS로 고릅니다.
+ * - 제목에는 목차에서 쓸 id를 붙입니다.
+ * - 바깥 링크는 새 탭으로, 이미지는 화면에 들어올 때 불러옵니다.
  */
-import { Marked } from 'marked';
+import 'server-only';
+import { Marked, type Tokens } from 'marked';
+import GithubSlugger from 'github-slugger';
 import { codeToHtml } from 'shiki';
+import { handMarkHtml } from './handmark';
 
-const marked = new Marked({ gfm: true, breaks: false, async: true });
+export type Heading = { depth: number; slug: string; text: string };
 
-marked.use({
-  async: true,
-  async walkTokens(token) {
-    if (token.type !== 'code') return;
-    const lang = (token.lang || 'text').split(/\s/)[0];
-    let html: string;
-    try {
-      html = await codeToHtml(token.text, {
-        lang,
-        themes: { light: 'github-light', dark: 'vesper' },
-        defaultColor: false,
-      });
-    } catch {
-      html = await codeToHtml(token.text, {
-        lang: 'text',
-        themes: { light: 'github-light', dark: 'vesper' },
-        defaultColor: false,
-      });
-    }
-    Object.assign(token, { type: 'html', raw: token.raw, text: html, pre: false, block: true });
-  },
-  renderer: {
-    link({ href, title, tokens }) {
-      const text = this.parser.parseInline(tokens);
-      const t = title ? ` title="${title}"` : '';
-      return `<a href="${href}"${t} target="_blank" rel="noopener">${text}</a>`;
+const THEMES = { light: 'catppuccin-latte', dark: 'catppuccin-mocha' } as const;
+
+/** velog에서 옮겨 온 코드 블록은 언어 표시가 없는 경우가 많아, 내용을 보고 언어를 짐작합니다. */
+function guessLang(code: string) {
+  if (/\b(public|private)\s+(static\s+)?(class|void|final)|System\.out|@Override/.test(code)) return 'java';
+  if (/^\s*(\$ |npm |yarn |pnpm |git |cd |npx )/m.test(code)) return 'bash';
+  if (/^\s*[{[]/.test(code) && /^\s*"[^"]+"\s*:/m.test(code) && !/[;=]/.test(code)) return 'json';
+  const jsx = /<\/?[A-Z][\w.]*[\s>/]|<\/?(div|span|button|ul|li|p|input|form|section)[\s>/]|className=/.test(code);
+  const ts = /:\s*(string|number|boolean|void|unknown|any|never)\b|\binterface\s+\w|\btype\s+\w+\s*=|<\w+>\(|\bas\s+const\b|\bsatisfies\b/.test(code);
+  if (jsx) return ts ? 'tsx' : 'jsx';
+  if (ts) return 'ts';
+  if (/\b(const|let|var|function|return|import|export|=>|async|await)\b/.test(code)) return 'js';
+  if (/^\s*[.#]?[\w-]+\s*\{[^}]*:[^}]*;/m.test(code)) return 'css';
+  return 'text';
+}
+
+async function highlight(code: string, lang: string) {
+  try {
+    return await codeToHtml(code, { lang, themes: THEMES, defaultColor: false });
+  } catch {
+    return codeToHtml(code, { lang: 'text', themes: THEMES, defaultColor: false });
+  }
+}
+
+const stripTags = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+
+export async function renderMarkdown(md: string, opts: { resolveLink?: (href: string) => string } = {}) {
+  const slugger = new GithubSlugger();
+  const headings: Heading[] = [];
+  const marked = new Marked({ gfm: true, breaks: false, async: true });
+
+  // 한국어 바로 옆에 붙은 **굵게** 는 CommonMark 규칙상 굵게 처리되지 않는 경우가 있어, 따로 잡아 줍니다.
+  marked.use({
+    extensions: [
+      {
+        name: 'cjkStrong',
+        level: 'inline',
+        start(src: string) {
+          return src.indexOf('**');
+        },
+        tokenizer(src: string) {
+          const m = /^\*\*(?!\s)([^*\n]+?)(?<!\s)\*\*/.exec(src);
+          if (!m) return undefined;
+          return { type: 'cjkStrong', raw: m[0], tokens: this.lexer.inlineTokens(m[1]) };
+        },
+        renderer(token) {
+          return `<strong>${this.parser.parseInline(token.tokens ?? [])}</strong>`;
+        },
+      },
+      // ==이렇게== 쓰면 손으로 그은 밑줄, ((이렇게)) 쓰면 손으로 두른 동그라미가 됩니다.
+      {
+        name: 'handUnder',
+        level: 'inline',
+        start(src: string) {
+          return src.indexOf('==');
+        },
+        tokenizer(src: string) {
+          const m = /^==(?![\s=])([^=\n]+?)(?<!\s)==/.exec(src);
+          if (!m) return undefined;
+          return { type: 'handUnder', raw: m[0], text: m[1], tokens: this.lexer.inlineTokens(m[1]) };
+        },
+        renderer(token) {
+          return handMarkHtml('under', this.parser.parseInline(token.tokens ?? []), token.text);
+        },
+      },
+      {
+        name: 'handCircle',
+        level: 'inline',
+        start(src: string) {
+          return src.indexOf('((');
+        },
+        tokenizer(src: string) {
+          const m = /^\(\((?!\s)([^()\n]{1,24}?)(?<!\s)\)\)/.exec(src);
+          if (!m) return undefined;
+          return { type: 'handCircle', raw: m[0], text: m[1], tokens: this.lexer.inlineTokens(m[1]) };
+        },
+        renderer(token) {
+          return handMarkHtml('circle', this.parser.parseInline(token.tokens ?? []), token.text);
+        },
+      },
+    ],
+  });
+
+  marked.use({
+    async: true,
+    async walkTokens(token) {
+      if (token.type !== 'code') return;
+      const code = token as Tokens.Code;
+      const lang = code.lang ? code.lang.split(/\s/)[0] : guessLang(code.text);
+      const html = await highlight(code.text, lang);
+      Object.assign(token, { type: 'html', raw: code.raw, text: html, pre: false, block: true });
     },
-  },
-});
+    renderer: {
+      heading({ tokens, depth }) {
+        const inner = this.parser.parseInline(tokens);
+        const text = stripTags(inner).trim();
+        const slug = slugger.slug(text);
+        headings.push({ depth, slug, text });
+        return `<h${depth} id="${slug}">${inner}</h${depth}>\n`;
+      },
+      link({ href, title, tokens }) {
+        const text = this.parser.parseInline(tokens);
+        const to = opts.resolveLink ? opts.resolveLink(href) : href;
+        const t = title ? ` title="${title}"` : '';
+        const external = /^https?:\/\//.test(to);
+        return `<a href="${to}"${t}${external ? ' target="_blank" rel="noopener"' : ''}>${text}</a>`;
+      },
+      image({ href, title, text }) {
+        const t = title ? ` title="${title}"` : '';
+        return `<img src="${href}" alt="${text}"${t} loading="lazy" decoding="async" />`;
+      },
+    },
+  });
 
-export async function renderMarkdown(md: string) {
-  return (await marked.parse(md)) as string;
+  const html = (await marked.parse(md)) as string;
+  return { html: html.replace(/<img (?![^>]*loading=)/g, '<img loading="lazy" decoding="async" '), headings };
 }

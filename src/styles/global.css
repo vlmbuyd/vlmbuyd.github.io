@@ -1,9 +1,3 @@
-@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
-@import '@fontsource/instrument-serif/400.css';
-@import '@fontsource/instrument-serif/400-italic.css';
-@import '@fontsource/nanum-pen-script/400.css';
-@import '@fontsource/gowun-batang/400.css';
-@import '@fontsource-variable/jetbrains-mono';
 
 /* ───────────────────────── 토큰 ───────────────────────── */
 :root {
@@ -277,9 +271,9 @@ main {
   opacity: 0;
   transform: translateY(14px);
   transition:
-    opacity var(--t-slow) var(--ease),
-    transform var(--t-slow) var(--ease);
-  transition-delay: calc(var(--d, 0) * 70ms);
+    opacity 640ms var(--ease),
+    transform 640ms var(--ease);
+  transition-delay: calc(var(--d, 0) * 55ms);
 }
 [data-reveal].is-in {
   opacity: 1;
@@ -340,37 +334,51 @@ main {
   }
 }
 
-/* ───────────────────────── 페이지 전환 ───────────────────────── */
-@keyframes vt-out {
-  to {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-}
-@keyframes vt-in {
+/* ───────────────────────── 페이지 전환 ─────────────────────────
+   새 페이지는 기다리지 않고 바로 그려지고, 아주 짧게 떠오르기만 합니다. */
+@keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
 }
-::view-transition-old(main) {
-  animation: vt-out 220ms var(--ease-in-out) both;
-}
-::view-transition-new(main) {
-  animation: vt-in 520ms var(--ease) both;
-}
-::view-transition-group(*) {
-  animation-duration: 520ms;
-  animation-timing-function: var(--ease);
+.page-enter {
+  animation: page-in 320ms var(--ease) both;
 }
 
 /* 마우스를 올리면 낙서가 GIF처럼 떨립니다. (개인적인 공간의 카드에만 씁니다) */
 .boil-on-hover:hover .boil-target {
-  filter: url(#pencil-boil);
+  filter: url(#pencil-wild);
+}
+
+/* 그림에 마우스를 올리면 프레임을 끊어 가며 들썩입니다. GIF 처럼 보이도록 steps 로 움직입니다. */
+.dance-on-hover .dancer {
+  transform-box: fill-box;
+  transform-origin: 50% 70%;
+}
+.dance-on-hover:hover .dancer {
+  animation: doodle-dance 640ms steps(1) infinite;
+  filter: url(#pencil-wild);
+}
+@keyframes doodle-dance {
+  0% {
+    transform: rotate(0deg) translate(0, 0) scale(1.04);
+  }
+  25% {
+    transform: rotate(-5deg) translate(-4px, -6px) scale(1.07);
+  }
+  50% {
+    transform: rotate(4deg) translate(3px, -10px) scale(1.06);
+  }
+  75% {
+    transform: rotate(-2deg) translate(-2px, -4px) scale(1.08);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .boil-on-hover:hover .boil-target {
+  .boil-on-hover:hover .boil-target,
+  .dance-on-hover:hover .dancer {
     filter: url(#pencil);
+    animation: none;
   }
 }
 
@@ -385,13 +393,82 @@ main {
 }
 @keyframes theme-wipe {
   from {
-    clip-path: circle(0% at calc(100% - 60px) 34px);
+    clip-path: circle(0% at var(--wipe-x, calc(100% - 60px)) var(--wipe-y, 34px));
   }
   to {
-    clip-path: circle(150% at calc(100% - 60px) 34px);
+    clip-path: circle(150% at var(--wipe-x, calc(100% - 60px)) var(--wipe-y, 34px));
   }
 }
 
 [hidden] {
   display: none !important;
+}
+
+/* 본문으로 건너뛰기 */
+.skip {
+  position: fixed;
+  left: 16px;
+  top: -60px;
+  z-index: 200;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  transition: top var(--t-fast) var(--ease);
+}
+.skip:focus {
+  top: 12px;
+}
+
+/* ── 손으로 그은 밑줄과 동그라미 (글에서 ==밑줄==, ((동그라미)) 로 씁니다) ── */
+.hand-mark {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  text-indent: 0;
+}
+.hand-mark-text {
+  position: relative;
+  z-index: 1;
+}
+.hand-mark-line {
+  position: absolute;
+  pointer-events: none;
+  overflow: visible;
+  fill: none;
+  stroke: var(--hand-mark, var(--accent));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil);
+}
+.hand-mark--under .hand-mark-line {
+  left: -0.12em;
+  right: -0.12em;
+  bottom: -0.32em;
+  width: calc(100% + 0.24em);
+  height: 0.62em;
+  stroke-width: 2.4;
+}
+.hand-mark--circle {
+  margin: 0 0.3em;
+}
+.hand-mark--circle .hand-mark-line {
+  left: -0.55em;
+  top: -0.42em;
+  width: calc(100% + 1.1em);
+  height: calc(100% + 0.84em);
+  stroke-width: 2.2;
+}
+.hand-mark .draw {
+  --t-draw: 900ms;
+}
+.hand-mark:hover .hand-mark-line {
+  filter: url(#pencil-boil);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-draw].hand-mark .draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
 }

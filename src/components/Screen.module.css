@@ -1,0 +1,79 @@
+  .screen {
+    margin: 0;
+    position: relative;
+    border-radius: 12px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    overflow: hidden;
+    box-shadow: 0 24px 48px -32px rgba(0, 0, 0, 0.8);
+  }
+  .bar {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    height: 26px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .bar i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-3);
+    opacity: 0.45;
+  }
+  .glass {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    background: #0d0d0f;
+  }
+  .glass img,
+  .glass video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+  }
+  /* 휴대폰: 둥근 테두리 안에 세로 화면 */
+  .phone {
+    width: min(100%, 260px);
+    margin-inline: auto;
+    padding: 9px;
+    border-radius: 34px;
+    background: #111114;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .phone .glass {
+    aspect-ratio: 9 / 19;
+    border-radius: 26px;
+    overflow: hidden;
+  }
+  .phone .glass img {
+    object-fit: cover;
+  }
+  /* 앱 창 */
+  .barApp {
+    height: 30px;
+    background: #1b1b1f;
+  }
+  .barApp i:nth-child(1) { background: #ec6a5e; opacity: 0.8; }
+  .barApp i:nth-child(2) { background: #f4bf4f; opacity: 0.8; }
+  .barApp i:nth-child(3) { background: #61c554; opacity: 0.8; }
+  /* 틀 없이: 워치페이스처럼 검은 바탕 위의 화면 */
+  .bare {
+    border: 0;
+    background: #000;
+    border-radius: 18px;
+  }
+  .bare .glass {
+    background: #000;
+  }
+  .bare .glass img {
+    object-fit: cover;
+    object-position: center;
+  }
+  .bare .glass video {
+    object-fit: contain;
+  }

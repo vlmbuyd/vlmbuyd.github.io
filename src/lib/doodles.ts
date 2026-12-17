@@ -13,6 +13,37 @@ export type Doodle = Stroke[];
 const circle = (cx: number, cy: number, r: number) =>
   `M${cx - r} ${cy} A${r} ${r} 0 1 0 ${cx + r} ${cy} A${r} ${r} 0 1 0 ${cx - r} ${cy}`;
 
+
+/** 기울어진 타원을 점으로 이어 그립니다. 연필 필터가 각진 곳을 부드럽게 감춰 줍니다. */
+const ellipse = (cx: number, cy: number, rx: number, ry: number, rot = 0, n = 40) => {
+  const t = (rot * Math.PI) / 180;
+  const pts = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    const x = Math.cos(a) * rx;
+    const y = Math.sin(a) * ry;
+    return `${(cx + x * Math.cos(t) - y * Math.sin(t)).toFixed(1)} ${(cy + x * Math.sin(t) + y * Math.cos(t)).toFixed(1)}`;
+  });
+  return `M${pts.join(' L')} Z`;
+};
+
+/** 톱니바퀴 */
+const gear = (cx: number, cy: number, r: number, teeth: number) => {
+  const pts: string[] = [];
+  const steps = teeth * 4;
+  for (let i = 0; i < steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const rr = i % 4 < 2 ? r + 11 : r;
+    pts.push(`${(cx + Math.cos(a) * rr).toFixed(1)} ${(cy + Math.sin(a) * rr).toFixed(1)}`);
+  }
+  return `M${pts.join(' L')} Z`;
+};
+
+/** 네 갈래 반짝이 */
+const sparkle = (cx: number, cy: number, r: number) => {
+  const k = r * 0.22;
+  return `M${cx} ${cy - r} C${cx + k} ${cy - k} ${cx + k} ${cy - k} ${cx + r} ${cy} C${cx + k} ${cy + k} ${cx + k} ${cy + k} ${cx} ${cy + r} C${cx - k} ${cy + k} ${cx - k} ${cy + k} ${cx - r} ${cy} C${cx - k} ${cy - k} ${cx - k} ${cy - k} ${cx} ${cy - r} Z`;
+};
+
 export const DOODLES: Record<string, Doodle> = {
   pencil: [
     { d: 'M58 132 L132 58 L150 76 L76 150 Z', fill: 'tint' },
@@ -171,6 +202,116 @@ export const DOODLES: Record<string, Doodle> = {
     { d: 'M136 76 L156 75 L157 96 L137 97 Z', fill: 'tint' },
     { d: 'M58 34 Q86 20 112 36 Q138 52 168 38', w: 0.7, dash: true },
     { d: 'M168 38 L158 30 M168 38 L160 46', w: 0.7 },
+  ],
+
+  /* ── 글 주제별로 새로 그린 것들 ── */
+  react: [
+    { d: circle(100, 100, 17), fill: 'tint' },
+    { d: ellipse(100, 100, 78, 29, 0), w: 0.9 },
+    { d: ellipse(100, 100, 78, 29, 60), w: 0.9 },
+    { d: ellipse(100, 100, 78, 29, 120), w: 0.9 },
+    { d: circle(100, 100, 8), fill: 'ink' },
+  ],
+  ts: [
+    { d: 'M60 52 L146 50 Q158 50 158 62 L160 148 Q160 160 148 160 L60 162 Q48 162 48 150 L48 64 Q48 52 60 52 Z', fill: 'tint' },
+    { d: 'M66 96 L110 95 M88 95 L89 142' },
+    { d: 'M148 100 C140 90 120 90 118 102 C116 114 146 114 144 128 C142 142 120 143 113 132' },
+    { d: 'M150 46 L166 30 L160 48 L182 40 L168 58', w: 0.8 },
+    { d: 'M176 22 L182 14 M186 30 L195 27 M168 16 L168 6', w: 0.7 },
+  ],
+  funnel: [
+    { d: 'M36 54 L90 120 L90 154 L110 166 L110 120 L164 54 Z', fill: 'tint' },
+    { d: ellipse(100, 54, 64, 14), fill: 'paper' },
+    { d: circle(78, 22, 4.5), fill: 'ink' },
+    { d: circle(104, 30, 4), fill: 'ink' },
+    { d: circle(128, 18, 5), fill: 'ink' },
+    { d: circle(100, 186, 5.5), fill: 'ink' },
+    { d: 'M150 110 Q170 120 166 140', dash: true, w: 0.7 },
+  ],
+  hooks: [
+    { d: 'M60 36 Q100 4 140 52', dash: true, w: 0.7 },
+    { d: circle(60, 34, 7), fill: 'paper' },
+    { d: 'M60 41 L60 118 C60 152 104 152 104 120 L95 128' },
+    { d: circle(140, 54, 7), fill: 'paper' },
+    { d: 'M140 61 L140 132 C140 166 184 166 184 134 L175 142' },
+    { d: circle(82, 160, 14), fill: 'tint' },
+    { d: circle(160, 178, 10), fill: 'tint' },
+  ],
+  hookbox: [
+    { d: 'M38 112 L60 90 L176 90 L156 112 Z', fill: 'paper' },
+    { d: 'M38 112 L156 112 L148 172 L48 172 Z', fill: 'tint' },
+    { d: 'M156 112 L176 90 L170 150 L148 172', fill: 'paper' },
+    { d: 'M84 136 L114 136', w: 1.2 },
+    { d: circle(106, 16, 7), fill: 'paper' },
+    { d: 'M106 23 L106 62 C106 88 138 88 138 66 L130 73' },
+    { d: 'M122 92 L124 104', dash: true, w: 0.7 },
+  ],
+  lambda: [
+    { d: circle(100, 102, 46), fill: 'tint' },
+    { d: 'M62 34 C42 34 48 70 48 88 C48 98 38 101 30 102 C38 103 48 106 48 116 C48 134 42 170 62 170' },
+    { d: 'M138 34 C158 34 152 70 152 88 C152 98 162 101 170 102 C162 103 152 106 152 116 C152 134 158 170 138 170' },
+    { d: 'M78 56 C92 50 99 62 104 78 L130 150 M104 78 L74 150', w: 1.15 },
+  ],
+  blocks: [
+    { d: 'M36 132 L164 130 L166 170 L38 172 Z', fill: 'paper' },
+    { d: 'M46 92 L104 92 L104 130 L46 130 Z', fill: 'tint' },
+    { d: 'M58 52 L96 52 L96 92 L58 92 Z', fill: 'paper' },
+    { d: 'M122 66 L172 76 L164 116 L114 106 Z', fill: 'tint' },
+    { d: 'M112 44 C126 22 160 22 170 46', w: 0.9 },
+    { d: 'M160 40 L170 46 L162 54', w: 0.9 },
+    { d: 'M118 126 L150 126', dash: true, w: 0.7 },
+  ],
+  watch: [
+    { d: 'M76 46 L84 14 L116 14 L124 46', fill: 'paper' },
+    { d: 'M76 162 L84 194 L116 194 L124 162', fill: 'paper' },
+    { d: circle(100, 104, 64), fill: 'tint' },
+    { d: circle(100, 104, 50), fill: 'paper' },
+    { d: 'M164 96 L174 96 L174 112 L164 112' },
+    { d: 'M100 104 L100 72 M100 104 L124 118', w: 1.1 },
+    { d: 'M70 132 L74 124 L80 126 L82 118 L90 118 L90 126 L86 132 L84 138 M78 132 L78 138', w: 0.7 },
+    { d: 'M64 140 L136 140', w: 0.6 },
+  ],
+  spark: [
+    { d: sparkle(96, 104, 66), fill: 'tint' },
+    { d: sparkle(160, 44, 22), fill: 'paper' },
+    { d: sparkle(44, 160, 14), fill: 'paper' },
+    { d: 'M150 150 L176 176 M160 144 L186 150 M144 160 L150 186', w: 0.7 },
+  ],
+  gears: [
+    { d: gear(82, 112, 40, 8), fill: 'tint' },
+    { d: circle(82, 112, 13), fill: 'paper' },
+    { d: gear(148, 58, 24, 6), fill: 'paper' },
+    { d: circle(148, 58, 7), fill: 'ink' },
+    { d: sparkle(160, 150, 16), fill: 'tint' },
+    { d: sparkle(36, 40, 10), fill: 'paper' },
+  ],
+  address: [
+    { d: 'M22 42 L178 40 L178 162 L24 164 Z', fill: 'paper' },
+    { d: 'M24 66 L178 64' },
+    { d: circle(36, 53, 3.4), fill: 'ink' },
+    { d: circle(48, 53, 3.4), fill: 'ink' },
+    { d: 'M64 46 L166 46 Q172 53 166 59 L64 59 Q58 53 64 46 Z', fill: 'tint', w: 0.7 },
+    { d: circle(100, 116, 32), fill: 'tint' },
+    { d: ellipse(100, 116, 13, 32), w: 0.7 },
+    { d: 'M68 116 L132 116 M74 100 L126 100 M74 132 L126 132', w: 0.7 },
+    { d: 'M130 128 L130 158 L138 150 L145 164 L152 161 L145 147 L156 146 Z', fill: 'paper' },
+  ],
+  stopwatch: [
+    { d: 'M90 34 L110 34 L110 48 L90 48 Z', fill: 'paper' },
+    { d: 'M146 56 L156 46 L164 54 L154 64', fill: 'paper' },
+    { d: circle(100, 112, 60), fill: 'paper' },
+    { d: 'M100 112 L100 52 A60 60 0 0 1 152 142 Z', fill: 'tint' },
+    { d: 'M100 112 L132 80', w: 1.1 },
+    { d: 'M100 60 L100 68 M152 112 L144 112 M100 164 L100 156 M48 112 L56 112', w: 0.8 },
+    { d: circle(100, 112, 5), fill: 'ink' },
+  ],
+  tent: [
+    { d: 'M28 160 L100 44 L172 160 Z', fill: 'tint' },
+    { d: 'M84 160 L100 110 L116 160', fill: 'paper' },
+    { d: 'M100 44 L100 22 L124 30 L100 38' },
+    { d: 'M12 162 L188 160' },
+    { d: sparkle(160, 50, 10), fill: 'paper' },
+    { d: sparkle(42, 70, 7), fill: 'paper' },
   ],
 };
 

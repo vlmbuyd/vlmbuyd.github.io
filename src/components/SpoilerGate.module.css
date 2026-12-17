@@ -1,0 +1,52 @@
+.gate {
+  position: relative;
+}
+.content {
+  filter: blur(8px);
+  opacity: 0.5;
+  max-height: 420px;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  transition:
+    filter var(--t-slow) var(--ease),
+    opacity var(--t-slow) var(--ease);
+}
+.open .content {
+  filter: none;
+  opacity: 1;
+  max-height: none;
+  pointer-events: auto;
+  user-select: auto;
+}
+.cover {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 64px 24px;
+  text-align: center;
+}
+.note {
+  font-size: 28px;
+  color: var(--accent);
+}
+.btn {
+  margin-top: 12px;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  font-weight: 600;
+  font-size: 14px;
+  transition:
+    border-color var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+.btn:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}

@@ -126,14 +126,14 @@
 .prose pre code {
   font-family: inherit;
 }
-.astro-code,
-.astro-code span {
+.shiki,
+.shiki span {
   color: var(--shiki-dark);
   background-color: transparent !important;
   font-style: var(--shiki-dark-font-style);
 }
-:root[data-theme='light'] .astro-code,
-:root[data-theme='light'] .astro-code span {
+:root[data-theme='light'] .shiki,
+:root[data-theme='light'] .shiki span {
   color: var(--shiki-light);
   font-style: var(--shiki-light-font-style);
 }

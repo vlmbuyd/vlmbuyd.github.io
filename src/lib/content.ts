@@ -1,21 +1,72 @@
-import { getCollection, type CollectionEntry } from 'astro:content';
-import { CATEGORY_MOTIFS, DOODLES, motifFromTags } from './doodles';
-import { CATEGORY_PENCIL, PENCILS, type PencilName } from './palette';
-import { pick, rng } from './hash';
+/**
+ * content 폴더의 마크다운을 읽어 오는 곳. 빌드할 때 서버에서만 실행됩니다.
+ * 파일 이름(확장자 제외)이 곧 주소입니다. 이름이 _ 로 시작하는 파일은 건너뜁니다.
+ */
+import 'server-only';
+import fs from 'node:fs';
+import path from 'node:path';
+import matter from 'gray-matter';
+import type { z } from 'zod';
+import { activitySchema, postSchema, projectSchema, seriesSchema } from './schema';
+import { artFor } from './art';
 
-export type Post = CollectionEntry<'posts'>;
-export type Series = CollectionEntry<'series'>;
-export type Project = CollectionEntry<'projects'>;
-export type Activity = CollectionEntry<'activities'>;
+export type Entry<T> = { id: string; data: T; body: string };
+export type Post = Entry<z.infer<typeof postSchema>>;
+export type SeriesEntry = Entry<z.infer<typeof seriesSchema>>;
+export type Series = SeriesEntry & { posts: Post[] };
+export type Project = Entry<z.infer<typeof projectSchema>>;
+export type Activity = Entry<z.infer<typeof activitySchema>>;
 
-export async function getPosts() {
-  const posts = await getCollection('posts', ({ data }) => import.meta.env.DEV || !data.draft);
-  return posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const ROOT = path.join(process.cwd(), 'content');
+
+function walk(dir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
+    const full = path.join(dir, d.name);
+    if (d.isDirectory()) return walk(full);
+    return /\.mdx?$/.test(d.name) && !d.name.startsWith('_') ? [full] : [];
+  });
 }
 
-export async function getSeries() {
-  const [series, posts] = await Promise.all([getCollection('series'), getPosts()]);
-  return series
+const cache = new Map<string, unknown>();
+function load<S extends z.ZodTypeAny>(folder: string, schema: S): Entry<z.infer<S>>[] {
+  if (cache.has(folder)) return cache.get(folder) as Entry<z.infer<S>>[];
+  const entries = walk(path.join(ROOT, folder)).map((file) => {
+    const { data, content } = matter(fs.readFileSync(file, 'utf8'));
+    const parsed = schema.safeParse(data);
+    if (!parsed.success) {
+      throw new Error(`${path.relative(process.cwd(), file)} 의 앞머리 형식이 맞지 않습니다.\n${parsed.error.message}`);
+    }
+    return { id: path.basename(file).replace(/\.mdx?$/, '').normalize('NFC'), data: parsed.data, body: content };
+  });
+  cache.set(folder, entries);
+  return entries;
+}
+
+export function getPosts(): Post[] {
+  const dev = process.env.NODE_ENV === 'development';
+  return load('posts', postSchema)
+    .filter((p) => dev || !p.data.draft)
+    .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+}
+
+/** 주소의 한글이 인코딩되어 들어와도 찾을 수 있게 풀어서 비교합니다. */
+export function decodeSlug(slug: string) {
+  try {
+    return decodeURIComponent(slug).normalize('NFC');
+  } catch {
+    return slug.normalize('NFC');
+  }
+}
+
+export function getPost(id: string) {
+  const key = decodeSlug(id);
+  return getPosts().find((p) => p.id === key);
+}
+
+export function getSeries(): Series[] {
+  const posts = getPosts();
+  return load('series', seriesSchema)
     .map((s) => ({
       ...s,
       posts: posts
@@ -25,26 +76,38 @@ export async function getSeries() {
     .sort((a, b) => a.data.order - b.data.order);
 }
 
-/** 사례 페이지가 있는 프로젝트 */
-export async function getProjects() {
-  return (await getArchive()).filter((p) => p.data.caseStudy);
-}
-
 /** 화면 아카이브에 싣는 모든 프로젝트 */
-export async function getArchive() {
-  const projects = await getCollection('projects');
-  return projects.sort((a, b) => a.data.order - b.data.order || b.data.start.valueOf() - a.data.start.valueOf());
+export function getArchive(): Project[] {
+  return load('projects', projectSchema).sort(
+    (a, b) => a.data.order - b.data.order || b.data.start.valueOf() - a.data.start.valueOf(),
+  );
 }
 
-export async function getActivities() {
-  const activities = await getCollection('activities');
-  return activities.sort((a, b) => a.data.order - b.data.order || b.data.start.valueOf() - a.data.start.valueOf());
+/** 사례 페이지가 있는 프로젝트 */
+export function getProjects() {
+  return getArchive().filter((p) => p.data.caseStudy);
+}
+
+export function getActivities(): Activity[] {
+  return load('activities', activitySchema).sort(
+    (a, b) => a.data.order - b.data.order || b.data.start.valueOf() - a.data.start.valueOf(),
+  );
+}
+
+/** 활동과 그 활동에서 만든 프로젝트를 함께 돌려줍니다. */
+export function getActivitiesWithProjects() {
+  const projects = getProjects();
+  return getActivities().map((activity) => ({ activity, projects: projects.filter((p) => p.data.activity === activity.id) }));
+}
+
+export function activityOf(project: Project) {
+  return project.data.activity ? getActivities().find((a) => a.id === project.data.activity) : undefined;
 }
 
 /** 주소 비교용. 퍼센트 인코딩과 끝의 슬래시 차이를 없앱니다. */
 function normalizeUrl(url: string) {
   try {
-    return decodeURIComponent(url).replace(/\/+$/, '').toLowerCase();
+    return decodeURIComponent(url).normalize('NFC').replace(/\/+$/, '').toLowerCase();
   } catch {
     return url.replace(/\/+$/, '').toLowerCase();
   }
@@ -54,9 +117,8 @@ function normalizeUrl(url: string) {
  * velog 주소를 이 블로그로 옮겨 온 글 주소로 바꿉니다.
  * 아직 옮겨 오지 않은 글이면 원래 주소를 그대로 돌려줍니다.
  */
-export async function makeLinkResolver() {
-  const posts = await getPosts();
-  const bySource = new Map(posts.filter((p) => p.data.source).map((p) => [normalizeUrl(p.data.source!), p]));
+export function makeLinkResolver() {
+  const bySource = new Map(getPosts().filter((p) => p.data.source).map((p) => [normalizeUrl(p.data.source!), p]));
   return (href?: string) => {
     if (!href) return { href: undefined, internal: false };
     const post = bySource.get(normalizeUrl(href));
@@ -71,35 +133,9 @@ export function readingMinutes(body = '') {
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/!\[[^\]]*]\([^)]*\)/g, ' ')
-    .replace(/[#>*_`\-\[\]()]/g, ' ');
+    .replace(/[#>*_`\-[\]()]/g, ' ');
   const chars = text.replace(/\s+/g, '').length;
   return Math.max(1, Math.round(chars / 500));
-}
-
-export function formatDate(date: Date, style: 'long' | 'short' = 'long') {
-  const y = date.getFullYear();
-  const m = date.getMonth() + 1;
-  const d = date.getDate();
-  if (style === 'short') return `${y}.${String(m).padStart(2, '0')}.${String(d).padStart(2, '0')}`;
-  return `${y}년 ${m}월 ${d}일`;
-}
-
-/** 썸네일 그림과 색을 정합니다. 지정하지 않으면 제목과 태그로 항상 같은 조합을 고릅니다. */
-export function artFor(opts: { seed: string; kind: string; motif?: string; color?: string; tags?: string[] }) {
-  const r = rng(opts.seed);
-  const pool = CATEGORY_MOTIFS[opts.kind] ?? CATEGORY_MOTIFS.article;
-  const guess = motifFromTags(opts.tags);
-  const motif = opts.motif && DOODLES[opts.motif] ? opts.motif : guess ?? pick(pool, r);
-  const pencils = CATEGORY_PENCIL[opts.kind] ?? CATEGORY_PENCIL.article;
-  const colorName = (opts.color && opts.color in PENCILS ? opts.color : pick(pencils, r)) as PencilName;
-  const tintOptions = (Object.keys(PENCILS) as PencilName[]).filter((n) => n !== colorName && n !== 'oat');
-  const tintName = pick(tintOptions, r);
-  return {
-    motif,
-    bg: opts.color?.startsWith('#') ? opts.color : PENCILS[colorName],
-    tint: PENCILS[tintName],
-    seed: opts.seed,
-  };
 }
 
 export function postArt(post: Post) {
@@ -110,4 +146,36 @@ export function postArt(post: Post) {
     color: post.data.color,
     tags: [...post.data.tags, post.data.title],
   });
+}
+
+export { artFor };
+
+/** 화면 쪽(클라이언트 컴포넌트)에 넘길 수 있는 글 요약 */
+export type PostSummary = {
+  id: string;
+  title: string;
+  description?: string;
+  category: Post['data']['category'];
+  date: string;
+  tags: string[];
+  art: ReturnType<typeof artFor>;
+  logo?: string;
+  photo?: string;
+  review?: Post['data']['review'];
+};
+
+export function toSummary(post: Post): PostSummary {
+  const d = post.data;
+  return {
+    id: post.id,
+    title: d.title,
+    description: d.description,
+    category: d.category,
+    date: d.date.toISOString(),
+    tags: d.tags,
+    art: postArt(post),
+    logo: d.logo,
+    photo: d.photo,
+    review: d.review,
+  };
 }

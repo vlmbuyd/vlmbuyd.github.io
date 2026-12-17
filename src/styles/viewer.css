@@ -1,0 +1,222 @@
+html.viewer-open {
+  overflow: hidden;
+}
+.viewer {
+  width: min(1180px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--bg-soft);
+  color: var(--text);
+  box-shadow: 0 40px 120px -40px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  transform: translateY(14px) scale(0.985);
+  transition: opacity 220ms var(--ease), transform 320ms var(--ease);
+}
+.viewer.is-open {
+  opacity: 1;
+  transform: none;
+}
+.viewer::backdrop {
+  background: rgba(10, 9, 8, 0.66);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 220ms var(--ease);
+}
+.viewer.is-open::backdrop {
+  opacity: 1;
+}
+.viewer-shell {
+  position: relative;
+}
+.viewer-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: color var(--t-fast) var(--ease), transform var(--t-base) var(--ease);
+}
+.viewer-close:hover {
+  color: var(--accent);
+  transform: rotate(90deg);
+}
+.viewer-close svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  filter: url(#pencil);
+}
+.viewer-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  max-height: calc(100dvh - 50px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.v-main {
+  min-width: 0;
+  padding: 28px;
+}
+.v-embed {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--ratio, 16 / 9);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.v-embed::before {
+  content: '불러오는 중이에요';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-hand);
+  font-size: 22px;
+  color: var(--text-3);
+}
+.v-embed iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  transition: opacity 400ms var(--ease);
+}
+.v-embed.is-loaded iframe {
+  opacity: 1;
+}
+.v-doc {
+  padding: 8px 8px 24px;
+}
+.v-doc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 18px;
+  margin-bottom: 8px;
+  border-bottom: 1px dashed var(--line);
+  font-size: 13px;
+  color: var(--text-3);
+}
+.v-doc-head .who {
+  font-family: var(--font-mono);
+  color: var(--text-2);
+}
+.v-doc .prose {
+  font-size: 15.5px;
+}
+.v-side {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  display: grid;
+  gap: 14px;
+  padding: 72px 28px 28px 4px;
+}
+.v-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+.v-title {
+  font-size: 22px;
+  line-height: 1.35;
+  letter-spacing: -0.035em;
+}
+.v-note {
+  font-size: 14.5px;
+  color: var(--text-2);
+}
+.v-links {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
+  font-size: 14.5px;
+}
+.v-links .lbl {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+  margin-bottom: 2px;
+}
+@media (max-width: 860px) {
+  .viewer-body {
+    grid-template-columns: 1fr;
+  }
+  .v-main {
+    padding: 64px 16px 8px;
+  }
+  .v-side {
+    position: static;
+    padding: 8px 20px 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .viewer,
+  .viewer::backdrop {
+    transition: none;
+  }
+}
+.view-row {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.view-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+.view-trigger:hover,
+.view-trigger:focus-visible {
+  border-color: var(--accent);
+  color: var(--text);
+  background: var(--accent-soft, transparent);
+}
+.view-trigger svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}

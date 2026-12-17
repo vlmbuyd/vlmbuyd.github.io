@@ -1,0 +1,82 @@
+/**
+ * 손그림 낙서 하나. 그림은 src/lib/doodles.ts 에 모여 있습니다.
+ * - draw: 펜으로 그리듯 나타남 (부모에 data-draw 가 필요)
+ * - boil: always(계속 떨림) / hover(부모 .boil-on-hover 에 마우스를 올릴 때만) / none
+ */
+import clsx from 'clsx';
+import { DOODLES } from '@/lib/doodles';
+import { INK, PAPER } from '@/lib/palette';
+import { vars } from '@/lib/css';
+
+type Props = {
+  name: string;
+  ink?: string;
+  paper?: string;
+  tint?: string;
+  /** 선 굵기 (200 좌표 기준) */
+  weight?: number;
+  draw?: boolean;
+  boil?: 'always' | 'hover' | 'none';
+  /** 칠한 면을 선에서 살짝 어긋나게 찍어 색연필 느낌을 냅니다. */
+  offset?: number;
+  className?: string;
+  /** 다른 SVG 안에 넣을 때는 g 로만 그립니다. */
+  asGroup?: boolean;
+  transform?: string;
+  delay?: number;
+};
+
+export default function Doodle({
+  name,
+  ink = INK,
+  paper = PAPER,
+  tint = '#8FA6EC',
+  weight = 4,
+  draw = false,
+  boil = 'none',
+  offset = 4,
+  className,
+  asGroup = false,
+  transform,
+  delay = 0,
+}: Props) {
+  const strokes = DOODLES[name] ?? DOODLES.pencil;
+  const fillColor = (f?: string) => (f === 'paper' ? paper : f === 'tint' ? tint : f === 'ink' ? ink : 'none');
+  const filter = boil === 'always' ? 'url(#pencil-boil)' : 'url(#pencil)';
+  const fills = strokes.filter((s) => s.fill);
+
+  const body = (
+    <g
+      className={clsx('doodle', boil === 'hover' && 'boil-target', asGroup && className)}
+      transform={asGroup ? transform : undefined}
+      filter={filter}
+      style={vars({ '--draw-delay': `${delay}ms` })}
+    >
+      <g transform={`translate(${offset} ${offset * 0.7})`}>
+        {fills.map((s, i) => (
+          <path key={i} d={s.d} className={clsx(draw && 'fill-in')} style={vars({ fill: fillColor(s.fill), '--i': i })} />
+        ))}
+      </g>
+      {strokes.map((s, i) => (
+        <path
+          key={i}
+          d={s.d}
+          style={vars({ fill: s.fill === 'ink' ? ink : 'none', stroke: ink, '--i': i })}
+          strokeWidth={weight * (s.w ?? 1)}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeDasharray={s.dash ? `${weight * 1.6} ${weight * 2.6}` : undefined}
+          pathLength={draw && !s.dash ? 1 : undefined}
+          className={clsx(draw && !s.dash && 'draw')}
+        />
+      ))}
+    </g>
+  );
+
+  if (asGroup) return body;
+  return (
+    <svg className={clsx('doodle-svg', className)} viewBox="0 0 200 200" aria-hidden="true">
+      {body}
+    </svg>
+  );
+}

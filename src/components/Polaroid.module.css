@@ -1,0 +1,115 @@
+.card {
+  position: relative;
+  display: block;
+  padding: 12px 12px 16px;
+  background: #efe9dc;
+  color: var(--ink);
+  border-radius: 4px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.5) inset,
+    0 18px 30px -22px rgba(0, 0, 0, 0.9);
+  transform: rotate(var(--tilt));
+  transition:
+    transform 600ms cubic-bezier(0.34, 1.5, 0.64, 1),
+    box-shadow 500ms var(--ease),
+    opacity 640ms var(--ease);
+}
+:global(:root[data-theme='light']) .card {
+  background: #fffdf8;
+  box-shadow: 0 16px 30px -20px rgba(60, 50, 30, 0.45);
+}
+.card:hover {
+  transform: rotate(0deg) translateY(-8px) scale(1.02);
+  box-shadow: 0 30px 50px -28px rgba(0, 0, 0, 0.95);
+  z-index: 2;
+}
+
+/* 마스킹 테이프 */
+.tape {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 86px;
+  height: 22px;
+  margin-left: -43px;
+  background: var(--tape);
+  opacity: 0.82;
+  transform: rotate(calc(var(--tilt) * -2.2));
+  clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 4% 96%, 0 50%);
+  transition: transform 600ms cubic-bezier(0.34, 1.5, 0.64, 1);
+  z-index: 1;
+}
+.card:hover .tape {
+  transform: rotate(calc(var(--tilt) * -2.2 - 4deg)) translateY(-2px);
+}
+
+.frame {
+  position: relative;
+  aspect-ratio: 5 / 4;
+  overflow: hidden;
+  background: #d9d2c3;
+}
+.photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* 스케치북 톤에 맞춰 사진을 살짝 바래게 둡니다. 마우스를 올리면 원래 색이 돌아옵니다. */
+  filter: sepia(0.18) saturate(0.82) contrast(0.96) brightness(0.98);
+  transition:
+    filter 600ms var(--ease),
+    transform 900ms var(--ease);
+}
+.frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url(/textures/grain.png);
+  mix-blend-mode: multiply;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.card:hover .photo {
+  filter: none;
+  transform: scale(1.05);
+}
+.drawn {
+  height: 100%;
+  border-radius: 0;
+}
+
+.caption {
+  padding: 14px 4px 0;
+}
+.kicker {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: #7c776c;
+  margin-bottom: 4px;
+}
+.title {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+.date {
+  display: block;
+  margin-top: 8px;
+  font-size: 19px;
+  color: #5a554b;
+}
+
+.sticker {
+  position: absolute !important;
+  right: -18px;
+  bottom: 54px;
+  z-index: 3;
+  transform: rotate(14deg) scale(0.85);
+  transition: transform 560ms cubic-bezier(0.34, 1.8, 0.64, 1);
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+}
+.card:hover .sticker {
+  transform: rotate(-8deg) scale(1.15) translate(6px, -10px);
+}

@@ -1,0 +1,199 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import clsx from 'clsx';
+import Thumbnail from '@/components/Thumbnail';
+import PluckLine from '@/components/PluckLine';
+import PostCard from '@/components/PostCard';
+import TocRail from '@/components/TocRail';
+import SpoilerGate from '@/components/SpoilerGate';
+import { CATEGORY_META, REVIEW_KIND_LABEL } from '@/data/site';
+import { getPost, getPosts, getSeries, makeLinkResolver, postArt, readingMinutes, toSummary } from '@/lib/content';
+import { renderMarkdown } from '@/lib/markdown';
+import { formatDate } from '@/lib/format';
+import s from './post.module.css';
+
+type Params = { params: Promise<{ slug: string }> };
+
+export function generateStaticParams() {
+  return getPosts().map((p) => ({ slug: p.id }));
+}
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const post = getPost((await params).slug);
+  if (!post) return {};
+  return { title: post.data.title, description: post.data.description, openGraph: { type: 'article', images: post.data.photo ? [post.data.photo] : undefined } };
+}
+
+export default async function PostPage({ params }: Params) {
+  const post = getPost((await params).slug);
+  if (!post) notFound();
+  const { title, description, date, updated, category, tags, review, spoiler, source, photo, logo } = post.data;
+  const resolve = makeLinkResolver();
+  const { html, headings } = await renderMarkdown(post.body, { resolveLink: (href) => resolve(href).href ?? href });
+  const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+  const minutes = readingMinutes(post.body);
+
+  const all = getPosts();
+  const series = post.data.series ? getSeries().find((x) => x.id === post.data.series) : undefined;
+  const seriesIndex = series ? series.posts.findIndex((p) => p.id === post.id) : -1;
+  const same = all.filter((p) => p.data.category === category);
+  const idx = same.findIndex((p) => p.id === post.id);
+  const newer = idx > 0 ? same[idx - 1] : undefined;
+  const older = idx < same.length - 1 ? same[idx + 1] : undefined;
+  const related = all.filter((p) => p.id !== post.id && (p.data.tags.some((t) => tags.includes(t)) || p.data.category === category)).slice(0, 2);
+
+  return (
+    <>
+      <article data-article="">
+        <header className={clsx('wrap', s.head)}>
+          <div>
+            <Link href={`/posts?c=${category}`} className={clsx('eyebrow', s.back)} data-reveal="">
+              {CATEGORY_META[category].label}
+            </Link>
+            <h1 className={s.title} data-reveal="">
+              {title}
+            </h1>
+            {description && (
+              <p className={clsx(s.desc, 'muted')} data-reveal="">
+                {description}
+              </p>
+            )}
+          </div>
+          <div className={clsx(s.art, 'boil-on-hover')} data-reveal="">
+            {photo ? (
+              <figure className={s.photo}>
+                <span className={s.tape} aria-hidden="true" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photo} alt="" />
+              </figure>
+            ) : (
+              <Thumbnail art={postArt(post)} logo={logo} shape="wide" />
+            )}
+          </div>
+        </header>
+
+        <div className="wrap">
+          <PluckLine tone="quiet" />
+        </div>
+
+        <div className={clsx('wrap', s.body)}>
+          <aside className={s.meta} data-reveal="">
+            <dl>
+              <div>
+                <dt>날짜</dt>
+                <dd>
+                  <time dateTime={date.toISOString()}>{formatDate(date)}</time>
+                </dd>
+              </div>
+              {updated && (
+                <div>
+                  <dt>고친 날</dt>
+                  <dd>{formatDate(updated)}</dd>
+                </div>
+              )}
+              <div>
+                <dt>읽는 시간</dt>
+                <dd>{minutes}분</dd>
+              </div>
+              {review && (
+                <div>
+                  <dt>{REVIEW_KIND_LABEL[review.kind]}</dt>
+                  <dd>
+                    {review.title}
+                    {review.rating != null && <span className={s.stars}> {'★'.repeat(Math.round(review.rating))}</span>}
+                  </dd>
+                </div>
+              )}
+              {series && (
+                <div>
+                  <dt>묶음</dt>
+                  <dd>
+                    <Link className="link-line" href={`/study/${series.id}`}>
+                      {series.data.title}
+                    </Link>{' '}
+                    <span className="faint">
+                      {seriesIndex + 1} / {series.posts.length}
+                    </span>
+                  </dd>
+                </div>
+              )}
+            </dl>
+            {tags.length > 0 && (
+              <ul className={s.tags}>
+                {tags.map((t) => (
+                  <li key={t}>#{t}</li>
+                ))}
+              </ul>
+            )}
+          </aside>
+
+          <div className={s.main}>
+            {spoiler ? <SpoilerGate html={html} /> : <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />}
+
+            <span data-read-end={post.id} aria-hidden="true" />
+            {source && (
+              <p className={clsx(s.source, 'faint')}>
+                이 글은{' '}
+                <a className="link-line" href={source} target="_blank" rel="noopener">
+                  velog
+                </a>
+                에 먼저 올렸습니다.
+              </p>
+            )}
+
+            {series && series.posts.length > 1 && (
+              <nav className={s.seriesBox} aria-label="같은 묶음의 다른 글">
+                <p className="eyebrow">같은 묶음의 다른 글</p>
+                <p className={s.seriesTitle}>{series.data.title}</p>
+                <ol>
+                  {series.posts.map((p, i) => (
+                    <li key={p.id} className={clsx(p.id === post.id && s.current)}>
+                      <span className={clsx('mono', s.num)}>{String(i + 1).padStart(2, '0')}</span>
+                      {p.id === post.id ? (
+                        <span>{p.data.title}</span>
+                      ) : (
+                        <Link className="link-line" href={`/posts/${p.id}`}>
+                          {p.data.title}
+                        </Link>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            )}
+
+            <nav className={s.pager} aria-label="이전 글과 다음 글">
+              {older ? (
+                <Link href={`/posts/${older.id}`} className={s.pagerLink}>
+                  <span className="faint">← 이전 글</span>
+                  <span className={s.pagerTitle}>{older.data.title}</span>
+                </Link>
+              ) : (
+                <span />
+              )}
+              {newer && (
+                <Link href={`/posts/${newer.id}`} className={clsx(s.pagerLink, s.next)}>
+                  <span className="faint">다음 글 →</span>
+                  <span className={s.pagerTitle}>{newer.data.title}</span>
+                </Link>
+              )}
+            </nav>
+          </div>
+        </div>
+        <TocRail headings={toc} />
+      </article>
+
+      {related.length > 0 && (
+        <section className={clsx('wrap', s.related)}>
+          <p className="eyebrow">이어서 읽기</p>
+          <div className={s.relatedGrid}>
+            {related.map((p, i) => (
+              <PostCard key={p.id} post={toSummary(p)} index={i} />
+            ))}
+          </div>
+        </section>
+      )}
+    </>
+  );
+}

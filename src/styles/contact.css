@@ -1,0 +1,174 @@
+.contact {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.3fr);
+    gap: 72px;
+    align-items: start;
+    padding-top: 140px;
+  }
+.contact.contact--compact {
+    padding-top: 96px;
+  }
+.contact h2 {
+    display: grid;
+    gap: 8px;
+    margin-top: 16px;
+  }
+.contact .serif {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(48px, 6vw, 84px);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+.contact .serif em {
+    color: var(--accent);
+  }
+.contact .ko {
+    font-size: clamp(20px, 2.2vw, 26px);
+    letter-spacing: -0.04em;
+    color: var(--text-2);
+    font-weight: 600;
+  }
+.contact .lead {
+    margin-top: 20px;
+    max-width: 26em;
+  }
+.contact .art {
+    width: min(240px, 60%);
+    margin-top: 28px;
+    transform: rotate(-4deg);
+  }
+.contact .list {
+    list-style: none;
+    margin: 0;
+    padding: 12px 0 0;
+  }
+.contact .list li:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+.contact .row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+.contact .channel {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 26px 76px minmax(0, 1fr) auto 20px;
+    gap: 16px;
+    align-items: center;
+    padding: 22px 0;
+  }
+.contact .glyph {
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    color: var(--text-2);
+    transition: color var(--t-fast) var(--ease), transform var(--t-base) cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+.contact .label {
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    color: var(--text-3);
+  }
+.contact .value {
+    font-size: clamp(18px, 2vw, 22px);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background-image: linear-gradient(var(--accent), var(--accent));
+    background-size: 0% 2px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    transition: background-size var(--t-base) var(--ease), color var(--t-fast) var(--ease);
+  }
+.contact .note {
+    font-size: 14px;
+    color: var(--text-3);
+  }
+.contact .arrow {
+    color: var(--text-3);
+    transition: transform var(--t-base) var(--ease), color var(--t-fast) var(--ease);
+  }
+.contact .channel:hover .value, .contact .channel:focus-visible .value {
+    background-size: 100% 2px;
+  }
+.contact .channel:hover .glyph {
+    color: var(--accent);
+    transform: rotate(-10deg) scale(1.15);
+  }
+.contact .channel:hover .arrow {
+    color: var(--accent);
+    transform: translate(3px, -2px);
+  }
+.contact .copy {
+    position: relative;
+    flex: none;
+    min-width: 72px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+  }
+.contact .copy:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+.contact .copy-done {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    color: var(--accent);
+    opacity: 0;
+  }
+.contact .copy-idle, .contact .copy-done {
+    transition: opacity var(--t-fast) var(--ease);
+  }
+.contact .copy.is-done .copy-idle {
+    opacity: 0;
+  }
+.contact .copy.is-done .copy-done {
+    opacity: 1;
+  }
+@media (max-width: 900px) {.contact {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+.contact .art {
+      display: none;
+    }
+.contact .channel {
+      grid-template-columns: 24px minmax(0, 1fr) 20px;
+      grid-template-areas: 'g l a' 'g v a';
+      row-gap: 2px;
+      padding: 18px 0;
+    }
+.contact .glyph {
+      grid-area: g;
+    }
+.contact .label {
+      grid-area: l;
+    }
+.contact .value {
+      grid-area: v;
+    }
+.contact .note {
+      display: none;
+    }
+.contact .arrow {
+      grid-area: a;
+    }
+
+  }
+
