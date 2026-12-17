@@ -26,7 +26,9 @@ export default function HeroStory() {
           <p>
             안녕하세요.
             <br />
-            프론트엔드 개발자 {SITE.name}입니다.
+            제품을 아끼는 프론트엔드 개발자,
+            <br />
+            {SITE.name}입니다.
           </p>
         </div>
         <div aria-live="polite" aria-atomic="true">

@@ -18,8 +18,8 @@
 .greet .portrait {
   flex: none;
   position: relative;
-  width: clamp(68px, 7vw, 92px);
-  padding: 4px 4px 9px;
+  width: clamp(112px, 12vw, 164px);
+  padding: 6px 6px 16px;
   transform: rotate(-6deg);
   background: #efe9dc;
   border-radius: 2px;
@@ -123,6 +123,20 @@
 .stack[data-reverse='true'] .page {
   animation: turn 0.58s reverse both;
   z-index: 2;
+}
+.draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .draw {
+    animation: drawline 1.3s 0.2s var(--ease) both;
+  }
+}
+@keyframes drawline {
+  from {
+    stroke-dashoffset: 1;
+  }
 }
 .spark {
   transform-box: fill-box;
