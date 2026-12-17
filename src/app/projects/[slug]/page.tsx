@@ -9,6 +9,7 @@ import { activityOf, artFor, getProjects, projectParts } from '@/lib/content';
 import { renderMarkdown } from '@/lib/markdown';
 import { vars } from '@/lib/css';
 import s from '../project.module.css';
+import LinkIcon from '@/components/LinkIcon';
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -55,7 +56,7 @@ export default async function ProjectPage({ params }: Params) {
             <div className={s.cta} data-reveal="" style={vars({ '--d': 3 })}>
               {d.links.map((l, k) => (
                 <a key={l.href} href={l.href} target="_blank" rel="noopener" className={clsx('btn', k === 0 && 'btn--solid')} data-ph="project_link" data-ph-project={project.id}>
-                  {l.label} ↗
+                  <LinkIcon href={l.href} size={17} /> {l.label} ↗
                 </a>
               ))}
             </div>

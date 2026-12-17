@@ -343,7 +343,7 @@ main {
   }
 }
 .page-enter {
-  animation: page-in 320ms var(--ease) both;
+  animation: page-in 320ms var(--ease) backwards;
 }
 
 /* 마우스를 올리면 낙서가 GIF처럼 떨립니다. (개인적인 공간의 카드에만 씁니다) */

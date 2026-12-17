@@ -12,6 +12,7 @@ import { getActivitiesWithProjects, makeLinkResolver } from '@/lib/content';
 import { renderMarkdown } from '@/lib/markdown';
 import { vars } from '@/lib/css';
 import '@/styles/activity.css';
+import LinkIcon from '@/components/LinkIcon';
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -116,7 +117,7 @@ export default async function ActivityPage({ params }: Params) {
                 return (
                   <li key={l.href}>
                     <a href={r.href} className="arrow-link" {...(r.internal ? {} : { target: '_blank', rel: 'noopener' })}>
-                      {l.label} <span className="arrow">{r.internal ? '→' : '↗'}</span>
+                      {!r.internal && <LinkIcon href={r.href} />} {l.label} <span className="arrow">{r.internal ? '→' : '↗'}</span>
                     </a>
                   </li>
                 );
@@ -206,7 +207,7 @@ export default async function ActivityPage({ params }: Params) {
                         )}
                         {it.extra.map((l) => (
                           <a key={l.href} className="r-extra" href={l.href} {...(l.internal ? {} : { target: '_blank', rel: 'noopener' })}>
-                            {l.label} {l.internal ? '→' : '↗'}
+                            {!l.internal && <LinkIcon href={l.href} />} {l.label} {l.internal ? '→' : '↗'}
                           </a>
                         ))}
                       </div>

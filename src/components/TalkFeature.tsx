@@ -9,6 +9,7 @@ import Link from 'next/link';
 import clsx from 'clsx';
 import { track } from '@/scripts/analytics';
 import '@/styles/talk.css';
+import LinkIcon from './LinkIcon';
 
 type RelLink = { label: string; href: string; internal?: boolean };
 type Props = { title: string; event: string; youtube: string; description: string; points?: string[]; related?: RelLink[] };
@@ -65,7 +66,7 @@ export default function TalkFeature({ title, event, youtube, description, points
         <ul className="talk-links">
           <li>
             <a className="arrow-link" href={watch} target="_blank" rel="noopener">
-              YouTube에서 보기 <span className="arrow">↗</span>
+              <LinkIcon kind="youtube" /> YouTube에서 보기 <span className="arrow">↗</span>
             </a>
           </li>
           {related.map((l) => (
