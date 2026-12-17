@@ -23,7 +23,10 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
 
   const topicOf = (post: PostSummary) =>
     ARTICLE_TOPICS.find((t) => t.tags.length === 0 || t.tags.some((tag) => post.tags.includes(tag)))!.key;
-  const topics = ARTICLE_TOPICS.map((t) => ({ ...t, items: groups.article.filter((post) => topicOf(post) === t.key) })).filter(
+  /** 연재 글(knot EP. 1, 2, …)은 1편부터 차례로 놓고, 나머지는 최근 글부터 둡니다. */
+  const byEpisode = (a: PostSummary, b: PostSummary) =>
+    a.order != null && b.order != null ? a.order - b.order : a.order != null ? -1 : b.order != null ? 1 : 0;
+  const topics = ARTICLE_TOPICS.map((t) => ({ ...t, items: groups.article.filter((post) => topicOf(post) === t.key).sort(byEpisode) })).filter(
     (t) => t.items.length > 0,
   );
   const journalOf = (post: PostSummary) =>

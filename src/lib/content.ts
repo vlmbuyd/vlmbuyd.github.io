@@ -184,6 +184,8 @@ export type PostSummary = {
   review?: Post['data']['review'];
   /** 연재 글이면 몇 번째 이야기인지. 예: knot EP. 1 */
   episode?: string;
+  /** 연재 안에서의 순서. 같은 주제 안에서 연재 글을 1편부터 차례로 놓을 때 씁니다. */
+  order?: number;
 };
 
 /** 번호를 붙여 읽는 연재. 시리즈 아이디와 카드에 보일 이름 */
@@ -209,6 +211,7 @@ export function toSummary(post: Post): PostSummary {
     photo: d.photo,
     review: d.review,
     episode: episodeOf(post),
+    order: episodeOf(post) ? d.seriesOrder : undefined,
   };
 }
 
