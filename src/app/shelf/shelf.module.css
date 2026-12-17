@@ -469,63 +469,121 @@
   gap: 36px 26px;
   margin-top: 28px;
 }
-/* 노트는 장마다 묶습니다. 왼쪽 장 이름은 스크롤하는 동안 따라옵니다. */
+/* 노트는 장마다 묶습니다. 왼쪽에 같은 크기의 장 카드를 세우고, 오른쪽에 그 장의 노트를 나열합니다. */
 .noteChapters {
   display: grid;
-  gap: 56px;
-  margin-top: 28px;
+  gap: 64px;
+  margin-top: 32px;
 }
 .noteChapter {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: 28px 48px;
+  align-items: start;
   scroll-margin-top: calc(var(--header-h) + 24px);
 }
 .chapterCard {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(160px, 260px);
-  gap: 24px 40px;
-  align-items: center;
-  padding: clamp(26px, 3.4vw, 40px) clamp(24px, 3.6vw, 44px);
-  border-radius: 18px;
+  position: sticky;
+  top: calc(var(--header-h) + 24px);
+  display: flex;
+  flex-direction: column;
+  min-height: 360px;
+  border-radius: 16px;
   background: #262421;
   color: #ece4d3;
-  box-shadow: inset 0 0 0 1px rgba(236, 228, 211, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(236, 228, 211, 0.08);
+  overflow: hidden;
 }
-.cardMeta {
-  margin: 0 0 14px;
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 13px 20px;
+  border-bottom: 1px solid rgba(236, 228, 211, 0.1);
   color: #a39c8e;
   font-size: 12.5px;
-  letter-spacing: 0.02em;
+}
+.cardKind {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.cardKind svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.cardBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 26px 22px 18px 24px;
 }
 .chapterCard h3 {
   margin: 0;
-  font-size: clamp(26px, 3.2vw, 38px);
+  font-size: clamp(24px, 2.4vw, 30px);
   font-weight: 700;
-  letter-spacing: -0.045em;
-  line-height: 1.22;
+  letter-spacing: -0.04em;
+  line-height: 1.25;
   color: #f3eee3;
+  word-break: keep-all;
 }
 .cardNote {
-  margin: 14px 0 0;
-  max-width: 34em;
-  color: #c9c1b1;
-  font-size: 15.5px;
-  line-height: 1.7;
+  display: -webkit-box;
+  margin: 12px 0 0;
+  overflow: hidden;
+  color: #a9a292;
+  font-size: 15px;
+  line-height: 1.65;
+  word-break: keep-all;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
 }
-.cardArt svg {
+.cardFoot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 18px;
+}
+.cardCount {
+  padding-bottom: 6px;
+  color: #a39c8e;
+  font-size: 13px;
+}
+.cardArt {
+  flex: none;
+  width: 112px;
+  margin: 0 -4px -4px 0;
+}
+.cardArt :global(.doodle-svg) {
   display: block;
   width: 100%;
   height: auto;
+  overflow: visible;
 }
 .noteChapter > ol {
-  margin-top: 6px;
+  margin-top: 0;
+}
+.noteChapter > ol .chapter:first-child {
+  border-top: 0;
 }
 @media (max-width: 900px) {
   .postCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .chapterCard { grid-template-columns: minmax(0, 1fr) 150px; gap: 18px 20px; }
+  .noteChapter { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .chapterCard { position: static; min-height: 0; }
+  .cardArt { width: 92px; }
 }
 @media (max-width: 560px) {
   .postCards { grid-template-columns: minmax(0, 1fr); }
-  .chapterCard { grid-template-columns: minmax(0, 1fr); }
-  .cardArt { order: -1; width: 150px; }
+  .cardBody { padding: 22px 18px 14px 20px; }
 }
 
 /* 스터디에서 함께 읽은 교재 */

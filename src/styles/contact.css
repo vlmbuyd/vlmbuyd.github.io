@@ -25,8 +25,7 @@
   font-weight: 400;
 }
 .contact .mail,
-.contact .networks,
-.contact .networks a {
+.contact .networks {
   display: flex;
   gap: 8px;
   align-items: center;
@@ -51,26 +50,12 @@
   font-size: 21px;
 }
 .contact .networks {
-  margin-top: 24px;
-  gap: 22px;
+  margin-top: 20px;
+  gap: 4px;
   flex-wrap: wrap;
 }
-.contact .networks a {
-  min-height: 44px;
-  color: var(--text-2);
-  font-size: 16px;
-  font-weight: 550;
-}
-.contact .networks a span {
-  transition: transform 0.25s;
-  font-size: 14px;
-}
-.contact a:is(:hover, :focus-visible),
-.contact button:is(:hover, :focus-visible) {
+.contact .mail button:is(:hover, :focus-visible) {
   color: var(--accent);
-}
-.contact .networks a:is(:hover, :focus-visible) span {
-  transform: translate(2px, -3px);
 }
 @media (max-width: 720px) {
   .contact {
@@ -88,15 +73,8 @@
     gap: 0;
   }
   .contact .networks {
-    gap: 2px 20px;
+    gap: 4px;
     justify-content: center;
     margin-top: 16px;
-  }
-  .contact .networks a {
-    gap: 6px;
-    font-size: 14px;
-  }
-  .contact .networks a span {
-    display: none;
   }
 }

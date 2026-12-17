@@ -16,6 +16,6 @@ chapters:
   - title: '1장 HTTP 개관'
     from: 1
     to: 2
-    art: globe
+    art: network
     note: '클라이언트와 리소스, 트랜잭션과 웹 구성 요소를 읽으며 요청 하나가 오가는 길을 따라갔습니다.'
 ---

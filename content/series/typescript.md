@@ -13,12 +13,12 @@ chapters:
   - title: '1장 타입스크립트 알아보기'
     from: 1
     to: 5
-    art: shield
+    art: ts
     note: '타입스크립트와 자바스크립트의 관계를 짚고, 타입 체크가 어디까지 보장하는지 토론했습니다.'
   - title: '2장 타입 시스템'
     from: 6
     to: 17
-    art: spaces
+    art: venn
     note: '타입 공간과 값 공간을 나눠 보고, readonly와 함수 표현식으로 타입을 다루는 법을 익혔습니다.'
   - title: '3장 타입 추론과 제어 흐름'
     from: 18
@@ -28,7 +28,7 @@ chapters:
   - title: '4장 타입 설계'
     from: 29
     to: 42
-    art: blueprint
+    art: blocks
     note: '유효한 상태만 표현하는 타입을 목표로, 타입을 먼저 설계하는 연습을 했습니다.'
 book:
   title: '이펙티브 타입스크립트'

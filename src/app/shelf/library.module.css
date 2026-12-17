@@ -6,6 +6,9 @@
   display: flex;
   align-items: center;
 }
+.detail {
+  align-items: flex-start;
+}
 .top {
   gap: 48px;
   padding-block: clamp(40px, 6vw, 78px) 28px;
@@ -123,8 +126,19 @@
   box-shadow: 10px 16px 30px -12px #0008;
 }
 .detail {
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   margin-top: 14px;
+}
+.detail strong {
+  color: var(--text);
+  font: 600 14px/1.5 var(--font-sans, inherit);
+  letter-spacing: -0.02em;
+}
+.detail span {
+  color: var(--text-3);
+  font-size: 12px;
 }
 .item:is(:hover, :focus-visible) .detail {
   color: var(--accent);

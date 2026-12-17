@@ -6,8 +6,8 @@
 import { useState } from 'react';
 import clsx from 'clsx';
 import Doodle from './Doodle';
-import BrandIcon from './BrandIcon';
-import { CONTACTS, SITE } from '@/data/site';
+import SocialLinks from './SocialLinks';
+import { SITE } from '@/data/site';
 import { track } from '@/scripts/analytics';
 import '@/styles/contact.css';
 
@@ -34,40 +34,26 @@ export default function Contact({ size = 'page', id = 'contact' }: { size?: 'pag
         </h2>
         <div className="networks">
           <div className="mail">
-            <a href={`mailto:${SITE.links.email}`} data-ph="contact_email">
-              <BrandIcon id="email" size={20} /> Email
-            </a>
+            <SocialLinks ids={['email']} size={32} />
             <button type="button" onClick={copy} title={SITE.links.email} aria-label="메일 주소 복사">
-              <svg
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                {copied ? (
-                  <path d="m4 13 5 5L21 5" />
-                ) : (
-                  <>
-                    <rect x="8" y="8" width="13" height="13" rx="2" />
-                    <path d="M15 5q0-2-2-2H5q-2 0-2 2v9q0 2 2 2" />
-                  </>
-                )}
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ overflow: 'visible' }}>
+                <g filter="url(#pencil-mark)">
+                  {copied ? (
+                    <path d="M4.2 12.6 Q7 15.4 9.2 18 Q14 10.4 20.6 5.2" />
+                  ) : (
+                    <>
+                      <path d="M8.4 8.2 L20.4 7.8 L20.8 20.4 L8.6 20.8 Z" />
+                      <path d="M15.6 4.8 L15.4 3.4 L3.4 3.6 L3.6 15.6 L5 15.4" />
+                    </>
+                  )}
+                </g>
               </svg>
               <span role="status" className="hand">
                 {copied ? '복사했습니다.' : ''}
               </span>
             </button>
           </div>
-          {CONTACTS.filter((c) => c.href).map((c) => (
-            <a key={c.id} href={c.href} target="_blank" rel="noopener me" data-ph={`contact_${c.id}`}>
-              <BrandIcon id={c.id} size={20} /> {c.label} <span aria-hidden="true">↗</span>
-            </a>
-          ))}
+          <SocialLinks ids={['github', 'velog', 'linkedin']} size={32} />
         </div>
       </div>
     </section>

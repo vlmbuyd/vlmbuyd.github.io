@@ -5,8 +5,8 @@ import { underlinePath } from '@/lib/handmark';
 import s from './library.module.css';
 
 const shelves = [
-  { id: 'dev', title: '개발 공부', path: 'M11 9 4 15l7 6m10-12 7 6-7 6M18 5l-4 21' },
-  { id: 'records', title: '읽고 본 것', path: 'M16 9Q11 5 3 7v17q8-2 13 2 6-4 13-2V7q-7-2-13 2v17M23 5v11l-2-2-2 2V6' },
+  { id: 'dev', title: '개발 노트', path: 'M11 9 4 15l7 6m10-12 7 6-7 6M18 5l-4 21' },
+  { id: 'records', title: '책과 영화', path: 'M16 9Q11 5 3 7v17q8-2 13 2 6-4 13-2V7q-7-2-13 2v17M23 5v11l-2-2-2 2V6' },
 ] as const;
 
 export default function Shelves({ dev, records }: { dev: ReactNode; records: ReactNode }) {
@@ -31,8 +31,8 @@ export default function Shelves({ dev, records }: { dev: ReactNode; records: Rea
   return (
     <>
       <header className={s.top}>
-        <h1>공부와 독서</h1>
-        <div role="tablist" aria-label="공부와 독서 분류" className={s.tabs}>
+        <h1>서재</h1>
+        <div role="tablist" aria-label="서재 분류" className={s.tabs}>
           {shelves.map(({ id, title, path }, i) => (
             <button
               key={id}

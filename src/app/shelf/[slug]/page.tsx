@@ -7,7 +7,7 @@ import { chapterNumber, personalSeries, seriesStatus } from '@/lib/shelf';
 import PluckLine from '@/components/PluckLine';
 import MapPreview from '@/app/maps/MapPreview';
 import PostCard from '@/components/PostCard';
-import ChapterArt, { type ChapterArtName } from '@/components/ChapterArt';
+import ChapterArt from '@/components/ChapterArt';
 import { decodeSlug, getSeries, isNote, readingMinutes, toSummary, type Post } from '@/lib/content';
 import { formatDate } from '@/lib/format';
 import { renderMarkdown } from '@/lib/markdown';
@@ -49,7 +49,7 @@ export default async function SeriesPage({ params }: Params) {
         </div>
         <div className={s.info}>
           <Link href={personalSeries(series) ? '/shelf/#records' : '/shelf/#dev'} className={clsx('eyebrow', s.back)} data-reveal="">
-            ← 공부와 독서
+            ← 서재
           </Link>
           <h1 className={s.title} data-reveal="" style={vars({ '--d': 1 })}>
             {d.title}
@@ -133,7 +133,7 @@ function NoteChapters({ posts, chapters, color }: { posts: Post[]; chapters: Cha
   const rest = posts.filter((p) => !chapters.some((c) => inChapter(c)(p)));
   const parts = [
     ...chapters.map((c) => ({ ...c, items: posts.filter(inChapter(c)) })),
-    { title: chapters.length ? '그 밖의 노트' : '노트', note: undefined, art: 'notebook', items: rest },
+    { title: chapters.length ? '그 밖의 노트' : '노트', note: undefined, art: 'openbook', items: rest },
   ].filter((c) => c.items.length > 0);
   return (
     <div className={s.noteChapters}>
@@ -143,16 +143,25 @@ function NoteChapters({ posts, chapters, color }: { posts: Post[]; chapters: Cha
         const last = month(new Date(dates[dates.length - 1]));
         return (
           <section key={c.title} id={`part-${i + 1}`} className={s.noteChapter}>
-            <header className={s.chapterCard} data-reveal="">
-              <div className={s.cardText}>
-                <p className={clsx(s.cardMeta, 'mono')}>
-                  Part {String(i + 1).padStart(2, '0')} / 노트 {c.items.length}편 / {first === last ? first : `${first} ~ ${last}`}
-                </p>
+            <header className={clsx(s.chapterCard, 'boil-on-hover')} data-reveal="">
+              <p className={s.cardTop}>
+                <span className={s.cardKind}>
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M3.5 1.8h6.2l2.8 2.8v9.6h-9z M9.6 1.8v2.9h2.9 M5.6 8h4.8 M5.6 10.6h3.4" />
+                  </svg>
+                  Part {String(i + 1).padStart(2, '0')}
+                </span>
+                <span className="mono">{first === last ? first : `${first} ~ ${last}`}</span>
+              </p>
+              <div className={s.cardBody}>
                 <h3>{c.title}</h3>
                 {c.note && <p className={s.cardNote}>{c.note}</p>}
-              </div>
-              <div className={s.cardArt}>
-                <ChapterArt name={(c.art ?? 'notebook') as ChapterArtName} color={color} />
+                <div className={s.cardFoot}>
+                  <span className={s.cardCount}>노트 {c.items.length}편</span>
+                  <span className={s.cardArt}>
+                    <ChapterArt name={c.art ?? 'openbook'} color={color} />
+                  </span>
+                </div>
               </div>
             </header>
             <ChapterList posts={c.items} />

@@ -16,7 +16,7 @@ import Volume from './Volume';
 import s from './library.module.css';
 
 export const metadata: Metadata = {
-  title: '공부와 독서',
+  title: '서재',
   description: '함께 공부한 스터디의 노트와 주제별로 이어 쓴 개발 글, 읽은 책과 본 작품의 기록을 모았습니다.',
 };
 
@@ -79,22 +79,22 @@ export default function ShelfPage() {
   const dev = (
     <>
       <h2>
-        스터디 노트 <small>{study.length}개 스터디</small>
+        스터디 노트 <small>스터디 {study.length}개</small>
       </h2>
       <div className={s.volumes}>
         {study.map((v, i) => (
           <Link className={s.item} key={v.id} href={`/shelf/${v.id}`} style={vars({ '--order': i })}>
             <Volume series={v} number={i + 1} />
             <div className={s.detail}>
+              <strong>{v.posts.length ? `노트 ${v.posts.length}편` : '아직 노트가 없습니다'}</strong>
               <span>{seriesStatus(v)}</span>
-              {v.posts.length ? v.posts.length + '편' : null}
             </div>
           </Link>
         ))}
       </div>
       {writing.length > 0 && (
         <h2>
-          주제별 연재 글 <small>{writing.length}개 연재</small>
+          연재 글 <small>{writing.length}개</small>
         </h2>
       )}
       <div className={s.series}>
@@ -140,7 +140,7 @@ export default function ShelfPage() {
         <>
           <div className={s.heading}>
             <h2>
-              보고 난 뒤 <small>{reviews.length}편</small>
+              영화 감상 <small>{reviews.length}편</small>
             </h2>
           </div>
           <JournalRail noun="기록" entries={reviews.map(journalEntry)} />

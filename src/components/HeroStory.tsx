@@ -6,16 +6,11 @@ import { STORY_PAGES } from '@/data/resume';
 import { SITE } from '@/data/site';
 import { underlinePath } from '@/lib/handmark';
 import StoryBook from './StoryBook';
+import SocialLinks from './SocialLinks';
 import s from './StoryBook.module.css';
 
-/** 첫 화면 위쪽의 자기소개. 사진과 인사, 한 줄 소개, 바로 가는 링크를 둡니다. */
+/** 첫 화면 위쪽의 자기소개. 사진과 인사, 한 줄 소개, 연락처 아이콘을 둡니다. */
 function Intro() {
-  const links = [
-    { href: SITE.links.github, label: 'GitHub', external: true },
-    { href: SITE.links.velog, label: 'velog 블로그', external: true },
-    { href: `mailto:${SITE.links.email}`, label: SITE.links.email, external: true },
-    { href: '/projects/knot', label: 'knot 프로젝트', external: false },
-  ];
   return (
     <section className={s.intro} aria-labelledby="intro-title">
       <figure className={s.portrait}>
@@ -29,19 +24,7 @@ function Intro() {
           {SITE.name}입니다.
         </h1>
         <p className={s.line}>탄탄한 기본기 위에서, 쓰는 사람에게 무엇이 필요한지 먼저 묻고 만듭니다.</p>
-        <ul className={s.quick}>
-          {links.map(({ href, label, external }) => (
-            <li key={href}>
-              {external ? (
-                <a href={href} {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}>
-                  {label}
-                </a>
-              ) : (
-                <Link href={href}>{label}</Link>
-              )}
-            </li>
-          ))}
-        </ul>
+        <SocialLinks ids={['github', 'velog', 'email']} className={s.quick} />
       </div>
     </section>
   );

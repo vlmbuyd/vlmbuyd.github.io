@@ -23,7 +23,7 @@ chapters:
     note: '책에서 배운 관점으로 knot의 좋아요 훅과 녹음 바 훅의 인터페이스를 다시 들여다봤습니다.'
   - title: '읽고 나서'
     orders: [6]
-    art: notebook
+    art: openbook
     note: '원칙을 아는 것과 실제 코드에 적용하는 것 사이의 거리를 돌아봤습니다.'
 ---
 

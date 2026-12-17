@@ -2,18 +2,10 @@ import Link from 'next/link';
 import clsx from 'clsx';
 import PluckLine from './PluckLine';
 import Mascot from './Mascot';
-import BrandIcon, { type BrandId } from './BrandIcon';
+import SocialLinks from './SocialLinks';
 import ToTop from './ToTop';
 import { SITE, SITEMAP } from '@/data/site';
 import s from './Footer.module.css';
-
-const links = [
-  { id: 'github', label: 'GitHub', href: SITE.links.github },
-  { id: 'velog', label: 'velog', href: SITE.links.velog },
-  { id: 'linkedin', label: 'LinkedIn', href: SITE.links.linkedin },
-  { id: 'email', label: '메일', href: SITE.links.email ? `mailto:${SITE.links.email}` : '' },
-  { id: 'rss', label: 'RSS', href: '/rss.xml' },
-].filter((l) => l.href) as { id: BrandId; label: string; href: string }[];
 
 export default function Footer() {
   return (
@@ -37,18 +29,7 @@ export default function Footer() {
             ))}
           </nav>
 
-          <ul className={s.icons}>
-            {links.map((l) => {
-              const external = l.href.startsWith('http');
-              return (
-                <li key={l.id}>
-                  <a href={l.href} className={s.icon} data-brand={l.id} aria-label={l.label} title={l.label} target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}>
-                    <BrandIcon id={l.id} size={19} />
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
+          <SocialLinks size={28} />
         </div>
         <div className={s.bottom}>
           <p className="mono">

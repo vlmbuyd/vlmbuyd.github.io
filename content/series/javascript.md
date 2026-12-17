@@ -13,7 +13,7 @@ maps:
 chapters:
   - title: '코드가 실행되는 환경'
     orders: [1, 2, 4, 5]
-    art: stack
+    art: layers
     note: '스코프와 호이스팅에서 출발해 실행 컨텍스트와 클로저까지, 코드가 어떤 환경에서 실행되는지 따라갔습니다.'
   - title: '객체와 프로토타입'
     orders: [3, 6]

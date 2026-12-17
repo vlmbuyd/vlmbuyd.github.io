@@ -1,42 +1,63 @@
 /**
- * 연락처 로고. GitHub, velog, LinkedIn, 메일, RSS.
- * 색은 currentColor 를 따릅니다. 각자의 색은 부모에서 data-brand 로 입힙니다.
+ * 연락처 아이콘. GitHub, velog, LinkedIn, 메일.
+ * 사이트의 다른 그림처럼 연필로 그린 선 위에 색연필로 칠한 면을 살짝 어긋나게 깔았습니다.
+ * 선 색은 currentColor 를 따릅니다.
  */
-export type BrandId = 'github' | 'velog' | 'linkedin' | 'email' | 'rss';
+import { PENCILS } from '@/lib/palette';
+
+export type BrandId = 'github' | 'velog' | 'linkedin' | 'email';
+
+type Mark = { fill: string; tint: string; lines: { d: string; w?: number; dot?: boolean }[] };
+
+const box = 'M9 9.5 Q9 7 12 7 L36 6.6 Q40.5 6.8 40.6 11 L41 37 Q41 41 37 41.2 L12 41 Q7.6 41 7.8 37 Z';
+
+const MARKS: Record<BrandId, Mark> = {
+  github: {
+    tint: PENCILS.sky,
+    fill: 'M13 22 C12 16 13 12 14.5 8 C17 9 19 10.6 21 12 C23 11.4 25.4 11.4 27.4 12 C29.4 10.6 31.4 9 34 8 C35.4 12 36.2 16.4 35.2 22 C35.6 29.4 30.6 34 24.2 34 C17.6 34 12.4 29.4 13 22 Z',
+    lines: [
+      { d: 'M13 22 C12 16 13 12 14.5 8 C17 9 19 10.6 21 12 C23 11.4 25.4 11.4 27.4 12 C29.4 10.6 31.4 9 34 8 C35.4 12 36.2 16.4 35.2 22 C35.6 29.4 30.6 34 24.2 34 C17.6 34 12.4 29.4 13 22 Z' },
+      { d: 'M20 34 L20.4 41.6 M28.4 34 L28 41.6' },
+      { d: 'M20.2 38.4 C15 39.4 12.4 36.6 10 33', w: 0.8 },
+      { d: 'M19 23.4 L19 25 M29.4 23.4 L29.4 25', w: 1.3 },
+    ],
+  },
+  velog: {
+    tint: PENCILS.sage,
+    fill: box,
+    lines: [{ d: box }, { d: 'M14.6 17.4 L18.6 16.4 L22.4 32 C27 27.2 30.2 21.6 31.4 15.8', w: 1.25 }],
+  },
+  linkedin: {
+    tint: PENCILS.blue,
+    fill: box,
+    lines: [
+      { d: box },
+      { d: 'M16.4 22.4 L16.2 33.4', w: 1.25 },
+      { d: 'M16.4 15.8 L16.4 16.6', w: 1.6 },
+      { d: 'M22.4 33.4 L22.6 22.4 M22.6 26.6 Q24.4 21.8 28.4 22 Q32.4 22.2 32.2 27.4 L32.4 33.4', w: 1.25 },
+    ],
+  },
+  email: {
+    tint: PENCILS.ochre,
+    fill: 'M6.6 13 L41.4 12.2 L41 36.4 L7 37.2 Z',
+    lines: [
+      { d: 'M6.6 13 L41.4 12.2 L41 36.4 L7 37.2 Z' },
+      { d: 'M7.6 14.2 L24.2 27.4 L40.4 13.2' },
+      { d: 'M8.4 36 L19 25.6 M40 35.4 L29.2 25.4', w: 0.75 },
+    ],
+  },
+};
 
 export default function BrandIcon({ id, size = 22 }: { id: BrandId; size?: number }) {
+  const m = MARKS[id];
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ display: 'block', flex: 'none' }}>
-      {id === 'github' && (
-        <path
-          fill="currentColor"
-          d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2 0-.3-.5-1.5.2-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1.1.9 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"
-        />
-      )}
-      {id === 'velog' && (
-        <>
-          <rect x="1.5" y="1.5" width="21" height="21" rx="5.5" fill="currentColor" />
-          <path fill="var(--bg)" d="M6.6 7.2 9.3 6.9l1.6 7.6c1.9-2.3 3.4-4.8 3.6-7.3l2.7.2c-.5 3.9-3.7 8-7.2 10.5H8.4Z" />
-        </>
-      )}
-      {id === 'linkedin' && (
-        <path
-          fill="currentColor"
-          d="M20.4 20.5h-3.5v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9v5.7H9.4V9h3.4v1.6c.5-.9 1.6-1.9 3.4-1.9 3.6 0 4.3 2.4 4.3 5.5v6.3ZM5.3 7.4a2 2 0 1 1 0-4.1 2 2 0 0 1 0 4.1Zm1.8 13.1H3.6V9h3.5v11.5ZM22.2 0H1.8C.8 0 0 .8 0 1.7v20.6c0 .9.8 1.7 1.8 1.7h20.4c1 0 1.8-.8 1.8-1.7V1.7C24 .8 23.2 0 22.2 0Z"
-        />
-      )}
-      {id === 'email' && (
-        <g fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="2.5" y="4.5" width="19" height="15" rx="3" />
-          <path d="m3.5 6.5 8.5 6.5 8.5-6.5" />
-        </g>
-      )}
-      {id === 'rss' && (
-        <g fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round">
-          <path d="M4.5 11a8.5 8.5 0 0 1 8.5 8.5M4.5 4.5a15 15 0 0 1 15 15" />
-          <circle cx="5.5" cy="18.5" r="1.4" fill="currentColor" stroke="none" />
-        </g>
-      )}
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" className="brand-icon" style={{ display: 'block', flex: 'none', overflow: 'visible' }}>
+      <g filter="url(#pencil-mark)">
+        <path d={m.fill} fill={m.tint} transform="translate(2 1.6)" />
+        {m.lines.map((l, i) => (
+          <path key={i} d={l.d} fill="none" stroke="currentColor" strokeWidth={2.9 * (l.w ?? 1)} strokeLinecap="round" strokeLinejoin="round" />
+        ))}
+      </g>
     </svg>
   );
 }

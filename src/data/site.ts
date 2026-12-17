@@ -28,7 +28,7 @@ export const NAV = [
   { href: '/projects', label: '프로젝트', also: ['/portfolio'] as string[] },
   { href: '/activities', label: '활동', also: [] as string[] },
   { href: '/posts', label: '글', also: [] as string[] },
-  { href: '/shelf', label: '공부와 독서', also: ['/maps'] as string[] },
+  { href: '/shelf', label: '서재', also: ['/maps'] as string[] },
 ] as const;
 
 /** 바닥글에서 보여 줄 전체 길 */
@@ -37,7 +37,7 @@ export const SITEMAP = [
   { href: '/projects', label: '프로젝트' },
   { href: '/activities', label: '활동' },
   { href: '/posts', label: '글' },
-  { href: '/shelf', label: '공부와 독서' },
+  { href: '/shelf', label: '서재' },
   { href: '/#about', label: '소개' },
 ] as const;
 

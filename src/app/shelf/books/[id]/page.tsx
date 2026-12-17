@@ -18,7 +18,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const b = getBook((await params).id);
-  return b ? { title: `${b.title} | 읽고 본 것`, description: b.line || `${b.author}의 《${b.title}》에서 밑줄 친 구절을 모았습니다.` } : {};
+  return b ? { title: `${b.title} | 서재`, description: b.line || `${b.author}의 《${b.title}》에서 밑줄 친 구절을 모았습니다.` } : {};
 }
 
 const dateLabel = (d?: string) => (d ? d.replace(/-/g, '.') : '');
@@ -103,7 +103,7 @@ export default async function BookPage({ params }: Params) {
         </div>
         <div className={s.info} data-reveal="">
           <Link href={reading ? '/shelf/?books=reading#records' : '/shelf/#records'} className={clsx('eyebrow', s.back)}>
-            ← 읽고 본 것
+            ← 책과 영화
           </Link>
           <div className={s.bookTitle}>
             <h1 className={s.title}>{b.title}</h1>
@@ -269,7 +269,7 @@ export default async function BookPage({ params }: Params) {
           </Link>
         ) : (
           <Link href="/shelf/#records" className={s.bookNavNext}>
-            <small>읽고 본 것으로</small>
+            <small>책과 영화로</small>
             <span>다른 기록 보기</span>
           </Link>
         )}
