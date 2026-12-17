@@ -71,6 +71,7 @@ export default async function SeriesPage({ params }: Params) {
                 <strong>{d.book.title}</strong>
               )}
               <span className="faint">{[d.book.author, d.book.publisher].filter(Boolean).join(', ')}</span>
+              {d.book.read && <span className={clsx(s.textbookRead, 'mono')}>{d.book.read}</span>}
             </p>
           )}
           {intro && <div className={clsx('prose', s.intro)} data-reveal="" dangerouslySetInnerHTML={{ __html: intro }} />}

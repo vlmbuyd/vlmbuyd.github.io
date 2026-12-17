@@ -103,7 +103,7 @@ records:
         extra:
           - { label: 서재 노트, href: /shelf/functional/ }
       - title: 객체지향 설계
-        note: 오브젝트를 끝까지 읽고 정리한 뒤, 같은 관점으로 knot의 녹음 바 훅을 다시 살펴봤습니다.
+        note: 오브젝트를 5장까지 읽고 정리한 뒤, 같은 관점으로 knot의 녹음 바 훅을 다시 살펴봤습니다.
         href: '/activities/woowacourse/#객체지향-설계'
         extra:
           - { label: 서재 노트, href: /shelf/object-oriented/ }
@@ -145,7 +145,7 @@ records:
           - { label: 스터디 저장소, href: 'https://github.com/woowacourse-study/2026-effective-typescript-study' }
   - group: 함수형 프로그래밍 딥다이브
     part: 스터디
-    note: 쏙쏙 들어오는 함수형 코딩을 읽고, 코드를 데이터와 계산, 액션으로 나누는 연습을 했습니다.
+    note: 쏙쏙 들어오는 함수형 코딩을 끝까지 읽고, 코드를 데이터와 계산, 액션으로 나누는 연습을 했습니다.
     items:
       - title: 직접 만든 실습 코드
         meta: 실습
@@ -167,7 +167,7 @@ records:
           - { label: 스터디 저장소, href: 'https://github.com/woowacourse-study/2026-fp-deep-dive' }
   - group: 객체지향 설계
     part: 스터디
-    note: 오브젝트를 끝까지 읽고, 같은 관점으로 knot의 녹음 바 훅을 다시 설계했습니다.
+    note: 오브젝트를 5장까지 읽고, 같은 관점으로 knot의 녹음 바 훅을 다시 설계했습니다.
     items:
       - title: 세부 구현을 캡슐화해 결합도 낮추기
         meta: 정리 글

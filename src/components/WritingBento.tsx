@@ -12,7 +12,7 @@ import type { PostSummary } from '@/lib/content';
 import s from './WritingBento.module.css';
 
 export type BentoTone = 'plain' | 'tint' | 'glow';
-export type BentoItem = { post: PostSummary; size: 'hero' | 'wide' | 'small' | 'half' | 'third'; tone: BentoTone; badge?: string };
+export type BentoItem = { post: PostSummary; size: 'hero' | 'wide' | 'small' | 'half' | 'third'; tone: BentoTone; badge?: string; group?: 'popular' | 'recent' };
 
 function kindOf(post: PostSummary) {
   if (post.episode) return post.episode;
@@ -23,11 +23,16 @@ function titleOf(post: PostSummary) {
   return post.category === 'journal' ? post.title.replace(/^\[[^\]]+\]\s*/, '').trim() : post.title;
 }
 
-export default function WritingBento({ items, label }: { items: BentoItem[]; label: string }) {
+export default function WritingBento({ items, label, heads }: { items: BentoItem[]; label: string; heads?: [string, string] }) {
   return (
-    <ul className={s.bento} aria-label={label}>
-      {items.map(({ post, size, tone, badge }, i) => (
-        <li key={post.id} className={clsx(s.cell, s[size])} data-reveal="" style={vars({ '--d': i % 4 })}>
+    <ul className={clsx(s.bento, heads && s.split)} aria-label={label}>
+      {heads?.map((head, i) => (
+        <li key={head} className={clsx(s.head, i === 0 ? s.headMain : s.headSide)} aria-hidden="true">
+          <span>{head}</span>
+        </li>
+      ))}
+      {items.map(({ post, size, tone, badge, group }, i) => (
+        <li key={post.id} className={clsx(s.cell, s[size], group === 'recent' && s.recent)} data-reveal="" style={vars({ '--d': i % 4 })}>
           <Link
             href={`/posts/${post.id}`}
             className={clsx(s.card, s[tone], 'boil-on-hover dance-on-hover')}

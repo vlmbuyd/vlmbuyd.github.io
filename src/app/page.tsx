@@ -16,13 +16,13 @@ const picks: { id: string; motif?: string; color?: PencilName }[] = [
   { id: '디자이너도-기획자도-믿지-않는-아키텍처', color: 'blue' },
 ];
 const RECENT_COUNT = 2;
-// 첫 줄은 넓은 카드와 작은 카드, 둘째 줄은 같은 크기 세 장입니다.
+// 왼쪽 넓은 칸에는 반응이 좋았던 글 세 편, 오른쪽 좁은 칸에는 최근 글 두 편을 세로로 둡니다.
 const LAYOUT: Pick<BentoItem, 'size' | 'tone'>[] = [
   { size: 'wide', tone: 'glow' },
   { size: 'small', tone: 'tint' },
   { size: 'third', tone: 'plain' },
-  { size: 'third', tone: 'tint' },
   { size: 'third', tone: 'plain' },
+  { size: 'third', tone: 'tint' },
 ];
 
 export default function Home() {
@@ -35,15 +35,15 @@ export default function Home() {
       .map((p) => {
         const post = toSummary(p);
         const art = { ...post.art, ...(motif && { motif }), ...(color && { bg: PENCILS[color] }) };
-        return { post: { ...post, art }, badge: '인기 글' };
+        return { post: { ...post, art }, badge: '인기 글', group: 'popular' as const };
       }),
   );
   const recent = published
     .filter((p) => !pickIds.includes(p.id))
     .slice(0, RECENT_COUNT)
-    .map((p) => ({ post: toSummary(p), badge: '새 글' }));
-  // 넓은 카드에는 가장 반응이 좋았던 글, 옆 작은 카드에는 가장 최근 글을 둡니다.
-  const order = [popular[0], recent[0], popular[1], recent[1], popular[2]].filter(Boolean);
+    .map((p) => ({ post: toSummary(p), badge: '새 글', group: 'recent' as const }));
+  // 격자를 채우는 차례대로 놓으면 인기 글은 왼쪽, 새 글은 오른쪽 한 줄에 모입니다.
+  const order = [popular[0], recent[0], popular[1], popular[2], recent[1]].filter(Boolean);
   const writing: BentoItem[] = order.map((item, i) => ({ ...item, ...LAYOUT[i] }));
 
   return (
@@ -74,7 +74,7 @@ export default function Home() {
             모든 글 <span className="arrow">→</span>
           </Link>
         </div>
-        <WritingBento items={writing} label="반응이 좋았던 글과 최근 글" />
+        <WritingBento items={writing} label="반응이 좋았던 글과 최근 글" heads={['반응이 좋았던 글', '최근에 올린 글']} />
       </section>
       <AboutPath />
       <Contact />

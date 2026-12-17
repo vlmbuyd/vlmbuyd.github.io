@@ -621,3 +621,11 @@
 .textbook :global(.faint) {
   font-size: 13.5px;
 }
+.textbookRead {
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--text-2);
+}

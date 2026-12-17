@@ -56,7 +56,7 @@ export const seriesSchema = z.object({
   /** 스터디를 한 기간. YYYY-MM. to 가 없으면 진행 중입니다. */
   period: z.object({ from: z.string().regex(/^\d{4}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}$/).optional() }).optional(),
   /** 스터디에서 함께 읽은 교재 */
-  book: z.object({ title: z.string(), author: z.string(), publisher: z.string().optional(), href: z.string().url().optional() }).optional(),
+  book: z.object({ title: z.string(), author: z.string(), publisher: z.string().optional(), href: z.string().url().optional(), read: z.string().optional() }).optional(),
 });
 
 /** 일기: 손으로 쓴 일기, 휴대폰에 적어 둔 메모, 하루 회고. 날짜가 곧 파일 이름입니다. */
