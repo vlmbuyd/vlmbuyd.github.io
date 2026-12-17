@@ -6,7 +6,8 @@ import Volume from '../Volume';
 import { chapterNumber, personalSeries, seriesStatus } from '@/lib/shelf';
 import PluckLine from '@/components/PluckLine';
 import MapPreview from '@/app/maps/MapPreview';
-import { decodeSlug, getSeries, isNote, readingMinutes, type Post } from '@/lib/content';
+import PostCard from '@/components/PostCard';
+import { decodeSlug, getSeries, isNote, readingMinutes, toSummary, type Post } from '@/lib/content';
 import { formatDate } from '@/lib/format';
 import { renderMarkdown } from '@/lib/markdown';
 import { vars } from '@/lib/css';
@@ -88,10 +89,48 @@ export default async function SeriesPage({ params }: Params) {
             </h2>
             {g.hint && <p className={clsx(s.groupHint, 'faint')}>{g.hint}</p>}
             <PluckLine tone="play" />
-            <ChapterList posts={g.items} />
+            {g.key === 'posts' ? (
+              <div className={s.postCards}>
+                {g.items.map((p, i) => (
+                  <PostCard key={p.id} post={toSummary(p)} index={i} showDescription={false} />
+                ))}
+              </div>
+            ) : (
+              <NoteChapters posts={g.items} chapters={d.chapters} />
+            )}
           </section>
         ))
       )}
+    </div>
+  );
+}
+
+type Chapter = { title: string; from?: number; to?: number; orders?: number[]; note?: string };
+
+/** 노트를 장마다 묶어, 왼쪽에 장 이름을 두고 오른쪽에 노트를 나열합니다. */
+function NoteChapters({ posts, chapters }: { posts: Post[]; chapters: Chapter[] }) {
+  if (chapters.length === 0) return <ChapterList posts={posts} />;
+  const inChapter = (c: Chapter) => (p: Post) => {
+    const o = p.data.seriesOrder ?? -1;
+    if (c.orders) return c.orders.includes(o);
+    return o >= (c.from ?? Infinity) && o <= (c.to ?? -Infinity);
+  };
+  const rest = posts.filter((p) => !chapters.some((c) => inChapter(c)(p)));
+  const parts = [...chapters.map((c) => ({ ...c, items: posts.filter(inChapter(c)) })), { title: '그 밖의 노트', note: undefined, items: rest }].filter(
+    (c) => c.items.length > 0,
+  );
+  return (
+    <div className={s.noteChapters}>
+      {parts.map((c) => (
+        <section key={c.title} className={s.noteChapter}>
+          <header className={s.noteChapterHead} data-reveal="">
+            <h3 className="hand">{c.title}</h3>
+            {c.note && <p className="faint">{c.note}</p>}
+            <span className={clsx(s.groupCount, 'mono')}>{c.items.length}편</span>
+          </header>
+          <ChapterList posts={c.items} />
+        </section>
+      ))}
     </div>
   );
 }

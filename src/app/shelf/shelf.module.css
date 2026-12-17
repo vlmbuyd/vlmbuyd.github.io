@@ -461,3 +461,48 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* 블로그에 올린 글은 썸네일 카드로 보여 줍니다. */
+.postCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 36px 26px;
+  margin-top: 28px;
+}
+/* 노트는 장마다 묶습니다. 왼쪽 장 이름은 스크롤하는 동안 따라옵니다. */
+.noteChapters {
+  display: grid;
+  gap: 8px;
+}
+.noteChapter {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 32px;
+  padding-top: 36px;
+}
+.noteChapterHead {
+  align-self: start;
+  position: sticky;
+  top: calc(var(--header-h) + 24px);
+  display: grid;
+  gap: 6px;
+  padding-top: 18px;
+}
+.noteChapterHead h3 {
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: #d9b26a;
+}
+.noteChapterHead p {
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+@media (max-width: 900px) {
+  .postCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .noteChapter { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .noteChapterHead { position: static; }
+}
+@media (max-width: 560px) {
+  .postCards { grid-template-columns: minmax(0, 1fr); }
+}

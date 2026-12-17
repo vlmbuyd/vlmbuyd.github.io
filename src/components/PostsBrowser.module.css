@@ -194,3 +194,27 @@
     scroll-margin-top: 0;
   }
 }
+
+/* 개발 이야기는 주제마다 짧은 머리글을 두고 나눕니다. */
+.topic + .topic {
+  margin-top: 64px;
+}
+.topicHead {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 22px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.topicHead h3 {
+  font-size: clamp(19px, 2vw, 22px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.topicHint {
+  flex: 1;
+  font-size: 18px;
+  color: #d9b26a;
+}

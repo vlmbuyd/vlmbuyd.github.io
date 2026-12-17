@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import PostCard from './PostCard';
 import Polaroid from './Polaroid';
-import { CATEGORY_META } from '@/data/site';
+import { ARTICLE_TOPICS, CATEGORY_META } from '@/data/site';
 import { track } from '@/scripts/analytics';
 import type { PostSummary } from '@/lib/content';
 import s from './PostsBrowser.module.css';
@@ -19,6 +19,12 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
     article: posts.filter((post) => post.category === 'article'),
     journal: posts.filter((post) => post.category === 'journal'),
   };
+
+  const topicOf = (post: PostSummary) =>
+    ARTICLE_TOPICS.find((t) => t.tags.length === 0 || t.tags.some((tag) => post.tags.includes(tag)))!.key;
+  const topics = ARTICLE_TOPICS.map((t) => ({ ...t, items: groups.article.filter((post) => topicOf(post) === t.key) })).filter(
+    (t) => t.items.length > 0,
+  );
 
   useLayoutEffect(() => {
     const target = journal.current;
@@ -108,11 +114,28 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                 aria-label={CATEGORY_META[category].label}
               >
                 <h2 className="sr-only">{CATEGORY_META[category].label}</h2>
-                <div className={category === 'article' ? s.columns : s.board}>
-                  {groups[category].map((post, i) =>
-                    category === 'article' ? <PostCard key={post.id} post={post} index={i} /> : <Polaroid key={post.id} post={post} index={i} />,
-                  )}
-                </div>
+                {category === 'article' ? (
+                  topics.map((t) => (
+                    <div key={t.key} className={s.topic}>
+                      <header className={s.topicHead}>
+                        <h3>{t.title}</h3>
+                        <span className={clsx(s.topicHint, 'hand')}>{t.hint}</span>
+                        <span className={clsx(s.count, 'mono')}>{t.items.length}</span>
+                      </header>
+                      <div className={s.columns}>
+                        {t.items.map((post, i) => (
+                          <PostCard key={post.id} post={post} index={i} />
+                        ))}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className={s.board}>
+                    {groups[category].map((post, i) => (
+                      <Polaroid key={post.id} post={post} index={i} />
+                    ))}
+                  </div>
+                )}
               </section>
             ),
         )}
