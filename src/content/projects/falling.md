@@ -10,14 +10,21 @@ role: 프론트엔드 개발
 stack: [React, TypeScript, PWA, CSS Modules]
 highlights:
   - 축제 기간 누적 사용자 2,600명
-  - 설치 없이 홈 화면에 추가해 쓰는 PWA로 제작
+  - 카카오맵 위에 직접 만든 오버레이와 날짜, 행사별 필터
+  - 초성만으로도 부스를 찾는 검색
 links:
   - { label: 서비스 바로가기, href: 'https://falling-erica.web.app' }
   - { label: GitHub, href: 'https://github.com/Likelion-Festival/frontend' }
+activity: likelion
 motif: star
 color: clay
 featured: true
 order: 5
+point:
+  title: 축제 기간 2,600명이 쓴 첫 실서비스
+  body: 공연 일정과 부스 위치를 찾는 학생 2,600명이 축제 기간 동안 사용했습니다. 지도 위에 직접 만든 오버레이로 날짜와 행사별 부스를 걸러 보고, 초성만 입력해도 부스를 찾을 수 있도록 했습니다.
+cover: /archive/falling/appImage.webp
+frame: phone
 ---
 
 ## 어떤 서비스인가요

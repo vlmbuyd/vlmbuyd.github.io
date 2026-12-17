@@ -25,6 +25,7 @@ const year = new Date().getFullYear();
           <ul>
             <li><a class="link-line" href={SITE.links.github} target="_blank" rel="noopener">GitHub ↗</a></li>
             <li><a class="link-line" href={SITE.links.velog} target="_blank" rel="noopener">velog ↗</a></li>
+            {SITE.links.linkedin && <li><a class="link-line" href={SITE.links.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a></li>}
             <li><a class="link-line" href="/rss.xml">RSS</a></li>
             {SITE.links.email && <li><a class="link-line" href={`mailto:${SITE.links.email}`}>메일</a></li>}
           </ul>

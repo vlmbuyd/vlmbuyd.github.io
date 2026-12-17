@@ -17,6 +17,14 @@ motif: bubble
 color: ochre
 featured: true
 order: 2
+cover: /archive/plop/plop-tour.mp4
+frame: app
+shots:
+  - { src: /archive/plop/plop-dictation.mp4, alt: 말로 할 일을 적는 장면, caption: 받아쓰는 도중에도 문장을 고칠 수 있는 음성 입력 }
+  - { src: /archive/plop/plop-schedule.mp4, alt: AI 비서가 일정을 정리하는 장면, caption: 할 일 목록과 시간표를 나란히 두고 배치 }
+  - { src: /archive/plop/plop-views.mp4, alt: 여러 보기로 일정을 보는 장면, caption: 주간 시간표 }
+  - { src: /archive/plop/plop-persona.mp4, alt: 비서의 이름과 색, 모양을 고르는 장면, caption: 나만의 비서 꾸미기 }
+  - { src: /archive/plop/plop-mcp.mp4, alt: MCP로 다른 AI 도구와 연결하는 장면, caption: MCP로 다른 AI 도구에서도 일정 관리 }
 ---
 
 ## 어떤 앱인가요

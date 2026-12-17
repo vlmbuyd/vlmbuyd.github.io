@@ -1,0 +1,117 @@
+---
+/**
+ * 누르면 Viewer 창에 자료를 펼치는 버튼과, 창에 넣을 내용을 담은 template.
+ * 영상이나 슬라이드는 창을 열 때 불러오므로 페이지가 무거워지지 않습니다.
+ */
+import { embedSrc, type View } from '@/lib/embed';
+
+type Link = { label: string; href: string; internal?: boolean };
+
+interface Props {
+  uid: string;
+  view?: View;
+  /** view 대신 미리 만든 HTML (스터디 답변, 정리 글) */
+  html?: string;
+  /** 원래 자료 주소. 새 탭에서 열기 링크로 씁니다. */
+  href?: string;
+  eyebrow?: string;
+  title: string;
+  note?: string;
+  /** 문서를 쓴 사람과 날짜 */
+  byline?: string;
+  links?: Link[];
+  label?: string;
+  class?: string;
+}
+
+const { uid, view, html, href, eyebrow, title, note, byline, links = [], label = '여기서 보기', class: className = '' } = Astro.props;
+const embed = view ? embedSrc(view, href) : undefined;
+const tplId = `view-${uid}`;
+const custom = Astro.slots.has('default');
+const sourceLabel = view?.type === 'youtube' ? 'YouTube에서 보기' : href?.includes('github.com') ? 'GitHub에서 보기' : '원래 자리에서 보기';
+---
+{(embed || html) && (
+  <>
+    {custom ? (
+      <button type="button" class:list={['view-row', className]} data-view-open={tplId} aria-haspopup="dialog"><slot /></button>
+    ) : (
+    <button type="button" class:list={['view-trigger', className]} data-view-open={tplId} aria-haspopup="dialog">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d={view?.type === 'youtube' ? 'M6 4.5 L15.5 10 L6 15.6 Z' : 'M3 4.5 L17 4.2 L17.3 15.6 L3.2 15.8 Z M6.4 8.2 L13.8 8.1 M6.4 11.6 L11.4 11.5'} /></svg>
+      <span>{label}</span>
+    </button>
+    )}
+    <template id={tplId}>
+      <div class="v-main">
+        {embed && <div class="v-embed" style={`--ratio:${embed.ratio}`} data-embed-src={embed.src} data-embed-title={title}></div>}
+        {html && (
+          <div class="v-doc">
+            {byline && <p class="v-doc-head"><span class="who">@vlmbuyd</span><span>{byline}</span></p>}
+            <div class="prose" set:html={html} />
+          </div>
+        )}
+      </div>
+      <aside class="v-side">
+        {eyebrow && <span class="v-eyebrow">{eyebrow}</span>}
+        <p class="v-title">{title}</p>
+        {note && <p class="v-note">{note}</p>}
+        <ul class="v-links">
+          {href && (
+            <li><a class="arrow-link" href={href} target="_blank" rel="noopener">{sourceLabel} <span class="arrow">↗</span></a></li>
+          )}
+          {links.map((l) => (
+            <li>
+              {l.internal ? (
+                <a class="arrow-link" href={l.href}><span class="lbl">이 블로그의 글</span>{l.label} <span class="arrow">→</span></a>
+              ) : (
+                <a class="arrow-link" href={l.href} target="_blank" rel="noopener">{l.label} <span class="arrow">↗</span></a>
+              )}
+            </li>
+          ))}
+        </ul>
+      </aside>
+    </template>
+  </>
+)}
+
+<style>
+  .view-row {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .view-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+  }
+  .view-trigger:hover,
+  .view-trigger:focus-visible {
+    border-color: var(--accent);
+    color: var(--text);
+    background: var(--accent-soft, transparent);
+  }
+  .view-trigger svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+</style>

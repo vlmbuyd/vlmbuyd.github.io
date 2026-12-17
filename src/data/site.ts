@@ -4,24 +4,29 @@
  */
 export const SITE = {
   /** 화면에 보이는 이름. 실명을 쓰고 싶다면 여기를 바꿔 주세요. */
-  name: 'vlmbuyd',
+  name: '김예안',
+  /** 우아한테크코스에서 쓰는 이름 */
+  nickname: '유월',
+  role: 'Product Engineer',
   handle: 'vlmbuyd',
-  title: 'vlmbuyd',
+  title: '김예안',
   description:
-    '종이 위에 게임을 그리던 아이가 지금은 화면 위에 경험을 그립니다. 프론트엔드 개발자 vlmbuyd의 작업과 기록을 모았습니다.',
+    '종이 위에 게임을 그리던 아이가 지금은 화면 위에 경험을 그립니다. 프론트엔드 개발자 김예안의 작업과 기록을 모았습니다.',
   url: 'https://vlmbuyd.github.io',
   locale: 'ko_KR',
   links: {
     github: 'https://github.com/vlmbuyd',
     velog: 'https://velog.io/@vlmbuyd',
-    /** 공개해도 괜찮은 연락처가 있다면 적어 주세요. 비워 두면 화면에 나오지 않습니다. */
-    email: '',
+    linkedin: 'https://www.linkedin.com/in/%EC%98%88%EC%95%88-%EA%B9%80-9742bb2b5/',
+    /** 비워 두면 화면에 나오지 않습니다. */
+    email: 'kjan0929@naver.com',
   },
 };
 
 export const NAV = [
   { href: '/about', label: '소개' },
   { href: '/projects', label: '프로젝트' },
+  { href: '/activities', label: '활동' },
   { href: '/posts', label: '글' },
   { href: '/series', label: '책장' },
 ] as const;
@@ -52,3 +57,11 @@ export const REVIEW_KIND_LABEL = {
   drama: '드라마',
   etc: '기타',
 } as const;
+
+/** 연락 수단. 소개 페이지, 홈 화면 끝, 바닥글에 함께 쓰입니다. */
+export const CONTACTS = [
+  { id: 'email', label: 'Email', value: SITE.links.email, href: SITE.links.email ? `mailto:${SITE.links.email}` : '', note: '편하게 메일 주세요' },
+  { id: 'linkedin', label: 'LinkedIn', value: '김예안', href: SITE.links.linkedin, note: '이력과 경력' },
+  { id: 'github', label: 'GitHub', value: '@vlmbuyd', href: SITE.links.github, note: '코드와 프로젝트' },
+  { id: 'velog', label: 'velog', value: '@vlmbuyd', href: SITE.links.velog, note: '원래 글을 쓰던 곳' },
+].filter((c) => c.href);

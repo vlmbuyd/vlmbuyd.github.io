@@ -1,0 +1,267 @@
+---
+/**
+ * 이 페이지 안에서 영상, 발표 자료, 스터디 답변을 펼쳐 보는 창.
+ * 여는 버튼은 ViewTrigger 컴포넌트가 만듭니다. 창은 페이지마다 하나만 둡니다.
+ */
+---
+<dialog class="viewer" data-viewer aria-label="자료 보기">
+  <div class="viewer-shell">
+    <button type="button" class="viewer-close" data-viewer-close aria-label="닫기">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5 L19 18.5 M18.6 5 L5.4 19" /></svg>
+    </button>
+    <div class="viewer-body" data-viewer-body></div>
+  </div>
+</dialog>
+
+<script>
+  let lastTrigger: HTMLElement | null = null;
+
+  function mountEmbeds(root: HTMLElement) {
+    root.querySelectorAll<HTMLElement>('[data-embed-src]').forEach((box) => {
+      const iframe = document.createElement('iframe');
+      iframe.src = box.dataset.embedSrc!;
+      iframe.title = box.dataset.embedTitle ?? '자료';
+      iframe.loading = 'eager';
+      iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write';
+      iframe.allowFullscreen = true;
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+      iframe.addEventListener('load', () => box.classList.add('is-loaded'));
+      box.appendChild(iframe);
+    });
+  }
+
+  function open(id: string, trigger: HTMLElement) {
+    const dialog = document.querySelector<HTMLDialogElement>('[data-viewer]');
+    const tpl = document.getElementById(id) as HTMLTemplateElement | null;
+    const body = dialog?.querySelector<HTMLElement>('[data-viewer-body]');
+    if (!dialog || !tpl || !body) return;
+    body.replaceChildren(tpl.content.cloneNode(true));
+    body.scrollTop = 0;
+    mountEmbeds(body);
+    lastTrigger = trigger;
+    dialog.showModal();
+    document.documentElement.classList.add('viewer-open');
+    requestAnimationFrame(() => dialog.classList.add('is-open'));
+  }
+
+  function close() {
+    const dialog = document.querySelector<HTMLDialogElement>('[data-viewer]');
+    if (!dialog?.open) return;
+    dialog.classList.remove('is-open');
+    const done = () => {
+      dialog.close();
+      dialog.querySelector('[data-viewer-body]')?.replaceChildren();
+      document.documentElement.classList.remove('viewer-open');
+      lastTrigger?.focus({ preventScroll: true });
+    };
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    reduce ? done() : window.setTimeout(done, 220);
+  }
+
+  document.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    const trigger = target.closest<HTMLElement>('[data-view-open]');
+    if (trigger) {
+      e.preventDefault();
+      open(trigger.dataset.viewOpen!, trigger);
+      return;
+    }
+    if (target.closest('[data-viewer-close]')) return close();
+    // 바깥 어두운 곳을 누르면 닫습니다.
+    if (target.matches('[data-viewer]')) close();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.querySelector<HTMLDialogElement>('[data-viewer]')?.open) {
+      e.preventDefault();
+      close();
+    }
+  });
+  document.addEventListener('astro:before-swap', () => {
+    document.documentElement.classList.remove('viewer-open');
+  });
+</script>
+
+<style is:global>
+  html.viewer-open {
+    overflow: hidden;
+  }
+  .viewer {
+    width: min(1180px, calc(100vw - 32px));
+    max-width: none;
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--bg-soft);
+    color: var(--text);
+    box-shadow: 0 40px 120px -40px rgba(0, 0, 0, 0.8);
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+    transition: opacity 220ms var(--ease), transform 320ms var(--ease);
+  }
+  .viewer.is-open {
+    opacity: 1;
+    transform: none;
+  }
+  .viewer::backdrop {
+    background: rgba(10, 9, 8, 0.66);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    transition: opacity 220ms var(--ease);
+  }
+  .viewer.is-open::backdrop {
+    opacity: 1;
+  }
+  .viewer-shell {
+    position: relative;
+  }
+  .viewer-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 2;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--text-2);
+    cursor: pointer;
+    transition: color var(--t-fast) var(--ease), transform var(--t-base) var(--ease);
+  }
+  .viewer-close:hover {
+    color: var(--accent);
+    transform: rotate(90deg);
+  }
+  .viewer-close svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    filter: url(#pencil);
+  }
+  .viewer-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    max-height: calc(100dvh - 50px);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .v-main {
+    min-width: 0;
+    padding: 28px;
+  }
+  .v-embed {
+    position: relative;
+    width: 100%;
+    aspect-ratio: var(--ratio, 16 / 9);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .v-embed::before {
+    content: '불러오는 중이에요';
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-hand);
+    font-size: 22px;
+    color: var(--text-3);
+  }
+  .v-embed iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    opacity: 0;
+    transition: opacity 400ms var(--ease);
+  }
+  .v-embed.is-loaded iframe {
+    opacity: 1;
+  }
+  .v-doc {
+    padding: 8px 8px 24px;
+  }
+  .v-doc-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 8px 18px;
+    margin-bottom: 8px;
+    border-bottom: 1px dashed var(--line);
+    font-size: 13px;
+    color: var(--text-3);
+  }
+  .v-doc-head .who {
+    font-family: var(--font-mono);
+    color: var(--text-2);
+  }
+  .v-doc .prose {
+    font-size: 15.5px;
+  }
+  .v-side {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    display: grid;
+    gap: 14px;
+    padding: 72px 28px 28px 4px;
+  }
+  .v-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+  .v-title {
+    font-size: 22px;
+    line-height: 1.35;
+    letter-spacing: -0.035em;
+  }
+  .v-note {
+    font-size: 14.5px;
+    color: var(--text-2);
+  }
+  .v-links {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 14px 0 0;
+    border-top: 1px solid var(--line);
+    display: grid;
+    gap: 10px;
+    font-size: 14.5px;
+  }
+  .v-links .lbl {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--text-3);
+    margin-bottom: 2px;
+  }
+  @media (max-width: 860px) {
+    .viewer-body {
+      grid-template-columns: 1fr;
+    }
+    .v-main {
+      padding: 64px 16px 8px;
+    }
+    .v-side {
+      position: static;
+      padding: 8px 20px 28px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .viewer,
+    .viewer::backdrop {
+      transition: none;
+    }
+  }
+</style>

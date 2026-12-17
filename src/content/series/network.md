@@ -4,6 +4,6 @@ description: 브라우저에 주소를 입력한 순간부터 화면이 뜨기�
 kind: study
 motif: network
 color: sky
-order: 3
+order: 5
 status: planned
 ---

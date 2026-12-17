@@ -2,6 +2,7 @@
 import Base from '@/layouts/Base.astro';
 import Doodle from '@/components/Doodle.astro';
 import PluckLine from '@/components/PluckLine.astro';
+import Contact from '@/components/Contact.astro';
 import { INTRO, PRINCIPLES, SKILLS, TIMELINE } from '@/data/resume';
 import { SITE } from '@/data/site';
 
@@ -80,6 +81,8 @@ const kindLabel = { education: '학력', program: '교육', activity: '활동', 
       ))}
     </div>
   </section>
+
+  <Contact id="contact" />
 </Base>
 
 <style>

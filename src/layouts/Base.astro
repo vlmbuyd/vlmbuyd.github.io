@@ -5,6 +5,7 @@ import '@/styles/prose.css';
 import PencilDefs from '@/components/PencilDefs.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
+import Viewer from '@/components/Viewer.astro';
 import { SITE } from '@/data/site';
 
 interface Props {
@@ -59,6 +60,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       <slot />
     </main>
     <Footer />
+    <Viewer />
     <script>
       import '@/scripts/site';
     </script>

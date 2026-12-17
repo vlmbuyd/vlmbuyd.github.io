@@ -16,6 +16,14 @@ motif: books
 color: sage
 featured: false
 order: 3
+cover: /archive/moa/home.webp
+frame: app
+shots:
+  - { src: /archive/moa/home.webp, alt: 다가오는 마감과 작성 중인 지원서가 모인 홈, caption: 다가오는 마감과 작성 중인 지원서를 모아 보는 홈 }
+  - { src: /archive/moa/recommendations.webp, alt: 마감 순으로 정리된 맞춤 공고, caption: 마감이 가까운 순서로 보는 맞춤 공고 }
+  - { src: /archive/moa/versions.webp, alt: 이력서 버전 비교 화면, caption: 회사별 이력서 사본을 버전으로 비교 }
+  - { src: /archive/moa/prepare.webp, alt: 회사별 지원 서류 화면, caption: 회사마다 낸 이력서와 포트폴리오를 한 화면에서 관리 }
+  - { src: /archive/moa/review.webp, alt: 공고 상세 화면, caption: 공고에서 내 기준과 맞는 점을 짚어 주는 상세 화면 }
 ---
 
 ## 어떤 앱인가요

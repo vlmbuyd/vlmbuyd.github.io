@@ -1,9 +1,11 @@
 ---
-title: 객체지향 설계
-description: 역할과 책임, 협력을 중심으로 객체를 나누는 연습을 기록합니다.
+title: 오브젝트
+description: 응집도는 책임의 개수가 아니라 변경의 이유로 판단합니다. 객체지향 설계를 공부하고 knot 코드에 적용한 기록입니다.
 kind: study
-motif: cubes
-color: sage
-order: 2
-status: planned
+motif: pencil
+color: lavender
+order: 4
+status: writing
 ---
+
+조영호의 오브젝트를 끝까지 읽고 정리 글을 쓴 뒤, 같은 관점으로 knot의 녹음 바 훅을 다시 살펴봤습니다.

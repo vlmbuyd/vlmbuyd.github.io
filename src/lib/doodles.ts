@@ -164,6 +164,14 @@ export const DOODLES: Record<string, Doodle> = {
     { d: 'M58 82 L58 106 M46 94 L70 94', w: 1.1 },
     { d: circle(132, 86, 6) + circle(146, 100, 6), fill: 'tint' },
   ],
+  letter: [
+    { d: 'M34 70 L166 64 L170 150 L38 156 Z', fill: 'paper' },
+    { d: 'M34 70 L102 118 L166 64', w: 1.1 },
+    { d: 'M38 156 L88 112 M170 150 L118 108', w: 0.7 },
+    { d: 'M136 76 L156 75 L157 96 L137 97 Z', fill: 'tint' },
+    { d: 'M58 34 Q86 20 112 36 Q138 52 168 38', w: 0.7, dash: true },
+    { d: 'M168 38 L158 30 M168 38 L160 46', w: 0.7 },
+  ],
 };
 
 export const MOTIF_NAMES = Object.keys(DOODLES);
