@@ -451,6 +451,13 @@
   .pf-sheet:first-child {
     break-before: auto;
   }
+  /* 화면에서 길잡이로 쓰는 사례 카드와 세 칸 요약은 종이에서 뺍니다.
+     바로 아래에 같은 내용이 자세히 이어지고, 각 장이 A4 한 장을 넘지 않게 합니다. */
+  .pf-cases-title,
+  .pf-cases,
+  .pf-brief {
+    display: none;
+  }
   .pf-sheet > * {
     flex: none;
   }
