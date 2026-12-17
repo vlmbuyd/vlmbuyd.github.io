@@ -17,7 +17,7 @@ import s from './library.module.css';
 
 export const metadata: Metadata = {
   title: '서재',
-  description: '함께 공부한 스터디의 노트와 주제별로 이어 쓴 개발 글, 읽은 책과 본 작품의 기록을 모았습니다.',
+  description: '주제를 정해 공부한 시리즈와 여러 편에 나눠 쓴 연재, 읽은 책과 본 작품의 기록을 모았습니다.',
 };
 
 function excerpt({ body, data }: Post) {
@@ -78,29 +78,35 @@ export default function ShelfPage() {
 
   const dev = (
     <>
-      <h2>
-        스터디 노트 <small>스터디 {study.length}개</small>
-      </h2>
+      <div className={s.shelfHead}>
+        <h2>
+          시리즈 <small>{study.length}개</small>
+        </h2>
+        <p>책 한 권이나 주제 하나를 정해 두고 공부하며 정리한 기록입니다. 궁금한 편부터 골라 읽어도 괜찮습니다.</p>
+      </div>
       <div className={s.volumes}>
         {study.map((v, i) => (
           <Link className={s.item} key={v.id} href={`/shelf/${v.id}`} style={vars({ '--order': i })}>
             <Volume series={v} number={i + 1} />
             <div className={s.detail}>
-              <strong>{v.posts.length ? `노트 ${v.posts.length}편` : '아직 노트가 없습니다'}</strong>
+              <strong>{v.posts.length ? `${v.posts.length}편 정리` : '아직 정리한 글이 없습니다'}</strong>
               <span>{seriesStatus(v)}</span>
             </div>
           </Link>
         ))}
       </div>
       {writing.length > 0 && (
-        <h2>
-          연재 글 <small>{writing.length}개</small>
-        </h2>
+        <div className={s.shelfHead}>
+          <h2>
+            연재 <small>{writing.length}개</small>
+          </h2>
+          <p>하나의 이야기를 여러 편에 나눠 썼습니다. 1편부터 차례로 읽으면 흐름이 이어집니다.</p>
+        </div>
       )}
       <div className={s.series}>
         {writing.map((v) => (
           <article key={v.id}>
-            <Link className={s.item} href={`/shelf/${v.id}`} aria-label={v.data.title + ' 연재 글 전체 보기'}>
+            <Link className={s.item} href={`/shelf/${v.id}`} aria-label={v.data.title + ' 연재 전체 보기'}>
               <Volume series={v} />
             </Link>
             <div>
@@ -113,15 +119,18 @@ export default function ShelfPage() {
                 </Link>
               </h3>
               <ol>
-                {v.posts
-                  .filter((p) => p.data.category !== 'journal')
-                  .slice(0, 3)
-                  .map((p) => (
-                    <li key={p.id}>
-                      <Link href={`/posts/${p.id}`}>{p.data.title}</Link>
-                    </li>
-                  ))}
+                {v.posts.slice(0, 4).map((p) => (
+                  <li key={p.id}>
+                    <Link href={`/posts/${p.id}`}>{p.data.title}</Link>
+                  </li>
+                ))}
               </ol>
+              {v.posts[0] && (
+                <Link className={s.startHere} href={`/posts/${v.posts[0].id}`}>
+                  1편부터 읽기 <span aria-hidden="true">→</span>
+                </Link>
+              )}
+              {v.posts.length > 4 && <p className={s.more}>이어지는 {v.posts.length - 4}편은 연재 페이지에서 볼 수 있습니다.</p>}
             </div>
           </article>
         ))}

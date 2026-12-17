@@ -24,7 +24,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
 
   const topicOf = (post: PostSummary) =>
     ARTICLE_TOPICS.find((t) => t.tags.length === 0 || t.tags.some((tag) => post.tags.includes(tag)))!.key;
-  /** 모든 묶음을 최근 글부터 놓습니다. 연재 글(knot EP. 4, 3, …)도 마지막 편부터 거꾸로 놓고, 편 번호는 제목에 남겨 둡니다. */
+  /** 모든 묶음을 최근 글부터 놓습니다. 연재 글(knot 연재 4편, 3편 …)도 마지막 편부터 거꾸로 놓고, 편 번호는 제목에 남겨 둡니다. */
   const byEpisode = (a: PostSummary, b: PostSummary) =>
     a.order != null && b.order != null ? b.order - a.order : b.date.localeCompare(a.date);
   const topics = ARTICLE_TOPICS.map((t) => ({ ...t, items: groups.article.filter((post) => topicOf(post) === t.key).sort(byEpisode) })).filter(

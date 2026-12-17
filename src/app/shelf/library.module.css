@@ -241,9 +241,47 @@
   counter-increment: post;
 }
 .series li a::before {
-  content: counter(post, decimal-leading-zero);
-  font: 22px/1.1 var(--font-hand);
+  content: counter(post) '편';
+  flex: none;
+  min-width: 2.6em;
+  font: 20px/1.15 var(--font-hand);
   color: var(--accent);
+}
+.shelfHead {
+  margin: 72px 0 30px;
+}
+.panel .shelfHead h2 {
+  margin: 0 0 8px;
+}
+.panel .shelfHead:first-child {
+  margin-top: 44px;
+}
+.shelfHead p {
+  max-width: 34em;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.75;
+  word-break: keep-all;
+}
+.startHere {
+  display: inline-flex;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  border-bottom: 1px solid var(--line-strong);
+  padding-bottom: 2px;
+}
+.startHere:is(:hover, :focus-visible) {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.more {
+  margin: 10px 0 0;
+  color: var(--text-3);
+  font-size: 13px;
 }
 .series a:is(:hover, :focus-visible) {
   color: var(--accent);

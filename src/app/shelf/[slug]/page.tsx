@@ -36,7 +36,7 @@ export default async function SeriesPage({ params }: Params) {
   const published = series.posts.filter((p) => !isNote(p));
   const groups = [
     { key: 'posts', eyebrow: 'Posts', title: '블로그에 올린 글', items: published },
-    { key: 'notes', eyebrow: 'Notes', title: '스터디 노트', hint: '공부하다 끄적인 것들', items: notes },
+    { key: 'notes', eyebrow: 'Notes', title: '정리 노트', hint: '블로그에 올리지 않고 혼자 정리해 둔 글', items: notes },
   ].filter((g) => g.items.length > 0);
   const status = seriesStatus(series);
   const study = allSeries.filter((v) => v.data.kind === 'study');
@@ -158,7 +158,7 @@ function NoteChapters({ posts, chapters, color }: { posts: Post[]; chapters: Cha
                 <h3>{c.title}</h3>
                 {c.note && <p className={s.cardNote}>{c.note}</p>}
                 <div className={s.cardFoot}>
-                  <span className={s.cardCount}>노트 {c.items.length}편</span>
+                  <span className={s.cardCount}>{c.items.length}편</span>
                   <span className={s.cardArt}>
                     <ChapterArt name={c.art ?? 'openbook'} color={color} />
                   </span>

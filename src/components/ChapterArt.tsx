@@ -3,7 +3,7 @@ import { DOODLES } from '@/lib/doodles';
 import { PENCILS, type PencilName } from '@/lib/palette';
 
 /**
- * 스터디 노트 장 카드의 오른쪽 아래에 놓는 그림.
+ * 시리즈 장 카드의 오른쪽 아래에 놓는 그림.
  * 사이트의 다른 그림과 같은 손그림 낙서를 바탕 없이 카드 위에 바로 올립니다.
  * 칠한 면은 시리즈 색, 비워 둔 면은 카드 바탕색이라 그림만 오려 붙인 것처럼 보입니다.
  */

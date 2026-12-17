@@ -51,7 +51,7 @@ export function getPosts(): Post[] {
     .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 
-/** 블로그에 올린 글이 아니라 혼자 적어 둔 기록(스터디 노트, 감상)인지 봅니다. */
+/** 블로그에 올린 글이 아니라 혼자 적어 둔 기록(시리즈 노트, 감상)인지 봅니다. */
 /** 공책. 오래된 것부터가 아니라 최근 것부터 펼칩니다. */
 export function getNotebook(): NotebookEntry[] {
   return load('notebook', notebookSchema).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf() || b.id.localeCompare(a.id));
@@ -182,7 +182,7 @@ export type PostSummary = {
   logo?: string;
   photo?: string;
   review?: Post['data']['review'];
-  /** 연재 글이면 몇 번째 이야기인지. 예: knot EP. 1 */
+  /** 연재 글이면 몇 번째 이야기인지. 예: knot 연재 1편 */
   episode?: string;
   /** 연재 안에서의 순서. 같은 주제 안에서 연재 글을 1편부터 차례로 놓을 때 씁니다. */
   order?: number;
@@ -194,7 +194,7 @@ const EPISODE_SERIES: Record<string, string> = { 'velog-knot': 'knot' };
 export function episodeOf(post: Post) {
   const { series, seriesOrder } = post.data;
   const name = series ? EPISODE_SERIES[series] : undefined;
-  return name && seriesOrder ? `${name} EP. ${seriesOrder}` : undefined;
+  return name && seriesOrder ? `${name} 연재 ${seriesOrder}편` : undefined;
 }
 
 export function toSummary(post: Post): PostSummary {
