@@ -366,7 +366,7 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
     setMessage(`${copies.length}장을 붙여 넣었어요.`);
   }
   function copySelection() {
-    const chosen = new Set(clusters(map.nodes, selection).members);
+    const chosen = new Set(clusters(map.nodes, selection).members.keys());
     const picked = map.nodes.filter((n) => chosen.has(n.id));
     if (!picked.length) return;
     const edges = map.edges.filter((e) => chosen.has(e.fromNode) && chosen.has(e.toNode));
@@ -427,7 +427,7 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
     } else if (key === 'KeyC') copySelection();
     else if (key === 'KeyV') pasteFromClipboard();
     else if (key === 'KeyD') {
-      const chosen = new Set(clusters(map.nodes, selection).members);
+      const chosen = new Set(clusters(map.nodes, selection).members.keys());
       pasteCards({ nodes: map.nodes.filter((n) => chosen.has(n.id)), edges: map.edges.filter((e) => chosen.has(e.fromNode) && chosen.has(e.toNode)) });
     }
   });
