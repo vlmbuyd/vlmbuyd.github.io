@@ -515,3 +515,80 @@ main {
     animation: none !important;
   }
 }
+
+/* ───────────────────────── 그림 불러오기 ─────────────────────────
+   받는 중에는 빈 종이가 은은하게 흐르고, 다 받으면 흐릿했다가 또렷해집니다.
+   받지 못한 그림은 src/scripts/images.ts 가 손그림 안내 그림으로 바꿉니다. */
+img[data-img='loading'] {
+  background: linear-gradient(100deg, var(--surface) 30%, var(--surface-2) 50%, var(--surface) 70%) 0 0 / 300% 100%;
+  animation: img-wait 1.6s ease-in-out infinite;
+}
+img[data-img='ready'] {
+  animation: img-reveal 520ms var(--ease) both;
+}
+img[data-img='broken'] {
+  object-fit: contain !important;
+  object-position: center !important;
+  background: var(--surface);
+  outline: 1px dashed var(--line);
+  outline-offset: -1px;
+}
+@keyframes img-wait {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes img-reveal {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  img[data-img='loading'],
+  img[data-img='ready'] {
+    animation: none;
+  }
+}
+
+/* 페이지를 받아 오는 동안 잠깐 보이는 연필 줄. 금방 끝나면 아예 보이지 않습니다. */
+.route-loading {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 120px 0;
+  color: var(--text-3);
+  opacity: 0;
+  animation: route-in 320ms var(--ease) 350ms forwards;
+}
+@keyframes route-in {
+  to {
+    opacity: 1;
+  }
+}
+.route-loading svg {
+  width: 140px;
+  height: 24px;
+  overflow: visible;
+}
+.route-loading path {
+  stroke: var(--accent);
+  stroke-dasharray: 160;
+  stroke-dashoffset: 160;
+  animation: route-line 1.4s var(--ease) 350ms infinite;
+}
+@keyframes route-line {
+  60%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-loading path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
