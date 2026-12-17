@@ -54,7 +54,7 @@ export default async function DiaryPage() {
           일기
         </h1>
         <p className={s.small} data-reveal="" style={vars({ '--d': 2 })}>
-          {first}년부터 휴대폰 메모장과 일기장에 적어 온 글을 옮겨 두었습니다. 사람 이름은 지우고, 띄어쓰기만 조금 고쳤습니다.
+          {first}년부터 휴대폰 메모장과 일기장에 적어 온 글을 옮겨 두었습니다.
         </p>
         <nav className={s.tabs} aria-label="일기 안의 묶음" data-reveal="" style={vars({ '--d': 3 })}>
           <a href="#diary">
