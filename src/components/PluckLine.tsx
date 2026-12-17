@@ -1,6 +1,6 @@
 /**
- * 튕기는 줄. 구분선이나 공책 줄로 씁니다. 움직임은 src/scripts/pluck.ts 가 맡습니다.
- * tone: quiet(포트폴리오처럼 차분해야 하는 곳) / play(개인적인 공간, 튕기면 연필 가루가 튑니다)
+ * 마우스를 따라 휘었다가 고무줄처럼 돌아오는 줄. 구분선이나 공책 줄로 씁니다. 움직임은 src/scripts/pluck.ts 가 맡습니다.
+ * tone: quiet(포트폴리오처럼 차분해야 하는 곳) / play(조금 더 크게 휘고 오래 출렁입니다)
  */
 import clsx from 'clsx';
 import type { CSSProperties } from 'react';
