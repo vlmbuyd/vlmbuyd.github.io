@@ -31,7 +31,8 @@ records:
     items:
       - title: 6기 Web 스터디
         meta: '2024'
-        href: 'https://github.com/UMC-6th-study/Web-1'
+        note: 바닐라 자바스크립트로 카운터, 모달, 할 일 목록, 회원가입 유효성 검사를 만들고, 같은 기능을 React로 다시 옮겼습니다. 마지막에는 TMDB API로 인기, 상영 중, 높은 평점, 개봉 예정 영화를 보여 주는 앱을 만들고, 영화 상세 페이지와 정규식으로 입력을 검사하는 회원가입 화면을 붙였습니다.
+        href: 'https://github.com/UMC-6th-study/Web-1/tree/yuwol'
 ---
 
 ## 배우는 사람에서 돕는 사람으로
