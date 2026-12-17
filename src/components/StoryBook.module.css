@@ -1,39 +1,29 @@
-.hero {
+.top {
   --sketch-wash: color-mix(in srgb, var(--accent) 38%, var(--bg));
-  display: grid;
-  grid-template-columns: 1fr 1.08fr;
-  gap: 34px 4%;
-  align-content: center;
-  align-items: center;
-  padding-block: 50px 36px;
-  min-height: min(815px, calc(100svh - var(--header-h)));
+  padding-block: 44px 24px;
 }
-.greet {
+.intro {
   display: flex;
   align-items: center;
-  gap: clamp(16px, 2vw, 26px);
-  font: 400 clamp(22px, 2.1vw, 29px)/1.35 var(--font-hand);
-  color: var(--accent);
+  gap: clamp(22px, 3.4vw, 44px);
+  padding-bottom: clamp(28px, 4vw, 44px);
+  border-bottom: 1px dashed var(--line-strong);
 }
-.greet .portrait {
+.portrait {
   flex: none;
   position: relative;
-  width: clamp(112px, 12vw, 164px);
+  margin: 0;
+  width: clamp(116px, 12vw, 160px);
   padding: 6px 6px 16px;
-  transform: rotate(-6deg);
+  transform: rotate(-5deg);
   background: #efe9dc;
   border-radius: 2px;
   box-shadow: 0 7px 14px #0003;
-  transition: transform 380ms var(--ease);
-  cursor: zoom-in;
 }
 .portrait img {
   display: block;
   width: 100%;
   height: auto;
-}
-.greet .portrait:is(:hover, :focus-visible) {
-  transform: rotate(-1deg) scale(1.08);
 }
 .portrait::after {
   position: absolute;
@@ -45,19 +35,84 @@
   content: '';
   transform: rotate(9deg);
 }
+.hello {
+  min-width: 0;
+}
+.hi {
+  margin: 0;
+  color: var(--accent);
+  font: 400 clamp(22px, 2vw, 27px)/1.3 var(--font-hand);
+}
+.hello h1 {
+  margin: 6px 0 10px;
+  font-size: clamp(26px, 2.9vw, 38px);
+  letter-spacing: -0.045em;
+  line-height: 1.32;
+}
+.line {
+  margin: 0;
+  color: var(--text-2);
+  font-size: clamp(15px, 1.3vw, 17px);
+  line-height: 1.7;
+}
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.quick a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 14px;
+  transition: border-color 0.2s, color 0.2s;
+}
+.quick a:hover,
+.quick a:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1.08fr;
+  gap: 24px 4%;
+  align-items: center;
+  padding-top: clamp(26px, 3.6vw, 44px);
+}
+.eyebrow {
+  margin: 0;
+  color: var(--accent);
+  font: 400 clamp(20px, 1.8vw, 24px)/1.3 var(--font-hand);
+}
+.more {
+  display: inline-flex;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--accent);
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .words {
   animation: arrive 0.52s var(--ease);
 }
-.words h1 {
+.words h2 {
   margin: 22px 0 28px;
   font-size: clamp(39px, 4.45vw, 60px);
   letter-spacing: -0.06em;
   line-height: 1.29;
 }
-.words h1 span {
+.words h2 span {
   position: relative;
 }
-.words h1 svg {
+.words h2 svg {
   position: absolute;
   bottom: -0.12em;
   width: 104%;
@@ -65,7 +120,7 @@
   left: -2%;
   height: 0.24em;
 }
-.words h1 path,
+.words h2 path,
 .skip path,
 .nav path {
   fill: none;
@@ -75,7 +130,7 @@
   stroke-linejoin: round;
   filter: url(#pencil);
 }
-.words h1 path {
+.words h2 path {
   stroke: var(--accent);
   stroke-dasharray: 1;
   animation: write 0.85s 0.15s var(--ease) backwards;
@@ -174,8 +229,9 @@
   font: 13px var(--font-mono);
 }
 .skip {
-  grid-column: 1/-1;
-  justify-self: center;
+  display: flex;
+  width: fit-content;
+  margin: 10px auto 0;
   color: var(--text-2);
 }
 .skip:hover {
@@ -222,14 +278,13 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
     justify-items: center;
-    padding-block: 32px;
-    min-height: auto;
+    padding-top: 24px;
   }
   .copy,
   .book {
     width: min(100%, 470px);
   }
-  .words h1 {
+  .words h2 {
     font-size: clamp(29px, 8.7vw, 44px);
     margin-block: 12px 16px;
   }
@@ -249,8 +304,9 @@
     margin-top: 12px;
     font-size: 21px;
   }
-  .greet {
-    font-size: clamp(18px, 5.35vw, 25px);
+  .intro {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 @media (max-width: 355px) {
@@ -263,7 +319,7 @@
   .leaf {
     display: none;
   }
-  .hero * {
+  .top * {
     animation: none !important;
     transition: none !important;
   }
