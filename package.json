@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "portfolio:pdf": "node scripts/portfolio-pdf.mjs",
     "start": "npx serve out",
     "lint": "tsc --noEmit",
     "import:velog": "node scripts/import-velog.mjs",

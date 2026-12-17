@@ -7,7 +7,7 @@
  *  - tint : 색연필 포인트 색으로 칠함
  *  - ink  : 잉크로 꽉 채움
  */
-export type Stroke = { d: string; fill?: 'paper' | 'tint' | 'ink'; w?: number; dash?: boolean };
+export type Stroke = { d: string; fill?: 'paper' | 'tint' | 'ink'; w?: number; dash?: boolean; accent?: boolean };
 export type Doodle = Stroke[];
 
 const circle = (cx: number, cy: number, r: number) =>
@@ -208,9 +208,12 @@ export const DOODLES: Record<string, Doodle> = {
   react: [
     { d: circle(100, 100, 17), fill: 'tint' },
     { d: ellipse(100, 100, 78, 29, 0), w: 0.9 },
-    { d: ellipse(100, 100, 78, 29, 60), w: 0.9 },
+    { d: ellipse(100, 100, 78, 29, 60), w: 1.05, accent: true },
     { d: ellipse(100, 100, 78, 29, 120), w: 0.9 },
-    { d: circle(100, 100, 8), fill: 'ink' },
+    { d: circle(100, 100, 6), fill: 'ink' },
+    { d: circle(172, 89, 6), fill: 'tint' },
+    { d: sparkle(40, 44, 9), fill: 'tint', accent: true, w: 0.8 },
+    { d: sparkle(168, 157, 6), fill: 'paper', w: 0.65 },
   ],
   ts: [
     { d: 'M60 52 L146 50 Q158 50 158 62 L160 148 Q160 160 148 160 L60 162 Q48 162 48 150 L48 64 Q48 52 60 52 Z', fill: 'tint' },
@@ -219,23 +222,33 @@ export const DOODLES: Record<string, Doodle> = {
     { d: 'M150 46 L166 30 L160 48 L182 40 L168 58', w: 0.8 },
     { d: 'M176 22 L182 14 M186 30 L195 27 M168 16 L168 6', w: 0.7 },
   ],
+  // 입구에 모인 구슬 중 하나만 통과하고, 다른 하나는 옆으로 튀어 나갑니다.
   funnel: [
-    { d: 'M36 54 L90 120 L90 154 L110 166 L110 120 L164 54 Z', fill: 'tint' },
-    { d: ellipse(100, 54, 64, 14), fill: 'paper' },
-    { d: circle(78, 22, 4.5), fill: 'ink' },
-    { d: circle(104, 30, 4), fill: 'ink' },
-    { d: circle(128, 18, 5), fill: 'ink' },
-    { d: circle(100, 186, 5.5), fill: 'ink' },
-    { d: 'M150 110 Q170 120 166 140', dash: true, w: 0.7 },
+    { d: 'M29 57 Q40 73 65 98 L85 119 Q86 138 84 149 L105 155 Q105 134 108 119 Q133 97 162 62', fill: 'tint' },
+    { d: 'M29 57 C28 34 163 36 162 62 C161 85 29 80 29 57 Z', fill: 'paper' },
+    { d: 'M38 60 Q55 50 73 51 M58 81 Q70 97 82 106 M67 82 L82 98 M94 121 L93 142', w: 0.6 },
+    { d: circle(61, 25, 7), fill: 'paper' },
+    { d: circle(90, 59, 8), fill: 'tint' },
+    { d: circle(118, 19, 6), fill: 'ink' },
+    { d: circle(93, 178, 9), fill: 'tint' },
+    { d: 'M120 61 C175 8 182 69 168 100', dash: true, accent: true, w: 0.66 },
+    { d: circle(162, 115, 8), fill: 'paper' },
+    { d: 'M68 173 L58 170 M70 185 L62 188 M117 174 L128 170 M115 186 L123 190', accent: true, w: 0.82 },
+    { d: sparkle(34, 120, 9), fill: 'tint', accent: true, w: 0.72 },
   ],
+  // 서로 다른 높이에 걸린 두 훅이 함께 들어 올린 상자
   hooks: [
-    { d: 'M60 36 Q100 4 140 52', dash: true, w: 0.7 },
-    { d: circle(60, 34, 7), fill: 'paper' },
-    { d: 'M60 41 L60 118 C60 152 104 152 104 120 L95 128' },
-    { d: circle(140, 54, 7), fill: 'paper' },
-    { d: 'M140 61 L140 132 C140 166 184 166 184 134 L175 142' },
-    { d: circle(82, 160, 14), fill: 'tint' },
-    { d: circle(160, 178, 10), fill: 'tint' },
+    { d: 'M48 44 C65 10 119 8 144 30', dash: true, accent: true, w: 0.65 },
+    { d: circle(41, 56, 9), fill: 'tint' },
+    { d: circle(153, 40, 9), fill: 'tint' },
+    { d: 'M41 65 Q39 82 41 95 C43 126 82 117 79 88 L70 96 M153 49 Q155 66 155 80 C156 107 118 110 116 78 L125 86', w: 1.2 },
+    { d: 'M60 115 Q65 125 86 139 M136 100 L115 136', w: 0.8 },
+    { d: 'M74 144 L101 129 L130 143 L103 160 Z', fill: 'tint' },
+    { d: 'M74 144 L103 160 L103 189 L75 173 Z', fill: 'paper' },
+    { d: 'M103 160 L130 143 L129 172 L103 189 Z', fill: 'tint' },
+    { d: 'M87 136 L116 151 L116 161 M84 166 L94 172', w: 0.62 },
+    { d: 'M46 137 L35 131 M45 149 L29 150 M150 135 L161 127 M154 146 L166 145', accent: true, w: 0.83 },
+    { d: sparkle(88, 58, 10), fill: 'tint', accent: true, w: 0.76 },
   ],
   hookbox: [
     { d: 'M38 112 L60 90 L176 90 L156 112 Z', fill: 'paper' },
@@ -244,7 +257,9 @@ export const DOODLES: Record<string, Doodle> = {
     { d: 'M84 136 L114 136', w: 1.2 },
     { d: circle(106, 16, 7), fill: 'paper' },
     { d: 'M106 23 L106 62 C106 88 138 88 138 66 L130 73' },
-    { d: 'M122 92 L124 104', dash: true, w: 0.7 },
+    { d: 'M121 90 L121 99 M71 71 L57 61 M101 82 L92 69 M156 69 L169 62', accent: true, w: 0.82 },
+    { d: 'M53 128 L54 143 M61 128 L61 134', w: 0.62 },
+    { d: sparkle(48, 36, 8), fill: 'tint', accent: true, w: 0.72 },
   ],
   lambda: [
     { d: circle(100, 102, 46), fill: 'tint' },
@@ -281,7 +296,9 @@ export const DOODLES: Record<string, Doodle> = {
     { d: gear(82, 112, 40, 8), fill: 'tint' },
     { d: circle(82, 112, 13), fill: 'paper' },
     { d: gear(148, 58, 24, 6), fill: 'paper' },
-    { d: circle(148, 58, 7), fill: 'ink' },
+    { d: circle(148, 58, 7), fill: 'tint' },
+    { d: 'M81 39 C91 28 106 21 118 23 L108 16 M118 23 L110 32 M131 156 Q120 174 90 176 L100 183 M90 176 L99 168', accent: true, w: 0.72 },
+    { d: 'M58 106 Q61 94 74 90 M66 106 Q68 99 73 98', w: 0.6 },
     { d: sparkle(160, 150, 16), fill: 'tint' },
     { d: sparkle(36, 40, 10), fill: 'paper' },
   ],
@@ -304,6 +321,8 @@ export const DOODLES: Record<string, Doodle> = {
     { d: 'M100 112 L132 80', w: 1.1 },
     { d: 'M100 60 L100 68 M152 112 L144 112 M100 164 L100 156 M48 112 L56 112', w: 0.8 },
     { d: circle(100, 112, 5), fill: 'ink' },
+    { d: 'M54 55 L40 44 M67 43 L59 26 M45 70 L27 65', accent: true, w: 0.82 },
+    { d: sparkle(162, 158, 9), fill: 'tint', accent: true, w: 0.8 },
   ],
   tent: [
     { d: 'M28 160 L100 44 L172 160 Z', fill: 'tint' },

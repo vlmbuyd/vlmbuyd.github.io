@@ -8,6 +8,16 @@ import { DOODLES } from '@/lib/doodles';
 import { INK, PAPER } from '@/lib/palette';
 import { vars } from '@/lib/css';
 
+// 그림책과 같은 아이보리 선, 한 톤 어두운 파랑으로 칠한 면과 밝은 색연필 자국
+export const NIGHT_PENCIL = {
+  ink: '#F4EDDD',
+  tint: '#465E9A',
+  paper: '#211F20',
+  accent: '#99B6FF',
+  weight: 4.6,
+  offset: 2.8,
+};
+
 type Props = {
   name: string;
   ink?: string;
@@ -15,7 +25,7 @@ type Props = {
   tint?: string;
   /** 선 굵기 (200 좌표 기준) */
   weight?: number;
-  smooth?: boolean;
+  accent?: string;
   draw?: boolean;
   boil?: 'always' | 'hover' | 'none';
   /** 칠한 면을 선에서 살짝 어긋나게 찍어 색연필 느낌을 냅니다. */
@@ -29,12 +39,12 @@ type Props = {
 
 export default function Doodle({
   name,
-  ink = INK,
-  paper = PAPER,
+  ink = `var(--doodle-ink, ${INK})`,
+  paper = `var(--doodle-paper, ${PAPER})`,
   tint = '#8FA6EC',
   weight = 4,
   draw = false,
-  smooth = false,
+  accent = ink,
   boil = 'none',
   offset = 4,
   className,
@@ -44,12 +54,12 @@ export default function Doodle({
 }: Props) {
   const strokes = DOODLES[name] ?? DOODLES.pencil;
   const fillColor = (f?: string) => (f === 'paper' ? paper : f === 'tint' ? tint : f === 'ink' ? ink : 'none');
-  const filter = smooth ? undefined : boil === 'always' ? 'url(#pencil-boil)' : 'url(#pencil)';
+  const filter = boil === 'always' ? 'url(#pencil-boil)' : 'url(#pencil)';
   const fills = strokes.filter((s) => s.fill);
 
   const body = (
     <g
-      className={clsx('doodle', !smooth && boil === 'hover' && 'boil-target', asGroup && className)}
+      className={clsx('doodle', boil === 'hover' && 'boil-target', asGroup && className)}
       transform={asGroup ? transform : undefined}
       filter={filter}
       style={vars({ '--draw-delay': `${delay}ms` })}
@@ -63,7 +73,7 @@ export default function Doodle({
         <path
           key={i}
           d={s.d}
-          style={vars({ fill: s.fill === 'ink' ? ink : 'none', stroke: ink, '--i': i })}
+          style={vars({ fill: s.fill === 'ink' ? ink : 'none', stroke: s.accent ? accent : ink, '--i': i })}
           strokeWidth={weight * (s.w ?? 1)}
           strokeLinecap="round"
           strokeLinejoin="round"

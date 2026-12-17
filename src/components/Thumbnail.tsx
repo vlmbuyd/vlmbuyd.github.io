@@ -1,11 +1,11 @@
 /**
  * 글과 프로젝트의 썸네일.
- * 어두운 바탕에 색 하나가 번져 나오는 그라데이션, 고운 입자, 가는 선으로 그린 낙서(또는 다시 그린 로고)를 얹습니다.
+ * 그라데이션 위에는 그림에만 연필 결을 넣고, 종이 표지에는 바탕까지 결을 냅니다.
  * 글마다 항상 같은 조합으로 그립니다.
  */
 import { useId } from 'react';
 import clsx from 'clsx';
-import Doodle from './Doodle';
+import Doodle, { NIGHT_PENCIL } from './Doodle';
 import { ProjectLogoGroup, isLogo } from './ProjectLogo';
 import { blobPath, rng } from '@/lib/hash';
 import { INK } from '@/lib/palette';
@@ -24,7 +24,6 @@ type Props = {
 };
 
 const SIZES = { wide: [480, 240], card: [320, 220], cover: [300, 400], square: [300, 300] } as const;
-const LINE = '#EDE7DA';
 
 function NightThumb({ art, logo, shape = 'card', boil = 'hover', draw = false, className }: Props) {
   const [W, H] = SIZES[shape];
@@ -32,16 +31,16 @@ function NightThumb({ art, logo, shape = 'card', boil = 'hover', draw = false, c
   const unit = Math.min(W, H);
   const cx = W / 2 + (r() - 0.5) * W * 0.06;
   const cy = H / 2 + (r() - 0.5) * H * 0.05;
-  const scale = (unit * 0.6) / 200;
+  const scale = (unit * 0.72) / 200;
   const rot = (r() - 0.5) * 10;
   const motifTransform = `translate(${cx - 100 * scale} ${cy - 100 * scale}) rotate(${rot.toFixed(1)} ${100 * scale} ${100 * scale}) scale(${scale.toFixed(3)})`;
 
   // 빛이 번져 나오는 자리와 흩날리는 입자
   const gx = 18 + r() * 64;
   const gy = 12 + r() * 60;
-  const dust = Array.from({ length: 46 }, () => ({ x: r() * W, y: r() * H, o: 0.12 + r() * 0.5, d: 0.5 + r() * 1.1 }));
+  const dust = Array.from({ length: 22 }, () => ({ x: r() * W, y: r() * H, o: 0.15 + r() * 0.35, d: 0.45 + r() * 0.76 }));
   const useLogo = isLogo(logo);
-  const logoSize = unit * 0.6;
+  const logoSize = unit * 0.66;
   const id = useId();
 
   return (
@@ -49,14 +48,14 @@ function NightThumb({ art, logo, shape = 'card', boil = 'hover', draw = false, c
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
           <radialGradient id={id} cx={`${gx}%`} cy={`${gy}%`} r="95%">
-            <stop offset="0" stopColor={art.bg} stopOpacity="0.62" />
+            <stop offset="0" stopColor={art.bg} stopOpacity="0.48" />
             <stop offset="0.55" stopColor={art.bg} stopOpacity="0.14" />
             <stop offset="1" stopColor={art.bg} stopOpacity="0" />
           </radialGradient>
         </defs>
         <rect width={W} height={H} fill="#121315" />
         <rect width={W} height={H} fill={`url(#${id})`} />
-        <g fill={LINE}>
+        <g fill={NIGHT_PENCIL.ink}>
           {dust.map((p, i) => (
             <circle key={i} cx={p.x} cy={p.y} r={p.d} opacity={p.o} />
           ))}
@@ -65,10 +64,11 @@ function NightThumb({ art, logo, shape = 'card', boil = 'hover', draw = false, c
           {useLogo ? (
             <ProjectLogoGroup
               id={logo}
+              className={clsx(boil === 'hover' && 'boil-target')}
               transform={`translate(${cx - logoSize / 2} ${cy - logoSize / 2}) rotate(${(rot / 2).toFixed(1)} ${logoSize / 2} ${logoSize / 2}) scale(${(logoSize / 200).toFixed(3)})`}
             />
           ) : (
-            <Doodle name={art.motif} asGroup transform={motifTransform} ink={LINE} paper="transparent" tint="transparent" weight={2.4} smooth offset={0} boil={boil} draw={draw} />
+            <Doodle name={art.motif} asGroup transform={motifTransform} {...NIGHT_PENCIL} boil={boil} draw={draw} />
           )}
         </g>
       </svg>
@@ -130,8 +130,8 @@ function PaperThumb({ art, logo, shape = 'card', boil = 'hover', draw = false, c
 
 /**
  * 글의 성격에 맞춰 두 가지 분위기를 나눠 씁니다.
- * - night: 어두운 바탕에 번지는 색과 가는 선. 개발 글, 공부 노트, 프로젝트
- * - paper: 색연필로 칠한 종이에 빗금 덩어리. 일상, 감상, 일부 글
+ * - night: 어두운 바탕에 번지는 색과 아이보리 연필선. 개발 글과 프로젝트
+ * - paper: 색연필 종이와 빗금. 공부 노트와 일상 기록
  */
 export default function Thumbnail(props: Props) {
   return props.art.look === 'paper' ? <PaperThumb {...props} /> : <NightThumb {...props} />;

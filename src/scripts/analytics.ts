@@ -1,22 +1,26 @@
 /**
  * PostHog 연결.
- * NEXT_PUBLIC_POSTHOG_KEY가 없으면 아무것도 불러오지 않고, 이벤트는 조용히 버려집니다.
- * 페이지 이동은 history 변경으로 잡아 $pageview와 $pageleave를 남기고,
- * 세션 리플레이와 히트맵도 함께 켭니다.
+ * 빌드에 키가 없거나 로컬 미리보기라면 SDK를 불러오지 않습니다.
+ * 세션 리플레이는 연결한 프로젝트에서도 켜야 합니다.
  */
 import type { PostHog } from 'posthog-js';
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 const HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com';
+let enabled = !!KEY && typeof location !== 'undefined' && !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 
 type Props = Record<string, unknown>;
 let ph: PostHog | undefined;
 const queue: [string, Props][] = [];
 
 export function track(event: string, props: Props = {}) {
-  if (!KEY) return;
-  if (ph) ph.capture(event, props);
-  else queue.push([event, props]);
+  if (!enabled) return;
+  // 링크, 자료 제목, 본문 대신 동작과 분류만 분석합니다.
+  const { title, label, href, ...data } = props;
+  if (ph) {
+    if (event === 'theme_toggle') ph.register({ theme: data.theme });
+    ph.capture(event, data);
+  } else queue.push([event, data]);
 }
 
 /** data-ph-foo="bar" 를 { foo: 'bar' } 로 모읍니다. */
@@ -29,51 +33,69 @@ function propsOf(el: HTMLElement): Props {
 }
 
 function onClick(e: MouseEvent) {
-  const target = e.target as HTMLElement | null;
-  const tagged = target?.closest<HTMLElement>('[data-ph]');
+  const target = e.target;
+  if (!(target instanceof Element)) return;
+  const tagged = target.closest<HTMLElement>('[data-ph]');
   if (tagged?.dataset.ph) track(tagged.dataset.ph, { ...propsOf(tagged), page: location.pathname });
 
-  const a = target?.closest<HTMLAnchorElement>('a[href]');
+  const a = target.closest<HTMLAnchorElement>('a[href]');
   if (!a) return;
-  const href = a.getAttribute('href') ?? '';
-  const label = a.textContent?.replace(/\s+/g, ' ').trim().slice(0, 80);
-  if (href.startsWith('mailto:')) {
+  if (a.protocol === 'mailto:') {
     track('contact_click', { channel: 'email', page: location.pathname });
-  } else if (/^https?:/.test(href) && new URL(href).host !== location.host) {
-    const host = new URL(href).host;
+  } else if (/^https?:$/.test(a.protocol) && a.host !== location.host) {
+    const host = a.host;
     const channel = /linkedin/.test(host) ? 'linkedin' : /github/.test(host) ? 'github' : /velog/.test(host) ? 'velog' : undefined;
-    track('outbound_click', { href, host, label, channel, page: location.pathname });
+    track('outbound_click', { host, channel, page: location.pathname });
   }
 }
 
 /** 글 끝까지 읽었는지. 페이지가 바뀔 때마다 부릅니다. */
 export function watchReadEnd() {
+  if (!enabled || !('IntersectionObserver' in window)) return;
   const end = document.querySelector<HTMLElement>('[data-read-end]');
   if (!end) return;
+  const page = location.pathname;
+  let active = true;
   const io = new IntersectionObserver(([e]) => {
-    if (!e.isIntersecting) return;
-    track('post_read_complete', { slug: end.dataset.readEnd, page: location.pathname });
+    if (!active || !e.isIntersecting || location.pathname !== page) return;
+    active = false;
+    track('post_read_complete', { slug: end.dataset.readEnd, page });
     io.disconnect();
   });
   io.observe(end);
+  return () => {
+    active = false;
+    io.disconnect();
+  };
 }
 
 let started = false;
 export async function initAnalytics() {
-  if (started) return;
+  if (started || !enabled || !KEY) return;
   started = true;
   document.addEventListener('click', onClick, { capture: true });
-  if (!KEY) return;
-  const { default: posthog } = await import('posthog-js');
+  const sdk = await import('posthog-js').catch(() => null);
+  if (!sdk) {
+    document.removeEventListener('click', onClick, true);
+    queue.length = 0;
+    enabled = false;
+    return;
+  }
+  const posthog = sdk.default;
   posthog.init(KEY, {
     api_host: HOST,
     defaults: '2025-05-24',
     capture_pageview: 'history_change',
     capture_pageleave: true,
     autocapture: true,
+    mask_all_text: true,
+    mask_all_element_attributes: true,
+    mask_personal_data_properties: true,
+    disable_capture_url_hashes: true,
+    property_denylist: ['$external_click_url', '$title'],
     enable_heatmaps: true,
     person_profiles: 'identified_only',
-    session_recording: { maskAllInputs: true },
+    session_recording: { maskAllInputs: true, maskTextSelector: '*' },
   });
   posthog.register({ theme: document.documentElement.dataset.theme ?? 'dark' });
   ph = posthog;

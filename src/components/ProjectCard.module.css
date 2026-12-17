@@ -58,23 +58,20 @@
 }
 /* 화면 귀퉁이의 로고 */
 .sticker {
+  --doodle-ink: var(--text);
+  --doodle-paper: var(--bg);
   position: absolute;
-  left: 14px;
-  top: 14px;
+  left: 2.8%;
+  top: 8.6%;
   z-index: 2;
-  width: 44px;
-  height: 44px;
-  padding: 5px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--bg) 62%, transparent);
-  border: 1px solid var(--line);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  width: 10.5%;
+  aspect-ratio: 1;
+  transform: translateY(-50%) rotate(-3deg);
+  filter: drop-shadow(0 2px 4px #10182033);
   transition: transform 520ms cubic-bezier(0.34, 1.6, 0.64, 1);
 }
-.large .sticker {
-  width: 54px;
-  height: 54px;
+.sticker:has(:global(.knot-mark)) {
+  width: 13.5%;
 }
 .sticker svg {
   width: 100%;
@@ -82,7 +79,7 @@
   display: block;
 }
 .project:hover .sticker {
-  transform: rotate(-6deg) scale(1.06);
+  transform: translateY(-54%) rotate(-7deg) scale(1.06);
 }
 .top {
   display: flex;
@@ -182,11 +179,4 @@
     gap: 24px;
   }
 
-}
-
-.sticker:has(:global(.knot-mark)) {
-  border: 0;
-  background: transparent;
-  backdrop-filter: none;
-  filter: drop-shadow(0 2px 6px #10182055);
 }

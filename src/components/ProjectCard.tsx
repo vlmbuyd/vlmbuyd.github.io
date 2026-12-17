@@ -43,7 +43,7 @@ export default function ProjectCard({ project, index = 0, size = 'normal' }: { p
         {size === 'large' && <p className={s.summary}>{summary}</p>}
         {point ? (
           <p className={s.point}>
-            <span className={clsx(s.pointLabel, 'hand')}>이것만은 꼭</span>
+            <span className={clsx(s.pointLabel, 'hand')}>주요 경험</span>
             {point.title}
           </p>
         ) : (

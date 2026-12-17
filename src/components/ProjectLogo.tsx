@@ -15,12 +15,11 @@ const KNOT =
   'M166 64 C166 90 163 116 160 142 C160 146 166 146 170 141 ' +
   'M146 96 C160 92 174 88 186 82';
 
-/** 칠한 면(살짝 어긋남) + 빗금 + 테두리 한 벌 */
-function Shape({ d, fill, ink = INK, w = 4, hatch = true }: { d: string; fill: string; ink?: string; w?: number; hatch?: boolean }) {
+/** 색연필 면을 윤곽에서 조금 벗어나게 칠합니다. */
+function Shape({ d, fill, ink = '#EDE7DA', w = 4 }: { d: string; fill: string; ink?: string; w?: number }) {
   return (
     <>
       <path d={d} fill={fill} transform="translate(3 2.4)" />
-      {hatch && <path d={d} fill="url(#hatch)" opacity="0.28" transform="translate(3 2.4)" />}
       <path d={d} fill="none" stroke={ink} strokeWidth={w} strokeLinejoin="round" strokeLinecap="round" />
     </>
   );
@@ -34,7 +33,7 @@ const spark = (cx: number, cy: number, r: number) => {
 };
 
 /** 앱 아이콘 원본의 비율과 색을 유지하고 바깥 테두리에 연필 효과를 입힙니다. */
-function HanjariIcon({ smooth }: { smooth: boolean }) {
+function HanjariIcon() {
   const clip = useId();
   const frame = roundSquare(22, 22, 156, 40);
   return (
@@ -43,49 +42,50 @@ function HanjariIcon({ smooth }: { smooth: boolean }) {
         <clipPath id={clip}><path d={frame} /></clipPath>
       </defs>
       <image href="/brand/hanjari.svg" x="22" y="22" width="156" height="156" clipPath={`url(#${clip})`} />
-      <path d={frame} fill="none" stroke={INK} strokeWidth="4" filter={smooth ? undefined : "url(#pencil)"} />
+      <path d={frame} fill="none" stroke="#EDE7DA" strokeWidth="4" />
     </>
   );
 }
 
-function logoFilter(id: LogoId, boil = false) {
-  if (id === 'knot' || id === 'hanjari') return undefined;
-  return boil ? 'url(#pencil-boil)' : 'url(#pencil)';
-}
-
-function Logo({ id, smooth = false }: { id: LogoId; smooth?: boolean }) {
+function Logo({ id }: { id: LogoId }) {
+  const gradient = useId();
   switch (id) {
     case 'knot':
-      return <image href="/brand/knot.svg" x="9" y="46" width="182" height="108" />;
+      return (
+        <>
+          <image href="/brand/knot.svg" x="9" y="46" width="182" height="108" />
+          <path d="M28 50 L17 39 M43 40 L39 24 M56 34 L59 26" fill="none" stroke="#9CB5F8" strokeWidth="4.8" strokeLinecap="round" />
+          <path d={spark(163, 153, 9)} fill="#B9CCF9" stroke="#E4EAFE" strokeWidth="2" />
+        </>
+      );
     case 'hanjari':
-      return <HanjariIcon smooth={smooth} />;
-    // knot 워드마크: 실제 랜딩의 손글씨. 알갱이가 모여 글씨가 되는 느낌을 점선 획으로 살렸습니다.
+      return <HanjariIcon />;
+    // 랜딩의 손글씨를 진주색 연필로 따라 씁니다.
     case 'knotword':
       return (
         <>
           <defs>
-            <linearGradient id="knot-sheen" x1="0" y1="0" x2="1" y2="0.4">
+            <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="0.4">
               <stop offset="0" stopColor="#CBC3EC" />
               <stop offset="0.5" stopColor="#B7D7E8" />
               <stop offset="1" stopColor="#E8DDC2" />
             </linearGradient>
           </defs>
-          <path d={KNOT} fill="none" stroke="url(#knot-sheen)" strokeWidth="15" strokeLinecap="round" strokeLinejoin="round" transform="translate(2.5 2)" />
-          <path d={KNOT} fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="0.1 4.2" />
-          <path d={KNOT} fill="none" stroke={INK} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.85" />
+          <path d={KNOT} fill="none" stroke={`url(#${gradient})`} strokeWidth="15" strokeLinecap="round" strokeLinejoin="round" transform="translate(2.5 2)" />
+          <path d={KNOT} fill="none" stroke="#FFFBF0" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" opacity="0.65" />
         </>
       );
     // plop: 짙은 초록 아이콘 위, 물방울 친구와 퐁 하고 퍼지는 물결
     case 'plop':
       return (
         <>
-          <Shape d={roundSquare(26, 26, 148, 44)} fill="#15231D" hatch={!smooth} />
+          <Shape d={roundSquare(26, 26, 148, 44)} fill="#15231D" />
           <path d="M44 138 C44 124 156 124 156 138 C156 152 44 152 44 138 Z" fill="none" stroke="#A1E8CE" strokeWidth="3" opacity="0.45" />
           <path d="M66 138 C66 130 134 130 134 138 C134 146 66 146 66 138 Z" fill="none" stroke="#A1E8CE" strokeWidth="3" opacity="0.75" />
           <Shape
             d="M100 50 C118 50 126 64 126 74 C148 74 158 94 150 112 C156 138 126 154 104 140 C80 156 50 136 58 112 C42 96 56 70 78 72 C78 58 88 50 100 50 Z"
             fill="#A1E8CE"
-            hatch={false}
+            ink="#19392B"
           />
           <path d="M86 92 L86 104 M114 92 L114 104" stroke="#19392B" strokeWidth="8" strokeLinecap="round" />
         </>
@@ -95,7 +95,7 @@ function Logo({ id, smooth = false }: { id: LogoId; smooth?: boolean }) {
       return (
         <>
           <defs>
-            <linearGradient id="falling-pink" x1="0" y1="0" x2="1" y2="1">
+            <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
               <stop offset="0" stopColor="#F7B8E4" />
               <stop offset="1" stopColor="#E879C6" />
             </linearGradient>
@@ -104,7 +104,7 @@ function Logo({ id, smooth = false }: { id: LogoId; smooth?: boolean }) {
             <text x="3" y="3" textAnchor="middle" fontFamily="var(--font-sans)" fontWeight="900" fontSize="54" fill={INK} letterSpacing="-2">
               Fall:ing
             </text>
-            <text x="0" y="0" textAnchor="middle" fontFamily="var(--font-sans)" fontWeight="900" fontSize="54" fill="url(#falling-pink)" stroke={INK} strokeWidth="2.6" paintOrder="stroke" letterSpacing="-2">
+            <text x="0" y="0" textAnchor="middle" fontFamily="var(--font-sans)" fontWeight="900" fontSize="54" fill={`url(#${gradient})`} stroke={INK} strokeWidth="2.6" paintOrder="stroke" letterSpacing="-2">
               Fall:ing
             </text>
           </g>
@@ -116,16 +116,16 @@ function Logo({ id, smooth = false }: { id: LogoId; smooth?: boolean }) {
     case 'ouch':
       return (
         <>
-          <Shape d={roundSquare(30, 30, 140, 36)} fill="#2FB5AE" hatch={!smooth} />
-          <Shape d="M88 58 L112 58 L112 88 L142 88 L142 112 L112 112 L112 142 L88 142 L88 112 L58 112 L58 88 L88 88 Z" fill="#F6F2E9" hatch={false} />
+          <Shape d={roundSquare(30, 30, 140, 36)} fill="#2FB5AE" />
+          <Shape d="M88 58 L112 58 L112 88 L142 88 L142 112 L112 112 L112 142 L88 142 L88 112 L58 112 L58 88 L88 88 Z" fill="#F6F2E9" />
         </>
       );
     // 레시픽: 빨간 아이콘 위 김이 나는 그릇
     case 'recipick':
       return (
         <>
-          <Shape d={roundSquare(30, 30, 140, 36)} fill="#EE5D4E" hatch={!smooth} />
-          <Shape d="M56 98 L144 98 C144 130 122 146 100 146 C78 146 56 130 56 98 Z" fill="#F6F2E9" hatch={false} />
+          <Shape d={roundSquare(30, 30, 140, 36)} fill="#EE5D4E" />
+          <Shape d="M56 98 L144 98 C144 130 122 146 100 146 C78 146 56 130 56 98 Z" fill="#F6F2E9" />
           <path d="M84 84 C76 74 90 68 82 56 M104 84 C96 74 110 68 102 56 M124 84 C116 74 130 68 122 56" fill="none" stroke="#F6F2E9" strokeWidth="5" strokeLinecap="round" />
         </>
       );
@@ -133,7 +133,7 @@ function Logo({ id, smooth = false }: { id: LogoId; smooth?: boolean }) {
     case 'likelion':
       return (
         <g transform="translate(28 64) scale(1.2)">
-          <Shape d="M0 0L34.85 21.8083V60H85.1583V45.9333H41.8833V0H0ZM85.15 0V21.8083L120 0H85.15Z" fill="#FF6A1A" hatch={!smooth} w={3.2} />
+          <Shape d="M0 0L34.85 21.8083V60H85.1583V45.9333H41.8833V0H0ZM85.15 0V21.8083L120 0H85.15Z" fill="#FF6A1A" w={3.2} />
         </g>
       );
   }
@@ -142,7 +142,7 @@ function Logo({ id, smooth = false }: { id: LogoId; smooth?: boolean }) {
 export default function ProjectLogo({ id, className, boil = false }: { id: LogoId; className?: string; boil?: boolean }) {
   return (
     <svg className={clsx('project-logo', id === 'knot' && 'knot-mark', className)} viewBox="0 0 200 200" aria-hidden="true">
-      <g filter={logoFilter(id, boil)}>
+      <g filter={boil ? 'url(#pencil-boil)' : 'url(#pencil-mark)'}>
         <Logo id={id} />
       </g>
     </svg>
@@ -152,8 +152,8 @@ export default function ProjectLogo({ id, className, boil = false }: { id: LogoI
 /** 다른 SVG 안에 그릴 때 */
 export function ProjectLogoGroup({ id, transform, className }: { id: LogoId; transform?: string; className?: string }) {
   return (
-    <g transform={transform} className={className}>
-      <Logo id={id} smooth />
+    <g transform={transform} className={className} filter="url(#pencil)">
+      <Logo id={id} />
     </g>
   );
 }

@@ -17,7 +17,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const b = getBook((await params).id);
-  return b ? { title: `${b.title} | 서재`, description: b.line } : {};
+  return b ? { title: `${b.title} | 서재`, description: b.line || `${b.author}의 《${b.title}》에서 밑줄 친 구절을 모았습니다.` } : {};
 }
 
 const dateLabel = (d?: string) => (d ? d.replace(/-/g, '.') : '');
@@ -40,6 +40,7 @@ export default async function BookPage({ params }: Params) {
   const i = books.findIndex((b) => b.id === id);
   if (i < 0) notFound();
   const b = books[i];
+  const reading = b.status === 'reading';
   const prev = books[i - 1];
   const next = books[i + 1];
 
@@ -62,8 +63,11 @@ export default async function BookPage({ params }: Params) {
     if (r.block.type === 'heading') {
       flush();
       sections.push({ id: `sec-${k}`, title: r.block.text, entries: [] });
-    } else if (r.block.type === 'quote') pending.push(r);
-    else if (r.html.length > 0) flush(r);
+    } else if (r.block.type === 'quote') {
+      // 읽는 중에 적은 메모는 바로 앞 구절에 연결합니다.
+      if (reading && rendered[k + 1]?.block.type === 'mine') flush();
+      pending.push(r);
+    } else if (r.html.length > 0) flush(r);
   });
   flush();
   const visible = sections.filter((x) => x.entries.length > 0 || x.title);
@@ -89,10 +93,10 @@ export default async function BookPage({ params }: Params) {
     <article>
       <header className={clsx('wrap', s.reading)}>
         <div className={s.bigCover} data-reveal="">
-          <BookCover id={b.id} title={b.title} author={b.author} color={b.color} />
+          <BookCover id={b.id} title={b.coverTitle} author={b.author} color={b.color} />
         </div>
         <div className={s.info} data-reveal="">
-          <Link href="/shelf/#records" className={clsx('eyebrow', s.back)}>
+          <Link href={reading ? '/shelf/?books=reading#records' : '/shelf/#records'} className={clsx('eyebrow', s.back)}>
             ← 기록 서가
           </Link>
           <div className={s.bookTitle}>
@@ -123,6 +127,7 @@ export default async function BookPage({ params }: Params) {
             </a>
           </div>
           <p className={s.meta}>
+            {reading && <span className="accent">읽는 중</span>}
             <span>{b.author}</span>
             <span>{[...b.categories, b.format].filter(Boolean).join(' / ')}</span>
             {b.stars > 0 && (
@@ -132,20 +137,28 @@ export default async function BookPage({ params }: Params) {
               </span>
             )}
           </p>
-          <p className={s.line}>{b.line}</p>
+          {b.line && <p className={s.line}>{b.line}</p>}
           <dl className={s.stats}>
             <div>
-              <dt>읽은 기간</dt>
-              <dd>{period}</dd>
+              <dt>{reading ? '읽기 시작' : '읽은 기간'}</dt>
+              <dd>{reading ? dateLabel(b.started) : period}</dd>
             </div>
+            {reading && b.lastMarkedPage > 0 && (
+              <div>
+                <dt>마지막 밑줄</dt>
+                <dd>{b.lastMarkedPage}쪽</dd>
+              </div>
+            )}
             <div>
               <dt>밑줄</dt>
               <dd>{b.quoteCount}곳</dd>
             </div>
-            <div>
-              <dt>메모</dt>
-              <dd>{mineCount}편</dd>
-            </div>
+            {(!reading || mineCount > 0) && (
+              <div>
+                <dt>메모</dt>
+                <dd>{mineCount}편</dd>
+              </div>
+            )}
           </dl>
         </div>
       </header>

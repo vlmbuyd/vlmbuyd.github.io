@@ -28,6 +28,7 @@ jobs:
         env:
           NEXT_PUBLIC_POSTHOG_KEY: ${{ vars.PUBLIC_POSTHOG_KEY }}
           NEXT_PUBLIC_POSTHOG_HOST: ${{ vars.PUBLIC_POSTHOG_HOST }}
+      - run: npm run portfolio:pdf
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out

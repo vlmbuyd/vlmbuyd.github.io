@@ -9,7 +9,13 @@ import s from './PostCard.module.css';
 export default function PostCard({ post, index = 0, showDescription = true }: { post: PostSummary; index?: number; showDescription?: boolean }) {
   return (
     <Link href={`/posts/${post.id}`} className={`${s.card} dance-on-hover`} data-reveal="" style={vars({ '--d': index % 4 })}>
-      <Thumbnail art={post.art} logo={post.logo} />
+      {post.category === 'journal' && post.photo ? (
+        <div className={s.print}>
+          <img src={post.photo} alt="" loading="lazy" decoding="async" />
+        </div>
+      ) : (
+        <Thumbnail art={post.art} logo={post.logo} />
+      )}
       <div className={s.body}>
         {post.review && (
           <p className={s.reviewOf}>
@@ -17,7 +23,7 @@ export default function PostCard({ post, index = 0, showDescription = true }: { 
             {post.review.rating != null && <span className={s.stars}>{'★'.repeat(Math.round(post.review.rating))}</span>}
           </p>
         )}
-        <h3 className={s.title}>{post.title}</h3>
+        <h3 className={s.title}>{post.category === 'journal' ? post.title.replace(/^\[[^\]]+\]\s*/, '') : post.title}</h3>
         {showDescription && post.description && <p className={s.desc}>{post.description}</p>}
       </div>
       <div className={s.meta}>

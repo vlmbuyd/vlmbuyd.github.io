@@ -1,36 +1,54 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Lexer, Parser, TextRenderer } from 'marked';
 import BookCover from '@/components/BookCover';
 import Thumbnail from '@/components/Thumbnail';
-import { getBooks } from '@/lib/books';
+import { getBooks, type Book } from '@/lib/books';
 import { getPosts, getSeries, postArt, type Post } from '@/lib/content';
 import { personalSeries, seriesStatus } from '@/lib/shelf';
 import { vars } from '@/lib/css';
 import { formatDate } from '@/lib/format';
 import Shelves from './Shelves';
+import BookList from './BookList';
+import JournalRail from './JournalRail';
 import Volume from './Volume';
 import s from './library.module.css';
 
 export const metadata: Metadata = {
   title: '서재',
-  description: '개발 서가에는 공부 노트와 연재를, 기록 서가에는 읽은 책과 회고를 모았습니다.',
+  description: '개발 서가에는 공부 노트와 연재를, 기록 서가에는 독서 기록과 회고를 모았습니다.',
 };
 
-function Records({ posts }: { posts: Post[] }) {
-  return posts.map((p) => {
-    const [, label, title] = p.data.title.match(/^\[([^\]]+)\]\s*(.*)$/) ?? [];
-    return (
-      <Link href={`/posts/${p.id}`} key={p.id} className={s.row}>
-        <Thumbnail art={{ ...postArt(p), look: 'night' }} shape="square" />
-        <span>
-          {label && <small>{label}</small>}
-          {title || p.data.title}
-        </span>
-        <time dateTime={p.data.date.toISOString()}>{formatDate(p.data.date, 'short')}</time>
-        <span aria-hidden="true">↗</span>
-      </Link>
-    );
-  });
+function excerpt({ body, data }: Post) {
+  if (data.spoiler) return data.description;
+  const parser = new Parser();
+  const renderer = new TextRenderer();
+  for (const block of Lexer.lex(body)) {
+    if (block.type !== 'paragraph' || !block.tokens) continue;
+    const line = parser
+      .parseInline(block.tokens, renderer)
+      .replace(/<[^>]*>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (line.length >= 18) return line.length > 90 ? line.slice(0, 90) + '…' : line;
+  }
+  return data.description;
+}
+
+function journalEntry(post: Post) {
+  const { title, date, photo } = post.data;
+  const [, label, headline] = title.match(/^\[([^\]]+)\]\s*(.*)$/) ?? [];
+  const art = postArt(post);
+  return {
+    id: post.id,
+    title: (headline || title).trim(),
+    label,
+    excerpt: excerpt(post),
+    date: date.toISOString(),
+    dateLabel: formatDate(date, 'short'),
+    color: art.bg,
+    picture: photo ? <img src={photo} loading="lazy" alt="" /> : <Thumbnail art={{ ...art, look: 'paper' }} shape="wide" />,
+  };
 }
 
 export default function ShelfPage() {
@@ -45,7 +63,7 @@ export default function ShelfPage() {
   const dev = (
     <>
       <h2>
-        공부하며 엮은 책 <small>{study.length}권</small>
+        공부 노트 <small>{study.length}가지 주제</small>
       </h2>
       <div className={s.volumes}>
         {study.map((v, i) => (
@@ -53,74 +71,76 @@ export default function ShelfPage() {
             <Volume series={v} number={i + 1} />
             <div className={s.detail}>
               <span>{seriesStatus(v)}</span>
-              {v.posts.length ? v.posts.length + '편' : '읽을 목록'}
+              {v.posts.length ? v.posts.length + '편' : null}
             </div>
           </Link>
         ))}
       </div>
       {writing.length > 0 && (
         <h2>
-          이어 쓴 글 <small>{writing.length}개 시리즈</small>
+          연재 <small>{writing.length}개 시리즈</small>
         </h2>
       )}
       <div className={s.series}>
         {writing.map((v) => (
           <article key={v.id}>
-            <Link href={`/shelf/${v.id}`} className={s.item}>
-              <Volume series={v} />
-            </Link>
-            <div>
-              <h3>
-                <Link href={`/shelf/${v.id}`}>
-                  {v.data.title} <small>{v.posts.length}편 ↗</small>
-                </Link>
-              </h3>
+            <h3>
+              <Link href={`/shelf/${v.id}`}>
+                {v.data.title}{' '}
+                <small>
+                  {v.posts.length}편 <span aria-hidden="true">↗</span>
+                </small>
+              </Link>
+            </h3>
+            <ol>
               {v.posts
                 .filter((p) => p.data.category !== 'journal')
                 .slice(0, 3)
                 .map((p) => (
-                  <Link key={p.id} href={`/posts/${p.id}`}>
-                    {p.data.title}
-                  </Link>
+                  <li key={p.id}>
+                    <Link href={`/posts/${p.id}`}>{p.data.title}</Link>
+                  </li>
                 ))}
-            </div>
+            </ol>
           </article>
         ))}
       </div>
     </>
   );
 
+  const bookCards = (status: Book['status']) =>
+    books
+      .filter((b) => b.status === status)
+      .map((b, i) => (
+        <Link className={s.item} key={b.id} href={`/shelf/books/${b.id}`} data-ph="book_open" data-ph-status={b.status} style={vars({ '--order': i })}>
+          <BookCover id={b.id} title={b.coverTitle} author={b.author} color={b.color} />
+          <div className={s.detail}>
+            {b.status === 'reading' ? <span className={s.inProgress}>읽는 중</span> : <span>{b.when}</span>}
+            {b.quoteCount ? '밑줄 ' + b.quoteCount + '곳' : '독서 기록'}
+          </div>
+        </Link>
+      ));
+
   const records = (
     <>
-      <h2>
-        읽은 책 <small>{books.length}권</small>
-      </h2>
-      <div className={s.books}>
-        {books.map((b, i) => (
-          <Link className={s.item} key={b.id} href={`/shelf/books/${b.id}`} style={vars({ '--order': i })}>
-            <BookCover id={b.id} title={b.title} author={b.author} color={b.color} />
-            <div className={s.detail}>
-              <span>{b.when}</span>
-              {b.quoteCount ? '밑줄 ' + b.quoteCount + '곳' : '독서 기록'}
-            </div>
+      <BookList finished={bookCards('finished')} reading={bookCards('reading')} />
+      <div className={s.heading}>
+        <h2>
+          회고와 떠도는 생각들 <small>{journals.length}편</small>
+        </h2>
+        {series.filter(personalSeries).map((v) => (
+          <Link className={s.collection} key={v.id} href={`/shelf/${v.id}`}>
+            {v.data.title} {v.posts.length}편 모아 보기 <span aria-hidden="true">↗</span>
           </Link>
         ))}
       </div>
-      <h2>
-        회고와 떠도는 생각들 <small>{journals.length}편</small>
-      </h2>
-      {series.filter(personalSeries).map((v) => (
-        <Link className={s.collection} key={v.id} href={`/shelf/${v.id}`}>
-          {v.data.title} {v.posts.length}편 모아 보기 ↗
-        </Link>
-      ))}
-      <Records posts={journals} />
+      <JournalRail entries={journals.map(journalEntry)} />
       {reviews.length > 0 && (
         <>
           <h2>
             보고 난 뒤 <small>{reviews.length}편</small>
           </h2>
-          <Records posts={reviews} />
+          <JournalRail entries={reviews.map(journalEntry)} />
         </>
       )}
     </>

@@ -1,5 +1,5 @@
 /**
- * 읽은 책 기록을 content/books 의 마크다운에서 읽어 옵니다.
+ * 독서 기록을 content/books 의 마크다운에서 읽어 옵니다.
  * 본문 규칙
  * - `## 제목` 은 소제목입니다.
  * - `> **18-19p** ...` 처럼 인용 블록으로 쓴 것은 책에서 밑줄 그은 문장입니다. 첫 굵은 글이 쪽수입니다.
@@ -19,7 +19,9 @@ export type BookBlock =
 export type Book = {
   id: string;
   title: string;
+  coverTitle: string;
   author: string;
+  status: 'reading' | 'finished';
   when: string;
   started?: string;
   finished?: string;
@@ -30,6 +32,7 @@ export type Book = {
   categories: string[];
   blocks: BookBlock[];
   quoteCount: number;
+  lastMarkedPage: number;
   firstQuote?: string;
   /** 교보문고 검색 주소 */
   buy: string;
@@ -109,7 +112,9 @@ export function getBooks(): Book[] {
       return {
         id: f.replace(/\.md$/, ''),
         title,
+        coverTitle: String(data.coverTitle ?? title),
         author: String(data.author ?? ''),
+        status: data.status === 'reading' ? 'reading' : 'finished',
         when: String(data.when ?? ''),
         started: day(data.started),
         finished: day(data.finished),
@@ -120,11 +125,16 @@ export function getBooks(): Book[] {
         categories: Array.isArray(data.categories) ? data.categories.map(String) : [],
         blocks,
         quoteCount: quotes.length,
+        lastMarkedPage: Math.max(0, ...quotes.flatMap((q) => q.page.match(/\d+/g) ?? []).map(Number)),
         firstQuote: quotes.find((q) => q.paras.join('').length > 30)?.paras.join(' ').replace(/\*\*/g, ''),
         buy: bookSearchUrl(title),
       } satisfies Book;
     })
-    .sort((a, b) => (b.finished ?? '').localeCompare(a.finished ?? ''));
+    .sort((a, b) => {
+      if (a.status !== b.status) return a.status === 'reading' ? 1 : -1;
+      const date = a.status === 'reading' ? 'started' : 'finished';
+      return (b[date] ?? '').localeCompare(a[date] ?? '');
+    });
   return cache;
 }
 

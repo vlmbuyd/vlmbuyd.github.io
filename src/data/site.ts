@@ -35,7 +35,7 @@ export const NAV = [
 export const SITEMAP = [
   { href: '/', label: '처음' },
   { href: '/portfolio', label: '포트폴리오' },
-  { href: '/projects', label: '작업 모음' },
+  { href: '/projects', label: '프로젝트' },
   { href: '/activities', label: '활동' },
   { href: '/posts', label: '글' },
   { href: '/shelf', label: '서재' },

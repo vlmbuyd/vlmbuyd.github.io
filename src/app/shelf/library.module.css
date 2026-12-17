@@ -27,7 +27,8 @@
   font-size: 19px;
   transition: color 200ms;
 }
-.tabs button:is([aria-selected='true'], :hover, :focus-visible) {
+.tabs button:is([aria-selected='true'], [aria-pressed='true'], :hover, :focus-visible),
+.inProgress {
   color: var(--accent);
 }
 .tabs path {
@@ -48,7 +49,7 @@
   stroke-dashoffset: 1;
   transition: stroke-dashoffset 460ms var(--ease);
 }
-.tabs [aria-selected='true'] .stroke {
+.tabs :is([aria-selected='true'], [aria-pressed='true']) .stroke {
   stroke-dashoffset: 0;
 }
 .panel {
@@ -64,7 +65,6 @@
   margin-top: 44px;
 }
 .panel small,
-.row time,
 .detail {
   color: var(--text-2);
   font: 400 13px/1.6 var(--font-mono);
@@ -81,6 +81,30 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 42px 5.5%;
   padding-inline: 2%;
+}
+.books[hidden] {
+  display: none;
+}
+.bookHeading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-block: clamp(30px, 4vw, 44px) 24px;
+}
+.panel .bookHeading h2:first-child {
+  margin: 0;
+}
+.bookHeading .tabs {
+  gap: 18px;
+}
+.bookHeading .tabs button {
+  font-size: 16px;
+}
+.bookHeading .tabs small {
+  font-size: 12px;
+  color: inherit;
 }
 .item {
   display: block;
@@ -157,66 +181,59 @@
   word-break: keep-all;
 }
 .series {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 48px;
 }
 .series article {
-  display: grid;
-  grid-template-columns: 29% 1fr;
-  align-items: center;
-  gap: 24px;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
 }
-.series article > div {
-  display: grid;
+.series h3 a {
+  display: flex;
+  align-items: baseline;
   gap: 10px;
+  font: 600 30px/1.2 var(--font-serif);
 }
-.series h3 {
-  font-size: 24px;
+.series ol {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: post;
 }
-.series h3 small {
-  margin-left: 6px;
-}
-.series article > div > a {
-  color: var(--text-2);
-  font-size: 15px;
+.series li a {
+  display: flex;
+  gap: 14px;
+  padding-block: 10px;
+  font-size: 16px;
   line-height: 1.5;
+  counter-increment: post;
 }
-.series a:is(:hover, :focus-visible),
-.row:is(:hover, :focus-visible) {
+.series li a::before {
+  content: counter(post, decimal-leading-zero);
+  font: 22px/1.1 var(--font-hand);
   color: var(--accent);
+}
+.series a:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 72px 0 16px;
+}
+.panel .heading h2:first-child {
+  margin: 0;
 }
 .collection {
-  display: inline-block;
   color: var(--accent);
   font: 24px/1.25 var(--font-hand);
-  margin-bottom: 15px;
 }
-.collection:hover {
+.collection:is(:hover, :focus-visible) {
   text-decoration: underline;
-}
-.row {
-  display: grid;
-  grid-template-columns: 64px 1fr auto auto;
-  align-items: center;
-  gap: 24px;
-  border-top: 1px solid var(--line);
-  padding: 18px 0;
-  font-size: clamp(17px, 2vw, 22px);
-  line-height: 1.4;
-  letter-spacing: -0.035em;
-  font-weight: 550;
-  transition: color 0.25s;
-}
-.row small {
-  display: block;
-  margin-bottom: 4px;
-}
-.row > :first-child {
-  border-radius: 8px;
-  transition: transform 0.3s var(--ease);
-}
-.row:is(:hover, :focus-visible) > :first-child {
-  transform: translateY(-3px) rotate(-5deg);
+  text-underline-offset: 4px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .panel:not([hidden]) .item {
@@ -245,9 +262,6 @@
   .series {
     gap: 32px;
     grid-template-columns: 1fr;
-  }
-  .series article {
-    grid-template-columns: min(28%, 150px) 1fr;
   }
 }
 @media (max-width: 720px) {
@@ -280,12 +294,8 @@
   .panel h2:first-child {
     margin-top: 30px;
   }
-  .row {
-    grid-template-columns: 52px 1fr auto;
-    gap: 12px;
-  }
-  .row time {
-    display: none;
+  .heading {
+    margin: 46px 0 10px;
   }
   .detail {
     font-size: 12px;
@@ -295,15 +305,6 @@
   .volumes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 26px 6%;
-  }
-  .series article {
-    gap: 16px;
-  }
-  .series article > div > a {
-    font-size: 14px;
-  }
-  .series h3 {
-    font-size: 20px;
   }
 }
 @media (max-width: 360px) {

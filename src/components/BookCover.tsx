@@ -1,16 +1,15 @@
 /**
  * 책 표지를 우리 사이트의 말투로 다시 그린 것.
- * 어두운 바탕, 번져 나오는 색, 고운 입자, 가는 선 그림 하나, 그리고 책 이름을 얹습니다.
+ * 어두운 바탕에 색을 번지게 하고 그 위에 연필로 그림을 그립니다.
  */
+import { useId } from 'react';
 import clsx from 'clsx';
-import Doodle from './Doodle';
+import Doodle, { NIGHT_PENCIL } from './Doodle';
 import { coverSpec } from '@/lib/bookcover';
 import { pencil } from '@/lib/palette';
 import { rng } from '@/lib/hash';
 import { vars } from '@/lib/css';
 import s from './BookCover.module.css';
-
-const LINE = '#EDE7DA';
 
 type Props = {
   id: string;
@@ -30,21 +29,21 @@ export default function BookCover({ id, title, author, color, className }: Props
   const spec = coverSpec(id);
   const tint = pencil(color) ?? '#E2D8C3';
   const r = rng(id);
-  const uid = `bc-${id}`;
+  const uid = useId();
   const dust = Array.from({ length: 26 }, () => ({ x: r() * 300, y: r() * 400, o: 0.1 + r() * 0.4, d: 0.5 + r() * 1.0 }));
   const motifAt =
     spec.layout === 'plate'
       ? 'translate(62 54) scale(0.88)'
       : spec.layout === 'corner'
-        ? 'translate(120 196) rotate(-6 100 100) scale(1.05)'
-        : 'translate(110 36) scale(0.4)';
+        ? 'translate(94 184) rotate(-6 100 100)'
+        : 'translate(87 35) scale(0.63)';
 
   return (
     <div className={clsx(s.cover, className)} data-layout={spec.layout} style={vars({ '--tint': tint })}>
       <svg className={s.art} viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
           <radialGradient id={`${uid}-g`} cx={spec.layout === 'corner' ? '78%' : '50%'} cy={spec.layout === 'corner' ? '80%' : '38%'} r="75%">
-            <stop offset="0" stopColor={tint} stopOpacity="0.5" />
+            <stop offset="0" stopColor={tint} stopOpacity="0.4" />
             <stop offset="0.55" stopColor={tint} stopOpacity="0.1" />
             <stop offset="1" stopColor={tint} stopOpacity="0" />
           </radialGradient>
@@ -53,7 +52,7 @@ export default function BookCover({ id, title, author, color, className }: Props
         <rect width="300" height="400" fill={`url(#${uid}-g)`} />
         {spec.layout === 'band' && <rect y="196" width="300" height="86" fill={tint} fillOpacity="0.9" />}
         {spec.waves && (
-          <g fill="none" stroke={LINE} strokeLinecap="round" opacity="0.4">
+          <g fill="none" filter="url(#pencil)" stroke={NIGHT_PENCIL.ink} strokeLinecap="round" opacity="0.4">
             {[0, 1, 2, 3, 4].map((i) => (
               <path key={i} d={wave(250 + i * 22, 7 + i, i * 1.3)} strokeWidth={1.4 - i * 0.12} opacity={1 - i * 0.14} />
             ))}
@@ -62,9 +61,7 @@ export default function BookCover({ id, title, author, color, className }: Props
         {dust.map((p, i) => (
           <circle key={i} cx={p.x} cy={p.y} r={p.d} fill="#fff" opacity={p.o} />
         ))}
-        <g transform={motifAt}>
-          <Doodle name={spec.motif} asGroup ink={LINE} paper="transparent" tint="transparent" weight={2.4} smooth offset={0} />
-        </g>
+        <Doodle name={spec.motif} asGroup transform={motifAt} {...NIGHT_PENCIL} />
       </svg>
       <span className={s.fold} aria-hidden="true" />
       <div className={s.text}>

@@ -9,8 +9,41 @@
   min-height: min(815px, calc(100svh - var(--header-h)));
 }
 .greet {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2vw, 26px);
   font: 400 clamp(22px, 2.1vw, 29px)/1.35 var(--font-hand);
   color: var(--accent);
+}
+.greet .portrait {
+  flex: none;
+  position: relative;
+  width: clamp(68px, 7vw, 92px);
+  padding: 4px 4px 9px;
+  transform: rotate(-6deg);
+  background: #efe9dc;
+  border-radius: 2px;
+  box-shadow: 0 7px 14px #0003;
+  transition: transform 380ms var(--ease);
+  cursor: zoom-in;
+}
+.portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.greet .portrait:is(:hover, :focus-visible) {
+  transform: rotate(-1deg) scale(1.08);
+}
+.portrait::after {
+  position: absolute;
+  top: -5px;
+  left: 28%;
+  width: 47%;
+  height: 12px;
+  background: #98afe6bc;
+  content: '';
+  transform: rotate(9deg);
 }
 .words {
   animation: arrive 0.52s var(--ease);
@@ -51,7 +84,7 @@
   max-width: 26em;
   font-size: clamp(16px, 1.45vw, 18px);
   line-height: 1.9;
-  min-height: 7.6em;
+  min-height: 5.7em;
 }
 .book {
   min-width: 0;

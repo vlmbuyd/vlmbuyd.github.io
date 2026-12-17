@@ -15,7 +15,7 @@ export default function SiteEffects() {
   }, []);
   useEffect(() => {
     bootPage();
-    watchReadEnd();
+    return watchReadEnd();
   }, [pathname]);
   return null;
 }

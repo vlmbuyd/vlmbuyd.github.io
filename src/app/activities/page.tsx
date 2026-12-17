@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import OpenSource from '@/components/OpenSource';
 import ActivityMark from '@/components/ActivityMark';
 import { KIND_LABEL } from '@/lib/activity';
 import { getActivitiesWithProjects } from '@/lib/content';
 import { vars } from '@/lib/css';
 import '@/styles/acts.css';
 
-export const metadata: Metadata = { title: '활동', description: '오래 머물며 배우고 만든 곳들을 모았습니다.' };
+export const metadata: Metadata = { title: '활동', description: '교육, 동아리 활동과 오픈소스 기여를 소개합니다.' };
 
 export default function ActivitiesPage() {
   const rows = getActivitiesWithProjects();
@@ -20,10 +21,10 @@ export default function ActivitiesPage() {
           <span className="serif-line">
             Where I <em>grew,</em>
           </span>
-          <span className="ko">오래 머물며 배우고 만든 곳들</span>
+          <span className="ko">활동</span>
         </h1>
         <p className="muted lead" data-reveal="" style={vars({ '--d': 2 })}>
-          교육 과정과 동아리, 지원 사업에서 무엇을 배우고 누구와 무엇을 만들었는지 정리했습니다. 활동마다 그곳에서 만든 프로젝트와 발표, 스터디 기록을 함께 이어 두었습니다.
+          동료들과 함께한 프로젝트와 발표, 스터디를 활동별로 모았습니다.
         </p>
       </header>
 
@@ -42,7 +43,7 @@ export default function ActivitiesPage() {
                 <span className="summary">{a.data.summary}</span>
                 {projects.length > 0 && (
                   <span className="made">
-                    <span className="made-label">만든 것</span>
+                    <span className="made-label">프로젝트</span>
                     {projects.map((p) => (
                       <span key={p.id} className="chip">
                         {p.data.title}
@@ -58,6 +59,7 @@ export default function ActivitiesPage() {
           </li>
         ))}
       </ol>
+      <div className="wrap"><OpenSource /></div>
     </div>
   );
 }

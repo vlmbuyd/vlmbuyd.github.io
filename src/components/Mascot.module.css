@@ -4,7 +4,7 @@
   color: var(--text);
 }
 .spark {
-  transform-origin: 44px 13px;
+  transform-origin: 33px 51px;
   transition: transform 600ms var(--ease);
 }
 @media (prefers-reduced-motion: no-preference) {

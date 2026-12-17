@@ -30,39 +30,39 @@ export default function Contact({ size = 'page', id = 'contact' }: { size?: 'pag
       </a>
       <div className="channels" data-reveal="">
         <h2 id={`${id}-title`} className="hand">
-          편하게 메일 주세요.
+          글을 읽다가 떠오른 질문도 반갑습니다.
         </h2>
-        <div className="mail">
-          <a href={`mailto:${SITE.links.email}`} data-ph="contact_email">
-            {SITE.links.email}
-          </a>
-          <button type="button" onClick={copy} title="메일 주소 복사" aria-label="메일 주소 복사">
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              {copied ? (
-                <path d="m4 13 5 5L21 5" />
-              ) : (
-                <>
-                  <rect x="8" y="8" width="13" height="13" rx="2" />
-                  <path d="M15 5q0-2-2-2H5q-2 0-2 2v9q0 2 2 2" />
-                </>
-              )}
-            </svg>
-            <span role="status" className="hand">
-              {copied ? '복사했습니다.' : ''}
-            </span>
-          </button>
-        </div>
         <div className="networks">
+          <div className="mail">
+            <a href={`mailto:${SITE.links.email}`} data-ph="contact_email">
+              <BrandIcon id="email" size={20} /> Email
+            </a>
+            <button type="button" onClick={copy} title={SITE.links.email} aria-label="메일 주소 복사">
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                {copied ? (
+                  <path d="m4 13 5 5L21 5" />
+                ) : (
+                  <>
+                    <rect x="8" y="8" width="13" height="13" rx="2" />
+                    <path d="M15 5q0-2-2-2H5q-2 0-2 2v9q0 2 2 2" />
+                  </>
+                )}
+              </svg>
+              <span role="status" className="hand">
+                {copied ? '복사했습니다.' : ''}
+              </span>
+            </button>
+          </div>
           {CONTACTS.filter((c) => c.href).map((c) => (
             <a key={c.id} href={c.href} target="_blank" rel="noopener me" data-ph={`contact_${c.id}`}>
               <BrandIcon id={c.id} size={20} /> {c.label} <span aria-hidden="true">↗</span>

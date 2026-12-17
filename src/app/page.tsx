@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import HeroStory from '@/components/HeroStory';
 import PostCard from '@/components/PostCard';
-import Polaroid from '@/components/Polaroid';
 import ProjectCard from '@/components/ProjectCard';
 import Contact from '@/components/Contact';
 import { AboutPath } from '@/components/AboutSections';
@@ -26,7 +25,7 @@ export default function Home() {
         <div className="section-head" data-reveal="">
           <div>
             <span className="eyebrow">Selected work</span>
-            <h2>만든 것들</h2>
+            <h2>프로젝트</h2>
           </div>
           <Link href="/projects" className="arrow-link">
             모든 프로젝트 <span className="arrow">→</span>
@@ -42,19 +41,19 @@ export default function Home() {
         <div className="section-head" data-reveal="">
           <div>
             <span className="eyebrow">Selected writing</span>
-            <h2>먼저 읽어 볼 글</h2>
+            <h2>대표 글</h2>
           </div>
           <Link href="/posts" className="arrow-link">
             모든 글 <span className="arrow">→</span>
           </Link>
         </div>
         <div className="posts">
-          {selected.map((p, i) =>
-            p.category === 'journal' ? <Polaroid key={p.id} post={p} index={i} /> : <PostCard key={p.id} post={p} index={i} showDescription={false} />,
-          )}
+          {selected.map((p, i) => (
+            <PostCard key={p.id} post={p} index={i} showDescription={false} />
+          ))}
         </div>
         <div className="recent" data-reveal="">
-          <h3 className="hand">최근에 쓴 다른 글</h3>
+          <h3 className="hand">최근 글</h3>
           {recent.map(({ id, data }) => (
             <Link key={id} href={`/posts/${id}`}>
               <span>{data.title}</span>

@@ -38,6 +38,8 @@ export default function Shelves({ dev, records }: { dev: ReactNode; records: Rea
               key={id}
               id={'tab-' + id}
               role="tab"
+              data-ph="shelf_switch"
+              data-ph-shelf={id}
               type="button"
               aria-controls={'panel-' + id}
               aria-selected={i === active}

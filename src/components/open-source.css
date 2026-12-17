@@ -1,0 +1,41 @@
+.open-source {
+  display: grid;
+  gap: 12px;
+}
+.acts .open-source {
+  padding-block: 56px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  column-gap: 36px;
+}
+.open-source h2,
+.open-source p {
+  grid-column: 1/-1;
+}
+.open-source h2 {
+  font-size: clamp(24px, 2.5vw, 32px);
+  letter-spacing: -0.04em;
+}
+.open-source p {
+  font-size: 26px;
+  color: var(--accent);
+}
+.open-source a {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.65;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.open-source a > span {
+  font: 12px/1.5 var(--font-mono);
+}
+.open-source strong {
+  font-size: 18px;
+  color: var(--text);
+}
+.open-source a:is(:hover, :focus-visible) strong {
+  color: var(--accent);
+}

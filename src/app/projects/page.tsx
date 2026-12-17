@@ -22,14 +22,14 @@ export default function ProjectsPage() {
         </span>
         <h1 data-reveal="" style={vars({ '--d': 1 })}>
           <span className="serif-line">Things I&apos;ve built.</span>
-          <span className="ko">작업 모음</span>
+          <span className="ko">프로젝트</span>
         </h1>
         <p className="muted lead" data-reveal="" style={vars({ '--d': 2 })}>
-          제출용 포트폴리오는 따로 모았습니다. 이곳에는 그 밖에 팀과 함께, 또 혼자 만든 작업을 가볍게 소개합니다.
+          팀 프로젝트와 개인 프로젝트를 모았습니다. knot을 만들며 겪은 문제와 해결 과정은 포트폴리오에서 더 자세히 소개합니다.
         </p>
         <p data-reveal="" style={vars({ '--d': 3 })}>
           <Link href="/portfolio" className="arrow-link">
-            제출용 포트폴리오 보기 <span className="arrow">→</span>
+            knot 포트폴리오 <span className="arrow">→</span>
           </Link>
         </p>
       </header>
