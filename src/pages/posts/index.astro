@@ -55,10 +55,12 @@ const right = posts.filter((_, i) => i % 2 === 1);
 
 <script>
   import { CATEGORY_META } from '@/data/site';
+  import { track } from '@/scripts/analytics';
 
   // 필터를 바꾸면 보이는 카드만 두 줄에 번갈아 다시 쌓습니다.
   document.addEventListener('filter-change', (e) => {
     const value = (e as CustomEvent<string>).detail;
+    track('filter_change', { category: value });
     const columns = document.querySelector<HTMLElement>('[data-columns]');
     const hint = document.querySelector<HTMLElement>('[data-category-hint]');
     if (hint) hint.textContent = value in CATEGORY_META ? CATEGORY_META[value as keyof typeof CATEGORY_META].hint : '\u00a0';

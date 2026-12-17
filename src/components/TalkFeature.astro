@@ -52,11 +52,13 @@ const watch = `https://www.youtube.com/watch?v=${youtube}`;
 </section>
 
 <script>
+  import { track } from '@/scripts/analytics';
   document.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-talk-play]');
     if (!btn) return;
     const box = btn.closest<HTMLElement>('[data-talk]');
     if (!box) return;
+    track('talk_play', { video: box.dataset.talk, page: location.pathname });
     const iframe = document.createElement('iframe');
     iframe.src = `https://www.youtube-nocookie.com/embed/${box.dataset.talk}?autoplay=1&rel=0&modestbranding=1`;
     iframe.title = btn.getAttribute('aria-label') ?? '발표 영상';

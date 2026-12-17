@@ -14,7 +14,7 @@ const { project, index = 0, size = 'normal' } = Astro.props;
 const { title, tagline, summary, period, type, stack, highlights, motif, color, point } = project.data;
 const art = artFor({ seed: project.id, kind: 'project', motif, color });
 ---
-<a href={`/projects/${project.id}`} class:list={['project', `project--${size}`]} data-reveal style={`--d:${index % 3}`}>
+<a href={`/projects/${project.id}`} class:list={['project', `project--${size}`]} data-ph="project_open" data-ph-project={project.id} data-reveal style={`--d:${index % 3}`}>
   <Thumbnail art={art} shape={size === 'large' ? 'wide' : 'card'} boil="none" transitionName={`project-${project.id}`} />
   <div class="info">
     <div class="top">

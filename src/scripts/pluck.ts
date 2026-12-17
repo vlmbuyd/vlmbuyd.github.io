@@ -1,3 +1,4 @@
+import { track } from './analytics';
 /**
  * 튕기는 공책 줄.
  *
@@ -34,6 +35,18 @@ let bound = false;
 const STIFFNESS = 0.16;
 const DAMPING = 0.86;
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let plucks = 0;
+let lastSent = 0;
+/** 줄을 튕긴 횟수를 모아 몇 초에 한 번만 보냅니다. */
+function notePluck() {
+  plucks++;
+  const now = performance.now();
+  if (now - lastSent < 4000) return;
+  lastSent = now;
+  track('pluck', { count: plucks, page: location.pathname });
+  plucks = 0;
+}
 
 function draw(s: StringState) {
   const mid = s.height / 2;
@@ -103,6 +116,7 @@ function onMove(e: PointerEvent) {
       // 줄을 가로지르는 순간에만 붙잡습니다. 그래서 그냥 지나가도 한 번 '팅' 하고 튕깁니다.
       s.held = true;
       s.x = e.clientX - r.left;
+      notePluck();
       wake(s);
     }
     if (inX) s.lastSide = side;

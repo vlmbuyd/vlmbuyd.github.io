@@ -22,7 +22,7 @@ const rows = await getActivitiesWithProjects();
     {rows.map(({ activity: a, projects }, i) => (
       <li data-reveal style={`--d:${i % 3}`}>
         <PluckLine tone="quiet" />
-        <a class="row boil-on-hover" href={`/activities/${a.id}`}>
+        <a class="row boil-on-hover" href={`/activities/${a.id}`} data-ph="activity_open" data-ph-activity={a.id}>
           <span class="period mono">{a.data.period}</span>
           <span class="mark" aria-hidden="true">
             <Doodle name={a.data.motif ?? 'star'} ink="var(--graphite)" paper="var(--surface-2)" tint="var(--accent)" weight={5} boil="hover" />

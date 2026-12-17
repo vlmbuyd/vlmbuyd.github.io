@@ -56,7 +56,7 @@ const GLYPHS: Record<string, string> = {
             <span class="arrow" aria-hidden="true">{c.id === 'email' ? '→' : '↗'}</span>
           </a>
           {c.id === 'email' && (
-            <button type="button" class="copy" data-copy={SITE.links.email} aria-label="메일 주소 복사">
+            <button type="button" class="copy" data-copy={SITE.links.email} data-ph="email_copied" aria-label="메일 주소 복사">
               <span class="copy-idle">복사</span>
               <span class="copy-done hand">복사했어요!</span>
             </button>

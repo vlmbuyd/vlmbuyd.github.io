@@ -1,4 +1,7 @@
 import { initPluck } from './pluck';
+import { initAnalytics, track } from './analytics';
+
+initAnalytics();
 
 /** 화면에 들어오면 .is-in 을 붙여 등장 애니메이션을 시작합니다. */
 function initReveal() {
@@ -30,6 +33,7 @@ function initTheme() {
       const apply = () => {
         document.documentElement.dataset.theme = next;
         localStorage.setItem('theme', next);
+        track('theme_toggle', { theme: next });
       };
       if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         document.documentElement.classList.add('theme-switching');

@@ -5,6 +5,7 @@ import PluckLine from '@/components/PluckLine.astro';
 import PostCard from '@/components/PostCard.astro';
 import ProjectCard from '@/components/ProjectCard.astro';
 import Contact from '@/components/Contact.astro';
+import SketchDust from '@/components/SketchDust.astro';
 import BookCover from '@/components/BookCover.astro';
 import Doodle from '@/components/Doodle.astro';
 import { INTRO, NOW, PRINCIPLES } from '@/data/resume';
@@ -117,6 +118,9 @@ const RULES = 9;
       <p class="empty muted" data-reveal>첫 글을 준비하고 있습니다.</p>
     )}
   </section>
+
+  <!-- 연필 가루 스케치북 -->
+  <SketchDust />
 
   <!-- 책장 -->
   <section class="wrap section">

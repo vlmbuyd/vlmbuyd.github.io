@@ -14,6 +14,7 @@
 </dialog>
 
 <script>
+  import { track } from '@/scripts/analytics';
   let lastTrigger: HTMLElement | null = null;
 
   function mountEmbeds(root: HTMLElement) {
@@ -40,6 +41,7 @@
     mountEmbeds(body);
     lastTrigger = trigger;
     dialog.showModal();
+    track('viewer_open', { title: body.querySelector('.v-title, h3, h2')?.textContent?.trim().slice(0, 80), page: location.pathname });
     document.documentElement.classList.add('viewer-open');
     requestAnimationFrame(() => dialog.classList.add('is-open'));
   }
