@@ -67,6 +67,19 @@ async function print(browser, origin) {
     assert(contentWidth <= width + 1 && contentHeight <= height + 1, `${i + 1}쪽 본문이 넘칩니다. ${contentWidth} × ${contentHeight}px`);
   });
 
+  // 인쇄용 한글 머리말이 시스템 글꼴로 대체되면 Linux에서는 빈 사각형으로 남습니다.
+  const session = await page.context().newCDPSession(page);
+  await session.send('DOM.enable');
+  await session.send('CSS.enable');
+  const { root } = await session.send('DOM.getDocument');
+  const { nodeIds } = await session.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '.pf-folio > span' });
+  assert.equal(nodeIds.length, sizes.length * 2, '머리말의 장 제목과 이름을 확인해 주세요.');
+  for (const nodeId of nodeIds) {
+    const { fonts } = await session.send('CSS.getPlatformFontsForNode', { nodeId });
+    assert(fonts.some((font) => font.isCustomFont && /Pretendard/i.test(font.familyName)), '머리말에 본문 한글 글꼴이 적용되지 않았습니다.');
+  }
+  await session.detach();
+
   const pdf = await page.pdf({ format: 'A4', preferCSSPageSize: true, printBackground: true, tagged: true, outline: true });
   const body = pdf.toString('latin1');
   // Chromium이 기록한 페이지 객체를 세어 빈 쪽이나 쪽 나눔이 생긴 경우 배포를 중단합니다.
