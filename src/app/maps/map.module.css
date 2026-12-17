@@ -686,3 +686,46 @@
     display: none;
   }
 }
+
+.frame[data-grid='false'] {
+  background: none;
+}
+.guideX,
+.guideY {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0.9;
+}
+.guideX {
+  inset-block: 0;
+  border-left: 1px dashed var(--accent);
+}
+.guideY {
+  inset-inline: 0;
+  border-top: 1px dashed var(--accent);
+}
+.tools [aria-pressed='true'] {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+@media (max-width: 940px) {
+  .tools button[aria-pressed] span {
+    display: none;
+  }
+}
+@media (max-width: 390px) {
+  .tools button {
+    min-width: 34px;
+  }
+  .tools .action .mark {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .tools button {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+}

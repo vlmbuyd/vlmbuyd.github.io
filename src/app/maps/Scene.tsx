@@ -37,7 +37,15 @@ const Tile = memo(function Tile({ n, active, neighbor }: { n: Card; active: bool
   );
 });
 
-export const Scene = memo(function Scene({ nodes, edges, width, height, active, layout }: { active?: string; layout: Card[] } & Board) {
+export const Scene = memo(function Scene({
+  nodes,
+  edges,
+  width,
+  height,
+  active,
+  layout,
+  selected,
+}: { active?: string; selected?: string[]; layout: Card[] } & Board) {
   const layer = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const root = layer.current!;
@@ -72,7 +80,8 @@ export const Scene = memo(function Scene({ nodes, edges, width, height, active, 
   }, [layout]);
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
   const paths = useMemo(() => edges.map((e) => ({ ...e, ...connect(byId.get(e.fromNode)!, byId.get(e.toNode)!, e, nodes) })), [nodes, edges, byId]);
-  const neighbors = new Set(edges.flatMap((e) => (active === e.toNode ? [e.fromNode] : active === e.fromNode ? [e.toNode] : [])));
+  const highlighted = new Set(selected ?? (active ? [active] : []));
+  const neighbors = new Set(edges.flatMap((e) => (highlighted.has(e.toNode) ? [e.fromNode] : highlighted.has(e.fromNode) ? [e.toNode] : [])));
   return (
     <div ref={layer}>
       <svg width={width} height={height} className={s.wires} aria-hidden="true">
@@ -85,7 +94,7 @@ export const Scene = memo(function Scene({ nodes, edges, width, height, active, 
           </marker>
         </defs>
         {paths.map((e) => {
-          const selected = active === e.toNode || active === e.fromNode;
+          const selected = highlighted.has(e.toNode) || highlighted.has(e.fromNode);
           return (
             <g key={e.id} fill="none" color={selected ? 'var(--accent)' : ink(e.color)} opacity={active && !selected ? 0.32 : 0.9}>
               <path
@@ -102,7 +111,7 @@ export const Scene = memo(function Scene({ nodes, edges, width, height, active, 
         })}
       </svg>
       {nodes.map((n) => (
-        <Tile key={n.id} n={n} active={active === n.id} neighbor={neighbors.has(n.id)} />
+        <Tile key={n.id} n={n} active={highlighted.has(n.id)} neighbor={neighbors.has(n.id)} />
       ))}
       {paths.map(
         (e) =>
@@ -110,7 +119,7 @@ export const Scene = memo(function Scene({ nodes, edges, width, height, active, 
             <span key={e.id} className={s.edgeLabel} style={{ left: e.x, top: e.y }}>
               {e.label}
             </span>
-          )
+          ),
       )}
     </div>
   );

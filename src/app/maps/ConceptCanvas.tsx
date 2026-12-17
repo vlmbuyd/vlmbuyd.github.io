@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { Fragment, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { track } from '@/scripts/analytics';
+import { arrange, clusters, GRID, snapMove, translate, type Guides } from './alignment';
 import { bounds, content } from './board';
 import { useDraft, makeEdge, place } from './useDraft';
 import { EditorTools, CardDialog, Mark, type Input } from './Editor';
@@ -31,14 +32,23 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
   const [moving, setMoving] = useState<Card[]>();
   const nodes = moving ?? map.nodes;
   const area = useMemo(() => bounds(map.nodes), [map.nodes]);
-  const [selected, select] = useState<string>();
+  const [selection, setSelection] = useState<string[]>([]);
+  const selected = selection[0];
+  const [multi, setMulti] = useState(false);
+  const [grid, setGrid] = useState(true);
+  const [guides, setGuides] = useState<Guides>({});
+  const [fromActivity, setFromActivity] = useState(false);
+  const select = (id?: string) => setSelection(id ? [id] : []);
+  function chooseCard(id: string) {
+    setSelection((prev) => (prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id]));
+  }
   const [query, search] = useState('');
   const [menu, setMenu] = useState(false);
   const [help, setHelp] = useState(false);
   const [stepIndex, setStep] = useState(0);
   const active = nodes.find((n) => n.id === selected);
   const points = useRef(new Map<number, Point>());
-  const drag = useRef<{ origin: Point; target?: string; moved: boolean; preview?: Card[] }>(null);
+  const drag = useRef<{ origin: Point; target?: string; moved: boolean; preview?: Card[]; members?: Map<string, Card>; pan: boolean }>(null);
   const input = useRef<HTMLInputElement>(null);
   const ordered = useMemo(() => nodes.filter(readable).sort((a, b) => a.y - b.y || a.x - b.x), [nodes]);
   const steps = useMemo(() => ordered.filter((n) => n.type === 'group' && /^\d\d$/.test(n.plain)).sort((a, b) => a.plain.localeCompare(b.plain)), [ordered]);
@@ -53,6 +63,7 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
         return n ? [{ n, edge: e.id, label: e.label, forward: other === e.toNode }] : [];
       })
     : [];
+  const cell = GRID * cam.k * Math.pow(2, Math.max(0, Math.ceil(Math.log2(9 / (GRID * cam.k)))));
   const minZoom = Math.max(0.0001, Math.min((size.w - 18) / area.width, (size.h - 18) / area.height, 1));
   function view(c: Point, k: number) {
     setCam({ k, x: size.w / 2 - c.x * k, y: size.h / 2 - c.y * k });
@@ -65,7 +76,7 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
         return { k, x: x - ((x - old.x) * k) / old.k + dx, y: y - ((y - old.y) * k) / old.k + dy };
       });
     },
-    [minZoom, size]
+    [minZoom, size],
   );
   function fit() {
     view({ x: area.x + area.width / 2, y: area.y + area.height / 2 }, minZoom);
@@ -78,7 +89,7 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
       if (n.id === active.id) setMessage('다른 카드를 선택하세요.');
       else if (map.edges.some((e) => e.fromNode === active.id && e.toNode === n.id)) setMessage('이미 연결한 카드예요.');
       else {
-        draft.commit(selected, { edges: [...map.edges, makeEdge(active, n)] });
+        draft.commit(selection, { edges: [...map.edges, makeEdge(active, n)] });
         setLinking(false);
       }
       setMenu(false);
@@ -114,7 +125,7 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
     setLinking(false);
     const items = board.nodes.filter(readable).sort((a, b) => a.y - b.y || a.x - b.x);
     const first = items[0] ?? board.nodes[0];
-    const start = first.width < 100 ? items.find((n) => n.type === 'group' && n.y === first.y) ?? first : first;
+    const start = first.width < 100 ? (items.find((n) => n.type === 'group' && n.y === first.y) ?? first) : first;
     const initial = items.filter((n) => n.type === 'group' && /^\d\d$/.test(n.plain)).sort((a, b) => a.plain.localeCompare(b.plain))[0];
     select(undefined);
     setStep(0);
@@ -150,6 +161,10 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
     previous.current = size;
   }, [size]);
   useEffect(() => {
+    if (document.referrer) {
+      const url = new URL(document.referrer);
+      setFromActivity(url.origin === location.origin && url.pathname.replace(/\/$/, '') === '/activities/woowacourse');
+    }
     const shortcut = (event: KeyboardEvent) => {
       if (
         event.key === '/' &&
@@ -184,12 +199,16 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
     if (e.button !== 0) return;
     setMenu(false);
     setHelp(false);
+    e.currentTarget.focus({ preventScroll: true });
     e.currentTarget.setPointerCapture(e.pointerId);
     const p = pointer(e);
     points.current.set(e.pointerId, p);
     const target = (e.target as HTMLElement).closest<HTMLElement>('[data-node]')?.dataset.node;
-    if (points.current.size > 1 && editing) setMoving(undefined);
-    drag.current = points.current.size === 1 ? { origin: p, target, moved: false } : null;
+    if (points.current.size > 1 && editing) {
+      setMoving(undefined);
+      setGuides({});
+    }
+    drag.current = points.current.size === 1 ? { origin: p, target, moved: false, pan: e.shiftKey || !target || (!editing && cam.k < 0.3) } : null;
   }
   function move(e: PointerEvent<HTMLDivElement>) {
     const all = points.current,
@@ -203,7 +222,7 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
         distance(p, other) / Math.max(1, distance(prev, other)),
         { x: (prev.x + other.x) / 2, y: (prev.y + other.y) / 2 },
         (p.x - prev.x) / 2,
-        (p.y - prev.y) / 2
+        (p.y - prev.y) / 2,
       );
       return;
     }
@@ -214,15 +233,27 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
       dy = p.y - (d.moved ? prev : d.origin).y;
     d.moved = true;
     const target = nodes.find((n) => n.id === d.target);
-    if (!target || cam.k < 0.3 || e.shiftKey) {
+    if (!target || d.pan) {
       setCam((c) => ({ ...c, x: c.x + dx, y: c.y + dy }));
+    } else if (editing) {
+      const anchor = map.nodes.find((n) => n.id === d.target)!;
+      if (!d.members) {
+        const ids = selection.includes(anchor.id) ? selection : [anchor.id];
+        d.members = clusters(map.nodes, ids).members;
+        if (!linking) setSelection(ids);
+      }
+      const raw = { x: (p.x - d.origin.x) / cam.k, y: (p.y - d.origin.y) / cam.k };
+      const aligned = grid && !e.altKey ? snapMove(map, anchor, d.members, raw, cam.k) : { delta: { x: Math.round(raw.x), y: Math.round(raw.y) }, guides: {} };
+      setGuides(aligned.guides);
+      d.preview = translate(map.nodes, d.members, aligned.delta);
+      setMoving(d.preview);
     } else {
-      const x = editing ? dx / cam.k : limit(dx / cam.k, -target.x, map.width - target.width - target.x);
-      const y = editing ? dy / cam.k : limit(dy / cam.k, -target.y, map.height - target.height - target.y);
+      const x = limit(dx / cam.k, -target.x, map.width - target.width - target.x);
+      const y = limit(dy / cam.k, -target.y, map.height - target.height - target.y);
       const contains = (n: Card) =>
         n.x >= target.x && n.x + n.width <= target.x + target.width && n.y >= target.y && n.y + n.height <= target.y + target.height;
       d.preview = (d.preview ?? nodes).map((n) =>
-        n.id === target.id || ((target.inset || target.type === 'group') && contains(n)) ? { ...n, x: n.x + x, y: n.y + y } : n
+        n.id === target.id || ((target.inset || target.type === 'group') && contains(n)) ? { ...n, x: n.x + x, y: n.y + y } : n,
       );
       setMoving(d.preview);
     }
@@ -233,19 +264,26 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
     if (e.type === 'pointerup' && d) {
       if (!d.moved) {
         const n = nodes.find((n) => n.id === d.target);
-        if (n) show(n);
+        if (n && editing && !linking) {
+          if (multi || e.shiftKey) chooseCard(n.id);
+          else select(n.id);
+        } else if (n) show(n);
         else if (!linking) select(undefined);
       } else if (d.preview) {
         if (editing) {
-          draft.commit(selected, { nodes: d.preview });
-          if (!linking) select(d.target);
+          if (d.preview !== map.nodes) draft.commit(selection, { nodes: d.preview });
         } else track('concept_move', { map: id });
       }
     }
-    if (editing) setMoving(undefined);
+    if (editing) {
+      setMoving(undefined);
+      setGuides({});
+    }
     drag.current = null;
   }
   function toggleEditor() {
+    select(undefined);
+    setMulti(false);
     setLinking(false);
     setMenu(false);
     setHelp(false);
@@ -257,26 +295,54 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
   function apply({ raw, width, height, color }: Input) {
     const old = form === 'edit' ? active : undefined;
     const point = { x: (size.w / 2 - cam.x) / cam.k, y: (size.h / 2 - cam.y) / cam.k };
-    const base = old ?? { id: crypto.randomUUID(), type: 'text' as const, inset: 0, ...place(nodes, point, width, height) };
+    const base = old ?? { id: crypto.randomUUID(), type: 'text' as const, inset: 0, ...place(nodes, point, width, height, grid ? map.origin : undefined) };
     const card: Card = { ...base, width, height, color, ...(base.type === 'group' ? { label: raw } : { text: raw }), ...content(raw) };
-    draft.commit(selected, { nodes: old ? nodes.map((n) => (n.id === old.id ? card : n)) : [...nodes, card] });
+    draft.commit(selection, { nodes: old ? nodes.map((n) => (n.id === old.id ? card : n)) : [...nodes, card] });
     setForm(undefined);
     focusCard(card);
   }
   function remove() {
-    if (!active || nodes.length === 1) return;
-    draft.commit(selected, { nodes: nodes.filter((n) => n !== active), edges: map.edges.filter((e) => e.fromNode !== selected && e.toNode !== selected) });
+    if (!active || nodes.length === selection.length) return;
+    const removed = new Set(selection);
+    draft.commit(selection, {
+      nodes: nodes.filter((n) => !removed.has(n.id)),
+      edges: map.edges.filter((e) => !removed.has(e.fromNode) && !removed.has(e.toNode)),
+    });
     clear();
   }
-  function travel(redo: boolean) {
-    const next = draft.travel(selected, redo);
-    if (!next) return;
-    setMoving(undefined);
-    setLinking(false);
-    setMenu(false);
-    select(next.active);
+  function lineUp(axis: 'x' | 'y') {
+    const arranged = arrange(map, selection, axis, grid);
+    if (arranged === map.nodes) return;
+    draft.commit(selection, { nodes: arranged });
+    const box = bounds(arranged.filter((n) => selection.includes(n.id)));
+    view({ x: box.x + box.width / 2, y: box.y + box.height / 2 }, Math.max(0.0001, Math.min(cam.k, size.w / box.width, (size.h - 80) / box.height)));
     frame.current?.focus({ preventScroll: true });
   }
+  function travel(redo: boolean) {
+    const next = draft.travel(selection, redo);
+    if (!next) return;
+    setMoving(undefined);
+    setGuides({});
+    setLinking(false);
+    setMenu(false);
+    setSelection(next.selection);
+    frame.current?.focus({ preventScroll: true });
+  }
+  const travelByKey = useEffectEvent(travel);
+  // 도구를 누르거나 카드가 사라져도 실행 취소가 동작하도록 편집 중에만 문서에서 받는다.
+  useEffect(() => {
+    if (!editing || form) return;
+    const handle = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.altKey || !(event.ctrlKey || event.metaKey)) return;
+      if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest('input, textarea, select, dialog'))) return;
+      const key = event.code || 'Key' + event.key.toUpperCase();
+      if (key !== 'KeyZ' && key !== 'KeyY') return;
+      event.preventDefault();
+      if (!drag.current) travelByKey(event.shiftKey || key === 'KeyY');
+    };
+    document.addEventListener('keydown', handle);
+    return () => document.removeEventListener('keydown', handle);
+  }, [editing, form]);
   function startLink() {
     setMessage('연결할 카드를 누르거나 검색하세요.');
     setLinking(true);
@@ -307,11 +373,6 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
           return;
         }
         if (e.target === input.current) return;
-        if (editing && (e.metaKey || e.ctrlKey) && ['z', 'y'].includes(e.key.toLowerCase())) {
-          e.preventDefault();
-          travel(e.shiftKey || e.key.toLowerCase() === 'y');
-          return;
-        }
         if (e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key === 'f')) {
           e.preventDefault();
           input.current?.focus();
@@ -323,7 +384,7 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
           remove();
           return;
         }
-        if (editing && active && e.key === 'Enter') {
+        if (editing && active && selection.length === 1 && e.key === 'Enter') {
           e.preventDefault();
           setLinking(false);
           setForm('edit');
@@ -333,7 +394,12 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
         if (delta[e.key]) {
           e.preventDefault();
           const [x, y] = delta[e.key];
-          setCam((c) => ({ ...c, x: c.x + x, y: c.y + y }));
+          if (editing && active && !linking) {
+            const distance = e.altKey || !grid ? 1 : GRID;
+            const { members } = clusters(map.nodes, selection);
+            const moved = translate(map.nodes, members, { x: -Math.sign(x) * distance, y: -Math.sign(y) * distance });
+            draft.commit(selection, { nodes: moved });
+          } else setCam((c) => ({ ...c, x: c.x + x, y: c.y + y }));
         }
         if (e.key === '+' || e.key === '=') zoom(1.35);
         if (e.key === '-') zoom(1 / 1.35);
@@ -342,8 +408,11 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
       }}
     >
       <div className={s.bar}>
-        <Link href={`/shelf/${series}/`} aria-label={book + ' 노트로 돌아가기'}>
-          ← <span>{book}</span>
+        <Link
+          href={fromActivity ? '/activities/woowacourse/#그리며-공부한-컨셉맵' : `/shelf/${series}/`}
+          aria-label={fromActivity ? '활동으로 돌아가기' : book + ' 노트로 돌아가기'}
+        >
+          ← <span>{fromActivity ? '우아한테크코스' : book}</span>
         </Link>
         <h1>{title}</h1>
         <div className={s.search}>
@@ -417,6 +486,15 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
       {editing && (
         <EditorTools
           draft={draft}
+          grid={grid}
+          toggleGrid={() => setGrid(!grid)}
+          multi={multi}
+          toggleMulti={() => {
+            setLinking(false);
+            setMulti(!multi);
+            if (multi) select(selected);
+            frame.current?.focus({ preventScroll: true });
+          }}
           add={() => {
             setMenu(false);
             setHelp(false);
@@ -440,11 +518,21 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
           onPointerCancel={up}
           onPointerUp={up}
           onLostPointerCapture={up}
-          style={{ backgroundPosition: `${cam.x}px ${cam.y}px` }}
+          data-grid={editing ? grid : undefined}
+          style={
+            editing
+              ? {
+                  backgroundSize: `${cell}px ${cell}px`,
+                  backgroundPosition: `${cam.x - map.origin.x * cam.k - cell / 2}px ${cam.y - map.origin.y * cam.k - cell / 2}px`,
+                }
+              : { backgroundPosition: `${cam.x}px ${cam.y}px` }
+          }
         >
           <div className={s.world} style={{ visibility: size.w ? 'visible' : 'hidden', transform: `translate(${cam.x}px,${cam.y}px) scale(${cam.k})` }}>
-            <Scene {...map} nodes={nodes} active={selected} layout={map.nodes} />
+            <Scene {...map} nodes={nodes} active={selected} selected={selection} layout={map.nodes} />
           </div>
+          {guides.x !== undefined && <i aria-hidden="true" className={s.guideX} style={{ left: cam.x + guides.x * cam.k }} />}
+          {guides.y !== undefined && <i aria-hidden="true" className={s.guideY} style={{ top: cam.y + guides.y * cam.k }} />}
         </div>
         {help && (
           <div className={s.help}>
@@ -459,13 +547,36 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
               </p>
             )}
             <p>빈 곳을 끌어 이동하고 휠이나 두 손가락으로 확대하세요. 카드를 누르면 연결된 개념을 따라갈 수 있습니다.</p>
-            <p>30% 이상에서 카드를 끌면 위치가 바뀝니다. Shift를 누르고 끌면 화면 전체가 움직입니다. {!editing && '배치를 저장하려면 편집을 누르세요.'}</p>
+            {editing ? (
+              <>
+                <p>Shift를 누르고 카드를 하나씩 클릭하거나 ‘여러 장 선택’을 켜세요. 함께 옮기거나 가로와 세로로 정렬할 수 있습니다.</p>
+                <p>방향키로 한 칸씩 옮깁니다. Alt를 누른 채로 끌거나 방향키를 누르면 격자에 맞추지 않습니다.</p>
+                <p>Ctrl 또는 ⌘와 Z를 함께 누르면 되돌립니다. Shift도 누르면 다시 실행합니다.</p>
+              </>
+            ) : (
+              <p>30% 이상에서 카드를 끌면 위치가 바뀝니다. 편집을 누르면 배치를 저장할 수 있습니다.</p>
+            )}
+            <p>Shift를 누르고 끌면 화면 전체가 움직입니다.</p>
             <p>개념 찾기 /　이동 방향키　확대와 축소 + −　전체 0　처음 Home</p>
           </div>
         )}
         {active && (
           <div className={s.details} aria-live="polite">
-            {linking ? (
+            {editing && selection.length > 1 ? (
+              <>
+                <strong>{selection.length}장 선택</strong>
+                <div className={s.editActions}>
+                  <button onClick={() => lineUp('x')}>가로 정렬</button>
+                  <button onClick={() => lineUp('y')}>세로 정렬</button>
+                  <button disabled={selection.length === nodes.length} onClick={remove}>
+                    선택 삭제
+                  </button>
+                </div>
+                <button onClick={clear} aria-label="선택 해제">
+                  ×
+                </button>
+              </>
+            ) : linking ? (
               <>
                 <span>{message}</span>
                 <button onClick={() => setLinking(false)}>취소</button>
@@ -503,7 +614,7 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
                             aria-label="연결 삭제"
                             title="연결 삭제"
                             className={s.unlink}
-                            onClick={() => draft.commit(selected, { edges: map.edges.filter((e) => e.id !== edge) })}
+                            onClick={() => draft.commit(selection, { edges: map.edges.filter((e) => e.id !== edge) })}
                           >
                             ×
                           </button>

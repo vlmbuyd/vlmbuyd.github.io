@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { Board, Card, Canvas } from './model';
+import { GRID, snap } from './alignment';
 import { reserveDiagrams, toBoard, toCanvas } from './board';
 
-type Snapshot = { board: Board; active?: string };
+type Snapshot = { board: Board; selection: string[] };
 const keep = (list: Snapshot[], item: Snapshot) => [...list.slice(-49), item];
 const empty: Snapshot[] = [];
 
@@ -39,19 +40,19 @@ export function useDraft(id: string, original: Board) {
     }
   }
 
-  function commit(active: string | undefined, change: Pick<Board, 'nodes'> | Pick<Board, 'edges'> | Pick<Board, 'edges' | 'nodes'>) {
-    setPast(keep(past, { board: map, active }));
+  function commit(selection: string[], change: Pick<Board, 'nodes'> | Pick<Board, 'edges'> | Pick<Board, 'edges' | 'nodes'>) {
+    setPast(keep(past, { board: map, selection }));
     setFuture(empty);
     const next = { ...map, ...change };
     if (next.nodes !== map.nodes) next.nodes = reserveDiagrams(next.nodes);
     save(next);
   }
 
-  function travel(active: string | undefined, redo: boolean) {
+  function travel(selection: string[], redo: boolean) {
     const list = redo ? future : past;
     const step = list.at(-1);
     if (!step) return;
-    const current = { board: map, active };
+    const current = { board: map, selection };
     setPast(redo ? keep(past, current) : past.slice(0, -1));
     setFuture(redo ? future.slice(0, -1) : keep(future, current));
     save(step.board);
@@ -80,23 +81,25 @@ export function useDraft(id: string, original: Board) {
 }
 
 // 원본과 겹치지 않는 빈 공간을 화면 중심에서부터 찾습니다.
-export function place(nodes: Card[], point: { x: number; y: number }, width: number, height: number) {
+export function place(nodes: Card[], point: { x: number; y: number }, width: number, height: number, gridOrigin?: Board['origin']) {
   const candidates = nodes.filter((n) => n.type === 'text' && !n.inset);
-  const x = Math.round(point.x - width / 2),
-    y = Math.round(point.y - height / 2);
+  const align = (pos: number, axis: 'x' | 'y') => (gridOrigin ? snap(pos, gridOrigin[axis]) : Math.round(pos));
+  const x = align(point.x - width / 2, 'x'),
+    y = align(point.y - height / 2, 'y');
+  const stride = (size: number) => Math.ceil(size / GRID) * GRID + 2 * GRID;
   const free = (a: number, b: number) =>
     candidates.every((n) => a + width + 20 <= n.x || a >= n.x + n.width + 20 || b + height + 20 <= n.y || b >= n.y + n.height + 20);
   for (let r = 0; r <= 10; r++) {
     for (let dx = -r; dx <= r; dx++) {
       for (let dy = -r; dy <= r; dy++) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-        const a = x + dx * (width + 42),
-          b = y + dy * (height + 36);
+        const a = x + dx * stride(width),
+          b = y + dy * stride(height);
         if (free(a, b)) return { x: a, y: b };
       }
     }
   }
-  return { x: Math.max(...nodes.map((n) => n.x + n.width)) + 48, y };
+  return { x: align(Math.max(...nodes.map((n) => n.x + n.width)) + 48, 'x'), y };
 }
 
 export function makeEdge(a: Card, b: Card): Canvas['edges'][number] {

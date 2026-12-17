@@ -10,6 +10,8 @@ const paths = {
   undo: 'M2 10Q15 0 20 9q5 11-11 10M3 3l-1 7 7 1',
   redo: 'M22 10Q9 0 4 9q-5 11 11 10M21 3l1 7-7 1',
   download: 'M12 2l.2 13M6 10l6 6 6-6M3 15l-.1 6h18l-.3-6',
+  snap: 'M7 3l-.3 18M17 3l-.3 18M3 7l18-.3M3 17l18-.3',
+  multi: 'M3 4l12-.5V15H3ZM20 9l.3 11-11 .5M6 9l2 2 4-4',
   tick: 'M3 12l6 6L21 5',
 };
 export function Mark({ icon }: { icon: keyof typeof paths }) {
@@ -22,11 +24,15 @@ export function Mark({ icon }: { icon: keyof typeof paths }) {
 
 type Tools = {
   draft: ReturnType<typeof useDraft>;
+  grid: boolean;
+  toggleGrid: () => void;
+  multi: boolean;
+  toggleMulti: () => void;
   add: () => void;
   restore: () => void;
   travel: (redo: boolean) => void;
 };
-export function EditorTools({ draft, add, restore, travel }: Tools) {
+export function EditorTools({ draft, add, restore, travel, grid, toggleGrid, multi, toggleMulti }: Tools) {
   return (
     <div className={s.tools} role="group" aria-label="컨셉맵 편집 도구">
       <button onClick={add} className={s.action}>
@@ -38,6 +44,14 @@ export function EditorTools({ draft, add, restore, travel }: Tools) {
       </button>
       <button aria-label="다시 실행" title="다시 실행 (⌘/Ctrl+Shift+Z)" onClick={() => travel(true)} disabled={!draft.canRedo}>
         <Mark icon="redo" />
+      </button>
+      <button aria-label="격자 맞춤" title="격자 맞춤 (Alt로 잠시 해제)" aria-pressed={grid} onClick={toggleGrid}>
+        <Mark icon="snap" />
+        <span>격자 맞춤</span>
+      </button>
+      <button aria-label="여러 장 선택" title="여러 장 선택 (Shift + 클릭)" aria-pressed={multi} onClick={toggleMulti}>
+        <Mark icon="multi" />
+        <span>여러 장 선택</span>
       </button>
       <span role="status" data-warning={!!draft.warning || undefined}>
         {draft.warning || (draft.hasDraft ? '이 브라우저에 초안을 저장했어요.' : '이 브라우저에만 저장합니다.')}
