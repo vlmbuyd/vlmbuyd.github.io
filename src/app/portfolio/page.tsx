@@ -21,6 +21,82 @@ const chapters = [
 ] as const;
 const repo = 'https://github.com/woowacourse-teams/2026-knot';
 
+type Brief = { problem: string; action: string; result: string };
+
+/** 사례마다 문제, 한 일, 결과를 먼저 보여 줍니다. 자세한 과정은 그 아래에 이어집니다. */
+const briefs: Record<string, Brief & { tag: string }> = {
+  stream: {
+    tag: '끊겨도 이어 받는 답변',
+    problem: '연결이 끊긴 뒤 다시 시도하면 서버가 이미 답변을 만들고 있다며 거절했습니다.',
+    action: '질문 전송과 답변 수신을 나누고, 답변 ID로 다시 구독해 이어 썼습니다.',
+    result: '연결이 끊겨도 최대 세 번 다시 연결해, 같은 답변을 문장 중복 없이 이어 받습니다.',
+  },
+  record: {
+    tag: '보이지 않던 녹음 실패',
+    problem: '녹음이 끊겼는데 요청은 HTTP 200으로 성공해 오류로 남지 않았습니다.',
+    action: '코드 오류는 Sentry로, 녹음 진행은 시작, 종료, 업로드 단계별로 따로 기록했습니다.',
+    result: '보내지 못한 조각 수까지 집계하고, 초대 링크가 화면 녹화에 남지 않도록 막았습니다.',
+  },
+  'first-use': {
+    tag: '첫 문서 9% → 26%',
+    problem: '혼자 시작한 사람 중 84%가 일주일 안에 첫 회의 문서를 열지 않았습니다.',
+    action: '녹음 버튼을 녹화용 빨간 원으로 바꾸고, 처음 세 번만 회의 녹음 안내를 보여 줬습니다.',
+    result: '녹음 버튼을 누른 비율이 56%에서 70%로, 첫 문서를 연 비율이 9%에서 26%로 올랐습니다.',
+  },
+  team: {
+    tag: '매초 요청 없이 초 단위로',
+    problem: '회의가 끝나기 전에는 팀원이 녹음을 시작했는지 알기 어려웠습니다.',
+    action: '진행 중인 녹음만 돌려주는 읽기 전용 API와 녹음 현황 카드를 만들었습니다.',
+    result: '30초마다 조회하고 화면에서 흐른 시간을 더해, 매초 요청하지 않고도 초 단위로 보여 줍니다.',
+  },
+  workflow: {
+    tag: '제안 25건 중 21건을 팀원이',
+    problem: '작은 문구 하나를 바꿀 때도 팀원들이 제 결정을 기다렸습니다.',
+    action: '담당 기능의 변경안은 팀원이 직접 쓰고, 기획 문서를 PR에 연결해 함께 리뷰했습니다.',
+    result: '기획 문서를 연결한 PR이 240건 중 1건에서 80건 중 71건이 됐고, 기능 제안 25건 중 21건을 팀원이 썼습니다.',
+  },
+};
+
+function BriefRow({ brief }: { brief: Brief }) {
+  return (
+    <dl className="pf-brief">
+      <div>
+        <dt>문제</dt>
+        <dd>{brief.problem}</dd>
+      </div>
+      <div>
+        <dt>한 일</dt>
+        <dd>{brief.action}</dd>
+      </div>
+      <div className="pf-brief-result">
+        <dt>결과</dt>
+        <dd>{brief.result}</dd>
+      </div>
+    </dl>
+  );
+}
+
+/** 첫 장에서 다섯 사례를 한눈에 보고 바로 건너갈 수 있게 합니다. */
+function CaseIndex() {
+  return (
+    <ol className="pf-cases">
+      {chapters.slice(1).map(([id, label], i) => (
+        <li key={id}>
+          <a href={`#${id}`} data-ph="portfolio_case" data-ph-section={id}>
+            <span className="pf-case-no mono">0{i + 2}</span>
+            <span className="pf-case-label">{label}</span>
+            <strong>{briefs[id].tag}</strong>
+            <span className="pf-case-problem">{briefs[id].problem}</span>
+            <span className="pf-case-go" aria-hidden="true">
+              →
+            </span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function Sheet({ id, title, children, refs }: { id: (typeof chapters)[number][0]; title?: string; children: ReactNode; refs: [string, string | number][] }) {
   const i = chapters.findIndex(([anchor]) => id === anchor);
   return (
@@ -32,6 +108,7 @@ function Sheet({ id, title, children, refs }: { id: (typeof chapters)[number][0]
         </span>
       </div>
       {title && <h2>{title}</h2>}
+      {briefs[id] && <BriefRow brief={briefs[id]} />}
       {children}
       <footer>
         {refs.map(([label, link]) => (
@@ -145,6 +222,8 @@ export default function PortfolioPage() {
               <dd>{project.stack.join(', ')}</dd>
             </div>
           </dl>
+          <h3 className="pf-cases-title">이 포트폴리오에서 보여 드릴 다섯 가지</h3>
+          <CaseIndex />
         </Sheet>
 
         <Sheet
