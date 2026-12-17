@@ -103,8 +103,8 @@ records:
       - title: 퍼널 분석과 가설 검증으로 첫 사용 경험 개선하기
         meta: 데모데이
         note: 팀을 대표해 데모데이 발표를 세 번 맡았습니다. 서비스 소개와 시연, 가설 검증, 꾸준히 쓴 사용자 세 명의 인터뷰 결과를 차례로 발표했습니다.
-        href: 'https://drive.google.com/drive/folders/1SIS-bkqrz4eRVFr6XzogRoCyZ9OpJbTi?usp=sharing'
-        view: { type: drive }
+        href: 'https://drive.google.com/file/d/1fsCS0Lfo05OARaLLri99umDKOE-w3lPy/view'
+        view: { type: pdf }
         extra:
           - { label: 블로그 글, href: 'https://velog.io/@vlmbuyd/사용자의-84는-어디서-떠났을까' }
       - title: 실행 컨텍스트
@@ -118,8 +118,8 @@ records:
       - title: 함수형 프로그래밍 맛보기
         meta: 테크살롱
         note: 처음으로 대본 없이 발표하고, 코드랩으로 함께 실습했습니다.
-        href: 'https://drive.google.com/drive/folders/1s9JSDNiBcCt7rbj99YMbW3WDn8IELTHv?usp=sharing'
-        view: { type: drive }
+        href: 'https://drive.google.com/file/d/1YPChTgQHEbjSvGOireJ6Uw-5_8VzYnLm/view'
+        view: { type: pdf }
         extra:
           - { label: 코드랩, href: 'https://functional-expedition.netlify.app/' }
   - group: 기술 글

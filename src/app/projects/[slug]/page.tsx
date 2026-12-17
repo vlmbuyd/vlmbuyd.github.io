@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import clsx from 'clsx';
+import TeamManagerArt from '@/components/TeamManagerArt';
 import Thumbnail from '@/components/Thumbnail';
 import PluckLine from '@/components/PluckLine';
 import ShotDeck from '@/components/ShotDeck';
@@ -63,7 +64,7 @@ export default async function ProjectPage({ params }: Params) {
           )}
         </div>
         <div className={clsx(s.art, 'dance-on-hover')} data-reveal="" style={vars({ '--d': 1 })}>
-          <Thumbnail art={art} logo={d.logo} shape="wide" boil="none" />
+          {project.id === 'teammanager' ? <TeamManagerArt /> : <Thumbnail art={art} logo={d.logo} shape="wide" boil="none" />}
         </div>
       </header>
 

@@ -43,8 +43,8 @@ export const STORY_PAGES = [
   },
   {
     art: 'study',
-    title: ['화면에 뜨기', '까지', '무슨 일이 생길까요?'],
-    text: '주소창에 www.google.com을 입력한 순간부터 브라우저가 하는 일을 따라가 봤습니다. 헷갈리는 개념은 그림으로 그려 선으로 잇습니다.',
+    title: ['설명하다', ' 막히면', '그림을 그립니다.'],
+    text: '안다고 생각한 것도 동료에게 설명하다 보면 말문이 막힙니다. 그럴 땐 다시 종이를 꺼내서, 브라우저가 화면을 그리는 과정을 하나씩 선으로 이어 봅니다.',
   },
   {
     art: 'knot',
@@ -87,8 +87,8 @@ export const TIMELINE: TimelineItem[] = [
   { period: '2026.02 ~ 2026.12', title: '우아한테크코스 8기', detail: '웹 프론트엔드 (유월)', kind: 'program' , slug: 'woowacourse' },
   { period: '2025.01 ~ 2025.12', title: 'SW중심대학사업단 창업 부문', detail: '프로젝트 2건 선정, OUCH!와 프록스', kind: 'activity' , slug: 'sw-univ' },
   { period: '2024.06 ~ 2025.06', title: '산학협력 캡스톤디자인 (가비아)', detail: 'Open API 기반 웹 서비스 기획과 개발', kind: 'activity' , slug: 'capstone' },
-  { period: '2024.03 ~ 2025.08', title: 'UMC 6 ~ 8기 Web 파트', detail: '대학생 개발 연합 동아리, 7기와 8기 Web 파트장', kind: 'activity' , slug: 'umc' },
-  { period: '2024.03 ~ 2024.12', title: '멋쟁이사자처럼 12기', detail: '프론트엔드', kind: 'activity' , slug: 'likelion' },
+  { period: '2024.03 ~ 2025.08', title: 'UMC 6 ~ 8기 Web 파트', detail: '6기 팀매니저 개발, 7기와 8기 Web 파트장', kind: 'activity' , slug: 'umc' },
+  { period: '2024.03 ~ 2024.12', title: '멋쟁이사자처럼 12기', detail: '우아톤과 중앙 해커톤, 축제 웹앱과 동아리 홈페이지 개발', kind: 'activity' , slug: 'likelion' },
   { period: '2020.03 ~ 2026.02', title: '한양대학교 ERICA', detail: 'ICT융합학부 미디어테크놀로지 전공', kind: 'education' },
 ];
 
