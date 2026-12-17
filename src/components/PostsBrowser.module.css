@@ -1,6 +1,6 @@
 .layout {
   display: grid;
-  grid-template-columns: minmax(235px, 0.62fr) minmax(0, 1.6fr);
+  grid-template-columns: minmax(266px, 0.68fr) minmax(0, 1.6fr);
   gap: clamp(28px, 4vw, 56px);
   padding-top: 56px;
 }
@@ -8,7 +8,7 @@
   position: sticky;
   top: calc(var(--header-h) + 48px);
   display: grid;
-  gap: 22px;
+  gap: 18px;
   justify-items: start;
 }
 .title {
@@ -21,27 +21,40 @@
   text-wrap: balance;
 }
 
-/* 분류 목차: 줄 바꿈 없이 세로로, 고른 칸 아래 형광펜이 미끄러집니다. */
-.index {
-  position: relative;
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 2px;
+.heading {
+  min-width: 0;
 }
-.mark {
+.hint {
+  color: var(--accent);
+  font-size: clamp(19px, 1.55vw, 22px);
+  line-height: 1.4;
+  margin-top: 12px;
+  max-width: 18em;
+  min-height: 2.8em;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.index {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+  justify-items: start;
+}
+.label::after {
   position: absolute;
-  top: 0;
-  left: 22px;
-  height: 10px;
-  border-radius: 6px 3px 7px 2px;
+  content: '';
+  inset: auto -3px -1px;
+  height: 9px;
+  border-radius: 65% 28% 40% 28%;
   background: var(--accent);
-  opacity: 0.32;
-  transition:
-    transform 520ms cubic-bezier(0.34, 1.4, 0.64, 1),
-    width 420ms var(--ease);
-  pointer-events: none;
+  opacity: 0.3;
+  transform: scaleX(0) rotate(-1deg);
+  transform-origin: left;
+  transition: transform 290ms var(--ease);
+  z-index: -1;
+}
+.item[aria-current] .label::after {
+  transform: scaleX(1) rotate(-1deg);
 }
 .item {
   display: flex;
@@ -53,7 +66,7 @@
   transition: color var(--t-fast);
 }
 .item:hover,
-.item[aria-selected='true'] {
+.item[aria-current] {
   color: var(--text);
 }
 .arrow {
@@ -67,7 +80,7 @@
     opacity var(--t-fast),
     transform 420ms cubic-bezier(0.34, 1.6, 0.64, 1);
 }
-.item[aria-selected='true'] .arrow {
+.item[aria-current] .arrow {
   opacity: 1;
   transform: none;
 }
@@ -81,35 +94,14 @@
   font-size: 11px;
   color: var(--text-3);
 }
-.hint {
-  min-height: 1.5em;
-  font-size: 21px;
-  color: var(--accent);
-}
-
 .list {
   display: grid;
-  gap: 88px;
+  gap: 72px;
+  min-width: 0;
 }
-.section {
-  display: grid;
-  gap: 28px;
-}
-.sectionTitle {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  flex-wrap: wrap;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-2);
-  padding-bottom: 14px;
-  border-bottom: 1px dashed var(--line-strong);
-}
-.sectionTitle :global(.hand) {
-  font-size: 20px;
-  font-weight: 400;
-  color: var(--text-3);
+.section + .section {
+  border-top: 1px dashed var(--line-strong);
+  padding-top: 36px;
 }
 .columns {
   display: grid;
@@ -127,32 +119,78 @@
 
 @media (max-width: 960px) {
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding-top: 22px;
+  }
+  .intro {
+    position: sticky;
+    top: var(--header-h);
+    z-index: 4;
+    background: var(--bg);
+    transition: top 420ms var(--ease);
+    box-shadow: 0 -70px 0 var(--bg);
+    margin-inline: -20px;
+    padding-inline: 20px;
+    padding-block: 12px 6px;
+    border-bottom: 1px solid var(--line);
+  }
+  :global(body:has(header[data-tucked])) .intro {
+    top: 0;
+  }
+  .sticky {
+    position: static;
+    gap: 6px;
+  }
+  .sticky :global(.eyebrow),
+  .arrow {
+    display: none;
+  }
+  .title {
+    font-size: clamp(26px, 5vw, 32px);
+  }
+  .hint {
+    font-size: 17px;
+    margin-top: 5px;
+    min-height: 0;
+    max-width: none;
+  }
+  .index {
+    display: flex;
+    gap: 22px;
+    margin: 0;
+  }
+  .item {
+    min-height: 38px;
+    font-size: 14px;
+    gap: 5px;
+  }
+  .item[aria-current] .label {
+    color: var(--accent);
+  }
+  .section {
+    scroll-margin-top: 138px;
+  }
+}
+@media (max-width: 600px) {
+  .columns,
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .board {
     gap: 40px;
-    padding-top: 32px;
+    padding-inline: 4%;
+  }
+}
+@media (max-height: 540px) {
+  .intro,
+  :global(body:has(header[data-tucked])) .intro {
+    top: 0;
   }
   .sticky {
     position: static;
   }
-  .index {
-    display: flex;
-    gap: 18px;
-    flex-wrap: wrap;
-    row-gap: 0;
+  .section {
+    scroll-margin-top: 0;
   }
-  .mark {
-    display: none;
-  }
-  .arrow {
-    display: none;
-  }
-  .item[aria-selected='true'] .label {
-    color: var(--accent);
-  }
-}
-@media (max-width: 600px) {
-  .columns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(18px, 2.2vw, 32px) clamp(16px, 1.6vw, 24px);
 }

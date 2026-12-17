@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function PostPage({ params }: Params) {
   const post = getPost((await params).slug);
   if (!post) notFound();
-  const { title, description, date, category, tags, review, spoiler, source, photo, logo } = post.data;
+  const { title, description, date, category, tags, review, spoiler, source, photo, velogThumbnail, logo } = post.data;
   const resolve = makeLinkResolver();
   const { html, headings } = await renderMarkdown(post.body, { resolveLink: (href) => resolve(href).href ?? href });
   const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
@@ -82,7 +82,12 @@ export default async function PostPage({ params }: Params) {
             )}
           </div>
           <div className={clsx(s.art, 'boil-on-hover')} data-reveal="">
-            {photo ? (
+            {velogThumbnail ? (
+              <figure className={s.original}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={velogThumbnail} alt={title + ' 대표 이미지'} fetchPriority="high" />
+              </figure>
+            ) : photo ? (
               <figure className={s.photo} style={journalPhotoStyle(photo)}>
                 <span className={s.tape} aria-hidden="true" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}

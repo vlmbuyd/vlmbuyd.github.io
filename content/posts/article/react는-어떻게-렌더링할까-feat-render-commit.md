@@ -8,6 +8,7 @@ tags: ["React", "렌더링", "Virtual DOM"]
 series: velog-react
 seriesOrder: 1
 source: "https://velog.io/@vlmbuyd/React는-어떻게-렌더링할까-feat.-Render-Commit"
+velogThumbnail: /velog/4fbe4542-e6c.webp
 motif: react
 color: sky
 ---

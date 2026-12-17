@@ -134,6 +134,18 @@ function PaperThumb({ art, logo, shape = 'card', boil = 'hover', draw = false, c
  * - paper: 색연필 종이와 빗금. 공부 노트와 일상 기록
  */
 export default function Thumbnail(props: Props) {
+  if (props.art.motif === 'boostcamp') {
+    return (
+      <div className={clsx(s.thumb, s[props.shape ?? 'card'], s.paper, 'thumb', props.className)} style={vars({ '--thumb-bg': '#e5eff7' })} aria-hidden="true">
+        <svg viewBox="0 0 320 220">
+          <Doodle name="boostcamp" asGroup transform="translate(105 27) scale(.55)" ink="#103670" tint="#459fff" paper="#1868c9" weight={5.6} />
+          <text x="160" y="159" textAnchor="middle" fontSize="32" fontWeight="750" letterSpacing="-1.3" fill="#12283c" filter="url(#pencil)">
+            boost<tspan fill="#1763c2">camp</tspan>
+          </text>
+        </svg>
+      </div>
+    );
+  }
   if (props.art.seed.startsWith('knot-ep-1-')) {
     return (
       <div className={clsx(s.thumb, s[props.shape ?? 'card'], s.episode, 'thumb', props.className)} aria-hidden="true">

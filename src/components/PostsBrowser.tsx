@@ -1,111 +1,120 @@
 'use client';
-/**
- * 글 목록. 왼쪽 목차에서 분류를 고르면 오른쪽이 바뀝니다.
- * 개발 글은 연필 그림 카드로, 회고와 일기는 사진을 붙인 폴라로이드로 나눠 보여 줍니다.
- * 두 무드가 섞이지 않도록 섹션을 나눴습니다.
- */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+import { useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import PostCard from './PostCard';
 import Polaroid from './Polaroid';
 import { CATEGORY_META } from '@/data/site';
 import { track } from '@/scripts/analytics';
-import { bootPage } from '@/scripts/site';
 import type { PostSummary } from '@/lib/content';
 import s from './PostsBrowser.module.css';
 
-type Cat = keyof typeof CATEGORY_META;
+const sections = ['article', 'journal'] as const;
+type Section = (typeof sections)[number];
 
 export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
-  const cats = (Object.keys(CATEGORY_META) as Cat[]).filter((c) => posts.some((p) => p.category === c));
-  const items = [{ value: 'all', label: '전부', count: posts.length }, ...cats.map((c) => ({ value: c, label: CATEGORY_META[c].label, count: posts.filter((p) => p.category === c).length }))];
-  const [value, setValue] = useState('all');
-  const listRef = useRef<HTMLUListElement>(null);
-  const [mark, setMark] = useState({ y: 0, w: 0, h: 0 });
-
-  useEffect(() => {
-    const c = new URL(location.href).searchParams.get('c');
-    if (c && items.some((i) => i.value === c)) setValue(c);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // 고른 칸 아래로 형광펜 자국이 미끄러져 갑니다.
-  useLayoutEffect(() => {
-    const el = listRef.current?.querySelector<HTMLElement>(`[data-value="${value}"] .${s.label}`);
-    if (el) setMark({ y: el.offsetTop + el.offsetHeight - 9, w: el.offsetWidth + 8, h: 10 });
-  }, [value]);
-
-  useEffect(() => {
-    bootPage();
-  }, [value]);
-
-  const choose = (v: string) => {
-    if (window.scrollY > 100) window.scrollTo(0, 0);
-    setValue(v);
-    track('filter_change', { category: v });
-    const url = new URL(location.href);
-    if (v === 'all') url.searchParams.delete('c');
-    else url.searchParams.set('c', v);
-    history.replaceState(history.state, '', url);
+  const [value, setValue] = useState<Section>('article');
+  const journal = useRef<HTMLElement>(null);
+  const groups = {
+    article: posts.filter((post) => post.category === 'article'),
+    journal: posts.filter((post) => post.category === 'journal'),
   };
 
-  const show = (c: Cat) => value === 'all' || value === c;
-  const drawn = posts.filter((p) => p.category !== 'journal');
-  const journals = posts.filter((p) => p.category === 'journal');
+  useLayoutEffect(() => {
+    const target = journal.current;
+    let threshold = 0;
+    function measure() {
+      if (!target) return;
+      const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+      threshold = Math.max(window.innerHeight * 0.32, padding + margin + 24);
+      sync();
+    }
+    function sync() {
+      const top = target?.getBoundingClientRect().top;
+      setValue(top !== undefined && top <= threshold ? 'journal' : 'article');
+    }
+    // 예전 분류 주소와 글 상세에서 돌아오는 링크도 같은 위치로 보낸다.
+    function restore() {
+      const category = location.hash.slice(1) || new URLSearchParams(location.search).get('c');
+      if (category === 'journal' && !window.scrollY) journal.current?.scrollIntoView({ behavior: 'instant' });
+      sync();
+    }
+    measure();
+    restore();
+    window.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', measure);
+    window.addEventListener('pageshow', restore);
+    return () => {
+      window.removeEventListener('scroll', sync);
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('pageshow', restore);
+    };
+  }, []);
+
+  const choose = (category: Section) => {
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    if (category === 'article') window.scrollTo({ top: 0, behavior });
+    else journal.current?.scrollIntoView({ behavior });
+    track('filter_change', { category });
+    const url = new URL(location.href);
+    url.searchParams.set('c', category);
+    url.hash = '';
+    history.replaceState(history.state, '', url);
+  };
 
   return (
     <div className={clsx('wrap', s.layout)}>
       <aside className={s.intro}>
         <div className={s.sticky}>
-          <span className="eyebrow" data-reveal="">
-            Writing
-          </span>
-          <h1 className={s.title} aria-live="polite">
-            {value === 'all' ? '모든 글' : CATEGORY_META[value as Cat].label}
-          </h1>
-          <ul className={s.index} ref={listRef} role="tablist" aria-label="글 분류">
-            <span className={s.mark} style={{ transform: `translateY(${mark.y}px)`, width: mark.w }} aria-hidden="true" />
-            {items.map((item) => (
-              <li key={item.value} data-value={item.value}>
-                <button type="button" role="tab" aria-selected={value === item.value} className={s.item} onClick={() => choose(item.value)}>
-                  <span className={s.arrow} aria-hidden="true">
-                    →
-                  </span>
-                  <span className={s.label}>{item.label}</span>
-                  <span className={clsx(s.count, 'mono')}>{item.count}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className={clsx(s.hint, 'hand')}>{value in CATEGORY_META ? CATEGORY_META[value as Cat].hint : '\u00a0'}</p>
+          <span className="eyebrow">Writing</span>
+          <div className={s.heading} aria-live="polite">
+            <h1 className={s.title}>{CATEGORY_META[value].label}</h1>
+            <p className={clsx(s.hint, 'hand')}>{CATEGORY_META[value].hint}</p>
+          </div>
+          <nav className={s.index} aria-label="글 분류">
+            {sections.map(
+              (category) =>
+                groups[category].length > 0 && (
+                  <button
+                    key={category}
+                    type="button"
+                    aria-controls={category}
+                    aria-current={category === value ? 'location' : undefined}
+                    className={s.item}
+                    onClick={() => choose(category)}
+                  >
+                    <span className={s.arrow} aria-hidden="true">
+                      →
+                    </span>
+                    <span className={s.label}>{CATEGORY_META[category].label}</span>
+                    <span className={clsx(s.count, 'mono')}>{groups[category].length}</span>
+                  </button>
+                ),
+            )}
+          </nav>
         </div>
       </aside>
 
-      <div className={s.list} aria-live="polite">
-        {drawn.length > 0 && (value === 'all' || (value !== 'journal' && drawn.some((p) => show(p.category)))) && (
-          <section className={s.section}>
-            {value === 'all' && <h2 className={s.sectionTitle}>{CATEGORY_META.article.label}</h2>}
-            <div className={s.columns}>
-              {drawn.filter((p) => show(p.category)).map((p, i) => (
-                <PostCard key={p.id} post={p} index={i} />
-              ))}
-            </div>
-          </section>
-        )}
-        {journals.length > 0 && show('journal') && (
-          <section className={s.section}>
-            {value === 'all' && (
-              <h2 className={s.sectionTitle}>
-                {CATEGORY_META.journal.label}
-                <span className="hand">{CATEGORY_META.journal.hint}</span>
-              </h2>
-            )}
-            <div className={s.board}>
-              {journals.map((p, i) => (
-                <Polaroid key={p.id} post={p} index={i} />
-              ))}
-            </div>
-          </section>
+      <div className={s.list}>
+        {sections.map(
+          (category) =>
+            groups[category].length > 0 && (
+              <section
+                key={category}
+                id={category}
+                ref={category === 'journal' ? journal : undefined}
+                className={s.section}
+                aria-label={CATEGORY_META[category].label}
+              >
+                <h2 className="sr-only">{CATEGORY_META[category].label}</h2>
+                <div className={category === 'article' ? s.columns : s.board}>
+                  {groups[category].map((post, i) =>
+                    category === 'article' ? <PostCard key={post.id} post={post} index={i} /> : <Polaroid key={post.id} post={post} index={i} />,
+                  )}
+                </div>
+              </section>
+            ),
         )}
       </div>
     </div>

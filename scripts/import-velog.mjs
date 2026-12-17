@@ -142,6 +142,7 @@ async function main() {
       seriesSlug ? `series: ${seriesSlug}` : null,
       seriesOrder ? `seriesOrder: ${seriesOrder}` : null,
       `source: ${y(`https://velog.io/@${USERNAME}/${post.url_slug}`)}`,
+      post.thumbnail ? `velogThumbnail: ${y(post.thumbnail)}` : null,
       '---',
       '',
     ]

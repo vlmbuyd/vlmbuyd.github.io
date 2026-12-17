@@ -8,6 +8,7 @@ tags: ["AI 워크플로우", "팀 협업", "knot"]
 series: velog-knot
 seriesOrder: 3
 source: "https://velog.io/@vlmbuyd/팀-AI-워크플로우를-만들고-결정권을-나누기까지"
+velogThumbnail: /velog/f794668e-f88.webp
 motif: gears
 color: blue
 ---

@@ -6,6 +6,7 @@ updated: 2026-12-16T17:58:13.934Z
 category: article
 tags: ["네트워크", "브라우저", "DNS"]
 source: "https://velog.io/@vlmbuyd/www.google.com을-주소창에-입력하면"
+velogThumbnail: /velog/afcbea02-2a3.webp
 motif: address
 color: sage
 ---

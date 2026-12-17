@@ -1,17 +1,18 @@
 ---
 title: "UI 계층 설계 - FSD + Atomic Design Pattern 적용기"
-description: "그동안 진행했던 React 프로젝트에서는 별다른 고민 없이components 디렉토리 내에서 모든 컴포넌트 관리하는 방식 (고전적인 아키텍처)를 사용해왔다.하지만 그렇게 서비스가 점점 커지다보니, 컴포넌트들이 계층적으로 잘 정리되지 않았고, 다른 프로젝트에서이에 대한"
+description: "FSD에서 공통 컴포넌트와 도메인별 UI를 어떻게 나눌까?"
 date: 2025-03-17T07:12:10.026Z
 updated: 2026-12-14T04:07:34.756Z
 category: article
 tags: ["아키텍처", "FSD", "Atomic Design"]
 source: "https://velog.io/@vlmbuyd/UI-계층-설계-FSD-Atomic-Design-Pattern-적용기-2a3rothv"
+velogThumbnail: /velog/200aa11e-2f7.webp
 motif: layers
 color: sky
 ---
-## 🎨 Atomic Design Pattern 적용기
+## Atomic Design Pattern 적용기
 
-### 🔥 도입 계기
+### 도입 계기
 
 
 
@@ -66,7 +67,7 @@ src/
     └── ...             # 기타 위젯
 ```
 
-### 🔍 문제인식
+### 문제 인식
 
 처음에는`entities`의 `segment`에서 UI를 함께 관리했다. `entities`가 데이터 관리 모델이라는 개념에 익숙하지 않았고, 기능별로 레이어를 분리하다보니  `entities`도 `ui` 세그먼트를 포함해야 한다고 생각해서이다.
 
@@ -78,7 +79,7 @@ src/
 
 결국, 세그먼트 레벨에서도 UI를 계층적으로 분리할 필요성을 느꼈다.
 
-### 🔄 Atmoic Design Pattern 도입 결정
+### Atomic Design Pattern 도입 결정
 그러던 중, 졸업 캡스톤 멘토링을 해주시는 가비아에 재직 중인 백엔드 개발자 분께서 사내 프론트엔드 팀에서 `Atomic Design Pattern`을 도입하려 한다는 이야기를 전했다. 
 
 평소 FSD 아키텍쳐밖에 접해본 경험이 없고, 또 마침 이러한 UI 아키텍쳐에 관심이 많았던 터라 호기심이 생겨 해당 디자인 패턴에 대해 조사하기 시작했다.
@@ -116,7 +117,7 @@ UI를 구성하는 가장 작은 단위.
 ---
 
 
-## 🛠️ FSD 구조에 Atomic Design Pattern 적용
+## FSD 구조에 Atomic Design Pattern 적용
 
 
 처음에는 `Atomic Design Pattern`을 전체 폴더 구조로 적용하는 것도 괜찮아 보였지만,
@@ -142,7 +143,7 @@ UI를 구성하는 가장 작은 단위.
 그 전에 먼저 내가 나름대로 이해하고 정의한 FSD 구조에 대해 설명하겠다.
 
 
-### 🙂 FSD Layer 구조를 얼굴에 비유하기
+### FSD Layer 구조를 얼굴에 비유하기
 
 **🎨 shared/ui (털, 피부 등)**
 
@@ -175,7 +176,7 @@ UI를 구성하는 가장 작은 단위.
 
 ### Layer
 
-### 🎨 `shared/ui/..` 
+### `shared/ui/..`
 
 📌 **역할**
 
@@ -217,7 +218,7 @@ FSD는 Atomic Design Pattern처럼 **UI의 구조를 기준으로 분리하는 �
 <br>
 
 
-### **🔹`entities`**
+### `entities`
 
 📌 **역할**
 
@@ -320,7 +321,7 @@ ui를 다루지 않는다
     
 <br>
 
-### **⚙ `Features`**
+### `Features`
 
 📌 **역할**
 
@@ -340,7 +341,7 @@ ui를 다루지 않는다
 
 <br>
 
-### **🧩 `Widgets`**
+### `Widgets`
 
 📌 **역할**
 
@@ -360,7 +361,7 @@ ui를 다루지 않는다
 <br>
 
 
-### 📁 최종 파일 구조 (Next App Router 기반 FSD + Atomic Design Pattern)
+### 최종 파일 구조 (Next App Router 기반 FSD + Atomic Design Pattern)
 
 ```
 /app              
@@ -413,7 +414,7 @@ ui를 다루지 않는다
 
 
 ---
-### 🎯 적용 및 개선 방향
+### 적용 및 개선 방향
 `Atomic Design Pattern`을 UI 계층에 부분적으로 적용하면서, 기존 `FSD` 구조를 개선할 여지가 있는지 지속적으로 검토할 계획이다. 구조를 유지하면서도 유연성을 확보하는 것이 목표다.
 
 개발을 진행하면서 더 나은 방향으로 개선해 나가는 과정 자체가 의미 있다고 생각한다. 앞으로도 실험하고 적용하면서 최적의 구조를 찾아갈 예정이다.

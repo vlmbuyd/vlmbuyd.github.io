@@ -8,6 +8,7 @@ tags: ["knot", "서비스 기획", "팀 협업"]
 series: velog-knot
 seriesOrder: 2
 source: "https://velog.io/@vlmbuyd/knot-망한-회의-100번-하고-만든-서비스"
+velogThumbnail: /velog/999c25d0-85f.webp
 logo: knot
 color: oat
 ---

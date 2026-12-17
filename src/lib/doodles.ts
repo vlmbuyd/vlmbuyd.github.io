@@ -312,6 +312,14 @@ export const DOODLES: Record<string, Doodle> = {
     { d: 'M54 55 L40 44 M67 43 L59 26 M45 70 L27 65', accent: true, w: 0.82 },
     { d: sparkle(162, 158, 9), fill: 'tint', accent: true, w: 0.8 },
   ],
+  boostcamp: [
+    { d: 'M32 70L99 31 168 69 100 109Z', fill: 'tint' },
+    { d: 'M32 70L100 109 100 176 32 138Z', fill: 'tint' },
+    { d: 'M100 109L168 69 168 138 100 176Z', fill: 'paper' },
+    { d: 'M49 80L50 127 99 154 99 109Z', fill: 'paper', w: 0.6 },
+    { d: 'M66 90L66 120 100 139 100 109Z', fill: 'tint', w: 0.6 },
+    { d: 'M33 138L66 120', w: 0.6 },
+  ],
   tent: [
     { d: 'M28 160 L100 44 L172 160 Z', fill: 'tint' },
     { d: 'M84 160 L100 110 L116 160', fill: 'paper' },

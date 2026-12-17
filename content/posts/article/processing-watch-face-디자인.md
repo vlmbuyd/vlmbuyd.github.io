@@ -6,6 +6,7 @@ updated: 2026-12-10T04:25:05.484Z
 category: article
 tags: ["Processing", "인터랙션", "Watch Face"]
 source: "https://velog.io/@vlmbuyd/Processing-Watch-Face-디자인"
+velogThumbnail: /velog/0b69dfb0-b56.gif
 motif: watch
 color: oat
 ---

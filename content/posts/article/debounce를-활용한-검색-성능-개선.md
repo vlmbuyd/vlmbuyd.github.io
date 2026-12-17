@@ -6,6 +6,7 @@ updated: 2026-12-12T11:38:07.160Z
 category: article
 tags: ["성능 최적화", "Debounce", "검색"]
 source: "https://velog.io/@vlmbuyd/Debounce를-활용한-검색-성능-개선"
+velogThumbnail: /velog/e936e476-929.webp
 motif: stopwatch
 color: ochre
 ---

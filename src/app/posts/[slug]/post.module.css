@@ -34,6 +34,20 @@
 }
 
 /* 회고의 사진은 테이프로 붙인 사진처럼 */
+.original {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+}
+.original img {
+  max-width: 100%;
+  max-height: min(54svh, 420px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 12px;
+}
+.head:has(.original),
 .head:has(.photo) {
   align-items: center;
 }

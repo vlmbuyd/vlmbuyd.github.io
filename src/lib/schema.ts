@@ -37,6 +37,7 @@ export const postSchema = z.object({
     .optional(),
   /** 원문 주소 (velog에서 가져온 글) */
   source: z.string().optional(),
+  velogThumbnail: z.string().optional(),
 });
 
 export const seriesSchema = z.object({

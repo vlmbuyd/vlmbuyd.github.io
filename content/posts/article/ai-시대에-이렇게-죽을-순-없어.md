@@ -6,6 +6,7 @@ updated: 2026-12-16T23:32:03.962Z
 category: article
 tags: ["AI", "개발자 성장", "에세이"]
 source: "https://velog.io/@vlmbuyd/AI-시대에-이렇게-죽을-순-없어"
+velogThumbnail: /velog/6b132bf4-844.webp
 motif: spark
 color: lavender
 ---
