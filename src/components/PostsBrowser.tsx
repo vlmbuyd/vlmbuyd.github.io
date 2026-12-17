@@ -4,7 +4,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import PostCard from './PostCard';
 import Polaroid from './Polaroid';
-import { ARTICLE_TOPICS, CATEGORY_META } from '@/data/site';
+import Link from 'next/link';
+import { ARTICLE_TOPICS, CATEGORY_META, JOURNAL_TOPICS } from '@/data/site';
 import { track } from '@/scripts/analytics';
 import type { PostSummary } from '@/lib/content';
 import s from './PostsBrowser.module.css';
@@ -23,6 +24,11 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
   const topicOf = (post: PostSummary) =>
     ARTICLE_TOPICS.find((t) => t.tags.length === 0 || t.tags.some((tag) => post.tags.includes(tag)))!.key;
   const topics = ARTICLE_TOPICS.map((t) => ({ ...t, items: groups.article.filter((post) => topicOf(post) === t.key) })).filter(
+    (t) => t.items.length > 0,
+  );
+  const journalOf = (post: PostSummary) =>
+    JOURNAL_TOPICS.find((t) => t.tags.length === 0 || t.tags.some((tag) => post.tags.includes(tag)))!.key;
+  const journalTopics = JOURNAL_TOPICS.map((t) => ({ ...t, items: groups.journal.filter((post) => journalOf(post) === t.key) })).filter(
     (t) => t.items.length > 0,
   );
 
@@ -110,7 +116,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                 key={category}
                 id={category}
                 ref={category === 'journal' ? journal : undefined}
-                className={clsx(s.section, category === 'journal' && s.sketchbook)}
+                className={clsx(s.section, category === 'journal' && s.journal)}
                 aria-label={CATEGORY_META[category].label}
               >
                 {category === 'journal' ? (
@@ -138,11 +144,28 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                     </div>
                   ))
                 ) : (
-                  <div className={s.board}>
-                    {groups[category].map((post, i) => (
-                      <Polaroid key={post.id} post={post} index={i} />
+                  <>
+                    {journalTopics.map((t) => (
+                      <div key={t.key} className={s.topic}>
+                        <header className={s.topicHead}>
+                          <h3>{t.title}</h3>
+                          <span className={clsx(s.topicHint, 'hand')}>{t.hint}</span>
+                          <span className={clsx(s.count, 'mono')}>{t.items.length}</span>
+                        </header>
+                        <div className={s.board}>
+                          {t.items.map((post, i) => (
+                            <Polaroid key={post.id} post={post} index={i} />
+                          ))}
+                        </div>
+                      </div>
                     ))}
-                  </div>
+                    <p className={s.tuck}>
+                      <span className="hand">회고만큼 각 잡지 않은 글은 따로 적어 둡니다.</span>
+                      <Link href="/notebook" className={clsx(s.tuckLink, 'hand')} onClick={() => track('notebook_open', { from: 'posts' })}>
+                        공책 펼쳐 보기
+                      </Link>
+                    </p>
+                  </>
                 )}
               </section>
             ),

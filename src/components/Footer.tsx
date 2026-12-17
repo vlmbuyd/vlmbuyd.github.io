@@ -51,7 +51,12 @@ export default function Footer() {
           </ul>
         </div>
         <div className={s.bottom}>
-          <p className="mono">© {new Date().getFullYear()} {SITE.name}</p>
+          <p className="mono">
+            © {new Date().getFullYear()} {SITE.name}
+            <Link href="/notebook" className={clsx(s.secret, 'hand')} title="개발 이야기가 아닌 곳">
+              공책
+            </Link>
+          </p>
           <ToTop className={clsx(s.top, 'mono')} />
         </div>
       </div>

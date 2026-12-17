@@ -55,6 +55,15 @@ export const seriesSchema = z.object({
   chapters: z.array(z.object({ title: z.string(), from: z.number().optional(), to: z.number().optional(), orders: z.array(z.number()).optional(), note: z.string().optional() })).default([]),
 });
 
+/** 공책: 손으로 쓴 일기, 휴대폰에 적어 둔 메모, 팀 회고에서 가볍게 남긴 말. 날짜가 곧 파일 이름입니다. */
+export const notebookSchema = z.object({
+  date: z.coerce.date(),
+  title: z.string(),
+  from: z.enum(['notebook', 'memo', 'team']).default('notebook'),
+  /** 날짜 옆에 덧붙일 말 (예: 2023년 회고, 오후 8시 38분) */
+  when: z.string().optional(),
+});
+
 export const projectSchema = z.object({
   title: z.string(),
   tagline: z.string(),

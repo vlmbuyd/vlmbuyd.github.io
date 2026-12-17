@@ -45,10 +45,10 @@ const stripTags = (html: string) =>
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'");
 
-export async function renderMarkdown(md: string, opts: { resolveLink?: (href: string) => string; headingIds?: boolean } = {}) {
+export async function renderMarkdown(md: string, opts: { resolveLink?: (href: string) => string; headingIds?: boolean; breaks?: boolean } = {}) {
   const slugger = new GithubSlugger();
   const headings: Heading[] = [];
-  const marked = new Marked({ gfm: true, breaks: false, async: true });
+  const marked = new Marked({ gfm: true, breaks: opts.breaks ?? false, async: true });
 
   // 한국어 바로 옆에 붙은 **굵게** 는 CommonMark 규칙상 굵게 처리되지 않는 경우가 있어, 따로 잡아 줍니다.
   marked.use({

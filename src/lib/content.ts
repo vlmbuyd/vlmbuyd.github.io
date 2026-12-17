@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
 import type { z } from 'zod';
-import { activitySchema, postSchema, projectSchema, seriesSchema } from './schema';
+import { activitySchema, notebookSchema, postSchema, projectSchema, seriesSchema } from './schema';
 import { artFor } from './art';
 
 export type Entry<T> = { id: string; data: T; body: string };
@@ -16,6 +16,7 @@ export type SeriesEntry = Entry<z.infer<typeof seriesSchema>>;
 export type Series = SeriesEntry & { posts: Post[] };
 export type Project = Entry<z.infer<typeof projectSchema>>;
 export type Activity = Entry<z.infer<typeof activitySchema>>;
+export type NotebookEntry = Entry<z.infer<typeof notebookSchema>>;
 
 const ROOT = path.join(process.cwd(), 'content');
 
@@ -51,6 +52,11 @@ export function getPosts(): Post[] {
 }
 
 /** 블로그에 올린 글이 아니라 혼자 적어 둔 기록(스터디 노트, 감상)인지 봅니다. */
+/** 공책. 오래된 것부터가 아니라 최근 것부터 펼칩니다. */
+export function getNotebook(): NotebookEntry[] {
+  return load('notebook', notebookSchema).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf() || b.id.localeCompare(a.id));
+}
+
 export function isNote(post: Post) {
   return post.data.category === 'study' || post.data.category === 'review';
 }

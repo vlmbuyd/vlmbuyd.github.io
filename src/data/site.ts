@@ -50,6 +50,12 @@ export const ARTICLE_TOPICS = [
   { key: 'basics', title: '원리와 구현', hint: '동작 원리를 끝까지 따라가 본 기록', tags: [] as string[] },
 ] as const;
 
+/** 떠도는 생각들은 우아한테크코스에서 쓴 회고와 그 밖의 회고로 나눕니다. */
+export const JOURNAL_TOPICS = [
+  { key: 'woowa', title: '우아한테크코스 회고', hint: '레벨마다 멈춰 서서 적은 것', tags: ['우아한테크코스'] },
+  { key: 'else', title: '그 밖의 회고', hint: '공부 밖에서 오래 붙잡은 생각', tags: [] as string[] },
+] as const;
+
 export const CATEGORY_META = {
   article: {
     label: '개발 이야기',
