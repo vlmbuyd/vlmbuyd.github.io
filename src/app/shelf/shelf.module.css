@@ -412,6 +412,41 @@
   margin-inline: auto;
   padding-top: 72px;
 }
+.flowSec {
+  display: grid;
+  gap: 64px;
+}
+/* 구절과 그 구절을 읽고 적은 글을 한 묶음으로 */
+.entry {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  scroll-margin-top: calc(var(--header-h) + 24px);
+}
+.entryLinked {
+  padding-bottom: 4px;
+}
+.entryLinked .mine {
+  margin-left: 44px;
+  margin-top: 6px;
+}
+/* 구절에서 내 글로 이어지는 연필 선 */
+.entryLinked::before {
+  content: '';
+  position: absolute;
+  left: 20px;
+  top: 28px;
+  bottom: 40px;
+  width: 2px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(to bottom, var(--accent) 0 6px, transparent 6px 11px);
+  opacity: 0.55;
+  z-index: -1;
+}
+.mineArrow {
+  margin-right: 6px;
+  font-size: 15px;
+}
 .flowHead {
   margin-top: 40px;
   padding-top: 24px;
@@ -490,6 +525,12 @@
   }
   .pquote {
     padding: 24px 20px 18px;
+  }
+  .entryLinked .mine {
+    margin-left: 18px;
+  }
+  .entryLinked::before {
+    left: 8px;
   }
   .mine {
     padding: 22px 20px 24px;

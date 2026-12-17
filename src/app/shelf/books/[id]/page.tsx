@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import clsx from 'clsx';
 import BookCover from '@/components/BookCover';
+import TocRail from '@/components/TocRail';
 import { getBook, getBooks, paraHtml, type BookBlock } from '@/lib/books';
 import { vars } from '@/lib/css';
 import s from '../../shelf.module.css';
@@ -21,6 +22,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 const dateLabel = (d?: string) => (d ? d.replace(/-/g, '.') : '');
 
 type Rendered = { block: BookBlock; html: string[] };
+/** 밑줄 친 구절 몇 개와, 그 구절을 읽고 바로 이어 적은 내 글 하나를 한 묶음으로 봅니다. */
+type Entry = { id: string; quotes: Rendered[]; note?: Rendered };
+type Section = { id?: string; title?: string; entries: Entry[] };
+
+const pageOf = (q: Rendered) => (q.block.type === 'quote' && q.block.page ? q.block.page.replace(/p$/, '') : '');
+const plain = (s: string) => s.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 
 export default async function BookPage({ params }: Params) {
   const { id } = await params;
@@ -37,7 +44,34 @@ export default async function BookPage({ params }: Params) {
       html: block.type === 'heading' ? [] : await Promise.all(block.paras.map((p) => paraHtml(p))),
     })),
   );
-  const headings = b.blocks.flatMap((x, k) => (x.type === 'heading' ? [{ k, text: x.text }] : []));
+  // 차례대로 읽으며 구절은 모아 두고, 내 글이 나오면 앞의 구절들과 한 묶음으로 닫습니다.
+  const sections: Section[] = [{ entries: [] }];
+  let pending: Rendered[] = [];
+  let n = 0;
+  const flush = (note?: Rendered) => {
+    if (pending.length === 0 && !note) return;
+    sections[sections.length - 1].entries.push({ id: `e-${++n}`, quotes: pending, note });
+    pending = [];
+  };
+  rendered.forEach((r, k) => {
+    if (r.block.type === 'heading') {
+      flush();
+      sections.push({ id: `sec-${k}`, title: r.block.text, entries: [] });
+    } else if (r.block.type === 'quote') pending.push(r);
+    else if (r.html.length > 0) flush(r);
+  });
+  flush();
+  const visible = sections.filter((x) => x.entries.length > 0 || x.title);
+  const toc = visible.flatMap((sec) => [
+    ...(sec.title && sec.id ? [{ depth: 2, slug: sec.id, text: sec.title }] : []),
+    ...sec.entries
+      .filter((e) => e.note)
+      .map((e) => {
+        const pg = e.quotes.map(pageOf).filter(Boolean);
+        const head = plain(e.note!.html[0] ?? '').slice(0, 22);
+        return { depth: sec.title ? 3 : 2, slug: e.id, text: `${pg.length ? `p.${pg[0]} ` : ''}${head}…` };
+      }),
+  ]);
   const mineCount = b.blocks.filter((x) => x.type === 'mine' && x.paras.length > 0).length;
   const period = b.started && b.finished && b.started !== b.finished ? `${dateLabel(b.started)} ~ ${dateLabel(b.finished)}` : dateLabel(b.finished) || b.when;
 
@@ -85,48 +119,67 @@ export default async function BookPage({ params }: Params) {
         </div>
       </header>
 
-      {headings.length > 1 && (
+      {visible.some((x) => x.title) && (
         <nav className={clsx('wrap', s.jump)} aria-label="이 책의 차례">
-          {headings.map((h) => (
-            <a key={h.k} href={`#sec-${h.k}`}>
-              {h.text}
-            </a>
-          ))}
+          {visible
+            .filter((x) => x.title)
+            .map((x) => (
+              <a key={x.id} href={`#${x.id}`}>
+                {x.title}
+              </a>
+            ))}
         </nav>
       )}
 
       <div className={clsx('wrap', s.flow)}>
-        {rendered.map(({ block, html }, k) => {
-          if (block.type === 'heading') {
-            return (
-              <h2 key={k} id={`sec-${k}`} className={s.flowHead} data-reveal="">
-                {block.text}
+        {visible.map((sec, si) => (
+          <div key={sec.id ?? `top-${si}`} className={s.flowSec}>
+            {sec.title && (
+              <h2 id={sec.id} className={s.flowHead} data-reveal="">
+                {sec.title}
               </h2>
-            );
-          }
-          if (block.type === 'quote') {
-            return (
-              <figure key={k} className={s.pquote} data-reveal="" style={vars({ '--r': `${((k % 3) - 1) * 0.35}deg` })}>
-                <blockquote>
-                  {html.map((h, n) => (
-                    <p key={n} dangerouslySetInnerHTML={{ __html: h }} />
+            )}
+            {sec.entries.map((e) => {
+              const pages = e.quotes.map(pageOf).filter(Boolean);
+              return (
+                <div key={e.id} id={e.id} className={clsx(s.entry, e.note && e.quotes.length > 0 && s.entryLinked)}>
+                  {e.quotes.map(({ block, html }, qi) => (
+                    <figure key={qi} className={s.pquote} data-reveal="" style={vars({ '--r': `${((qi % 3) - 1) * 0.35}deg` })}>
+                      <blockquote>
+                        {html.map((h, k) => (
+                          <p key={k} dangerouslySetInnerHTML={{ __html: h }} />
+                        ))}
+                      </blockquote>
+                      {block.type === 'quote' && block.page && <figcaption className="mono">p.{block.page.replace(/p$/, '')}</figcaption>}
+                    </figure>
                   ))}
-                </blockquote>
-                {block.page && <figcaption className="mono">p.{block.page.replace(/p$/, '').replace(/~$/, '~')}</figcaption>}
-              </figure>
-            );
-          }
-          if (html.length === 0) return null;
-          return (
-            <section key={k} className={s.mine} data-reveal="" aria-label="내가 적은 글">
-              <span className={clsx(s.mineTag, 'mono')}>내가 적은 글{block.date ? ` / ${block.date}` : ''}</span>
-              {html.map((h, n) => (
-                <p key={n} dangerouslySetInnerHTML={{ __html: h }} />
-              ))}
-            </section>
-          );
-        })}
+                  {e.note && (
+                    <section className={s.mine} data-reveal="" aria-label="내가 적은 글">
+                      <span className={clsx(s.mineTag, 'mono')}>
+                        {e.quotes.length > 0 ? (
+                          <>
+                            <span className={s.mineArrow} aria-hidden="true">
+                              ↳
+                            </span>
+                            {pages.length > 0 ? `p.${pages.join(', p.')} 구절을 읽고 적은 글` : '위 구절을 읽고 적은 글'}
+                          </>
+                        ) : (
+                          '내가 적은 글'
+                        )}
+                        {e.note.block.type === 'mine' && e.note.block.date ? ` / ${e.note.block.date}` : ''}
+                      </span>
+                      {e.note.html.map((h, k) => (
+                        <p key={k} dangerouslySetInnerHTML={{ __html: h }} />
+                      ))}
+                    </section>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ))}
       </div>
+      <TocRail headings={toc} />
 
       <nav className={clsx('wrap', s.bookNav)} aria-label="다른 책">
         {prev ? (
