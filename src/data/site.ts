@@ -46,13 +46,13 @@ export const SITEMAP = [
 /** 개발 이야기를 주제로 나눕니다. 위에서부터 태그가 하나라도 맞는 첫 주제에 들어갑니다. */
 export const ARTICLE_TOPICS = [
   { key: 'design', title: '설계', hint: '코드를 어디에 두고 어떻게 나눌지', tags: ['아키텍처', '객체지향', '커스텀 훅', '관심사 분리', '함수형 프로그래밍', 'FSD'] },
-  { key: 'product', title: '제품과 팀', hint: 'knot을 만들며 사용자와 팀에게서 배운 것', tags: ['knot', '팀 협업', '서비스 기획', 'AI', '에세이'] },
+  { key: 'product', title: '제품과 팀', hint: 'knot을 만들며 사용자와 팀에게서 배운 것', tags: ['knot', '팀 협업', '서비스 기획', 'AI 워크플로우'] },
   { key: 'basics', title: '원리와 구현', hint: '동작 원리를 끝까지 따라가 본 기록', tags: [] as string[] },
 ] as const;
 
 /** 떠도는 생각들은 우아한테크코스에서 쓴 회고와 그 밖의 회고로 나눕니다. */
 export const JOURNAL_TOPICS = [
-  { key: 'woowa', title: '우아한테크코스 회고', hint: '레벨마다 멈춰 서서 적은 것', tags: ['우아한테크코스'] },
+  { key: 'woowa', title: '우아한테크코스 회고', hint: '레벨마다, 원정대를 마칠 때마다 멈춰 서서 적은 것', tags: ['우아한테크코스'] },
   { key: 'else', title: '그 밖의 회고', hint: '공부 밖에서 오래 붙잡은 생각', tags: [] as string[] },
 ] as const;
 

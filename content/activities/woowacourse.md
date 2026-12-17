@@ -225,7 +225,7 @@ records:
       - { level: 레벨2, title: '레벨2 전체: 저울을 내려놓고', meta: '2026.09.18', note: '토론장이 무서워진 이유와 다시 이야기하고 싶은 사람', href: 'https://velog.io/@vlmbuyd/우테코-레벨2-회고-함께-얘기하고-싶은-사람' }
       - { level: 레벨3, title: '레벨3 전체: 부족함을 드러내기', meta: '2026.10.06', note: '질문을 삼키지 않기, 우리만의 대화법', href: 'https://velog.io/@vlmbuyd/우테코-레벨3-회고-부족함을-드러내기' }
       - { level: 프로젝트, title: 'knot EP.1 모두의 일을 각자의 책임으로 나누기까지', meta: '2026.10.11', note: '모두의 일은 누구의 일도 아니었다', href: 'https://velog.io/@vlmbuyd/knot-EP.-1-모두의-일을-각자의-책임으로-나누기까지' }
-      - { level: 그 밖의 회고, title: 'AI 시대, 이렇게 죽을 순 없어', meta: '2026.04.23', note: '클로드 코드 스터디를 마치며', href: 'https://velog.io/@vlmbuyd/AI-시대에-이렇게-죽을-순-없어' }
+      - { level: 클로드 원정대, title: 'AI 시대, 이렇게 죽을 순 없어', meta: '2026.04.23', note: '클로드 원정대를 마치며', href: 'https://velog.io/@vlmbuyd/AI-시대에-이렇게-죽을-순-없어' }
       - { level: 그 밖의 회고, title: '오늘은 일단 글을 쓰고, 내일 다시 코드를 짜야겠다', meta: '2026.09.24', note: '개발자로 살 수 있을지에 대한 불안', href: 'https://velog.io/@vlmbuyd/우리의-미래는-불확실하기에-더-아름답다' }
       - { level: 그 밖의 회고, title: '이 정도는 누구나 하는 거지', meta: '2026.10.27', note: '쌓아 온 시간이 당연해지지 않도록', href: 'https://velog.io/@vlmbuyd/이-정도는-다-하는-거지' }
       - { level: 그 밖의 회고, title: '아무도 대신 치러줄 수 없는 시험', meta: '2026.11.20', note: '수능 날 생각한 시험과 공부', href: 'https://velog.io/@vlmbuyd/아무도-대신-치러줄-수-없는-시험' }
