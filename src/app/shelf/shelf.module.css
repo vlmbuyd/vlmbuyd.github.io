@@ -394,6 +394,11 @@
   .flow {
     width: min(100% - 148px, 1050px);
   }
+  /* 내 글이 구절보다 길면, 스크롤하는 동안 구절이 옆에 붙어 따라옵니다. */
+  .paired .clippings {
+    position: sticky;
+    top: calc(var(--header-h) + 28px);
+  }
 }
 @media (max-width: 900px) {
   .paired {
