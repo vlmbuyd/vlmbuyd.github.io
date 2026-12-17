@@ -157,18 +157,22 @@ export default async function ActivityPage({ params }: Params) {
           </div>
           <TalkFeature {...d.talk} related={talkRelated} />
         </section>}</Fragment> : null;
-        if (key === 'projects') return projects.length > 0 ? <Fragment key={key}>{<section className="wrap block">
+        // 프로젝트와 가볍게 소개하는 작업은 카드 한 줄에 함께 둡니다. 한 장씩 따로 떨어져 있으면 빈자리가 커 보입니다.
+        if (key === 'projects') return projects.length + light.length > 0 ? <Fragment key={key}>{<section className="wrap block">
           <div className="block-head" data-reveal="">
-            <h2>이곳에서 만든 프로젝트</h2>
-            <span className="mono faint">{String(projects.length).padStart(2, '0')}</span>
+            <h2>{light.length > 0 ? '이곳에서 만든 것' : '이곳에서 만든 프로젝트'}</h2>
+            <span className="mono faint">{String(projects.length + light.length).padStart(2, '0')}</span>
           </div>
           <div className="projects">
             {projects.map((p, k) => (
               <ProjectCard key={p.id} project={p} index={k} />
             ))}
+            {light.map((p, k) => (
+              <ArchiveTile key={p.id} project={p} index={projects.length + k} />
+            ))}
           </div>
         </section>}</Fragment> : null;
-        if (key === 'light') return light.length > 0 ? <Fragment key={key}>{<section className="wrap block">
+        if (key === 'light') return light.length > 0 && !order.includes('projects') ? <Fragment key={key}>{<section className="wrap block">
           <div className="block-head" data-reveal="">
             <h2>가볍게 소개하는 작업</h2>
             <span className="mono faint">{String(light.length).padStart(2, '0')}</span>
