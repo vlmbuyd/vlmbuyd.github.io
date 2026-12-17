@@ -36,6 +36,9 @@ export default function HeroStory() {
             {INTRO.lastLine.after}
           </span>
         </h1>
+        <p className="hero-who" data-reveal="" style={vars({ '--d': 2 })}>
+          <strong>{INTRO.who.name}</strong> {INTRO.who.line}
+        </p>
 
         <div className="story-copy" data-reveal="" style={vars({ '--d': 2 })} aria-live="polite">
           <div key={i} className={clsx('story-swap')}>

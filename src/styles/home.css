@@ -252,3 +252,18 @@
 
   }
 
+
+/* 제목 아래 자기소개 한 줄 */
+.home .hero-who {
+  max-width: 31em;
+  margin-top: 22px;
+  font-size: 17px;
+  line-height: 1.75;
+  letter-spacing: -0.02em;
+  color: var(--text-2);
+  word-break: keep-all;
+}
+.home .hero-who strong {
+  color: var(--text);
+  font-weight: 600;
+}
