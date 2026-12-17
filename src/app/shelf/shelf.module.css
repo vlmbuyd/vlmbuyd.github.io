@@ -173,11 +173,12 @@
     border-color var(--t-fast) var(--ease),
     transform var(--t-base) var(--ease);
 }
-.mapCard img {
+.mapCard svg {
+  height: 188px;
+  padding: 18px;
   width: 100%;
   aspect-ratio: 16 / 9;
-  object-fit: cover;
-  background: #1b1b1b;
+  background: radial-gradient(var(--line) 1px, transparent 1px) 0 0 / 12px 12px;
 }
 .mapMeta {
   display: grid;

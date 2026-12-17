@@ -195,7 +195,7 @@ export default async function ActivityPage({ params }: Params) {
                   <span className="r-meta mono">{it.meta ?? ''}</span>
                   <div className="r-text">
                     {it.main.href ? (
-                      <a className="r-title" href={it.main.href} {...(it.main.internal ? {} : { target: '_blank', rel: 'noopener' })}>
+                      <a className="r-title" data-ph={it.main.href.startsWith('/maps/') ? 'concept_open':undefined} data-ph-map={it.main.href.startsWith('/maps/') ? it.main.href.split('/')[2]:undefined} href={it.main.href} {...(it.main.internal ? {} : { target: '_blank', rel: 'noopener' })}>
                         {it.title}{' '}
                         <span className="r-arrow" aria-hidden="true">
                           {it.main.internal ? '→' : '↗'}

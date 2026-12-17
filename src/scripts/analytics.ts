@@ -6,8 +6,8 @@
 import type { PostHog } from 'posthog-js';
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
-const HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com';
-let enabled = !!KEY && typeof location !== 'undefined' && !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+const HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST;
+let enabled = !!KEY && !!HOST && typeof location !== 'undefined' && !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 
 type Props = Record<string, unknown>;
 let ph: PostHog | undefined;
@@ -71,7 +71,7 @@ export function watchReadEnd() {
 
 let started = false;
 export async function initAnalytics() {
-  if (started || !enabled || !KEY) return;
+  if (started || !enabled || !KEY || !HOST) return;
   started = true;
   document.addEventListener('click', onClick, { capture: true });
   const sdk = await import('posthog-js').catch(() => null);

@@ -1,0 +1,2305 @@
+{
+  "nodes": [
+    {
+      "id": "32-3236",
+      "type": "group",
+      "x": 80,
+      "y": 322,
+      "width": 13530,
+      "height": 5165,
+      "label": "전역 코드 실행"
+    },
+    {
+      "id": "5-21",
+      "type": "group",
+      "x": 491,
+      "y": 601,
+      "width": 900,
+      "height": 678,
+      "label": "01"
+    },
+    {
+      "id": "5-21-loop",
+      "type": "text",
+      "x": 513,
+      "y": 650,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "5-21-tasks",
+      "type": "group",
+      "x": 709,
+      "y": 654,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "5-21-micro",
+      "type": "group",
+      "x": 709,
+      "y": 770,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "5-21-engine",
+      "type": "group",
+      "x": 511,
+      "y": 903,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "5-21-stack",
+      "type": "group",
+      "x": 525,
+      "y": 958,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "5-21-api",
+      "type": "group",
+      "x": 1070,
+      "y": 903,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "1-138",
+      "type": "text",
+      "x": 167,
+      "y": 883,
+      "width": 134,
+      "height": 114,
+      "text": "# →"
+    },
+    {
+      "id": "5-209",
+      "type": "group",
+      "x": 1779,
+      "y": 601,
+      "width": 900,
+      "height": 678,
+      "label": "02"
+    },
+    {
+      "id": "5-209-loop",
+      "type": "text",
+      "x": 1801,
+      "y": 650,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "5-209-tasks",
+      "type": "group",
+      "x": 1997,
+      "y": 654,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "5-209-micro",
+      "type": "group",
+      "x": 1997,
+      "y": 770,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "5-209-engine",
+      "type": "group",
+      "x": 1799,
+      "y": 903,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "5-209-stack",
+      "type": "group",
+      "x": 1813,
+      "y": 958,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "5-209-api",
+      "type": "group",
+      "x": 2358,
+      "y": 903,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "5-221",
+      "type": "group",
+      "x": 3068,
+      "y": 601,
+      "width": 900,
+      "height": 678,
+      "label": "03"
+    },
+    {
+      "id": "5-221-loop",
+      "type": "text",
+      "x": 3090,
+      "y": 650,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "5-221-tasks",
+      "type": "group",
+      "x": 3286,
+      "y": 654,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "5-221-micro",
+      "type": "group",
+      "x": 3286,
+      "y": 770,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "5-221-engine",
+      "type": "group",
+      "x": 3088,
+      "y": 903,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "5-221-stack",
+      "type": "group",
+      "x": 3102,
+      "y": 958,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "5-221-api",
+      "type": "group",
+      "x": 3647,
+      "y": 903,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "5-236",
+      "type": "group",
+      "x": 4356,
+      "y": 601,
+      "width": 900,
+      "height": 678,
+      "label": "04"
+    },
+    {
+      "id": "5-236-loop",
+      "type": "text",
+      "x": 4378,
+      "y": 650,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "5-236-tasks",
+      "type": "group",
+      "x": 4574,
+      "y": 654,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "5-236-micro",
+      "type": "group",
+      "x": 4574,
+      "y": 770,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "5-236-engine",
+      "type": "group",
+      "x": 4376,
+      "y": 903,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "5-236-stack",
+      "type": "group",
+      "x": 4390,
+      "y": 958,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "5-236-api",
+      "type": "group",
+      "x": 4935,
+      "y": 903,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "11-201",
+      "type": "group",
+      "x": 491,
+      "y": 3050,
+      "width": 900,
+      "height": 678,
+      "label": "05"
+    },
+    {
+      "id": "11-201-loop",
+      "type": "text",
+      "x": 513,
+      "y": 3099,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "11-201-tasks",
+      "type": "group",
+      "x": 709,
+      "y": 3103,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "11-201-micro",
+      "type": "group",
+      "x": 709,
+      "y": 3219,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "11-201-engine",
+      "type": "group",
+      "x": 511,
+      "y": 3352,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "11-201-stack",
+      "type": "group",
+      "x": 525,
+      "y": 3407,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "11-201-api",
+      "type": "group",
+      "x": 1070,
+      "y": 3352,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "11-200",
+      "type": "text",
+      "x": 167,
+      "y": 3332,
+      "width": 134,
+      "height": 114,
+      "text": "# →"
+    },
+    {
+      "id": "11-228",
+      "type": "group",
+      "x": 1779,
+      "y": 3050,
+      "width": 900,
+      "height": 678,
+      "label": "06"
+    },
+    {
+      "id": "11-228-loop",
+      "type": "text",
+      "x": 1801,
+      "y": 3099,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "11-228-tasks",
+      "type": "group",
+      "x": 1997,
+      "y": 3103,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "11-228-micro",
+      "type": "group",
+      "x": 1997,
+      "y": 3219,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "11-228-engine",
+      "type": "group",
+      "x": 1799,
+      "y": 3352,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "11-228-stack",
+      "type": "group",
+      "x": 1813,
+      "y": 3407,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "11-228-api",
+      "type": "group",
+      "x": 2358,
+      "y": 3352,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "11-243",
+      "type": "group",
+      "x": 3068,
+      "y": 3050,
+      "width": 900,
+      "height": 678,
+      "label": "07"
+    },
+    {
+      "id": "11-243-loop",
+      "type": "text",
+      "x": 3090,
+      "y": 3099,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "11-243-tasks",
+      "type": "group",
+      "x": 3286,
+      "y": 3103,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "11-243-micro",
+      "type": "group",
+      "x": 3286,
+      "y": 3219,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "11-243-engine",
+      "type": "group",
+      "x": 3088,
+      "y": 3352,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "11-243-stack",
+      "type": "group",
+      "x": 3102,
+      "y": 3407,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "11-243-api",
+      "type": "group",
+      "x": 3647,
+      "y": 3352,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "11-398",
+      "type": "group",
+      "x": 4756,
+      "y": 3050,
+      "width": 900,
+      "height": 678,
+      "label": "08"
+    },
+    {
+      "id": "11-398-loop",
+      "type": "text",
+      "x": 4778,
+      "y": 3099,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "11-398-tasks",
+      "type": "group",
+      "x": 4974,
+      "y": 3103,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "11-398-micro",
+      "type": "group",
+      "x": 4974,
+      "y": 3219,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "11-398-engine",
+      "type": "group",
+      "x": 4776,
+      "y": 3352,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "11-398-stack",
+      "type": "group",
+      "x": 4790,
+      "y": 3407,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "11-398-api",
+      "type": "group",
+      "x": 5335,
+      "y": 3352,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "12-508",
+      "type": "group",
+      "x": 6786,
+      "y": 3050,
+      "width": 900,
+      "height": 678,
+      "label": "09"
+    },
+    {
+      "id": "12-508-loop",
+      "type": "text",
+      "x": 6808,
+      "y": 3099,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "12-508-tasks",
+      "type": "group",
+      "x": 7004,
+      "y": 3103,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "12-508-micro",
+      "type": "group",
+      "x": 7004,
+      "y": 3219,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "12-508-engine",
+      "type": "group",
+      "x": 6806,
+      "y": 3352,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "12-508-stack",
+      "type": "group",
+      "x": 6820,
+      "y": 3407,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "12-508-api",
+      "type": "group",
+      "x": 7365,
+      "y": 3352,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "16-401",
+      "type": "group",
+      "x": 8646,
+      "y": 3050,
+      "width": 900,
+      "height": 678,
+      "label": "10"
+    },
+    {
+      "id": "16-401-loop",
+      "type": "text",
+      "x": 8668,
+      "y": 3099,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "16-401-tasks",
+      "type": "group",
+      "x": 8864,
+      "y": 3103,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "16-401-micro",
+      "type": "group",
+      "x": 8864,
+      "y": 3219,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "16-401-engine",
+      "type": "group",
+      "x": 8666,
+      "y": 3352,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "16-401-stack",
+      "type": "group",
+      "x": 8680,
+      "y": 3407,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "16-401-api",
+      "type": "group",
+      "x": 9225,
+      "y": 3352,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "15-1136",
+      "type": "group",
+      "x": 10422,
+      "y": 3041,
+      "width": 900,
+      "height": 678,
+      "label": "11"
+    },
+    {
+      "id": "15-1136-loop",
+      "type": "text",
+      "x": 10444,
+      "y": 3090,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "15-1136-tasks",
+      "type": "group",
+      "x": 10640,
+      "y": 3094,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "15-1136-micro",
+      "type": "group",
+      "x": 10640,
+      "y": 3210,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "15-1136-engine",
+      "type": "group",
+      "x": 10442,
+      "y": 3343,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "15-1136-stack",
+      "type": "group",
+      "x": 10456,
+      "y": 3398,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "15-1136-api",
+      "type": "group",
+      "x": 11001,
+      "y": 3343,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "17-668",
+      "type": "group",
+      "x": 12211,
+      "y": 3041,
+      "width": 900,
+      "height": 678,
+      "label": "12"
+    },
+    {
+      "id": "17-668-loop",
+      "type": "text",
+      "x": 12233,
+      "y": 3090,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "17-668-tasks",
+      "type": "group",
+      "x": 12429,
+      "y": 3094,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "17-668-micro",
+      "type": "group",
+      "x": 12429,
+      "y": 3210,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "17-668-engine",
+      "type": "group",
+      "x": 12231,
+      "y": 3343,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "17-668-stack",
+      "type": "group",
+      "x": 12245,
+      "y": 3398,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "17-668-api",
+      "type": "group",
+      "x": 12790,
+      "y": 3343,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "1-232",
+      "type": "text",
+      "x": 633,
+      "y": 443,
+      "width": 612,
+      "height": 95,
+      "text": "# makeApi(“user”) 함수 평가",
+      "color": "#b1afad"
+    },
+    {
+      "id": "11-327",
+      "type": "text",
+      "x": 3210,
+      "y": 443,
+      "width": 612,
+      "height": 95,
+      "text": "# makeApi(“user”) 함수 종료",
+      "color": "#b1afad"
+    },
+    {
+      "id": "5-146",
+      "type": "text",
+      "x": 538,
+      "y": 1183,
+      "width": 276,
+      "height": 47,
+      "text": "Global"
+    },
+    {
+      "id": "1-252",
+      "type": "text",
+      "x": 538,
+      "y": 1129,
+      "width": 276,
+      "height": 47,
+      "text": "makeApi",
+      "color": "#5ad8cc"
+    },
+    {
+      "id": "1-353",
+      "type": "text",
+      "x": 1826,
+      "y": 1183,
+      "width": 276,
+      "height": 47,
+      "text": "Global"
+    },
+    {
+      "id": "11-158",
+      "type": "text",
+      "x": 3115,
+      "y": 1183,
+      "width": 276,
+      "height": 47,
+      "text": "Global"
+    },
+    {
+      "id": "1-409",
+      "type": "text",
+      "x": 4403,
+      "y": 1183,
+      "width": 276,
+      "height": 47,
+      "text": "Global"
+    },
+    {
+      "id": "1-478",
+      "type": "text",
+      "x": 538,
+      "y": 3632,
+      "width": 276,
+      "height": 47,
+      "text": "Global"
+    },
+    {
+      "id": "1-521",
+      "type": "text",
+      "x": 1826,
+      "y": 3632,
+      "width": 276,
+      "height": 47,
+      "text": "Global"
+    },
+    {
+      "id": "1-639",
+      "type": "text",
+      "x": 3115,
+      "y": 3632,
+      "width": 276,
+      "height": 47,
+      "text": "Global"
+    },
+    {
+      "id": "15-733",
+      "type": "text",
+      "x": 4803,
+      "y": 3632,
+      "width": 276,
+      "height": 47,
+      "text": "Global"
+    },
+    {
+      "id": "1-572",
+      "type": "text",
+      "x": 1826,
+      "y": 3524,
+      "width": 276,
+      "height": 47,
+      "text": "console.log(“A”, 0)"
+    },
+    {
+      "id": "1-444",
+      "type": "text",
+      "x": 4803,
+      "y": 3470,
+      "width": 276,
+      "height": 47,
+      "text": "console.log(“request”)"
+    },
+    {
+      "id": "1-354",
+      "type": "text",
+      "x": 1826,
+      "y": 1129,
+      "width": 276,
+      "height": 47,
+      "text": "makeApi()",
+      "color": "#5ad8cc"
+    },
+    {
+      "id": "1-488",
+      "type": "text",
+      "x": 538,
+      "y": 3578,
+      "width": 276,
+      "height": 47,
+      "text": "getUser()",
+      "color": "#5ad8cc"
+    },
+    {
+      "id": "1-522",
+      "type": "text",
+      "x": 1826,
+      "y": 3578,
+      "width": 276,
+      "height": 47,
+      "text": "getUser()",
+      "color": "#5ad8cc"
+    },
+    {
+      "id": "1-641",
+      "type": "text",
+      "x": 3115,
+      "y": 3578,
+      "width": 276,
+      "height": 47,
+      "text": "getUser()",
+      "color": "#5ad8cc"
+    },
+    {
+      "id": "15-734",
+      "type": "text",
+      "x": 4803,
+      "y": 3578,
+      "width": 276,
+      "height": 47,
+      "text": "getUser()",
+      "color": "#5ad8cc"
+    },
+    {
+      "id": "1-654",
+      "type": "text",
+      "x": 3115,
+      "y": 3524,
+      "width": 276,
+      "height": 47,
+      "text": "fetchData()",
+      "color": "6"
+    },
+    {
+      "id": "15-735",
+      "type": "text",
+      "x": 4803,
+      "y": 3524,
+      "width": 276,
+      "height": 47,
+      "text": "fetchData()",
+      "color": "6"
+    },
+    {
+      "id": "11-236",
+      "type": "text",
+      "x": 4481,
+      "y": 443,
+      "width": 649,
+      "height": 95,
+      "text": "# console.log(“start”) 실행 및 종료",
+      "color": "#b1afad"
+    },
+    {
+      "id": "11-297",
+      "type": "text",
+      "x": 615,
+      "y": 2892,
+      "width": 649,
+      "height": 95,
+      "text": "# getUser() 함수 평가",
+      "color": "#b1afad"
+    },
+    {
+      "id": "11-333",
+      "type": "text",
+      "x": 1903,
+      "y": 2892,
+      "width": 649,
+      "height": 95,
+      "text": "# console.log(“A”, 0) 실행 및 종료",
+      "color": "#b1afad"
+    },
+    {
+      "id": "11-439",
+      "type": "text",
+      "x": 3192,
+      "y": 2731,
+      "width": 649,
+      "height": 95,
+      "text": "# getUser() 실행",
+      "color": "#b1afad"
+    },
+    {
+      "id": "11-486",
+      "type": "text",
+      "x": 4880,
+      "y": 2570,
+      "width": 649,
+      "height": 95,
+      "text": "# getUser() 실행",
+      "color": "#b1afad"
+    },
+    {
+      "id": "16-424",
+      "type": "text",
+      "x": 6911,
+      "y": 2570,
+      "width": 649,
+      "height": 95,
+      "text": "# getUser() 실행",
+      "color": "#b1afad"
+    },
+    {
+      "id": "17-552",
+      "type": "text",
+      "x": 8770,
+      "y": 2411,
+      "width": 649,
+      "height": 95,
+      "text": "# getUser() 실행",
+      "color": "#b1afad"
+    },
+    {
+      "id": "17-705",
+      "type": "text",
+      "x": 10550,
+      "y": 2570,
+      "width": 649,
+      "height": 95,
+      "text": "# getUser() 실행",
+      "color": "#b1afad"
+    },
+    {
+      "id": "17-810",
+      "type": "text",
+      "x": 12335,
+      "y": 2731,
+      "width": 649,
+      "height": 95,
+      "text": "# getUser() 실행",
+      "color": "#b1afad"
+    },
+    {
+      "id": "1-594",
+      "type": "text",
+      "x": 1903,
+      "y": 2731,
+      "width": 649,
+      "height": 95,
+      "text": "# getUser() 실행",
+      "color": "#b1afad"
+    },
+    {
+      "id": "11-360",
+      "type": "text",
+      "x": 3192,
+      "y": 2892,
+      "width": 649,
+      "height": 95,
+      "text": "# fetchData() 평가",
+      "color": "#b1afad"
+    },
+    {
+      "id": "11-399",
+      "type": "text",
+      "x": 4880,
+      "y": 2731,
+      "width": 649,
+      "height": 95,
+      "text": "# fetchData() 실행",
+      "color": "#b1afad"
+    },
+    {
+      "id": "16-425",
+      "type": "text",
+      "x": 6911,
+      "y": 2731,
+      "width": 649,
+      "height": 95,
+      "text": "# fetchData() 실행",
+      "color": "#b1afad"
+    },
+    {
+      "id": "17-553",
+      "type": "text",
+      "x": 8770,
+      "y": 2572,
+      "width": 649,
+      "height": 95,
+      "text": "# fetchData() 실행",
+      "color": "#b1afad"
+    },
+    {
+      "id": "17-706",
+      "type": "text",
+      "x": 10550,
+      "y": 2731,
+      "width": 649,
+      "height": 95,
+      "text": "# fetchData() 실행",
+      "color": "#b1afad"
+    },
+    {
+      "id": "17-811",
+      "type": "text",
+      "x": 12335,
+      "y": 2892,
+      "width": 649,
+      "height": 95,
+      "text": "# fetchData() 종료",
+      "color": "#b1afad"
+    },
+    {
+      "id": "16-415",
+      "type": "text",
+      "x": 4880,
+      "y": 2892,
+      "width": 649,
+      "height": 95,
+      "text": "# console.log(“request”) 실행 및 종료",
+      "color": "#b1afad"
+    },
+    {
+      "id": "17-435",
+      "type": "text",
+      "x": 6911,
+      "y": 2892,
+      "width": 649,
+      "height": 95,
+      "text": "# new Promise의 콜백 실행",
+      "color": "#b1afad"
+    },
+    {
+      "id": "17-554",
+      "type": "text",
+      "x": 8770,
+      "y": 2733,
+      "width": 649,
+      "height": 95,
+      "text": "# new Promise의 콜백 실행",
+      "color": "#b1afad"
+    },
+    {
+      "id": "17-707",
+      "type": "text",
+      "x": 10550,
+      "y": 2892,
+      "width": 649,
+      "height": 95,
+      "text": "# new Promise의 콜백 종료",
+      "color": "#b1afad"
+    },
+    {
+      "id": "16-403",
+      "type": "text",
+      "x": 8770,
+      "y": 2892,
+      "width": 649,
+      "height": 95,
+      "text": "# setTimeout() 실행 및 종료",
+      "color": "#b1afad"
+    },
+    {
+      "id": "5-815",
+      "type": "text",
+      "x": 6833,
+      "y": 3632,
+      "width": 276,
+      "height": 47,
+      "text": "Global"
+    },
+    {
+      "id": "15-948",
+      "type": "text",
+      "x": 8693,
+      "y": 3632,
+      "width": 276,
+      "height": 47,
+      "text": "Global"
+    },
+    {
+      "id": "15-1137",
+      "type": "text",
+      "x": 10469,
+      "y": 3623,
+      "width": 276,
+      "height": 47,
+      "text": "Global"
+    },
+    {
+      "id": "17-672",
+      "type": "text",
+      "x": 12258,
+      "y": 3623,
+      "width": 276,
+      "height": 47,
+      "text": "Global"
+    },
+    {
+      "id": "5-817",
+      "type": "text",
+      "x": 6833,
+      "y": 3578,
+      "width": 276,
+      "height": 47,
+      "text": "getUser()",
+      "color": "#5ad8cc"
+    },
+    {
+      "id": "15-949",
+      "type": "text",
+      "x": 8693,
+      "y": 3578,
+      "width": 276,
+      "height": 47,
+      "text": "getUser()",
+      "color": "#5ad8cc"
+    },
+    {
+      "id": "15-1138",
+      "type": "text",
+      "x": 10469,
+      "y": 3569,
+      "width": 276,
+      "height": 47,
+      "text": "getUser()",
+      "color": "#5ad8cc"
+    },
+    {
+      "id": "5-818",
+      "type": "text",
+      "x": 6833,
+      "y": 3524,
+      "width": 276,
+      "height": 47,
+      "text": "fetchData()",
+      "color": "6"
+    },
+    {
+      "id": "15-950",
+      "type": "text",
+      "x": 8693,
+      "y": 3524,
+      "width": 276,
+      "height": 47,
+      "text": "fetchData()",
+      "color": "6"
+    },
+    {
+      "id": "15-1139",
+      "type": "text",
+      "x": 10469,
+      "y": 3515,
+      "width": 276,
+      "height": 47,
+      "text": "fetchData()",
+      "color": "6"
+    },
+    {
+      "id": "15-923",
+      "type": "text",
+      "x": 6833,
+      "y": 3470,
+      "width": 276,
+      "height": 47,
+      "text": "Promise 콜백",
+      "color": "#f6a89e"
+    },
+    {
+      "id": "15-951",
+      "type": "text",
+      "x": 8693,
+      "y": 3470,
+      "width": 276,
+      "height": 47,
+      "text": "Promise 콜백",
+      "color": "#f6a89e"
+    },
+    {
+      "id": "15-965",
+      "type": "text",
+      "x": 8693,
+      "y": 3416,
+      "width": 276,
+      "height": 47,
+      "text": "setTimeout",
+      "color": "#b1afad"
+    },
+    {
+      "id": "14-765",
+      "type": "text",
+      "x": 8880,
+      "y": 3111,
+      "width": 184,
+      "height": 50,
+      "text": "setTimeout 콜백",
+      "color": "2"
+    },
+    {
+      "id": "15-1143",
+      "type": "text",
+      "x": 10656,
+      "y": 3102,
+      "width": 184,
+      "height": 50,
+      "text": "setTimeout 콜백",
+      "color": "2"
+    },
+    {
+      "id": "17-678",
+      "type": "text",
+      "x": 12445,
+      "y": 3102,
+      "width": 184,
+      "height": 50,
+      "text": "setTimeout 콜백",
+      "color": "2"
+    },
+    {
+      "id": "5-883",
+      "type": "text",
+      "x": 7161,
+      "y": 3451,
+      "width": 166,
+      "height": 83,
+      "text": "(new Promise callback f)"
+    },
+    {
+      "id": "5-1013",
+      "type": "text",
+      "x": 9236,
+      "y": 3376,
+      "width": 278,
+      "height": 289,
+      "text": "Timer : 0\n\n```js\n() => {\n  console.log(\"response\");\n  resolve({\n    id: 1,\n  });\n```",
+      "color": "4"
+    },
+    {
+      "id": "5-1023",
+      "type": "text",
+      "x": 9037,
+      "y": 3461,
+      "width": 146,
+      "height": 76,
+      "text": "## 4ms 경과",
+      "color": "2"
+    },
+    {
+      "id": "8-143",
+      "type": "text",
+      "x": 591,
+      "y": 1444,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: uninitialized` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "11-123",
+      "type": "text",
+      "x": 1879,
+      "y": 1444,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: uninitialized` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "5-342",
+      "type": "text",
+      "x": 3168,
+      "y": 1444,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: <Function Object>` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "5-375",
+      "type": "text",
+      "x": 4456,
+      "y": 1444,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: <Function Object>` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "5-408",
+      "type": "text",
+      "x": 591,
+      "y": 3875,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: <Function Object>` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "5-470",
+      "type": "text",
+      "x": 1879,
+      "y": 3865,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: <Function Object>` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "5-472",
+      "type": "text",
+      "x": 1879,
+      "y": 4275,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: 0` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-475",
+      "type": "text",
+      "x": 1879,
+      "y": 4685,
+      "width": 698,
+      "height": 302,
+      "text": "## getUser 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `user: uninitialized` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-410",
+      "type": "text",
+      "x": 591,
+      "y": 4286,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: 0` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-377",
+      "type": "text",
+      "x": 4456,
+      "y": 1854,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: 0` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-344",
+      "type": "text",
+      "x": 3168,
+      "y": 1854,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: 0` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-189",
+      "type": "text",
+      "x": 591,
+      "y": 1854,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users`<br>`count: uninitialized` |  |",
+      "color": "3"
+    },
+    {
+      "id": "11-125",
+      "type": "text",
+      "x": 1879,
+      "y": 1854,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: 0` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-443",
+      "type": "text",
+      "x": 591,
+      "y": 4696,
+      "width": 698,
+      "height": 302,
+      "text": "## getUser 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `user: uninitialized` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-544",
+      "type": "text",
+      "x": 3168,
+      "y": 3865,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: <Function Object>` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "5-546",
+      "type": "text",
+      "x": 2805,
+      "y": 4275,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: 0` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-549",
+      "type": "text",
+      "x": 2805,
+      "y": 4685,
+      "width": 698,
+      "height": 302,
+      "text": "## getUser 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `user: uninitialized` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-593",
+      "type": "text",
+      "x": 3571,
+      "y": 4275,
+      "width": 698,
+      "height": 302,
+      "text": "## fetchData 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-681",
+      "type": "text",
+      "x": 4836,
+      "y": 3865,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: <Function Object>` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "5-683",
+      "type": "text",
+      "x": 4473,
+      "y": 4275,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: 0` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-686",
+      "type": "text",
+      "x": 4473,
+      "y": 4685,
+      "width": 698,
+      "height": 302,
+      "text": "## getUser 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `user: uninitialized` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-688",
+      "type": "text",
+      "x": 5239,
+      "y": 4275,
+      "width": 698,
+      "height": 302,
+      "text": "## fetchData 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-758",
+      "type": "text",
+      "x": 6866,
+      "y": 3892,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: <Function Object>` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "5-760",
+      "type": "text",
+      "x": 6503,
+      "y": 4302,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: 0` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-763",
+      "type": "text",
+      "x": 6503,
+      "y": 4712,
+      "width": 698,
+      "height": 302,
+      "text": "## getUser 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `user: uninitialized` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-765",
+      "type": "text",
+      "x": 7269,
+      "y": 4302,
+      "width": 698,
+      "height": 302,
+      "text": "## fetchData 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-942",
+      "type": "text",
+      "x": 8726,
+      "y": 3892,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: <Function Object>` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "5-944",
+      "type": "text",
+      "x": 8363,
+      "y": 4302,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: 0` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-947",
+      "type": "text",
+      "x": 8363,
+      "y": 4712,
+      "width": 698,
+      "height": 302,
+      "text": "## getUser 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `user: uninitialized` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-949",
+      "type": "text",
+      "x": 9129,
+      "y": 4302,
+      "width": 698,
+      "height": 302,
+      "text": "## fetchData 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-1033",
+      "type": "text",
+      "x": 10502,
+      "y": 3892,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: <Function Object>` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "5-1035",
+      "type": "text",
+      "x": 10139,
+      "y": 4302,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: 0` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-1038",
+      "type": "text",
+      "x": 10139,
+      "y": 4712,
+      "width": 698,
+      "height": 302,
+      "text": "## getUser 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `user: uninitialized` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-1040",
+      "type": "text",
+      "x": 10905,
+      "y": 4302,
+      "width": 698,
+      "height": 302,
+      "text": "## fetchData 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "21-791",
+      "type": "text",
+      "x": 12771,
+      "y": 4236,
+      "width": 698,
+      "height": 302,
+      "text": "## fetchData 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-1178",
+      "type": "text",
+      "x": 12359,
+      "y": 3818,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: <Function Object>` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "5-1180",
+      "type": "text",
+      "x": 12004,
+      "y": 4236,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: 0` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-1183",
+      "type": "text",
+      "x": 12004,
+      "y": 4647,
+      "width": 698,
+      "height": 302,
+      "text": "## getUser 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `user: <Promise Object(“pending”)>` |  |",
+      "color": "3"
+    },
+    {
+      "id": "30-1064",
+      "type": "text",
+      "x": 12771,
+      "y": 5065,
+      "width": 698,
+      "height": 202,
+      "text": "## setTimeout의 callback f 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "30-1066",
+      "type": "text",
+      "x": 12771,
+      "y": 4648,
+      "width": 698,
+      "height": 302,
+      "text": "## Promise의 callback f 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "30-1093",
+      "type": "text",
+      "x": 10905,
+      "y": 5144,
+      "width": 698,
+      "height": 202,
+      "text": "## setTimeout의 callback f 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "30-1095",
+      "type": "text",
+      "x": 10905,
+      "y": 4727,
+      "width": 698,
+      "height": 302,
+      "text": "## Promise의 callback f 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "30-1122",
+      "type": "text",
+      "x": 9129,
+      "y": 5144,
+      "width": 698,
+      "height": 202,
+      "text": "## setTimeout의 callback f 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "30-1124",
+      "type": "text",
+      "x": 9129,
+      "y": 4727,
+      "width": 698,
+      "height": 302,
+      "text": "## Promise의 callback f 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "30-1153",
+      "type": "text",
+      "x": 7269,
+      "y": 4712,
+      "width": 698,
+      "height": 302,
+      "text": "## Promise의 callback f 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    }
+  ],
+  "edges": [
+    {
+      "id": "next-01",
+      "fromNode": "1-138",
+      "toNode": "5-21",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-02",
+      "fromNode": "5-21",
+      "toNode": "5-209",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-03",
+      "fromNode": "5-209",
+      "toNode": "5-221",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-04",
+      "fromNode": "5-221",
+      "toNode": "5-236",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-05",
+      "fromNode": "11-200",
+      "toNode": "11-201",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-06",
+      "fromNode": "11-201",
+      "toNode": "11-228",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-07",
+      "fromNode": "11-228",
+      "toNode": "11-243",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-08",
+      "fromNode": "11-243",
+      "toNode": "11-398",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-09",
+      "fromNode": "11-398",
+      "toNode": "12-508",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-10",
+      "fromNode": "12-508",
+      "toNode": "16-401",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-11",
+      "fromNode": "16-401",
+      "toNode": "15-1136",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-12",
+      "fromNode": "15-1136",
+      "toNode": "17-668",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "1-648",
+      "fromNode": "1-572",
+      "toNode": "11-228-micro",
+      "fromSide": "right",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "15-1082",
+      "fromNode": "15-965",
+      "toNode": "16-401-tasks",
+      "fromSide": "right",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-474",
+      "fromNode": "5-472",
+      "toNode": "5-470",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-477",
+      "fromNode": "5-475",
+      "toNode": "5-472",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-412",
+      "fromNode": "5-410",
+      "toNode": "5-408",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-379",
+      "fromNode": "5-377",
+      "toNode": "5-375",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-346",
+      "fromNode": "5-344",
+      "toNode": "5-342",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "11-105",
+      "fromNode": "5-189",
+      "toNode": "8-143",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "11-127",
+      "fromNode": "11-125",
+      "toNode": "11-123",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-457",
+      "fromNode": "5-443",
+      "toNode": "5-410",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-548",
+      "fromNode": "5-546",
+      "toNode": "5-544",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-612",
+      "fromNode": "5-593",
+      "toNode": "5-544",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow",
+      "label": "Why?"
+    },
+    {
+      "id": "5-551",
+      "fromNode": "5-549",
+      "toNode": "5-546",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-685",
+      "fromNode": "5-683",
+      "toNode": "5-681",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-691",
+      "fromNode": "5-688",
+      "toNode": "5-681",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-692",
+      "fromNode": "5-686",
+      "toNode": "5-683",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-762",
+      "fromNode": "5-760",
+      "toNode": "5-758",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-768",
+      "fromNode": "5-765",
+      "toNode": "5-758",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-769",
+      "fromNode": "5-763",
+      "toNode": "5-760",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "15-938",
+      "fromNode": "15-923",
+      "toNode": "5-883",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-946",
+      "fromNode": "5-944",
+      "toNode": "5-942",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-952",
+      "fromNode": "5-949",
+      "toNode": "5-942",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-953",
+      "fromNode": "5-947",
+      "toNode": "5-944",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-1037",
+      "fromNode": "5-1035",
+      "toNode": "5-1033",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "21-794",
+      "fromNode": "21-791",
+      "toNode": "5-1178",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-1043",
+      "fromNode": "5-1040",
+      "toNode": "5-1033",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-1044",
+      "fromNode": "5-1038",
+      "toNode": "5-1035",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-1182",
+      "fromNode": "5-1180",
+      "toNode": "5-1178",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-1189",
+      "fromNode": "5-1183",
+      "toNode": "5-1180",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "30-1068",
+      "fromNode": "30-1064",
+      "toNode": "30-1066",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "30-1069",
+      "fromNode": "30-1066",
+      "toNode": "21-791",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "30-1097",
+      "fromNode": "30-1093",
+      "toNode": "30-1095",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "30-1098",
+      "fromNode": "30-1095",
+      "toNode": "5-1040",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "30-1126",
+      "fromNode": "30-1122",
+      "toNode": "30-1124",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "30-1127",
+      "fromNode": "30-1124",
+      "toNode": "5-949",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "30-1156",
+      "fromNode": "30-1153",
+      "toNode": "5-765",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    }
+  ]
+}

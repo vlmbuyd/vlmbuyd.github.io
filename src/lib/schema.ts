@@ -49,7 +49,7 @@ export const seriesSchema = z.object({
   order: z.number().default(100),
   status: z.enum(['writing', 'done', 'planned']).default('writing'),
   /** 공부하며 그린 컨셉맵이나 보드. 시리즈 페이지에서 크게 펼쳐 볼 수 있습니다. */
-  maps: z.array(z.object({ title: z.string(), note: z.string().optional(), src: z.string(), preview: z.string().optional(), href: z.string().optional() })).default([]),
+  maps: z.array(z.object({ title: z.string(), note: z.string().optional(), id: z.string().regex(/^[a-z0-9-]+$/) })).default([]),
 });
 
 export const projectSchema = z.object({

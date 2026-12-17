@@ -8,6 +8,7 @@
 npm install
 npm run dev     # 개발 서버
 npm run build   # out/ 에 정적 파일 생성
+npm run portfolio:pdf   # 빌드한 포트폴리오를 Chrome으로 인쇄해 out/portfolio/kim-yean-knot.pdf에 저장
 ```
 
 ## 구조
@@ -21,6 +22,8 @@ npm run build   # out/ 에 정적 파일 생성
 
 글에 손으로 그은 밑줄과 동그라미를 넣는 규칙은 `CLAUDE.md`를 봐 주세요.
 
+[서재에 컨셉맵 추가하기](docs/concept-maps.md)에서 Obsidian 보관함에서 만든 맵을 가져오는 방법과 조작법을 확인할 수 있습니다.
+
 ## 분석(PostHog)
 
-저장소 Settings → Secrets and variables → Actions → Variables 에 `PUBLIC_POSTHOG_KEY`, `PUBLIC_POSTHOG_HOST`를 넣으면 다음 배포부터 켜집니다.
+저장소의 Settings → Secrets and variables → Actions → Variables에 프로젝트 공개 토큰(`PUBLIC_POSTHOG_KEY`)과 이벤트 수집 주소(`PUBLIC_POSTHOG_HOST`)를 설정합니다. 둘 중 하나라도 비어 있거나 로컬에서 실행하면 통계를 수집하지 않습니다. 변경한 값은 다음 빌드부터 적용됩니다.

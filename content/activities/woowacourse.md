@@ -44,9 +44,8 @@ records:
     items:
       - title: JavaScript 딥다이브
         note: 모던 자바스크립트 딥다이브를 읽으며 스코프부터 실행 컨텍스트, 이벤트 루프까지 코드가 실행되는 순서를 보드에 직접 그렸습니다.
-        href: 'https://www.figma.com/board/nAwVxSlFxv1sOYthUxm8Aw/?node-id=32-3236'
-        meta: FigJam 보드
-        view: { type: figma }
+        href: /maps/execution-steps/
+        meta: 실행 과정 따라가기
       - title: 이펙티브 타입스크립트
         note: 타입스크립트가 어디까지 보장하는지 토론했습니다. 질문 7개를 올리고 질문 19개에 답했습니다.
         href: 'https://github.com/woowacourse-study/2026-effective-typescript-study'
@@ -72,21 +71,23 @@ records:
           - { label: 스터디 저장소, href: 'https://github.com/woowacourse-study/2026-object-oriented-design' }
           - { label: '블로그 글: 스스로 일하고, 함께 일하는 훅', href: 'https://velog.io/@vlmbuyd/스스로-일하고-함께-일하는-훅' }
   - group: 그리며 공부한 컨셉맵
-    note: 헷갈리는 개념은 서로 어떻게 이어지는지 직접 그려 보며 정리했습니다. 누르면 크게 펼쳐 볼 수 있습니다.
+    note: 헷갈리는 개념은 서로 어떻게 이어지는지 직접 그려 보며 정리했습니다. 카드를 골라 앞뒤로 이어진 개념을 따라갈 수 있습니다.
     items:
       - title: 실행 컨텍스트 컨셉맵
         meta: Obsidian
         note: 소스코드 평가와 실행, 렉시컬 환경, 콜 스택이 실행 컨텍스트가 만들어지고 사라지는 동안 어떻게 이어지는지 개념 사이의 관계로 그렸습니다.
-        href: /maps/execution-context.webp
-        view: { type: image, src: /maps/execution-context.webp, alt: 실행 컨텍스트 컨셉맵 }
+        href: /maps/execution-context/
         extra:
           - { label: 단계별로 그린 FigJam 보드, href: 'https://www.figma.com/board/nAwVxSlFxv1sOYthUxm8Aw/?node-id=32-3236' }
           - { label: '공부 노트: 실행 컨텍스트', href: /posts/실행-컨텍스트-식별자와-실행-순서를-관리하는-환경 }
+      - title: 실행 컨텍스트의 변화
+        meta: FigJam
+        note: 함수를 호출하면서 달라지는 콜 스택과 렉시컬 환경을 열두 단계로 비교해 보세요.
+        href: /maps/execution-steps/
       - title: 타입 추론 컨셉맵
         meta: Obsidian
         note: tsc가 타입을 추론하고, 넓히고, 좁히는 과정을 딥다이브 스터디에서 단계별로 그렸습니다.
-        href: /maps/type-inference.webp
-        view: { type: image, src: /maps/type-inference.webp, alt: 타입 추론 컨셉맵 }
+        href: /maps/type-inference/
         extra:
           - { label: '블로그 글: 타입 검사를 통과한 코드가 런타임에 터졌다', href: 'https://velog.io/@vlmbuyd/타입-검사를-통과한-코드가-런타임에-터졌다' }
   - group: 발표

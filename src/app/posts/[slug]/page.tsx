@@ -11,6 +11,7 @@ import { CATEGORY_META, REVIEW_KIND_LABEL } from '@/data/site';
 import { getPost, getPosts, getSeries, isNote, makeLinkResolver, postArt, readingMinutes, toSummary } from '@/lib/content';
 import { renderMarkdown } from '@/lib/markdown';
 import { underlineImage } from '@/lib/handmark';
+import { chapterNumber } from '@/lib/shelf';
 import { vars } from '@/lib/css';
 import { formatDate } from '@/lib/format';
 import s from './post.module.css';
@@ -38,14 +39,15 @@ export default async function PostPage({ params }: Params) {
 
   const all = getPosts();
   const series = post.data.series ? getSeries().find((x) => x.id === post.data.series) : undefined;
-  const seriesIndex = series ? series.posts.findIndex((p) => p.id === post.id) : -1;
   const note = isNote(post);
+  const chapters = series?.posts.filter((p) => isNote(p) === note) ?? [];
+  const seriesIndex = chapters.findIndex((p) => p.id === post.id);
   // 개인 노트는 묶음 순서대로, 공개 글은 같은 분류의 날짜 순서대로 넘깁니다. 두 갈래는 서로 섞지 않습니다.
   const realm = all.filter((p) => isNote(p) === note);
   let newer, older;
   if (note && series) {
-    newer = series.posts[seriesIndex + 1];
-    older = seriesIndex > 0 ? series.posts[seriesIndex - 1] : undefined;
+    newer = chapters[seriesIndex + 1];
+    older = chapters[seriesIndex - 1];
   } else {
     const same = realm.filter((p) => p.data.category === category);
     const idx = same.findIndex((p) => p.id === post.id);
@@ -124,7 +126,7 @@ export default async function PostPage({ params }: Params) {
                       {series.data.title}
                     </Link>{' '}
                     <span className="faint">
-                      {seriesIndex + 1} / {series.posts.length}
+                      {note ? `노트 ${chapterNumber(post, seriesIndex)}` : `${seriesIndex + 1} / ${chapters.length}`}
                     </span>
                   </dd>
                 </div>
@@ -153,14 +155,14 @@ export default async function PostPage({ params }: Params) {
               </p>
             )}
 
-            {series && series.posts.length > 1 && (
+            {series && chapters.length > 1 && (
               <nav className={s.seriesBox} aria-label="같은 묶음의 다른 글">
                 <p className="eyebrow">같은 묶음의 다른 글</p>
                 <p className={s.seriesTitle}>{series.data.title}</p>
                 <ol>
-                  {series.posts.map((p, i) => (
+                  {chapters.map((p, i) => (
                     <li key={p.id} className={clsx(p.id === post.id && s.current)}>
-                      <span className={clsx('mono', s.num)}>{String(i + 1).padStart(2, '0')}</span>
+                      <span className={clsx('mono', s.num)}>{chapterNumber(p, i)}</span>
                       {p.id === post.id ? (
                         <span>{p.data.title}</span>
                       ) : (

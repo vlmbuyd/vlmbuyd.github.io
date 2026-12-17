@@ -1,0 +1,896 @@
+{
+  "nodes": [
+    {
+      "id": "37f38f20f3dccfaa",
+      "type": "text",
+      "text": "# 소스코드 평가",
+      "x": -384,
+      "y": -740,
+      "width": 544,
+      "height": 60,
+      "color": "3"
+    },
+    {
+      "id": "366954d11d24a50c",
+      "type": "text",
+      "text": "# 소스코드 실행",
+      "x": 360,
+      "y": -740,
+      "width": 544,
+      "height": 60,
+      "color": "5"
+    },
+    {
+      "id": "dfdf416da0bcdcfd",
+      "type": "text",
+      "text": "실행 컨텍스트 생성",
+      "x": -237,
+      "y": -620,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "e7a006ff22a89cb6",
+      "type": "text",
+      "text": "변수, 함수 등의 선언문 먼저 실행\n\n→ 해당 식별자를 키로 \n렉시컬 환경의 환경 레코드에 등록",
+      "x": -256,
+      "y": -440,
+      "width": 288,
+      "height": 140
+    },
+    {
+      "id": "a939341daf87bad4",
+      "type": "text",
+      "text": "### 함수 코드 평가",
+      "x": 2395,
+      "y": -620,
+      "width": 250,
+      "height": 60,
+      "color": "3"
+    },
+    {
+      "id": "dba7856614b346a9",
+      "type": "text",
+      "text": "### 함수 코드 실행",
+      "x": 3095,
+      "y": -620,
+      "width": 250,
+      "height": 60,
+      "color": "5"
+    },
+    {
+      "id": "b83f82e6c114f726",
+      "type": "text",
+      "text": "전역 코드 순차적 실행",
+      "x": 1855,
+      "y": -460,
+      "width": 261,
+      "height": 64
+    },
+    {
+      "id": "a426e084d52d91e0",
+      "type": "text",
+      "text": "### 전역 코드 실행",
+      "x": 1860,
+      "y": -620,
+      "width": 250,
+      "height": 60,
+      "color": "5"
+    },
+    {
+      "id": "91cb54329c7a8344",
+      "type": "text",
+      "text": "함수 호출 시 현재 실행 중인\n전역 코드 일시 중단\n\n",
+      "x": 1861,
+      "y": -105,
+      "width": 250,
+      "height": 85
+    },
+    {
+      "id": "d2dc3438bf75deee",
+      "type": "text",
+      "text": "### 전역 코드 평가",
+      "x": 1355,
+      "y": -620,
+      "width": 250,
+      "height": 60,
+      "color": "3"
+    },
+    {
+      "id": "434ed24a97e89e38",
+      "type": "text",
+      "text": "함수 내부로 진입",
+      "x": 2920,
+      "y": 240,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "e747055a4f5964f0",
+      "type": "text",
+      "text": "검색 후 취득한 값 할당",
+      "x": 3280,
+      "y": 240,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "a318d8fdb388048b",
+      "type": "text",
+      "text": "종료 방식 판단",
+      "x": 3280,
+      "y": 400,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "1e50437c07cac716",
+      "type": "text",
+      "text": "`return` / 끝까지 실행",
+      "x": 3100,
+      "y": 580,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "9c553f6cc949ece1",
+      "type": "text",
+      "text": "`throw` / 런타임 에러",
+      "x": 3460,
+      "y": 580,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "7f5188805cc5a592",
+      "type": "text",
+      "text": "반환값 결정\n(값 or `undefined`)",
+      "x": 3100,
+      "y": 695,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "3b494deac586dfd7",
+      "type": "text",
+      "text": "에러 객체 생성",
+      "x": 3460,
+      "y": 695,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "647ec2cea85cf456",
+      "type": "text",
+      "text": "현재 실행 컨텍스트 제거 \n(콜스택 pop)",
+      "x": 3100,
+      "y": 820,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "ffeb733f612dc8dd",
+      "type": "text",
+      "text": "전역 컨텍스트로 복귀",
+      "x": 2940,
+      "y": 980,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "b17917f8a02cac29",
+      "type": "text",
+      "text": "외부 함수 컨텍스트로 복귀",
+      "x": 3258,
+      "y": 980,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "3f5c0888673c4d84",
+      "type": "text",
+      "text": "반환값 전달 및 이전 실행 재개",
+      "x": 3100,
+      "y": 1140,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "5b067fda7804c9d1",
+      "type": "text",
+      "text": "콜스택을 거슬러 올라가며 \n`catch`하는 컨텍스트 탐색",
+      "x": 3460,
+      "y": 820,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "d213bb15394ade94",
+      "type": "text",
+      "text": "콜스택 push",
+      "x": 2395,
+      "y": -325,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "cd78915b1d32966a",
+      "type": "text",
+      "text": "실행 중이던 코드 일시 중단",
+      "x": 2920,
+      "y": 40,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "1b634d24fe12a0d0",
+      "type": "text",
+      "text": "소스코드 실행에 필요한 변수, 함수를 \n환경 레코드에서 검색하여 취득",
+      "x": 490,
+      "y": -427,
+      "width": 285,
+      "height": 85
+    },
+    {
+      "id": "b4ef5e6db56fc8f3",
+      "type": "text",
+      "text": "소스코드 순차적 실행 (런타임 시작)",
+      "x": 498,
+      "y": -620,
+      "width": 268,
+      "height": 60
+    },
+    {
+      "id": "ece456a3ccf1e995",
+      "type": "text",
+      "text": "### 환경 레코드 (EnvironmentRecord)\n\n스코프에 포함된 식별자 등록 및 바인딩된 값 관리",
+      "x": 120,
+      "y": -60,
+      "width": 380,
+      "height": 105
+    },
+    {
+      "id": "3c920dc4176d55cc",
+      "type": "text",
+      "text": "### 렉시컬 환경 (LexicalEnvironment)\n\n식별자, 식별자에 바인딩된 값, \n상위 스코프에 대한 참조를 포함하는 자료구조",
+      "x": -376,
+      "y": 45,
+      "width": 328,
+      "height": 160,
+      "color": "#ffffff"
+    },
+    {
+      "id": "94f0732d34176607",
+      "type": "text",
+      "text": "### 외부 렉시컬 환경 참조  - 구현체(OuterLexicalEnvironmentReference)\n\n- 상위 스코프의 렉시컬 환경 참조\n- 함수가 생성(정의)되는 순간 상위 스코프 렉시컬 환경을 `[[Environment]]` 슬롯에 저장",
+      "x": 120,
+      "y": 180,
+      "width": 420,
+      "height": 220
+    },
+    {
+      "id": "4f7c7b516578e891",
+      "type": "text",
+      "text": "### 렉시컬 스코프 - 규칙\n\n함수가 호출된 위치가 아니라 **정의된 위치**에 의해 \n상위 스코프가 결정되는 규칙",
+      "x": 152,
+      "y": 760,
+      "width": 356,
+      "height": 130,
+      "color": "#ffffff"
+    },
+    {
+      "id": "06b9bf60ef6f6741",
+      "type": "text",
+      "text": "### 힙(Heap) 메모리",
+      "x": -960,
+      "y": 243,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "07292be536b2372b",
+      "type": "text",
+      "text": "### `[[Enviroment]]` 내부 슬롯\n\n- 함수가 정의될  때 상위 스코프의 렉시컬 환경을 캡처\n- 함수 객체에 저장됨 \n  (함수 객체는 Heap 메모리에 저장)\n\n",
+      "x": -412,
+      "y": 365,
+      "width": 400,
+      "height": 160
+    },
+    {
+      "id": "47ddb1af8f6e4f98",
+      "type": "text",
+      "text": "### LexicalEnvironment 컴포넌트",
+      "x": -1325,
+      "y": -160,
+      "width": 330,
+      "height": 60,
+      "color": "#ffffff"
+    },
+    {
+      "id": "8b0beaeb7218c3c5",
+      "type": "text",
+      "text": "## 실행 컨텍스트\n\n- 식별자를 등록하고 관리\n- 코드 실행 순서 관리",
+      "x": -1130,
+      "y": -470,
+      "width": 330,
+      "height": 140,
+      "color": "2"
+    },
+    {
+      "id": "ee95cdc4f38d4b99",
+      "type": "text",
+      "text": "### VariableEnvironment 컴포넌트",
+      "x": -960,
+      "y": -160,
+      "width": 320,
+      "height": 60,
+      "color": "#ffffff"
+    },
+    {
+      "id": "1a8baf9cfb8af282",
+      "type": "text",
+      "text": "## 콜스택 (Call stack)",
+      "x": -1780,
+      "y": -427,
+      "width": 250,
+      "height": 60,
+      "color": "1"
+    },
+    {
+      "id": "ee924a39d372c87c",
+      "type": "text",
+      "text": "전역 변수에 값 할당 및 함수 호출\n\n1. 식별자 결정을 위해 렉시컬 환경에서 \n**스코프 체인**을 통해 식별자 검색\n2. 검색된 식별자에 값 바인딩",
+      "x": 1839,
+      "y": -340,
+      "width": 294,
+      "height": 160,
+      "color": "#ffffff"
+    },
+    {
+      "id": "18a9abc1aa47bbf0",
+      "type": "text",
+      "text": "식별자 결정을 위해 렉시컬 환경에서 \n**스코프 체인**을 통해 식별자 검색",
+      "x": 3265,
+      "y": 26,
+      "width": 280,
+      "height": 80,
+      "color": "#ffffff"
+    },
+    {
+      "id": "517114ab201eb3b8",
+      "type": "text",
+      "text": "함수 내부로 진입",
+      "x": 1861,
+      "y": 95,
+      "width": 250,
+      "height": 59
+    },
+    {
+      "id": "48d9094a867d2f68",
+      "type": "text",
+      "text": "함수 실행 컨텍스트 생성",
+      "x": 2395,
+      "y": -460,
+      "width": 250,
+      "height": 64
+    },
+    {
+      "id": "d58fd7a00fa91ff2",
+      "type": "text",
+      "text": "**함수 렉시컬 환경 생성**\n\n1. 함수 실행 컨텍스트와 바인딩\n2. 함수 환경 레코드 생성",
+      "x": 2388,
+      "y": -197,
+      "width": 265,
+      "height": 126
+    },
+    {
+      "id": "e798e21346eac1af",
+      "type": "text",
+      "text": "**this 바인딩**\n\n함수 환경 레코드의`[[ThisValue]]` 내부 슬롯에 this 바인딩 ",
+      "x": 2382,
+      "y": 1,
+      "width": 278,
+      "height": 124
+    },
+    {
+      "id": "9be02cc5443d791b",
+      "type": "text",
+      "text": "외부 렉시컬 환경에 대한 참조 결정\n\n상위 스코프 렉시컬 환경을 함수 객체의 `[[Environment]]` 내부 슬롯에 저장\n→ **렉시컬 스코프**의 매커니즘",
+      "x": 2379,
+      "y": 215,
+      "width": 284,
+      "height": 145,
+      "color": "#ffffff"
+    },
+    {
+      "id": "d193626efd8c1fe4",
+      "type": "text",
+      "text": "함수 코드 순차적 실행",
+      "x": 3095,
+      "y": -458,
+      "width": 261,
+      "height": 60
+    },
+    {
+      "id": "97bd2f1aa1751216",
+      "type": "text",
+      "text": "**호이스팅**\n\n- 매개변수와 주입받은 인수값 환경 레코드에 바인딩\n- `arguments` 객체 생성 및 등록\n- 중첩 함수 선언 → 함수 객체로 등록\n- `var` 지역 변수 → `undefined`로 등록\n- `let`/`const` → TDZ 상태로 등록\n\n",
+      "x": 2331,
+      "y": 435,
+      "width": 380,
+      "height": 245,
+      "color": "#ffffff"
+    },
+    {
+      "id": "52268524ef4baca7",
+      "type": "text",
+      "text": "콜스택 push",
+      "x": 1355,
+      "y": -224,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "9b13a2137241cdb0",
+      "type": "text",
+      "text": "**전역 렉시컬 환경 생성**\n\n1. 전역 실행 컨텍스트와 바인딩\n2. 전역 환경 레코드 생성",
+      "x": 1348,
+      "y": -95,
+      "width": 265,
+      "height": 126
+    },
+    {
+      "id": "4c5353e5bab74d2b",
+      "type": "text",
+      "text": "외부 렉시컬 환경에 대한 참조 결정",
+      "x": 1348,
+      "y": 312,
+      "width": 265,
+      "height": 60
+    },
+    {
+      "id": "223fdb537aa29bfd",
+      "type": "text",
+      "text": "**호이스팅**\n\n전역 변수, 전역 함수 등의 **선언문을 실행**하여\n전역 환경 레코드에 등록\n\n",
+      "x": 1320,
+      "y": 466,
+      "width": 320,
+      "height": 154,
+      "color": "#ffffff"
+    },
+    {
+      "id": "8643553a46705420",
+      "type": "text",
+      "text": "**전역 실행 컨텍스트 생성**",
+      "x": 1355,
+      "y": -351,
+      "width": 250,
+      "height": 50
+    },
+    {
+      "id": "eb3d61519abde618",
+      "type": "text",
+      "text": "전역 객체 생성",
+      "x": 1355,
+      "y": -490,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "5dd14198fd1fdd7c",
+      "type": "text",
+      "text": "**this 바인딩**\n\n전역 환경 레코드의`[[GlobalThisValue]]` 내부 슬롯에 this(전역 객체) 바인딩",
+      "x": 1348,
+      "y": 95,
+      "width": 265,
+      "height": 157
+    }
+  ],
+  "edges": [
+    {
+      "id": "8bc0c8e328fb2d7b",
+      "fromNode": "dfdf416da0bcdcfd",
+      "fromSide": "left",
+      "toNode": "8b0beaeb7218c3c5",
+      "toSide": "top",
+      "toEnd": "none"
+    },
+    {
+      "id": "9331eec74b4ed023",
+      "fromNode": "e7a006ff22a89cb6",
+      "fromSide": "bottom",
+      "toNode": "ece456a3ccf1e995",
+      "toSide": "top"
+    },
+    {
+      "id": "7a5d1896b32b2f96",
+      "fromNode": "37f38f20f3dccfaa",
+      "fromSide": "right",
+      "toNode": "366954d11d24a50c",
+      "toSide": "left"
+    },
+    {
+      "id": "15dfbb79fa6dcb43",
+      "fromNode": "b4ef5e6db56fc8f3",
+      "fromSide": "bottom",
+      "toNode": "1b634d24fe12a0d0",
+      "toSide": "top"
+    },
+    {
+      "id": "9fb19c6cdc52b113",
+      "fromNode": "3c920dc4176d55cc",
+      "fromSide": "right",
+      "toNode": "ece456a3ccf1e995",
+      "toSide": "left",
+      "toEnd": "none"
+    },
+    {
+      "id": "987b1614bf1070e6",
+      "fromNode": "ece456a3ccf1e995",
+      "fromSide": "right",
+      "toNode": "1b634d24fe12a0d0",
+      "toSide": "bottom",
+      "label": "변수, 함수 참조 검색"
+    },
+    {
+      "id": "4b89e25720bdb1cd",
+      "fromNode": "1b634d24fe12a0d0",
+      "fromSide": "right",
+      "toNode": "ece456a3ccf1e995",
+      "toSide": "right",
+      "label": "값 변경 등록"
+    },
+    {
+      "id": "9c2163fc4fc171c1",
+      "fromNode": "dfdf416da0bcdcfd",
+      "fromSide": "bottom",
+      "toNode": "e7a006ff22a89cb6",
+      "toSide": "top"
+    },
+    {
+      "id": "1ad9df40a603e407",
+      "fromNode": "d2dc3438bf75deee",
+      "fromSide": "bottom",
+      "toNode": "eb3d61519abde618",
+      "toSide": "top",
+      "toEnd": "none"
+    },
+    {
+      "id": "1f967012339366ba",
+      "fromNode": "a426e084d52d91e0",
+      "fromSide": "bottom",
+      "toNode": "b83f82e6c114f726",
+      "toSide": "top",
+      "label": "런타임 시작"
+    },
+    {
+      "id": "b1c63631c5baece5",
+      "fromNode": "b83f82e6c114f726",
+      "fromSide": "bottom",
+      "toNode": "ee924a39d372c87c",
+      "toSide": "top"
+    },
+    {
+      "id": "456b95e37a6d50a9",
+      "fromNode": "ee924a39d372c87c",
+      "fromSide": "bottom",
+      "toNode": "91cb54329c7a8344",
+      "toSide": "top"
+    },
+    {
+      "id": "eee32cf8006b52c4",
+      "fromNode": "91cb54329c7a8344",
+      "fromSide": "bottom",
+      "toNode": "517114ab201eb3b8",
+      "toSide": "top",
+      "label": "코드 실행 순서 변경 및 제어권 이동"
+    },
+    {
+      "id": "1045a2f68fefef0e",
+      "fromNode": "a939341daf87bad4",
+      "fromSide": "bottom",
+      "toNode": "48d9094a867d2f68",
+      "toSide": "top"
+    },
+    {
+      "id": "bea02c864c057fcf",
+      "fromNode": "dba7856614b346a9",
+      "fromSide": "bottom",
+      "toNode": "d193626efd8c1fe4",
+      "toSide": "top",
+      "label": "런타임 시작"
+    },
+    {
+      "id": "36bc5aa2e305f08d",
+      "fromNode": "cd78915b1d32966a",
+      "fromSide": "bottom",
+      "toNode": "434ed24a97e89e38",
+      "toSide": "top",
+      "label": "코드 실행 순서 변경"
+    },
+    {
+      "id": "d3c2d647d6715e8f",
+      "fromNode": "517114ab201eb3b8",
+      "fromSide": "right",
+      "toNode": "a939341daf87bad4",
+      "toSide": "left"
+    },
+    {
+      "id": "c8f9f5459942bbec",
+      "fromNode": "223fdb537aa29bfd",
+      "fromSide": "right",
+      "toNode": "a426e084d52d91e0",
+      "toSide": "left"
+    },
+    {
+      "id": "a5837a0d0938d489",
+      "fromNode": "434ed24a97e89e38",
+      "fromSide": "left",
+      "toNode": "a939341daf87bad4",
+      "toSide": "left"
+    },
+    {
+      "id": "68ff22e57475e1c0",
+      "fromNode": "d193626efd8c1fe4",
+      "fromSide": "bottom",
+      "toNode": "cd78915b1d32966a",
+      "toSide": "top",
+      "label": "내부 함수 호출"
+    },
+    {
+      "id": "79d307bad113d7e6",
+      "fromNode": "d193626efd8c1fe4",
+      "fromSide": "bottom",
+      "toNode": "18a9abc1aa47bbf0",
+      "toSide": "top",
+      "label": "지역변수 값 할당"
+    },
+    {
+      "id": "e7addebc32bcfc88",
+      "fromNode": "18a9abc1aa47bbf0",
+      "fromSide": "bottom",
+      "toNode": "e747055a4f5964f0",
+      "toSide": "top"
+    },
+    {
+      "id": "42f403d450119158",
+      "fromNode": "48d9094a867d2f68",
+      "fromSide": "bottom",
+      "toNode": "d213bb15394ade94",
+      "toSide": "top"
+    },
+    {
+      "id": "90b34857ceabdf54",
+      "fromNode": "e747055a4f5964f0",
+      "fromSide": "bottom",
+      "toNode": "a318d8fdb388048b",
+      "toSide": "top",
+      "label": "함수 실행 완료 시"
+    },
+    {
+      "id": "224b373720dd58ee",
+      "fromNode": "a318d8fdb388048b",
+      "fromSide": "bottom",
+      "toNode": "1e50437c07cac716",
+      "toSide": "top",
+      "label": "정상 종료"
+    },
+    {
+      "id": "dd0e2c021bb0bb1d",
+      "fromNode": "a318d8fdb388048b",
+      "fromSide": "bottom",
+      "toNode": "9c553f6cc949ece1",
+      "toSide": "top",
+      "label": "예외 발생"
+    },
+    {
+      "id": "2a7125536adcb344",
+      "fromNode": "1e50437c07cac716",
+      "fromSide": "bottom",
+      "toNode": "7f5188805cc5a592",
+      "toSide": "top"
+    },
+    {
+      "id": "401cc7ee4b8db2b3",
+      "fromNode": "9c553f6cc949ece1",
+      "fromSide": "bottom",
+      "toNode": "3b494deac586dfd7",
+      "toSide": "top"
+    },
+    {
+      "id": "7bd862a17f6045b2",
+      "fromNode": "7f5188805cc5a592",
+      "fromSide": "bottom",
+      "toNode": "647ec2cea85cf456",
+      "toSide": "top"
+    },
+    {
+      "id": "79841c28d76cd771",
+      "fromNode": "647ec2cea85cf456",
+      "fromSide": "bottom",
+      "toNode": "ffeb733f612dc8dd",
+      "toSide": "top"
+    },
+    {
+      "id": "f27adbed4aacc4ec",
+      "fromNode": "647ec2cea85cf456",
+      "fromSide": "bottom",
+      "toNode": "b17917f8a02cac29",
+      "toSide": "top"
+    },
+    {
+      "id": "9ca7f85fc136a734",
+      "fromNode": "ffeb733f612dc8dd",
+      "fromSide": "bottom",
+      "toNode": "3f5c0888673c4d84",
+      "toSide": "top"
+    },
+    {
+      "id": "c76c009ad758fbc8",
+      "fromNode": "b17917f8a02cac29",
+      "fromSide": "bottom",
+      "toNode": "3f5c0888673c4d84",
+      "toSide": "top"
+    },
+    {
+      "id": "ad8c520c838346e8",
+      "fromNode": "3b494deac586dfd7",
+      "fromSide": "bottom",
+      "toNode": "5b067fda7804c9d1",
+      "toSide": "top"
+    },
+    {
+      "id": "3072a781db604d58",
+      "fromNode": "8643553a46705420",
+      "fromSide": "bottom",
+      "toNode": "52268524ef4baca7",
+      "toSide": "top"
+    },
+    {
+      "id": "9e40c7e9642448c6",
+      "fromNode": "3c920dc4176d55cc",
+      "fromSide": "right",
+      "toNode": "94f0732d34176607",
+      "toSide": "left",
+      "toEnd": "none"
+    },
+    {
+      "id": "c47df28d620aeb95",
+      "fromNode": "06b9bf60ef6f6741",
+      "fromSide": "right",
+      "toNode": "3c920dc4176d55cc",
+      "toSide": "left"
+    },
+    {
+      "id": "0557666d47efede0",
+      "fromNode": "47ddb1af8f6e4f98",
+      "fromSide": "bottom",
+      "toNode": "3c920dc4176d55cc",
+      "toSide": "top",
+      "label": "참조"
+    },
+    {
+      "id": "5345c35af74e4961",
+      "fromNode": "8b0beaeb7218c3c5",
+      "fromSide": "left",
+      "toNode": "1a8baf9cfb8af282",
+      "toSide": "right",
+      "label": "저장"
+    },
+    {
+      "id": "578c7276fe7bdb3d",
+      "fromNode": "4f7c7b516578e891",
+      "fromSide": "top",
+      "toNode": "94f0732d34176607",
+      "toSide": "bottom"
+    },
+    {
+      "id": "7e161e09b185991c",
+      "fromNode": "06b9bf60ef6f6741",
+      "fromSide": "right",
+      "toNode": "07292be536b2372b",
+      "toSide": "left"
+    },
+    {
+      "id": "a6a0ff8b72740189",
+      "fromNode": "94f0732d34176607",
+      "fromSide": "top",
+      "toNode": "07292be536b2372b",
+      "toSide": "right"
+    },
+    {
+      "id": "524599cf735488b5",
+      "fromNode": "8b0beaeb7218c3c5",
+      "fromSide": "bottom",
+      "toNode": "ee95cdc4f38d4b99",
+      "toSide": "top",
+      "toEnd": "none"
+    },
+    {
+      "id": "33315bb04be8954d",
+      "fromNode": "47ddb1af8f6e4f98",
+      "fromSide": "top",
+      "toNode": "8b0beaeb7218c3c5",
+      "toSide": "bottom",
+      "toEnd": "none"
+    },
+    {
+      "id": "ab3afd26eb01abe3",
+      "fromNode": "ee95cdc4f38d4b99",
+      "fromSide": "right",
+      "toNode": "3c920dc4176d55cc",
+      "toSide": "top",
+      "label": "참조"
+    },
+    {
+      "id": "a28ad44a2f7b9bc3",
+      "fromNode": "52268524ef4baca7",
+      "fromSide": "bottom",
+      "toNode": "9b13a2137241cdb0",
+      "toSide": "top"
+    },
+    {
+      "id": "f03a22a730351f2f",
+      "fromNode": "9b13a2137241cdb0",
+      "fromSide": "bottom",
+      "toNode": "5dd14198fd1fdd7c",
+      "toSide": "top"
+    },
+    {
+      "id": "932594621100cfb5",
+      "fromNode": "5dd14198fd1fdd7c",
+      "fromSide": "bottom",
+      "toNode": "4c5353e5bab74d2b",
+      "toSide": "top"
+    },
+    {
+      "id": "a9edfed60fa388b2",
+      "fromNode": "4c5353e5bab74d2b",
+      "fromSide": "bottom",
+      "toNode": "223fdb537aa29bfd",
+      "toSide": "top"
+    },
+    {
+      "id": "f26568c8714ab0fb",
+      "fromNode": "d213bb15394ade94",
+      "fromSide": "bottom",
+      "toNode": "d58fd7a00fa91ff2",
+      "toSide": "top"
+    },
+    {
+      "id": "42e16016ab0529a9",
+      "fromNode": "d58fd7a00fa91ff2",
+      "fromSide": "bottom",
+      "toNode": "e798e21346eac1af",
+      "toSide": "top"
+    },
+    {
+      "id": "5c6f417fc411a1b4",
+      "fromNode": "e798e21346eac1af",
+      "fromSide": "bottom",
+      "toNode": "9be02cc5443d791b",
+      "toSide": "top"
+    },
+    {
+      "id": "a22bf1df813ce4d5",
+      "fromNode": "9be02cc5443d791b",
+      "fromSide": "bottom",
+      "toNode": "97bd2f1aa1751216",
+      "toSide": "top"
+    },
+    {
+      "id": "996408df0b505d17",
+      "fromNode": "97bd2f1aa1751216",
+      "fromSide": "right",
+      "toNode": "dba7856614b346a9",
+      "toSide": "left"
+    },
+    {
+      "id": "4f27a25b89f1c375",
+      "fromNode": "eb3d61519abde618",
+      "fromSide": "bottom",
+      "toNode": "8643553a46705420",
+      "toSide": "top"
+    }
+  ]
+}

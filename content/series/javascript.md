@@ -7,7 +7,8 @@ color: ochre
 order: 1
 status: done
 maps:
-  - { title: 실행 컨텍스트 컨셉맵, note: 실행 컨텍스트가 만들어지고 사라지는 과정을 개념 사이의 관계로 그렸습니다., src: /maps/execution-context.webp, preview: /maps/execution-context-preview.webp }
+  - { title: 실행 컨텍스트 컨셉맵, note: 실행 컨텍스트가 만들어지고 사라지는 과정을 개념 사이의 관계로 그렸습니다., id: execution-context }
+  - { title: 실행 컨텍스트의 변화, note: makeApi를 호출한 뒤 콜 스택과 렉시컬 환경이 어떻게 바뀌는지 열두 단계로 따라갑니다., id: execution-steps }
 ---
 
 모던 자바스크립트 딥다이브를 교재로 우아한테크코스 JS/TS 스터디를 이끌며 쓴 노트입니다. 주마다 한 주제를 맡아 정리하고, 모르는 부분은 질문으로 먼저 적은 뒤 답을 고쳐 가며 공부했습니다.

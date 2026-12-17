@@ -1,0 +1,114 @@
+{
+  "bdb5a2192ed826c5": {
+    "nodes": [
+      {"id":"bdb5a2192ed826c5","type":"group","x":3484,"y":-2318,"width":400,"height":318,"label":""},
+      {"id":"bdb5a2192ed8a001","type":"text","x":3641,"y":-2308,"width":89,"height":29,"color":"#34ba9d","text":"**Start**  \n진입"},
+      {"id":"bdb5a2192ed8a002","type":"text","x":3633,"y":-2242,"width":105,"height":42,"color":"#f4a726","text":"**BB0**  \nn < 0 ?"},
+      {"id":"bdb5a2192ed8a003","type":"text","x":3520,"y":-2135,"width":105,"height":39,"color":"#998ce9","text":"**BB1**  \nreturn -n"},
+      {"id":"bdb5a2192ed8a004","type":"text","x":3754,"y":-2135,"width":105,"height":39,"color":"#ee7750","text":"**BB2**  \nreturn n"},
+      {"id":"bdb5a2192ed8a005","type":"text","x":3641,"y":-2045,"width":89,"height":29,"color":"#99968b","text":"**End**  \n종료"}
+    ],
+    "edges": [
+      {"id":"bdb5a2192ed8e001","fromNode":"bdb5a2192ed8a001","fromSide":"bottom","toNode":"bdb5a2192ed8a002","toSide":"top","toEnd":"arrow","color":"#34ba9d"},
+      {"id":"bdb5a2192ed8e002","fromNode":"bdb5a2192ed8a002","fromSide":"left","toNode":"bdb5a2192ed8a003","toSide":"top","toEnd":"arrow","color":"#f4a726","label":"true"},
+      {"id":"bdb5a2192ed8e003","fromNode":"bdb5a2192ed8a002","fromSide":"right","toNode":"bdb5a2192ed8a004","toSide":"top","toEnd":"arrow","color":"#f4a726","label":"false"},
+      {"id":"bdb5a2192ed8e004","fromNode":"bdb5a2192ed8a003","fromSide":"right","toNode":"bdb5a2192ed8a005","toSide":"top","toEnd":"arrow","color":"#99968b"},
+      {"id":"bdb5a2192ed8e005","fromNode":"bdb5a2192ed8a004","fromSide":"left","toNode":"bdb5a2192ed8a005","toSide":"top","toEnd":"arrow","color":"#99968b"}
+    ]
+  },
+  "d16a98ef8f9e42df": {
+    "nodes": [
+      {"id":"d16a98ef8f9e42df","type":"group","x":2670,"y":-2524,"width":400,"height":263,"label":""},
+      {"id":"d16a98ef8f9ea001","type":"group","x":2678,"y":-2516,"width":381,"height":102,"color":"#75736d","label":""},
+      {"id":"d16a98ef8f9ea002","type":"text","x":2691,"y":-2510,"width":152,"height":21,"color":"#99968b","text":"**전역 스코프 (global)**"},
+      {"id":"d16a98ef8f9ea003","type":"group","x":2681,"y":-2482,"width":375,"height":34,"color":"#418fda","label":""},
+      {"id":"d16a98ef8f9ea004","type":"text","x":2691,"y":-2474,"width":58,"height":18,"color":"#998ce9","text":"**function**"},
+      {"id":"d16a98ef8f9ea005","type":"text","x":2760,"y":-2476,"width":33,"height":22,"color":"#99968b","text":"**add**"},
+      {"id":"d16a98ef8f9ea006","type":"text","x":2884,"y":-2476,"width":162,"height":22,"color":"#99968b","text":"(number, number) → number"},
+      {"id":"d16a98ef8f9ea007","type":"group","x":2678,"y":-2401,"width":385,"height":137,"color":"#75736d","label":""},
+      {"id":"d16a98ef8f9ea008","type":"text","x":2696,"y":-2386,"width":232,"height":21,"color":"#99968b","text":"**add** — FunctionDeclaration 심볼"},
+      {"id":"d16a98ef8f9ea009","type":"text","x":2696,"y":-2361,"width":99,"height":18,"color":"#99968b","text":"`name` : “add”"},
+      {"id":"d16a98ef8f9ea00a","type":"text","x":2696,"y":-2338,"width":220,"height":18,"color":"#99968b","text":"`flags` : SymbolFlags.Function"},
+      {"id":"d16a98ef8f9ea00b","type":"text","x":2696,"y":-2315,"width":308,"height":17,"color":"#99968b","text":"`declarations` : [FunctionDeclaration 노드]"},
+      {"id":"d16a98ef8f9ea00c","type":"text","x":2696,"y":-2293,"width":252,"height":18,"color":"#99968b","text":"`valueDeclaration` : 위 노드와 동일"}
+    ],
+    "edges": []
+  },
+  "739729c6390f0504": {
+    "nodes": [
+      {"id":"739729c6390f0504","type":"group","x":1674,"y":-2710,"width":450,"height":317,"label":""},
+      {"id":"739729c6390fa001","type":"text","x":1848,"y":-2698,"width":103,"height":28,"color":"#99968b","text":"**SourceFile**  \n프로그램 루트"},
+      {"id":"739729c6390fa002","type":"text","x":1837,"y":-2640,"width":125,"height":28,"color":"#998ce9","text":"**FunctionDeclaration**  \n함수 선언"},
+      {"id":"739729c6390fa003","type":"text","x":1694,"y":-2576,"width":77,"height":28,"color":"#418fda","text":"**Identifier**  \n“add”"},
+      {"id":"739729c6390fa004","type":"text","x":1810,"y":-2576,"width":90,"height":28,"color":"#34ba9d","text":"**Parameters**  \n매개변수 목록"},
+      {"id":"739729c6390fa005","type":"text","x":1925,"y":-2576,"width":90,"height":28,"color":"#34ba9d","text":"**NumberKeyword**  \n반환 타입"},
+      {"id":"739729c6390fa006","type":"text","x":2035,"y":-2576,"width":64,"height":28,"color":"#99968b","text":"**Block**  \n함수 본문 { }"},
+      {"id":"739729c6390fa007","type":"text","x":1771,"y":-2505,"width":77,"height":28,"color":"#34ba9d","text":"**Parameter**  \na: number"},
+      {"id":"739729c6390fa008","type":"text","x":1867,"y":-2505,"width":77,"height":28,"color":"#34ba9d","text":"**Parameter**  \nb: number"},
+      {"id":"739729c6390fa009","type":"text","x":1996,"y":-2505,"width":96,"height":28,"color":"#ee7750","text":"**ReturnStatement**  \nreturn a + b"},
+      {"id":"739729c6390fa00a","type":"text","x":1996,"y":-2441,"width":96,"height":29,"color":"#f4a726","text":"**BinaryExpression**  \na + b"}
+    ],
+    "edges": [
+      {"id":"739729c6390fe001","fromNode":"739729c6390fa001","fromSide":"bottom","toNode":"739729c6390fa002","toSide":"top","toEnd":"arrow","color":"#75736d"},
+      {"id":"739729c6390fe002","fromNode":"739729c6390fa002","fromSide":"bottom","toNode":"739729c6390fa003","toSide":"top","toEnd":"arrow","color":"#75736d"},
+      {"id":"739729c6390fe003","fromNode":"739729c6390fa002","fromSide":"bottom","toNode":"739729c6390fa004","toSide":"top","toEnd":"arrow","color":"#75736d"},
+      {"id":"739729c6390fe004","fromNode":"739729c6390fa002","fromSide":"bottom","toNode":"739729c6390fa005","toSide":"top","toEnd":"arrow","color":"#75736d"},
+      {"id":"739729c6390fe005","fromNode":"739729c6390fa002","fromSide":"bottom","toNode":"739729c6390fa006","toSide":"top","toEnd":"arrow","color":"#75736d"},
+      {"id":"739729c6390fe006","fromNode":"739729c6390fa004","fromSide":"bottom","toNode":"739729c6390fa007","toSide":"top","toEnd":"arrow","color":"#75736d"},
+      {"id":"739729c6390fe007","fromNode":"739729c6390fa004","fromSide":"bottom","toNode":"739729c6390fa008","toSide":"top","toEnd":"arrow","color":"#75736d"},
+      {"id":"739729c6390fe008","fromNode":"739729c6390fa006","fromSide":"bottom","toNode":"739729c6390fa009","toSide":"top","toEnd":"arrow","color":"#75736d"},
+      {"id":"739729c6390fe009","fromNode":"739729c6390fa009","fromSide":"bottom","toNode":"739729c6390fa00a","toSide":"top","toEnd":"arrow","color":"#75736d"}
+    ]
+  },
+  "a349d53ab3c773f4": {
+    "nodes": [
+      {"id":"a349d53ab3c773f4","type":"group","x":1652,"y":-2990,"width":493,"height":100,"label":""},
+      {"id":"a349d53ab3c7a001","type":"text","x":1658,"y":-2981,"width":54,"height":25,"color":"#998ce9","text":"`function`  \nkeyword"},
+      {"id":"a349d53ab3c7a002","type":"text","x":1717,"y":-2981,"width":55,"height":25,"color":"#418fda","text":"`add`  \nidentifier"},
+      {"id":"a349d53ab3c7a003","type":"text","x":1778,"y":-2981,"width":59,"height":25,"color":"#99968b","text":"`(`  \npunctuation"},
+      {"id":"a349d53ab3c7a004","type":"text","x":1842,"y":-2981,"width":55,"height":25,"color":"#418fda","text":"`a`  \nidentifier"},
+      {"id":"a349d53ab3c7a005","type":"text","x":1903,"y":-2981,"width":59,"height":25,"color":"#99968b","text":"`:`  \npunctuation"},
+      {"id":"a349d53ab3c7a006","type":"text","x":1968,"y":-2981,"width":43,"height":25,"color":"#34ba9d","text":"`number`  \ntype"},
+      {"id":"a349d53ab3c7a007","type":"text","x":2017,"y":-2981,"width":59,"height":25,"color":"#99968b","text":"`,`  \npunctuation"},
+      {"id":"a349d53ab3c7a008","type":"text","x":2082,"y":-2981,"width":55,"height":25,"color":"#418fda","text":"`b`  \nidentifier"},
+      {"id":"a349d53ab3c7a009","type":"text","x":1658,"y":-2951,"width":59,"height":25,"color":"#99968b","text":"`:`  \npunctuation"},
+      {"id":"a349d53ab3c7a00a","type":"text","x":1723,"y":-2951,"width":43,"height":25,"color":"#34ba9d","text":"`number`  \ntype"},
+      {"id":"a349d53ab3c7a00b","type":"text","x":1772,"y":-2951,"width":59,"height":25,"color":"#99968b","text":"`)`  \npunctuation"},
+      {"id":"a349d53ab3c7a00c","type":"text","x":1837,"y":-2951,"width":59,"height":25,"color":"#99968b","text":"`:`  \npunctuation"},
+      {"id":"a349d53ab3c7a00d","type":"text","x":1902,"y":-2951,"width":43,"height":25,"color":"#34ba9d","text":"`number`  \ntype"},
+      {"id":"a349d53ab3c7a00e","type":"text","x":1951,"y":-2951,"width":59,"height":25,"color":"#99968b","text":"`{`  \npunctuation"},
+      {"id":"a349d53ab3c7a00f","type":"text","x":2015,"y":-2951,"width":44,"height":25,"color":"#998ce9","text":"`return`  \nkeyword"},
+      {"id":"a349d53ab3c7a010","type":"text","x":2065,"y":-2951,"width":55,"height":25,"color":"#418fda","text":"`a`  \nidentifier"},
+      {"id":"a349d53ab3c7a011","type":"text","x":1658,"y":-2920,"width":47,"height":25,"color":"#f4a726","text":"`+`  \noperator"},
+      {"id":"a349d53ab3c7a012","type":"text","x":1710,"y":-2920,"width":56,"height":25,"color":"#418fda","text":"`b`  \nidentifier"},
+      {"id":"a349d53ab3c7a013","type":"text","x":1771,"y":-2920,"width":59,"height":25,"color":"#99968b","text":"`;`  \npunctuation"},
+      {"id":"a349d53ab3c7a014","type":"text","x":1836,"y":-2920,"width":59,"height":25,"color":"#99968b","text":"`}`  \npunctuation"},
+      {"id":"a349d53ab3c7a015","type":"text","x":1901,"y":-2920,"width":51,"height":25,"color":"#d95656","text":"`EOF`  \nEndOfFile"}
+    ],
+    "edges": []
+  },
+  "eafb082bcc98846f": {
+    "nodes": [
+      {"id":"eafb082bcc98846f","type":"group","x":4331,"y":136,"width":989,"height":569,"label":""},
+      {"id":"eafb082bcc98a001","type":"group","x":4363,"y":175,"width":418,"height":509,"color":"#418fda","label":""},
+      {"id":"eafb082bcc98a002","type":"group","x":4901,"y":175,"width":388,"height":509,"color":"#f4a726","label":""},
+      {"id":"eafb082bcc98a003","type":"text","x":4476,"y":190,"width":192,"height":62,"color":"#418fda","text":"**CFG**  \nBinder가 만드는 구조"},
+      {"id":"eafb082bcc98a004","type":"text","x":4494,"y":282,"width":156,"height":55,"color":"#34ba9d","text":"**Start**"},
+      {"id":"eafb082bcc98a005","type":"text","x":4489,"y":392,"width":165,"height":59,"color":"#f4a726","text":"**조건 블록**"},
+      {"id":"eafb082bcc98a006","type":"text","x":4489,"y":506,"width":165,"height":55,"color":"#998ce9","text":"**BB1**  \ntrue 경로"},
+      {"id":"eafb082bcc98a007","type":"text","x":4489,"y":582,"width":165,"height":53,"color":"#ee7750","text":"**BB2**  \nfalse 경로"},
+      {"id":"eafb082bcc98a008","type":"text","x":4968,"y":190,"width":254,"height":62,"color":"#f4a726","text":"**CFA**  \nchecker가 CFG 위에서 실행"},
+      {"id":"eafb082bcc98a009","type":"text","x":4928,"y":268,"width":335,"height":54,"color":"#99968b","text":"**CFG 엣지 탐색**"},
+      {"id":"eafb082bcc98a00a","type":"text","x":4928,"y":350,"width":335,"height":54,"color":"#418fda","text":"**각 경로의 타입 추론**"},
+      {"id":"eafb082bcc98a00b","type":"text","x":4928,"y":432,"width":335,"height":54,"color":"#998ce9","text":"**타입 좁히기(narrowing)**"},
+      {"id":"eafb082bcc98a00c","type":"text","x":4928,"y":514,"width":335,"height":54,"color":"#ee7750","text":"**미할당 변수 감지**"},
+      {"id":"eafb082bcc98a00d","type":"text","x":4928,"y":597,"width":335,"height":54,"color":"#34ba9d","text":"**도달 불가 코드 탐지**"}
+    ],
+    "edges": [
+      {"id":"eafb082bcc98e001","fromNode":"eafb082bcc98a004","fromSide":"bottom","toNode":"eafb082bcc98a005","toSide":"top","toEnd":"arrow","color":"#34ba9d"},
+      {"id":"eafb082bcc98e002","fromNode":"eafb082bcc98a005","fromSide":"left","toNode":"eafb082bcc98a006","toSide":"left","toEnd":"arrow","color":"#f4a726"},
+      {"id":"eafb082bcc98e003","fromNode":"eafb082bcc98a005","fromSide":"right","toNode":"eafb082bcc98a007","toSide":"right","toEnd":"arrow","color":"#f4a726"},
+      {"id":"eafb082bcc98e004","fromNode":"eafb082bcc98a001","fromSide":"right","toNode":"eafb082bcc98a002","toSide":"left","toEnd":"arrow","color":"#f4a726","label":"CFG를 입력으로"}
+    ]
+  }
+}

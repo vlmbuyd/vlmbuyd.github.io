@@ -1,0 +1,2794 @@
+{
+  "nodes": [
+    {
+      "id": "cf4996ef1ace750b",
+      "type": "group",
+      "label": "Typescript",
+      "x": 420,
+      "y": -5430,
+      "width": 640,
+      "height": 550,
+      "color": "#3178c6"
+    },
+    {
+      "id": "591265c0a354f130",
+      "type": "group",
+      "label": "Javascript",
+      "x": 420,
+      "y": -4740,
+      "width": 640,
+      "height": 420,
+      "color": "#f7df1e"
+    },
+    {
+      "id": "929c0796e3c9d4d4",
+      "type": "text",
+      "text": "선언된 타입 \n(e.g. `string` | `number`)",
+      "x": 3270,
+      "y": -360,
+      "width": 290,
+      "height": 60
+    },
+    {
+      "id": "425c80bda09f8f87",
+      "type": "text",
+      "text": "제어 흐름 분석 + 조건 검사",
+      "x": 3270,
+      "y": -250,
+      "width": 290,
+      "height": 60
+    },
+    {
+      "id": "2271f8ac08510987",
+      "type": "text",
+      "text": "집합이 작아짐\ne.g. `string` | `number` → `string`",
+      "x": 3270,
+      "y": -152,
+      "width": 298,
+      "height": 90
+    },
+    {
+      "id": "3a6e874bb1acb184",
+      "type": "text",
+      "text": "해당 분기 / 블록 내에서만 유효\n→ 벗어나면 원래 타입으로 복귀",
+      "x": 3270,
+      "y": -15,
+      "width": 298,
+      "height": 90
+    },
+    {
+      "id": "846c6289b7e2ee9a",
+      "type": "text",
+      "text": "**선언 타입 그대로 반환**\n\n재조정 없음",
+      "x": 3380,
+      "y": -1313,
+      "width": 250,
+      "height": 93
+    },
+    {
+      "id": "1f1a3e2357337a14",
+      "type": "text",
+      "text": "## 제어 흐름 분석 (CFA)\n\n코드 실행 경로 추적",
+      "x": 3415,
+      "y": -923,
+      "width": 620,
+      "height": 95,
+      "color": "6"
+    },
+    {
+      "id": "042cde4e90a7e8cf",
+      "type": "text",
+      "text": "**타입 좁히기 vs 타입 진화 예시**\n\n```ts\n  // 타입 좁히기 - 제어 흐름으로 타입이 좁혀짐\n  let y: string | number = getRandomValue();\n  y;  // ^? y: string | number\n  \n  if (typeof y = 'string') {\n\t  y;  // ^? y: string\n  } else {\n\t  y;  // ^? y: number\n  }\n  \n  y:  // ^? y: string | number ← 블록 벗어나면 원래 타입으로 복귀\n\n\n  // 타입 진화 - 할당이 누적됨                       \n  let z;          // ^? z: any                                    \n  z = 'hello';    // ^? z: string                                 \n  z = 42;         // ^? z: string | number \n```\n",
+      "x": 3419,
+      "y": 161,
+      "width": 582,
+      "height": 519
+    },
+    {
+      "id": "5b4a3a242e794e8f",
+      "type": "text",
+      "text": "# CFG 역방향 탐색 관련 내용 추가 필요",
+      "x": 3507,
+      "y": -655,
+      "width": 437,
+      "height": 55,
+      "color": "1"
+    },
+    {
+      "id": "02bb204055f7919a",
+      "type": "text",
+      "text": "**타입 좁히기**\n\n더 좁은 타입으로 재조정",
+      "x": 3820,
+      "y": -1313,
+      "width": 250,
+      "height": 93
+    },
+    {
+      "id": "21e52766c0e3d769",
+      "type": "text",
+      "text": "암시적 `any` 타입",
+      "x": 3820,
+      "y": -360,
+      "width": 310,
+      "height": 60
+    },
+    {
+      "id": "166a64ff21c33d4d",
+      "type": "text",
+      "text": "그래프 위에서 실행되는 알고리즘 (분석)",
+      "x": 4956,
+      "y": 756,
+      "width": 307,
+      "height": 60
+    },
+    {
+      "id": "62e7c9a4428ae470",
+      "type": "text",
+      "text": "**암시적 `any`**\n미확정",
+      "x": 2900,
+      "y": -1580,
+      "width": 250,
+      "height": 80
+    },
+    {
+      "id": "c47186e5378fc661",
+      "type": "text",
+      "text": "**초기화 값기반 추론**\n값 → 타입 결정\n",
+      "x": 2900,
+      "y": -1767,
+      "width": 250,
+      "height": 70
+    },
+    {
+      "id": "4a48b5e8d3cb81f6",
+      "type": "text",
+      "text": "**문맥적 타이핑**\n위치 → 타입 결정",
+      "x": 2900,
+      "y": -1970,
+      "width": 250,
+      "height": 80
+    },
+    {
+      "id": "d53e1a120470bfb5",
+      "type": "text",
+      "text": "`declared type` 확정",
+      "x": 3359,
+      "y": -1765,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "a4b4a2d0445b2287",
+      "type": "text",
+      "text": "제어 흐름 분석 (CFA)",
+      "x": 3820,
+      "y": -1765,
+      "width": 250,
+      "height": 60,
+      "color": "#ffffff"
+    },
+    {
+      "id": "276ce5d7d9ac708d",
+      "type": "text",
+      "text": "**CFG 역방향 탐색**\n\n참조 위치에서 출발 → 선언부 도달",
+      "x": 3820,
+      "y": -1635,
+      "width": 250,
+      "height": 95
+    },
+    {
+      "id": "91e3fef10897d0b7",
+      "type": "text",
+      "text": "\"TS 코드 → JS 코드 변환\" 과정은 \n  타입 검사와 독립적으로 동작\n\t→ 타입 오류가 있더라도 일단 컴파일 진행!\n",
+      "x": 4680,
+      "y": -1520,
+      "width": 373,
+      "height": 105
+    },
+    {
+      "id": "bafcb928e34cc040",
+      "type": "text",
+      "text": "### **5. 컴파일 `emitter`**\n\n타입 정보를 모두 제거하고 `.js` 파일로 생성\n",
+      "x": 4680,
+      "y": -1788,
+      "width": 360,
+      "height": 106,
+      "color": "3"
+    },
+    {
+      "id": "e3064db759ebfec5",
+      "type": "text",
+      "text": "`checker`의 타입 검사는\n`emitter`에서 실행",
+      "x": 4735,
+      "y": -1640,
+      "width": 250,
+      "height": 67
+    },
+    {
+      "id": "b912467bc7e81e23",
+      "type": "text",
+      "text": "TS는 일반적으로 값이 할당된 시점에 타입을 결정한다.",
+      "x": -3707,
+      "y": -1966,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "4f928b29b026f06a",
+      "type": "text",
+      "text": "변수의 타입은 일반적으로 \n선언 시 결정되어 바뀌지 않는다",
+      "x": -3854,
+      "y": -1746,
+      "width": 250,
+      "height": 70
+    },
+    {
+      "id": "cc84d912cf67d2ac",
+      "type": "text",
+      "text": "처음 선언된 시점을 기준으로 \n타입이 추론된다!",
+      "x": -3519,
+      "y": -1741,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "ea453f4f20740bf8",
+      "type": "text",
+      "text": "런타임에 모든 변수는 \n유일한 값을 갖는다",
+      "x": -3635,
+      "y": -1868,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "ab57ab6ed6308734",
+      "type": "text",
+      "text": "객체를 생성할 때는 속성을 포함하여 \n한꺼번에 생성하는 것이 타입 추론에 유리!",
+      "x": -3549,
+      "y": -1600,
+      "width": 311,
+      "height": 83
+    },
+    {
+      "id": "f34af701150310a8",
+      "type": "text",
+      "text": "타입을 바꾸려면 \n타입의 '범위' 좁히기",
+      "x": -3854,
+      "y": -1586,
+      "width": 250,
+      "height": 69
+    },
+    {
+      "id": "4d72c2aedadc6a3a",
+      "type": "text",
+      "text": "객체 연산자 `...`를 사용",
+      "x": -3517,
+      "y": -1424,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "bf9cfd2794b76c67",
+      "type": "text",
+      "text": "컴파일(`.js` 변환)을 수행하지는 않지만\n'타입 체크'는 컴파일 과정의 일부이므로\n컴파일 타임 오류로 분류된다",
+      "x": -715,
+      "y": -2043,
+      "width": 346,
+      "height": 103
+    },
+    {
+      "id": "04e0518702a00f05",
+      "type": "text",
+      "text": " `tsserver`가 백그라운드에서 실시간 타입 체크\n (컴파일 아님)",
+      "x": -720,
+      "y": -2190,
+      "width": 356,
+      "height": 80
+    },
+    {
+      "id": "3abbb3e512c07f9e",
+      "type": "text",
+      "text": "IDE 타입 경고는 실시간 컴파일을 \n통해 이루어지는가?",
+      "x": -681,
+      "y": -2332,
+      "width": 277,
+      "height": 75
+    },
+    {
+      "id": "736823ff7998ebe8",
+      "type": "text",
+      "text": "변수는 할당 가능한 값의 \n'집합' 타입을 갖음.",
+      "x": -2181,
+      "y": -2568,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "ae0a85fb16b6ceb6",
+      "type": "text",
+      "text": "'집합' 타입을 갖는다의 의미?",
+      "x": -2598,
+      "y": -2568,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "a4c993758111fd87",
+      "type": "text",
+      "text": "타입의 범위?",
+      "x": -2903,
+      "y": -2568,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "a5e77bd8aec57413",
+      "type": "text",
+      "text": "코드 작성 중 실시간",
+      "x": -238,
+      "y": -3015,
+      "width": 360,
+      "height": 50
+    },
+    {
+      "id": "66e7c229f6087d6f",
+      "type": "text",
+      "text": "## IDE",
+      "x": -330,
+      "y": -3140,
+      "width": 544,
+      "height": 50,
+      "color": "#4f63bf"
+    },
+    {
+      "id": "65c9e6bcf104f314",
+      "type": "text",
+      "text": "**타입 추론** \n명시가 없는 곳의 타입을 추론\n",
+      "x": 2420,
+      "y": -1777,
+      "width": 250,
+      "height": 90,
+      "color": "#ffffff"
+    },
+    {
+      "id": "849b255e18ed1a7f",
+      "type": "text",
+      "text": "명시 타입 확정\n",
+      "x": 2420,
+      "y": -2000,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "bc0631ade819b1ab",
+      "type": "text",
+      "text": "동시에 수행",
+      "x": 2480,
+      "y": -2195,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "9bc1ad94d94a504e",
+      "type": "text",
+      "text": "`tsserver`가 타입 체크 수행 (정적 분석)",
+      "x": -238,
+      "y": -2320,
+      "width": 360,
+      "height": 50
+    },
+    {
+      "id": "0abccabe53649c4a",
+      "type": "text",
+      "text": "# 컴파일 타임",
+      "x": -980,
+      "y": -3400,
+      "width": 6100,
+      "height": 60,
+      "color": "#ffffff"
+    },
+    {
+      "id": "52fafbe8b1a4eacb",
+      "type": "text",
+      "text": "# 런타임",
+      "x": 5920,
+      "y": -3400,
+      "width": 250,
+      "height": 60,
+      "color": "2"
+    },
+    {
+      "id": "830892d0265ec7ef",
+      "type": "text",
+      "text": "### **4. 타입 체크 `checker`**\n\n- 타입 결정 및 오류 감지 (타입 안전성 감지)\n- 어노테이션, 타입 추론, CFA",
+      "x": 701,
+      "y": -1808,
+      "width": 360,
+      "height": 152,
+      "color": "3"
+    },
+    {
+      "id": "df128b54a1f24af7",
+      "type": "text",
+      "text": "`FlowNode` 추가 (CFG 구축)\n\nCFG: 코드가 실행될 때 어떤 경로로 흐르는가를 표현하는 그래프",
+      "x": 1760,
+      "y": -2135,
+      "width": 250,
+      "height": 135
+    },
+    {
+      "id": "e719ce601296ad51",
+      "type": "text",
+      "text": "### **3. 심볼 테이블, CFG 구축 `binder`**\n\nAST를 순회하며 심볼 테이블 및 \n제어 흐름 그래프(CFG)구축\n",
+      "x": 701,
+      "y": -2246,
+      "width": 360,
+      "height": 163,
+      "color": "3"
+    },
+    {
+      "id": "4fcc7433c1a106e9",
+      "type": "text",
+      "text": "AST를 한 번 순회 시",
+      "x": 1180,
+      "y": -2195,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "0785582bfebdb726",
+      "type": "text",
+      "text": "심볼 데이터 구조 생성\n\n- 심볼 (`Symbol`): AST에서 선언된 타입의 노드 정보 저장하는 '사전'",
+      "x": 1760,
+      "y": -2360,
+      "width": 250,
+      "height": 165
+    },
+    {
+      "id": "643eb5c3ffab394a",
+      "type": "text",
+      "text": "생성된 심볼과 그에 대응하는 \nAST 노드 연결",
+      "x": 2080,
+      "y": -2309,
+      "width": 250,
+      "height": 63
+    },
+    {
+      "id": "d14ebcc276452a83",
+      "type": "text",
+      "text": "역할",
+      "x": 360,
+      "y": -2325,
+      "width": 80,
+      "height": 60,
+      "color": "#ffffff"
+    },
+    {
+      "id": "9de657a62a2a4606",
+      "type": "text",
+      "text": "### 2. **AST 생성 `parser`**\n토큰을 받아서 AST 생성",
+      "x": 701,
+      "y": -2546,
+      "width": 360,
+      "height": 108,
+      "color": "3"
+    },
+    {
+      "id": "430862b48ea19a43",
+      "type": "text",
+      "text": "## 타입 추론 (Type Inference)\n\n어노테이션이 없을 때 `tsc`가 타입을 자동으로 결정하는 메커니즘",
+      "x": 945,
+      "y": -931,
+      "width": 620,
+      "height": 111,
+      "color": "6"
+    },
+    {
+      "id": "3ef9016506608e42",
+      "type": "text",
+      "text": "**문맥적 타이핑 (Contextual Typing)**\n\n위치, 사용처로 타입 결정",
+      "x": 1358,
+      "y": -640,
+      "width": 280,
+      "height": 120,
+      "color": "#ffffff"
+    },
+    {
+      "id": "708793902a3a4a62",
+      "type": "text",
+      "text": "**초기화 기반 추론**\n\n값을 보고 타입 결정",
+      "x": 833,
+      "y": -640,
+      "width": 250,
+      "height": 120,
+      "color": "#ffffff"
+    },
+    {
+      "id": "e6f94fa8c3b94969",
+      "type": "text",
+      "text": "타입 어노테이션이 존재하는가?",
+      "x": 1740,
+      "y": -1762,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "53f9e322d2dcaa0a",
+      "type": "text",
+      "text": "**타입 어노테이션 읽기**",
+      "x": 1400,
+      "y": -1762,
+      "width": 250,
+      "height": 60,
+      "color": "#ffffff"
+    },
+    {
+      "id": "ecde2ba02474a031",
+      "type": "text",
+      "text": "**구문적(syntactic) 분석**: 토큰들 사이의 관계와 규칙 파악\n",
+      "x": 1620,
+      "y": -2795,
+      "width": 558,
+      "height": 415
+    },
+    {
+      "id": "2691c244c79c1129",
+      "type": "text",
+      "text": "TS 소스 파일 '어휘적 분석'을 수행하여 \n작은 단위의 토큰으로 변환",
+      "x": 1180,
+      "y": -2870,
+      "width": 295,
+      "height": 75
+    },
+    {
+      "id": "a669aec34b78add9",
+      "type": "text",
+      "text": "**어휘적(lexical) 분석**: 문맥은 모르고 '글자 자체'를 판단하여 분석\n\n```ts\nfunction add(a: number, b: number): number {\n\treturn a + b;\n}\n```\n\n소스코드 문자열 → 의미 있는 덩어리(토큰) 목록으로 변환\n",
+      "x": 1620,
+      "y": -3224,
+      "width": 558,
+      "height": 354
+    },
+    {
+      "id": "ac54c8ba70f1d639",
+      "type": "text",
+      "text": "시점",
+      "x": 360,
+      "y": -3020,
+      "width": 80,
+      "height": 60,
+      "color": "#ffffff"
+    },
+    {
+      "id": "c79441aa2e6dbd89",
+      "type": "text",
+      "text": "## TS 컴파일러 (`tsc`)",
+      "x": 609,
+      "y": -3140,
+      "width": 544,
+      "height": 60,
+      "color": "#4f63bf"
+    },
+    {
+      "id": "ce123b2609c6b35f",
+      "type": "text",
+      "text": "8. 런타임에 바이트 코드가 평가 및 프로그램 실행",
+      "x": 560,
+      "y": -4420,
+      "width": 360,
+      "height": 60
+    },
+    {
+      "id": "8800c7c78486cd52",
+      "type": "text",
+      "text": "7. AST → 바이트 코드",
+      "x": 560,
+      "y": -4540,
+      "width": 360,
+      "height": 60
+    },
+    {
+      "id": "b2b9600bd26778e2",
+      "type": "text",
+      "text": "**문맥적 타이핑 예시**\n\n```ts\ndocument.addEventListener('click', (e) => { \n\te.button  // ^? e: MouseEvent  \n\te.key     // 오류: MouseEvent에 key 없음 \n}) \n\ndocument.addEventListener('keydown', (e) => { \n\te.key     // ^? e: KeyboardEvent\n\te.button  // 오류: KeyboardEvent에 button 없음 \n})\n```\n",
+      "x": 1235,
+      "y": -460,
+      "width": 580,
+      "height": 320
+    },
+    {
+      "id": "b0e6065c825f18a4",
+      "type": "text",
+      "text": "### 타입 넓히기 (Widening)\n\n- 타입 체커가 지정된 단일 값을 가지고 \n  할당 가능한 값의 집합 유추\n- 추론 시 \"얼마나 넓게 잡을까?\"를 결정하는 내부 현상",
+      "x": 561,
+      "y": -400,
+      "width": 397,
+      "height": 160,
+      "color": "3"
+    },
+    {
+      "id": "f752b1df5b5b417c",
+      "type": "text",
+      "text": "**명확성과 유연성 사이의 균형**을 유지하여 추론!\n= **'너무 좁지도, 너무 넓지도 않게'**  추론\n= 잘못된 추론을 하지 않을 만큼만!",
+      "x": 594,
+      "y": 402,
+      "width": 330,
+      "height": 115
+    },
+    {
+      "id": "42f525b344feef5e",
+      "type": "text",
+      "text": "TS 컴파일러는 함수 내부 로직까지 알 수 없기에 \n\"이 함수가 true를 반환하면 이 타입이야\"라고 \n직접 명시하여 타입을 좁히는 것",
+      "x": 2270,
+      "y": 409,
+      "width": 341,
+      "height": 107
+    },
+    {
+      "id": "bc9554bb389a2046",
+      "type": "text",
+      "text": "**사용자 정의 타입 가드** `is`\n\n직접 명시해주는 타입 가드",
+      "x": 2315,
+      "y": 249,
+      "width": 250,
+      "height": 101
+    },
+    {
+      "id": "6f224dbf5121b515",
+      "type": "text",
+      "text": "**AST (추상 구문 트리)**\n\n- 소스코드의 구조를 트리 형태로 표현\n- 토큰 목록을 활용하여 '구문적 분석' 수행",
+      "x": 1180,
+      "y": -2571,
+      "width": 320,
+      "height": 159,
+      "color": "#ffffff"
+    },
+    {
+      "id": "da38dbe648b1b754",
+      "type": "text",
+      "text": "## 런타임",
+      "x": 300,
+      "y": -4740,
+      "width": 50,
+      "height": 420,
+      "color": "#ffffff"
+    },
+    {
+      "id": "b4d5175f4e562e94",
+      "type": "text",
+      "text": "6. 자바스크립트 소스 → 자바스크립트 AST",
+      "x": 560,
+      "y": -4660,
+      "width": 360,
+      "height": 60
+    },
+    {
+      "id": "6d53b6a24c28bbf1",
+      "type": "text",
+      "text": "## 컴파일 타임",
+      "x": 300,
+      "y": -5430,
+      "width": 50,
+      "height": 550,
+      "color": "#ffffff"
+    },
+    {
+      "id": "256fb6c9982f8eeb",
+      "type": "text",
+      "text": "1. `scanner` - 소스코드를 토큰 단위로 분리",
+      "x": 560,
+      "y": -5385,
+      "width": 360,
+      "height": 60
+    },
+    {
+      "id": "cd919d5a5b102a4d",
+      "type": "text",
+      "text": "`tsc` 명령어 실행 시",
+      "x": 701,
+      "y": -3015,
+      "width": 360,
+      "height": 50
+    },
+    {
+      "id": "ccbef8b16d362114",
+      "type": "text",
+      "text": "5. `emitter` - 컴파일",
+      "x": 560,
+      "y": -4985,
+      "width": 360,
+      "height": 60
+    },
+    {
+      "id": "e1ce037267a1c9a3",
+      "type": "text",
+      "text": "2. `parser` - 토큰을 받아서 AST 생성",
+      "x": 560,
+      "y": -5275,
+      "width": 360,
+      "height": 60
+    },
+    {
+      "id": "d85d5dbb6410af91",
+      "type": "text",
+      "text": "###  **1. `.ts` 토큰화 `scanner`**\n소스코드를 토큰 단위로 분리",
+      "x": 701,
+      "y": -2892,
+      "width": 360,
+      "height": 120,
+      "color": "3"
+    },
+    {
+      "id": "93a552a1e790b5e9",
+      "type": "text",
+      "text": "4. `checker` - 타입 체크",
+      "x": 560,
+      "y": -5080,
+      "width": 360,
+      "height": 60
+    },
+    {
+      "id": "c34a02bd64e647dc",
+      "type": "text",
+      "text": "3. `binder` - 심볼 테이블, CFG 구축",
+      "x": 560,
+      "y": -5175,
+      "width": 360,
+      "height": 60
+    },
+    {
+      "id": "36d76cc653931315",
+      "type": "text",
+      "text": "- 최대한 좁은 타입으로 추론 가능 \n  (타입 넓히기가 동작하지 않음)\n- 추론된 타입을 `readonly`로 만듦",
+      "x": 371,
+      "y": 1567,
+      "width": 287,
+      "height": 120
+    },
+    {
+      "id": "d572e9dd5d6ae152",
+      "type": "text",
+      "text": "- 런타임에 동작\n- 얕게(shallow) 동작",
+      "x": 778,
+      "y": 1566,
+      "width": 197,
+      "height": 74
+    },
+    {
+      "id": "2f8403e95f43a458",
+      "type": "text",
+      "text": "**타입 넓히기 억제 (`const`)**\n\n```ts\nlet x = 'hello';  \n// ^? x: string\n\nconst x = 'hello';\n// ^? x: 'hello'\n```",
+      "x": 947,
+      "y": 953,
+      "width": 474,
+      "height": 227,
+      "color": "#4f63bf"
+    },
+    {
+      "id": "09ef2bb034ec7c7e",
+      "type": "text",
+      "text": "`instanceof`",
+      "x": 2747,
+      "y": 500,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "7253c742a3092a5f",
+      "type": "text",
+      "text": "`typeof`",
+      "x": 2747,
+      "y": 659,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "635eaf5438d3bb76",
+      "type": "text",
+      "text": "`null` 체크",
+      "x": 2747,
+      "y": 750,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "98228fc18e37744b",
+      "type": "text",
+      "text": "`in`",
+      "x": 2747,
+      "y": 580,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "aafca61f0f7bc21e",
+      "type": "text",
+      "text": "식별할 수 있는 유니온 (Discriminated Unions)\n\n'구조적 타이핑'으로 인한 \n타입 구조 간의 호환을 막기 위해 \n각 타입을 구분할 수 있는 \n'판별자'를 달아주어 포함 관계 제거",
+      "x": 2739,
+      "y": 840,
+      "width": 258,
+      "height": 209
+    },
+    {
+      "id": "cfbdf1436d64e3f5",
+      "type": "text",
+      "text": "- 컴파일 타임에 동작\n- 깊게(deep) 동작",
+      "x": 69,
+      "y": 1567,
+      "width": 197,
+      "height": 73
+    },
+    {
+      "id": "611e7a41b68b10b0",
+      "type": "text",
+      "text": "### 구조적 타이핑\n\n- 컴파일 타임에 구조를 분석해서 판단\n- 타입 시스템 구현 방식\n- '이름'이 아니라 '구조'로 타입 호환성 판단\n- 정적 언어 (Typescript)",
+      "x": 3390,
+      "y": 1393,
+      "width": 340,
+      "height": 207
+    },
+    {
+      "id": "fd6e19c90bdcd786",
+      "type": "text",
+      "text": "조건문 분기를 통한 진화",
+      "x": -1174,
+      "y": 333,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "ca11a21011befebd",
+      "type": "text",
+      "text": "**타입 추론 강도 직접 제어**\n\n얼마나 구체적으로 추론할지 직접 결정",
+      "x": 157,
+      "y": 953,
+      "width": 304,
+      "height": 100,
+      "color": "#4f63bf"
+    },
+    {
+      "id": "aebf7e645706c3f3",
+      "type": "text",
+      "text": "`satisfies`",
+      "x": 184,
+      "y": 1093,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "d8ddb4541409076e",
+      "type": "text",
+      "text": "명시적 타입 구문 제공",
+      "x": 184,
+      "y": 1193,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "7f8ff3eb59c7d1b3",
+      "type": "text",
+      "text": "타입 체커에 추가적인 문맥 제공",
+      "x": 184,
+      "y": 1293,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "9395b8bd70221ce8",
+      "type": "text",
+      "text": "`as const`",
+      "x": 184,
+      "y": 1393,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "f3807343bebd1d50",
+      "type": "text",
+      "text": "`Object.freeze`",
+      "x": 594,
+      "y": 1393,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "093adc8c3f4d27f8",
+      "type": "text",
+      "text": "### 덕 타이핑\n\n- 런타임에 동작을 보고 판단\n- 동적 언어 (Javascript, Python)",
+      "x": 3390,
+      "y": 1020,
+      "width": 340,
+      "height": 163
+    },
+    {
+      "id": "b477b17817ac01f6",
+      "type": "text",
+      "text": "**타입 넓히기 추론 예시**\n\n```ts\nconst obj = { x: 1 };\n//  ^? x: number\n// 객체 프로퍼티는 나중에 바뀔 수도 있으므로  \n// 안전하게 `1`이 아닌 넓힌 타입 `number`로 추론\nobj.x = 3;\n```\n\n\n\n<br/>\n\n\n```ts\nconst mixed = ['x', 1];\n//  ^? mixed: (string | number)[]\n\n// 타입 후보\n- ('x' | 1)[]           // 가장 좁게 추론                        \n- ['x', 1]                           \n- [string, number]                   \n- readonly [string, number]          \n- (string|number)[]     // 적당한 선에서 추론!                 \n- readonly (string|number)[]         \n- [any, any]                         \n- any[]                 // 가장 넓게 추론\n```",
+      "x": -200,
+      "y": 0,
+      "width": 580,
+      "height": 606
+    },
+    {
+      "id": "729f5eeb29c9b4a5",
+      "type": "text",
+      "text": "타입 진화 (Type Evolve)",
+      "x": -1320,
+      "y": -48,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "89bc92c07dfbc514",
+      "type": "text",
+      "text": "값을 할당하거나 \n배열에 요소를넣은 후에만 발생",
+      "x": -1320,
+      "y": 40,
+      "width": 250,
+      "height": 69
+    },
+    {
+      "id": "d2b8bef84420513b",
+      "type": "text",
+      "text": "배열의 진화",
+      "x": -1480,
+      "y": 333,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "1dab13520c6bf01d",
+      "type": "text",
+      "text": "일반적으로 변수의 타입은 \n변수 선언 시 결정됨",
+      "x": -1480,
+      "y": -220,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "33ae9ec17cb77a72",
+      "type": "text",
+      "text": "타입 확장 불가",
+      "x": -1640,
+      "y": -48,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "f8989a32b262748a",
+      "type": "text",
+      "text": "### 타입 좁히기 (Narrowing)\n\n- 타입 체커가 넓은 타입으로부터\n좁은 타입으로 재조정\n- 이미 결정된 타입을 실행 경로에 따라 조건부로 바꾸는 것",
+      "x": 2522,
+      "y": -392,
+      "width": 285,
+      "height": 202,
+      "color": "5"
+    },
+    {
+      "id": "9919d78b302aff14",
+      "type": "text",
+      "text": "타입 가드 (Type Guard)\n\n타입 좁히기를 유발하는 조건식",
+      "x": 2539,
+      "y": 29,
+      "width": 250,
+      "height": 87
+    },
+    {
+      "id": "5eaef7359fcaaecf",
+      "type": "text",
+      "text": "**빌트인 타입 가드**\n\nTS 컴파일러가 자동으로 타입을 좁힘",
+      "x": 2722,
+      "y": 249,
+      "width": 300,
+      "height": 101
+    },
+    {
+      "id": "4416cd563feb1924",
+      "type": "text",
+      "text": "`if` 분기문",
+      "x": 2747,
+      "y": 409,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "f173beea0ac03f13",
+      "type": "text",
+      "text": "타입 오류는 되도록 호출부보다는\n정의부에서 발생하도록 유도",
+      "x": -3832,
+      "y": -1067,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "99b66c0afd0fdb93",
+      "type": "text",
+      "text": "호출부에서의 타입 오류는 충돌이 발생할 때 즉, 정의부와 선언부 중 어느 쪽의 잘못인지 불명확할 때 발생한다",
+      "x": -3722,
+      "y": -906,
+      "width": 250,
+      "height": 140
+    },
+    {
+      "id": "aeef244c6e2ee1d9",
+      "type": "text",
+      "text": "정의부에서 의도를 명시하여 책임 소재를 명확히 하자\n\n오류 위치 = 책임 소재이기 때문",
+      "x": -3722,
+      "y": -686,
+      "width": 250,
+      "height": 100
+    },
+    {
+      "id": "17a1277bb7926796",
+      "type": "text",
+      "text": "정의부에서 의도를 명확히 선언할수록\n오류가 한 곳에 모이고 원인 파악이 빨라진다.",
+      "x": -3722,
+      "y": -466,
+      "width": 250,
+      "height": 133
+    },
+    {
+      "id": "7433b7d040e762b3",
+      "type": "text",
+      "text": "## 타입 어노테이션 (Type Annotation)\n\n타입 체커가 추론하게 두지 않고 **타입을 명시적으로 지정**",
+      "x": -830,
+      "y": -931,
+      "width": 477,
+      "height": 102,
+      "color": "6"
+    },
+    {
+      "id": "f3a1060ad07719ff",
+      "type": "text",
+      "text": "**타입 어노테이션의 부작용 (추론 덮어쓰기)**\n\nTyepscript가 더 좁게(구체적으로) 추론할 수 있는 타입을 \n어노테이션이 넓게 덮어쓰는 것\n\n```ts\nconst a = 'hello';  \n// 추론 → ^? a: 'hello'\n\nconst b: string = 'hello'  \n// 어노테이션 → ^? b: string\n\n```",
+      "x": -840,
+      "y": -576,
+      "width": 497,
+      "height": 316
+    },
+    {
+      "id": "47819ebe4db4d080",
+      "type": "text",
+      "text": "TS가 타입을 추론할 수 있다면 \n명시적 타입 구문은 작성하지 않는 것이 좋다.",
+      "x": -789,
+      "y": -780,
+      "width": 401,
+      "height": 76
+    },
+    {
+      "id": "19bbaba6b8ef0b5d",
+      "type": "text",
+      "text": "any 타입의 진화",
+      "x": -1320,
+      "y": 153,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "c8064041529855ee",
+      "type": "text",
+      "text": "- 넓은 타입 → 좁은 타입에 할당 (불가능)\n- 좁은 타입 → 넓은 타입에 할당 (가능)",
+      "x": -2160,
+      "y": -1280,
+      "width": 317,
+      "height": 100
+    },
+    {
+      "id": "9dd73a60b855cf5c",
+      "type": "text",
+      "text": "**타입 진화**\n\nCFA가 타입 직접 생성",
+      "x": 4235,
+      "y": -1313,
+      "width": 250,
+      "height": 93
+    },
+    {
+      "id": "9a8416ebb9ba86d1",
+      "type": "text",
+      "text": "제어 흐름상 할당 누적",
+      "x": 3820,
+      "y": -250,
+      "width": 310,
+      "height": 60
+    },
+    {
+      "id": "dced09e927cc3f7e",
+      "type": "text",
+      "text": "집합이 커짐\n`any` -> `string` -> `string` | `number`",
+      "x": 3820,
+      "y": -152,
+      "width": 310,
+      "height": 90
+    },
+    {
+      "id": "e23215f38a6c1bc6",
+      "type": "text",
+      "text": "이후 코드에 영구 반영\n(할당이 누적되므로)",
+      "x": 3820,
+      "y": -15,
+      "width": 310,
+      "height": 90
+    },
+    {
+      "id": "66c892f66d6e5f64",
+      "type": "text",
+      "text": "그래프 구조",
+      "x": 4444,
+      "y": 756,
+      "width": 250,
+      "height": 60
+    },
+    {
+      "id": "28bd6f7279b6ee4e",
+      "type": "text",
+      "text": "**블랙박스**\n\nTS는 함수 내부에서 \n무슨 일이 일어나는지 추적하지 못한다.\n→ 보수적으로 타입 추론!",
+      "x": 4506,
+      "y": -828,
+      "width": 320,
+      "height": 173,
+      "color": "#ffffff"
+    },
+    {
+      "id": "0e95aeecfdabac69",
+      "type": "text",
+      "text": "### 타입 진화 (Evolution)\n\n타입 체커가 암시적 `any` 타입에서 \n시작하여 타입을 확장 / 구체화",
+      "x": 4590,
+      "y": -392,
+      "width": 285,
+      "height": 131,
+      "color": "5"
+    },
+    {
+      "id": "ab26a0be8cfc0740",
+      "type": "text",
+      "text": "`any`를 진화시키는 방식보다\n명시적으로 타입을 선언하는 것이 \n타입 안정성 면에서 좋다!",
+      "x": 4608,
+      "y": -209,
+      "width": 250,
+      "height": 114
+    },
+    {
+      "id": "2fba967b67397790",
+      "type": "text",
+      "text": "함수에 객체를 통째로 전달하면,\n객체 프로퍼티의 좁히기는 초기화된다.",
+      "x": 4904,
+      "y": -912,
+      "width": 312,
+      "height": 84
+    },
+    {
+      "id": "8874b99218899380",
+      "type": "text",
+      "text": "함수 경계(콜백) 이상으로 \n깊어지면  추적할 수 없다",
+      "x": 4904,
+      "y": -669,
+      "width": 250,
+      "height": 84
+    },
+    {
+      "id": "bdb5a2192ed826c5",
+      "type": "group",
+      "x": 3484,
+      "y": -2318,
+      "width": 400,
+      "height": 318,
+      "label": ""
+    },
+    {
+      "id": "bdb5a2192ed8a001",
+      "type": "text",
+      "x": 3641,
+      "y": -2308,
+      "width": 89,
+      "height": 29,
+      "color": "#34ba9d",
+      "text": "**Start**  \n진입"
+    },
+    {
+      "id": "bdb5a2192ed8a002",
+      "type": "text",
+      "x": 3633,
+      "y": -2242,
+      "width": 105,
+      "height": 42,
+      "color": "#f4a726",
+      "text": "**BB0**  \nn < 0 ?"
+    },
+    {
+      "id": "bdb5a2192ed8a003",
+      "type": "text",
+      "x": 3520,
+      "y": -2135,
+      "width": 105,
+      "height": 39,
+      "color": "#998ce9",
+      "text": "**BB1**  \nreturn -n"
+    },
+    {
+      "id": "bdb5a2192ed8a004",
+      "type": "text",
+      "x": 3754,
+      "y": -2135,
+      "width": 105,
+      "height": 39,
+      "color": "#ee7750",
+      "text": "**BB2**  \nreturn n"
+    },
+    {
+      "id": "bdb5a2192ed8a005",
+      "type": "text",
+      "x": 3641,
+      "y": -2045,
+      "width": 89,
+      "height": 29,
+      "color": "#99968b",
+      "text": "**End**  \n종료"
+    },
+    {
+      "id": "d16a98ef8f9e42df",
+      "type": "group",
+      "x": 2670,
+      "y": -2524,
+      "width": 400,
+      "height": 263,
+      "label": ""
+    },
+    {
+      "id": "d16a98ef8f9ea001",
+      "type": "group",
+      "x": 2678,
+      "y": -2516,
+      "width": 381,
+      "height": 102,
+      "color": "#75736d",
+      "label": ""
+    },
+    {
+      "id": "d16a98ef8f9ea002",
+      "type": "text",
+      "x": 2691,
+      "y": -2510,
+      "width": 152,
+      "height": 21,
+      "color": "#99968b",
+      "text": "**전역 스코프 (global)**"
+    },
+    {
+      "id": "d16a98ef8f9ea003",
+      "type": "group",
+      "x": 2681,
+      "y": -2482,
+      "width": 375,
+      "height": 34,
+      "color": "#418fda",
+      "label": ""
+    },
+    {
+      "id": "d16a98ef8f9ea004",
+      "type": "text",
+      "x": 2691,
+      "y": -2474,
+      "width": 58,
+      "height": 18,
+      "color": "#998ce9",
+      "text": "**function**"
+    },
+    {
+      "id": "d16a98ef8f9ea005",
+      "type": "text",
+      "x": 2760,
+      "y": -2476,
+      "width": 33,
+      "height": 22,
+      "color": "#99968b",
+      "text": "**add**"
+    },
+    {
+      "id": "d16a98ef8f9ea006",
+      "type": "text",
+      "x": 2884,
+      "y": -2476,
+      "width": 162,
+      "height": 22,
+      "color": "#99968b",
+      "text": "(number, number) → number"
+    },
+    {
+      "id": "d16a98ef8f9ea007",
+      "type": "group",
+      "x": 2678,
+      "y": -2401,
+      "width": 385,
+      "height": 137,
+      "color": "#75736d",
+      "label": ""
+    },
+    {
+      "id": "d16a98ef8f9ea008",
+      "type": "text",
+      "x": 2696,
+      "y": -2386,
+      "width": 232,
+      "height": 21,
+      "color": "#99968b",
+      "text": "**add** — FunctionDeclaration 심볼"
+    },
+    {
+      "id": "d16a98ef8f9ea009",
+      "type": "text",
+      "x": 2696,
+      "y": -2361,
+      "width": 99,
+      "height": 18,
+      "color": "#99968b",
+      "text": "`name` : “add”"
+    },
+    {
+      "id": "d16a98ef8f9ea00a",
+      "type": "text",
+      "x": 2696,
+      "y": -2338,
+      "width": 220,
+      "height": 18,
+      "color": "#99968b",
+      "text": "`flags` : SymbolFlags.Function"
+    },
+    {
+      "id": "d16a98ef8f9ea00b",
+      "type": "text",
+      "x": 2696,
+      "y": -2315,
+      "width": 308,
+      "height": 17,
+      "color": "#99968b",
+      "text": "`declarations` : [FunctionDeclaration 노드]"
+    },
+    {
+      "id": "d16a98ef8f9ea00c",
+      "type": "text",
+      "x": 2696,
+      "y": -2293,
+      "width": 252,
+      "height": 18,
+      "color": "#99968b",
+      "text": "`valueDeclaration` : 위 노드와 동일"
+    },
+    {
+      "id": "739729c6390f0504",
+      "type": "group",
+      "x": 1674,
+      "y": -2710,
+      "width": 450,
+      "height": 317,
+      "label": ""
+    },
+    {
+      "id": "739729c6390fa001",
+      "type": "text",
+      "x": 1848,
+      "y": -2698,
+      "width": 103,
+      "height": 28,
+      "color": "#99968b",
+      "text": "**SourceFile**  \n프로그램 루트"
+    },
+    {
+      "id": "739729c6390fa002",
+      "type": "text",
+      "x": 1837,
+      "y": -2640,
+      "width": 125,
+      "height": 28,
+      "color": "#998ce9",
+      "text": "**FunctionDeclaration**  \n함수 선언"
+    },
+    {
+      "id": "739729c6390fa003",
+      "type": "text",
+      "x": 1694,
+      "y": -2576,
+      "width": 77,
+      "height": 28,
+      "color": "#418fda",
+      "text": "**Identifier**  \n“add”"
+    },
+    {
+      "id": "739729c6390fa004",
+      "type": "text",
+      "x": 1810,
+      "y": -2576,
+      "width": 90,
+      "height": 28,
+      "color": "#34ba9d",
+      "text": "**Parameters**  \n매개변수 목록"
+    },
+    {
+      "id": "739729c6390fa005",
+      "type": "text",
+      "x": 1925,
+      "y": -2576,
+      "width": 90,
+      "height": 28,
+      "color": "#34ba9d",
+      "text": "**NumberKeyword**  \n반환 타입"
+    },
+    {
+      "id": "739729c6390fa006",
+      "type": "text",
+      "x": 2035,
+      "y": -2576,
+      "width": 64,
+      "height": 28,
+      "color": "#99968b",
+      "text": "**Block**  \n함수 본문 { }"
+    },
+    {
+      "id": "739729c6390fa007",
+      "type": "text",
+      "x": 1771,
+      "y": -2505,
+      "width": 77,
+      "height": 28,
+      "color": "#34ba9d",
+      "text": "**Parameter**  \na: number"
+    },
+    {
+      "id": "739729c6390fa008",
+      "type": "text",
+      "x": 1867,
+      "y": -2505,
+      "width": 77,
+      "height": 28,
+      "color": "#34ba9d",
+      "text": "**Parameter**  \nb: number"
+    },
+    {
+      "id": "739729c6390fa009",
+      "type": "text",
+      "x": 1996,
+      "y": -2505,
+      "width": 96,
+      "height": 28,
+      "color": "#ee7750",
+      "text": "**ReturnStatement**  \nreturn a + b"
+    },
+    {
+      "id": "739729c6390fa00a",
+      "type": "text",
+      "x": 1996,
+      "y": -2441,
+      "width": 96,
+      "height": 29,
+      "color": "#f4a726",
+      "text": "**BinaryExpression**  \na + b"
+    },
+    {
+      "id": "a349d53ab3c773f4",
+      "type": "group",
+      "x": 1652,
+      "y": -2990,
+      "width": 493,
+      "height": 100,
+      "label": ""
+    },
+    {
+      "id": "a349d53ab3c7a001",
+      "type": "text",
+      "x": 1658,
+      "y": -2981,
+      "width": 54,
+      "height": 25,
+      "color": "#998ce9",
+      "text": "`function`  \nkeyword"
+    },
+    {
+      "id": "a349d53ab3c7a002",
+      "type": "text",
+      "x": 1717,
+      "y": -2981,
+      "width": 55,
+      "height": 25,
+      "color": "#418fda",
+      "text": "`add`  \nidentifier"
+    },
+    {
+      "id": "a349d53ab3c7a003",
+      "type": "text",
+      "x": 1778,
+      "y": -2981,
+      "width": 59,
+      "height": 25,
+      "color": "#99968b",
+      "text": "`(`  \npunctuation"
+    },
+    {
+      "id": "a349d53ab3c7a004",
+      "type": "text",
+      "x": 1842,
+      "y": -2981,
+      "width": 55,
+      "height": 25,
+      "color": "#418fda",
+      "text": "`a`  \nidentifier"
+    },
+    {
+      "id": "a349d53ab3c7a005",
+      "type": "text",
+      "x": 1903,
+      "y": -2981,
+      "width": 59,
+      "height": 25,
+      "color": "#99968b",
+      "text": "`:`  \npunctuation"
+    },
+    {
+      "id": "a349d53ab3c7a006",
+      "type": "text",
+      "x": 1968,
+      "y": -2981,
+      "width": 43,
+      "height": 25,
+      "color": "#34ba9d",
+      "text": "`number`  \ntype"
+    },
+    {
+      "id": "a349d53ab3c7a007",
+      "type": "text",
+      "x": 2017,
+      "y": -2981,
+      "width": 59,
+      "height": 25,
+      "color": "#99968b",
+      "text": "`,`  \npunctuation"
+    },
+    {
+      "id": "a349d53ab3c7a008",
+      "type": "text",
+      "x": 2082,
+      "y": -2981,
+      "width": 55,
+      "height": 25,
+      "color": "#418fda",
+      "text": "`b`  \nidentifier"
+    },
+    {
+      "id": "a349d53ab3c7a009",
+      "type": "text",
+      "x": 1658,
+      "y": -2951,
+      "width": 59,
+      "height": 25,
+      "color": "#99968b",
+      "text": "`:`  \npunctuation"
+    },
+    {
+      "id": "a349d53ab3c7a00a",
+      "type": "text",
+      "x": 1723,
+      "y": -2951,
+      "width": 43,
+      "height": 25,
+      "color": "#34ba9d",
+      "text": "`number`  \ntype"
+    },
+    {
+      "id": "a349d53ab3c7a00b",
+      "type": "text",
+      "x": 1772,
+      "y": -2951,
+      "width": 59,
+      "height": 25,
+      "color": "#99968b",
+      "text": "`)`  \npunctuation"
+    },
+    {
+      "id": "a349d53ab3c7a00c",
+      "type": "text",
+      "x": 1837,
+      "y": -2951,
+      "width": 59,
+      "height": 25,
+      "color": "#99968b",
+      "text": "`:`  \npunctuation"
+    },
+    {
+      "id": "a349d53ab3c7a00d",
+      "type": "text",
+      "x": 1902,
+      "y": -2951,
+      "width": 43,
+      "height": 25,
+      "color": "#34ba9d",
+      "text": "`number`  \ntype"
+    },
+    {
+      "id": "a349d53ab3c7a00e",
+      "type": "text",
+      "x": 1951,
+      "y": -2951,
+      "width": 59,
+      "height": 25,
+      "color": "#99968b",
+      "text": "`{`  \npunctuation"
+    },
+    {
+      "id": "a349d53ab3c7a00f",
+      "type": "text",
+      "x": 2015,
+      "y": -2951,
+      "width": 44,
+      "height": 25,
+      "color": "#998ce9",
+      "text": "`return`  \nkeyword"
+    },
+    {
+      "id": "a349d53ab3c7a010",
+      "type": "text",
+      "x": 2065,
+      "y": -2951,
+      "width": 55,
+      "height": 25,
+      "color": "#418fda",
+      "text": "`a`  \nidentifier"
+    },
+    {
+      "id": "a349d53ab3c7a011",
+      "type": "text",
+      "x": 1658,
+      "y": -2920,
+      "width": 47,
+      "height": 25,
+      "color": "#f4a726",
+      "text": "`+`  \noperator"
+    },
+    {
+      "id": "a349d53ab3c7a012",
+      "type": "text",
+      "x": 1710,
+      "y": -2920,
+      "width": 56,
+      "height": 25,
+      "color": "#418fda",
+      "text": "`b`  \nidentifier"
+    },
+    {
+      "id": "a349d53ab3c7a013",
+      "type": "text",
+      "x": 1771,
+      "y": -2920,
+      "width": 59,
+      "height": 25,
+      "color": "#99968b",
+      "text": "`;`  \npunctuation"
+    },
+    {
+      "id": "a349d53ab3c7a014",
+      "type": "text",
+      "x": 1836,
+      "y": -2920,
+      "width": 59,
+      "height": 25,
+      "color": "#99968b",
+      "text": "`}`  \npunctuation"
+    },
+    {
+      "id": "a349d53ab3c7a015",
+      "type": "text",
+      "x": 1901,
+      "y": -2920,
+      "width": 51,
+      "height": 25,
+      "color": "#d95656",
+      "text": "`EOF`  \nEndOfFile"
+    },
+    {
+      "id": "eafb082bcc98846f",
+      "type": "group",
+      "x": 4331,
+      "y": 136,
+      "width": 989,
+      "height": 569,
+      "label": ""
+    },
+    {
+      "id": "eafb082bcc98a001",
+      "type": "group",
+      "x": 4363,
+      "y": 175,
+      "width": 418,
+      "height": 509,
+      "color": "#418fda",
+      "label": ""
+    },
+    {
+      "id": "eafb082bcc98a002",
+      "type": "group",
+      "x": 4901,
+      "y": 175,
+      "width": 388,
+      "height": 509,
+      "color": "#f4a726",
+      "label": ""
+    },
+    {
+      "id": "eafb082bcc98a003",
+      "type": "text",
+      "x": 4476,
+      "y": 190,
+      "width": 192,
+      "height": 62,
+      "color": "#418fda",
+      "text": "**CFG**  \nBinder가 만드는 구조"
+    },
+    {
+      "id": "eafb082bcc98a004",
+      "type": "text",
+      "x": 4494,
+      "y": 282,
+      "width": 156,
+      "height": 55,
+      "color": "#34ba9d",
+      "text": "**Start**"
+    },
+    {
+      "id": "eafb082bcc98a005",
+      "type": "text",
+      "x": 4489,
+      "y": 392,
+      "width": 165,
+      "height": 59,
+      "color": "#f4a726",
+      "text": "**조건 블록**"
+    },
+    {
+      "id": "eafb082bcc98a006",
+      "type": "text",
+      "x": 4489,
+      "y": 506,
+      "width": 165,
+      "height": 55,
+      "color": "#998ce9",
+      "text": "**BB1**  \ntrue 경로"
+    },
+    {
+      "id": "eafb082bcc98a007",
+      "type": "text",
+      "x": 4489,
+      "y": 582,
+      "width": 165,
+      "height": 53,
+      "color": "#ee7750",
+      "text": "**BB2**  \nfalse 경로"
+    },
+    {
+      "id": "eafb082bcc98a008",
+      "type": "text",
+      "x": 4968,
+      "y": 190,
+      "width": 254,
+      "height": 62,
+      "color": "#f4a726",
+      "text": "**CFA**  \nchecker가 CFG 위에서 실행"
+    },
+    {
+      "id": "eafb082bcc98a009",
+      "type": "text",
+      "x": 4928,
+      "y": 268,
+      "width": 335,
+      "height": 54,
+      "color": "#99968b",
+      "text": "**CFG 엣지 탐색**"
+    },
+    {
+      "id": "eafb082bcc98a00a",
+      "type": "text",
+      "x": 4928,
+      "y": 350,
+      "width": 335,
+      "height": 54,
+      "color": "#418fda",
+      "text": "**각 경로의 타입 추론**"
+    },
+    {
+      "id": "eafb082bcc98a00b",
+      "type": "text",
+      "x": 4928,
+      "y": 432,
+      "width": 335,
+      "height": 54,
+      "color": "#998ce9",
+      "text": "**타입 좁히기(narrowing)**"
+    },
+    {
+      "id": "eafb082bcc98a00c",
+      "type": "text",
+      "x": 4928,
+      "y": 514,
+      "width": 335,
+      "height": 54,
+      "color": "#ee7750",
+      "text": "**미할당 변수 감지**"
+    },
+    {
+      "id": "eafb082bcc98a00d",
+      "type": "text",
+      "x": 4928,
+      "y": 597,
+      "width": 335,
+      "height": 54,
+      "color": "#34ba9d",
+      "text": "**도달 불가 코드 탐지**"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e7701add89b7ab1c",
+      "fromNode": "4f928b29b026f06a",
+      "fromSide": "bottom",
+      "toNode": "f34af701150310a8",
+      "toSide": "top"
+    },
+    {
+      "id": "d3d3ac37b2c7cd80",
+      "fromNode": "736823ff7998ebe8",
+      "fromSide": "left",
+      "toNode": "ae0a85fb16b6ceb6",
+      "toSide": "right"
+    },
+    {
+      "id": "efb712e87e4d196d",
+      "fromNode": "9395b8bd70221ce8",
+      "fromSide": "right",
+      "toNode": "f3807343bebd1d50",
+      "toSide": "left",
+      "fromEnd": "arrow"
+    },
+    {
+      "id": "2cd8d6e5364cbdd0",
+      "fromNode": "f3807343bebd1d50",
+      "fromSide": "bottom",
+      "toNode": "36d76cc653931315",
+      "toSide": "top",
+      "toEnd": "none"
+    },
+    {
+      "id": "8a2e0ee45b913ff8",
+      "fromNode": "9395b8bd70221ce8",
+      "fromSide": "bottom",
+      "toNode": "cfbdf1436d64e3f5",
+      "toSide": "top",
+      "toEnd": "none"
+    },
+    {
+      "id": "e62fa5b18e5e23bd",
+      "fromNode": "f3807343bebd1d50",
+      "fromSide": "bottom",
+      "toNode": "d572e9dd5d6ae152",
+      "toSide": "top",
+      "toEnd": "none"
+    },
+    {
+      "id": "2c52a5e014976116",
+      "fromNode": "a4c993758111fd87",
+      "fromSide": "right",
+      "toNode": "ae0a85fb16b6ceb6",
+      "toSide": "left",
+      "toEnd": "none"
+    },
+    {
+      "id": "06cfdd7aa902830d",
+      "fromNode": "4f928b29b026f06a",
+      "fromSide": "right",
+      "toNode": "cc84d912cf67d2ac",
+      "toSide": "left"
+    },
+    {
+      "id": "e1220542bbc88fbe",
+      "fromNode": "cc84d912cf67d2ac",
+      "fromSide": "bottom",
+      "toNode": "ab57ab6ed6308734",
+      "toSide": "top"
+    },
+    {
+      "id": "409a7b5c2f6c3428",
+      "fromNode": "ab57ab6ed6308734",
+      "fromSide": "bottom",
+      "toNode": "4d72c2aedadc6a3a",
+      "toSide": "top",
+      "toEnd": "none",
+      "label": "OR"
+    },
+    {
+      "id": "fcf70679ffe5602f",
+      "fromNode": "093adc8c3f4d27f8",
+      "fromSide": "bottom",
+      "toNode": "611e7a41b68b10b0",
+      "toSide": "top",
+      "label": "덕 타이핑의 아이디어를\n정적 타입 시스템에서 구현"
+    },
+    {
+      "id": "535b15a77fe92b25",
+      "fromNode": "aafca61f0f7bc21e",
+      "fromSide": "right",
+      "toNode": "611e7a41b68b10b0",
+      "toSide": "left",
+      "toEnd": "none"
+    },
+    {
+      "id": "8ef4ddd675c2ae75",
+      "fromNode": "9919d78b302aff14",
+      "fromSide": "bottom",
+      "toNode": "5eaef7359fcaaecf",
+      "toSide": "top",
+      "toEnd": "none"
+    },
+    {
+      "id": "93ed3145a8e5dfd3",
+      "fromNode": "9919d78b302aff14",
+      "fromSide": "bottom",
+      "toNode": "bc9554bb389a2046",
+      "toSide": "top",
+      "toEnd": "none"
+    },
+    {
+      "id": "6daf32c66111c1ec",
+      "fromNode": "f8989a32b262748a",
+      "fromSide": "bottom",
+      "toNode": "9919d78b302aff14",
+      "toSide": "top"
+    },
+    {
+      "id": "3062c85391f91706",
+      "fromNode": "47819ebe4db4d080",
+      "fromSide": "bottom",
+      "toNode": "f3a1060ad07719ff",
+      "toSide": "top",
+      "label": "Why?"
+    },
+    {
+      "id": "7abc70c59fb30be8",
+      "fromNode": "f752b1df5b5b417c",
+      "fromSide": "left",
+      "toNode": "b477b17817ac01f6",
+      "toSide": "right",
+      "toEnd": "none"
+    },
+    {
+      "id": "dec046620218d40f",
+      "fromNode": "f752b1df5b5b417c",
+      "fromSide": "bottom",
+      "toNode": "ca11a21011befebd",
+      "toSide": "top",
+      "label": "타입 넓히기 기본 동작이 \n마음에 들지 않는다면"
+    },
+    {
+      "id": "412ec03cabf2fedd",
+      "fromNode": "b0e6065c825f18a4",
+      "fromSide": "bottom",
+      "toNode": "f752b1df5b5b417c",
+      "toSide": "top",
+      "label": "타입체커는 타입을 넓힐 때 \n\"얼마나 구체적으로\" 추론할까?"
+    },
+    {
+      "id": "df4884a5dc802fb5",
+      "fromNode": "d8ddb4541409076e",
+      "fromSide": "left",
+      "toNode": "7433b7d040e762b3",
+      "toSide": "left"
+    },
+    {
+      "id": "fcd5ead8a43a8b88",
+      "fromNode": "9395b8bd70221ce8",
+      "fromSide": "bottom",
+      "toNode": "36d76cc653931315",
+      "toSide": "top"
+    },
+    {
+      "id": "6c01efa1d25509e7",
+      "fromNode": "28bd6f7279b6ee4e",
+      "fromSide": "right",
+      "toNode": "2fba967b67397790",
+      "toSide": "left"
+    },
+    {
+      "id": "c9860383accca4e9",
+      "fromNode": "f752b1df5b5b417c",
+      "fromSide": "bottom",
+      "toNode": "2f8403e95f43a458",
+      "toSide": "top"
+    },
+    {
+      "id": "8665702e9a115a57",
+      "fromNode": "99b66c0afd0fdb93",
+      "fromSide": "bottom",
+      "toNode": "aeef244c6e2ee1d9",
+      "toSide": "top"
+    },
+    {
+      "id": "e5e40dbba6a717e2",
+      "fromNode": "aeef244c6e2ee1d9",
+      "fromSide": "bottom",
+      "toNode": "17a1277bb7926796",
+      "toSide": "top"
+    },
+    {
+      "id": "e936d0fa7ec28ab0",
+      "fromNode": "3abbb3e512c07f9e",
+      "fromSide": "bottom",
+      "toNode": "04e0518702a00f05",
+      "toSide": "top"
+    },
+    {
+      "id": "06159338f2bf7018",
+      "fromNode": "04e0518702a00f05",
+      "fromSide": "bottom",
+      "toNode": "bf9cfd2794b76c67",
+      "toSide": "top"
+    },
+    {
+      "id": "6d2e9d2d0d852f0b",
+      "fromNode": "0abccabe53649c4a",
+      "fromSide": "right",
+      "toNode": "52fafbe8b1a4eacb",
+      "toSide": "left"
+    },
+    {
+      "id": "cee08b0280cfe74f",
+      "fromNode": "9bc1ad94d94a504e",
+      "fromSide": "left",
+      "toNode": "3abbb3e512c07f9e",
+      "toSide": "right"
+    },
+    {
+      "id": "0d96e6bb5b9fd7c8",
+      "fromNode": "a4b4a2d0445b2287",
+      "fromSide": "right",
+      "toNode": "bafcb928e34cc040",
+      "toSide": "left"
+    },
+    {
+      "id": "e22ea7acf244a0c6",
+      "fromNode": "7433b7d040e762b3",
+      "fromSide": "right",
+      "toNode": "430862b48ea19a43",
+      "toSide": "left"
+    },
+    {
+      "id": "8f4100a278f25d2b",
+      "fromNode": "430862b48ea19a43",
+      "fromSide": "bottom",
+      "toNode": "708793902a3a4a62",
+      "toSide": "top"
+    },
+    {
+      "id": "508994b6ce770f26",
+      "fromNode": "430862b48ea19a43",
+      "fromSide": "bottom",
+      "toNode": "3ef9016506608e42",
+      "toSide": "top"
+    },
+    {
+      "id": "3eb4b3120c27a0e7",
+      "fromNode": "1dab13520c6bf01d",
+      "fromSide": "bottom",
+      "toNode": "33ae9ec17cb77a72",
+      "toSide": "top",
+      "label": "일반적"
+    },
+    {
+      "id": "e814b3354879a0f9",
+      "fromNode": "1dab13520c6bf01d",
+      "fromSide": "bottom",
+      "toNode": "729f5eeb29c9b4a5",
+      "toSide": "top",
+      "label": "예외"
+    },
+    {
+      "id": "692774ac79bae8e9",
+      "fromNode": "729f5eeb29c9b4a5",
+      "fromSide": "bottom",
+      "toNode": "89bc92c07dfbc514",
+      "toSide": "top"
+    },
+    {
+      "id": "94e7d84e9d34cd92",
+      "fromNode": "89bc92c07dfbc514",
+      "fromSide": "bottom",
+      "toNode": "19bbaba6b8ef0b5d",
+      "toSide": "top"
+    },
+    {
+      "id": "157e12fb90845347",
+      "fromNode": "19bbaba6b8ef0b5d",
+      "fromSide": "bottom",
+      "toNode": "d2b8bef84420513b",
+      "toSide": "top"
+    },
+    {
+      "id": "f800edb381ef639e",
+      "fromNode": "19bbaba6b8ef0b5d",
+      "fromSide": "bottom",
+      "toNode": "fd6e19c90bdcd786",
+      "toSide": "top"
+    },
+    {
+      "id": "cd74ed8195b6ab87",
+      "fromNode": "708793902a3a4a62",
+      "fromSide": "bottom",
+      "toNode": "b0e6065c825f18a4",
+      "toSide": "top"
+    },
+    {
+      "id": "54f6cdbdd4918c09",
+      "fromNode": "929c0796e3c9d4d4",
+      "fromSide": "right",
+      "toNode": "21e52766c0e3d769",
+      "toSide": "left",
+      "fromEnd": "arrow",
+      "label": "시작 조건"
+    },
+    {
+      "id": "afc8d36a57e317cf",
+      "fromNode": "f8989a32b262748a",
+      "fromSide": "right",
+      "toNode": "929c0796e3c9d4d4",
+      "toSide": "left",
+      "toEnd": "none"
+    },
+    {
+      "id": "1633e405a7a88a93",
+      "fromNode": "0e95aeecfdabac69",
+      "fromSide": "left",
+      "toNode": "21e52766c0e3d769",
+      "toSide": "right",
+      "toEnd": "none"
+    },
+    {
+      "id": "328c8beac66dd630",
+      "fromNode": "425c80bda09f8f87",
+      "fromSide": "right",
+      "toNode": "9a8416ebb9ba86d1",
+      "toSide": "left",
+      "fromEnd": "arrow",
+      "label": "매커니즘"
+    },
+    {
+      "id": "7e575438007990d0",
+      "fromNode": "f8989a32b262748a",
+      "fromSide": "right",
+      "toNode": "425c80bda09f8f87",
+      "toSide": "left",
+      "toEnd": "none"
+    },
+    {
+      "id": "8b3d978212ae06a3",
+      "fromNode": "0e95aeecfdabac69",
+      "fromSide": "left",
+      "toNode": "9a8416ebb9ba86d1",
+      "toSide": "right",
+      "toEnd": "none"
+    },
+    {
+      "id": "8008ac3b426cb777",
+      "fromNode": "2271f8ac08510987",
+      "fromSide": "right",
+      "toNode": "dced09e927cc3f7e",
+      "toSide": "left",
+      "fromEnd": "arrow",
+      "label": "타입 변화 방향"
+    },
+    {
+      "id": "17d8b4570b44f1b1",
+      "fromNode": "f8989a32b262748a",
+      "fromSide": "right",
+      "toNode": "2271f8ac08510987",
+      "toSide": "left",
+      "toEnd": "none"
+    },
+    {
+      "id": "b1c98dc3dc6c213a",
+      "fromNode": "0e95aeecfdabac69",
+      "fromSide": "left",
+      "toNode": "dced09e927cc3f7e",
+      "toSide": "right",
+      "toEnd": "none"
+    },
+    {
+      "id": "461d4400fd1804d8",
+      "fromNode": "3a6e874bb1acb184",
+      "fromSide": "right",
+      "toNode": "e23215f38a6c1bc6",
+      "toSide": "left",
+      "fromEnd": "arrow",
+      "label": "지속성"
+    },
+    {
+      "id": "3c2efe9c5ad81ad3",
+      "fromNode": "f8989a32b262748a",
+      "fromSide": "right",
+      "toNode": "3a6e874bb1acb184",
+      "toSide": "left",
+      "toEnd": "none"
+    },
+    {
+      "id": "7d7e74d97795d8cf",
+      "fromNode": "0e95aeecfdabac69",
+      "fromSide": "left",
+      "toNode": "e23215f38a6c1bc6",
+      "toSide": "right",
+      "toEnd": "none"
+    },
+    {
+      "id": "0067cb1bec4b95a3",
+      "fromNode": "bc9554bb389a2046",
+      "fromSide": "bottom",
+      "toNode": "42f525b344feef5e",
+      "toSide": "top",
+      "toEnd": "none"
+    },
+    {
+      "id": "92ab5aee15ae5a96",
+      "fromNode": "28bd6f7279b6ee4e",
+      "fromSide": "right",
+      "toNode": "8874b99218899380",
+      "toSide": "left"
+    },
+    {
+      "id": "47e2fd9d740f0fc0",
+      "fromNode": "1f1a3e2357337a14",
+      "fromSide": "bottom",
+      "toNode": "f8989a32b262748a",
+      "toSide": "top"
+    },
+    {
+      "id": "cd1db95302ef886e",
+      "fromNode": "1f1a3e2357337a14",
+      "fromSide": "bottom",
+      "toNode": "0e95aeecfdabac69",
+      "toSide": "top"
+    },
+    {
+      "id": "532ff7b458a1423c",
+      "fromNode": "430862b48ea19a43",
+      "fromSide": "right",
+      "toNode": "1f1a3e2357337a14",
+      "toSide": "left"
+    },
+    {
+      "id": "dc37b0f9c35c05f6",
+      "fromNode": "e6f94fa8c3b94969",
+      "fromSide": "right",
+      "toNode": "849b255e18ed1a7f",
+      "toSide": "left",
+      "label": "YES"
+    },
+    {
+      "id": "266964c1dfc7bcec",
+      "fromNode": "53f9e322d2dcaa0a",
+      "fromSide": "right",
+      "toNode": "e6f94fa8c3b94969",
+      "toSide": "left"
+    },
+    {
+      "id": "464a8c0056043a0c",
+      "fromNode": "830892d0265ec7ef",
+      "fromSide": "right",
+      "toNode": "53f9e322d2dcaa0a",
+      "toSide": "left",
+      "label": "AST 노드 도달"
+    },
+    {
+      "id": "b571afc5341de4c8",
+      "fromNode": "e6f94fa8c3b94969",
+      "fromSide": "right",
+      "toNode": "65c9e6bcf104f314",
+      "toSide": "left",
+      "label": "NO"
+    },
+    {
+      "id": "4bf1ad991a9efb2b",
+      "fromNode": "65c9e6bcf104f314",
+      "fromSide": "right",
+      "toNode": "c47186e5378fc661",
+      "toSide": "left",
+      "label": "초기화 값 존재"
+    },
+    {
+      "id": "ef64e19de424339e",
+      "fromNode": "65c9e6bcf104f314",
+      "fromSide": "right",
+      "toNode": "4a48b5e8d3cb81f6",
+      "toSide": "left",
+      "label": "문맥 존재"
+    },
+    {
+      "id": "f3b044984456b2ba",
+      "fromNode": "c47186e5378fc661",
+      "fromSide": "right",
+      "toNode": "d53e1a120470bfb5",
+      "toSide": "left"
+    },
+    {
+      "id": "22f29f8a72b4ec1e",
+      "fromNode": "4a48b5e8d3cb81f6",
+      "fromSide": "right",
+      "toNode": "d53e1a120470bfb5",
+      "toSide": "left"
+    },
+    {
+      "id": "b7a9b9364d331a64",
+      "fromNode": "53f9e322d2dcaa0a",
+      "fromSide": "bottom",
+      "toNode": "7433b7d040e762b3",
+      "toSide": "top",
+      "toEnd": "none"
+    },
+    {
+      "id": "06c57197edebc7d6",
+      "fromNode": "65c9e6bcf104f314",
+      "fromSide": "bottom",
+      "toNode": "430862b48ea19a43",
+      "toSide": "top",
+      "toEnd": "none"
+    },
+    {
+      "id": "fa4d260a55c21962",
+      "fromNode": "d53e1a120470bfb5",
+      "fromSide": "right",
+      "toNode": "a4b4a2d0445b2287",
+      "toSide": "left",
+      "label": "심볼 참조"
+    },
+    {
+      "id": "eedd2c4d61b1b32a",
+      "fromNode": "ac54c8ba70f1d639",
+      "fromSide": "left",
+      "toNode": "a5e77bd8aec57413",
+      "toSide": "right"
+    },
+    {
+      "id": "6fac5c85ee0e79d4",
+      "fromNode": "ac54c8ba70f1d639",
+      "fromSide": "right",
+      "toNode": "cd919d5a5b102a4d",
+      "toSide": "left"
+    },
+    {
+      "id": "90f58cda65f58cad",
+      "fromNode": "d14ebcc276452a83",
+      "fromSide": "left",
+      "toNode": "9bc1ad94d94a504e",
+      "toSide": "right"
+    },
+    {
+      "id": "6615f8d230af90fe",
+      "fromNode": "9de657a62a2a4606",
+      "fromSide": "bottom",
+      "toNode": "e719ce601296ad51",
+      "toSide": "top"
+    },
+    {
+      "id": "de8ac5d8574ad033",
+      "fromNode": "e719ce601296ad51",
+      "fromSide": "bottom",
+      "toNode": "830892d0265ec7ef",
+      "toSide": "top",
+      "label": "AST 노드를 탐색하며 심볼 정보를 불러와\n타입 검사 수행"
+    },
+    {
+      "id": "746d442af5fb4c2e",
+      "fromNode": "d85d5dbb6410af91",
+      "fromSide": "bottom",
+      "toNode": "9de657a62a2a4606",
+      "toSide": "top"
+    },
+    {
+      "id": "9614f38e45b63e0e",
+      "fromNode": "d14ebcc276452a83",
+      "fromSide": "right",
+      "toNode": "d85d5dbb6410af91",
+      "toSide": "left"
+    },
+    {
+      "id": "ff5f18aded1887c1",
+      "fromNode": "d14ebcc276452a83",
+      "fromSide": "right",
+      "toNode": "9de657a62a2a4606",
+      "toSide": "left"
+    },
+    {
+      "id": "9101ed9402da3be8",
+      "fromNode": "d14ebcc276452a83",
+      "fromSide": "right",
+      "toNode": "e719ce601296ad51",
+      "toSide": "left"
+    },
+    {
+      "id": "ab6f73c07ff7e76e",
+      "fromNode": "d14ebcc276452a83",
+      "fromSide": "right",
+      "toNode": "830892d0265ec7ef",
+      "toSide": "left"
+    },
+    {
+      "id": "a07e89aab7b93680",
+      "fromNode": "9de657a62a2a4606",
+      "fromSide": "right",
+      "toNode": "6f224dbf5121b515",
+      "toSide": "left",
+      "toEnd": "none"
+    },
+    {
+      "id": "ab6328b99aa6dfe3",
+      "fromNode": "d85d5dbb6410af91",
+      "fromSide": "right",
+      "toNode": "2691c244c79c1129",
+      "toSide": "left",
+      "toEnd": "none"
+    },
+    {
+      "id": "bc93f16811615294",
+      "fromNode": "4fcc7433c1a106e9",
+      "fromSide": "right",
+      "toNode": "0785582bfebdb726",
+      "toSide": "left",
+      "toEnd": "none",
+      "label": "Node를 만날 때마다"
+    },
+    {
+      "id": "9121437a23ee038a",
+      "fromNode": "4fcc7433c1a106e9",
+      "fromSide": "right",
+      "toNode": "df128b54a1f24af7",
+      "toSide": "left",
+      "toEnd": "none",
+      "label": "분기 / 조건문을 만날 때마다"
+    },
+    {
+      "id": "6f632d5a3cb8976e",
+      "fromNode": "e719ce601296ad51",
+      "fromSide": "right",
+      "toNode": "4fcc7433c1a106e9",
+      "toSide": "left",
+      "toEnd": "none"
+    },
+    {
+      "id": "bcef24d765f03f24",
+      "fromNode": "0785582bfebdb726",
+      "fromSide": "right",
+      "toNode": "643eb5c3ffab394a",
+      "toSide": "left"
+    },
+    {
+      "id": "5e10918f61379a11",
+      "fromNode": "df128b54a1f24af7",
+      "fromSide": "right",
+      "toNode": "bc0631ade819b1ab",
+      "toSide": "left",
+      "toEnd": "none"
+    },
+    {
+      "id": "8db3f3141d4da1c4",
+      "fromNode": "643eb5c3ffab394a",
+      "fromSide": "right",
+      "toNode": "bc0631ade819b1ab",
+      "toSide": "left",
+      "toEnd": "none"
+    },
+    {
+      "id": "4c240a7ed9c0e89e",
+      "fromNode": "cd919d5a5b102a4d",
+      "fromSide": "bottom",
+      "toNode": "d85d5dbb6410af91",
+      "toSide": "top"
+    },
+    {
+      "id": "37b77b43a2fd361e",
+      "fromNode": "a5e77bd8aec57413",
+      "fromSide": "bottom",
+      "toNode": "9bc1ad94d94a504e",
+      "toSide": "top"
+    },
+    {
+      "id": "3ba3fd2e45e6e988",
+      "fromNode": "a4b4a2d0445b2287",
+      "fromSide": "bottom",
+      "toNode": "276ce5d7d9ac708d",
+      "toSide": "top"
+    },
+    {
+      "id": "b15acbe3d5993295",
+      "fromNode": "276ce5d7d9ac708d",
+      "fromSide": "bottom",
+      "toNode": "846c6289b7e2ee9a",
+      "toSide": "top",
+      "label": "조건 분기 X"
+    },
+    {
+      "id": "6c461a68a503224e",
+      "fromNode": "276ce5d7d9ac708d",
+      "fromSide": "bottom",
+      "toNode": "02bb204055f7919a",
+      "toSide": "top",
+      "label": "조건 분기 O"
+    },
+    {
+      "id": "013ed203a0e47128",
+      "fromNode": "276ce5d7d9ac708d",
+      "fromSide": "bottom",
+      "toNode": "9dd73a60b855cf5c",
+      "toSide": "top",
+      "label": "any + 할당 누적"
+    },
+    {
+      "id": "c03df76e30a59771",
+      "fromNode": "65c9e6bcf104f314",
+      "fromSide": "right",
+      "toNode": "62e7c9a4428ae470",
+      "toSide": "left",
+      "label": "둘 다 없음"
+    },
+    {
+      "id": "5c8d423913c0bcc2",
+      "fromNode": "62e7c9a4428ae470",
+      "fromSide": "right",
+      "toNode": "d53e1a120470bfb5",
+      "toSide": "left"
+    },
+    {
+      "id": "24c9b7b81d3c74ab",
+      "fromNode": "2691c244c79c1129",
+      "fromSide": "right",
+      "toNode": "a669aec34b78add9",
+      "toSide": "left",
+      "toEnd": "none"
+    },
+    {
+      "id": "72513819d7deaaaf",
+      "fromNode": "6f224dbf5121b515",
+      "fromSide": "right",
+      "toNode": "ecde2ba02474a031",
+      "toSide": "left",
+      "toEnd": "none"
+    },
+    {
+      "id": "7b269a17d708e13b",
+      "fromNode": "0785582bfebdb726",
+      "fromSide": "top",
+      "toNode": "d16a98ef8f9e42df",
+      "toSide": "left",
+      "toEnd": "none"
+    },
+    {
+      "id": "ddaa225a635368fe",
+      "fromNode": "66c892f66d6e5f64",
+      "fromSide": "right",
+      "toNode": "166a64ff21c33d4d",
+      "toSide": "left"
+    },
+    {
+      "id": "ad8adb1b49303ef7",
+      "fromNode": "256fb6c9982f8eeb",
+      "fromSide": "bottom",
+      "toNode": "e1ce037267a1c9a3",
+      "toSide": "top"
+    },
+    {
+      "id": "3522d7b36f9596d8",
+      "fromNode": "e1ce037267a1c9a3",
+      "fromSide": "bottom",
+      "toNode": "c34a02bd64e647dc",
+      "toSide": "top"
+    },
+    {
+      "id": "53fadf1bb9b00016",
+      "fromNode": "b4d5175f4e562e94",
+      "fromSide": "bottom",
+      "toNode": "8800c7c78486cd52",
+      "toSide": "top"
+    },
+    {
+      "id": "68ad03d2872267fc",
+      "fromNode": "8800c7c78486cd52",
+      "fromSide": "bottom",
+      "toNode": "ce123b2609c6b35f",
+      "toSide": "top"
+    },
+    {
+      "id": "6047e69bba305fc8",
+      "fromNode": "c34a02bd64e647dc",
+      "fromSide": "bottom",
+      "toNode": "93a552a1e790b5e9",
+      "toSide": "top"
+    },
+    {
+      "id": "b85f3b3cb4f4e4fa",
+      "fromNode": "93a552a1e790b5e9",
+      "fromSide": "bottom",
+      "toNode": "ccbef8b16d362114",
+      "toSide": "top"
+    },
+    {
+      "id": "fa3fca9fbac48174",
+      "fromNode": "cf4996ef1ace750b",
+      "fromSide": "bottom",
+      "toNode": "591265c0a354f130",
+      "toSide": "top",
+      "label": "컴파일"
+    },
+    {
+      "id": "d70dea1676bf7dfb",
+      "fromNode": "df128b54a1f24af7",
+      "fromSide": "bottom",
+      "toNode": "bdb5a2192ed826c5",
+      "toSide": "left",
+      "toEnd": "none"
+    },
+    {
+      "id": "bdb5a2192ed8e001",
+      "fromNode": "bdb5a2192ed8a001",
+      "fromSide": "bottom",
+      "toNode": "bdb5a2192ed8a002",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "#34ba9d"
+    },
+    {
+      "id": "bdb5a2192ed8e002",
+      "fromNode": "bdb5a2192ed8a002",
+      "fromSide": "left",
+      "toNode": "bdb5a2192ed8a003",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "#f4a726",
+      "label": "true"
+    },
+    {
+      "id": "bdb5a2192ed8e003",
+      "fromNode": "bdb5a2192ed8a002",
+      "fromSide": "right",
+      "toNode": "bdb5a2192ed8a004",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "#f4a726",
+      "label": "false"
+    },
+    {
+      "id": "bdb5a2192ed8e004",
+      "fromNode": "bdb5a2192ed8a003",
+      "fromSide": "right",
+      "toNode": "bdb5a2192ed8a005",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "#99968b"
+    },
+    {
+      "id": "bdb5a2192ed8e005",
+      "fromNode": "bdb5a2192ed8a004",
+      "fromSide": "left",
+      "toNode": "bdb5a2192ed8a005",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "#99968b"
+    },
+    {
+      "id": "739729c6390fe001",
+      "fromNode": "739729c6390fa001",
+      "fromSide": "bottom",
+      "toNode": "739729c6390fa002",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "#75736d"
+    },
+    {
+      "id": "739729c6390fe002",
+      "fromNode": "739729c6390fa002",
+      "fromSide": "bottom",
+      "toNode": "739729c6390fa003",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "#75736d"
+    },
+    {
+      "id": "739729c6390fe003",
+      "fromNode": "739729c6390fa002",
+      "fromSide": "bottom",
+      "toNode": "739729c6390fa004",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "#75736d"
+    },
+    {
+      "id": "739729c6390fe004",
+      "fromNode": "739729c6390fa002",
+      "fromSide": "bottom",
+      "toNode": "739729c6390fa005",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "#75736d"
+    },
+    {
+      "id": "739729c6390fe005",
+      "fromNode": "739729c6390fa002",
+      "fromSide": "bottom",
+      "toNode": "739729c6390fa006",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "#75736d"
+    },
+    {
+      "id": "739729c6390fe006",
+      "fromNode": "739729c6390fa004",
+      "fromSide": "bottom",
+      "toNode": "739729c6390fa007",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "#75736d"
+    },
+    {
+      "id": "739729c6390fe007",
+      "fromNode": "739729c6390fa004",
+      "fromSide": "bottom",
+      "toNode": "739729c6390fa008",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "#75736d"
+    },
+    {
+      "id": "739729c6390fe008",
+      "fromNode": "739729c6390fa006",
+      "fromSide": "bottom",
+      "toNode": "739729c6390fa009",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "#75736d"
+    },
+    {
+      "id": "739729c6390fe009",
+      "fromNode": "739729c6390fa009",
+      "fromSide": "bottom",
+      "toNode": "739729c6390fa00a",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "#75736d"
+    },
+    {
+      "id": "eafb082bcc98e001",
+      "fromNode": "eafb082bcc98a004",
+      "fromSide": "bottom",
+      "toNode": "eafb082bcc98a005",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "#34ba9d"
+    },
+    {
+      "id": "eafb082bcc98e002",
+      "fromNode": "eafb082bcc98a005",
+      "fromSide": "left",
+      "toNode": "eafb082bcc98a006",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "#f4a726"
+    },
+    {
+      "id": "eafb082bcc98e003",
+      "fromNode": "eafb082bcc98a005",
+      "fromSide": "right",
+      "toNode": "eafb082bcc98a007",
+      "toSide": "right",
+      "toEnd": "arrow",
+      "color": "#f4a726"
+    },
+    {
+      "id": "eafb082bcc98e004",
+      "fromNode": "eafb082bcc98a001",
+      "fromSide": "right",
+      "toNode": "eafb082bcc98a002",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "#f4a726",
+      "label": "CFG를 입력으로"
+    }
+  ]
+}
