@@ -40,7 +40,19 @@
   inset: 0;
 }
 .picture {
-  filter: grayscale(1) contrast(1.08) brightness(0.55);
+  filter: grayscale(1) contrast(1.02) brightness(0.38);
+  transition: filter 0.35s var(--ease);
+}
+/* 접힌 책등은 번호만 두고, 마우스를 올린 책등만 제목을 보여 줍니다. */
+.book:not([data-open='true']):is(:hover, :focus-visible) .picture {
+  filter: grayscale(0.4) brightness(0.6);
+}
+.spine strong {
+  opacity: 0;
+  transition: opacity 0.25s var(--ease);
+}
+.book:is(:hover, :focus-visible) .spine strong {
+  opacity: 1;
 }
 .picture img {
   width: 100%;
@@ -68,7 +80,7 @@
   justify-content: space-between;
   gap: 12px;
   padding-block: 12px 14px;
-  background: linear-gradient(180deg, #0006, #0001 20%, #0002 55%, #0008);
+  background: linear-gradient(180deg, #0005, #0000 30%, #0003 100%);
   color: #fffaf0;
   text-shadow: 0 1px 4px #0009;
 }
