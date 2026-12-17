@@ -8,7 +8,8 @@ tags: ["회고", "knot", "역할 분담"]
 series: velog-knot
 seriesOrder: 1
 source: "https://velog.io/@vlmbuyd/knot-EP.-1-모두의-일을-각자의-책임으로-나누기까지"
-velogThumbnail: /velog/e484a375-aab.webp
+velogThumbnail: /velog/knot-ep1-cover.webp
+photo: /velog/knot-ep1-cover.webp
 motif: blocks
 color: lavender
 ---

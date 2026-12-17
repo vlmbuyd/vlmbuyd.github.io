@@ -121,6 +121,34 @@
   max-height: min(64svh, 520px);
   object-fit: contain;
 }
+/* 글 속 그림은 한 장씩 줄을 차지하고, 앞뒤 그림이나 글과 맞닿지 않게 띄웁니다. */
+.prose img {
+  display: block;
+  margin-block: 1.4em;
+}
+.prose figure img {
+  margin-block: 0;
+}
+/* 이어지는 그림은 한 줄에 나란히 놓아 글이 세로로 너무 길어지지 않게 합니다. */
+.prose .img-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 14px;
+  margin-block: 1.6em;
+}
+.prose .img-row img {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: min(100%, 520px);
+  max-height: min(56svh, 440px);
+  margin: 0;
+}
+.prose .img-row[data-count='3'] img,
+.prose .img-row[data-count='4'] img {
+  flex-basis: 180px;
+}
 /* 블로그에서 가져온 그림은 대부분 밝은 바탕을 전제로 배경 없이 그려져 있어,
    어두운 화면에서는 글자가 바탕에 묻힙니다. 어두운 테마에서만 종이 한 장을 깔아 줍니다. */
 :root:not([data-theme='light']) .prose img {

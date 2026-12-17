@@ -148,8 +148,13 @@ export async function renderMarkdown(md: string, opts: { resolveLink?: (href: st
     },
   });
 
-  const html = (await marked.parse(md)) as string;
-  return { html: html.replace(/<img (?![^>]*loading=)/g, '<img loading="lazy" decoding="async" '), headings };
+  const html = ((await marked.parse(md)) as string).replace(/<img (?![^>]*loading=)/g, '<img loading="lazy" decoding="async" ');
+  // 그림이 두 장 이상 바로 이어지면 세로로 길게 쌓이지 않도록 한 줄에 나란히 놓습니다.
+  const rowed = html.replace(/<img\b[^>]*>(?:(?:\s|<br\s*\/?>)*<img\b[^>]*>)+/g, (run) => {
+    const imgs = run.match(/<img\b[^>]*>/g) ?? [];
+    return `<span class="img-row" data-count="${imgs.length}">${imgs.join('')}</span>`;
+  });
+  return { html: rowed, headings };
 }
 
 /**

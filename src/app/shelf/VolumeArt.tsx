@@ -15,7 +15,7 @@ const studies: Partial<Record<string, Study>> = {
   'object-oriented': { paper: '#eadfc6', accent: '#c46a4f', art: Objects },
   network: { paper: '#b0cfcd', accent: '#2f7d86', art: Exchange },
   'system-design': { paper: '#c4c1da', accent: '#6a62a8', art: Layers },
-  'velog-knot': { paper: '#d5cde4', accent: '#7b64a8', art: Knot },
+  'velog-knot': { paper: '#efede8', accent: '#5f625e', art: Knot },
   'velog-react': { paper: '#b9d8e2', accent: '#2f8fb0', art: Atom },
 };
 
@@ -112,9 +112,21 @@ function Layers({ accent }: { accent: string }) {
 
 const KNOT_MARK = 'M121.008 207.339C134.346 207.339 145.016 218.007 145.016 231.342V283.792C145.016 297.572 134.346 309.129 121.008 309.129C107.67 309.129 97 298.016 97 284.237V231.786C97 218.007 107.67 207.339 121.008 207.339ZM184.14 162C198.367 162 209.482 173.112 209.482 187.336V323.797C209.482 338.021 198.367 349.578 184.14 349.578C169.913 349.578 158.354 338.021 158.354 323.797V187.781C158.354 173.557 169.913 162 184.14 162ZM311.294 208.672H394.878C405.993 208.672 414.44 217.118 414.44 228.23C414.44 239.343 405.993 247.788 394.878 247.788H311.294C300.179 247.788 291.732 239.343 291.732 228.23C291.732 217.118 300.179 208.672 311.294 208.672ZM245.05 215.34C258.832 215.34 269.058 225.563 269.058 239.343C269.058 249.122 270.392 256.678 277.505 262.901C284.174 268.68 293.066 270.902 301.513 270.458C310.405 270.013 314.851 266.902 324.187 266.902H394.878C405.993 266.902 414.44 275.347 414.44 286.459C414.44 297.572 405.993 306.017 394.878 306.017H323.743C315.296 306.017 309.071 303.795 303.292 299.35C296.178 294.016 291.288 287.793 283.729 287.348C275.727 286.459 269.947 289.126 267.279 294.905C264.612 301.572 262.833 307.351 257.498 312.24C253.497 315.796 249.496 317.574 243.716 317.574C230.378 317.574 220.597 306.462 220.597 293.127V240.232C220.597 226.452 231.267 215.34 245.05 215.34Z';
 
-// knot 로고를 다른 표지처럼 먹선 윤곽과 색 한 가지로 다시 그립니다.
+// knot 로고를 실제 로고처럼 회색 그라데이션으로 칠하고, 윤곽선은 연하게만 남깁니다.
 function Knot({ accent }: { accent: string }) {
-  return <path d={KNOT_MARK} transform="translate(-3 18) scale(.6)" fill={accent} strokeWidth="9" />;
+  return (
+    <>
+      <defs>
+        <linearGradient id="knot-cover-ink" x1="97" y1="162" x2="414" y2="350" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#8b8e89" />
+          <stop offset="0.45" stopColor={accent} />
+          <stop offset="0.7" stopColor="#4f524e" />
+          <stop offset="1" stopColor="#868983" />
+        </linearGradient>
+      </defs>
+      <path d={KNOT_MARK} transform="translate(-3 18) scale(.6)" fill="url(#knot-cover-ink)" stroke="#3a3c39" strokeOpacity="0.35" strokeWidth="3" />
+    </>
+  );
 }
 
 // 원자
