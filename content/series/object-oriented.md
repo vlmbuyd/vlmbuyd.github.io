@@ -5,7 +5,7 @@ kind: study
 motif: pencil
 color: lavender
 order: 4
-status: writing
+status: done
 ---
 
 조영호의 오브젝트를 끝까지 읽고 정리 글을 쓴 뒤, 같은 관점으로 knot의 녹음 바 훅을 다시 살펴봤습니다.
