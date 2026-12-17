@@ -25,7 +25,8 @@ export const SITE = {
 
 /** 상단 메뉴는 네 칸까지만 둡니다. also 는 같은 칸으로 표시할 다른 경로입니다. */
 export const NAV = [
-  { href: '/portfolio', label: '포트폴리오', also: ['/projects'] as string[] },
+  { href: '/portfolio', label: '포트폴리오', also: [] as string[] },
+  { href: '/projects', label: '프로젝트', also: [] as string[] },
   { href: '/activities', label: '활동', also: [] as string[] },
   { href: '/posts', label: '글', also: [] as string[] },
   { href: '/shelf', label: '서재', also: ['/maps'] as string[] },
