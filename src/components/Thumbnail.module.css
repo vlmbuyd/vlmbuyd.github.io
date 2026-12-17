@@ -6,16 +6,6 @@
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
   isolation: isolate;
 }
-/* 종이 결. 필터 대신 미리 만든 작은 그림을 깔아 가볍게 그립니다. */
-.thumb::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: url(/textures/grain.png);
-  mix-blend-mode: soft-light;
-  opacity: 0.55;
-  pointer-events: none;
-}
 .thumb svg {
   display: block;
   width: 100%;
@@ -46,7 +36,13 @@
   background: var(--thumb-bg);
   box-shadow: none;
 }
+/* 종이 결은 종이 썸네일에만 깝니다. 어두운 바탕은 매끈하게 둡니다. */
 .paper::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url(/textures/grain.png);
   mix-blend-mode: multiply;
   opacity: 0.7;
+  pointer-events: none;
 }

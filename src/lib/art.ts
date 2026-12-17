@@ -14,8 +14,8 @@ export function artFor(opts: { seed: string; kind: string; motif?: string; color
   const colorName = (opts.color && opts.color in PENCILS ? opts.color : pick(pencils, r)) as PencilName;
   const tintOptions = (Object.keys(PENCILS) as PencilName[]).filter((n) => n !== colorName && n !== 'oat');
   const tintName = pick(tintOptions, r);
-  // 일상과 감상은 색연필 종이, 개발 글과 프로젝트는 어두운 바탕. 글(article)은 세 편 중 한 편쯤 종이로 섞습니다.
-  const look = opts.look ?? (opts.kind === 'journal' || opts.kind === 'review' ? 'paper' : opts.kind === 'article' && r() < 0.34 ? 'paper' : 'night');
+  // 개인 노트와 감상은 색연필 종이, 블로그에 올린 글과 프로젝트는 어두운 바탕. 한 목록 안에서 두 결을 섞지 않습니다.
+  const look = opts.look ?? (opts.kind === 'note' || opts.kind === 'review' ? 'paper' : 'night');
   return {
     look,
     motif,

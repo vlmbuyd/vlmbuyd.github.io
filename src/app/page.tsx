@@ -7,14 +7,14 @@ import Doodle from '@/components/Doodle';
 import { AboutNumbers, AboutPath, AboutStory } from '@/components/AboutSections';
 import StripRail from '@/components/StripRail';
 import { PRINCIPLES } from '@/data/resume';
-import { getPosts, getProjects, toSummary } from '@/lib/content';
+import { getProjects, getPublished, toSummary } from '@/lib/content';
 import { bookItems, studyItems, writtenItems } from '@/lib/shelf';
 import { vars } from '@/lib/css';
 import '@/styles/home.css';
 
 export default function Home() {
   const projects = getProjects().filter((p) => p.data.featured).slice(0, 4);
-  const latest = getPosts().slice(0, 4).map(toSummary);
+  const latest = getPublished().slice(0, 4).map(toSummary);
   const series = [...studyItems(), ...writtenItems()];
   const books = bookItems();
 

@@ -21,6 +21,17 @@
   font-size: 16.5px;
   max-width: 32em;
 }
+/* 개인 노트임을 알리는 손글씨 쪽지 */
+.noteTag {
+  display: inline-block;
+  margin-top: 18px;
+  padding: 4px 12px 5px;
+  font-size: 19px;
+  color: var(--text);
+  background: color-mix(in srgb, #d9b26a 26%, transparent);
+  transform: rotate(-1deg);
+  border-radius: 3px;
+}
 
 /* 회고의 사진은 테이프로 붙인 사진처럼 */
 .photo {

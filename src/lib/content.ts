@@ -50,6 +50,16 @@ export function getPosts(): Post[] {
     .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 
+/** 블로그에 올린 글이 아니라 혼자 적어 둔 기록(스터디 노트, 감상)인지 봅니다. */
+export function isNote(post: Post) {
+  return post.data.category === 'study' || post.data.category === 'review';
+}
+
+/** 글 목록, 처음 화면, RSS에 내보내는 공개 글. 개인 노트는 서재의 시리즈 안에서만 보입니다. */
+export function getPublished(): Post[] {
+  return getPosts().filter((p) => !isNote(p));
+}
+
 /** 주소의 한글이 인코딩되어 들어와도 찾을 수 있게 풀어서 비교합니다. */
 export function decodeSlug(slug: string) {
   try {
@@ -145,6 +155,7 @@ export function postArt(post: Post) {
   return artFor({
     seed: post.id,
     kind: post.data.category,
+    look: isNote(post) ? 'paper' : 'night',
     motif: post.data.motif,
     color: post.data.color,
     tags: [...post.data.tags, post.data.title],

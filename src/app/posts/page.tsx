@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import SubNav from '@/components/SubNav';
 import PostsBrowser from '@/components/PostsBrowser';
-import { getPosts, toSummary } from '@/lib/content';
+import { getPublished, toSummary } from '@/lib/content';
 
 export const metadata: Metadata = {
   title: '글',
@@ -12,7 +12,7 @@ export default function PostsPage() {
   return (
     <>
       <SubNav current="posts" />
-      <PostsBrowser posts={getPosts().map(toSummary)} />
+      <PostsBrowser posts={getPublished().map(toSummary)} />
     </>
   );
 }

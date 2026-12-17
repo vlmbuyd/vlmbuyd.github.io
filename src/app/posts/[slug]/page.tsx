@@ -8,7 +8,7 @@ import PostCard from '@/components/PostCard';
 import TocRail from '@/components/TocRail';
 import SpoilerGate from '@/components/SpoilerGate';
 import { CATEGORY_META, REVIEW_KIND_LABEL } from '@/data/site';
-import { getPost, getPosts, getSeries, makeLinkResolver, postArt, readingMinutes, toSummary } from '@/lib/content';
+import { getPost, getPosts, getSeries, isNote, makeLinkResolver, postArt, readingMinutes, toSummary } from '@/lib/content';
 import { renderMarkdown } from '@/lib/markdown';
 import { formatDate } from '@/lib/format';
 import s from './post.module.css';
@@ -37,19 +37,29 @@ export default async function PostPage({ params }: Params) {
   const all = getPosts();
   const series = post.data.series ? getSeries().find((x) => x.id === post.data.series) : undefined;
   const seriesIndex = series ? series.posts.findIndex((p) => p.id === post.id) : -1;
-  const same = all.filter((p) => p.data.category === category);
-  const idx = same.findIndex((p) => p.id === post.id);
-  const newer = idx > 0 ? same[idx - 1] : undefined;
-  const older = idx < same.length - 1 ? same[idx + 1] : undefined;
-  const related = all.filter((p) => p.id !== post.id && (p.data.tags.some((t) => tags.includes(t)) || p.data.category === category)).slice(0, 2);
+  const note = isNote(post);
+  // 개인 노트는 묶음 순서대로, 공개 글은 같은 분류의 날짜 순서대로 넘깁니다. 두 갈래는 서로 섞지 않습니다.
+  const realm = all.filter((p) => isNote(p) === note);
+  let newer, older;
+  if (note && series) {
+    newer = series.posts[seriesIndex + 1];
+    older = seriesIndex > 0 ? series.posts[seriesIndex - 1] : undefined;
+  } else {
+    const same = realm.filter((p) => p.data.category === category);
+    const idx = same.findIndex((p) => p.id === post.id);
+    newer = idx > 0 ? same[idx - 1] : undefined;
+    older = idx < same.length - 1 ? same[idx + 1] : undefined;
+  }
+  const related = note ? [] : realm.filter((p) => p.id !== post.id && (p.data.tags.some((t) => tags.includes(t)) || p.data.category === category)).slice(0, 2);
+  const back = note && series ? { href: `/shelf/${series.id}`, label: `공부 노트 / ${series.data.title}` } : { href: `/posts?c=${category}`, label: CATEGORY_META[category].label };
 
   return (
     <>
       <article data-article="">
         <header className={clsx('wrap', s.head)}>
           <div>
-            <Link href={`/posts?c=${category}`} className={clsx('eyebrow', s.back)} data-reveal="">
-              {CATEGORY_META[category].label}
+            <Link href={back.href} className={clsx('eyebrow', s.back)} data-reveal="">
+              {back.label}
             </Link>
             <h1 className={s.title} data-reveal="">
               {title}
@@ -57,6 +67,11 @@ export default async function PostPage({ params }: Params) {
             {description && (
               <p className={clsx(s.desc, 'muted')} data-reveal="">
                 {description}
+              </p>
+            )}
+            {note && (
+              <p className={clsx(s.noteTag, 'hand')} data-reveal="">
+                블로그에 올린 글이 아니라, 공부하며 혼자 정리해 둔 노트입니다.
               </p>
             )}
           </div>
@@ -166,7 +181,7 @@ export default async function PostPage({ params }: Params) {
             <nav className={s.pager} aria-label="이전 글과 다음 글">
               {older ? (
                 <Link href={`/posts/${older.id}`} className={s.pagerLink}>
-                  <span className="faint">← 이전 글</span>
+                  <span className="faint">{note ? '← 앞 장' : '← 이전 글'}</span>
                   <span className={s.pagerTitle}>{older.data.title}</span>
                 </Link>
               ) : (
@@ -174,7 +189,7 @@ export default async function PostPage({ params }: Params) {
               )}
               {newer && (
                 <Link href={`/posts/${newer.id}`} className={clsx(s.pagerLink, s.next)}>
-                  <span className="faint">다음 글 →</span>
+                  <span className="faint">{note ? '다음 장 →' : '다음 글 →'}</span>
                   <span className={s.pagerTitle}>{newer.data.title}</span>
                 </Link>
               )}
