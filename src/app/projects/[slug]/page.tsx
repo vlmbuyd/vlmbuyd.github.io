@@ -11,6 +11,7 @@ import { renderMarkdown } from '@/lib/markdown';
 import { vars } from '@/lib/css';
 import s from '../project.module.css';
 import LinkIcon from '@/components/LinkIcon';
+import KnotPortfolio from '../../portfolio/KnotPortfolio';
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -153,6 +154,22 @@ export default async function ProjectPage({ params }: Params) {
             )}
           </section>
         </div>
+      )}
+
+      {project.id === 'knot' && (
+        <section id="portfolio" className={s.portfolio} aria-labelledby="portfolio-title">
+          <div className={clsx('wrap', s.sectionHead, s.portfolioHead)} data-reveal="">
+            <span className={s.label}>포트폴리오</span>
+            <h2 id="portfolio-title">문제를 어떻게 풀었는지</h2>
+            <span className="muted">
+              사례마다 문제와 해결, 결과를 먼저 보여 드리고 자세한 과정은 그 아래에 이어집니다.{' '}
+              <a href="/portfolio/kim-yean-knot.pdf" className="arrow-link">
+                PDF로 받기 <span className="arrow">↓</span>
+              </a>
+            </span>
+          </div>
+          <KnotPortfolio embedded />
+        </section>
       )}
 
       {shots.length > 0 && (

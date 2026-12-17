@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 68 68" color="#f4eddb">
   <rect x="-2" y="-2" width="68" height="68" rx="16" fill="#191818"/>
   <g stroke-linecap="round" stroke-linejoin="round">
-    <path fill="#7899ed" transform="translate(2.4 1.8)" d="M30.6 15.2C41.8 14.4 49.6 22.4 49 33.2C48.4 43.6 40.2 50.4 29.8 49.8C19.4 49.2 12.8 41.4 13.4 31.4C14 21.6 20.6 15.8 30.6 15.2Z" />
-    <path fill="none" stroke="currentColor" stroke-width="3.6" d="M27.6 13.4C38.6 12 46.8 19.4 46.6 30C46.4 40.8 38.6 47.6 28.2 47.4C17.8 47.2 10.6 40 11 29.8C11.4 20.6 17.4 14.6 27.6 13.4C30.2 13.2 32.6 13.6 34.4 14.4" />
-    <path fill="currentColor" d="M52 6.5C52.6 10 53.6 11 57 11.6C53.6 12.2 52.6 13.2 52 16.7C51.4 13.2 50.4 12.2 47 11.6C50.4 11 51.4 10 52 6.5Z" />
+    <path fill="#7899ed" transform="translate(2.4 1.8)" d="M31.2 26.6C39.4 26.2 45.4 31.8 45.2 39.6C45 47.4 39 52.8 31 52.6C23 52.4 17.6 46.8 17.8 39.4C18 32 23.4 27 31.2 26.6Z" />
+    <path fill="none" stroke="currentColor" stroke-width="3.8" d="M41.6 9.6C31.4 10.8 21.6 20.4 19.4 34.6C17.8 45.4 23.2 51.8 30.8 51.8C38.6 51.8 43.8 46.4 43.8 39.4C43.8 32.6 38.6 27.8 31.8 27.8C25.4 27.8 20.8 31.4 19.6 36.8" />
+    <path fill="none" stroke="currentColor" stroke-width="3.8" d="M50.4 52.2H58.2" />
   </g>
 </svg>

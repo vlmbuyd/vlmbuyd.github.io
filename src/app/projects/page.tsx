@@ -25,10 +25,10 @@ export default function ProjectsPage() {
           <span className="ko">프로젝트</span>
         </h1>
         <p className="muted lead" data-reveal="" style={vars({ '--d': 2 })}>
-          팀 프로젝트와 개인 프로젝트를 모았습니다. knot을 만들며 겪은 문제와 해결 과정은 포트폴리오에서 더 자세히 소개합니다.
+          팀 프로젝트와 개인 프로젝트를 모았습니다. knot을 만들며 풀어 온 문제와 해결 과정은 knot 페이지에 포트폴리오로 정리했습니다.
         </p>
         <p data-reveal="" style={vars({ '--d': 3 })}>
-          <Link href="/portfolio" className="arrow-link">
+          <Link href="/projects/knot#portfolio" className="arrow-link">
             knot 포트폴리오 <span className="arrow">→</span>
           </Link>
         </p>

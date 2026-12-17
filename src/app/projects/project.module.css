@@ -437,3 +437,20 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* knot 페이지 안에 이어 붙인 포트폴리오 */
+.portfolio {
+  margin-top: clamp(72px, 9vw, 128px);
+  padding-top: clamp(40px, 5vw, 64px);
+  border-top: 1px solid var(--line);
+  scroll-margin-top: calc(var(--header-h, 64px) + 12px);
+}
+.portfolioHead {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.portfolioHead h2 {
+  font-size: clamp(28px, 3.4vw, 42px);
+  letter-spacing: -0.045em;
+}
