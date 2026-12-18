@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getSeries } from '@/lib/content';
-import { recentFirst } from '@/lib/shelf';
+import { newestStudyFirst, volumeNumber } from '@/lib/shelf';
 import ShelfAll from '../ShelfAll';
 import { volumeEntry } from '../entries';
 
@@ -10,13 +10,14 @@ export const metadata: Metadata = {
 };
 
 export default function NotesPage() {
-  const study = getSeries().filter((v) => v.data.kind === 'study');
+  const all = getSeries();
+  const study = all.filter((v) => v.data.kind === 'study');
   return (
     <ShelfAll
       title="공부 노트"
       count={`${study.length}권`}
-      intro="최근에 정리한 노트부터 놓았습니다. 책등에 손을 올리면 표지가 펼쳐집니다."
-      entries={recentFirst(study).map((v) => volumeEntry(v, study.indexOf(v) + 1))}
+      intro="최근에 시작한 노트부터 놓았습니다. 책등에 손을 올리면 표지가 펼쳐집니다."
+      entries={newestStudyFirst(study).map((v) => volumeEntry(v, volumeNumber(v, all)))}
     />
   );
 }

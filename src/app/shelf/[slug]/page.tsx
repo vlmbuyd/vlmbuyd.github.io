@@ -5,7 +5,7 @@ import clsx from 'clsx';
 import Volume from '../Volume';
 import JournalRail from '../JournalRail';
 import { journalEntry, newestFirst } from '../entries';
-import { chapterNumber, personalSeries, seriesStatus } from '@/lib/shelf';
+import { chapterNumber, personalSeries, seriesStatus, volumeNumber } from '@/lib/shelf';
 import PluckLine from '@/components/PluckLine';
 import MapPreview from '@/app/maps/MapPreview';
 import PostCard from '@/components/PostCard';
@@ -43,13 +43,12 @@ export default async function SeriesPage({ params }: Params) {
     { key: 'notes', eyebrow: 'Notes', title: '정리 노트', hint: '블로그에 올리지 않고 혼자 정리해 둔 글', items: notes },
   ].filter((g) => g.items.length > 0);
   const status = seriesStatus(series);
-  const study = allSeries.filter((v) => v.data.kind === 'study');
   const intro = series.body.trim() ? (await renderMarkdown(series.body)).html : '';
   return (
     <div>
       <header className={clsx('wrap', s.book)}>
         <div className="dance-on-hover" data-reveal="">
-          <Volume series={series} number={study.findIndex((v) => v.id === series.id) + 1} />
+          <Volume series={series} number={d.kind === 'study' ? volumeNumber(series, allSeries) : undefined} />
         </div>
         <div className={s.info}>
           <Link href={personalSeries(series) ? '/shelf/#records' : '/shelf/#dev'} className={clsx('eyebrow', s.back)} data-reveal="">

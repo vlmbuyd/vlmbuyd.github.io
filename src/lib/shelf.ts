@@ -30,3 +30,19 @@ export const recentFirst = <T extends Series>(list: T[]) => [...list].sort((a, b
 
 /** 서재 첫 화면에 한 번에 보여 줄 묶음과 글의 수 */
 export const SHELF_PREVIEW = 6;
+
+const started = ({ data }: Series) => (data.period ? new Date(data.period.from + '-01').valueOf() : Infinity);
+
+/** 공부 노트의 권 번호는 공부를 시작한 차례대로 매기고, 아직 시작하지 않은 책은 맨 뒤 번호를 받습니다. */
+export function volumeNumber(series: Series, all: Series[]) {
+  const study = all.filter((v) => v.data.kind === 'study').sort((a, b) => started(a) - started(b) || a.data.order - b.data.order);
+  return study.findIndex((v) => v.id === series.id) + 1;
+}
+
+/** 공부 노트는 최근에 시작한 책부터 놓고, 아직 시작하지 않은 책은 맨 뒤에 둡니다. */
+export const newestStudyFirst = (study: Series[]) =>
+  [...study].sort((a, b) => {
+    const [x, y] = [started(a), started(b)];
+    if (x === Infinity || y === Infinity) return x === y ? a.data.order - b.data.order : x === Infinity ? 1 : -1;
+    return y - x || b.data.order - a.data.order;
+  });

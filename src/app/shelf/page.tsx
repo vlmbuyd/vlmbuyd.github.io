@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import BookCover from '@/components/BookCover';
 import { getBooks, type Book } from '@/lib/books';
 import { getPosts, getSeries } from '@/lib/content';
-import { personalSeries, recentFirst, seriesStatus, SHELF_PREVIEW } from '@/lib/shelf';
+import { newestStudyFirst, personalSeries, recentFirst, seriesStatus, SHELF_PREVIEW, volumeNumber } from '@/lib/shelf';
 import { vars } from '@/lib/css';
 import Shelves from './Shelves';
 import BookList from './BookList';
@@ -48,11 +48,11 @@ export default function ShelfPage() {
         <p>책 한 권이나 주제 하나를 정해 두고 공부하며 정리한 기록입니다.<br />궁금한 편부터 골라 읽어도 괜찮습니다.</p>
       </div>
       <div className={s.volumes}>
-        {recentFirst(study)
+        {newestStudyFirst(study)
           .slice(0, SHELF_PREVIEW)
           .map((v, i) => (
           <Link className={s.item} key={v.id} href={`/shelf/${v.id}`} style={vars({ '--order': i })}>
-            <Volume series={v} number={study.indexOf(v) + 1} />
+            <Volume series={v} number={volumeNumber(v, series)} />
             <div className={s.detail}>
               <strong>{v.posts.length ? `${v.posts.length}편 정리` : '아직 정리한 글이 없습니다'}</strong>
               <span>{seriesStatus(v)}</span>
