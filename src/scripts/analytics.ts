@@ -95,7 +95,14 @@ export async function initAnalytics() {
     property_denylist: ['$external_click_url', '$title'],
     enable_heatmaps: true,
     person_profiles: 'identified_only',
-    session_recording: { maskAllInputs: true, maskTextSelector: '*' },
+    // 공개 본문은 그대로 녹화하고, 입력값은 캔버스의 검색과 편집 칸에서만 보여 줍니다.
+    session_recording: {
+      maskAllInputs: true,
+      maskInputFn: (text, el) =>
+        el?.matches('[data-canvas] :is(input[type="search"], input:not([type]), input[type="text"], input[type="url"], textarea)')
+          ? text
+          : '*'.repeat(text.length),
+    },
   });
   posthog.register({ theme: document.documentElement.dataset.theme ?? 'dark' });
   ph = posthog;

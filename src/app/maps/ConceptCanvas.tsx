@@ -177,7 +177,7 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
   }
 
   return (
-    <div className={s.shell + ' ph-no-capture ph-ignore-input'} data-editing={editing || undefined} data-canvas={id}>
+    <div className={s.shell} data-editing={editing || undefined} data-canvas={id}>
       <div className={s.bar}>
         <Link
           href={fromActivity ? '/activities/woowacourse/' : `/shelf/${series}/`}
