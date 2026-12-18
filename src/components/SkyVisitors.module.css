@@ -8,12 +8,42 @@
 }
 .guest {
   position: absolute;
+}
+.mid {
+  display: block;
   opacity: 0;
+  pointer-events: auto;
+  cursor: grab;
+}
+.bob {
+  display: block;
 }
 .guest :global(svg) {
   display: block;
   width: 100%;
   height: auto;
+}
+/* 떠 있는 동안 무중력으로 천천히 오르내리고, 표창과 농구공은 제자리에서 천천히 돕니다. */
+@media (prefers-reduced-motion: no-preference) {
+  .bob {
+    animation: bob var(--t-float) var(--ease-in-out) infinite alternate;
+  }
+  .spin :global(svg) {
+    animation: spin calc(var(--t-float) * 1.4) linear infinite;
+  }
+}
+@keyframes bob {
+  from {
+    transform: translateY(0) rotate(calc(var(--float-tilt) * -1));
+  }
+  to {
+    transform: translateY(calc(var(--float-lift) * -1.4)) rotate(var(--float-tilt));
+  }
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
 }
 
 /* 별똥별: 둥근 머리에 은은한 빛이 번지고, 꼬리는 머리 쪽만 밝다가 길게 흐려집니다. 왼쪽 끝이 머리입니다. */

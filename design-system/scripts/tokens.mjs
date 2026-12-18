@@ -41,10 +41,10 @@ const shared = [
   ['--t-float', t.COSMOS.floatDur],
   ['--float-lift', t.COSMOS.floatLift],
   ['--float-tilt', t.COSMOS.floatTilt],
+  ['--libra-step', `${t.COSMOS.libra.linkStep}ms`],
+  ['--libra-scale', `${t.COSMOS.libra.scaleAt}ms`],
   ['--t-sky', t.COSMOS.skyCycle],
   ['--t-sky-2', t.COSMOS.skyCycle2],
-  ['--t-stars', t.COSMOS.starsDur],
-  ['--t-satellite', t.COSMOS.satelliteDur],
   ['/* 글꼴 */'],
   ['--font-sans', t.FONTS.sans],
   ['--font-serif', t.FONTS.serif],
@@ -120,8 +120,6 @@ const json = {
     float: typed(t.COSMOS.floatDur, 'duration'),
     sky: typed(t.COSMOS.skyCycle, 'duration'),
     sky2: typed(t.COSMOS.skyCycle2, 'duration'),
-    stars: typed(t.COSMOS.starsDur, 'duration'),
-    satellite: typed(t.COSMOS.satelliteDur, 'duration'),
   },
   $extensions: {
     'vlmbuyd.illustration': {

@@ -23,8 +23,8 @@
   transform: scale(1.06) rotate(1.2deg);
 }
 /* 밤하늘 썸네일에 손을 올리거나 누르면 대부분 별똥별이 스쳐 지나갑니다. 종이 썸네일에는 두지 않습니다.
-   카드마다 높이, 기울기, 길이, 빠르기, 방향이 다르고(src/lib/cosmos.ts), 몇 장은 두 개가 잇따라 지나가거나
-   아주 가끔 작은 우주선이 대신 지나갑니다. 지나가지 않는 카드도 남겨 둡니다. */
+   처음 값은 카드마다 정해 두고(src/lib/cosmos.ts), 손을 올릴 때마다 개수, 시작 자리, 기울기, 길이, 빠르기, 방향,
+   두 번째 별똥별의 간격을 새로 굴립니다(SkyVisitors). 아주 가끔 작은 우주선이 대신 지나가고, 가끔은 아무것도 지나가지 않습니다. */
 .card:is([data-sky='one'], [data-sky='two'], [data-sky='ship']) :global(.thumb.night)::after,
 .card[data-sky='two'] :global(.thumb.night)::before {
   content: '';
@@ -35,6 +35,7 @@
   height: 2px;
   border-radius: 2px;
   background: linear-gradient(var(--m-tail), transparent, var(--cosmos-star));
+  filter: drop-shadow(0 0 3px var(--cosmos-glow));
   opacity: 0;
   transform: rotate(var(--m-tilt));
   pointer-events: none;
@@ -42,20 +43,21 @@
 .card[data-sky='two'] :global(.thumb.night)::before {
   --m-y0: var(--m2-y0);
   --m-y1: var(--m2-y1);
-  width: calc(var(--m-len) * 0.7);
+  width: calc(var(--m-len) * var(--m2-k, 0.7));
 }
 .card[data-sky='ship'] :global(.thumb.night)::after {
   width: 20%;
   height: auto;
   aspect-ratio: 160 / 96;
   background: url('/cosmos/ship.svg') center / contain no-repeat;
+  filter: none;
 }
 @media (prefers-reduced-motion: no-preference) {
   .card:is(:hover, :focus-visible, :active) :global(.thumb.night)::after {
     animation: meteor calc(var(--t-meteor) * var(--m-speed)) var(--ease) 120ms both;
   }
   .card:is(:hover, :focus-visible, :active) :global(.thumb.night)::before {
-    animation: meteor calc(var(--t-meteor) * var(--m-speed) * 0.8) var(--ease) calc(var(--t-meteor) * 0.45) both;
+    animation: meteor calc(var(--t-meteor) * var(--m-speed) * 0.8) var(--ease) calc(var(--t-meteor) * var(--m2-delay, 0.45)) both;
   }
   .card[data-sky='ship']:is(:hover, :focus-visible, :active) :global(.thumb.night)::after {
     animation: meteor calc(var(--t-meteor) * 2.4) var(--ease-in-out) 120ms both;

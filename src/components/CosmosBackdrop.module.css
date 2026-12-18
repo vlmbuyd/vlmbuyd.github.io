@@ -50,105 +50,173 @@
   overflow: visible;
 }
 
-/* 별자리 */
-.link {
-  fill: none;
-  stroke: var(--text-3);
-  stroke-width: 1.4;
-  stroke-dasharray: 2 6;
-  stroke-linecap: round;
-}
-.linkLit {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  /* 마우스를 떼면 마지막 선부터 거꾸로 빠르게 지워집니다. */
-  transition: stroke-dashoffset calc(var(--t-base) * 1.2) var(--ease) calc((6 - var(--k)) * 40ms);
-}
-:hover > .backdrop .linkLit {
-  stroke-dashoffset: 0;
-  transition: stroke-dashoffset var(--t-slow) var(--ease-in-out) calc(var(--k) * 260ms + 120ms);
-}
-.star {
-  fill: var(--graphite);
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform var(--t-base) var(--spring) calc((6 - var(--k)) * 40ms), fill var(--t-base) var(--ease);
-}
-.ray {
-  fill: none;
+/* 공통 선 */
+.hull,
+.nozzle,
+.fin,
+.rock,
+.leaf,
+.dome,
+.stem,
+.soil,
+.crater,
+.seam,
+.port {
   stroke: var(--graphite);
-  stroke-width: 1;
+  stroke-width: 3.2;
   stroke-linecap: round;
-}
-:hover > .backdrop .star {
-  fill: var(--text);
-  transform: scale(1.5);
-  transition: transform var(--t-slow) var(--spring) calc(var(--k) * 260ms + 60ms), fill var(--t-base) var(--ease) calc(var(--k) * 260ms);
+  stroke-linejoin: round;
 }
 
-/* 인공위성 */
-.orbit {
-  fill: none;
-  stroke: var(--text-3);
-  stroke-width: 1.4;
-  stroke-dasharray: 3 9;
-  stroke-linecap: round;
+/* 로켓 */
+.hull {
+  fill: var(--paper-raised);
 }
-.part,
-.grid,
-.signal path {
-  fill: none;
-  stroke: var(--graphite);
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.nozzle {
+  fill: var(--paper-raised);
 }
-.part {
-  stroke-width: 4.4;
-}
-.grid {
-  stroke-width: 2.2;
-}
-.panel {
-  fill: var(--pencil-sky);
-  stroke: var(--graphite);
-  stroke-width: 4.4;
-  stroke-linejoin: round;
+.fin {
+  fill: var(--pencil-clay);
   transition: fill var(--t-slow) var(--ease);
 }
-:hover > .backdrop .panel {
-  fill: var(--accent);
-}
-.body {
-  fill: var(--paper-raised);
-  stroke: var(--graphite);
-  stroke-width: 4.4;
-}
-.window {
+.seam {
   fill: none;
-  stroke: var(--accent);
-  stroke-width: 3.4;
+  stroke-width: 2;
 }
-.blink {
+.port {
+  fill: var(--pencil-sky);
+  transition: fill var(--t-slow) var(--ease);
+}
+.glint {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.flame {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  scale: 1 0.7;
+  transition: scale var(--t-slow) var(--spring);
+}
+.flameOut {
+  fill: var(--pencil-ochre);
+  stroke: var(--graphite);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+.flameIn {
   fill: var(--accent);
 }
-.signal {
+.rocket {
+  transition: translate var(--t-slow) var(--ease);
+}
+.smoke circle {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 2.4;
+}
+.smoke {
+  opacity: 0;
+  translate: 12px -12px;
+  transition: opacity var(--t-slow) var(--ease), translate var(--t-slow) var(--ease);
+}
+.spark,
+.motes path {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+:hover > .backdrop .flame {
+  scale: 1 1.25;
+}
+:hover > .backdrop .rocket {
+  translate: 10px -12px;
+}
+:hover > .backdrop .smoke {
+  opacity: 0.9;
+  translate: 0 0;
+}
+:hover > .backdrop .fin {
+  fill: var(--accent);
+}
+
+/* 새싹 돔 */
+.rock {
+  fill: var(--paper-raised);
+}
+.crater {
+  fill: none;
+  stroke-width: 2;
+}
+.soil {
+  fill: none;
+  stroke-width: 2.4;
+}
+.dome {
+  fill: color-mix(in srgb, var(--pencil-sky) 10%, transparent);
+  stroke-width: 2.6;
+}
+.domeGlint {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+.stem {
+  fill: none;
+  stroke: var(--pencil-sage);
+  stroke-width: 3.4;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0.42;
+  transition: stroke-dashoffset var(--t-draw) var(--ease-in-out) 200ms;
+}
+.leaf {
+  fill: var(--pencil-sage);
+  stroke-width: 2.4;
+  transition: fill var(--t-slow) var(--ease);
+}
+.grow {
+  transform-box: view-box;
+  transform-origin: 120px 96px;
+  scale: 0;
+  transition: scale var(--t-base) var(--ease);
+}
+.bloom {
+  fill: var(--pencil-ochre);
+  stroke: var(--graphite);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  scale: 0;
+  transition: scale var(--t-base) var(--ease);
+}
+.motes {
   opacity: 0;
   transition: opacity var(--t-slow) var(--ease);
 }
-.signal path {
-  stroke: var(--accent);
-  stroke-width: 3.6;
+/* 마우스를 올리면 줄기가 끝까지 자라고, 위 잎이 펼쳐진 뒤 별꽃이 핍니다. 떼면 거꾸로 접힙니다. */
+:hover > .backdrop .stem {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--t-draw) var(--ease-in-out);
 }
-:hover > .backdrop .signal {
+:hover > .backdrop .grow {
+  scale: 1;
+  transition: scale var(--t-slow) var(--spring) calc(var(--t-draw) * 0.55);
+}
+:hover > .backdrop .bloom {
+  scale: 1;
+  transition: scale var(--t-slow) var(--spring) calc(var(--t-draw) * 0.9);
+}
+:hover > .backdrop .motes {
   opacity: 1;
+  transition: opacity var(--t-slow) var(--ease) var(--t-draw);
 }
-.craft {
-  transform-box: fill-box;
-  transform-origin: center;
+:hover > .backdrop .leaf {
+  fill: color-mix(in srgb, var(--pencil-sage) 70%, var(--accent));
 }
 
 /* 별똥별 두 개. 주기가 서로 달라 같은 자리에서 반복되지 않습니다. */
@@ -178,26 +246,31 @@
   :hover > .backdrop .wobble {
     filter: url(#pencil-boil);
   }
-  .star {
-    animation: twinkle var(--tw) var(--ease-in-out) infinite alternate;
+  .flameIn {
+    animation: flicker 0.9s var(--ease-in-out) infinite alternate;
   }
-  .orbit {
-    animation: orbit-march var(--t-satellite) linear infinite;
+  .flame {
+    animation: flicker-out 1.3s var(--ease-in-out) infinite alternate;
   }
-  .craft {
-    animation: craft-bob calc(var(--t-drift) * 0.5) var(--ease-in-out) infinite alternate;
+  .bloom {
+    rotate: 0deg;
+    animation: spin calc(var(--t-drift) * 0.5) linear infinite;
   }
-  .blink {
-    animation: blink 2.4s steps(1) infinite;
+  .spark,
+  .motes path {
+    animation: twinkle 2.2s var(--ease-in-out) infinite alternate;
   }
-  .signal path {
-    animation: ping 1.8s var(--ease) infinite;
+  :hover > .backdrop .smoke circle {
+    animation: puff 2.4s var(--ease) infinite;
   }
-  .signal path:nth-child(2) {
-    animation-delay: 0.3s;
+  .smoke circle:nth-child(2) {
+    animation-delay: 0.5s;
   }
-  .signal path:nth-child(3) {
-    animation-delay: 0.6s;
+  .smoke circle:nth-child(3) {
+    animation-delay: 1s;
+  }
+  .smoke circle:nth-child(4) {
+    animation-delay: 1.5s;
   }
   /* 주기의 대부분은 숨어 있다가 짧은 순간에만 지나갑니다. 처음 들어온 뒤 몇 초 지나 한 번 보이도록 시작점을 당겨 둡니다. */
   .meteor {
@@ -225,40 +298,38 @@
     opacity: 1;
   }
 }
-@keyframes orbit-march {
-  to {
-    stroke-dashoffset: -120;
-  }
-}
-@keyframes craft-bob {
+@keyframes flicker {
   from {
-    translate: 0 0;
-    rotate: -2deg;
+    opacity: 0.6;
   }
   to {
-    translate: 0 -7px;
-    rotate: 2deg;
-  }
-}
-@keyframes blink {
-  0%,
-  70% {
-    opacity: 0.25;
-  }
-  72%,
-  86% {
     opacity: 1;
   }
 }
-@keyframes ping {
-  0% {
-    opacity: 0;
+@keyframes flicker-out {
+  from {
+    rotate: -3deg;
   }
-  30% {
+  to {
+    rotate: 3deg;
+  }
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes puff {
+  0% {
+    opacity: 0.3;
+    scale: 0.8;
+  }
+  50% {
     opacity: 1;
   }
   100% {
-    opacity: 0;
+    opacity: 0.2;
+    scale: 1.3;
   }
 }
 @keyframes sky-pass {

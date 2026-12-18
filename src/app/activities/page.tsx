@@ -16,7 +16,7 @@ export default function ActivitiesPage() {
   return (
     <div className="acts">
       <header className="wrap head">
-        <CosmosBackdrop scene="satellite" />
+        <CosmosBackdrop scene="sprout" />
         <span className="eyebrow" data-reveal="">
           Activities
         </span>

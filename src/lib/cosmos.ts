@@ -45,18 +45,44 @@ export function cardSky(id: string): { kind: SkyPass; style: Record<string, stri
 }
 
 /**
- * 빈 여백에 띄우는 오브제. 뜬금없지 않도록 글을 쓰는 자리와 이어지는 것만 둡니다.
- * 글 목록에는 노트북에서 막 떠오른 헬멧 쓴 고양이를 한 장면으로 둡니다. 글 안에서는 SkyVisitors 가 가끔 손님으로 띄웁니다.
+ * 글 목록 옆 빈 여백에 두는 한 장면. 뒤에서 본 노트북에서 점선 끈 하나로 이어진 헬멧 쓴 고양이가 둥실 떠올라 있고,
+ * 둘레에 작은 별 세 개가 반짝입니다. 좌표는 장면 칸(px) 기준입니다.
  */
-export type Floater = { name: string; tint: string; width: number; x: number; y: number };
+export type Floater = { name: string; tint: string; width: number; x: number; y: number; lift?: number; tilt?: number };
+export type FloatSceneDef = { width: number; height: number; items: Floater[]; tether?: string; stars?: [number, number][] };
 export const FLOAT_SCENES = {
-  posts: [
-    { name: 'laptopcode', tint: 'sky', width: 96, x: 0, y: 92 },
-    { name: 'spacecat', tint: 'lavender', width: 84, x: 74, y: 0 },
-  ],
-} satisfies Record<string, Floater[]>;
+  posts: {
+    width: 184,
+    height: 196,
+    items: [
+      { name: 'laptopcode', tint: 'sky', width: 96, x: 4, y: 108, lift: 2, tilt: -5 },
+      { name: 'spacecat', tint: 'lavender', width: 80, x: 92, y: 0, lift: 5 },
+    ],
+    tether: 'M114 74 C118 98 84 104 86 128',
+    stars: [
+      [164, 26],
+      [22, 64],
+      [172, 140],
+    ],
+  },
+} satisfies Record<string, FloatSceneDef>;
 export type FloatScene = keyof typeof FLOAT_SCENES;
 
-/** 글을 읽는 동안 가끔 여백에 나타날 손님 목록(이름:색연필). 헬멧 쓴 고양이와 분류에 맞는 물건(회고와 서평은 공책, 개발과 공부는 노트북) */
-export const visitorsFor = (category: string) =>
-  ['spacecat:lavender', category === 'journal' || category === 'review' ? 'retronote:ochre' : 'laptopcode:sky'].join(' ');
+/**
+ * 글을 읽다 가끔 여백에 나타나는 이스터에그 오브제(이름:색연필). 우주를 떠도는 낙서 결로 글쓴이의 취향을 은유합니다.
+ * 뒤에서 본 노트북, 헬멧 쓴 고양이, 궤도 두른 농구공, 야구 글러브, 춤 동작, 표창, 라면 그릇, 펄럭이는 망토, 회고 공책.
+ * 글 목록 옆에는 노트북과 고양이가 이미 있으니 목록에서는 둘을 빼고 고릅니다.
+ */
+export const EGGS = [
+  'laptopcode:sky',
+  'spacecat:lavender',
+  'hoopball:ochre',
+  'baseglove:clay',
+  'dancer:rose',
+  'shuriken:sky',
+  'ramenbowl:ochre',
+  'windcloak:sage',
+  'retronote:ochre',
+];
+export const eggsFor = (where: 'post' | 'list') =>
+  where === 'list' ? EGGS.filter((e) => !/^(laptopcode|spacecat):/.test(e)) : EGGS;

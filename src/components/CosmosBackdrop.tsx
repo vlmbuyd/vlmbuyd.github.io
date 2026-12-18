@@ -1,86 +1,76 @@
 /**
- * 인터랙션이 없는 페이지 머리 뒤에 깔아 두는 아주 옅은 우주. 오른쪽 위 테마 버튼의 행성과 겹치지 않도록 행성 대신 다른 장면을 둡니다.
- * - stars : 프로젝트. 일곱 별이 옅은 점선으로 이어진 별자리. 머리에 마우스를 올리면 별이 하나씩 반짝이며 선이 차례로 이어집니다.
- * - satellite : 활동. 점선 궤도를 따라 떠 있는 인공위성. 마우스를 올리면 안테나에서 신호가 퍼지고 태양 전지판이 빛납니다.
- * 평소에는 잔잔하게 두둥실 떠 있고, 별똥별 두 개가 서로 다른 주기로 가끔 지나갑니다.
+ * 인터랙션이 없는 페이지 머리 뒤에 깔아 두는 옅은 우주 장면. 오른쪽 위 테마 버튼의 행성, 첫 화면의 천칭자리와 겹치지 않게 다른 모티프를 둡니다.
+ * - rocket : 프로젝트. 만든 것을 쏘아 올리는 로켓.
+ * - sprout : 활동. 소행성 위 유리 돔에서 자라는 새싹. "Where I grew" 와 이어집니다.
+ * 평소에는 옅게 두둥실 떠 있고, 머리에 마우스를 올리면 진해지며 그림에 맞는 움직임이 살아납니다. 별똥별 두 개가 서로 다른 주기로 가끔 지나갑니다.
  * 마우스를 떼도 움직임이 끊기지 않도록 호버 변화는 모두 전환(transition)으로 되돌아갑니다. 움직임 줄이기 설정이면 멈춰 있습니다.
  */
 import s from './CosmosBackdrop.module.css';
-import { vars } from '@/lib/css';
 
-// 별자리의 별 자리와 잇는 순서. 특정 별자리를 그대로 옮기지 않은 이 사이트만의 모양입니다.
-const STARS: [number, number, number][] = [
-  [30, 128, 2.2],
-  [76, 98, 2.6],
-  [116, 112, 2],
-  [150, 66, 3.2],
-  [198, 50, 2.4],
-  [228, 102, 2.6],
-  [180, 132, 2.2],
-];
-const LINKS: [number, number][] = [
-  [0, 1],
-  [1, 2],
-  [2, 3],
-  [3, 4],
-  [4, 5],
-  [5, 6],
-  [6, 2],
-];
-const line = ([a, b]: [number, number]) => `M${STARS[a][0]} ${STARS[a][1]} L${STARS[b][0]} ${STARS[b][1]}`;
-const sparkle = (x: number, y: number, r: number) => `M${x} ${y - r} L${x} ${y + r} M${x - r} ${y} L${x + r} ${y}`;
-
-function Constellation() {
+/** 프로젝트: 만든 것을 쏘아 올리는 손그림 로켓. 평소에는 불꽃이 작게 일렁이고, 마우스를 올리면 불꽃이 커지며 연기를 뿜고 조금 솟아오릅니다. */
+function Rocket() {
   return (
-    <svg viewBox="0 0 260 170" className={s.art}>
+    <svg viewBox="0 0 240 240" className={s.art}>
       <g filter="url(#pencil)" className={s.wobble}>
-        {LINKS.map((l, i) => (
-          <path key={'base' + i} d={line(l)} className={s.link} />
-        ))}
-        {LINKS.map((l, i) => (
-          <path key={'lit' + i} d={line(l)} pathLength={1} className={s.linkLit} style={vars({ '--k': i })} />
-        ))}
-        {STARS.map(([x, y, r], i) => (
-          <g key={i} className={s.star} style={vars({ '--k': i, '--tw': `${2.6 + ((i * 7) % 5) * 0.7}s` })}>
-            <circle cx={x} cy={y} r={r} />
-            {r >= 2.6 && <path d={sparkle(x, y, r * 3)} className={s.ray} />}
+        <g className={s.smoke}>
+          <circle cx="62" cy="196" r="13" />
+          <circle cx="40" cy="214" r="9" />
+          <circle cx="82" cy="216" r="10" />
+          <circle cx="24" cy="230" r="6" />
+        </g>
+        <g className={s.rocket} transform="rotate(38 120 120)">
+          <g className={s.flame}>
+            <path d="M104 158 Q120 214 136 158 Q120 170 104 158 Z" className={s.flameOut} />
+            <path d="M112 158 Q120 190 128 158 Q120 164 112 158 Z" className={s.flameIn} />
           </g>
-        ))}
+          <path d="M96 128 L74 160 L98 154 Z M144 128 L166 160 L142 154 Z" className={s.fin} />
+          <path d="M120 40 C142 60 150 92 146 146 Q120 156 94 146 C90 92 98 60 120 40 Z" className={s.hull} />
+          <path d="M101 66 Q120 58 139 66" className={s.seam} />
+          <circle cx="120" cy="96" r="13" className={s.port} />
+          <path d="M113 90 Q116 86 121 86" className={s.glint} />
+          <path d="M104 146 L136 146 L132 158 L108 158 Z" className={s.nozzle} />
+        </g>
+        <path d="M196 34 L196 46 M190 40 L202 40" className={s.spark} />
+        <path d="M206 92 L206 100 M202 96 L210 96" className={s.spark} />
       </g>
     </svg>
   );
 }
 
-function Satellite() {
+/** 활동: 작은 소행성 위 유리 돔 안에서 자라는 새싹. 마우스를 올리면 줄기가 자라고 잎이 펼쳐지며 끝에 별꽃이 핍니다. */
+function Sprout() {
   return (
-    <svg viewBox="0 0 280 190" className={s.art}>
-      <path d="M8 168 C60 120 150 92 272 70" className={s.orbit} />
-      <g className={s.craft}>
-        <g filter="url(#pencil)" className={s.wobble} transform="translate(150 86) rotate(-16) scale(0.62) translate(-100 -70)">
-          <g className={s.signal}>
-            <path d="M90 22 Q100 14 110 22" />
-            <path d="M82 12 Q100 -2 118 12" />
-            <path d="M74 2 Q100 -18 126 2" />
-          </g>
-          <path d="M100 52 L100 40 M86 40 Q100 28 114 40" className={s.part} />
-          <path d="M20 56 L72 56 L72 84 L20 84 Z M128 56 L180 56 L180 84 L128 84 Z" className={s.panel} />
-          <path d="M37 56 L37 84 M55 56 L55 84 M20 70 L72 70 M145 56 L145 84 M163 56 L163 84 M128 70 L180 70" className={s.grid} />
-          <path d="M72 70 L84 70 M116 70 L128 70" className={s.part} />
-          <path d="M88 52 L112 52 Q116 52 116 56 L116 84 Q116 88 112 88 L88 88 Q84 88 84 84 L84 56 Q84 52 88 52 Z" className={s.body} />
-          <circle cx="100" cy="70" r="6" className={s.window} />
-          <circle cx="180" cy="56" r="3.4" className={s.blink} />
+    <svg viewBox="0 0 240 240" className={s.art}>
+      <g filter="url(#pencil)" className={s.wobble}>
+        <path d="M44 162 C46 138 80 128 120 130 C160 128 194 140 196 162 C194 184 158 198 120 196 C80 198 46 186 44 162 Z" className={s.rock} />
+        <path d="M70 170 Q78 164 88 170 Q78 176 70 170 Z M150 178 Q156 174 164 178 Q156 182 150 178 Z M128 186 Q132 183 137 186" className={s.crater} />
+        <path d="M62 150 Q120 160 178 150" className={s.soil} />
+        <path d="M120 150 C116 132 124 116 120 98 C117 84 123 72 120 58" pathLength={1} className={s.stem} />
+        <path d="M119 128 C104 126 94 116 92 104 C106 104 116 114 119 128 Z" className={s.leaf} />
+        <path d="M121 120 C134 116 144 104 146 92 C132 94 123 106 121 120 Z" className={s.leaf} />
+        <g className={s.grow}>
+          <path d="M120 92 C108 86 102 76 102 66 C112 68 119 78 120 92 Z" className={s.leaf} />
+          <path d="M121 84 C132 80 138 70 138 60 C128 62 122 72 121 84 Z" className={s.leaf} />
+        </g>
+        <path d="M120 40 L124 50 L135 50 L126 57 L130 68 L120 61 L110 68 L114 57 L105 50 L116 50 Z" className={s.bloom} />
+        <path d="M60 150 C58 70 182 70 180 150" className={s.dome} />
+        <path d="M78 112 Q86 92 104 84" className={s.domeGlint} />
+        <g className={s.motes}>
+          <path d="M200 70 L200 80 M195 75 L205 75" />
+          <path d="M36 96 L36 104 M32 100 L40 100" />
+          <path d="M188 124 L188 130 M185 127 L191 127" />
         </g>
       </g>
     </svg>
   );
 }
 
-export default function CosmosBackdrop({ scene }: { scene: 'stars' | 'satellite' }) {
+export default function CosmosBackdrop({ scene }: { scene: 'rocket' | 'sprout' }) {
   return (
     <div className={s.backdrop} aria-hidden="true">
       <span className={s.dust} />
       <span className={s.scene} data-scene={scene}>
-        <span className={s.float}>{scene === 'stars' ? <Constellation /> : <Satellite />}</span>
+        <span className={s.float}>{scene === 'rocket' ? <Rocket /> : <Sprout />}</span>
       </span>
       <span className={s.meteor} />
       <span className={s.meteor2} />

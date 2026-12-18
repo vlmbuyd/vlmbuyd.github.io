@@ -1,16 +1,20 @@
 'use client';
 /**
  * 글을 읽다 보면 가끔 생기는 작은 재미.
- * - 손님: 글 안(data-visitors 표시가 있는 페이지)에서만, 정해지지 않은 때에 본문 옆 빈 여백 어딘가로 오브제 하나가 쓱 나타나
- *   둥실 떠오르다 쓱 사라집니다. 한 글에서 COSMOS.visitor.max 번까지만 나오고, 여백이 모자라면 나오지 않습니다.
- * - 별똥별: 어느 페이지에서나 아주 가끔 한 번 지나갑니다. 본문 옆 여백이 넉넉하면 여백 쪽으로, 아니면 화면 맨 위쪽으로만 은은하게 지나가
- *   글 읽기를 가리지 않습니다.
+ * - 이스터에그 손님: data-visitors 표시가 있는 페이지(글 안, 글 목록)에서 페이지를 열 때마다 확률로 정합니다. 그래서 어떤 글에서 나올지,
+ *   언제 어디서 무엇이 나올지 모릅니다. 취향을 담은 오브제 하나가 본문 옆 빈 여백으로 쓱 들어와 몇 초 둥실 떠 있다가,
+ *   시간이 지나면 흘러가 사라지고, 스크롤을 내리면 페이지와 함께 밀려 올라가 사라지고, 마우스를 올리거나 누르면 우주로 휙 밀려 나갑니다.
+ *   한 페이지에 둘까지만, 같은 오브제가 연달아 나오지 않게 최근에 본 것은 건너뜁니다. 여백이 모자란 화면에서는 오른쪽 가장자리에 살짝만 걸칩니다.
+ * - 별똥별: 어느 페이지에서나, 글을 읽는 중에도 아주 가끔 한 번 지나갑니다. 드물게 지나가니 자리는 가리지 않고 본문 위로도 지나가며,
+ *   색보다 둥근 머리와 은은한 빛, 길게 흐려지는 꼬리로 예쁘게 둡니다.
+ * - 썸네일 별똥별: 밤하늘 썸네일에 손을 올릴 때마다 몇 개가, 어디서, 어느 각도로, 얼마나 빨리 지나갈지 새로 굴립니다.
  * 탭이 가려져 있거나 움직임 줄이기 설정이면 아무것도 나오지 않습니다. 화면 읽기 도구에는 보이지 않습니다.
  */
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Doodle from './Doodle';
 import { COSMOS } from '@ds/tokens';
+import { eggsFor } from '@/lib/cosmos';
 import s from './SkyVisitors.module.css';
 
 const V = COSMOS.visitor;
@@ -27,37 +31,74 @@ function room() {
 }
 const quiet = () => document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-type Guest = { name: string; tint: string; x: number; y: number; key: number };
+type Enter = 'side' | 'rise' | 'drop';
+type Guest = { name: string; tint: string; x: number; y: number; w: number; side: 1 | -1; enter: Enter; stay: number; key: number };
+
+const RECENT = 'sky-eggs-recent';
+const SPIN = new Set(['shuriken', 'hoopball']);
+
+/** 최근에 나온 오브제는 건너뛰고 하나 고릅니다. */
+function pickEgg(where: 'post' | 'list') {
+  const pool = eggsFor(where);
+  let recent: string[] = [];
+  try {
+    recent = JSON.parse(sessionStorage.getItem(RECENT) ?? '[]');
+  } catch {}
+  const fresh = pool.filter((e) => !recent.includes(e));
+  const pick = (fresh.length ? fresh : pool)[Math.floor(Math.random() * (fresh.length || pool.length))];
+  try {
+    sessionStorage.setItem(RECENT, JSON.stringify([pick, ...recent].slice(0, 4)));
+  } catch {}
+  return pick.split(':');
+}
+
+/** 밤하늘 썸네일 카드에 손을 올릴 때마다 지나갈 것을 새로 굴립니다. 카드 칸의 가로세로 비율(약 1.45)에 맞춰 꼬리를 기울입니다. */
+function rerollSky(card: HTMLElement) {
+  const roll = Math.random() * 100;
+  const kind = roll >= COSMOS.cardShare ? 'none' : roll < COSMOS.shipShare ? 'ship' : roll < 40 ? 'two' : 'one';
+  card.dataset.sky = kind;
+  if (kind === 'none') return;
+  const back = kind !== 'ship' && Math.random() < 0.35;
+  const y0 = between(2, 40);
+  const y1 = y0 + between(8, 40);
+  const tilt = (Math.atan2(((y1 - y0) / 100) * 0.69, 1.4) * 180) / Math.PI;
+  const gap = between(-16, 18);
+  const set = (k: string, v: string) => card.style.setProperty(k, v);
+  set('--m-x0', back ? `${between(105, 125)}%` : `${between(-40, -18)}%`);
+  set('--m-x1', back ? `${between(-40, -25)}%` : `${between(105, 120)}%`);
+  set('--m-y0', `${y0.toFixed(1)}%`);
+  set('--m-y1', `${y1.toFixed(1)}%`);
+  set('--m-tilt', `${(back ? -tilt : tilt).toFixed(1)}deg`);
+  set('--m-tail', back ? '270deg' : '90deg');
+  set('--m-len', `${between(14, 36).toFixed(1)}%`);
+  set('--m-speed', between(0.6, 1.45).toFixed(2));
+  set('--m2-y0', `${(y0 + gap).toFixed(1)}%`);
+  set('--m2-y1', `${(y1 + gap).toFixed(1)}%`);
+  set('--m2-k', between(0.45, 0.9).toFixed(2));
+  set('--m2-delay', between(0.2, 0.8).toFixed(2));
+}
 
 export default function SkyVisitors() {
   const path = usePathname();
   const [guest, setGuest] = useState<Guest | null>(null);
-  const guestEl = useRef<HTMLSpanElement>(null);
+  const outerEl = useRef<HTMLSpanElement>(null);
+  const midEl = useRef<HTMLSpanElement>(null);
+  const leaving = useRef(false);
   const meteorEl = useRef<HTMLSpanElement>(null);
 
   // 별똥별
   const flyMeteor = useCallback(() => {
     const el = meteorEl.current;
     if (!el || quiet()) return;
-    const { left, right, vw } = room();
+    const vw = document.documentElement.clientWidth;
     const vh = window.innerHeight;
-    const angle = between(18, 32);
+    const angle = between(16, 34);
     const rad = (angle * Math.PI) / 180;
-    const travel = W.travel * between(0.8, 1.2);
-    let x: number;
-    let y: number;
-    let glow = 0.85;
-    if (Math.max(left, right) >= W.minRoom) {
-      // 넉넉한 여백 쪽에서 바깥으로 비스듬히 빠져나갑니다.
-      const side = left >= right ? 'left' : 'right';
-      x = side === 'left' ? left * between(0.7, 1) : vw - right * between(0.05, 0.3) + travel * 0.4;
-      y = vh * between(0.1, 0.45);
-    } else {
-      // 여백이 없으면 화면 맨 위쪽으로만, 더 옅게 지나갑니다.
-      x = vw * between(0.55, 1);
-      y = vh * between(0.04, 0.14);
-      glow = 0.5;
-    }
+    const travel = W.travel * between(0.8, 1.3);
+    // 간간이 한 번이라 자리를 가리지 않습니다. 본문 위로도 지나가고, 오른쪽 위에서 왼쪽 아래로 비스듬히 흐릅니다.
+    const x = vw * between(0.25, 1.05);
+    const y = vh * between(0.05, 0.6);
+    const glow = between(0.7, 0.95);
     const len = W.len * between(0.8, 1.25);
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
@@ -89,29 +130,72 @@ export default function SkyVisitors() {
     return () => window.clearTimeout(t);
   }, [flyMeteor]);
 
-  // 손님: 글이 바뀔 때마다 새로 셉니다.
+  // 썸네일 별똥별: 카드에 들어올 때마다 새로 굴립니다.
+  useEffect(() => {
+    const enter = (e: Event) => {
+      const card = (e.target as Element | null)?.closest?.<HTMLElement>('[data-sky]');
+      if (!card || !card.querySelector('.thumb.night')) return;
+      const from = (e as PointerEvent | FocusEvent).relatedTarget as Node | null;
+      if (from && card.contains(from)) return;
+      rerollSky(card);
+    };
+    document.addEventListener('pointerover', enter);
+    document.addEventListener('focusin', enter);
+    return () => {
+      document.removeEventListener('pointerover', enter);
+      document.removeEventListener('focusin', enter);
+    };
+  }, []);
+
+  // 이스터에그 손님: 페이지가 바뀔 때마다 새로 정합니다.
   useEffect(() => {
     setGuest(null);
     let t: number;
     let count = 0;
     const invite = () => {
       const mark = document.querySelector<HTMLElement>('[data-visitors]');
-      if (!mark) return;
-      const pool = (mark.dataset.visitors ?? '').split(' ').filter(Boolean);
+      if (!mark || quiet()) return;
+      const where = mark.dataset.visitors === 'list' ? 'list' : 'post';
       const { left, right, vw } = room();
-      if (!pool.length || quiet() || Math.max(left, right) < V.minRoom) return;
-      // 오른쪽에는 목차 막대가 있어 왼쪽 여백을 먼저 씁니다.
-      const side = left >= V.minRoom ? 'left' : 'right';
-      const span = side === 'left' ? left : right;
-      const center = side === 'left' ? span / 2 : vw - span / 2;
-      const x = Math.max(8, center - V.width / 2 + between(-span * 0.15, span * 0.15));
-      const y = window.innerHeight * between(0.22, 0.66);
-      const [name, tint] = pool[Math.floor(Math.random() * pool.length)].split(':');
-      setGuest({ name, tint, x, y, key: Date.now() });
+      const vh = window.innerHeight;
+      const [name, tint] = pickEgg(where);
+      const enters: Enter[] = ['side', 'rise', 'drop'];
+      let x: number;
+      let w: number = V.width;
+      let peek = false;
+      let side: 1 | -1;
+      if (Math.max(left, right) >= V.minRoom) {
+        // 오른쪽에는 목차 막대가 있어 왼쪽 여백을 더 자주 씁니다.
+        const useLeft = left >= V.minRoom && (right < V.minRoom || Math.random() < 0.7);
+        const span = useLeft ? left : right;
+        w = Math.min(V.width, span - 20);
+        const center = useLeft ? span / 2 : vw - span / 2;
+        x = center - w / 2 + between(-span * 0.18, span * 0.18);
+        x = Math.min(Math.max(8, x), vw - w - 8);
+        side = useLeft ? -1 : 1;
+      } else {
+        // 여백이 없으면 오른쪽 가장자리에 반쯤 걸쳐 빼꼼 나타납니다.
+        w = V.peek;
+        peek = true;
+        x = vw - w * 0.62;
+        side = 1;
+      }
+      setGuest({
+        name,
+        tint,
+        x,
+        y: vh * between(0.2, 0.72),
+        w,
+        side,
+        enter: peek ? 'side' : enters[Math.floor(Math.random() * enters.length)],
+        stay: between(V.stayMin, V.stayMax),
+        key: Date.now(),
+      });
       count++;
     };
     const next = (first: boolean) => {
       if (count >= V.max) return;
+      if (!first && Math.random() > V.second) return;
       t = window.setTimeout(
         () => {
           invite();
@@ -120,34 +204,97 @@ export default function SkyVisitors() {
         (first ? between(V.firstMin, V.firstMax) : between(V.gapMin, V.gapMax)) * 1000,
       );
     };
-    next(true);
+    if (Math.random() < V.chance) next(true);
     return () => window.clearTimeout(t);
   }, [path]);
 
+  // 들어와서 떠 있다가, 시간이 지나면 흘러가고, 스크롤하면 페이지와 함께 밀려납니다.
   useEffect(() => {
-    const el = guestEl.current;
-    if (!guest || !el) return;
-    const tilt = between(5, 10) * (Math.random() < 0.5 ? -1 : 1);
-    const drift = between(-18, 18);
-    const anim = el.animate(
-      [
-        { transform: `translate(0, 26px) rotate(${-tilt}deg)`, opacity: 0 },
-        { opacity: 0.8, offset: 0.18 },
-        { opacity: 0.8, offset: 0.78 },
-        { transform: `translate(${drift}px, -46px) rotate(${tilt}deg)`, opacity: 0 },
-      ],
-      { duration: V.dur, easing: 'ease-in-out', fill: 'forwards' },
-    );
-    anim.onfinish = () => setGuest(null);
-    return () => anim.cancel();
+    const outer = outerEl.current;
+    const mid = midEl.current;
+    if (!guest || !outer || !mid) return;
+    leaving.current = false;
+    const from = {
+      side: `translate(${guest.side * 70}px, 0) rotate(${guest.side * 14}deg)`,
+      rise: 'translate(0, 46px) rotate(-6deg)',
+      drop: 'translate(0, -46px) rotate(8deg)',
+    }[guest.enter];
+    const enter = mid.animate([{ transform: from, opacity: 0 }, { transform: 'none', opacity: 0.85 }], {
+      duration: 1300,
+      easing: 'cubic-bezier(.2,.7,.3,1)',
+      fill: 'forwards',
+    });
+    let current: Animation = enter;
+    const done = () => setGuest(null);
+    const timer = window.setTimeout(() => {
+      if (leaving.current) return;
+      leaving.current = true;
+      current = mid.animate(
+        [
+          { transform: 'none', opacity: 0.85 },
+          { transform: `translate(${guest.side * between(30, 70)}px, -${between(50, 90)}px) rotate(${guest.side * 18}deg)`, opacity: 0 },
+        ],
+        { duration: 1800, easing: 'ease-in', fill: 'forwards' },
+      );
+      current.onfinish = done;
+    }, guest.stay);
+    const y0 = window.scrollY;
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const dy = window.scrollY - y0;
+        outer.style.transform = `translateY(${-dy}px)`;
+        const top = guest.y - dy;
+        if (top < -guest.w * 1.4 || top > window.innerHeight + 20) done();
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
+      current.cancel();
+      enter.cancel();
+    };
   }, [guest]);
+
+  // 마우스를 올리거나 누르면 손이 닿은 반대쪽으로, 빙글 돌며 우주 저편으로 밀려 나갑니다.
+  const push = useCallback(
+    (e: React.PointerEvent) => {
+      const mid = midEl.current;
+      if (!guest || !mid || leaving.current) return;
+      leaving.current = true;
+      const r = mid.getBoundingClientRect();
+      let dx = r.left + r.width / 2 - e.clientX;
+      let dy = r.top + r.height / 2 - e.clientY;
+      const len = Math.hypot(dx, dy) || 1;
+      dx = len < 4 ? guest.side : dx / len;
+      dy = len < 4 ? -0.4 : dy / len;
+      const far = between(520, 760);
+      const turn = (Math.random() < 0.5 ? -1 : 1) * between(360, 720);
+      const anim = mid.animate(
+        [
+          { transform: getComputedStyle(mid).transform, opacity: 0.95 },
+          { transform: `translate(${dx * far}px, ${dy * far}px) rotate(${turn}deg) scale(0.3)`, opacity: 0 },
+        ],
+        { duration: V.push, easing: 'cubic-bezier(.12,.75,.3,1)', fill: 'forwards' },
+      );
+      anim.onfinish = () => setGuest(null);
+    },
+    [guest],
+  );
 
   return (
     <div className={s.layer} aria-hidden="true">
       <span ref={meteorEl} className={s.meteor} />
       {guest && (
-        <span key={guest.key} ref={guestEl} className={s.guest} style={{ left: guest.x, top: guest.y, width: V.width }}>
-          <Doodle name={guest.name} ink="var(--graphite)" paper="var(--paper-raised)" tint={`var(--pencil-${guest.tint})`} accent="var(--accent)" />
+        <span key={guest.key} ref={outerEl} className={s.guest} style={{ left: guest.x, top: guest.y, width: guest.w }}>
+          <span ref={midEl} className={s.mid} onPointerEnter={push} onPointerDown={push}>
+            <span className={`${s.bob} ${SPIN.has(guest.name) ? s.spin : ''}`}>
+              <Doodle name={guest.name} ink="var(--graphite)" paper="var(--paper-raised)" tint={`var(--pencil-${guest.tint})`} accent="var(--accent)" />
+            </span>
+          </span>
         </span>
       )}
     </div>

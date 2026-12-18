@@ -298,7 +298,7 @@
 
 /* 분류 목록 아래 빈 여백에 노트북에서 떠오른 헬멧 쓴 고양이 장면. 하위 분류 목록과 같은 안쪽 선에 맞춥니다. */
 .sticky .floaters {
-  margin: 64px 0 0 22px;
+  margin: 44px 0 0 18px;
 }
 @media (max-height: 760px) {
   .sticky .floaters {

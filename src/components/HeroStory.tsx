@@ -7,6 +7,7 @@ import { SITE } from '@/data/site';
 import { underlinePath } from '@/lib/handmark';
 import StoryBook from './StoryBook';
 import SocialLinks from './SocialLinks';
+import Libra from './Libra';
 import s from './StoryBook.module.css';
 
 /** 첫 화면 위쪽의 자기소개. 사진과 인사, 한 줄 소개, 연락처 아이콘을 둡니다. */
@@ -27,6 +28,7 @@ function Intro() {
         <p className={s.line}>탄탄한 기본기 위에서, 쓰는 사람에게 무엇이 필요한지 먼저 묻고 만듭니다.</p>
         <SocialLinks ids={['github', 'velog', 'email']} size={38} className={s.quick} />
       </div>
+      <Libra />
     </section>
   );
 }

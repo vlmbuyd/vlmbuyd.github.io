@@ -140,6 +140,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
             })}
           </nav>
           <Floaters scene="posts" className={s.floaters} />
+          <span hidden data-visitors="list" />
         </div>
       </aside>
 

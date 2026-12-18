@@ -53,10 +53,10 @@
   --t-float: 11s;
   --float-lift: 8px;
   --float-tilt: 4deg;
+  --libra-step: 220ms;
+  --libra-scale: 1500ms;
   --t-sky: 14s;
   --t-sky-2: 19s;
-  --t-stars: 16s;
-  --t-satellite: 22s;
   /* 글꼴 */
   --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
   --font-serif: 'Instrument Serif', 'Gowun Batang', 'Times New Roman', serif;
