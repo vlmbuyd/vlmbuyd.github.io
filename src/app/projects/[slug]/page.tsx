@@ -179,7 +179,7 @@ export default async function ProjectPage({ params }: Params) {
             <span className={s.label}>포트폴리오</span>
             <h2 id="portfolio-title">다섯 가지 문제를 이렇게 풀었습니다</h2>
             <span className="muted">
-              숫자를 누르면 그 결과를 만든 사례가 바로 펼쳐집니다.{' '}
+              숫자나 목차를 누르면 그 사례로 바로 이동합니다. 사례 끝에서는 이전, 다음 사례로 이어 읽을 수 있습니다.{' '}
               <a href="/portfolio/kim-yean-knot.pdf" className="arrow-link">
                 PDF로 받기 <span className="arrow">↓</span>
               </a>
