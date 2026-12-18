@@ -56,6 +56,7 @@ parts:
     note: 공부한 기준을 knot 코드에 적용해 본 기술 글과, 레벨마다 남긴 회고입니다.
 records:
   - group: 발표
+    eyebrow: TALKS
     feature: talk
     note: 대학교 때는 대본 없이 발표하지 못했습니다. 그래서 발표 기회가 오면 먼저 맡았고, 테코톡과 데모데이, 테크살롱에서 여섯 번 발표했습니다.
     items:

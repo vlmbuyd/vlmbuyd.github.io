@@ -34,6 +34,16 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 const slugify = (s: string) => s.replace(/[^\w가-힣]+/g, '-');
 
+function PartHeading({ name, eyebrow = 'PART', note }: { name: string; eyebrow?: string; note?: string }) {
+  return (
+    <header className="wrap part-head" id={slugify(name)} data-reveal="">
+      <span className="eyebrow">{eyebrow}</span>
+      <h2>{name}</h2>
+      {note && <p className="muted">{note}</p>}
+    </header>
+  );
+}
+
 export default async function ActivityPage({ params }: Params) {
   const { slug } = await params;
   const rows = getActivitiesWithProjects();
@@ -168,13 +178,7 @@ export default async function ActivityPage({ params }: Params) {
         // 프로젝트와 가볍게 소개하는 작업은 카드 한 줄에 함께 둡니다. 한 장씩 따로 떨어져 있으면 빈자리가 커 보입니다.
         if (key.startsWith('part:')) {
           const name = key.slice(5);
-          return (
-            <header key={key} className="wrap part-head" id={slugify(name)} data-reveal="">
-              <span className="eyebrow">{partNote[name]?.eyebrow ?? 'PART'}</span>
-              <h2>{name}</h2>
-              {partNote[name]?.note && <p className="muted">{partNote[name].note}</p>}
-            </header>
-          );
+          return <PartHeading key={key} name={name} {...partNote[name]} />;
         }
         if (key.startsWith('thread:')) {
           const t = d.threads.find((x) => x.file === key.slice(7));
@@ -186,23 +190,30 @@ export default async function ActivityPage({ params }: Params) {
         }
         const g = records.find((x) => 'group:' + x.group === key);
         if (!g) return null;
+        const topLevel = !g.part && !!g.eyebrow;
         return (
-        <section key={g.group} className={clsx("wrap block", g.part && "in-part", g.art && "has-art")} id={slugify(g.group)}>
+        <Fragment key={g.group}>
+        {topLevel && <PartHeading name={g.group} eyebrow={g.eyebrow} note={g.note} />}
+        <section className={clsx("wrap block", (g.part || topLevel) && "in-part", g.art && "has-art")} id={topLevel ? undefined : slugify(g.group)}>
           {g.art && (
             <div className="block-art" aria-hidden="true" data-reveal="">
               <Doodle name={g.art} ink="var(--graphite)" paper="var(--surface-2)" tint="var(--accent)" weight={4.4} className="dancer" />
             </div>
           )}
           <div className="block-main">
-          {g.eyebrow && <span className="eyebrow block-eyebrow" data-reveal="">{g.eyebrow}</span>}
-          <div className="block-head" data-reveal="">
-            <h2>{g.group}</h2>
-            <span className="mono faint">{String(g.items.length).padStart(2, '0')}</span>
-          </div>
-          {g.note && (
-            <p className="muted group-note" data-reveal="">
-              {g.note}
-            </p>
+          {!topLevel && (
+            <>
+              {g.eyebrow && <span className="eyebrow block-eyebrow" data-reveal="">{g.eyebrow}</span>}
+              <div className="block-head" data-reveal="">
+                <h2>{g.group}</h2>
+                <span className="mono faint">{String(g.items.length).padStart(2, '0')}</span>
+              </div>
+              {g.note && (
+                <p className="muted group-note" data-reveal="">
+                  {g.note}
+                </p>
+              )}
+            </>
           )}
           {g.feature === 'talk' && d.talk && <TalkFeature {...d.talk} related={talkRelated} />}
           {g.display === 'levels' ? (
@@ -374,6 +385,7 @@ export default async function ActivityPage({ params }: Params) {
           </div>
           <PluckLine tone="quiet" />
         </section>
+        </Fragment>
         );
       })}
 
