@@ -14,7 +14,7 @@ export default function Footer() {
         <PluckLine tone="play" />
         <div className={s.row}>
           <Link href="/" className={s.me} aria-label="홈으로">
-            <Mascot size={40} mood="still" />
+            <Mascot />
             <span>
               <strong>{SITE.name}</strong>
               <span className={s.role}>{SITE.role}</span>

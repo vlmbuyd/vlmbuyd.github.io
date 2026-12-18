@@ -22,7 +22,13 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: { default: `${SITE.title} | 프로덕트 엔지니어의 작업과 기록`, template: `${SITE.title} | %s` },
   description: SITE.description,
-  icons: { icon: '/favicon.svg', apple: '/apple-touch-icon.png' },
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+      { url: '/favicon.svg?v=cat', type: 'image/svg+xml', sizes: 'any' },
+    ],
+    apple: { url: '/apple-touch-icon.png?v=cat', sizes: '180x180' },
+  },
   alternates: { types: { 'application/rss+xml': '/rss.xml' } },
   openGraph: DEFAULT_OPEN_GRAPH,
   twitter: { card: 'summary_large_image' },

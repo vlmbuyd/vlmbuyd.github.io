@@ -130,6 +130,9 @@
 }
 
 @media (max-width: 720px) {
+  .face {
+    width: 40px;
+  }
   .name {
     display: none;
   }

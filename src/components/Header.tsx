@@ -66,7 +66,7 @@ export default function Header() {
       <div className={clsx('wrap', s.inner)}>
         <Link href="/" className={s.home} aria-label="홈으로">
           <span className={s.face}>
-            <Mascot size={38} />
+            <Mascot />
           </span>
           <span className={s.name}>{SITE.name}</span>
         </Link>
