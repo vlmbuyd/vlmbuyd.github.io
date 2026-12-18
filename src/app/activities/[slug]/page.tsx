@@ -12,7 +12,7 @@ import QABoard from '@/components/QABoard';
 import ViewTrigger from '@/components/ViewTrigger';
 import ActivityMark from '@/components/ActivityMark';
 import { STROKE } from '@ds/tokens';
-import { docHtml, KIND_LABEL } from '@/lib/activity';
+import { docHtml, KIND_LABEL, activityAnchor as slugify } from '@/lib/activity';
 import { getActivitiesWithProjects, getPosts, makeLinkResolver, toSummary } from '@/lib/content';
 import PostCard from '@/components/PostCard';
 import { renderMarkdown } from '@/lib/markdown';
@@ -34,8 +34,6 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const row = getActivitiesWithProjects().find((r) => r.activity.id === slug);
   return row ? { title: row.activity.data.title, description: row.activity.data.summary } : {};
 }
-
-const slugify = (s: string) => s.replace(/[^\w가-힣]+/g, '-');
 
 function PartHeading({ name, eyebrow = 'PART', note }: { name: string; eyebrow?: string; note?: string }) {
   return (

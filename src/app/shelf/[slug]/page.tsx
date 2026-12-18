@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import clsx from 'clsx';
+import { STROKE } from '@ds/tokens';
 import Volume from '../Volume';
 import JournalRail from '../JournalRail';
 import { journalEntry, newestFirst } from '../entries';
@@ -15,6 +16,9 @@ import { decodeSlug, getSeries, isNote, readingMinutes, toSummary, type Post } f
 import { formatDate } from '@/lib/format';
 import { renderMarkdown } from '@/lib/markdown';
 import { vars } from '@/lib/css';
+import Doodle from '@/components/Doodle';
+import LinkIcon from '@/components/LinkIcon';
+import { studyLinks } from '@/lib/activity';
 import Lines from '@/components/Lines';
 import s from '../shelf.module.css';
 
@@ -47,6 +51,7 @@ export default async function SeriesPage({ params }: Params) {
       : { key: 'notes', eyebrow: 'Notes', title: '정리 노트', hint: '블로그에 올리지 않고 혼자 정리해 둔 글', items: notes },
   ].filter((g) => g.items.length > 0 || (g.key === 'notes' && talk));
   const status = seriesStatus(series);
+  const study = d.kind === 'study' ? studyLinks(series.id) : undefined;
   const intro = series.body.trim() ? (await renderMarkdown(series.body)).html : '';
   return (
     <div>
@@ -67,6 +72,22 @@ export default async function SeriesPage({ params }: Params) {
           <p className={clsx(s.meta, 'mono')} data-reveal="" style={vars({ '--d': 3 })}>
             {status} / {series.posts.length}편
           </p>
+          {study && (
+            <div className={s.studyLinks} data-reveal="">
+              {study.repository && (
+                <a href={study.repository.href} target="_blank" rel="noopener noreferrer">
+                  <LinkIcon kind="github" size={25} solid />
+                  <span className="sr-only">GitHub </span>{study.repository.label}
+                  <span aria-hidden="true">↗</span>
+                </a>
+              )}
+              <Link href={study.href}>
+                <Doodle name={study.art ?? 'books'} weight={STROKE.activity} ink="var(--graphite)" paper="var(--surface-2)" tint="var(--accent)" />
+                {study.title}
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          )}
           {d.book && (
             <p className={s.textbook} data-reveal="" style={vars({ '--d': 3 })}>
               <span className={clsx(s.textbookLabel, 'mono')}>함께 읽은 책</span>

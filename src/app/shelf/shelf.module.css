@@ -25,6 +25,30 @@
   font-size: 14px;
   color: var(--text-3);
 }
+.studyLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+.studyLinks a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 600;
+  word-break: keep-all;
+}
+.studyLinks a:hover,
+.studyLinks a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.studyLinks :global(.doodle-svg) {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
 .stars {
   letter-spacing: 3px;
   color: var(--accent);

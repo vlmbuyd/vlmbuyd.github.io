@@ -292,6 +292,8 @@ records:
         meta: 서재
         note: 에러를 심어 둔 실습 화면을 try/catch, ErrorBoundary, Suspense, use, Suspensive 순으로 다시 짜며 React가 에러와 로딩을 선언적으로 다루게 된 과정을 따라갔습니다. 하루씩 남긴 노트 여덟 편을 서재에 모았습니다.
         href: /shelf/react-async/
+        extra:
+          - { label: 실습 저장소, href: 'https://github.com/vlmbuyd/react-error-handling-lab' }
       - title: 스터디를 만든 이야기
         meta: 회고
         note: 꼬리 질문에 막힌 날부터 좁게 정의하고 깊게 파기로 한 기준까지, 레벨1 회고에 적었습니다.
