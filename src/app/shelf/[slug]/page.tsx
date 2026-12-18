@@ -108,7 +108,9 @@ export default async function SeriesPage({ params }: Params) {
             {g.hint && <p className={clsx(s.groupHint, 'faint')}>{g.hint}</p>}
             <PluckLine tone="play" />
             {g.key === 'posts' && d.kind === 'writing' ? (
-              <JournalRail noun="글" track="series_post_open" entries={newestFirst(g.items).map(journalEntry)} />
+              <div className={s.postRail}>
+                <JournalRail noun="글" track="series_post_open" entries={newestFirst(g.items).map(journalEntry)} />
+              </div>
             ) : g.key === 'posts' ? (
               <div className={s.postCards}>
                 {g.items.map((p, i) => (
