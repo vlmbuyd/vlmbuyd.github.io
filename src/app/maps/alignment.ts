@@ -174,7 +174,8 @@ export function snapResize(board: Board, card: Card, handle: Handle, delta: Poin
       const size = n[side];
       const line = low ? fixed - size : fixed + size;
       const d = Math.abs(value - line);
-      if (d >= near) continue;
+      // 변에 붙은 자리와 같은 크기 자리가 겹치면 같은 크기로 알려 줍니다.
+      if (d > near || (d === near && line !== dest)) continue;
       near = d;
       dest = line;
       guide = undefined;
