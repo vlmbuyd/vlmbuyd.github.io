@@ -1,7 +1,7 @@
 /**
  * 처음 화면의 글 묶음. 크기가 다른 카드를 벽돌처럼 쌓습니다.
  * 위에는 분류와 날짜를 얇게 두고, 가운데에 제목, 오른쪽 아래에 손그림 낙서를 오려 붙인 것처럼 올립니다.
- * 카드마다 바탕을 다르게 둡니다. 아무것도 깔지 않거나(plain), 색연필 색을 옅게 깔거나(tint), 빛이 번지게(glow) 합니다.
+ * 그림은 뒤에 동그라미 없이 낙서만 올립니다. 카드마다 바탕을 다르게 둡니다. 아무것도 깔지 않거나(plain), 색연필 색을 옅게 깔거나(tint), 빛이 번지게(glow) 합니다.
  */
 import Link from 'next/link';
 import clsx from 'clsx';
@@ -50,7 +50,6 @@ export default function WritingBento({ items, label, heads }: { items: BentoItem
               {post.description && <p className={s.desc}>{post.description}</p>}
             </div>
             <span className={s.art} aria-hidden="true">
-              {tone === 'tint' && <span className={s.blob} />}
               <svg viewBox="-8 -8 216 216" className={s.svg}>
                 <g className="dancer">
                   <Doodle

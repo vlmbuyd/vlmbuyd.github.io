@@ -186,19 +186,6 @@
   height: auto;
   overflow: visible;
 }
-.blob {
-  position: absolute;
-  inset: 8% 4% 6% 10%;
-  border-radius: 48% 52% 44% 56% / 55% 42% 58% 45%;
-  background: color-mix(in srgb, var(--tint) 34%, transparent);
-  filter: url(#pencil);
-  transform: rotate(-8deg);
-  transition: transform 700ms cubic-bezier(0.34, 1.7, 0.64, 1);
-}
-.card:is(:hover, :focus-visible) .blob {
-  transform: rotate(4deg) scale(1.1);
-}
-
 /* 가장 큰 카드 */
 .hero .body {
   padding: 30px 32px 8px;
