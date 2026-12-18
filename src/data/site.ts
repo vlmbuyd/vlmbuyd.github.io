@@ -26,6 +26,20 @@ export const SITE = {
   },
 };
 
+export const DEFAULT_OPEN_GRAPH = {
+  type: 'website' as const,
+  siteName: SITE.title,
+  locale: SITE.locale,
+  url: './',
+  images: [{
+    url: '/brand/yean-desk.jpg',
+    type: 'image/jpeg',
+    width: 1200,
+    height: 630,
+    alt: `${SITE.role} ${SITE.name}의 작업과 기록. 노트북 옆에서 화면을 바라보는 고양이 그림`,
+  }],
+};
+
 /** 상단 메뉴는 네 칸까지만 둡니다. also 는 같은 칸으로 표시할 다른 경로입니다. */
 export const NAV = [
   { href: '/projects', label: '프로젝트', also: ['/portfolio'] as string[] },

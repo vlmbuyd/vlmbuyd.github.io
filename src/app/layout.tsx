@@ -15,7 +15,7 @@ import Footer from '@/components/Footer';
 import Viewer from '@/components/Viewer';
 import SiteEffects from '@/components/SiteEffects';
 import ScrollMemory from '@/components/ScrollMemory';
-import { SITE } from '@/data/site';
+import { DEFAULT_OPEN_GRAPH, SITE } from '@/data/site';
 import { THEMES } from '@ds/tokens';
 
 export const metadata: Metadata = {
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   description: SITE.description,
   icons: { icon: '/favicon.svg', apple: '/apple-touch-icon.png' },
   alternates: { types: { 'application/rss+xml': '/rss.xml' } },
-  openGraph: { type: 'website', locale: SITE.locale, siteName: SITE.title },
+  openGraph: DEFAULT_OPEN_GRAPH,
   twitter: { card: 'summary_large_image' },
 };
 

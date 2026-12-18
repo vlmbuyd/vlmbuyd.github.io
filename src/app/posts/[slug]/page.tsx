@@ -10,7 +10,7 @@ import PluckLine from '@/components/PluckLine';
 import PostCard from '@/components/PostCard';
 import TocRail from '@/components/TocRail';
 import SpoilerGate from '@/components/SpoilerGate';
-import { CATEGORY_META, REVIEW_KIND_LABEL } from '@/data/site';
+import { CATEGORY_META, DEFAULT_OPEN_GRAPH, REVIEW_KIND_LABEL } from '@/data/site';
 import { getPost, getPosts, getSeries, isNote, makeLinkResolver, postArt, readingMinutes, toSummary } from '@/lib/content';
 import { renderMarkdown } from '@/lib/markdown';
 import { underlineImage } from '@/lib/handmark';
@@ -29,7 +29,15 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const post = getPost((await params).slug);
   if (!post) return {};
-  return { title: post.data.title, description: post.data.description, openGraph: { type: 'article', images: post.data.photo ? [post.data.photo] : undefined } };
+  return {
+    title: post.data.title,
+    description: post.data.description,
+    openGraph: {
+      ...DEFAULT_OPEN_GRAPH,
+      type: 'article',
+      images: post.data.photo ? [post.data.photo] : DEFAULT_OPEN_GRAPH.images,
+    },
+  };
 }
 
 export default async function PostPage({ params }: Params) {
