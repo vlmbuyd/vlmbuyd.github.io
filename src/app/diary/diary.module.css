@@ -168,6 +168,26 @@
 .body p + p {
   margin-top: 1em;
 }
+/* 같은 날 이어 쓴 기록은 한 장에 두고, 주제가 바뀔 때 여백을 넓힙니다. */
+.body h3 {
+  margin: 0 0 .5em;
+  color: var(--ink);
+  font-size: 1.1em;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+.body > * + h3,
+.body p + p:has(> strong:first-child) {
+  margin-top: var(--space-7);
+}
+.body hr {
+  margin: var(--space-7) 0 0;
+  border: 0;
+  height: 0;
+}
+.body strong {
+  color: var(--text);
+}
 .feedEnd {
   margin: 18px 0 0;
   text-align: center;
