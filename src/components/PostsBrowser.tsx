@@ -96,7 +96,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
   return (
     <div className={clsx('wrap', s.layout)}>
       {/* 주인에게만: 지금 보고 있는 분류(글 또는 일기)로 새 글을 시작합니다. */}
-      <OwnerEdit write={{ category: value, label: `${CATEGORY_META[value].label} 쓰기` }} />
+      <OwnerEdit write={{ category: value, label: `새 ${CATEGORY_META[value].label} 글` }} />
       <aside className={s.intro}>
         <div className={s.sticky}>
           <span className="eyebrow">Writing</span>
