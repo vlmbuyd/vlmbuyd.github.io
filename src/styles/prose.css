@@ -66,11 +66,20 @@
 .prose li::marker {
   color: var(--text-3);
 }
+/* 인용문은 본문과 구분되도록 포인트 색을 아주 옅게 깐 종이 위에 둡니다. */
 .prose blockquote {
   margin: 1.6em 0;
-  padding: 0.2em 0 0.2em 1.2em;
+  padding: 0.85em clamp(14px, 2.6vw, 22px) 0.9em clamp(14px, 2.4vw, 20px);
   border-left: 2px solid var(--accent);
+  border-radius: 2px 12px 10px 3px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg));
   color: var(--text-2);
+}
+.prose blockquote > :first-child {
+  margin-top: 0;
+}
+.prose blockquote > :last-child {
+  margin-bottom: 0;
 }
 .prose .study-question {
   margin-block: 1.8em;
