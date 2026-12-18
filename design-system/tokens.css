@@ -18,6 +18,9 @@
   --accent-strong: #a9bcf5;
   --accent-soft: rgba(143, 166, 236, 0.14);
   --on-accent: #10131f;
+  --quote-bg: rgba(143, 166, 236, 0.07);
+  --quote-glow: rgba(143, 166, 236, 0.17);
+  --quote-edge: rgba(169, 188, 245, 0.14);
   --paper-raised: #3b3833;
   /* 종이와 먹 */
   --paper: #f3eee3;
@@ -114,6 +117,9 @@
   --accent-strong: #2a41aa;
   --accent-soft: rgba(53, 80, 200, 0.1);
   --on-accent: #fbf8f1;
+  --quote-bg: rgba(53, 80, 200, 0.06);
+  --quote-glow: rgba(53, 80, 200, 0.07);
+  --quote-edge: rgba(53, 80, 200, 0.1);
   --paper-raised: #fbf8f1;
   --grain-screen: 0.18;
 
