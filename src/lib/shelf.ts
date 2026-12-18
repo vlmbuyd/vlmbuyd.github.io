@@ -18,3 +18,15 @@ export function chapterNumber(post: Post, index: number) {
   const number = isNote(post) && Number.isInteger(order) ? order : index + 1;
   return String(number).padStart(2, '0');
 }
+
+/** 가장 최근에 손댄 때. 마지막 글의 날짜나 공부한 기간의 끝, 그것도 없으면 시작을 봅니다. 아직 아무것도 없으면 맨 뒤로 갑니다. */
+export function lastActive({ data, posts }: Series) {
+  const month = (m?: string) => (m ? new Date(m + '-01').valueOf() : 0);
+  return Math.max(0, ...posts.map((p) => p.data.date.valueOf()), month(data.period?.to), month(data.period?.from));
+}
+
+/** 최근에 손댄 묶음부터 놓습니다. */
+export const recentFirst = <T extends Series>(list: T[]) => [...list].sort((a, b) => lastActive(b) - lastActive(a));
+
+/** 서재 첫 화면에 한 번에 보여 줄 묶음과 글의 수 */
+export const SHELF_PREVIEW = 6;

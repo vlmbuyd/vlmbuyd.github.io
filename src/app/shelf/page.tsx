@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import BookCover from '@/components/BookCover';
 import { getBooks, type Book } from '@/lib/books';
 import { getPosts, getSeries } from '@/lib/content';
-import { personalSeries, seriesStatus } from '@/lib/shelf';
+import { personalSeries, recentFirst, seriesStatus, SHELF_PREVIEW } from '@/lib/shelf';
 import { vars } from '@/lib/css';
 import Shelves from './Shelves';
 import BookList from './BookList';
@@ -31,8 +31,6 @@ function bookEntry(b: Book): RailEntry {
   };
 }
 
-const SERIES_PREVIEW = 6;
-
 export default function ShelfPage() {
   const series = getSeries();
   const study = series.filter((v) => v.data.kind === 'study');
@@ -50,9 +48,11 @@ export default function ShelfPage() {
         <p>책 한 권이나 주제 하나를 정해 두고 공부하며 정리한 기록입니다.<br />궁금한 편부터 골라 읽어도 괜찮습니다.</p>
       </div>
       <div className={s.volumes}>
-        {study.map((v, i) => (
+        {recentFirst(study)
+          .slice(0, SHELF_PREVIEW)
+          .map((v, i) => (
           <Link className={s.item} key={v.id} href={`/shelf/${v.id}`} style={vars({ '--order': i })}>
-            <Volume series={v} number={i + 1} />
+            <Volume series={v} number={study.indexOf(v) + 1} />
             <div className={s.detail}>
               <strong>{v.posts.length ? `${v.posts.length}편 정리` : '아직 정리한 글이 없습니다'}</strong>
               <span>{seriesStatus(v)}</span>
@@ -60,6 +60,7 @@ export default function ShelfPage() {
           </Link>
         ))}
       </div>
+      {study.length > SHELF_PREVIEW && <ShelfMore href="/shelf/notes/" rest={study.length - SHELF_PREVIEW} unit="권" />}
       {writing.length > 0 && (
         <div className={s.shelfHead}>
           <h2>
@@ -69,7 +70,9 @@ export default function ShelfPage() {
         </div>
       )}
       <div className={s.series}>
-        {writing.map((v) => (
+        {recentFirst(writing)
+          .slice(0, SHELF_PREVIEW)
+          .map((v) => (
           <article key={v.id}>
             <Link className={s.item} href={`/shelf/${v.id}`} aria-label={v.data.title + ' 시리즈 전체 보기'}>
               <Volume series={v} />
@@ -85,7 +88,7 @@ export default function ShelfPage() {
               </h3>
               <ol>
                 {newestFirst(v.posts)
-                  .slice(0, SERIES_PREVIEW)
+                  .slice(0, SHELF_PREVIEW)
                   .map((p) => (
                     <li key={p.id}>
                       <Link href={`/posts/${p.id}`}>
@@ -95,15 +98,16 @@ export default function ShelfPage() {
                     </li>
                   ))}
               </ol>
-              {v.posts.length > SERIES_PREVIEW && (
+              {v.posts.length > SHELF_PREVIEW && (
                 <Link className={s.startHere} href={`/shelf/${v.id}`}>
-                  더보기 <small>{v.posts.length - SERIES_PREVIEW}편 더</small> <span aria-hidden="true">→</span>
+                  더보기 <small>{v.posts.length - SHELF_PREVIEW}편 더</small> <span aria-hidden="true">→</span>
                 </Link>
               )}
             </div>
           </article>
         ))}
       </div>
+      {writing.length > SHELF_PREVIEW && <ShelfMore href="/shelf/series/" rest={writing.length - SHELF_PREVIEW} unit="개" />}
     </>
   );
 
@@ -145,5 +149,16 @@ export default function ShelfPage() {
     <div className="wrap">
       <Shelves dev={dev} records={records} />
     </div>
+  );
+}
+
+/** 첫 화면에 다 싣지 못한 묶음을 독서 기록처럼 펼쳐 보는 페이지로 이어 줍니다. */
+function ShelfMore({ href, rest, unit }: { href: string; rest: number; unit: string }) {
+  return (
+    <p className={s.shelfMore}>
+      <Link className={s.startHere} href={href}>
+        더보기 <small>{rest + unit} 더</small> <span aria-hidden="true">→</span>
+      </Link>
+    </p>
   );
 }

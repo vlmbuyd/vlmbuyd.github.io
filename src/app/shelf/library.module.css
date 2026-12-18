@@ -272,6 +272,10 @@
   border-bottom: 1px solid var(--line-strong);
   padding-bottom: 2px;
 }
+.shelfMore {
+  margin: 34px 0 0;
+  text-align: right;
+}
 .startHere small {
   font-weight: 400;
   color: var(--text-3);
@@ -464,4 +468,32 @@
   .tuckLink:hover {
     transform: rotate(-2deg) translateY(-1px);
   }
+}
+.allTop {
+  padding-block: clamp(40px, 6vw, 78px) 28px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 40px;
+}
+.allTop h1 {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 14px 0 10px;
+  font: 600 clamp(34px, 3.6vw, 50px)/1.2 var(--font-serif);
+  letter-spacing: -0.05em;
+}
+.allTop h1 small {
+  font: 500 15px/1 var(--font-sans);
+  letter-spacing: 0;
+  color: var(--text-3);
+}
+.allTop p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.75;
+  word-break: keep-all;
+}
+.allBack {
+  color: var(--text-3);
 }
