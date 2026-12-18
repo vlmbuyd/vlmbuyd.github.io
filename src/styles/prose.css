@@ -108,12 +108,16 @@
 .prose blockquote > :last-child {
   margin-bottom: 0;
 }
+/*
+ * 콜아웃. 궁금한 점, 책 속 문장, 핵심, 헷갈리기 쉬운 점, 덧붙임, 정리된 결론, 남은 질문이 같은 꼴에 색연필 색만 다릅니다.
+ */
 .prose .study-question {
+  --c: var(--accent);
   margin-block: 1.8em;
   padding: 1em clamp(18px, 3vw, 28px) 1.15em;
   border-radius: 4px 12px 5px 10px;
-  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
-  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  background: color-mix(in srgb, var(--c) 8%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--c) 22%, transparent);
   line-height: 1.85;
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -124,8 +128,37 @@
   align-items: center;
   font-size: 23px;
   line-height: 1.2;
-  color: var(--accent);
+  color: var(--c, var(--accent));
   margin-bottom: 0.45em;
+}
+.prose .callout-quote {
+  --c: var(--pencil-oat);
+  font-family: var(--font-serif);
+  font-size: 0.97em;
+}
+.prose .callout-quote .question-label {
+  font-family: var(--font-hand);
+  color: var(--text-2);
+}
+.prose .callout-tip {
+  --c: var(--pencil-ochre);
+}
+.prose .callout-warning {
+  --c: var(--pencil-clay);
+}
+.prose .callout-note {
+  --c: var(--pencil-sage);
+  border-style: dashed;
+}
+.prose .callout-conclusion {
+  --c: var(--pencil-blue);
+}
+.prose .callout-open {
+  --c: var(--pencil-lavender);
+  border-style: dashed;
+}
+:root[data-theme='light'] .prose .callout:not(.callout-question) .question-label {
+  color: color-mix(in srgb, var(--c) 62%, var(--text));
 }
 .question-label svg {
   width: 25px;
@@ -189,6 +222,19 @@
 .prose .book-summary-body {
   padding: 0 clamp(18px, 3vw, 26px) 1.2em;
   border-top: 1px dashed var(--line-strong);
+}
+/* 스터디에서 함께 나눈 논의. 책 정리와 같은 꼴이되 색연필 띠와 이름표로 내 정리가 아님을 보여 줍니다. */
+.prose .study-talk {
+  border-color: color-mix(in srgb, var(--pencil-lavender) 45%, var(--line-strong));
+  background: color-mix(in srgb, var(--pencil-lavender) 6%, var(--bg-soft));
+}
+.prose .book-summary-tag {
+  font-size: 20px;
+  line-height: 1;
+  color: var(--pencil-lavender);
+}
+.prose .book-summary + .study-talk {
+  margin-top: 0;
 }
 .prose .book-summary-body > h3:first-child {
   margin-top: 1.1em;
@@ -320,4 +366,7 @@
   filter: none;
   background: transparent;
   cursor: auto;
+}
+:root[data-theme='light'] .prose .book-summary-tag {
+  color: color-mix(in srgb, var(--pencil-lavender) 60%, var(--text));
 }
