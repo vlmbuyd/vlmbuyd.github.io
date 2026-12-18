@@ -10,6 +10,7 @@ import { SKETCH_KINDS, hasErrors, sketchBlockHtml, thumbnailSvg, toEntry, type D
 import { DOODLES } from '@/lib/doodles';
 import { artFor } from '@/lib/art';
 import { ReviseError, API_KEY, readSetting } from '../lib/revise';
+import Setup from './Setup';
 import { drawSketch, drawThumbnail } from '../lib/visualsAI';
 import type { Meta } from '../lib/frontmatter';
 import Sheet from './Sheet';
@@ -45,8 +46,13 @@ function Busy({ n, what, onStop }: { n: number; what: string; onStop: () => void
   );
 }
 
-function NoKey() {
-  return <p className={s.hint}>그리려면 설정에서 Anthropic API 키를 먼저 넣어 주세요. 퇴고와 같은 키를 써요.</p>;
+function NoKey({ onKey }: { onKey: () => void }) {
+  return (
+    <>
+      <p className={s.hint}>그리려면 Anthropic API 키가 있어야 해요. 퇴고와 같은 키를 써요.</p>
+      <Setup always keyOnly onKey={onKey} />
+    </>
+  );
 }
 
 /* ───────────── 썸네일 ───────────── */
@@ -84,7 +90,7 @@ export function ThumbSheet({
   const [phase, setPhase] = useState<Phase<DoodleDraft & { strokes: DoodleEntry['strokes'] }>>({ kind: 'idle' });
   const abort = useRef<AbortController | null>(null);
   const now = useMemo(() => currentThumb(meta, slug, own), [meta, slug, own]);
-  const hasKey = useMemo(() => !!readSetting(API_KEY), []);
+  const [hasKey, setHasKey] = useState(() => !!readSetting(API_KEY));
   useEffect(() => () => abort.current?.abort(), []);
 
   const draw = async () => {
@@ -130,7 +136,7 @@ export function ThumbSheet({
         {phase.kind === 'error' && <p className={clsx(s.hint, s.badText)}>{phase.message}</p>}
 
         {!hasKey ? (
-          <NoKey />
+          <NoKey onKey={() => setHasKey(true)} />
         ) : (
           <>
             <label className={s.field}>
@@ -181,7 +187,7 @@ export function SketchSheet({ target, title, onInsert, onClose }: { target: Sket
   const [hint, setHint] = useState('');
   const [phase, setPhase] = useState<Phase<SketchSpec>>({ kind: 'idle' });
   const abort = useRef<AbortController | null>(null);
-  const hasKey = useMemo(() => !!readSetting(API_KEY), []);
+  const [hasKey, setHasKey] = useState(() => !!readSetting(API_KEY));
   useEffect(() => () => abort.current?.abort(), []);
 
   const draw = async () => {
@@ -203,7 +209,7 @@ export function SketchSheet({ target, title, onInsert, onClose }: { target: Sket
   // 블로그와 같은 함수, 같은 옵션으로 그립니다. (src/lib/markdown-shared.ts)
   const preview = phase.kind === 'done' ? sketchBlockHtml(JSON.stringify(phase.result, null, 2)) : '';
   return (
-    <Sheet title={target.source ? '본문 그림 다시 그리기' : '본문 그림'} onClose={() => (abort.current?.abort(), onClose())} wide>
+    <Sheet title={target.source ? '본문 그림 다시 그리기' : '본문 그림'} onClose={() => (abort.current?.abort(), onClose())} wide fit>
       <div className={s.visual}>
         <details className={s.contextBox}>
           <summary>보낼 문단 보기</summary>
@@ -219,7 +225,7 @@ export function SketchSheet({ target, title, onInsert, onClose }: { target: Sket
         {phase.kind === 'error' && <p className={clsx(s.hint, s.badText)}>{phase.message}</p>}
 
         {!hasKey ? (
-          <NoKey />
+          <NoKey onKey={() => setHasKey(true)} />
         ) : (
           <>
             <div className={s.field}>

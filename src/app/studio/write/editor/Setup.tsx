@@ -56,7 +56,18 @@ function Paste({ id, label, placeholder, onSubmit, busy }: { id: string; label: 
   );
 }
 
-export default function Setup({ always = false, onSkill }: { always?: boolean; onSkill?: (s: Skill) => void }) {
+export default function Setup({
+  always = false,
+  keyOnly = false,
+  onSkill,
+  onKey,
+}: {
+  always?: boolean;
+  /** 그림 창처럼 API 키만 필요한 곳에서 2단계만 보여 줘요. */
+  keyOnly?: boolean;
+  onSkill?: (s: Skill) => void;
+  onKey?: () => void;
+}) {
   const owner = useOwner();
   const [skill, setSkill] = useState<Skill | null | undefined>(undefined);
   const [hasKey, setHasKey] = useState<boolean | undefined>(undefined);
@@ -116,6 +127,7 @@ export default function Setup({ always = false, onSkill }: { always?: boolean; o
     }
     setHasKey(true);
     setKey({ kind: 'ok', text: '키가 맞아요. 퇴고와 그림 그리기를 쓸 수 있어요.' });
+    onKey?.();
   };
 
   return (
@@ -128,6 +140,7 @@ export default function Setup({ always = false, onSkill }: { always?: boolean; o
       )}
 
       <ol className={s.steps}>
+        {!keyOnly && (
         <li className={clsx(ghDone && skillDone && s.stepDone)}>
           <h3>
             <span className={s.stepNo}>{ghDone && skillDone ? '✓' : '1'}</span> GitHub 토큰 <small className="faint">발행과 라이팅 스킬 읽기</small>
@@ -162,10 +175,11 @@ export default function Setup({ always = false, onSkill }: { always?: boolean; o
           )}
           <Status c={gh} />
         </li>
+        )}
 
         <li className={clsx(keyDone && s.stepDone)}>
           <h3>
-            <span className={s.stepNo}>{keyDone ? '✓' : '2'}</span> Anthropic API 키 <small className="faint">퇴고와 그림 그리기</small>
+            <span className={s.stepNo}>{keyDone ? '✓' : keyOnly ? '1' : '2'}</span> Anthropic API 키 <small className="faint">퇴고와 그림 그리기</small>
           </h3>
           {keyDone ? (
             <div className={s.row}>

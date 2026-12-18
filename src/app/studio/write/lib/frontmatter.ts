@@ -168,7 +168,10 @@ export function checkFrontMatter(fm: string): string | null {
   } catch (e) {
     return `머리말을 읽을 수 없습니다: ${(e as Error).message.split('\n')[0]}`;
   }
-  const r = postSchema.safeParse(data ?? {});
+  // 아직 발행하지 않은 글에는 날짜가 없어요. 날짜는 발행할 때 채우니 여기서는 비어 있어도 괜찮게 봅니다.
+  const obj = data && typeof data === 'object' ? { ...(data as Record<string, unknown>) } : {};
+  if (obj.date == null || obj.date === '') obj.date = nowISO();
+  const r = postSchema.safeParse(obj);
   if (r.success) return null;
   const first = r.error.issues[0];
   return `머리말의 ${first.path.join('.') || '형식'} 칸이 맞지 않습니다: ${first.message}`;

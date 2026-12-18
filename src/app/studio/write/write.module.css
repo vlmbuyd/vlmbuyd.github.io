@@ -1230,6 +1230,10 @@
   width: min(900px, 100%);
   height: min(86dvh, 900px);
 }
+.sheetCard.wide.fit {
+  height: auto;
+  max-height: min(86dvh, 900px);
+}
 @media (max-width: 600px) {
   .sheet {
     place-items: end stretch;
