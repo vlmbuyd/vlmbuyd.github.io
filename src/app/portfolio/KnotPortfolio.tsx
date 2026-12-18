@@ -334,7 +334,7 @@ function FirstUseSheet() {
       title="회의 녹음 버튼이 채팅 음성 입력처럼 보인다면"
       refs={[
         ['퍼널 분석과 화면 비교 글', posts.ep4],
-        ['knot을 기획한 과정 글', posts.ep2],
+        ['knot를 기획한 과정 글', posts.ep2],
       ]}
     >
       <p className="pf-lead">
