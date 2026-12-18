@@ -1,6 +1,6 @@
 .top,
 .tabs,
-.tabs button,
+.tabs :is(button, a),
 .detail,
 .panel h2 {
   display: flex;
@@ -18,10 +18,14 @@
   font: 600 clamp(38px, 4vw, 56px)/1.2 var(--font-serif);
   letter-spacing: -0.06em;
 }
+.top .tabs a {
+  text-decoration: none;
+  white-space: nowrap;
+}
 .tabs {
   gap: 30px;
 }
-.tabs button {
+.tabs :is(button, a) {
   gap: 6px;
   padding: 10px 0;
   position: relative;
@@ -30,7 +34,7 @@
   font-size: 19px;
   transition: color 200ms;
 }
-.tabs button:is([aria-selected='true'], [aria-pressed='true'], :hover, :focus-visible),
+.tabs :is(button, a):is([aria-selected='true'], [aria-pressed='true'], :hover, :focus-visible),
 .inProgress {
   color: var(--accent);
 }
@@ -356,11 +360,11 @@
   .tabs {
     gap: 18px;
   }
-  .tabs button {
+  .tabs :is(button, a) {
     font-size: 16px;
     gap: 3px;
   }
-  .tabs button svg:first-child {
+  .tabs :is(button, a) svg:first-child {
     width: 22px;
   }
   .panel h2 {
@@ -403,27 +407,39 @@
     gap: 26px 6%;
   }
 }
-@media (max-width: 360px) {
-  .tabs button svg:first-child {
-    display: none;
+@media (max-width: 600px) {
+  .top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding-bottom: 14px;
+  }
+  .top .tabs {
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .top .tabs a {
+    font-size: clamp(13px, 4vw, 16px);
+  }
+  .top .tabs a svg:first-child {
+    width: clamp(16px, 5vw, 22px);
   }
 }
-
-.aside {
-  margin-top: 64px;
+.emptyReviews {
+  display: grid;
+  justify-items: center;
   color: var(--text-2);
-  font-size: 14px;
+  padding: 4vh 0 12vh;
+  font-size: 15px;
 }
-.aside a {
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+.emptyReviews svg {
+  width: 120px;
 }
-
 /* 책과 작품 기록 맨 위의 짧은 소개 */
 .recordsIntro {
-  max-width: 32em;
-  margin: 12px 0 64px;
+  max-width: 42em;
+  margin: 36px 0 44px;
   word-break: keep-all;
   text-wrap: balance;
 }
@@ -433,9 +449,6 @@
   line-height: 1.9;
   color: var(--text-2);
 }
-.recordsIntro p + p + p {
-  margin-top: 14px;
-}
 .recordsIntro p:first-child {
   margin-bottom: 6px;
   font-size: 19px;
@@ -444,31 +457,6 @@
   color: var(--text);
 }
 
-/* 책과 영화 맨 끝에 접어 둔 쪽지. 일기장으로 가는 작은 입구입니다. */
-.tuck {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin-top: 28px;
-  font-size: 17px;
-  color: var(--text-3);
-}
-.tuckLink {
-  display: inline-block;
-  font-size: 19px;
-  color: #d9b26a;
-  text-decoration: none;
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.tuckLink::after {
-  content: ' →';
-}
-@media (hover: hover) {
-  .tuckLink:hover {
-    transform: rotate(-2deg) translateY(-1px);
-  }
-}
 .allTop {
   padding-block: clamp(40px, 6vw, 78px) 28px;
   border-bottom: 1px solid var(--line);

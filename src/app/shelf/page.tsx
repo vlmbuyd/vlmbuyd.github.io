@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import clsx from 'clsx';
+import Doodle from '@/components/Doodle';
 import BookCover from '@/components/BookCover';
 import { getBooks, type Book } from '@/lib/books';
 import { getPosts, getSeries } from '@/lib/content';
@@ -16,7 +16,7 @@ import s from './library.module.css';
 
 export const metadata: Metadata = {
   title: '서재',
-  description: '주제를 정해 공부한 노트와 여러 편에 나눠 쓴 시리즈, 읽은 책과 본 작품의 기록을 모았습니다.',
+  description: '주제를 정해 공부한 노트와 여러 편에 나눠 쓴 시리즈, 서평과 감상평, 일기를 모았습니다.',
 };
 
 function bookEntry(b: Book): RailEntry {
@@ -37,7 +37,10 @@ export default function ShelfPage() {
   const writing = series.filter((v) => v.data.kind === 'writing' && v.posts.length && !personalSeries(v));
   const books = getBooks();
   const posts = getPosts();
-  const reviews = posts.filter((p) => p.data.category === 'review' && p.data.review);
+  const reviews = posts.filter((p) => p.data.category === 'review');
+
+  const bookReviews = reviews.filter((p) => p.data.review?.kind === 'book');
+  const screenReviews = reviews.filter((p) => p.data.review?.kind !== 'book');
 
   const dev = (
     <>
@@ -118,36 +121,33 @@ export default function ShelfPage() {
   const records = (
     <>
       <div className={s.recordsIntro}>
-        <p>평소에 책과 영화, 애니메이션과 드라마를 즐겨 봅니다.</p>
-        <p>보는 데서 그치지 않고 작품이 건네는 이야기를 한동안 곱씹어 보는 편입니다.<br />그렇게 오래 남은 생각들을 이곳에 하나씩 적어 두었습니다.</p>
-        <p>읽다가 마음에 와닿거나 인상적인 문장을 만나면 하나씩 저장해 두는 습관이 있습니다.<br />그 문장들을 이곳에 함께 기록해 두었고, 곁을 떠돌던 소소한 생각들도 붙잡아 조금씩 덧붙여 두었습니다.</p>
+        <p>책을 읽다가 마음에 와닿는 문장을 만나면 하나씩 저장해 두는 습관이 있습니다.</p>
+        <p>밑줄 친 문장 옆에 그때 떠오른 생각도 조금씩 덧붙여 두었습니다.</p>
       </div>
       <BookList finished={bookRail('finished')} reading={bookRail('reading')} counts={{ finished: books.filter((b) => b.status === 'finished').length, reading: books.filter((b) => b.status === 'reading').length }} />
-      {reviews.length > 0 && (
-        <>
-          <div className={s.heading}>
-            <h2>
-              영화 감상 <small>{reviews.length}편</small>
-            </h2>
-          </div>
-          <JournalRail noun="기록" entries={reviews.map(journalEntry)} />
-        </>
+      {bookReviews.length > 0 && <JournalRail noun="서평" entries={bookReviews.map(journalEntry)} />}
+    </>
+  );
+
+  const reviewsPanel = (
+    <>
+      <div className={s.recordsIntro}>
+        <p>영화나 드라마, 애니메이션을 보고 나면 한동안 그 이야기를 곱씹는 편입니다.</p>
+      </div>
+      {screenReviews.length ? (
+        <JournalRail noun="감상평" entries={screenReviews.map(journalEntry)} />
+      ) : (
+        <div className={s.emptyReviews}>
+          <Doodle name="clapper" ink="var(--text)" paper="var(--surface-2)" />
+          <p>아직 올린 감상평이 없습니다.</p>
+        </div>
       )}
-      <p className={s.aside}>
-        회고와 떠도는 생각들은 <Link href="/posts/#journal">글</Link>에 모아 두었습니다.
-      </p>
-      <p className={s.tuck}>
-        <span className="hand">더 자세한 개인적인 이야기가 궁금하시다면</span>
-        <Link href="/diary" className={clsx(s.tuckLink, 'hand')}>
-          일기장 펼쳐 보기
-        </Link>
-      </p>
     </>
   );
 
   return (
     <div className="wrap">
-      <Shelves dev={dev} records={records} />
+      <Shelves dev={dev} records={records} reviews={reviewsPanel} />
     </div>
   );
 }

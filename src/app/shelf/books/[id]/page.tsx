@@ -103,7 +103,7 @@ export default async function BookPage({ params }: Params) {
         </div>
         <div className={s.info} data-reveal="">
           <Link href={reading ? '/shelf/?books=reading#records' : '/shelf/#records'} className={clsx('eyebrow', s.back)}>
-            ← 책과 영화
+            ← 서평
           </Link>
           <div className={s.bookTitle}>
             <h1 className={s.title}>{b.title}</h1>
@@ -269,7 +269,7 @@ export default async function BookPage({ params }: Params) {
           </Link>
         ) : (
           <Link href="/shelf/#records" className={s.bookNavNext}>
-            <small>책과 영화로</small>
+            <small>서평으로</small>
             <span>다른 기록 보기</span>
           </Link>
         )}
