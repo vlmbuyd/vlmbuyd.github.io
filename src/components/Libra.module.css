@@ -1,4 +1,4 @@
-/* 소개 글 오른쪽 빈자리. 평소에는 옅고, 마우스를 올리면 진해집니다. */
+/* 소개 글 오른쪽 빈자리. 평소에는 옅고, 마우스가 소개 영역(data-libra-zone) 어디에든 들어오면 진해집니다. */
 .libra {
   flex: none;
   margin-left: auto;
@@ -6,7 +6,7 @@
   opacity: 0.5;
   transition: opacity var(--t-slow) var(--ease);
 }
-.libra:hover {
+[data-libra-zone]:hover .libra {
   opacity: 1;
 }
 .art {
@@ -34,7 +34,7 @@
   stroke-dashoffset: 1;
   transition: stroke-dashoffset var(--t-base) var(--ease) calc((6 - var(--k)) * 50ms);
 }
-.libra:hover .linkLit {
+[data-libra-zone]:hover .libra .linkLit {
   stroke-dashoffset: 0;
   transition: stroke-dashoffset var(--t-slow) var(--ease-in-out) calc(var(--k) * var(--libra-step) + 100ms);
 }
@@ -50,7 +50,7 @@
   stroke-width: 1;
   stroke-linecap: round;
 }
-.libra:hover .star {
+[data-libra-zone]:hover .libra .star {
   fill: var(--text);
   transform: scale(1.45);
   transition: transform var(--t-slow) var(--spring) calc(var(--k) * var(--libra-step)), fill var(--t-base) var(--ease) calc(var(--k) * var(--libra-step));
@@ -61,7 +61,7 @@
   opacity: 0;
   transition: opacity var(--t-base) var(--ease);
 }
-.libra:hover .scale {
+[data-libra-zone]:hover .libra .scale {
   opacity: 0.85;
   transition: opacity var(--t-base) var(--ease) var(--libra-scale);
 }
@@ -75,7 +75,7 @@
   stroke-dashoffset: 1;
   transition: stroke-dashoffset var(--t-base) var(--ease);
 }
-.libra:hover .draw {
+[data-libra-zone]:hover .libra .draw {
   stroke-dashoffset: 0;
   transition: stroke-dashoffset var(--t-draw) var(--ease-in-out) calc(var(--libra-scale) + var(--k) * 300ms);
 }
@@ -89,7 +89,7 @@
   opacity: 0;
   transition: opacity var(--t-base) var(--ease);
 }
-.libra:hover .name {
+[data-libra-zone]:hover .libra .name {
   opacity: 1;
   transition: opacity var(--t-slow) var(--ease) calc(var(--libra-scale) + 1100ms);
 }
@@ -104,7 +104,7 @@
   .libra {
     animation: float var(--t-drift) var(--ease-in-out) infinite alternate;
   }
-  .libra:hover .wobble {
+  [data-libra-zone]:hover .libra .wobble {
     filter: url(#pencil-boil);
   }
 }

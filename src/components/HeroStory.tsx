@@ -13,7 +13,7 @@ import s from './StoryBook.module.css';
 /** 첫 화면 위쪽의 자기소개. 사진과 인사, 한 줄 소개, 연락처 아이콘을 둡니다. */
 function Intro() {
   return (
-    <section className={s.intro} aria-labelledby="intro-title">
+    <section className={s.intro} aria-labelledby="intro-title" data-libra-zone>
       <figure className={s.portrait}>
         <img width="960" height="1200" alt="창가에서 삼색 고양이와 나란히 앉은 김예안" src="/photos/yean-and-cat.webp" />
       </figure>
