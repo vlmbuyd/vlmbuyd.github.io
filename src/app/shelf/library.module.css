@@ -117,7 +117,7 @@
 }
 .item > :first-child {
   transition:
-    transform 420ms var(--ease),
+    transform var(--t-spring) var(--spring),
     box-shadow 420ms;
   transform-origin: 5% 70%;
 }

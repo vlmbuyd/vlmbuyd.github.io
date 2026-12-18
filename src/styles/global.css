@@ -34,6 +34,9 @@
   --t-base: 420ms;
   --t-slow: 800ms;
   --t-draw: 1100ms;
+  /* 카드에 손을 올리면 살짝 지나쳤다가 제자리로 돌아오는 탄성입니다. */
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --t-spring: 560ms;
 
   --radius: 14px;
   --radius-lg: 22px;

@@ -75,7 +75,7 @@
   overflow: hidden;
   isolation: isolate;
   transition:
-    transform 640ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform var(--t-spring) var(--spring),
     box-shadow 320ms var(--ease);
 }
 .card:is(:hover, :focus-visible) {

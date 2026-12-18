@@ -16,14 +16,15 @@
       var(--bg-soft);
     border: 1px solid var(--line);
     overflow: hidden;
-    transition: border-color var(--t-base) var(--ease);
+    transition: border-color var(--t-base) var(--ease), transform var(--t-spring) var(--spring);
   }
 .tile:hover .stage {
     border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    transform: translateY(-3px) rotate(-0.3deg);
   }
 .tile .stage .screen {
     width: 100%;
-    transition: transform var(--t-base) var(--ease);
+    transition: transform var(--t-spring) var(--spring);
   }
 .tile:hover .stage .screen {
     transform: translateY(-4px);

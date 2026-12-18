@@ -142,7 +142,7 @@
     border-radius: 12px;
     background: var(--bg-soft);
     color: var(--text);
-    transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease), transform var(--t-base) var(--ease);
+    transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease), transform var(--t-spring) var(--spring);
   }
 .talk .talk-link .link-icon {
     justify-self: center;
