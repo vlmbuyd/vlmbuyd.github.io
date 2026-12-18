@@ -8,6 +8,7 @@ series: typescript
 seriesOrder: 27
 motif: ts
 color: blue
+keywords: ["async/await", "Promise", "콜백"]
 ---
 ## 책 내용 정리
 
@@ -15,6 +16,22 @@ color: blue
 - `Promise.all`, `Promise.race` 같은 도구로 여러 비동기 작업의 흐름을 표현할 수 있다.
 - 새 코드에서는 `Promise`를 직접 만들기보다 `async`와 `await`를 쓴다. 코드가 간결해지고 오류는 `try/catch`로 이어서 처리한다.
 - `async` 함수는 항상 `Promise`를 반환한다. 어떤 때는 바로, 어떤 때는 나중에 콜백을 부르는 반쯤 동기인 코드를 피할 수 있다.
+
+### 콜백보다 Promise나 async/await를 써야 하는 이유
+
+- 코드를 더 쉽게 작성할 수 있다.
+- 타입을 더 쉽게 추론할 수 있다.
+
+### Promise보다 async/await를 써야 하는 이유
+
+- 일반적으로 더 간결하고 직관적인 코드가 된다.
+- `async` 함수는 항상 `Promise`를 반환하도록 강제된다.
+
+> [!warning]
+> 콜백이나 `Promise`를 직접 쓰면 함수 안에 비동기 코드와 동기 코드가 섞일 수 있다. 캐시에 값이 있을 때만 콜백을 바로 부르는 식의 함수가 그렇다.
+
+> [!note]
+> 이렇게 때로는 동기로, 때로는 비동기로 콜백을 부르는 함수를 흔히 "Zalgo를 풀어놓는다"고 부른다. Node.js 쪽에서 오래 경계해 온 패턴으로, 콜백 API라면 `queueMicrotask`나 `process.nextTick`으로 항상 비동기로 부르게 맞추는 것이 관례였다. `async` 함수는 이 규칙을 언어 차원에서 지켜 준다.
 
 <!-- /책 내용 정리 -->
 

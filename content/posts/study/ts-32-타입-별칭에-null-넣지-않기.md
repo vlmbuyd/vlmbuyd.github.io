@@ -8,6 +8,7 @@ series: typescript
 seriesOrder: 32
 motif: ts
 color: blue
+keywords: ["타입 별칭", "null", "NullableUser"]
 ---
 ## 책 내용 정리
 
@@ -15,6 +16,20 @@ color: blue
 - 값이 없을 수 있는 자리에서는 `User | null`처럼 그 자리에 드러낸다.
 - 꼭 별칭에 넣어야 한다면 `NullableUser`처럼 이름에 드러낸다.
 - 이 규칙은 별칭의 가장 바깥에만 해당한다. 객체의 속성이 `null`일 수 있는 것은 괜찮다.
+
+일반적으로 타입 별칭에는 `null`이나 `undefined`를 넣지 않는 것이 좋다. 개발자는 `User`라는 타입명을 보면 보통 '사용자'라고 가정하지, '사용자일 수도 있다'고 생각하지는 않는다. 타입 별칭에 `null`을 꼭 넣어야 한다면 타입명에 드러내 주는 것이 좋다.
+
+> [!quote]
+> 그러나 User | null 형태가 더 명확하고 널리 사용되는 문법입니다.
+> (p. 197)
+
+> [!tip]
+> - `type User = {...} | null`처럼 정의하면 읽는 사람은 `User`를 보고 사용자가 확실히 있다고 생각한다. 그래서 `user?.id`에 `?.`가 왜 필요한지 헷갈린다.
+> - `null`이 필요하면 쓰는 곳에서 `User | null`로 적는 게 좋다. 별칭에 꼭 넣어야 한다면 `NullableUser`처럼 이름에서 드러나게 한다.
+> - 이 규칙은 별칭의 최상위에만 해당한다. 객체 안의 속성에 `Date | undefined`를 쓰는 건 괜찮다.
+
+> [!note]
+> 속성이 비어 있을 수 있다는 걸 표현하는 방법은 `lastLogin: Date | undefined`와 `lastLogin?: Date` 두 가지다. 앞의 것은 속성 키는 꼭 있어야 하고 값만 `undefined`일 수 있다는 뜻이고, 뒤의 것은 키 자체를 빼도 된다는 뜻이다. `exactOptionalPropertyTypes`를 켜면 둘의 차이를 타입스크립트가 엄격하게 구분한다.
 
 <!-- /책 내용 정리 -->
 
