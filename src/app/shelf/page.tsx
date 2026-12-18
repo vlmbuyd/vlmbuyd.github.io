@@ -10,8 +10,8 @@ import Shelves from './Shelves';
 import BookList from './BookList';
 import JournalRail, { type RailEntry } from './JournalRail';
 import Volume from './Volume';
-import { journalEntry, newestFirst } from './entries';
-import { formatDate } from '@/lib/format';
+import { journalEntry } from './entries';
+import SeriesPreview from './SeriesPreview';
 import s from './library.module.css';
 
 export const metadata: Metadata = {
@@ -75,40 +75,7 @@ export default function ShelfPage() {
       <div className={s.series}>
         {recentFirst(writing)
           .slice(0, SHELF_PREVIEW)
-          .map((v) => (
-          <article key={v.id}>
-            <Link className={s.item} href={`/shelf/${v.id}`} aria-label={v.data.title + ' 시리즈 전체 보기'}>
-              <Volume series={v} />
-            </Link>
-            <div>
-              <h3>
-                <Link href={`/shelf/${v.id}`}>
-                  {v.data.title}{' '}
-                  <small>
-                    {v.posts.length}편 <span aria-hidden="true">↗</span>
-                  </small>
-                </Link>
-              </h3>
-              <ol>
-                {newestFirst(v.posts)
-                  .slice(0, SHELF_PREVIEW)
-                  .map((p) => (
-                    <li key={p.id}>
-                      <Link href={`/posts/${p.id}`}>
-                        <time dateTime={p.data.date.toISOString()}>{formatDate(p.data.date, 'short').slice(2)}</time>
-                        <span>{p.data.title}</span>
-                      </Link>
-                    </li>
-                  ))}
-              </ol>
-              {v.posts.length > SHELF_PREVIEW && (
-                <Link className={s.startHere} href={`/shelf/${v.id}`}>
-                  더보기 <small>{v.posts.length - SHELF_PREVIEW}편 더</small> <span aria-hidden="true">→</span>
-                </Link>
-              )}
-            </div>
-          </article>
-        ))}
+          .map((v) => <SeriesPreview key={v.id} series={v} />)}
       </div>
       {writing.length > SHELF_PREVIEW && <ShelfMore href="/shelf/series/" rest={writing.length - SHELF_PREVIEW} unit="개" />}
     </>

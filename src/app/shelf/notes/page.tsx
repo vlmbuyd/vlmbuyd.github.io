@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import { getSeries } from '@/lib/content';
 import { newestStudyFirst, volumeNumber } from '@/lib/shelf';
 import ShelfAll from '../ShelfAll';
+import JournalRail from '../JournalRail';
 import { volumeEntry } from '../entries';
+import s from '../library.module.css';
 
 export const metadata: Metadata = {
   title: '학습 노트',
@@ -13,11 +15,10 @@ export default function NotesPage() {
   const all = getSeries();
   const study = all.filter((v) => v.data.kind === 'study');
   return (
-    <ShelfAll
-      title="학습 노트"
-      count={`${study.length}권`}
-      intro="최근에 시작한 노트부터 놓았습니다."
-      entries={newestStudyFirst(study).map((v) => volumeEntry(v, volumeNumber(v, all)))}
-    />
+    <ShelfAll title="학습 노트" count={`${study.length}권`} intro="최근에 시작한 노트부터 놓았습니다.">
+      <div className={s.bookRail}>
+        <JournalRail kind="book" noun="권" track="shelf_all_open" entries={newestStudyFirst(study).map((v) => volumeEntry(v, volumeNumber(v, all)))} />
+      </div>
+    </ShelfAll>
   );
 }

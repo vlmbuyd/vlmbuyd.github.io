@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { getSeries } from '@/lib/content';
 import { personalSeries, recentFirst } from '@/lib/shelf';
 import ShelfAll from '../ShelfAll';
-import { volumeEntry } from '../entries';
+import SeriesPreview from '../SeriesPreview';
+import s from '../library.module.css';
 
 export const metadata: Metadata = {
   title: '시리즈',
@@ -12,11 +13,10 @@ export const metadata: Metadata = {
 export default function SeriesListPage() {
   const writing = getSeries().filter((v) => v.data.kind === 'writing' && v.posts.length && !personalSeries(v));
   return (
-    <ShelfAll
-      title="시리즈"
-      count={`${writing.length}개`}
-      intro="최근에 이어 쓴 시리즈부터 놓았습니다."
-      entries={recentFirst(writing).map((v) => volumeEntry(v))}
-    />
+    <ShelfAll title="시리즈" count={`${writing.length}개`} intro="최근에 이어 쓴 시리즈부터 놓았습니다.">
+      <div className={s.series}>
+        {recentFirst(writing).map((v) => <SeriesPreview key={v.id} series={v} />)}
+      </div>
+    </ShelfAll>
   );
 }

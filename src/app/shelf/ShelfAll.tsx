@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import clsx from 'clsx';
-import JournalRail, { type RailEntry } from './JournalRail';
+import type { ReactNode } from 'react';
 import s from './library.module.css';
 
-/** 서재 첫 화면의 묶음을 모두 모아, 독서 기록처럼 큰 표지와 책등으로 넘겨 봅니다. */
-export default function ShelfAll({ title, intro, count, entries }: { title: string; intro: string; count: string; entries: RailEntry[] }) {
+/** 서재의 전체 목록에서 제목과 돌아가기 링크를 함께 씁니다. */
+export default function ShelfAll({ title, intro, count, children }: { title: string; intro: string; count: string; children: ReactNode }) {
   return (
     <div className="wrap">
       <header className={s.allTop}>
@@ -16,9 +16,7 @@ export default function ShelfAll({ title, intro, count, entries }: { title: stri
         </h1>
         <p>{intro}</p>
       </header>
-      <div className={s.bookRail}>
-        <JournalRail kind="book" noun="권" track="shelf_all_open" entries={entries} />
-      </div>
+      {children}
     </div>
   );
 }
