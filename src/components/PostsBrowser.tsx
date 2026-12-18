@@ -139,7 +139,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
               ];
             })}
           </nav>
-          <Floaters seed={'posts-' + value} className={s.floaters} />
+          <Floaters scene="posts" className={s.floaters} />
         </div>
       </aside>
 

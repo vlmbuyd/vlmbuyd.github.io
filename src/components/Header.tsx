@@ -33,9 +33,35 @@ const letters = [
 const JUNE_AT = `${letters[0][1]} translate(-100 -100)`;
 const INK_SET = { ink: 'var(--text)', paper: 'var(--text)', tint: 'var(--accent)', accent: 'var(--accent)', offset: 0 };
 
+/**
+ * 마우스를 올리거나 키보드로 닿으면 첫 글자를 한 번 그립니다. 도중에 마우스를 떼도 그리던 박자대로 끝까지 마무리하도록,
+ * 그리기를 시작할 때 표시를 달고 밑줄의 마지막 움직임이 끝나야 표시를 뗍니다. 움직임 줄이기 설정처럼 움직임이 없으면 시간이 지나 뗍니다.
+ */
 function BlogMark() {
+  const [drawing, setDrawing] = useState(false);
+  const last = useRef<SVGPathElement>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const finish = useCallback(() => {
+    window.clearTimeout(timer.current);
+    setDrawing(false);
+  }, []);
+  const start = useCallback(() => {
+    if (drawing) return;
+    setDrawing(true);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(finish, 2600);
+  }, [drawing, finish]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   return (
-    <Link href="/" className={s.home} aria-label="Blog 홈으로">
+    <Link
+      href="/"
+      className={s.home}
+      aria-label="Blog 홈으로"
+      data-drawing={drawing || undefined}
+      onPointerEnter={start}
+      onFocus={(e) => e.currentTarget.matches(':focus-visible') && start()}
+      onAnimationEnd={(e) => e.target === last.current && finish()}
+    >
       <svg viewBox="0 0 544 264" className={s.wordmark} aria-hidden="true">
         <defs>
           <mask id="june-pen" maskUnits="userSpaceOnUse" x="-40" y="-40" width="624" height="344">
@@ -56,7 +82,7 @@ function BlogMark() {
           <Doodle key={name} asGroup name={name} transform={`${position} translate(-100 -100)`} {...INK_SET} />
         ))}
         <svg x="41" y="192" width="329" height="37" className={s.underline} viewBox="0 0 100 12" preserveAspectRatio="none">
-          <path d={underline} pathLength={1} />
+          <path ref={last} d={underline} pathLength={1} />
         </svg>
       </svg>
     </Link>

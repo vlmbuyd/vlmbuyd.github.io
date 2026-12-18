@@ -18,7 +18,7 @@ export default function ProjectsPage() {
   return (
     <div className="projects-page">
       <header className="wrap head">
-        <CosmosBackdrop planet="ringplanet" />
+        <CosmosBackdrop scene="stars" />
         <span className="eyebrow" data-reveal="">
           Projects
         </span>

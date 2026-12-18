@@ -3,7 +3,7 @@
  * 같은 글, 같은 페이지는 늘 같은 모양이 나오도록 이름으로 정한 난수를 씁니다. 값의 기준은 design-system/tokens.ts 의 COSMOS 입니다.
  */
 import { COSMOS } from '@ds/tokens';
-import { hash, pick, rng } from './hash';
+import { hash, rng } from './hash';
 
 export type SkyPass = 'none' | 'one' | 'two' | 'ship';
 
@@ -11,13 +11,13 @@ const round = (n: number, d = 1) => Number(n.toFixed(d));
 
 /**
  * 밤하늘 썸네일에 마우스를 올렸을 때 지나가는 것.
- * 10장 중 COSMOS.cardShare 장에만 두고, 그중 몇 장은 별똥별 두 개, 아주 가끔은 작은 우주선이 지나갑니다.
+ * 100장 중 COSMOS.cardShare 장꼴로 두고, 그중 세 장에 한 장꼴로 별똥별 두 개, 아주 가끔은 작은 우주선이 지나갑니다.
  * 높이, 기울기, 길이, 빠르기, 방향이 카드마다 다릅니다.
  */
 export function cardSky(id: string): { kind: SkyPass; style: Record<string, string> } {
-  const slot = hash('sky:' + id) % 10;
+  const slot = hash('meteor:' + id) % 100;
   if (slot >= COSMOS.cardShare) return { kind: 'none', style: {} };
-  const kind: SkyPass = slot === 0 ? 'ship' : slot % 3 === 1 ? 'two' : 'one';
+  const kind: SkyPass = slot < COSMOS.shipShare ? 'ship' : slot % 3 === 1 ? 'two' : 'one';
   const r = rng('sky:' + id);
   const y0 = 4 + r() * 30;
   const y1 = y0 + 12 + r() * 30;
@@ -44,26 +44,20 @@ export function cardSky(id: string): { kind: SkyPass; style: Record<string, stri
   };
 }
 
-/** 취향을 은근히 보여 주는 떠다니는 오브제. 낙서 이름과 칠할 색연필 */
-export const FLOATERS = [
-  { name: 'hoopball', tint: 'ochre' },
-  { name: 'laptopcode', tint: 'blue' },
-  { name: 'spacecat', tint: 'lavender' },
-  { name: 'dancer', tint: 'rose' },
-  { name: 'popcorn', tint: 'clay' },
-  { name: 'shuriken', tint: 'sage' },
-  { name: 'robotarm', tint: 'sky' },
-] as const;
+/**
+ * 빈 여백에 띄우는 오브제. 뜬금없지 않도록 글을 쓰는 자리와 이어지는 것만 둡니다.
+ * 글 목록에는 노트북에서 막 떠오른 헬멧 쓴 고양이를 한 장면으로, 글 안에는 분류에 맞는 물건 하나를 둡니다.
+ */
+export type Floater = { name: string; tint: string; width: number; x: number; y: number };
+export const FLOAT_SCENES = {
+  posts: [
+    { name: 'laptopcode', tint: 'sky', width: 96, x: 0, y: 92 },
+    { name: 'spacecat', tint: 'lavender', width: 84, x: 74, y: 0 },
+  ],
+  dev: [{ name: 'laptopcode', tint: 'sky', width: 80, x: 0, y: 0 }],
+  retro: [{ name: 'retronote', tint: 'ochre', width: 84, x: 0, y: 0 }],
+} satisfies Record<string, Floater[]>;
+export type FloatScene = keyof typeof FLOAT_SCENES;
 
-/** 페이지 이름으로 오브제를 고릅니다. 한 화면에 COSMOS.floatMax 개를 넘기지 않고, 같은 페이지는 늘 같은 조합입니다. */
-export function floatersFor(seed: string, count: number = COSMOS.floatMax) {
-  const r = rng('float:' + seed);
-  const pool = [...FLOATERS];
-  const out: (typeof FLOATERS)[number][] = [];
-  for (let i = 0; i < Math.min(count, COSMOS.floatMax); i++) {
-    const item = pick(pool, r);
-    pool.splice(pool.indexOf(item), 1);
-    out.push(item);
-  }
-  return out;
-}
+/** 글의 분류로 글 안에 둘 장면을 고릅니다. 회고와 서평은 공책, 개발과 공부는 노트북입니다. */
+export const sceneForCategory = (category: string): FloatScene => (category === 'journal' || category === 'review' ? 'retro' : 'dev');

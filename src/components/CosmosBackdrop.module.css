@@ -1,4 +1,5 @@
-/* 페이지 머리 뒤에 깔리는 층. 글자와 링크를 가리지 않도록 뒤로 보내고 눌리지 않게 둡니다. */
+/* 페이지 머리 뒤에 깔리는 층. 글자와 링크를 가리지 않도록 뒤로 보내고 눌리지 않게 둡니다.
+   호버는 머리 전체(:hover > .backdrop)로 받습니다. 평소에는 옅게, 마우스를 올리면 진해지고 그림에 맞는 움직임이 살아납니다. */
 .backdrop {
   position: absolute;
   inset: 0;
@@ -19,22 +20,140 @@
 :global([data-theme='light']) .dust {
   display: none;
 }
-.planet {
+
+/* 장면 자리 */
+.scene {
   position: absolute;
-  top: 18%;
-  right: 7%;
-  width: clamp(96px, 13vw, 168px);
-  opacity: 0.24;
-}
-:global([data-theme='light']) .planet {
+  top: 12%;
+  right: 5%;
+  width: clamp(180px, 20vw, 280px);
   opacity: 0.34;
+  transition: opacity var(--t-slow) var(--ease);
 }
-.doodle {
+:global([data-theme='light']) .scene {
+  opacity: 0.42;
+}
+:hover > .backdrop .scene {
+  opacity: 0.9;
+}
+.float {
+  display: block;
+  transition: transform var(--t-slow) var(--ease);
+}
+:hover > .backdrop .float {
+  transform: translateY(-6px) scale(1.03);
+}
+.art {
   display: block;
   width: 100%;
   height: auto;
+  overflow: visible;
 }
-.meteor {
+
+/* 별자리 */
+.link {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.4;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+.linkLit {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  /* 마우스를 떼면 마지막 선부터 거꾸로 빠르게 지워집니다. */
+  transition: stroke-dashoffset calc(var(--t-base) * 1.2) var(--ease) calc((6 - var(--k)) * 40ms);
+}
+:hover > .backdrop .linkLit {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--t-slow) var(--ease-in-out) calc(var(--k) * 260ms + 120ms);
+}
+.star {
+  fill: var(--graphite);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--t-base) var(--spring) calc((6 - var(--k)) * 40ms), fill var(--t-base) var(--ease);
+}
+.ray {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+:hover > .backdrop .star {
+  fill: var(--text);
+  transform: scale(1.5);
+  transition: transform var(--t-slow) var(--spring) calc(var(--k) * 260ms + 60ms), fill var(--t-base) var(--ease) calc(var(--k) * 260ms);
+}
+
+/* 인공위성 */
+.orbit {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 9;
+  stroke-linecap: round;
+}
+.part,
+.grid,
+.signal path {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.part {
+  stroke-width: 4.4;
+}
+.grid {
+  stroke-width: 2.2;
+}
+.panel {
+  fill: var(--pencil-sky);
+  stroke: var(--graphite);
+  stroke-width: 4.4;
+  stroke-linejoin: round;
+  transition: fill var(--t-slow) var(--ease);
+}
+:hover > .backdrop .panel {
+  fill: var(--accent);
+}
+.body {
+  fill: var(--paper-raised);
+  stroke: var(--graphite);
+  stroke-width: 4.4;
+}
+.window {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3.4;
+}
+.blink {
+  fill: var(--accent);
+}
+.signal {
+  opacity: 0;
+  transition: opacity var(--t-slow) var(--ease);
+}
+.signal path {
+  stroke: var(--accent);
+  stroke-width: 3.6;
+}
+:hover > .backdrop .signal {
+  opacity: 1;
+}
+.craft {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* 별똥별 두 개. 주기가 서로 달라 같은 자리에서 반복되지 않습니다. */
+.meteor,
+.meteor2 {
   position: absolute;
   top: 14%;
   left: 62%;
@@ -45,22 +164,101 @@
   opacity: 0;
   transform: rotate(-24deg);
 }
+.meteor2 {
+  top: 6%;
+  left: 80%;
+  width: 90px;
+  transform: rotate(-30deg);
+}
 
 @media (prefers-reduced-motion: no-preference) {
-  .planet {
-    animation: planet-drift calc(var(--t-float) * 2) var(--ease-in-out) infinite alternate;
+  .float {
+    animation: drift var(--t-drift) var(--ease-in-out) infinite alternate;
   }
-  /* 주기의 대부분은 숨어 있다가 마지막 짧은 순간에만 지나갑니다. 처음 들어온 뒤 몇 초 지나 한 번 보이도록 시작점을 당겨 둡니다. */
+  :hover > .backdrop .wobble {
+    filter: url(#pencil-boil);
+  }
+  .star {
+    animation: twinkle var(--tw) var(--ease-in-out) infinite alternate;
+  }
+  .orbit {
+    animation: orbit-march var(--t-satellite) linear infinite;
+  }
+  .craft {
+    animation: craft-bob calc(var(--t-drift) * 0.5) var(--ease-in-out) infinite alternate;
+  }
+  .blink {
+    animation: blink 2.4s steps(1) infinite;
+  }
+  .signal path {
+    animation: ping 1.8s var(--ease) infinite;
+  }
+  .signal path:nth-child(2) {
+    animation-delay: 0.3s;
+  }
+  .signal path:nth-child(3) {
+    animation-delay: 0.6s;
+  }
+  /* 주기의 대부분은 숨어 있다가 짧은 순간에만 지나갑니다. 처음 들어온 뒤 몇 초 지나 한 번 보이도록 시작점을 당겨 둡니다. */
   .meteor {
-    animation: sky-pass var(--t-sky) linear calc(var(--t-sky) * -0.7) infinite;
+    animation: sky-pass var(--t-sky) linear calc(var(--t-sky) * -0.78) infinite;
+  }
+  .meteor2 {
+    animation: sky-pass var(--t-sky-2) linear calc(var(--t-sky-2) * -0.35) infinite;
   }
 }
-@keyframes planet-drift {
+@keyframes drift {
   from {
-    transform: translate(0, 0) rotate(-4deg);
+    translate: 0 0;
+    rotate: -3deg;
   }
   to {
-    transform: translate(-12px, 8px) rotate(4deg);
+    translate: -10px 8px;
+    rotate: 3deg;
+  }
+}
+@keyframes twinkle {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes orbit-march {
+  to {
+    stroke-dashoffset: -120;
+  }
+}
+@keyframes craft-bob {
+  from {
+    translate: 0 0;
+    rotate: -2deg;
+  }
+  to {
+    translate: 0 -7px;
+    rotate: 2deg;
+  }
+}
+@keyframes blink {
+  0%,
+  70% {
+    opacity: 0.25;
+  }
+  72%,
+  86% {
+    opacity: 1;
+  }
+}
+@keyframes ping {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 @keyframes sky-pass {
@@ -70,9 +268,9 @@
     translate: 0 0;
   }
   93% {
-    opacity: 0.8;
+    opacity: 0.85;
   }
-  96.5%,
+  97%,
   100% {
     opacity: 0;
     translate: -260px 116px;
@@ -80,11 +278,11 @@
 }
 
 @media (max-width: 720px) {
-  .planet {
-    top: 6%;
-    right: 2%;
-    width: 84px;
-    opacity: 0.16;
+  .scene {
+    top: 4%;
+    right: 0;
+    width: 150px;
+    opacity: 0.2;
   }
   .dust {
     width: 70%;

@@ -306,8 +306,7 @@
   font-size: 12px;
 }
 
-/* 글 정보 아래 빈 여백에 떠 있는 취향 오브제 하나 */
+/* 글 정보 아래 빈 여백에 분류에 맞는 물건 하나(개발과 공부는 노트북, 회고와 서평은 공책) */
 .meta .floaters {
-  margin-top: 48px;
-  height: 120px;
+  margin-top: 44px;
 }

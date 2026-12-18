@@ -79,19 +79,19 @@
    3. 고리가 닫힐 즈음 파란 꼬리가 왼쪽에서 오른쪽으로 그어지고, 이어서 밑줄이 그어집니다.
    나머지 글자는 그대로 있고, 움직임 줄이기 설정이면 다 그려진 로고로 둡니다. */
 @media (prefers-reduced-motion: no-preference) {
-  .home:is(:hover, :focus-visible) :is(.pen, .tail, .trail, .underline path) {
+  .home[data-drawing] :is(.pen, .tail, .trail, .underline path) {
     stroke-dasharray: 1;
   }
-  .home:is(:hover, :focus-visible) .pen {
+  .home[data-drawing] .pen {
     animation: pen-draw var(--t-draw) var(--ease-in-out) both;
   }
-  .home:is(:hover, :focus-visible) .trail {
+  .home[data-drawing] .trail {
     animation: pen-trail calc(var(--t-draw) * 1.2) var(--ease-in-out) calc(var(--t-draw) * 0.14) both;
   }
-  .home:is(:hover, :focus-visible) .tail {
+  .home[data-drawing] .tail {
     animation: pen-draw calc(var(--t-draw) * 0.4) var(--ease) calc(var(--t-draw) * 0.72) both;
   }
-  .home:is(:hover, :focus-visible) .underline path {
+  .home[data-drawing] .underline path {
     animation: pen-draw var(--t-slow) var(--ease) calc(var(--t-draw) * 0.95) both;
   }
 }
