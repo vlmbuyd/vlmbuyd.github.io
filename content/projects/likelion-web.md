@@ -1,6 +1,6 @@
 ---
-title: 멋쟁이사자처럼 홈페이지
-tagline: 한양대 ERICA 멋쟁이사자처럼 공식 홈페이지
+title: 멋쟁이사자처럼 13기 홈페이지
+tagline: 한양대 ERICA 13기 신입 부원 모집
 summary: 13기 신입 부원 모집을 위한 공식 홍보 웹사이트입니다. 예비 지원자가 로드맵, 커리큘럼, 운영진 인터뷰를 지루하지 않게 둘러보도록 메인 페이지의 레이아웃과 인터랙션을 구현했습니다.
 period: '2025.01 ~ 2025.04'
 start: 2025-01-03
@@ -19,8 +19,6 @@ logo: likelion
 motif: browser
 color: sky
 order: 8
-caseStudy: false
-archiveHref: 'https://ericalion.vercel.app/'
 cover: /archive/likelion-web/likelion-live.webp
 shots:
   - { src: /archive/likelion-web/likelion-live.webp, alt: 13기 모집 메인 화면, caption: 13기 모집 메인 화면 }

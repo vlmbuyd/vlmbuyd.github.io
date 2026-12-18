@@ -231,6 +231,8 @@
     font-family: var(--font-serif);
     font-weight: 400;
     font-size: clamp(36px, 4.6vw, 60px);
+    word-break: keep-all;
+    text-wrap: balance;
     letter-spacing: -0.03em;
     line-height: 1.05;
   }
@@ -253,6 +255,12 @@
   }
 .activity .in-part .block-head h2 {
     font-size: clamp(19px, 2vw, 23px);
+  }
+.activity .activity-projects {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 288px), 1fr));
+    gap: 48px 28px;
+    padding-top: clamp(32px, 5vw, 64px);
   }
 .activity .post-cards {
     display: grid;

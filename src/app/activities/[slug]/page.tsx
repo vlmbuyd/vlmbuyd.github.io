@@ -4,6 +4,8 @@ import { Fragment } from 'react';
 import clsx from 'clsx';
 import { notFound } from 'next/navigation';
 import PluckLine from '@/components/PluckLine';
+import ProjectCard from '@/components/ProjectCard';
+import ArchiveTile from '@/components/ArchiveTile';
 import TalkFeature from '@/components/TalkFeature';
 import QABoard from '@/components/QABoard';
 import ViewTrigger from '@/components/ViewTrigger';
@@ -49,7 +51,8 @@ export default async function ActivityPage({ params }: Params) {
   const rows = getActivitiesWithProjects();
   const i = rows.findIndex((r) => r.activity.id === slug);
   if (i < 0) notFound();
-  const { activity } = rows[i];
+  const { activity, projects, light } = rows[i];
+  const projectCount = projects.length + light.length;
   const next = rows[(i + 1) % rows.length].activity;
   const d = activity.data;
   const resolve = makeLinkResolver();
@@ -83,12 +86,14 @@ export default async function ActivityPage({ params }: Params) {
     d.sections ??
     [
       ...(featured.has('talk') ? [] : ['talk']),
+      'projects',
       ...d.threads.map((t) => 'thread:' + t.file),
       ...d.records.map((g) => 'group:' + g.group),
     ];
   // 발표, 미션, 스터디, 글처럼 묶음이 나뉜 긴 페이지에는 목차를 둬서 바로 옮겨 다닐 수 있게 합니다.
   const toc = d.parts?.length
     ? order.flatMap((key) => {
+        if (key === 'projects' && projectCount) return [{ depth: 2, slug: '프로젝트', text: '프로젝트' }];
         if (key.startsWith('part:')) return [{ depth: 2, slug: slugify(key.slice(5)), text: key.slice(5) }];
         if (!key.startsWith('group:')) return [];
         const g = d.records.find((x) => 'group:' + x.group === key);
@@ -175,7 +180,22 @@ export default async function ActivityPage({ params }: Params) {
           </div>
           <TalkFeature {...d.talk} related={talkRelated} />
         </section>}</Fragment> : null;
-        // 프로젝트와 가볍게 소개하는 작업은 카드 한 줄에 함께 둡니다. 한 장씩 따로 떨어져 있으면 빈자리가 커 보입니다.
+        if (key === 'projects') {
+          if (!projectCount) return null;
+          return (
+            <Fragment key={key}>
+              <PartHeading name="프로젝트" eyebrow="PROJECTS" />
+              <section className="wrap activity-projects" aria-labelledby="프로젝트">
+                {projects.map((project, index) => (
+                  <ProjectCard key={project.id} project={project} index={index} size={projectCount === 1 ? 'large' : 'normal'} />
+                ))}
+                {light.map((project, index) => (
+                  <ArchiveTile key={project.id} project={project} index={projects.length + index} />
+                ))}
+              </section>
+            </Fragment>
+          );
+        }
         if (key.startsWith('part:')) {
           const name = key.slice(5);
           return <PartHeading key={key} name={name} {...partNote[name]} />;
@@ -190,11 +210,11 @@ export default async function ActivityPage({ params }: Params) {
         }
         const g = records.find((x) => 'group:' + x.group === key);
         if (!g) return null;
-        const topLevel = !g.part && !!g.eyebrow;
+        const topLevel = !g.part;
         return (
         <Fragment key={g.group}>
         {topLevel && <PartHeading name={g.group} eyebrow={g.eyebrow} note={g.note} />}
-        <section className={clsx("wrap block", (g.part || topLevel) && "in-part", g.art && "has-art")} id={topLevel ? undefined : slugify(g.group)}>
+        <section className={clsx("wrap block in-part", g.art && "has-art")} id={topLevel ? undefined : slugify(g.group)}>
           {g.art && (
             <div className="block-art" aria-hidden="true" data-reveal="">
               <Doodle name={g.art} ink="var(--graphite)" paper="var(--surface-2)" tint="var(--accent)" weight={4.4} className="dancer" />

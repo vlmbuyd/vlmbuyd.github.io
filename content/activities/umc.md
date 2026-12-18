@@ -17,6 +17,7 @@ links:
   - { label: 7기 스터디 저장소, href: 'https://github.com/UMC-ERICA/7th-web-a' }
 records:
   - group: 파트장으로 운영한 스터디
+    eyebrow: STUDY LEAD
     note: 스터디 시간에는 트러블 슈팅 공유에 집중하도록, 키워드와 미션은 미리 해 오는 규칙을 세웠습니다.
     items:
       - title: 8기 ERICA Web 스터디
@@ -28,6 +29,7 @@ records:
         note: 커밋 규칙과 PR 양식을 정해 파트원들이 처음부터 협업하는 방식으로 미션을 제출하도록 했습니다.
         href: 'https://github.com/UMC-ERICA/7th-web-a'
   - group: 파트원으로 참여한 스터디
+    eyebrow: STUDY MEMBER
     items:
       - title: 6기 Web 스터디
         meta: '2024'
