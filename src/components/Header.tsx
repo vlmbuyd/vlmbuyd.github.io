@@ -8,10 +8,29 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import Mascot from './Mascot';
+import Doodle from './Doodle';
 import ThemeToggle from './ThemeToggle';
-import { NAV, SITE } from '@/data/site';
+import { NAV } from '@/data/site';
+import { underlinePath } from '@/lib/handmark';
 import s from './Header.module.css';
+
+const underline = underlinePath('blog-ink');
+
+function BlogMark() {
+  return (
+    <Link href="/" className={s.home} aria-label="Blog 홈으로">
+      <svg viewBox="22 10 166 166" className={s.loop} aria-hidden="true">
+        <Doodle asGroup name="juneloop" ink="var(--text)" paper="var(--text)" tint="var(--accent)" accent="var(--accent)" offset={0} />
+      </svg>
+      <span className={s.name}>
+        Blog
+        <svg className={s.underline} viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
+          <path d={underline} pathLength={1} />
+        </svg>
+      </span>
+    </Link>
+  );
+}
 
 export default function Header() {
   const raw = usePathname() ?? '/';
@@ -64,12 +83,7 @@ export default function Header() {
   return (
     <header data-tucked={tucked || undefined} className={clsx(s.header, scrolled && s.scrolled, tucked && s.tucked)}>
       <div className={clsx('wrap', s.inner)}>
-        <Link href="/" className={s.home} aria-label="홈으로">
-          <span className={s.face}>
-            <Mascot />
-          </span>
-          <span className={s.name}>{SITE.name}</span>
-        </Link>
+        <BlogMark />
 
         <nav aria-label="주요 메뉴" className={s.navWrap}>
           <ul ref={list} className={s.pill} onPointerLeave={() => setHover(null)}>
