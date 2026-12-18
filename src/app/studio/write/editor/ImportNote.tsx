@@ -17,7 +17,7 @@ import n from './import.module.css';
 const STUDY = 'https://vlmbuyd.github.io/http-study/study/';
 const GUIDE_URL = `${STUDY}guide.md`;
 const BOOK_URL = `${STUDY}http-book.md`;
-const SHORTCUT = `${GUIDE_URL} 읽고 그대로 따라줘. 이번에 공부할 범위는: `;
+const SHORTCUT = `${STUDY} 읽고 2주차 공부할 거야`;
 
 type Phase = { kind: 'idle' } | { kind: 'raw' } | { kind: 'busy' } | { kind: 'error'; message: string };
 
@@ -86,7 +86,7 @@ export default function ImportNote({ onNote }: { onNote: (note: { frontMatter: s
       </div>
       <ol className={n.steps}>
         <li>
-          책을 읽기 전에 AI에게 <b>{GUIDE_URL} 읽고 그대로 따라줘</b> 라고 보내거나, 아래 지침을 복사해 붙여 넣어요. 지침과 책 본문은 <a href="https://github.com/vlmbuyd/http-study" target="_blank" rel="noopener">http-study</a> 저장소에 있어요. 그다음 편하게 묻고, 끝나면 <b>블로그 노트로 정리</b> 라고 보내요.
+          책을 읽기 전에 <a href="https://vlmbuyd.github.io/http-study/" target="_blank" rel="noopener">스터디판</a>의 절 위 <b>AI에게 공부 시작 문장 복사</b> 단추로 문장을 복사해 AI 대화창에 붙여 넣어요. 주소만 주려면 <b>{STUDY} 읽고 2주차 공부할 거야</b> 처럼 보내요. AI는 범위를 다 읽고 질문을 기다려요. 그다음 편하게 묻고, 끝나면 <b>블로그 노트로 정리</b> 라고 보내요.
           <div className={s.row}>
             <button type="button" onClick={copyPrompt}>
               {copied ? '복사했어요' : 'AI에게 줄 지침 복사'}
@@ -103,7 +103,7 @@ export default function ImportNote({ onNote }: { onNote: (note: { frontMatter: s
               <b>Claude 앱</b>: 프로젝트를 만들고 프로젝트 지침에 위 지침을, 프로젝트 지식에 같은 책 파일을 올려요.
             </li>
             <li>
-              <b>브라우저 확장</b>: 단축 명령이나 저장한 프롬프트에 이 문장을 넣어 두고 불러 써요.{' '}
+              <b>브라우저 확장</b>: 스터디판 단추가 가장 확실해요. 단축 명령에 넣어 두려면 이 문장을 쓰고 주차만 바꿔요.{' '}
               <button type="button" onClick={() => copyText(SHORTCUT)}>
                 단축 문장 복사
               </button>
