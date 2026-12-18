@@ -13,7 +13,7 @@ const PLACES = [
 export default function NotFound() {
   return (
     <section className={`wrap ${s.nf}`} data-draw>
-      <Doodle name="magnifier" ink="var(--graphite)" paper="var(--surface-2)" tint="var(--accent)" draw boil="always" className={s.doodle} />
+      <Doodle name="magnifier" ink="var(--graphite)" paper="var(--paper-raised)" tint="var(--accent)" draw boil="always" className={s.doodle} />
       <p className={`hand ${s.note}`}>이 페이지는 아직 그리지 않았습니다.</p>
       <h1 className="serif">404</h1>
       <p className={s.desc}>주소가 바뀌었거나 지워진 페이지일 수 있습니다. 아래에서 찾던 곳으로 바로 가 보세요.</p>

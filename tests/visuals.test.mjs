@@ -101,3 +101,40 @@ test('skills/blog-visuals/prompts 사본이 prompts.ts 와 같다', () => {
   assert.ok(head('thumbnail.md').includes(v.THUMBNAIL_GUIDE.trimEnd()));
   assert.ok(head('sketch.md').includes(v.SKETCH_GUIDE.trimEnd()));
 });
+
+test('바탕 없이 놓는 그림의 칠한 면은 어두운 바탕에 묻히지 않는다', () => {
+  const { THEME, NIGHT, MIN_FILL_CONTRAST, PENCILS } = v;
+  // 예전처럼 바탕색 그대로 칠하면 걸리고, 한 단계 밝은 종이색은 통과합니다.
+  assert.ok(v.contrast(THEME.dark.bg, THEME.dark.bg) < MIN_FILL_CONTRAST);
+  assert.ok(v.contrast(THEME.dark.paper, THEME.dark.bg) >= MIN_FILL_CONTRAST);
+  assert.ok(v.contrast(THEME.dark.paper, NIGHT.bg) >= MIN_FILL_CONTRAST);
+  for (const [name, c] of Object.entries(PENCILS)) assert.deepEqual(v.checkFillColor(c), [], name);
+  // 사이트 색 토큰이 두 테마에 모두 있고 rules.ts 와 같은 값인지
+  const css = fs.readFileSync('src/styles/global.css', 'utf8');
+  const tokens = [...css.matchAll(/--paper-raised:\s*(#[0-9a-f]{6})/gi)].map((m) => m[1].toLowerCase());
+  assert.deepEqual(tokens, [THEME.dark.paper, THEME.light.paper]);
+});
+
+test('본문 그림과 글 머리 그림은 바탕색이 아닌 종이색으로 칠한다', () => {
+  const spec = { kind: 'flow', caption: '가에서 나로 갑니다.', steps: [{ label: '가' }, { label: '나' }] };
+  assert.match(v.sketchSvg(spec), /var\(--paper-raised\)/);
+  assert.match(v.sketchSvg(spec, { theme: 'dark' }), new RegExp(v.THEME.dark.paper));
+  const bare = v.thumbnailSvg({ seed: 'hookbox', strokes: DOODLES.hookbox, bare: true, standalone: true });
+  assert.match(bare, new RegExp(v.THEME.dark.paper, 'i'));
+});
+
+test('직접 고른 색이 너무 어두우면 고칠 것으로 알려 준다', () => {
+  const r = v.checkSketch({ kind: 'flow', caption: '가에서 나로 갑니다.', color: '#151413', steps: [{ label: '가' }, { label: '나' }] });
+  assert.ok(r.issues.some((i) => i.code === 'fill-too-dark'));
+});
+
+test('파일로 뽑는 그림에는 PNG 변환기가 못 읽는 color-mix 가 없다', () => {
+  for (const look of ['night', 'paper']) {
+    for (const bare of [true, false]) {
+      const svg = v.thumbnailSvg({ seed: 'hookbox', look, strokes: DOODLES.hookbox, bare, standalone: true });
+      assert.doesNotMatch(svg, /color-mix|var\(--/, `${look} bare=${bare}`);
+    }
+  }
+  const spec = JSON.parse(fs.readFileSync(path.join(EX, 'graph-fiber.json'), 'utf8'));
+  for (const theme of ['dark', 'light']) assert.doesNotMatch(v.sketchSvg(spec, { theme }), /color-mix|var\(--/, theme);
+});

@@ -11,4 +11,4 @@ export * from './doodle';
 export * from './sketch';
 export * from './check';
 export * from './prompts';
-export { PENCIL_FILTERS, PAPER_GRAIN } from './pencil';
+export { PENCIL_FILTERS, PAPER_GRAIN, hexMix } from './pencil';

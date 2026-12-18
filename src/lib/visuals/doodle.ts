@@ -6,8 +6,8 @@
 import { artFor } from '../art';
 import { blobPath, hash, rng } from '../hash';
 import type { Stroke } from '../doodles';
-import { INK, NIGHT, PAPER } from './rules';
-import { PAPER_GRAIN, PENCIL_FILTERS, esc } from './pencil';
+import { INK, NIGHT, PAPER, RAISED_PAPER, THEME } from './rules';
+import { PAPER_GRAIN, PENCIL_FILTERS, esc, hexMix } from './pencil';
 
 export type { Stroke };
 
@@ -208,9 +208,10 @@ export function thumbnailSvg(o: ThumbOptions): string {
       o.strokes,
       {
         ink,
-        paper: bg,
-        tint: night ? `color-mix(in srgb, ${art.bg} 62%, ${bg})` : art.tint,
-        accent: night ? `color-mix(in srgb, ${art.bg} 78%, ${ink})` : ink,
+        // 바탕색 그대로 칠하면 면이 바탕에 묻혀서 한 단계 밝은 종이색으로 칠합니다.
+        paper: o.standalone ? THEME.dark.paper : RAISED_PAPER,
+        tint: night ? (o.standalone ? hexMix(art.bg, bg, 0.62) : `color-mix(in srgb, ${art.bg} 62%, ${bg})`) : art.tint,
+        accent: night ? (o.standalone ? hexMix(art.bg, ink, 0.78) : `color-mix(in srgb, ${art.bg} 78%, ${ink})`) : ink,
         weight: night ? 4.1 : 4.4,
         offset: night ? 2 : 4,
       },

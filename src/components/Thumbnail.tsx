@@ -174,7 +174,7 @@ function BareThumb({ art, logo, shape = 'wide', boil = 'hover', draw = false, cl
               asGroup
               transform={motifTransform}
               ink="var(--text)"
-              paper="var(--bg)"
+              paper="var(--paper-raised)"
               tint={night ? `color-mix(in srgb, ${art.bg} 62%, var(--bg))` : art.tint}
               accent={night ? `color-mix(in srgb, ${art.bg} 78%, var(--text))` : 'var(--text)'}
               weight={night ? 4.1 : 4.4}

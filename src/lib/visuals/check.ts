@@ -5,9 +5,9 @@
  * - 공통: 블로그에서 쓰지 않는 문자(·, —)와 knot 표기
  */
 import { z } from 'zod';
-import { BANNED_CHARS, DOODLE, KNOT_CASE, SKETCH } from './rules';
+import { BANNED_CHARS, DOODLE, KNOT_CASE, MIN_FILL_CONTRAST, PENCILS, SKETCH, THEME } from './rules';
 import { type DoodleDraft, toStroke, type Stroke } from './doodle';
-import { layout, type Rect, type Scene, type Seg } from './sketch';
+import { layout, paintFor, type Rect, type Scene, type Seg } from './sketch';
 import { parseSketch, type SketchSpec } from './spec';
 
 export type Issue = { level: 'error' | 'warn'; code: string; message: string };
@@ -173,9 +173,59 @@ export function checkSketch(input: string | unknown): SketchCheck {
     }
     for (const e of spec.edges) if (!ids.has(e.from) || !ids.has(e.to)) issues.push(err('unknown-node', `선 ${e.from}→${e.to} 가 없는 상자를 가리킵니다.`));
   }
+  if (spec.color && !(spec.color in PENCILS)) issues.push(...checkFillColor(spec.color));
   const scene = layout(spec);
   issues.push(...checkScene(scene));
   return { spec, scene, issues };
+}
+
+// ───────────────────────── 칠한 면과 바탕의 대비 ─────────────────────────
+
+function luminance(hex: string) {
+  const v = hex.replace('#', '').match(/../g)!.map((h) => {
+    const c = parseInt(h, 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+}
+
+/** 두 색의 밝기 대비. 1이면 똑같고, 21이 가장 큽니다. */
+export function contrast(a: string, b: string) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/**
+ * 칠한 면이 바탕에 묻히지 않는지 봅니다.
+ * fills 는 이름과 색(#rrggbb), bg 는 그 그림이 놓일 바탕색입니다.
+ */
+export function checkFillContrast(fills: { name: string; color: string }[], bg: string, where = '그림'): Issue[] {
+  return fills
+    .filter((f) => /^#[0-9a-f]{6}$/i.test(f.color) && contrast(f.color, bg) < MIN_FILL_CONTRAST)
+    .map((f) =>
+      err(
+        'fill-too-dark',
+        `${where}의 ${f.name} 칠(${f.color})이 바탕(${bg})과 너무 비슷해 면이 바탕에 묻힙니다. 대비 ${contrast(f.color, bg).toFixed(2)}, ${MIN_FILL_CONTRAST} 이상이 되도록 더 밝거나 진한 색을 고르세요.`,
+      ),
+    );
+}
+
+/**
+ * 본문 그림에 직접 고른 색이 어두운 화면에서 바탕에 묻히지 않는지 봅니다.
+ * 밝은 화면은 진한 연필선이 면을 감싸고 색의 차이로도 구분되어 따로 보지 않습니다.
+ * 어두운 화면에서는 밝은 선 안쪽이 바탕만큼 어두우면 면이 뚫린 구멍처럼 보입니다.
+ */
+export function checkFillColor(color: string): Issue[] {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return [];
+  const p = paintFor(color, 'dark');
+  return checkFillContrast(
+    [
+      { name: '종이', color: p.paper },
+      { name: '강조', color: p.tint },
+    ],
+    THEME.dark.bg,
+    '어두운 화면',
+  );
 }
 
 // ───────────────────────── 썸네일 낙서 ─────────────────────────

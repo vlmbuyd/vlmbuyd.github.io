@@ -13,7 +13,7 @@ export default function Contact({ size = 'page', id = 'contact' }: { size?: 'pag
   return (
     <section className={clsx('contact', 'wrap', `contact--${size}`)} id={id} aria-labelledby={`${id}-title`}>
       <a className="postcard dance-on-hover boil-on-hover" href={`mailto:${SITE.links.email}`} aria-label="메일 보내기" data-ph="contact_email" data-draw="">
-        <Doodle name="letter" ink="var(--graphite)" paper="var(--surface-2)" tint="var(--accent)" weight={4} draw boil="hover" className="dancer" />
+        <Doodle name="letter" ink="var(--graphite)" paper="var(--paper-raised)" tint="var(--accent)" weight={4} draw boil="hover" className="dancer" />
       </a>
       <div className="channels" data-reveal="">
         <h2 id={`${id}-title`} className="hand">

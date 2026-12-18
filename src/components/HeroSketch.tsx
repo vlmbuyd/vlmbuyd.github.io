@@ -3,7 +3,7 @@ import s from './StoryBook.module.css';
 
 type Art = (typeof STORY_PAGES)[number]['art'];
 const blue = 'var(--accent)';
-const paper = 'var(--bg)';
+const paper = 'var(--paper-raised)';
 const wash = 'var(--sketch-wash)';
 
 /** 종이 한 장. 연필로 그은 사다리 게임과 그 위를 따라 내려간 한 갈래, 옆에 놓인 연필 */

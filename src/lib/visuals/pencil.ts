@@ -10,3 +10,10 @@ export const PAPER_GRAIN = `<filter id="paper-grain" x="0" y="0" width="100%" he
 
 export const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** 두 색을 섞습니다. t 는 a 의 비율. 파일로 뽑는 그림은 CSS color-mix 를 못 읽는 프로그램(PNG 변환기 등)이 많아 미리 섞어 둡니다. */
+export function hexMix(a: string, b: string, t: number) {
+  const pa = a.replace('#', '').match(/../g)!.map((h) => parseInt(h, 16));
+  const pb = b.replace('#', '').match(/../g)!.map((h) => parseInt(h, 16));
+  return `#${pa.map((v, i) => Math.round(v * t + pb[i] * (1 - t)).toString(16).padStart(2, '0')).join('')}`;
+}

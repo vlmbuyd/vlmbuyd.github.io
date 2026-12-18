@@ -5,8 +5,8 @@
  * - 사이트 안에서는 화면 테마 색(var(--text) 등)을 따르고, 파일로 뽑을 때는 밝은 화면이나 어두운 화면 색을 골라 굳힙니다.
  */
 import { hash, rng } from '../hash';
-import { FONTS, PENCILS, SKETCH, THEME, pencilFor } from './rules';
-import { PENCIL_FILTERS, esc } from './pencil';
+import { FONTS, PENCILS, RAISED_PAPER, SKETCH, THEME, pencilFor } from './rules';
+import { PENCIL_FILTERS, esc, hexMix } from './pencil';
 import { parseSketch, type SketchSpec } from './spec';
 
 // ───────────────────────── 장면 ─────────────────────────
@@ -557,26 +557,23 @@ export function layout(spec: SketchSpec): Scene {
 
 export type SketchTheme = 'site' | 'dark' | 'light';
 
-type Paint = { ink: string; muted: string; paper: string; tint: string; accent: string; bg?: string };
+type Paint = { ink: string; muted: string; paper: string; tint: string; accent: string; bg: string };
 
-function hexMix(a: string, b: string, t: number) {
-  const pa = a.replace('#', '').match(/../g)!.map((h) => parseInt(h, 16));
-  const pb = b.replace('#', '').match(/../g)!.map((h) => parseInt(h, 16));
-  return `#${pa.map((v, i) => Math.round(v * t + pb[i] * (1 - t)).toString(16).padStart(2, '0')).join('')}`;
-}
 
-function paintFor(pencil: string, theme: SketchTheme): Paint {
+/** 본문 그림의 칠 색. 검사기가 바탕과의 대비를 볼 때도 씁니다. */
+export function paintFor(pencil: string, theme: SketchTheme): Paint {
   if (theme === 'site') {
     return {
       ink: 'var(--text)',
       muted: 'var(--text-2)',
-      paper: 'var(--bg)',
+      paper: RAISED_PAPER,
       tint: `color-mix(in srgb, ${pencil} 40%, var(--bg))`,
       accent: `color-mix(in srgb, ${pencil} 78%, var(--text))`,
+      bg: 'var(--bg)',
     };
   }
   const t = THEME[theme];
-  return { ink: t.text, muted: t.text2, paper: t.bg, tint: hexMix(pencil, t.bg, theme === 'dark' ? 0.36 : 0.45), accent: hexMix(pencil, t.text, 0.78), bg: t.bg };
+  return { ink: t.text, muted: t.text2, paper: t.paper, tint: hexMix(pencil, t.bg, theme === 'dark' ? 0.36 : 0.45), accent: hexMix(pencil, t.text, 0.78), bg: t.bg };
 }
 
 // ───────────────────────── 그리기 ─────────────────────────
@@ -623,7 +620,7 @@ export function renderScene(scene: Scene, spec: SketchSpec, o: RenderOptions = {
   const toneColor = { ink: paint.ink, muted: paint.muted, accent: paint.accent };
   const knock = scene.texts
     .filter((t) => t.knockout)
-    .map((t) => `<rect x="${f(t.x - 5)}" y="${f(t.y - 2)}" width="${f(t.w + 10)}" height="${f(t.h + 4)}" rx="6" style="fill:${paint.paper}"/>`)
+    .map((t) => `<rect x="${f(t.x - 5)}" y="${f(t.y - 2)}" width="${f(t.w + 10)}" height="${f(t.h + 4)}" rx="6" style="fill:${paint.bg}"/>`)
     .join('');
   const texts = scene.texts
     .map((t) => {

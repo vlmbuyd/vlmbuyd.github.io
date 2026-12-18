@@ -32,9 +32,22 @@ export const LOOK_BY_CATEGORY: Record<Category, Look> = {
 
 /** 사이트의 밝은 화면과 어두운 화면 색. 본문 그림을 따로 파일로 뽑을 때 씁니다. src/styles/global.css 와 같은 값입니다. */
 export const THEME = {
-  dark: { bg: '#121110', text: '#ece4d3', text2: '#b4ad9e', line: 'rgba(236, 228, 211, 0.2)' },
-  light: { bg: '#f6f2e9', text: '#23211d', text2: '#5a554b', line: 'rgba(40, 36, 30, 0.2)' },
+  dark: { bg: '#121110', paper: '#3b3833', text: '#ece4d3', text2: '#b4ad9e', line: 'rgba(236, 228, 211, 0.2)' },
+  light: { bg: '#f6f2e9', paper: '#fbf8f1', text: '#23211d', text2: '#5a554b', line: 'rgba(40, 36, 30, 0.2)' },
 } as const;
+
+/**
+ * 바탕 없이 화면 위에 바로 놓는 그림(글 머리 그림, 본문 그림, 따로 뽑은 PNG)의 칠한 면.
+ * 바탕색 그대로 칠하면 어두운 화면에서 상자 윗면 같은 면이 바탕에 묻히므로, 바탕보다 한 단계 밝은 종이색을 씁니다.
+ * 사이트에서는 src/styles/global.css 의 --paper-raised 를 따릅니다.
+ */
+export const RAISED_PAPER = 'var(--paper-raised)';
+
+/**
+ * 칠한 면과 바탕의 밝기 대비(WCAG 대비 공식) 최소값.
+ * 글자가 아니라 면을 구분하는 기준이라 글자 기준(4.5)보다 낮지만, 1.3 아래로 내려가면 휴대폰 화면에서 면이 바탕에 묻힙니다.
+ */
+export const MIN_FILL_CONTRAST = 1.3;
 
 export const FONTS = {
   sans: "'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif",

@@ -21,6 +21,8 @@
 
   --paper: #f3eee3;
   --ink: #1c1b19;
+  /* 바탕 없이 놓는 손그림의 칠한 면. 바탕보다 한 단계 밝아야 면이 바탕에 묻히지 않습니다. */
+  --paper-raised: #3b3833;
 
   --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', sans-serif;
   --font-serif: 'Instrument Serif', 'Gowun Batang', 'Times New Roman', serif;
@@ -63,6 +65,7 @@
   --accent-strong: #2a41aa;
   --accent-soft: rgba(53, 80, 200, 0.1);
   --on-accent: #fbf8f1;
+  --paper-raised: #fbf8f1;
 
   color-scheme: light;
 }

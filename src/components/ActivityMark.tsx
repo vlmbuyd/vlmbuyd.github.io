@@ -10,5 +10,5 @@ export default function ActivityMark({ slug, motif, weight = 5, boil = 'none', d
   if (slug === 'likelion') return <LikelionMark className={className} />;
   if (slug === 'umc') return <UmcMark className={className} />;
   if (slug === 'hanyang') return <HanyangMark className={className} />;
-  return <Doodle name={motif ?? 'star'} ink="var(--graphite)" paper="var(--surface-2)" tint="var(--accent)" weight={weight} boil={boil} draw={draw} className={className} />;
+  return <Doodle name={motif ?? 'star'} ink="var(--graphite)" paper="var(--paper-raised)" tint="var(--accent)" weight={weight} boil={boil} draw={draw} className={className} />;
 }
