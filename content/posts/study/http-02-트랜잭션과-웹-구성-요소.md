@@ -6,6 +6,7 @@ category: study
 tags: ["HTTP", "TCP/IP", "프록시"]
 series: network
 seriesOrder: 2
+keywords: ["트랜잭션", "TCP 연결", "프록시와 게이트웨이"]
 motif: network
 color: sky
 ---
