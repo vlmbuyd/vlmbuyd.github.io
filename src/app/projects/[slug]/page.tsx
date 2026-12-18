@@ -65,7 +65,7 @@ export default async function ProjectPage({ params }: Params) {
                 const github = kind === 'github';
                 return (
                   <a key={l.href} href={l.href} target="_blank" rel="noopener" className={clsx('btn', k === 0 && 'btn--solid')} data-ph="project_link" data-ph-project={project.id}>
-                    <LinkIcon kind={kind} size={github ? 25 : 19} solid />
+                    <LinkIcon kind={kind} size={github ? 25 : 19} />
                     {github && !/github/i.test(l.label) && <span className="sr-only">GitHub </span>}
                     {l.label} ↗
                   </a>

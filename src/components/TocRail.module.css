@@ -111,7 +111,7 @@
     transform 420ms var(--spring),
     visibility 0s linear 180ms;
 }
-:global(:root[data-theme='light']) .panel {
+:global(:where(:root[data-theme='light'])) .panel {
   box-shadow: 0 22px 50px -32px rgba(60, 48, 30, 0.45);
 }
 .open .panel {

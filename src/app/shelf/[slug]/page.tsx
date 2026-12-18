@@ -76,7 +76,7 @@ export default async function SeriesPage({ params }: Params) {
             <div className={s.studyLinks} data-reveal="">
               {study.repository && (
                 <a href={study.repository.href} target="_blank" rel="noopener noreferrer">
-                  <LinkIcon kind="github" size={25} solid />
+                  <LinkIcon kind="github" size={25} />
                   <span className="sr-only">GitHub </span>{study.repository.label}
                   <span aria-hidden="true">↗</span>
                 </a>
