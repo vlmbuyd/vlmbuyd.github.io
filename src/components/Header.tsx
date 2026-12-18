@@ -1,6 +1,6 @@
 'use client';
 /**
- * 상단. 왼쪽에는 사이트의 마크와 이름, 오른쪽에는 알약 모양 메뉴가 있습니다.
+ * 상단. 왼쪽에는 손글씨 로고, 오른쪽에는 알약 모양 메뉴가 있습니다.
  * 메뉴 안의 밝은 표시는 지금 있는 곳을 따라가고, 마우스를 올리면 그 칸으로 미끄러져 갑니다.
  * 글을 읽으며 아래로 내려가면 상단이 흐려져 본문을 가리지 않습니다.
  */
@@ -15,19 +15,36 @@ import { underlinePath } from '@/lib/handmark';
 import s from './Header.module.css';
 
 const underline = underlinePath('blog-ink');
+// 공유 이미지의 손글씨에서 첫 글자만 따로 움직일 수 있도록 배치합니다.
+const letters = [
+  ['juneloop', 'translate(84 104.5) rotate(-1.8) scale(1.144)'],
+  ['penl', 'translate(212 104.5) rotate(0.2) scale(1.144)'],
+  ['peno', 'translate(323 104.5) rotate(0.2) scale(1.144)'],
+  ['peng', 'translate(480 147) rotate(0.2) scale(1.2 1.29)'],
+] as const;
 
 function BlogMark() {
   return (
     <Link href="/" className={s.home} aria-label="Blog 홈으로">
-      <svg viewBox="22 10 166 166" className={s.loop} aria-hidden="true">
-        <Doodle asGroup name="juneloop" ink="var(--text)" paper="var(--text)" tint="var(--accent)" accent="var(--accent)" offset={0} />
-      </svg>
-      <span className={s.name}>
-        Blog
-        <svg className={s.underline} viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
+      <svg viewBox="0 0 544 264" className={s.wordmark} aria-hidden="true">
+        {letters.map(([name, position]) => (
+          <g key={name} className={name === 'juneloop' ? s.loop : undefined}>
+            <Doodle
+              asGroup
+              name={name}
+              transform={`${position} translate(-100 -100)`}
+              ink="var(--text)"
+              paper="var(--text)"
+              tint="var(--accent)"
+              accent="var(--accent)"
+              offset={0}
+            />
+          </g>
+        ))}
+        <svg x="41" y="192" width="329" height="37" className={s.underline} viewBox="0 0 100 12" preserveAspectRatio="none">
           <path d={underline} pathLength={1} />
         </svg>
-      </span>
+      </svg>
     </Link>
   );
 }

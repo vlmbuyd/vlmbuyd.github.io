@@ -32,36 +32,24 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: var(--space-2);
   height: 40px;
-  color: var(--text);
-  font: 800 1.625rem/1 var(--font-sans);
-  letter-spacing: -0.042em;
 }
-.loop {
-  width: 1.2em;
-  height: 1.2em;
+.wordmark {
+  width: 5.25rem;
   overflow: visible;
-  transform-origin: 46% 72%;
-  transform: rotate(-3deg);
 }
-.loop :global(.doodle) {
+.wordmark :global(.doodle) {
   filter: url(#pencil-mark);
 }
-.name {
-  position: relative;
+.loop {
+  transform-box: fill-box;
+  transform-origin: 46% 72%;
 }
 .underline {
-  position: absolute;
-  left: 4%;
-  bottom: -0.05em;
-  width: 67%;
-  height: 0.16em;
   overflow: visible;
-  transform: rotate(-2deg);
   fill: none;
   stroke: var(--accent);
-  stroke-width: var(--stroke-activity);
+  stroke-width: var(--stroke-doodle);
   stroke-linecap: round;
   filter: url(#pencil-mark);
 }
@@ -77,8 +65,8 @@
   }
 }
 @keyframes wind-up {
-  30% { transform: rotate(-15deg) scale(1.06); }
-  62% { transform: rotate(5deg); }
+  30% { transform: rotate(-10deg) scale(1.04); }
+  62% { transform: rotate(4deg); }
 }
 @keyframes underline {
   0%, 100% { stroke-dashoffset: 0; }
@@ -161,9 +149,8 @@
 }
 
 @media (max-width: 720px) {
-  .home {
-    font-size: 1.25rem;
-    gap: var(--space-1);
+  .wordmark {
+    width: var(--space-8);
   }
   .link {
     padding: 0 11px;
@@ -180,11 +167,10 @@
   }
 }
 @media (max-width: 359px) {
-  .home {
-    width: 40px;
-    font-size: 1.5rem;
+  .wordmark {
+    width: 3.25rem;
   }
-  .name {
-    display: none;
+  .link {
+    padding-inline: 6px;
   }
 }

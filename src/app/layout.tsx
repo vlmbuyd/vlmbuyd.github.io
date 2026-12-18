@@ -24,10 +24,10 @@ export const metadata: Metadata = {
   description: SITE.description,
   icons: {
     icon: [
-      { url: '/favicon.ico?v=juneloop', sizes: '16x16 32x32 48x48' },
-      { url: '/favicon.svg?v=juneloop', type: 'image/svg+xml', sizes: 'any' },
+      { url: '/favicon.ico?v=juneloop-clear', sizes: '16x16 32x32 48x48' },
+      { url: '/favicon.svg?v=juneloop-clear', type: 'image/svg+xml', sizes: 'any' },
     ],
-    apple: { url: '/apple-touch-icon.png?v=juneloop', sizes: '180x180' },
+    apple: { url: '/apple-touch-icon.png?v=juneloop-clear', sizes: '180x180' },
   },
   alternates: { types: { 'application/rss+xml': '/rss.xml' } },
   openGraph: DEFAULT_OPEN_GRAPH,
