@@ -2,13 +2,21 @@
 /**
  * 뒤로 가기로 돌아온 페이지를 떠나기 전에 보던 위치로 되돌립니다.
  * 개념 지도처럼 다른 페이지를 열었다가 돌아와도 읽던 자리에서 이어 볼 수 있게 합니다.
+ *
+ * 링크를 눌러 새 페이지로 갈 때는 언제나 맨 위에서 시작합니다.
+ * 예전에는 사이트에 처음 들어온 방식이 뒤로 가기였으면(performance 의 navigation type 이 back_forward),
+ * 그 뒤로 링크를 눌러 옮겨 가는 페이지까지 모두 뒤로 가기로 여겨 지난번에 읽던 자리(글 맨 아래 등)로 내려갔습니다.
+ * 이제 그 값은 처음 열린 페이지에만 쓰고, 이후에는 이 페이지로 돌아온 popstate 만 뒤로 가기로 봅니다.
  */
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 
 const KEY = 'scroll-memory';
-let popped = false;
-if (typeof window !== 'undefined') window.addEventListener('popstate', () => (popped = true));
+/** 뒤로 가기나 앞으로 가기로 도착한 주소. 같은 페이지 안에서 해시만 바뀐 popstate 가 다음 이동에 섞이지 않도록 주소까지 기억합니다. */
+let poppedPath: string | null = null;
+/** 사이트를 처음 연 뒤 첫 페이지인지. navigation type 은 처음 문서를 불러온 방식이라 첫 페이지에서만 뜻이 있습니다. */
+let firstPage = true;
+if (typeof window !== 'undefined') window.addEventListener('popstate', () => (poppedPath = location.pathname));
 
 function readAll(): Record<string, number> {
   try {
@@ -28,9 +36,12 @@ function save(path: string, y: number) {
 export default function ScrollMemory() {
   const path = usePathname();
   useEffect(() => {
+    const own = location.pathname;
     const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-    const back = popped || nav?.type === 'back_forward';
-    popped = false;
+    const first = firstPage;
+    const back = poppedPath === own || (first && nav?.type === 'back_forward');
+    firstPage = false;
+    poppedPath = null;
     const target = readAll()[path];
     let stop = false;
     const cancel = () => (stop = true);
@@ -49,20 +60,27 @@ export default function ScrollMemory() {
       addEventListener('touchstart', cancel, { passive: true, once: true });
       addEventListener('keydown', cancel, { once: true });
       requestAnimationFrame(tick);
+    } else if (!first && !back && !location.hash && window.scrollY !== 0) {
+      // 링크로 옮겨 온 페이지는 맨 위에서 시작합니다. 보통은 Next 가 이미 올려 두어 아무 일도 하지 않습니다.
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }
+    // 저장은 이 페이지에 머무는 동안에만 합니다.
+    // 다음 페이지로 넘어가며 생긴 스크롤(맨 위로 올리기)이 떠나는 페이지의 위치로 덮어쓰이지 않게, 주소가 바뀌었으면 저장하지 않습니다.
+    const persist = () => {
+      if (location.pathname === own) save(path, window.scrollY);
+    };
     let frame = 0;
     const onScroll = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => save(path, window.scrollY));
+      frame = requestAnimationFrame(persist);
     };
-    const onHide = () => save(path, window.scrollY);
     addEventListener('scroll', onScroll, { passive: true });
-    addEventListener('pagehide', onHide);
+    addEventListener('pagehide', persist);
     return () => {
       stop = true;
-      onHide();
+      cancelAnimationFrame(frame);
       removeEventListener('scroll', onScroll);
-      removeEventListener('pagehide', onHide);
+      removeEventListener('pagehide', persist);
       removeEventListener('wheel', cancel);
       removeEventListener('touchstart', cancel);
       removeEventListener('keydown', cancel);
