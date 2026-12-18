@@ -418,7 +418,7 @@ export function blogExtensions(opts: { placeholder?: string } = {}) {
       includeChildren: false,
       placeholder: ({ node, pos }) => {
         if (node.type.name === 'heading') return `제목 ${node.attrs.level}`;
-        if (node.type.name === 'paragraph') return pos === 0 ? (opts.placeholder ?? "글을 쓰거나 '/' 로 블록을 고르세요") : "'/' 로 블록 고르기";
+        if (node.type.name === 'paragraph') return pos === 0 ? (opts.placeholder ?? "글을 쓰거나 '/' 를 눌러 블록 고르기") : "'/' 를 눌러 블록 고르기";
         return '';
       },
     }),

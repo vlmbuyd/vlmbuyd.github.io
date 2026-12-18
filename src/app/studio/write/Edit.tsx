@@ -42,6 +42,21 @@ import { likeness, sentences } from './lib/diff';
 import { PLACEHOLDER } from './lib/importNote';
 import s from './write.module.css';
 
+/** 제목과 설명 칸 사이를 노션처럼 오갑니다. */
+function focusField(id: string, at: 'start' | 'end') {
+  const el = document.getElementById(id) as HTMLTextAreaElement | null;
+  if (!el) return;
+  el.focus();
+  const n = at === 'end' ? el.value.length : 0;
+  el.setSelectionRange(n, n);
+}
+function oneLine(el: HTMLTextAreaElement) {
+  const line = parseFloat(getComputedStyle(el).lineHeight) || 40;
+  return el.scrollHeight < line * 1.6;
+}
+const atLastLine = (el: HTMLTextAreaElement) => el.selectionStart === el.selectionEnd && (oneLine(el) || el.selectionEnd >= el.value.length);
+const atFirstLine = (el: HTMLTextAreaElement) => el.selectionStart === el.selectionEnd && (oneLine(el) || el.selectionStart === 0);
+
 export function slugify(title: string) {
   return title
     .normalize('NFC')
@@ -243,6 +258,24 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
           if (text && looksLikeMarkdown(text) && !rich) {
             const doc = markdownToDoc(text);
             editorRef.current?.chain().focus().insertContent(doc.content ?? []).run();
+            return true;
+          }
+          return false;
+        },
+        handleKeyDown: (view: EditorView, event: KeyboardEvent) => {
+          // 노션처럼 본문 첫 줄에서 위로 가거나, 비어 있는 첫 블록에서 지우면 설명 칸으로 올라갑니다.
+          const sel = view.state.selection;
+          if (!sel.empty || event.isComposing || sel.$from.index(0) !== 0) return false;
+          if (event.key === 'ArrowUp' && !event.shiftKey && view.endOfTextblock('up')) {
+            event.preventDefault();
+            focusField('desc-input', 'end');
+            return true;
+          }
+          const first = view.state.doc.firstChild;
+          if (event.key === 'Backspace' && sel.$from.depth === 1 && sel.$from.parentOffset === 0 && first && first.isTextblock && first.content.size === 0) {
+            event.preventDefault();
+            if (view.state.doc.childCount > 1) view.dispatch(view.state.tr.delete(0, first.nodeSize));
+            focusField('desc-input', 'end');
             return true;
           }
           return false;
@@ -738,7 +771,7 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
         <Preview meta={meta} body={editor ? docToMarkdown(editor.getJSON()) : initial.body} slug={slug} />
       ) : (
         <article className={s.page}>
-          <header className={clsx('wrap', s.head)}>
+          <header className={clsx('wrap-text', s.head)}>
             <div className={s.metaRow}>
               <Choice
                 id="post-category"
@@ -779,11 +812,14 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
               rows={1}
               placeholder="제목"
               aria-label="제목"
+              id="title-input"
               onChange={(e) => setMeta({ title: e.target.value.replace(/\n/g, ' ') })}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                if (e.nativeEvent.isComposing) return;
+                const el = e.currentTarget;
+                if (e.key === 'Enter' || (e.key === 'ArrowDown' && atLastLine(el))) {
                   e.preventDefault();
-                  (document.getElementById('desc-input') as HTMLTextAreaElement | null)?.focus();
+                  focusField('desc-input', e.key === 'Enter' ? 'end' : 'start');
                 }
               }}
             />
@@ -796,15 +832,19 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
               aria-label="설명"
               onChange={(e) => setMeta({ description: e.target.value.replace(/\n/g, ' ') })}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                if (e.nativeEvent.isComposing) return;
+                const el = e.currentTarget;
+                if (e.key === 'Enter' || (e.key === 'ArrowDown' && atLastLine(el))) {
                   e.preventDefault();
                   editor?.chain().focus('start').run();
+                } else if ((e.key === 'ArrowUp' && atFirstLine(el)) || (e.key === 'Backspace' && !el.value && el.selectionStart === 0)) {
+                  e.preventDefault();
+                  focusField('title-input', 'end');
                 }
               }}
             />
           </header>
-          <div className={clsx('wrap', post.body, s.bodyWrap)}>
-            <aside className={clsx(post.meta, s.side)} aria-hidden="true" />
+          <div className={clsx('wrap-text', s.bodyWrap)}>
             <div className={clsx(post.main, s.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(slug || 'draft') })} data-editor-area="">
               {editor && <BlockHandle editor={editor} onRevise={startRevise} />}
               <EditorContent editor={editor} />
