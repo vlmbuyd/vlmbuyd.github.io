@@ -6,7 +6,8 @@
  *   방향키로도 넘길 수 있습니다.
  * - 블로그에 올린 회고: 목차에서 고르면 일기 자리에 회고 목록이 대신 나타납니다.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { DIARY_YEARS } from "@/data/diary";
 import clsx from "clsx";
 import s from "./diary.module.css";
 
@@ -141,7 +142,11 @@ export default function DiaryBrowser({
 
   const jumpYear = (y: number) => {
     const first = items.find((i) => i.year === y);
-    if (first) go(first.id);
+    if (!first) return;
+    go(first.id);
+    // 그 해의 머리말부터 보이게 조금 더 위로 올립니다.
+    const head = feedRef.current?.querySelector<HTMLElement>(`[data-year-start="${y}"]`);
+    if (head) window.scrollTo({ top: head.getBoundingClientRect().top + window.scrollY - HEAD_OFFSET, behavior: "smooth" });
   };
 
   return (
@@ -221,8 +226,18 @@ export default function DiaryBrowser({
       <div className={s.main}>
         <div ref={feedRef} className={s.feed} hidden={tab !== "diary"} role="tabpanel" aria-label="일기">
           {items.map((item, i) => (
+            <Fragment key={item.id}>
+            {item.year !== items[i - 1]?.year && (
+              <header className={clsx(s.yearStart, i === 0 && s.yearFirst)} data-year-start={item.year}>
+                <span className={clsx(s.yearBig, "hand")}>{item.year}</span>
+                <div>
+                  {DIARY_YEARS[item.year] && <strong>{DIARY_YEARS[item.year].title}</strong>}
+                  {DIARY_YEARS[item.year] && <p>{DIARY_YEARS[item.year].note}</p>}
+                  <span className="mono">{items.filter((x) => x.year === item.year).length}편</span>
+                </div>
+              </header>
+            )}
             <Sheet
-              key={item.id}
               item={item}
               newer={items[i - 1]}
               older={items[i + 1]}
@@ -231,6 +246,7 @@ export default function DiaryBrowser({
                 if (target) go(target.id);
               }}
             />
+            </Fragment>
           ))}
           <p className={clsx(s.feedEnd, "hand")}>여기가 첫 장입니다.</p>
         </div>

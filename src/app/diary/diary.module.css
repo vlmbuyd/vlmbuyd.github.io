@@ -453,3 +453,45 @@
     gap: 2px;
   }
 }
+
+/* 연도가 바뀌는 곳. 앞 해와 넉넉히 띄우고, 그 해를 한 줄로 소개합니다. */
+.yearStart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 8px 22px;
+  margin-top: clamp(64px, 9vw, 110px);
+  padding: 0 4px 18px;
+  border-bottom: 1.5px dashed var(--line-strong);
+  scroll-margin-top: 88px;
+}
+.yearFirst {
+  margin-top: 0;
+}
+.yearBig {
+  font-size: clamp(52px, 7vw, 76px);
+  line-height: 0.9;
+  color: var(--ink);
+}
+.yearStart strong {
+  display: block;
+  font-size: clamp(17px, 1.8vw, 20px);
+  letter-spacing: -0.03em;
+}
+.yearStart p {
+  margin: 6px 0 8px;
+  max-width: 38em;
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: var(--text-2);
+  word-break: keep-all;
+}
+.yearStart .mono {
+  font-size: 12px;
+  color: var(--text-3);
+}
+@media (max-width: 560px) {
+  .yearStart {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
