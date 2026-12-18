@@ -157,12 +157,20 @@ export function readingMinutes(body = '') {
   return Math.max(1, Math.round(chars / 500));
 }
 
+/** 노트가 속한 장의 그림. 같은 시리즈 노트가 모두 한 그림을 쓰지 않도록 장마다 그린 그림을 빌려 옵니다. */
+function chapterArt(post: Post) {
+  const { series, seriesOrder: o } = post.data;
+  if (!isNote(post) || !series || o === undefined) return undefined;
+  const chapters = load('series', seriesSchema).find((x) => x.id === series)?.data.chapters ?? [];
+  return chapters.find((c) => (c.orders ? c.orders.includes(o) : o >= (c.from ?? Infinity) && o <= (c.to ?? -Infinity)))?.art;
+}
+
 export function postArt(post: Post) {
   return artFor({
     seed: post.id,
     kind: post.data.category,
     look: isNote(post) ? 'paper' : 'night',
-    motif: post.data.motif,
+    motif: chapterArt(post) ?? post.data.motif,
     color: post.data.color,
     tags: [...post.data.tags, post.data.title],
   });
@@ -194,7 +202,7 @@ const EPISODE_SERIES: Record<string, string> = { 'velog-knot': 'knot' };
 export function episodeOf(post: Post) {
   const { series, seriesOrder } = post.data;
   const name = series ? EPISODE_SERIES[series] : undefined;
-  return name && seriesOrder ? `${name} 연재 ${seriesOrder}편` : undefined;
+  return name && seriesOrder ? `${name} 시리즈 ${seriesOrder}편` : undefined;
 }
 
 export function toSummary(post: Post): PostSummary {

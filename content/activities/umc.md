@@ -6,7 +6,7 @@ period: '2024.03 ~ 2025.08'
 start: 2024-03-02
 kind: club
 summary: 6기에는 웹 스터디에 참여하고 팀 프로젝트 관리 서비스 팀매니저의 프론트엔드를 개발했습니다. 7기와 8기에는 한양대 ERICA 지부의 Web 파트장으로 스터디를 운영하고 파트원들의 코드를 리뷰했습니다.
-motif: bubble
+motif: workbook
 color: sage
 order: 3
 stats:

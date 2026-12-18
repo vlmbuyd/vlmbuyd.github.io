@@ -6,7 +6,7 @@ period: '2024.03 ~ 2025.04'
 start: 2024-03-01
 kind: club
 summary: 12기 프론트엔드로 우아톤과 중앙 해커톤에 참여했습니다. 학교 가을 축제 웹앱 FAll:ing을 만들어 축제 기간 누적 사용자 2,600명을 만났습니다. 이어서 13기 모집을 위한 공식 홈페이지의 메인 페이지를 맡았습니다.
-motif: star
+motif: festival
 color: clay
 order: 2
 stats:

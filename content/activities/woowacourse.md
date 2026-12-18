@@ -50,7 +50,7 @@ parts:
     note: 레벨1과 레벨2에서 한 미션입니다. 미션마다 PR에 적은 고민과 리뷰를 주고받으며 배운 것을 짧게 정리했습니다. 제목을 누르면 PR로 이어집니다.
   - name: 스터디
     eyebrow: STUDY
-    note: 레벨1 테크살롱에서 꼬리 질문에 답하지 못한 뒤로, 넓게 훑기보다 좁은 주제를 남에게 설명할 수 있을 만큼 파는 스터디를 직접 만들었습니다. 스터디마다 정리한 노트는 서재에 시리즈로 모아 두었습니다.
+    note: 레벨1 테크살롱에서 꼬리 질문에 답하지 못한 뒤로, 넓게 훑기보다 좁은 주제를 남에게 설명할 수 있을 만큼 파는 스터디를 직접 만들었습니다. 스터디마다 정리한 노트는 서재의 공부 노트에 모아 두었습니다.
   - name: 글
     eyebrow: WRITING
     note: 공부한 기준을 knot 코드에 적용해 본 기술 글과, 레벨마다 남긴 회고입니다.
@@ -204,7 +204,7 @@ records:
         href: /maps/execution-steps/
       - title: 스터디에서 정리한 노트
         meta: 서재
-        note: 스코프, 클로저, this, 이벤트 루프까지 공부하며 정리한 노트를 시리즈로 모았습니다.
+        note: 스코프, 클로저, this, 이벤트 루프까지 공부하며 정리한 노트를 서재의 공부 노트에 모았습니다.
         href: /shelf/javascript/
   - group: 이펙티브 타입스크립트
     part: 스터디
@@ -226,7 +226,7 @@ records:
         href: /shelf/typescript/#discussion
       - title: 장마다 정리한 노트
         meta: 서재
-        note: 장마다 남긴 질문과 생각을 시리즈로 모았습니다.
+        note: 장마다 남긴 질문과 생각을 서재의 공부 노트에 모았습니다.
         href: /shelf/typescript/
         extra:
           - { label: 스터디 저장소, href: 'https://github.com/woowacourse-study/2026-effective-typescript-study' }
@@ -250,7 +250,7 @@ records:
         href: 'https://velog.io/@vlmbuyd/좋은-함수란-무엇인가-관심사-분리와-함수형-프로그래밍-그-어딘가'
       - title: 장마다 정리한 노트
         meta: 서재
-        note: 계산과 액션, 계층형 설계, 일급 함수, 타임라인까지 정리한 노트를 시리즈로 모았습니다.
+        note: 계산과 액션, 계층형 설계, 일급 함수, 타임라인까지 정리한 노트를 서재의 공부 노트에 모았습니다.
         href: /shelf/functional/
         extra:
           - { label: 스터디 저장소, href: 'https://github.com/woowacourse-study/2026-fp-deep-dive' }
@@ -271,7 +271,7 @@ records:
         href: 'https://velog.io/@vlmbuyd/스스로-일하고-함께-일하는-훅'
       - title: 장마다 정리한 노트
         meta: 서재
-        note: 장바구니 훅과 영화 할인 정책 예제로 장마다 정리한 노트를 시리즈로 모았습니다.
+        note: 장바구니 훅과 영화 할인 정책 예제로 장마다 정리한 노트를 서재의 공부 노트에 모았습니다.
         href: /shelf/object-oriented/
         extra:
           - { label: 스터디 저장소, href: 'https://github.com/woowacourse-study/2026-object-oriented-design' }

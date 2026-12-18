@@ -17,6 +17,7 @@ const studies: Partial<Record<string, Study>> = {
   'system-design': { paper: '#c4c1da', accent: '#6a62a8', art: Layers },
   'velog-knot': { paper: '#efede8', accent: '#5f625e', art: Knot },
   'velog-react': { paper: '#b9d8e2', accent: '#2f8fb0', art: Atom },
+  'react-async': { paper: '#ead0cb', accent: '#c4566a', art: Boundary },
 };
 
 export default function VolumeArt({ id }: { id: string }) {
@@ -157,6 +158,22 @@ function Atom({ accent }: { accent: string }) {
       <ellipse cx="150" cy="170" rx="80" ry="28" strokeWidth="5.5" transform="rotate(60 150 170)" />
       <ellipse cx="150" cy="170" rx="80" ry="28" strokeWidth="5.5" transform="rotate(120 150 170)" />
       <circle cx="150" cy="170" r="11" fill={accent} strokeWidth="5" />
+    </>
+  );
+}
+
+// 점선 경계 안의 컴포넌트가 기다림과 실패를 직접 처리하지 않고, 경계가 로딩과 에러 화면을 대신 꺼내 줍니다
+function Boundary({ accent }: { accent: string }) {
+  return (
+    <>
+      <rect x="54" y="82" width="192" height="140" rx="16" strokeWidth="5" strokeDasharray="13 11" />
+      <rect x="76" y="106" width="70" height="92" rx="8" fill={accent} />
+      <path d="M90 128h42M90 148h42M90 168h26" stroke="#f6ece9" strokeWidth="5" />
+      <path d="M154 132l18-6m-7-6 7 6-5 7M154 172l18 6m-5-7 5 7-7 6" strokeWidth="4.5" />
+      <path d="M198 108a16 16 0 1 1-16 16" strokeWidth="5.5" />
+      <path d="M196 102l3 6-6 3" strokeWidth="4.5" />
+      <path d="M198 160l19 33h-38z" fill="#f6ece9" strokeWidth="5" />
+      <path d="M198 172v9M198 187v.5" strokeWidth="4.5" />
     </>
   );
 }

@@ -568,6 +568,88 @@ export const DOODLES: Record<string, Doodle> = {
     { d: 'M122 164 C106 178 94 178 78 166', w: 0.8, dash: true, accent: true },
     { d: 'M88 160 L76 166 L86 176', w: 0.8, accent: true },
   ],
+  // try 상자가 감싸 둔 사이에 타이머가 늦게 던진 에러는 상자 밖으로 새어 나갑니다 (try/catch가 놓치는 에러)
+  trycatch: [
+    { d: 'M20 64 L108 60 L110 148 L22 152 Z', fill: 'paper' },
+    { d: 'M34 84 L80 82 M34 100 L92 98 M34 116 L70 115', w: 0.6 },
+    { d: 'M26 168 C46 182 86 182 106 168', w: 0.8 },
+    { d: 'M26 168 L22 160 M106 168 L110 160', w: 0.8 },
+    { d: circle(152, 52, 22), fill: 'paper' },
+    { d: 'M152 38 L152 52 L162 58', w: 0.8 },
+    { d: 'M114 84 C124 70 128 64 128 62', w: 0.8, dash: true, accent: true },
+    { d: 'M150 92 L136 124 L152 122 L140 156 L172 112 L154 114 L166 92 Z', fill: 'tint' },
+    { d: 'M172 140 L184 150 M178 128 L192 130 M160 164 L164 178', w: 0.7, accent: true },
+  ],
+  // 컴포넌트 나무 둘레를 점선 울타리가 감싸고, 금이 간 가지만 울타리 안에서 대신 받습니다 (ErrorBoundary)
+  errorboundary: [
+    { d: 'M18 34 L182 30 L186 176 L14 180 Z', w: 0.9, dash: true, accent: true },
+    { d: 'M78 48 L122 47 L123 74 L79 75 Z', fill: 'paper' },
+    { d: 'M92 75 L58 112 M108 75 L142 112', w: 0.7 },
+    { d: 'M36 112 L80 111 L81 140 L37 141 Z', fill: 'paper' },
+    { d: 'M120 112 L164 111 L165 140 L121 141 Z', fill: 'tint' },
+    { d: 'M132 116 L142 126 L134 128 L148 138', w: 0.9, accent: true },
+    { d: 'M48 126 L70 125', w: 0.6 },
+    { d: 'M128 152 L158 151 L159 166 L129 167 Z', fill: 'paper', w: 0.8 },
+    { d: 'M142 141 L143 150', w: 0.7, dash: true },
+  ],
+  // 앞에 세워 둔 로딩 카드가 걷히면 뒤에 준비된 화면이 드러납니다 (Suspense)
+  suspense: [
+    { d: 'M54 40 L170 36 L174 150 L58 154 Z', fill: 'paper' },
+    { d: 'M70 54 L154 52 L155 90 L71 92 Z', fill: 'tint' },
+    { d: 'M70 108 L152 106 M70 124 L134 123', w: 0.6 },
+    { d: 'M18 98 L104 122 L86 190 L2 166 Z', fill: 'paper' },
+    { d: 'M38 140 A18 18 0 1 1 56 158', w: 1, accent: true },
+    { d: 'M50 152 L56 158 L48 164', w: 0.9, accent: true },
+    { d: 'M112 168 C134 182 156 178 172 162', w: 0.8, dash: true, accent: true },
+    { d: 'M162 160 L173 161 L170 172', w: 0.8, accent: true },
+  ],
+  // 워크북 미션을 각자의 가지에서 풀고 PR로 모아 합칩니다 (UMC Web 파트)
+  workbook: [
+    { d: 'M20 46 L88 42 L92 150 L24 154 Z', fill: 'tint' },
+    { d: 'M34 66 L74 64 M34 82 L68 81 M34 98 L76 96', w: 0.6 },
+    { d: 'M150 30 L150 172', w: 1 },
+    { d: 'M150 66 C120 74 118 104 150 118 M150 96 C178 104 180 132 150 146', w: 0.9 },
+    { d: circle(150, 30, 8), fill: 'paper' },
+    { d: circle(124, 94, 7), fill: 'tint' },
+    { d: circle(174, 122, 7), fill: 'tint' },
+    { d: circle(150, 172, 10), fill: 'ink' },
+    { d: 'M98 120 L118 104', w: 0.8, dash: true, accent: true },
+  ],
+  // 노트북 위로 축제 깃발 줄이 걸린 밤 (멋쟁이사자처럼, 해커톤과 축제 웹앱)
+  festival: [
+    { d: 'M10 40 C60 66 140 66 190 40', w: 0.8 },
+    { d: 'M30 50 L40 78 L52 56 Z', fill: 'tint' },
+    { d: 'M72 60 L80 88 L92 62 Z', fill: 'paper' },
+    { d: 'M112 62 L120 90 L130 60 Z', fill: 'tint' },
+    { d: 'M150 56 L160 82 L168 50 Z', fill: 'paper' },
+    { d: 'M52 112 L148 110 L150 166 L54 168 Z', fill: 'paper' },
+    { d: 'M34 168 L168 166 L180 182 L24 184 Z', fill: 'tint', w: 0.9 },
+    { d: 'M70 130 L104 129 M70 146 L126 145', w: 0.6 },
+    { d: sparkle(176, 108, 10), fill: 'tint', accent: true, w: 0.7 },
+  ],
+  // 이젤 위 발표판에 오르는 그래프와 꽂아 둔 작은 깃발 (SW중심대학 창업 부문)
+  pitch: [
+    { d: 'M60 172 L84 118 M140 172 L116 118 M100 118 L100 180', w: 0.9 },
+    { d: 'M30 30 L170 26 L172 122 L32 126 Z', fill: 'paper' },
+    { d: 'M48 104 L80 84 L104 94 L148 48', w: 1, accent: true },
+    { d: 'M136 46 L150 46 L150 60', w: 1, accent: true },
+    { d: 'M52 104 L52 112 M80 92 L80 112 M104 100 L104 112 M140 70 L140 112', w: 0.6 },
+    { d: 'M156 126 L156 88', w: 0.8 },
+    { d: 'M156 88 L182 96 L156 106 Z', fill: 'tint' },
+  ],
+  // 서버 선반에서 나온 API 줄이 작은 화면에 꽂힙니다 (가비아와 함께한 캡스톤디자인)
+  serverapi: [
+    { d: 'M22 34 L88 32 L90 64 L24 66 Z', fill: 'paper' },
+    { d: 'M24 74 L90 72 L92 104 L26 106 Z', fill: 'tint' },
+    { d: 'M26 114 L92 112 L94 144 L28 146 Z', fill: 'paper' },
+    { d: `${circle(76, 48, 4)} ${circle(78, 88, 4)} ${circle(80, 128, 4)}`, fill: 'ink', w: 0.5 },
+    { d: 'M36 48 L58 47 M38 88 L60 87 M40 128 L62 127', w: 0.6 },
+    { d: 'M94 88 C120 88 116 120 136 120', w: 0.9, dash: true, accent: true },
+    { d: 'M128 112 L136 120 L128 128', w: 0.9, accent: true },
+    { d: 'M138 84 L188 82 L190 152 L140 154 Z', fill: 'paper' },
+    { d: 'M138 98 L189 97', w: 0.7 },
+    { d: 'M150 114 L144 122 L150 130 M176 112 L182 120 L176 128', w: 0.8 },
+  ],
 };
 
 export const MOTIF_NAMES = Object.keys(DOODLES);

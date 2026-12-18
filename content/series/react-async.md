@@ -11,17 +11,17 @@ chapters:
   - title: 'try/catch가 놓치는 에러'
     from: 1
     to: 2
-    art: callstack
+    art: trycatch
     note: '비동기 에러와 렌더 중 에러가 try/catch를 어떻게 빠져나가는지, 흰 화면은 어디서 오는지 콜 스택으로 따라갔습니다.'
   - title: 'ErrorBoundary'
     from: 3
     to: 5
-    art: layers
+    art: errorboundary
     note: 'ErrorBoundary가 왜 class인지, 비동기 에러를 어떻게 렌더 경로로 끌어오는지, 에러 state를 경계로 옮기면 무엇이 사라지는지 정리했습니다.'
   - title: '로딩까지 선언적으로'
     from: 6
     to: 8
-    art: rendercommit
+    art: suspense
     note: 'Suspense가 로딩을 throw로 받는 방식에서 use와 useSuspenseQuery를 거쳐, Suspensive가 그 경계를 트리로 선언하게 한 것까지 이어 읽었습니다.'
 ---
 

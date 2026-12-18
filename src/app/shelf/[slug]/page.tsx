@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import clsx from 'clsx';
 import Volume from '../Volume';
+import JournalRail from '../JournalRail';
+import { journalEntry, newestFirst } from '../entries';
 import { chapterNumber, personalSeries, seriesStatus } from '@/lib/shelf';
 import PluckLine from '@/components/PluckLine';
 import MapPreview from '@/app/maps/MapPreview';
@@ -37,7 +39,7 @@ export default async function SeriesPage({ params }: Params) {
   const notes = series.posts.filter(isNote);
   const published = series.posts.filter((p) => !isNote(p));
   const groups = [
-    { key: 'posts', eyebrow: 'Posts', title: '블로그에 올린 글', items: published },
+    { key: 'posts', eyebrow: 'Posts', title: '블로그에 올린 글', hint: d.kind === 'writing' ? '최근에 쓴 글부터 차례로 놓았습니다.' : undefined, items: published },
     { key: 'notes', eyebrow: 'Notes', title: '정리 노트', hint: '블로그에 올리지 않고 혼자 정리해 둔 글', items: notes },
   ].filter((g) => g.items.length > 0);
   const status = seriesStatus(series);
@@ -106,7 +108,9 @@ export default async function SeriesPage({ params }: Params) {
             </h2>
             {g.hint && <p className={clsx(s.groupHint, 'faint')}>{g.hint}</p>}
             <PluckLine tone="play" />
-            {g.key === 'posts' ? (
+            {g.key === 'posts' && d.kind === 'writing' ? (
+              <JournalRail noun="글" track="series_post_open" entries={newestFirst(g.items).map(journalEntry)} />
+            ) : g.key === 'posts' ? (
               <div className={s.postCards}>
                 {g.items.map((p, i) => (
                   <PostCard key={p.id} post={toSummary(p)} index={i} showDescription={false} />

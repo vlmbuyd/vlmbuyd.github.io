@@ -230,7 +230,6 @@
   margin: 10px 0 0;
   padding: 0;
   list-style: none;
-  counter-reset: post;
 }
 .series li a {
   display: flex;
@@ -238,13 +237,11 @@
   padding-block: 7px;
   font-size: 15px;
   line-height: 1.5;
-  counter-increment: post;
 }
-.series li a::before {
-  content: counter(post) '편';
+.series li time {
   flex: none;
-  min-width: 2.6em;
-  font: 20px/1.15 var(--font-hand);
+  min-width: 4.4em;
+  font: 18px/1.25 var(--font-hand);
   color: var(--accent);
 }
 .shelfHead {
@@ -274,6 +271,10 @@
   color: var(--text);
   border-bottom: 1px solid var(--line-strong);
   padding-bottom: 2px;
+}
+.startHere small {
+  font-weight: 400;
+  color: var(--text-3);
 }
 .startHere:is(:hover, :focus-visible) {
   color: var(--accent);
@@ -389,8 +390,9 @@
     gap: 6px;
     padding-block: 5px;
   }
-  .series li a::before {
-    font-size: 17px;
+  .series li time {
+    font-size: 15px;
+    min-width: 4em;
   }
   .volumes {
     grid-template-columns: repeat(2, minmax(0, 1fr));

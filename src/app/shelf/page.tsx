@@ -1,41 +1,23 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import clsx from 'clsx';
-import { Lexer, Parser, TextRenderer } from 'marked';
 import BookCover from '@/components/BookCover';
-import Thumbnail from '@/components/Thumbnail';
 import { getBooks, type Book } from '@/lib/books';
-import { getPosts, getSeries, postArt, type Post } from '@/lib/content';
+import { getPosts, getSeries } from '@/lib/content';
 import { personalSeries, seriesStatus } from '@/lib/shelf';
 import { vars } from '@/lib/css';
-import { formatDate } from '@/lib/format';
-import { journalPhotoStyle } from '@/lib/journalPhoto';
 import Shelves from './Shelves';
 import BookList from './BookList';
 import JournalRail, { type RailEntry } from './JournalRail';
 import Volume from './Volume';
+import { journalEntry, newestFirst } from './entries';
+import { formatDate } from '@/lib/format';
 import s from './library.module.css';
 
 export const metadata: Metadata = {
   title: '서재',
-  description: '주제를 정해 공부한 시리즈와 여러 편에 나눠 쓴 연재, 읽은 책과 본 작품의 기록을 모았습니다.',
+  description: '주제를 정해 공부한 노트와 여러 편에 나눠 쓴 시리즈, 읽은 책과 본 작품의 기록을 모았습니다.',
 };
-
-function excerpt({ body, data }: Post) {
-  if (data.spoiler) return data.description;
-  const parser = new Parser();
-  const renderer = new TextRenderer();
-  for (const block of Lexer.lex(body)) {
-    if (block.type !== 'paragraph' || !block.tokens) continue;
-    const line = parser
-      .parseInline(block.tokens, renderer)
-      .replace(/<[^>]*>/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-    if (line.length >= 18) return line.length > 90 ? line.slice(0, 90) + '…' : line;
-  }
-  return data.description;
-}
 
 function bookEntry(b: Book): RailEntry {
   const period = b.status === 'reading' && b.started ? b.started.slice(0, 7).replace('-', '.') + '부터' : b.when;
@@ -49,25 +31,7 @@ function bookEntry(b: Book): RailEntry {
   };
 }
 
-function journalEntry(post: Post): RailEntry {
-  const { title, date, photo } = post.data;
-  const [, label, headline] = title.match(/^\[([^\]]+)\]\s*(.*)$/) ?? [];
-  const art = postArt(post);
-  return {
-    id: post.id,
-    href: `/posts/${post.id}`,
-    title: (headline || title).trim(),
-    label,
-    excerpt: post.data.motif === 'boostcamp' ? post.data.description : excerpt(post),
-    date: date.toISOString(),
-    dateLabel: formatDate(date, 'short'),
-    picture: photo ? (
-      <img src={photo} style={journalPhotoStyle(photo)} loading="lazy" decoding="async" alt="" />
-    ) : (
-      <Thumbnail art={{ ...art, look: 'paper' }} shape="square" />
-    ),
-  };
-}
+const SERIES_PREVIEW = 6;
 
 export default function ShelfPage() {
   const series = getSeries();
@@ -81,7 +45,7 @@ export default function ShelfPage() {
     <>
       <div className={s.shelfHead}>
         <h2>
-          시리즈 <small>{study.length}개</small>
+          공부 노트 <small>{study.length}권</small>
         </h2>
         <p>책 한 권이나 주제 하나를 정해 두고 공부하며 정리한 기록입니다.<br />궁금한 편부터 골라 읽어도 괜찮습니다.</p>
       </div>
@@ -99,15 +63,15 @@ export default function ShelfPage() {
       {writing.length > 0 && (
         <div className={s.shelfHead}>
           <h2>
-            연재 <small>{writing.length}개</small>
+            시리즈 <small>{writing.length}개</small>
           </h2>
-          <p>하나의 이야기를 여러 편에 나눠 썼습니다.<br />1편부터 차례로 읽으면 흐름이 이어집니다.</p>
+          <p>하나의 이야기를 여러 편에 나눠 썼습니다.<br />최근에 쓴 글부터 여섯 편까지 보여 드립니다.</p>
         </div>
       )}
       <div className={s.series}>
         {writing.map((v) => (
           <article key={v.id}>
-            <Link className={s.item} href={`/shelf/${v.id}`} aria-label={v.data.title + ' 연재 전체 보기'}>
+            <Link className={s.item} href={`/shelf/${v.id}`} aria-label={v.data.title + ' 시리즈 전체 보기'}>
               <Volume series={v} />
             </Link>
             <div>
@@ -120,18 +84,22 @@ export default function ShelfPage() {
                 </Link>
               </h3>
               <ol>
-                {v.posts.slice(0, 4).map((p) => (
-                  <li key={p.id}>
-                    <Link href={`/posts/${p.id}`}>{p.data.title}</Link>
-                  </li>
-                ))}
+                {newestFirst(v.posts)
+                  .slice(0, SERIES_PREVIEW)
+                  .map((p) => (
+                    <li key={p.id}>
+                      <Link href={`/posts/${p.id}`}>
+                        <time dateTime={p.data.date.toISOString()}>{formatDate(p.data.date, 'short').slice(2)}</time>
+                        <span>{p.data.title}</span>
+                      </Link>
+                    </li>
+                  ))}
               </ol>
-              {v.posts[0] && (
-                <Link className={s.startHere} href={`/posts/${v.posts[0].id}`}>
-                  1편부터 읽기 <span aria-hidden="true">→</span>
+              {v.posts.length > SERIES_PREVIEW && (
+                <Link className={s.startHere} href={`/shelf/${v.id}`}>
+                  더보기 <small>{v.posts.length - SERIES_PREVIEW}편 더</small> <span aria-hidden="true">→</span>
                 </Link>
               )}
-              {v.posts.length > 4 && <p className={s.more}>이어지는 {v.posts.length - 4}편은 연재 페이지에서 볼 수 있습니다.</p>}
             </div>
           </article>
         ))}

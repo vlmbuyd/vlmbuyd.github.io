@@ -6,7 +6,7 @@ period: '2025.01 ~ 2025.12'
 start: 2025-01-01
 kind: project
 summary: 한양대 ERICA SW중심대학사업단 창업 부문에 두 팀이 선정돼, 외국인의 병원 이용을 돕는 OUCH!와 이슈 관리 플랫폼 PROX를 만들었습니다.
-motif: compass
+motif: pitch
 color: ochre
 order: 5
 projectIds: [ouch]
