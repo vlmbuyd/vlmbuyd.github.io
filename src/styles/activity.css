@@ -127,10 +127,10 @@
     margin: 0;
     padding: 0;
   }
-/* 발표 영상 소개 바로 아래에 다른 발표 목록이 붙으면 한 덩어리로 읽히므로, 사이를 넉넉히 띄웁니다. */
-.activity .talk + .records,
+/* 발표 영상 소개 바로 아래에 다른 발표 목록이 붙으면 한 덩어리로 읽히므로 사이를 띄웁니다.
+   넓은 화면에서는 블록 사이 여백보다 조금 좁게, 좁은 화면에서는 빈칸이 화면을 차지하지 않을 만큼만 띄웁니다. */
 .activity .talk + * {
-    margin-top: 88px;
+    margin-top: clamp(48px, 6vw, 72px);
   }
 /* 기록 한 줄. 예전에는 왼쪽에 분류 칸을 따로 두었는데, 분류가 없는 줄은 왼쪽이 통째로 비어 보여
    분류를 제목 위의 작은 이름표로 옮기고 한 단으로 읽히게 했습니다. */
@@ -277,7 +277,7 @@
     padding: 22px;
     border: 1.5px solid var(--line);
     border-radius: 14px;
-    transition: transform 0.25s var(--ease, ease), border-color 0.25s;
+    transition: transform var(--t-spring) var(--spring), border-color 0.25s;
   }
 .activity .post-card-fallback:hover {
     transform: translateY(-3px) rotate(-0.4deg);
@@ -420,7 +420,7 @@
   border: 1px solid var(--line-strong);
   border-radius: 12px;
   transition:
-    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform var(--t-spring) var(--spring),
     border-color 0.25s;
 }
 .activity .level-card:hover {
@@ -494,7 +494,7 @@
     border: 1.5px solid var(--line);
     border-radius: 18px;
     background: var(--surface);
-    transition: transform 0.25s var(--ease, ease), border-color 0.25s;
+    transition: transform var(--t-spring) var(--spring), border-color 0.25s;
   }
 .activity .study-card:hover {
     transform: translateY(-3px) rotate(-0.4deg);
