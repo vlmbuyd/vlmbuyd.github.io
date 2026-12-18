@@ -9,6 +9,7 @@ import './atlas/atlas-renderer.css';
 import { readFile, useOwner } from './github';
 import { ink, type Canvas } from './model';
 import { Mark, fromFile, plain, toAtlas, type Sync } from './canvas';
+import ExecutionExample from './ExecutionExample';
 import s from './map.module.css';
 
 // 편집기는 주인이 편집을 누를 때만 받습니다. 방문자는 뷰어만 받습니다.
@@ -28,8 +29,9 @@ const look = (view: View, p: { x: number; y: number }, k: number): Camera => ({ 
 
 /** 단계 그룹이 위쪽에 오고 그 아래 설명이 보이도록 맞춥니다. */
 function stepCamera(view: View, n: Node): Camera {
-  const k = limit(Math.min((view.width - 38) / n.width, (view.height - 64) / (n.height + 245)), 0.05, 1.15);
-  return look(view, { x: center(n).x, y: n.y - 230 + (view.height - 48) / k / 2 }, k);
+  const heading = 160;
+  const k = limit(Math.min((view.width - 24) / n.width, (view.height - 28) / (n.height + heading)), 0.05, 1.15);
+  return { k, x: view.width / 2 - center(n).x * k, y: 14 - (n.y - heading) * k };
 }
 
 export default function ConceptCanvas({ canvas: published, id, title, series, book, sha }: Props) {
@@ -54,6 +56,7 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
   const [sync, setSync] = useState<Sync>({ state: 'idle' });
 
   const nodes = base.nodes;
+  const example = id === 'execution-steps' && nodes.find((n) => n.id === '6-2')?.text;
   const shown = useMemo(() => toAtlas(base), [base]);
   const view = useRef<CanvasViewHandle>(null);
   const [cam, setCam] = useState<{ camera: Camera; view: View }>();
@@ -97,9 +100,11 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
     if (!v?.width) return;
     // 좁은 화면에서는 위쪽 연결 목록에 가리지 않도록 조금 아래에 놓습니다.
     const compact = v.width <= 610 && v.height < 520;
-    const k = limit(Math.min((v.width - 52) / n.width, (v.height - (compact ? 254 : 156)) / n.height, Math.max(1, 320 / n.width)), 0.05, 4);
+    const reserve = example ? Math.min(v.height / 3, 112) : compact ? 254 : 156;
+    const k = limit(Math.min((v.width - 52) / n.width, (v.height - reserve) / n.height, Math.max(1, 320 / n.width)), 0.05, 4);
     const p = center(n);
-    view.current!.setCamera(look(v, { x: p.x, y: p.y + (compact ? 18 : 24) / k }, k));
+    const offset = example ? -reserve / 2 : compact ? 18 : 24;
+    view.current!.setCamera(look(v, { x: p.x, y: p.y + offset / k }, k));
     select(n.id);
     setMenu(false);
     setHelp(false);
@@ -132,7 +137,18 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
     else view.current?.fit();
   }
   // 처음 열면 지도 전체가 한 화면에 들어오게 보여 줍니다. 단계가 있는 지도는 첫 단계부터 보여 줍니다.
-  const initialCamera = useCallback((v: View) => (steps[0] ? stepCamera(v, steps[0]) : undefined), [steps]);
+  const initialCamera = useCallback((v: View) => (steps[step] ? stepCamera(v, steps[step]) : undefined), [steps, step]);
+
+  function onCameraChange(camera: Camera, size: View) {
+    // 코드 패널을 접거나 화면을 돌릴 때, 직접 옮기거나 확대한 지도는 그대로 둡니다.
+    if (cam && steps[step] && (size.width !== cam.view.width || size.height !== cam.view.height)) {
+      const previous = stepCamera(cam.view, steps[step]);
+      if (previous.x === cam.camera.x && previous.y === cam.camera.y && previous.k === cam.camera.k) {
+        view.current?.setCamera(stepCamera(size, steps[step]));
+      }
+    }
+    setCam({ camera, view: size });
+  }
 
   useEffect(() => {
     if (document.referrer) {
@@ -270,6 +286,7 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
           ?
         </button>
       </div>
+      {!editing && example && <ExecutionExample text={example} stepId={steps[step]?.id} />}
       <div className={s.stage}>
         {editing ? (
           <MapEditor
@@ -295,7 +312,7 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
             maxZoom={5}
             focus={selected ?? null}
             initialCamera={initialCamera}
-            onCameraChange={(camera, v) => setCam({ camera, view: v })}
+            onCameraChange={onCameraChange}
             onNodeClick={(n) => {
               const card = nodes.find((m) => m.id === n.id);
               if (card) show(card);
@@ -397,7 +414,7 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
                 <button aria-label="이전 단계" disabled={!step} onClick={() => jump(step - 1)}>
                   ←
                 </button>
-                <span>
+                <span aria-live="polite" aria-atomic="true">
                   {step + 1} / {steps.length}
                 </span>
                 <button aria-label="다음 단계" disabled={step === steps.length - 1} onClick={() => jump(step + 1)}>

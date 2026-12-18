@@ -1,6 +1,284 @@
 {
   "nodes": [
     {
+      "id": "32-3240",
+      "type": "group",
+      "x": -3760,
+      "y": 322,
+      "width": 3790,
+      "height": 1560,
+      "label": "전역 코드 평가"
+    },
+    {
+      "id": "8-37",
+      "type": "group",
+      "x": -3560,
+      "y": 601,
+      "width": 900,
+      "height": 678,
+      "label": "01"
+    },
+    {
+      "id": "8-37-loop",
+      "type": "text",
+      "x": -3538,
+      "y": 650,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "8-37-tasks",
+      "type": "group",
+      "x": -3342,
+      "y": 654,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "8-37-micro",
+      "type": "group",
+      "x": -3342,
+      "y": 770,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "8-37-engine",
+      "type": "group",
+      "x": -3540,
+      "y": 903,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "8-37-stack",
+      "type": "group",
+      "x": -3526,
+      "y": 958,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "8-37-api",
+      "type": "group",
+      "x": -2981,
+      "y": 903,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "global-evaluation",
+      "type": "text",
+      "x": -3435,
+      "y": 443,
+      "width": 650,
+      "height": 95,
+      "text": "# 전역 코드 평가",
+      "color": "#b1afad"
+    },
+    {
+      "id": "1-2",
+      "type": "group",
+      "x": -2272,
+      "y": 601,
+      "width": 900,
+      "height": 678,
+      "label": "02"
+    },
+    {
+      "id": "1-2-loop",
+      "type": "text",
+      "x": -2250,
+      "y": 650,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "1-2-tasks",
+      "type": "group",
+      "x": -2054,
+      "y": 654,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "1-2-micro",
+      "type": "group",
+      "x": -2054,
+      "y": 770,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "1-2-engine",
+      "type": "group",
+      "x": -2252,
+      "y": 903,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "1-2-stack",
+      "type": "group",
+      "x": -2238,
+      "y": 958,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "1-2-api",
+      "type": "group",
+      "x": -1693,
+      "y": 903,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "5-139",
+      "type": "text",
+      "x": -2147,
+      "y": 443,
+      "width": 650,
+      "height": 95,
+      "text": "# 전역 실행 컨텍스트 생성",
+      "color": "#b1afad"
+    },
+    {
+      "id": "1-175",
+      "type": "text",
+      "x": -2225,
+      "y": 1183,
+      "width": 276,
+      "height": 47,
+      "text": "Global"
+    },
+    {
+      "id": "5-16",
+      "type": "group",
+      "x": -984,
+      "y": 601,
+      "width": 900,
+      "height": 678,
+      "label": "03"
+    },
+    {
+      "id": "5-16-loop",
+      "type": "text",
+      "x": -962,
+      "y": 650,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "5-16-tasks",
+      "type": "group",
+      "x": -766,
+      "y": 654,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "5-16-micro",
+      "type": "group",
+      "x": -766,
+      "y": 770,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "5-16-engine",
+      "type": "group",
+      "x": -964,
+      "y": 903,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "5-16-stack",
+      "type": "group",
+      "x": -950,
+      "y": 958,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "5-16-api",
+      "type": "group",
+      "x": -405,
+      "y": 903,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "global-declarations",
+      "type": "text",
+      "x": -859,
+      "y": 443,
+      "width": 650,
+      "height": 95,
+      "text": "# 전역 렉시컬 환경 생성",
+      "color": "#b1afad"
+    },
+    {
+      "id": "8-23",
+      "type": "text",
+      "x": -937,
+      "y": 1183,
+      "width": 276,
+      "height": 47,
+      "text": "Global"
+    },
+    {
+      "id": "5-123",
+      "type": "text",
+      "x": -884,
+      "y": 1444,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: uninitialized` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "6-2",
+      "type": "text",
+      "x": -3560,
+      "y": 2060,
+      "width": 730,
+      "height": 1080,
+      "text": "# 예제 코드\n\n```js\nfunction makeApi(url) {\n  let count = 0;\n  return async function getUser() {\n    console.log(\"A\", count);\n    const user = await fetchData();\n    count = user.id;\n    console.log(\"B\", url, count);\n  };\n}\n\nfunction fetchData() {\n  console.log(\"request\");\n  return new Promise((resolve) => {\n    setTimeout(() => {\n      console.log(\"response\");\n      resolve({\n        id: 1,\n      });\n    }, 0);\n  });\n}\n\nconst getUser = makeApi(\"/users\");\nconsole.log(\"start\");\ngetUser();\nconsole.log(\"end\");\n```",
+      "color": "5"
+    },
+    {
       "id": "32-3236",
       "type": "group",
       "x": 80,
@@ -16,7 +294,7 @@
       "y": 601,
       "width": 900,
       "height": 678,
-      "label": "01"
+      "label": "04"
     },
     {
       "id": "5-21-loop",
@@ -92,7 +370,7 @@
       "y": 601,
       "width": 900,
       "height": 678,
-      "label": "02"
+      "label": "05"
     },
     {
       "id": "5-209-loop",
@@ -159,7 +437,7 @@
       "y": 601,
       "width": 900,
       "height": 678,
-      "label": "03"
+      "label": "06"
     },
     {
       "id": "5-221-loop",
@@ -226,7 +504,7 @@
       "y": 601,
       "width": 900,
       "height": 678,
-      "label": "04"
+      "label": "07"
     },
     {
       "id": "5-236-loop",
@@ -293,7 +571,7 @@
       "y": 3050,
       "width": 900,
       "height": 678,
-      "label": "05"
+      "label": "08"
     },
     {
       "id": "11-201-loop",
@@ -369,7 +647,7 @@
       "y": 3050,
       "width": 900,
       "height": 678,
-      "label": "06"
+      "label": "09"
     },
     {
       "id": "11-228-loop",
@@ -436,7 +714,7 @@
       "y": 3050,
       "width": 900,
       "height": 678,
-      "label": "07"
+      "label": "10"
     },
     {
       "id": "11-243-loop",
@@ -503,7 +781,7 @@
       "y": 3050,
       "width": 900,
       "height": 678,
-      "label": "08"
+      "label": "11"
     },
     {
       "id": "11-398-loop",
@@ -570,7 +848,7 @@
       "y": 3050,
       "width": 900,
       "height": 678,
-      "label": "09"
+      "label": "12"
     },
     {
       "id": "12-508-loop",
@@ -637,7 +915,7 @@
       "y": 3050,
       "width": 900,
       "height": 678,
-      "label": "10"
+      "label": "13"
     },
     {
       "id": "16-401-loop",
@@ -704,7 +982,7 @@
       "y": 3041,
       "width": 900,
       "height": 678,
-      "label": "11"
+      "label": "14"
     },
     {
       "id": "15-1136-loop",
@@ -771,7 +1049,7 @@
       "y": 3041,
       "width": 900,
       "height": 678,
-      "label": "12"
+      "label": "15"
     },
     {
       "id": "17-668-loop",
@@ -838,7 +1116,7 @@
       "y": 443,
       "width": 612,
       "height": 95,
-      "text": "# makeApi(“user”) 함수 평가",
+      "text": "# makeApi(\"/users\") 함수 평가",
       "color": "#b1afad"
     },
     {
@@ -848,7 +1126,7 @@
       "y": 443,
       "width": 612,
       "height": 95,
-      "text": "# makeApi(“user”) 함수 종료",
+      "text": "# makeApi(\"/users\") 함수 종료",
       "color": "#b1afad"
     },
     {
@@ -1052,76 +1330,6 @@
       "color": "#b1afad"
     },
     {
-      "id": "11-439",
-      "type": "text",
-      "x": 3192,
-      "y": 2731,
-      "width": 649,
-      "height": 95,
-      "text": "# getUser() 실행",
-      "color": "#b1afad"
-    },
-    {
-      "id": "11-486",
-      "type": "text",
-      "x": 4880,
-      "y": 2570,
-      "width": 649,
-      "height": 95,
-      "text": "# getUser() 실행",
-      "color": "#b1afad"
-    },
-    {
-      "id": "16-424",
-      "type": "text",
-      "x": 6911,
-      "y": 2570,
-      "width": 649,
-      "height": 95,
-      "text": "# getUser() 실행",
-      "color": "#b1afad"
-    },
-    {
-      "id": "17-552",
-      "type": "text",
-      "x": 8770,
-      "y": 2411,
-      "width": 649,
-      "height": 95,
-      "text": "# getUser() 실행",
-      "color": "#b1afad"
-    },
-    {
-      "id": "17-705",
-      "type": "text",
-      "x": 10550,
-      "y": 2570,
-      "width": 649,
-      "height": 95,
-      "text": "# getUser() 실행",
-      "color": "#b1afad"
-    },
-    {
-      "id": "17-810",
-      "type": "text",
-      "x": 12335,
-      "y": 2731,
-      "width": 649,
-      "height": 95,
-      "text": "# getUser() 실행",
-      "color": "#b1afad"
-    },
-    {
-      "id": "1-594",
-      "type": "text",
-      "x": 1903,
-      "y": 2731,
-      "width": 649,
-      "height": 95,
-      "text": "# getUser() 실행",
-      "color": "#b1afad"
-    },
-    {
       "id": "11-360",
       "type": "text",
       "x": 3192,
@@ -1129,46 +1337,6 @@
       "width": 649,
       "height": 95,
       "text": "# fetchData() 평가",
-      "color": "#b1afad"
-    },
-    {
-      "id": "11-399",
-      "type": "text",
-      "x": 4880,
-      "y": 2731,
-      "width": 649,
-      "height": 95,
-      "text": "# fetchData() 실행",
-      "color": "#b1afad"
-    },
-    {
-      "id": "16-425",
-      "type": "text",
-      "x": 6911,
-      "y": 2731,
-      "width": 649,
-      "height": 95,
-      "text": "# fetchData() 실행",
-      "color": "#b1afad"
-    },
-    {
-      "id": "17-553",
-      "type": "text",
-      "x": 8770,
-      "y": 2572,
-      "width": 649,
-      "height": 95,
-      "text": "# fetchData() 실행",
-      "color": "#b1afad"
-    },
-    {
-      "id": "17-706",
-      "type": "text",
-      "x": 10550,
-      "y": 2731,
-      "width": 649,
-      "height": 95,
-      "text": "# fetchData() 실행",
       "color": "#b1afad"
     },
     {
@@ -1196,16 +1364,6 @@
       "type": "text",
       "x": 6911,
       "y": 2892,
-      "width": 649,
-      "height": 95,
-      "text": "# new Promise의 콜백 실행",
-      "color": "#b1afad"
-    },
-    {
-      "id": "17-554",
-      "type": "text",
-      "x": 8770,
-      "y": 2733,
       "width": 649,
       "height": 95,
       "text": "# new Promise의 콜백 실행",
@@ -1257,6 +1415,16 @@
       "width": 276,
       "height": 47,
       "text": "Global"
+    },
+    {
+      "id": "17-668-get-user",
+      "type": "text",
+      "x": 12258,
+      "y": 3569,
+      "width": 276,
+      "height": 47,
+      "text": "getUser()",
+      "color": "#5ad8cc"
     },
     {
       "id": "17-672",
@@ -1400,20 +1568,20 @@
       "id": "5-1013",
       "type": "text",
       "x": 9236,
-      "y": 3376,
+      "y": 3444,
       "width": 278,
-      "height": 289,
-      "text": "Timer : 0\n\n```js\n() => {\n  console.log(\"response\");\n  resolve({\n    id: 1,\n  });\n```",
+      "height": 196,
+      "text": "```js\nsetTimeout(() => {\n  console.log(\"response\");\n  resolve({ id: 1 });\n}, 0);\n```",
       "color": "4"
     },
     {
       "id": "5-1023",
       "type": "text",
-      "x": 9037,
-      "y": 3461,
-      "width": 146,
-      "height": 76,
-      "text": "## 4ms 경과",
+      "x": 9022,
+      "y": 3338,
+      "width": 173,
+      "height": 58,
+      "text": "타이머 만료",
       "color": "2"
     },
     {
@@ -1533,7 +1701,7 @@
       "y": 1854,
       "width": 698,
       "height": 302,
-      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users`<br>`count: uninitialized` |  |",
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: uninitialized` |  |",
       "color": "3"
     },
     {
@@ -1793,7 +1961,7 @@
       "y": 4647,
       "width": 698,
       "height": 302,
-      "text": "## getUser 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `user: <Promise Object(“pending”)>` |  |",
+      "text": "## getUser 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `user: uninitialized` |  |",
       "color": "3"
     },
     {
@@ -1865,9 +2033,1465 @@
       "height": 302,
       "text": "## Promise의 callback f 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
       "color": "3"
+    },
+    {
+      "id": "makeapi-count",
+      "type": "text",
+      "x": 1904,
+      "y": 443,
+      "width": 650,
+      "height": 95,
+      "text": "# makeApi() 실행과 count 초기화",
+      "color": "#b1afad"
+    },
+    {
+      "id": "start-log",
+      "type": "text",
+      "x": 4403,
+      "y": 1129,
+      "width": 276,
+      "height": 47,
+      "text": "console.log(\"start\")"
+    },
+    {
+      "id": "tail-execution",
+      "type": "group",
+      "x": 80,
+      "y": 5560,
+      "width": 18500,
+      "height": 2780,
+      "label": "비동기 작업과 getUser() 실행 재개"
+    },
+    {
+      "id": "17-717",
+      "type": "text",
+      "x": 167,
+      "y": 6232,
+      "width": 134,
+      "height": 114,
+      "text": "# →"
+    },
+    {
+      "id": "15-1366",
+      "type": "group",
+      "x": 491,
+      "y": 5950,
+      "width": 900,
+      "height": 678,
+      "label": "16"
+    },
+    {
+      "id": "15-1366-loop",
+      "type": "text",
+      "x": 513,
+      "y": 5999,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "15-1366-tasks",
+      "type": "group",
+      "x": 709,
+      "y": 6003,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "15-1366-micro",
+      "type": "group",
+      "x": 709,
+      "y": 6119,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "15-1366-engine",
+      "type": "group",
+      "x": 511,
+      "y": 6252,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "15-1366-stack",
+      "type": "group",
+      "x": 525,
+      "y": 6307,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "15-1366-api",
+      "type": "group",
+      "x": 1070,
+      "y": 6252,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "17-721",
+      "type": "text",
+      "x": 615,
+      "y": 5801,
+      "width": 649,
+      "height": 95,
+      "text": "# await에서 getUser() 일시 중단",
+      "color": "#b1afad"
+    },
+    {
+      "id": "15-1367",
+      "type": "text",
+      "x": 538,
+      "y": 6532,
+      "width": 276,
+      "height": 47,
+      "text": "Global"
+    },
+    {
+      "id": "15-1369",
+      "type": "text",
+      "x": 725,
+      "y": 6011,
+      "width": 184,
+      "height": 50,
+      "text": "setTimeout 콜백",
+      "color": "2"
+    },
+    {
+      "id": "5-1351",
+      "type": "text",
+      "x": 593,
+      "y": 6728,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: <Function Object>` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "5-1353",
+      "type": "text",
+      "x": 226,
+      "y": 7146,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: 0` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-1356",
+      "type": "text",
+      "x": 226,
+      "y": 7557,
+      "width": 698,
+      "height": 302,
+      "text": "## getUser 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `user: uninitialized` |  |",
+      "color": "3"
+    },
+    {
+      "id": "21-810",
+      "type": "text",
+      "x": 960,
+      "y": 7146,
+      "width": 698,
+      "height": 302,
+      "text": "## fetchData 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "30-893",
+      "type": "text",
+      "x": 960,
+      "y": 7557,
+      "width": 698,
+      "height": 302,
+      "text": "## Promise의 callback f 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "30-891",
+      "type": "text",
+      "x": 960,
+      "y": 7975,
+      "width": 698,
+      "height": 202,
+      "text": "## setTimeout의 callback f 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "17-886",
+      "type": "group",
+      "x": 2351,
+      "y": 5950,
+      "width": 900,
+      "height": 678,
+      "label": "17"
+    },
+    {
+      "id": "17-886-loop",
+      "type": "text",
+      "x": 2373,
+      "y": 5999,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "17-886-tasks",
+      "type": "group",
+      "x": 2569,
+      "y": 6003,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "17-886-micro",
+      "type": "group",
+      "x": 2569,
+      "y": 6119,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "17-886-engine",
+      "type": "group",
+      "x": 2371,
+      "y": 6252,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "17-886-stack",
+      "type": "group",
+      "x": 2385,
+      "y": 6307,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "17-886-api",
+      "type": "group",
+      "x": 2930,
+      "y": 6252,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "17-889",
+      "type": "text",
+      "x": 2475,
+      "y": 5801,
+      "width": 649,
+      "height": 95,
+      "text": "# console.log(“end”) 실행 및 종료",
+      "color": "#b1afad"
+    },
+    {
+      "id": "17-890",
+      "type": "text",
+      "x": 2398,
+      "y": 6532,
+      "width": 276,
+      "height": 47,
+      "text": "Global"
+    },
+    {
+      "id": "15-1472",
+      "type": "text",
+      "x": 2398,
+      "y": 6478,
+      "width": 276,
+      "height": 47,
+      "text": "console.log(“end”)"
+    },
+    {
+      "id": "17-892",
+      "type": "text",
+      "x": 2585,
+      "y": 6011,
+      "width": 184,
+      "height": 50,
+      "text": "setTimeout 콜백",
+      "color": "2"
+    },
+    {
+      "id": "5-1394",
+      "type": "text",
+      "x": 2453,
+      "y": 6728,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: <Function Object>` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "5-1396",
+      "type": "text",
+      "x": 2086,
+      "y": 7146,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: 0` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-1399",
+      "type": "text",
+      "x": 2086,
+      "y": 7557,
+      "width": 698,
+      "height": 302,
+      "text": "## getUser 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `user: uninitialized` |  |",
+      "color": "3"
+    },
+    {
+      "id": "21-837",
+      "type": "text",
+      "x": 2820,
+      "y": 7146,
+      "width": 698,
+      "height": 302,
+      "text": "## fetchData 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "30-1645",
+      "type": "text",
+      "x": 2820,
+      "y": 7557,
+      "width": 698,
+      "height": 302,
+      "text": "## Promise의 callback f 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "30-1643",
+      "type": "text",
+      "x": 2820,
+      "y": 7975,
+      "width": 698,
+      "height": 202,
+      "text": "## setTimeout의 callback f 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "17-977",
+      "type": "group",
+      "x": 4211,
+      "y": 5950,
+      "width": 900,
+      "height": 678,
+      "label": "18"
+    },
+    {
+      "id": "17-977-loop",
+      "type": "text",
+      "x": 4233,
+      "y": 5999,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "17-977-tasks",
+      "type": "group",
+      "x": 4429,
+      "y": 6003,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "17-977-micro",
+      "type": "group",
+      "x": 4429,
+      "y": 6119,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "17-977-engine",
+      "type": "group",
+      "x": 4231,
+      "y": 6252,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "17-977-stack",
+      "type": "group",
+      "x": 4245,
+      "y": 6307,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "17-977-api",
+      "type": "group",
+      "x": 4790,
+      "y": 6252,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "17-980",
+      "type": "text",
+      "x": 4335,
+      "y": 5801,
+      "width": 649,
+      "height": 95,
+      "text": "# Global 종료",
+      "color": "#b1afad"
+    },
+    {
+      "id": "17-983",
+      "type": "text",
+      "x": 4445,
+      "y": 6011,
+      "width": 184,
+      "height": 50,
+      "text": "setTimeout 콜백",
+      "color": "2"
+    },
+    {
+      "id": "5-1474",
+      "type": "text",
+      "x": 4313,
+      "y": 6728,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: <Function Object>` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "5-1476",
+      "type": "text",
+      "x": 3946,
+      "y": 7146,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: 0` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-1479",
+      "type": "text",
+      "x": 3946,
+      "y": 7557,
+      "width": 698,
+      "height": 302,
+      "text": "## getUser 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `user: uninitialized` |  |",
+      "color": "3"
+    },
+    {
+      "id": "21-856",
+      "type": "text",
+      "x": 4680,
+      "y": 7146,
+      "width": 698,
+      "height": 302,
+      "text": "## fetchData 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "31-974",
+      "type": "text",
+      "x": 4680,
+      "y": 7557,
+      "width": 698,
+      "height": 302,
+      "text": "## Promise의 callback f 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "31-972",
+      "type": "text",
+      "x": 4680,
+      "y": 7975,
+      "width": 698,
+      "height": 202,
+      "text": "## setTimeout의 callback f 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "17-1001",
+      "type": "group",
+      "x": 6071,
+      "y": 5950,
+      "width": 900,
+      "height": 678,
+      "label": "19"
+    },
+    {
+      "id": "17-1001-loop",
+      "type": "text",
+      "x": 6093,
+      "y": 5999,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "17-1001-tasks",
+      "type": "group",
+      "x": 6289,
+      "y": 6003,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "17-1001-micro",
+      "type": "group",
+      "x": 6289,
+      "y": 6119,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "17-1001-engine",
+      "type": "group",
+      "x": 6091,
+      "y": 6252,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "17-1001-stack",
+      "type": "group",
+      "x": 6105,
+      "y": 6307,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "17-1001-api",
+      "type": "group",
+      "x": 6650,
+      "y": 6252,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "17-1004",
+      "type": "text",
+      "x": 6195,
+      "y": 5801,
+      "width": 649,
+      "height": 95,
+      "text": "# setTimeout 콜백 실행",
+      "color": "#b1afad"
+    },
+    {
+      "id": "17-1006",
+      "type": "text",
+      "x": 6118,
+      "y": 6532,
+      "width": 276,
+      "height": 47,
+      "text": "setTimeout 콜백",
+      "color": "2"
+    },
+    {
+      "id": "5-1543",
+      "type": "text",
+      "x": 6173,
+      "y": 6728,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: <Function Object>` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "5-1545",
+      "type": "text",
+      "x": 5806,
+      "y": 7146,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: 0` |  |",
+      "color": "3"
+    },
+    {
+      "id": "5-1548",
+      "type": "text",
+      "x": 5806,
+      "y": 7557,
+      "width": 698,
+      "height": 302,
+      "text": "## getUser 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `user: uninitialized` |  |",
+      "color": "3"
+    },
+    {
+      "id": "31-839",
+      "type": "text",
+      "x": 6540,
+      "y": 7146,
+      "width": 698,
+      "height": 302,
+      "text": "## fetchData 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "31-1025",
+      "type": "text",
+      "x": 6540,
+      "y": 7557,
+      "width": 698,
+      "height": 302,
+      "text": "## Promise의 callback f 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "31-1023",
+      "type": "text",
+      "x": 6540,
+      "y": 7975,
+      "width": 698,
+      "height": 202,
+      "text": "## setTimeout의 callback f 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "17-1091",
+      "type": "group",
+      "x": 7931,
+      "y": 5950,
+      "width": 900,
+      "height": 678,
+      "label": "20"
+    },
+    {
+      "id": "17-1091-loop",
+      "type": "text",
+      "x": 7953,
+      "y": 5999,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "17-1091-tasks",
+      "type": "group",
+      "x": 8149,
+      "y": 6003,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "17-1091-micro",
+      "type": "group",
+      "x": 8149,
+      "y": 6119,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "17-1091-engine",
+      "type": "group",
+      "x": 7951,
+      "y": 6252,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "17-1091-stack",
+      "type": "group",
+      "x": 7965,
+      "y": 6307,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "17-1091-api",
+      "type": "group",
+      "x": 8510,
+      "y": 6252,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "17-1094",
+      "type": "text",
+      "x": 8055,
+      "y": 5801,
+      "width": 649,
+      "height": 95,
+      "text": "# console.log(“response”) 실행 및 종료",
+      "color": "#b1afad"
+    },
+    {
+      "id": "28-1296",
+      "type": "text",
+      "x": 7978,
+      "y": 6532,
+      "width": 276,
+      "height": 47,
+      "text": "setTimeout 콜백",
+      "color": "2"
+    },
+    {
+      "id": "32-1275",
+      "type": "text",
+      "x": 7978,
+      "y": 6478,
+      "width": 276,
+      "height": 47,
+      "text": "console.log(“response”)"
+    },
+    {
+      "id": "28-1129",
+      "type": "text",
+      "x": 8033,
+      "y": 6728,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: <Function Object>` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "28-1132",
+      "type": "text",
+      "x": 7666,
+      "y": 7146,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: 0` |  |",
+      "color": "3"
+    },
+    {
+      "id": "28-1135",
+      "type": "text",
+      "x": 7666,
+      "y": 7557,
+      "width": 698,
+      "height": 302,
+      "text": "## getUser 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `user: uninitialized` |  |",
+      "color": "3"
+    },
+    {
+      "id": "28-1126",
+      "type": "text",
+      "x": 8400,
+      "y": 7146,
+      "width": 698,
+      "height": 302,
+      "text": "## fetchData 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "28-1139",
+      "type": "text",
+      "x": 8400,
+      "y": 7557,
+      "width": 698,
+      "height": 302,
+      "text": "## Promise의 callback f 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "28-1137",
+      "type": "text",
+      "x": 8400,
+      "y": 7975,
+      "width": 698,
+      "height": 202,
+      "text": "## setTimeout의 callback f 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "17-1195",
+      "type": "group",
+      "x": 9791,
+      "y": 5950,
+      "width": 900,
+      "height": 678,
+      "label": "21"
+    },
+    {
+      "id": "17-1195-loop",
+      "type": "text",
+      "x": 9813,
+      "y": 5999,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "17-1195-tasks",
+      "type": "group",
+      "x": 10009,
+      "y": 6003,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "17-1195-micro",
+      "type": "group",
+      "x": 10009,
+      "y": 6119,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "17-1195-engine",
+      "type": "group",
+      "x": 9811,
+      "y": 6252,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "17-1195-stack",
+      "type": "group",
+      "x": 9825,
+      "y": 6307,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "17-1195-api",
+      "type": "group",
+      "x": 10370,
+      "y": 6252,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "17-1198",
+      "type": "text",
+      "x": 9915,
+      "y": 5801,
+      "width": 649,
+      "height": 95,
+      "text": "# resolve({ id: 1 }) 실행 및 종료",
+      "color": "#b1afad"
+    },
+    {
+      "id": "28-1303",
+      "type": "text",
+      "x": 9838,
+      "y": 6532,
+      "width": 276,
+      "height": 47,
+      "text": "setTimeout 콜백",
+      "color": "2"
+    },
+    {
+      "id": "28-1464",
+      "type": "text",
+      "x": 9838,
+      "y": 6478,
+      "width": 276,
+      "height": 47,
+      "text": "resolve({ id: 1 })"
+    },
+    {
+      "id": "17-1195-resume",
+      "type": "text",
+      "x": 10025,
+      "y": 6127,
+      "width": 202,
+      "height": 50,
+      "text": "getUser() 실행 재개",
+      "color": "#5ad8cc"
+    },
+    {
+      "id": "30-1801",
+      "type": "text",
+      "x": 10751,
+      "y": 6015,
+      "width": 520,
+      "height": 158,
+      "text": "resolve({ id: 1 })로 Promise가 이행되면, await에서 멈췄던 getUser()를 재개할 작업이 마이크로태스크 큐에 들어간다."
+    },
+    {
+      "id": "28-1214",
+      "type": "text",
+      "x": 9893,
+      "y": 6728,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: <Function Object>` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "28-1217",
+      "type": "text",
+      "x": 9526,
+      "y": 7146,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: 0` |  |",
+      "color": "3"
+    },
+    {
+      "id": "28-1220",
+      "type": "text",
+      "x": 9526,
+      "y": 7557,
+      "width": 698,
+      "height": 302,
+      "text": "## getUser 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `user: uninitialized` |  |",
+      "color": "3"
+    },
+    {
+      "id": "28-1211",
+      "type": "text",
+      "x": 10260,
+      "y": 7146,
+      "width": 698,
+      "height": 302,
+      "text": "## fetchData 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "28-1224",
+      "type": "text",
+      "x": 10260,
+      "y": 7557,
+      "width": 698,
+      "height": 302,
+      "text": "## Promise의 callback f 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "28-1222",
+      "type": "text",
+      "x": 10260,
+      "y": 7975,
+      "width": 698,
+      "height": 202,
+      "text": "## setTimeout의 callback f 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n|  |  |",
+      "color": "3"
+    },
+    {
+      "id": "30-1440",
+      "type": "group",
+      "x": 11651,
+      "y": 5950,
+      "width": 900,
+      "height": 678,
+      "label": "22"
+    },
+    {
+      "id": "30-1440-loop",
+      "type": "text",
+      "x": 11673,
+      "y": 5999,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "30-1440-tasks",
+      "type": "group",
+      "x": 11869,
+      "y": 6003,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "30-1440-micro",
+      "type": "group",
+      "x": 11869,
+      "y": 6119,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "30-1440-engine",
+      "type": "group",
+      "x": 11671,
+      "y": 6252,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "30-1440-stack",
+      "type": "group",
+      "x": 11685,
+      "y": 6307,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "30-1440-api",
+      "type": "group",
+      "x": 12230,
+      "y": 6252,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "30-1443",
+      "type": "text",
+      "x": 11775,
+      "y": 5801,
+      "width": 649,
+      "height": 95,
+      "text": "# setTimeout 콜백 종료",
+      "color": "#b1afad"
+    },
+    {
+      "id": "17-673",
+      "type": "text",
+      "x": 11885,
+      "y": 6127,
+      "width": 202,
+      "height": 50,
+      "text": "getUser() 실행 재개",
+      "color": "#5ad8cc"
+    },
+    {
+      "id": "30-1447",
+      "type": "text",
+      "x": 11753,
+      "y": 6728,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: <Function Object>` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "30-1450",
+      "type": "text",
+      "x": 11753,
+      "y": 7146,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: 0` |  |",
+      "color": "3"
+    },
+    {
+      "id": "30-1453",
+      "type": "text",
+      "x": 11753,
+      "y": 7557,
+      "width": 698,
+      "height": 302,
+      "text": "## getUser 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `user: uninitialized` |  |",
+      "color": "3"
+    },
+    {
+      "id": "30-1542",
+      "type": "group",
+      "x": 13511,
+      "y": 5950,
+      "width": 900,
+      "height": 678,
+      "label": "23"
+    },
+    {
+      "id": "30-1542-loop",
+      "type": "text",
+      "x": 13533,
+      "y": 5999,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "30-1542-tasks",
+      "type": "group",
+      "x": 13729,
+      "y": 6003,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "30-1542-micro",
+      "type": "group",
+      "x": 13729,
+      "y": 6119,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "30-1542-engine",
+      "type": "group",
+      "x": 13531,
+      "y": 6252,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "30-1542-stack",
+      "type": "group",
+      "x": 13545,
+      "y": 6307,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "30-1542-api",
+      "type": "group",
+      "x": 14090,
+      "y": 6252,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "30-1545",
+      "type": "text",
+      "x": 13635,
+      "y": 5801,
+      "width": 649,
+      "height": 95,
+      "text": "# getUser() 실행 재개",
+      "color": "#b1afad"
+    },
+    {
+      "id": "32-3048",
+      "type": "text",
+      "x": 13558,
+      "y": 6532,
+      "width": 276,
+      "height": 47,
+      "text": "getUser()",
+      "color": "#5ad8cc"
+    },
+    {
+      "id": "28-3036",
+      "type": "text",
+      "x": 14471,
+      "y": 6362,
+      "width": 485,
+      "height": 164,
+      "text": "저장한 실행 지점(PC)에서 getUser()를 재개한다. await의 결과를 user에 할당하고 count에 user.id를 대입한다."
+    },
+    {
+      "id": "30-1549",
+      "type": "text",
+      "x": 13613,
+      "y": 6728,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: <Function Object>` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "30-1552",
+      "type": "text",
+      "x": 13613,
+      "y": 7146,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: 1` |  |",
+      "color": "3"
+    },
+    {
+      "id": "30-1555",
+      "type": "text",
+      "x": 13613,
+      "y": 7557,
+      "width": 698,
+      "height": 302,
+      "text": "## getUser 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `user: { id: 1 }` |  |",
+      "color": "3"
+    },
+    {
+      "id": "30-1691",
+      "type": "group",
+      "x": 15371,
+      "y": 5950,
+      "width": 900,
+      "height": 678,
+      "label": "24"
+    },
+    {
+      "id": "30-1691-loop",
+      "type": "text",
+      "x": 15393,
+      "y": 5999,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "30-1691-tasks",
+      "type": "group",
+      "x": 15589,
+      "y": 6003,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "30-1691-micro",
+      "type": "group",
+      "x": 15589,
+      "y": 6119,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "30-1691-engine",
+      "type": "group",
+      "x": 15391,
+      "y": 6252,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "30-1691-stack",
+      "type": "group",
+      "x": 15405,
+      "y": 6307,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "30-1691-api",
+      "type": "group",
+      "x": 15950,
+      "y": 6252,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "30-1694",
+      "type": "text",
+      "x": 15495,
+      "y": 5801,
+      "width": 649,
+      "height": 95,
+      "text": "# console.log(“B”, url, count) 실행 및 종료",
+      "color": "#b1afad"
+    },
+    {
+      "id": "32-3123",
+      "type": "text",
+      "x": 15418,
+      "y": 6532,
+      "width": 276,
+      "height": 47,
+      "text": "getUser()",
+      "color": "#5ad8cc"
+    },
+    {
+      "id": "32-3165",
+      "type": "text",
+      "x": 15418,
+      "y": 6478,
+      "width": 276,
+      "height": 47,
+      "text": "console.log(“B”, “/users”, 1)"
+    },
+    {
+      "id": "28-3074",
+      "type": "text",
+      "x": 15473,
+      "y": 6728,
+      "width": 698,
+      "height": 302,
+      "text": "## 전역 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `makeApi: <Function Object>`<br>`fetchData: <Function Object>`<br>`getUser: <Function Object>` | `null` |",
+      "color": "3"
+    },
+    {
+      "id": "28-3076",
+      "type": "text",
+      "x": 15473,
+      "y": 7146,
+      "width": 698,
+      "height": 302,
+      "text": "## makeApi 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `url: “/users”`<br>`count: 1` |  |",
+      "color": "3"
+    },
+    {
+      "id": "28-3079",
+      "type": "text",
+      "x": 15473,
+      "y": 7557,
+      "width": 698,
+      "height": 302,
+      "text": "## getUser 렉시컬 환경\n\n| 환경 레코드 | 외부 렉시컬 환경 참조 |\n| --- | --- |\n| `user: { id: 1 }` |  |",
+      "color": "3"
+    },
+    {
+      "id": "28-3205",
+      "type": "group",
+      "x": 17231,
+      "y": 5950,
+      "width": 900,
+      "height": 678,
+      "label": "25"
+    },
+    {
+      "id": "28-3205-loop",
+      "type": "text",
+      "x": 17253,
+      "y": 5999,
+      "width": 174,
+      "height": 157,
+      "text": "# ↻\n\n**event loop**"
+    },
+    {
+      "id": "28-3205-tasks",
+      "type": "group",
+      "x": 17449,
+      "y": 6003,
+      "width": 661,
+      "height": 66,
+      "label": "Task Queue",
+      "color": "3"
+    },
+    {
+      "id": "28-3205-micro",
+      "type": "group",
+      "x": 17449,
+      "y": 6119,
+      "width": 661,
+      "height": 66,
+      "label": "Micro Task Queue",
+      "color": "5"
+    },
+    {
+      "id": "28-3205-engine",
+      "type": "group",
+      "x": 17251,
+      "y": 6252,
+      "width": 535,
+      "height": 356,
+      "label": "JavaScript Engine"
+    },
+    {
+      "id": "28-3205-stack",
+      "type": "group",
+      "x": 17265,
+      "y": 6307,
+      "width": 302,
+      "height": 285,
+      "label": "Call Stack",
+      "color": "3"
+    },
+    {
+      "id": "28-3205-api",
+      "type": "group",
+      "x": 17810,
+      "y": 6252,
+      "width": 300,
+      "height": 356,
+      "label": "Web API",
+      "color": "4"
+    },
+    {
+      "id": "28-3205-title",
+      "type": "text",
+      "x": 17355,
+      "y": 5801,
+      "width": 649,
+      "height": 95,
+      "text": "# getUser() 종료",
+      "color": "#b1afad"
     }
   ],
   "edges": [
+    {
+      "id": "evaluation-1",
+      "fromNode": "8-37",
+      "toNode": "1-2",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "evaluation-2",
+      "fromNode": "1-2",
+      "toNode": "5-16",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "evaluation-done",
+      "fromNode": "5-16",
+      "toNode": "1-138",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
     {
       "id": "next-01",
       "fromNode": "1-138",
@@ -1977,19 +3601,10 @@
       "toEnd": "arrow"
     },
     {
-      "id": "1-648",
-      "fromNode": "1-572",
-      "toNode": "11-228-micro",
-      "fromSide": "right",
-      "toSide": "bottom",
-      "fromEnd": "none",
-      "toEnd": "arrow"
-    },
-    {
       "id": "15-1082",
-      "fromNode": "15-965",
-      "toNode": "16-401-tasks",
-      "fromSide": "right",
+      "fromNode": "5-1013",
+      "toNode": "14-765",
+      "fromSide": "top",
       "toSide": "bottom",
       "fromEnd": "none",
       "toEnd": "arrow"
@@ -2298,6 +3913,420 @@
       "toNode": "5-765",
       "fromSide": "top",
       "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-16",
+      "fromNode": "17-717",
+      "toNode": "15-1366",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-1355",
+      "fromNode": "5-1353",
+      "toNode": "5-1351",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-1358",
+      "fromNode": "5-1356",
+      "toNode": "5-1353",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "21-813",
+      "fromNode": "21-810",
+      "toNode": "5-1351",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "28-901",
+      "fromNode": "30-893",
+      "toNode": "21-810",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "28-905",
+      "fromNode": "30-891",
+      "toNode": "30-893",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-17",
+      "fromNode": "15-1366",
+      "toNode": "17-886",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-1398",
+      "fromNode": "5-1396",
+      "toNode": "5-1394",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-1401",
+      "fromNode": "5-1399",
+      "toNode": "5-1396",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "21-840",
+      "fromNode": "21-837",
+      "toNode": "5-1394",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "30-1648",
+      "fromNode": "30-1645",
+      "toNode": "21-837",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "30-1647",
+      "fromNode": "30-1643",
+      "toNode": "30-1645",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-18",
+      "fromNode": "17-886",
+      "toNode": "17-977",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-1478",
+      "fromNode": "5-1476",
+      "toNode": "5-1474",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-1481",
+      "fromNode": "5-1479",
+      "toNode": "5-1476",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "21-859",
+      "fromNode": "21-856",
+      "toNode": "5-1474",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "31-977",
+      "fromNode": "31-974",
+      "toNode": "21-856",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "31-976",
+      "fromNode": "31-972",
+      "toNode": "31-974",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-19",
+      "fromNode": "17-977",
+      "toNode": "17-1001",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-1547",
+      "fromNode": "5-1545",
+      "toNode": "5-1543",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "5-1550",
+      "fromNode": "5-1548",
+      "toNode": "5-1545",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "31-842",
+      "fromNode": "31-839",
+      "toNode": "5-1543",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "31-1028",
+      "fromNode": "31-1025",
+      "toNode": "31-839",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "31-1027",
+      "fromNode": "31-1023",
+      "toNode": "31-1025",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-20",
+      "fromNode": "17-1001",
+      "toNode": "17-1091",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "28-1134",
+      "fromNode": "28-1132",
+      "toNode": "28-1129",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "28-1143",
+      "fromNode": "28-1135",
+      "toNode": "28-1132",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "28-1131",
+      "fromNode": "28-1126",
+      "toNode": "28-1129",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "28-1142",
+      "fromNode": "28-1139",
+      "toNode": "28-1126",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "28-1141",
+      "fromNode": "28-1137",
+      "toNode": "28-1139",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-21",
+      "fromNode": "17-1091",
+      "toNode": "17-1195",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "28-1219",
+      "fromNode": "28-1217",
+      "toNode": "28-1214",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "28-1228",
+      "fromNode": "28-1220",
+      "toNode": "28-1217",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "28-1216",
+      "fromNode": "28-1211",
+      "toNode": "28-1214",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "28-1227",
+      "fromNode": "28-1224",
+      "toNode": "28-1211",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "28-1226",
+      "fromNode": "28-1222",
+      "toNode": "28-1224",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-22",
+      "fromNode": "17-1195",
+      "toNode": "30-1440",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "30-1452",
+      "fromNode": "30-1450",
+      "toNode": "30-1447",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "30-1461",
+      "fromNode": "30-1453",
+      "toNode": "30-1450",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-23",
+      "fromNode": "30-1440",
+      "toNode": "30-1542",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "30-1554",
+      "fromNode": "30-1552",
+      "toNode": "30-1549",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "30-1563",
+      "fromNode": "30-1555",
+      "toNode": "30-1552",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-24",
+      "fromNode": "30-1542",
+      "toNode": "30-1691",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "28-3078",
+      "fromNode": "28-3076",
+      "toNode": "28-3074",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "28-3081",
+      "fromNode": "28-3079",
+      "toNode": "28-3076",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "next-25",
+      "fromNode": "30-1691",
+      "toNode": "28-3205",
+      "fromSide": "right",
+      "toSide": "left",
       "fromEnd": "none",
       "toEnd": "arrow"
     }

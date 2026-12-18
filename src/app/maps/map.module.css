@@ -393,6 +393,10 @@
   --atlas-c6: #bf99f1;
   --atlas-font: var(--font-sans);
   --atlas-mono: var(--font-mono);
+  color: var(--text);
+}
+.stage :global(.atlas-root),
+.example {
   /* 카드 속 코드 블록 문법 색. 글 본문의 코드 블록과 같은 Catppuccin 색을 씁니다. */
   --hl-text: #cdd6f4;
   --hl-k: #cba6f7;
@@ -404,9 +408,8 @@
   --hl-p: #89dceb;
   --hl-o: #94e2d5;
   --hl-u: #9399b2;
-  color: var(--text);
 }
-:global(:root[data-theme='light']) .stage :global(.atlas-root) {
+:global(:root[data-theme='light']) :is(.stage :global(.atlas-root), .example) {
   --hl-text: #4c4f69;
   --hl-k: #8839ef;
   --hl-s: #40a02b;
@@ -452,12 +455,215 @@
 .stage :global(.atlas-md th) {
   background: var(--accent-soft);
 }
-.stage :global(.atlas-hl .tk-k) { color: var(--hl-k); }
-.stage :global(.atlas-hl .tk-s) { color: var(--hl-s); }
-.stage :global(.atlas-hl .tk-n) { color: var(--hl-n); }
-.stage :global(.atlas-hl .tk-c) { color: var(--hl-c); font-style: italic; }
-.stage :global(.atlas-hl .tk-f) { color: var(--hl-f); }
-.stage :global(.atlas-hl .tk-t) { color: var(--hl-t); }
-.stage :global(.atlas-hl .tk-p) { color: var(--hl-p); }
-.stage :global(.atlas-hl .tk-o) { color: var(--hl-o); }
-.stage :global(.atlas-hl .tk-u) { color: var(--hl-u); }
+.shell :global(.atlas-hl .tk-k) { color: var(--hl-k); }
+.shell :global(.atlas-hl .tk-s) { color: var(--hl-s); }
+.shell :global(.atlas-hl .tk-n) { color: var(--hl-n); }
+.shell :global(.atlas-hl .tk-c) { color: var(--hl-c); font-style: italic; }
+.shell :global(.atlas-hl .tk-f) { color: var(--hl-f); }
+.shell :global(.atlas-hl .tk-t) { color: var(--hl-t); }
+.shell :global(.atlas-hl .tk-p) { color: var(--hl-p); }
+.shell :global(.atlas-hl .tk-o) { color: var(--hl-o); }
+.shell :global(.atlas-hl .tk-u) { color: var(--hl-u); }
+
+/* 예제는 캔버스와 스크롤을 분리해 지도를 움직여도 같은 자리에 둡니다. */
+.shell:has(.example) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.bar {
+  grid-column: 1 / -1;
+}
+.example {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: clamp(344px, 28vw, 410px);
+  background: var(--bg-soft);
+  border-right: var(--rule);
+}
+.example button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  font-weight: 650;
+  font-size: 15px;
+  color: var(--text);
+}
+.example button span {
+  color: var(--accent);
+  font-size: 13px;
+}
+.example[data-open='false'] {
+  width: auto;
+}
+.example[data-open='false'] button {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+}
+.example > div:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.example pre {
+  position: relative;
+  margin: 0;
+  padding-block: var(--space-2);
+  overflow: auto;
+  overscroll-behavior: contain;
+  font: 13px/1.65 var(--font-mono);
+  color: var(--hl-text);
+  letter-spacing: 0;
+}
+.example code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  font: inherit;
+}
+.example [data-line] {
+  display: block;
+  padding-right: var(--space-3);
+}
+.example [data-line]::before {
+  content: attr(data-line);
+  display: inline-block;
+  width: 3ch;
+  margin-right: 1.5ch;
+  text-align: right;
+  color: var(--text-3);
+  user-select: none;
+}
+.example [data-active] {
+  background: var(--accent-soft);
+  box-shadow: inset 2px 0 var(--accent);
+}
+.example [data-active]::before {
+  color: var(--accent-strong);
+}
+.example p {
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--rule);
+  font-size: 14px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+/* 조작부는 다이어그램 아래에 놓아 콜 스택과 겹치지 않게 합니다. */
+.example + .stage {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 0 var(--space-3) var(--space-3);
+  gap: var(--space-2);
+}
+.example + .stage .frame {
+  grid-column: 1 / -1;
+  align-self: stretch;
+  margin-inline: calc(-1 * var(--space-3));
+}
+.example + .stage :is(.controls, .pager, .overview) {
+  position: static;
+  transform: none;
+}
+.example + .stage .pager {
+  justify-self: center;
+}
+.example + .stage .overview {
+  width: 120px;
+  height: 58px;
+}
+@media (max-width: 940px) and (min-height: 521px), (max-width: 535px) {
+  .shell:has(.example) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .example {
+    width: auto;
+    border-right: none;
+    border-bottom: var(--rule);
+  }
+  .example button, .example[data-open='false'] button {
+    writing-mode: horizontal-tb;
+    padding-block: var(--space-2);
+  }
+  .example pre {
+    height: min(19dvh, 176px);
+    font-size: 12px;
+  }
+  .example p {
+    font-size: 13px;
+    line-height: 1.5;
+    padding-block: var(--space-2);
+    min-height: calc(3em + 2 * var(--space-2) + 1px);
+  }
+}
+@media (max-width: 610px) and (min-height: 521px), (max-width: 535px) {
+  .example + .stage {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    padding-inline: var(--space-2);
+  }
+  .example + .stage .frame {
+    margin-inline: calc(-1 * var(--space-2));
+  }
+  .example + .stage .controls {
+    grid-area: 3 / 1 / auto / -1;
+    justify-self: center;
+  }
+  .example + .stage .overview {
+    height: 48px;
+  }
+}
+@media (max-height: 680px) {
+  .example button, .example p {
+    padding-block: var(--space-1);
+  }
+  .example p {
+    font-size: 13px;
+    line-height: 1.4;
+    min-height: calc(2.8em + 2 * var(--space-1) + 1px);
+  }
+  .example pre {
+    font-size: 12px;
+    max-height: 14dvh;
+  }
+  .example + .stage {
+    padding-bottom: var(--space-1);
+    row-gap: var(--space-1);
+  }
+}
+/* 가로로 든 휴대폰에서도 예제와 현재 단계를 나란히 봅니다. */
+@media (max-height: 520px) and (min-width: 536px) {
+  .example[data-open='true'] {
+    width: min(37vw, 340px);
+  }
+  .example pre {
+    max-height: none;
+  }
+  .example + .stage {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline: var(--space-2);
+  }
+  .example + .stage .frame {
+    margin-inline: calc(-1 * var(--space-2));
+  }
+  .example + .stage .overview {
+    display: none;
+  }
+  .example + .stage .controls {
+    width: fit-content;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    font-size: 13px;
+  }
+  .example + .stage .controls button {
+    padding-inline: var(--space-1);
+    white-space: nowrap;
+  }
+}
