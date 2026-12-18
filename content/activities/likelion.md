@@ -19,7 +19,6 @@ links:
   - { label: FAll:ing GitHub, href: 'https://github.com/Likelion-Festival/frontend' }
 sections:
   - group:두 번의 해커톤
-  - projects
   - group:홈페이지에서 맡은 일
 records:
   - group: 두 번의 해커톤

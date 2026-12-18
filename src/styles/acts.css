@@ -73,20 +73,6 @@
     font-size: 15.5px;
     color: var(--text-2);
   }
-.acts .made {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-top: 10px;
-  }
-.acts .made-label {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    color: var(--text-3);
-    margin-right: 4px;
-  }
 .acts .arrow {
     padding-top: 6px;
     color: var(--text-3);

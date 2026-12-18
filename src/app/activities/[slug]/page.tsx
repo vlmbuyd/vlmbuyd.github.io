@@ -4,12 +4,10 @@ import { Fragment } from 'react';
 import clsx from 'clsx';
 import { notFound } from 'next/navigation';
 import PluckLine from '@/components/PluckLine';
-import ProjectCard from '@/components/ProjectCard';
 import TalkFeature from '@/components/TalkFeature';
 import QABoard from '@/components/QABoard';
 import ViewTrigger from '@/components/ViewTrigger';
 import ActivityMark from '@/components/ActivityMark';
-import ArchiveTile from '@/components/ArchiveTile';
 import { docHtml, KIND_LABEL } from '@/lib/activity';
 import { getActivitiesWithProjects, getPosts, makeLinkResolver, toSummary } from '@/lib/content';
 import PostCard from '@/components/PostCard';
@@ -39,7 +37,7 @@ export default async function ActivityPage({ params }: Params) {
   const rows = getActivitiesWithProjects();
   const i = rows.findIndex((r) => r.activity.id === slug);
   if (i < 0) notFound();
-  const { activity, projects, light } = rows[i];
+  const { activity } = rows[i];
   const next = rows[(i + 1) % rows.length].activity;
   const d = activity.data;
   const resolve = makeLinkResolver();
@@ -73,8 +71,6 @@ export default async function ActivityPage({ params }: Params) {
     d.sections ??
     [
       ...(featured.has('talk') ? [] : ['talk']),
-      'projects',
-      'light',
       ...d.threads.map((t) => 'thread:' + t.file),
       ...d.records.map((g) => 'group:' + g.group),
     ];
@@ -159,31 +155,6 @@ export default async function ActivityPage({ params }: Params) {
           <TalkFeature {...d.talk} related={talkRelated} />
         </section>}</Fragment> : null;
         // 프로젝트와 가볍게 소개하는 작업은 카드 한 줄에 함께 둡니다. 한 장씩 따로 떨어져 있으면 빈자리가 커 보입니다.
-        if (key === 'projects') return projects.length + light.length > 0 ? <Fragment key={key}>{<section className="wrap block">
-          <div className="block-head" data-reveal="">
-            <h2>{light.length > 0 ? '이곳에서 만든 것' : '이곳에서 만든 프로젝트'}</h2>
-            <span className="mono faint">{String(projects.length + light.length).padStart(2, '0')}</span>
-          </div>
-          <div className="projects">
-            {projects.map((p, k) => (
-              <ProjectCard key={p.id} project={p} index={k} />
-            ))}
-            {light.map((p, k) => (
-              <ArchiveTile key={p.id} project={p} index={projects.length + k} />
-            ))}
-          </div>
-        </section>}</Fragment> : null;
-        if (key === 'light') return light.length > 0 && !order.includes('projects') ? <Fragment key={key}>{<section className="wrap block">
-          <div className="block-head" data-reveal="">
-            <h2>가볍게 소개하는 작업</h2>
-            <span className="mono faint">{String(light.length).padStart(2, '0')}</span>
-          </div>
-          <div className="projects">
-            {light.map((p, k) => (
-              <ArchiveTile key={p.id} project={p} index={k} />
-            ))}
-          </div>
-        </section>}</Fragment> : null;
         if (key.startsWith('part:')) {
           const name = key.slice(5);
           return (

@@ -31,7 +31,6 @@ talk:
     - { label: knot 프로젝트, href: '/projects/knot' }
 sections:
   - group:발표
-  - projects
   - part:스터디
   - group:내가 했던 스터디
   - group:JavaScript 딥다이브

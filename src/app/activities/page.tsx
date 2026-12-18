@@ -24,12 +24,12 @@ export default function ActivitiesPage() {
           <span className="ko">활동</span>
         </h1>
         <p className="muted lead" data-reveal="" style={vars({ '--d': 2 })}>
-          동료들과 함께한 프로젝트와 발표, 스터디를 활동별로 모았습니다.
+          활동마다 맡은 역할과 그곳에서 한 일을 짧게 모았습니다.
         </p>
       </header>
 
       <ol className="wrap list">
-        {rows.map(({ activity: a, projects }, i) => (
+        {rows.map(({ activity: a }, i) => (
           <li key={a.id} data-reveal="" style={vars({ '--d': i % 3 })}>
             <Link className="row dance-on-hover" href={`/activities/${a.id}`} data-ph="activity_open" data-ph-activity={a.id}>
               <span className="period mono">{a.data.period}</span>
@@ -41,16 +41,6 @@ export default function ActivitiesPage() {
                 <span className="title">{a.data.title}</span>
                 <span className="role">{a.data.role}</span>
                 <span className="summary">{a.data.summary}</span>
-                {projects.length > 0 && (
-                  <span className="made">
-                    <span className="made-label">프로젝트</span>
-                    {projects.map((p) => (
-                      <span key={p.id} className="chip">
-                        {p.data.title}
-                      </span>
-                    ))}
-                  </span>
-                )}
               </span>
               <span className="arrow" aria-hidden="true">
                 →

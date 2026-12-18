@@ -117,11 +117,6 @@
     max-width: 40em;
     margin: -10px 0 24px;
   }
-.activity .projects {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 48px 32px;
-  }
 .activity .records {
     list-style: none;
     margin: 0;
@@ -206,10 +201,7 @@
 .activity .next-link:hover .next-title {
     color: var(--accent);
   }
-@media (max-width: 960px) {.activity .projects {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-.activity .stats {
+@media (max-width: 960px) {.activity .stats {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
@@ -223,9 +215,6 @@
     }
 .activity .facts {
       position: static;
-    }
-.activity .projects {
-      grid-template-columns: 1fr;
     }
 
   }
