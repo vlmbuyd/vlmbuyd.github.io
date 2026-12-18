@@ -236,6 +236,9 @@
 .prose .book-summary + .study-talk {
   margin-top: 0;
 }
+.prose .book-summary-body > * + :not(h2, h3, h4) {
+  margin-top: 1.25em;
+}
 .prose .book-summary-body > h3:first-child {
   margin-top: 1.1em;
 }

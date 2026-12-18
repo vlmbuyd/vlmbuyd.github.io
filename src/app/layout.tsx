@@ -3,7 +3,6 @@ import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '@fontsource/instrument-serif/400.css';
 import '@fontsource/instrument-serif/400-italic.css';
 import '@fontsource/nanum-pen-script/400.css';
-import '@fontsource/gaegu/400.css';
 import '@fontsource/gaegu/700.css';
 import '@fontsource/gowun-batang/400.css';
 import '@fontsource-variable/jetbrains-mono';
