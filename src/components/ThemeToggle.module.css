@@ -15,18 +15,12 @@
   background: var(--surface);
   transform: rotate(-24deg);
 }
-.theme svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 .sun,
 .moon {
-  transform-origin: 12px 12px;
+  grid-area: 1 / 1;
+  width: 28px;
+  height: 28px;
+  transform-origin: center;
   transition:
     transform var(--t-base) var(--ease),
     opacity var(--t-base) var(--ease);

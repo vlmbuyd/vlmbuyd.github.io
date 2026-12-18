@@ -144,6 +144,8 @@ export const STROKE = {
   /** 활동 목록의 작은 그림, 활동 상세 머리 그림 */
   activity: 5,
   activityDetail: 4,
+  /** 작은 테마 전환 버튼의 연필선 */
+  themeIcon: 7.5,
   /** 그 밖에 낙서를 그냥 놓을 때(편지, 연필 같은 장식) */
   doodle: 4,
   /** 본문 그림의 상자와 화살표 */
