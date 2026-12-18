@@ -66,14 +66,37 @@
 .prose li::marker {
   color: var(--text-3);
 }
-/* 인용문은 본문과 구분되도록 포인트 색을 아주 옅게 깐 종이 위에 둡니다. */
+/* 연필 결은 왼쪽 선과 아래쪽 여백에만 남겨 인용문은 선명하게 읽히도록 합니다. */
 .prose blockquote {
+  position: relative;
   margin: 1.6em 0;
   padding: 0.85em clamp(14px, 2.6vw, 22px) 0.9em clamp(14px, 2.4vw, 20px);
-  border-left: 2px solid var(--accent);
+  border-left: 2px solid transparent;
   border-radius: 2px 12px 10px 3px;
   background: color-mix(in srgb, var(--accent) 7%, var(--bg));
   color: var(--text-2);
+}
+.prose blockquote::before,
+.prose blockquote::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  filter: url(#pencil);
+}
+.prose blockquote::before {
+  inset: 0 auto 0 -2px;
+  width: var(--space-1);
+  border-radius: 45% 30% 50% 35%;
+  background: var(--accent);
+}
+.prose blockquote::after {
+  right: 0;
+  bottom: 0;
+  width: min(35%, var(--space-9));
+  height: var(--space-3);
+  border-bottom-right-radius: inherit;
+  background: repeating-linear-gradient(128deg, var(--accent-soft) 0 2px, transparent 2px var(--space-1));
+  mask-image: radial-gradient(ellipse at right bottom, #000, transparent 72%);
 }
 .prose blockquote > :first-child {
   margin-top: 0;
