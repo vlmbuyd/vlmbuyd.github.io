@@ -15,8 +15,6 @@ stats:
 links:
   - { label: 공식 홈페이지, href: 'https://ericalion.vercel.app/' }
   - { label: FAll:ing, href: 'https://falling-erica.web.app' }
-  - { label: 홈페이지 GitHub, href: 'https://github.com/HYU-ERICA-Likelion/Front' }
-  - { label: FAll:ing GitHub, href: 'https://github.com/Likelion-Festival/frontend' }
 sections:
   - projects
   - group:두 번의 해커톤
