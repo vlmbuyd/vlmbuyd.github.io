@@ -11,7 +11,8 @@ import { DOODLES } from '@/lib/doodles';
 import { artFor } from '@/lib/art';
 import { ReviseError, API_KEY, readSetting } from '../lib/revise';
 import Setup from './Setup';
-import { drawSketch, drawThumbnail } from '../lib/visualsAI';
+import { checkSketchReply, checkThumbnailReply, drawSketch, drawThumbnail, fixRequest, sketchRequest, thumbnailRequest } from '../lib/visualsAI';
+import Workbench, { type WorkbenchResult } from './Workbench';
 import type { Meta } from '../lib/frontmatter';
 import Sheet from './Sheet';
 import s from '../write.module.css';
@@ -46,13 +47,19 @@ function Busy({ n, what, onStop }: { n: number; what: string; onStop: () => void
   );
 }
 
-function NoKey({ onKey }: { onKey: () => void }) {
+/** 키가 없을 때는 작업대가 기본이고, 키를 넣으면 버튼 하나로 그리는 길도 열린다는 것을 접어서 알려 줍니다. */
+function KeyOption({ onKey }: { onKey: () => void }) {
   return (
-    <>
-      <p className={s.hint}>그리려면 Anthropic API 키가 있어야 해요. 퇴고와 같은 키를 써요.</p>
+    <details className={s.contextBox}>
+      <summary>API 키가 있으면 버튼 하나로 그려요 (선택)</summary>
       <Setup always keyOnly onKey={onKey} />
-    </>
+    </details>
   );
+}
+
+function failText(issues: Issue[]) {
+  const bad = issues.filter((i) => i.level === 'error').map((i) => i.message);
+  return bad.length ? `검사에서 걸렸어요: ${bad.join(' ')}` : '답을 읽지 못했어요.';
 }
 
 /* ───────────── 썸네일 ───────────── */
@@ -92,6 +99,23 @@ export function ThumbSheet({
   const now = useMemo(() => currentThumb(meta, slug, own), [meta, slug, own]);
   const [hasKey, setHasKey] = useState(() => !!readSetting(API_KEY));
   useEffect(() => () => abort.current?.abort(), []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const request = useMemo(() => thumbnailRequest({ title: meta.title || '제목 없음', description: meta.description, category: meta.category, tags: meta.tags, body: body(), hint: hint.trim() || undefined }), [meta, hint]);
+  const applyReply = (text: string): WorkbenchResult => {
+    const r = checkThumbnailReply(text);
+    if (r.draft && r.strokes && !hasErrors(r.issues)) {
+      setPhase({ kind: 'done', result: { ...r.draft, strokes: r.strokes }, issues: r.issues });
+      return { ok: true, message: '검사를 넘었어요. 위에서 그림을 보고 "이 그림으로 정하기"를 눌러 주세요.' };
+    }
+    return { ok: false, message: failText(r.issues), fix: fixRequest(text, r.issues) };
+  };
+  const pick =
+    phase.kind === 'done'
+      ? () => {
+          const { strokes, ...draft } = phase.result;
+          onPick({ ...draft, strokes }, toEntry({ ...draft, strokes }));
+        }
+      : undefined;
 
   const draw = async () => {
     abort.current?.abort();
@@ -135,27 +159,31 @@ export function ThumbSheet({
         )}
         {phase.kind === 'error' && <p className={clsx(s.hint, s.badText)}>{phase.message}</p>}
 
+        <label className={s.field}>
+          <span>바라는 장면 (선택)</span>
+          <input value={hint} onChange={(e) => setHint(e.target.value)} placeholder="예: 엉킨 실이 하나로 묶이는 모습" disabled={busy} />
+        </label>
         {!hasKey ? (
-          <NoKey onKey={() => setHasKey(true)} />
+          <>
+            {pick && (
+              <div className={s.row}>
+                <button type="button" className={s.primary} onClick={pick}>
+                  이 그림으로 정하기
+                </button>
+              </div>
+            )}
+            <Workbench id="thumbnail" request={request} onApply={applyReply} />
+            <p className={s.hint}>정한 낙서는 발행할 때 글과 함께 올라가요.</p>
+            <KeyOption onKey={() => setHasKey(true)} />
+          </>
         ) : (
           <>
-            <label className={s.field}>
-              <span>바라는 장면 (선택)</span>
-              <input value={hint} onChange={(e) => setHint(e.target.value)} placeholder="예: 엉킨 실이 하나로 묶이는 모습" disabled={busy} />
-            </label>
             {busy ? (
               <Busy n={phase.try} what="썸네일" onStop={() => abort.current?.abort()} />
             ) : (
               <div className={s.row}>
-                {phase.kind === 'done' && (
-                  <button
-                    type="button"
-                    className={s.primary}
-                    onClick={() => {
-                      const { strokes, ...draft } = phase.result;
-                      onPick({ ...draft, strokes }, toEntry({ ...draft, strokes }));
-                    }}
-                  >
+                {pick && (
+                  <button type="button" className={s.primary} onClick={pick}>
                     이 그림으로 정하기
                   </button>
                 )}
@@ -165,9 +193,13 @@ export function ThumbSheet({
               </div>
             )}
             <p className={s.hint}>제목, 설명, 본문 앞부분을 보내 낙서 하나를 받아요. 그릴 때마다 API 요금이 조금 나가요. 정한 낙서는 발행할 때 글과 함께 올라가요.</p>
-            {meta.category === 'journal' && meta.photo && <p className={s.hint}>일기 글은 대표 사진이 있으면 목록에서 사진이 먼저 보여요.</p>}
+            <details className={s.contextBox}>
+              <summary>키 없이 작업대로 하기</summary>
+              <Workbench id="thumbnail" request={request} onApply={applyReply} />
+            </details>
           </>
         )}
+        {meta.category === 'journal' && meta.photo && <p className={s.hint}>일기 글은 대표 사진이 있으면 목록에서 사진이 먼저 보여요.</p>}
       </div>
     </Sheet>
   );
@@ -189,12 +221,21 @@ export function SketchSheet({ target, title, onInsert, onClose }: { target: Sket
   const abort = useRef<AbortController | null>(null);
   const [hasKey, setHasKey] = useState(() => !!readSetting(API_KEY));
   useEffect(() => () => abort.current?.abort(), []);
+  const context = target.source ? `${target.context}\n\n지금 그림의 설계도(이것을 바탕으로 고쳐 주세요):\n${target.source}` : target.context;
+  const request = useMemo(() => sketchRequest({ context, kind: kind || undefined, hint: hint.trim() || undefined, title: title || undefined }), [context, kind, hint, title]);
+  const applyReply = (text: string): WorkbenchResult => {
+    const r = checkSketchReply(text);
+    if (r.spec && !hasErrors(r.issues)) {
+      setPhase({ kind: 'done', result: r.spec, issues: r.issues });
+      return { ok: true, message: `검사를 넘었어요. 위에서 그림을 보고 "${target.source ? '이 그림으로 바꾸기' : '본문에 넣기'}"를 눌러 주세요.` };
+    }
+    return { ok: false, message: failText(r.issues), fix: fixRequest(text, r.issues) };
+  };
 
   const draw = async () => {
     abort.current?.abort();
     const ctl = (abort.current = new AbortController());
     setPhase({ kind: 'busy', try: 1 });
-    const context = target.source ? `${target.context}\n\n지금 그림의 설계도(이것을 바탕으로 고쳐 주세요):\n${target.source}` : target.context;
     try {
       const r = await drawSketch({ context, kind: kind || undefined, hint: hint.trim() || undefined, title: title || undefined }, { signal: ctl.signal, onTry: (n) => setPhase({ kind: 'busy', try: n }) });
       if (!r.spec || hasErrors(r.issues)) setPhase({ kind: 'error', message: '세 번 부탁했지만 검사를 넘지 못했어요. 그림 종류를 골라 주거나 부탁을 바꿔 다시 그려 보세요.' });
@@ -224,28 +265,39 @@ export function SketchSheet({ target, title, onInsert, onClose }: { target: Sket
         )}
         {phase.kind === 'error' && <p className={clsx(s.hint, s.badText)}>{phase.message}</p>}
 
+        <div className={s.field}>
+          <span>그림 종류</span>
+          <div className={s.chips} role="radiogroup" aria-label="그림 종류">
+            <button type="button" role="radio" aria-checked={kind === ''} className={clsx(kind === '' && s.on)} onClick={() => setKind('')} disabled={busy}>
+              알아서
+            </button>
+            {(Object.keys(SKETCH_KINDS) as SketchKind[]).map((k) => (
+              <button key={k} type="button" role="radio" aria-checked={kind === k} title={SKETCH_KINDS[k]} className={clsx(kind === k && s.on)} onClick={() => setKind(k)} disabled={busy}>
+                {KIND_SHORT[k]}
+              </button>
+            ))}
+          </div>
+          {kind && <small className="faint">{SKETCH_KINDS[kind]}</small>}
+        </div>
+        <label className={s.field}>
+          <span>부탁 (선택)</span>
+          <input value={hint} onChange={(e) => setHint(e.target.value)} placeholder="예: 요청이 서버를 거쳐 돌아오는 순서로" disabled={busy} />
+        </label>
         {!hasKey ? (
-          <NoKey onKey={() => setHasKey(true)} />
+          <>
+            {phase.kind === 'done' && (
+              <div className={s.row}>
+                <button type="button" className={s.primary} onClick={() => onInsert(phase.result)}>
+                  {target.source ? '이 그림으로 바꾸기' : '본문에 넣기'}
+                </button>
+              </div>
+            )}
+            <Workbench id="sketch" request={request} onApply={applyReply} />
+            <p className={s.hint}>넣은 뒤에도 그림을 누르면 설계도를 바로 고칠 수 있어요.</p>
+            <KeyOption onKey={() => setHasKey(true)} />
+          </>
         ) : (
           <>
-            <div className={s.field}>
-              <span>그림 종류</span>
-              <div className={s.chips} role="radiogroup" aria-label="그림 종류">
-                <button type="button" role="radio" aria-checked={kind === ''} className={clsx(kind === '' && s.on)} onClick={() => setKind('')} disabled={busy}>
-                  알아서
-                </button>
-                {(Object.keys(SKETCH_KINDS) as SketchKind[]).map((k) => (
-                  <button key={k} type="button" role="radio" aria-checked={kind === k} title={SKETCH_KINDS[k]} className={clsx(kind === k && s.on)} onClick={() => setKind(k)} disabled={busy}>
-                    {KIND_SHORT[k]}
-                  </button>
-                ))}
-              </div>
-              {kind && <small className="faint">{SKETCH_KINDS[kind]}</small>}
-            </div>
-            <label className={s.field}>
-              <span>부탁 (선택)</span>
-              <input value={hint} onChange={(e) => setHint(e.target.value)} placeholder="예: 요청이 서버를 거쳐 돌아오는 순서로" disabled={busy} />
-            </label>
             {busy ? (
               <Busy n={phase.try} what="그림" onStop={() => abort.current?.abort()} />
             ) : (
@@ -261,6 +313,10 @@ export function SketchSheet({ target, title, onInsert, onClose }: { target: Sket
               </div>
             )}
             <p className={s.hint}>앞뒤 문단만 보내 그림 설계도를 받아요. 그릴 때마다 API 요금이 조금 나가요. 넣은 뒤에도 그림을 누르면 설계도를 바로 고칠 수 있어요.</p>
+            <details className={s.contextBox}>
+              <summary>키 없이 작업대로 하기</summary>
+              <Workbench id="sketch" request={request} onApply={applyReply} />
+            </details>
           </>
         )}
       </div>

@@ -81,3 +81,31 @@ export function drawThumbnail(post: ThumbnailAsk, opts: { signal?: AbortSignal; 
 export function drawSketch(req: SketchRequest, opts: { signal?: AbortSignal; onTry?: (n: number) => void } = {}) {
   return ask<SketchCheck>(sketchPrompt(req), parseSketchReply, opts);
 }
+
+/* ───────────── 키 없이: 작업대에서 복사하고 붙여 넣기 ───────────── */
+
+/** 지침과 부탁을 한 덩어리로. Claude 앱이나 브라우저 확장에 그대로 붙여 넣습니다. */
+export function requestText(p: Prompt) {
+  return `<지침>\n${p.system}\n</지침>\n\n${p.user}\n\n답은 JSON 하나만 냅니다. 설명이나 인사는 붙이지 않습니다.`;
+}
+
+export function thumbnailRequest(post: ThumbnailAsk) {
+  const prompt = thumbnailPrompt({ ...post, usedMotifs: MOTIF_NAMES });
+  if (post.hint) prompt.user += `\n\n글쓴이의 부탁: ${post.hint}`;
+  return requestText(prompt);
+}
+
+export function sketchRequest(req: SketchRequest) {
+  return requestText(sketchPrompt(req));
+}
+
+export function checkThumbnailReply(text: string) {
+  return parseDoodleReply(text, { existing: MOTIF_NAMES, library: DOODLES });
+}
+
+export const checkSketchReply = parseSketchReply;
+
+/** 검사에서 걸렸을 때 다시 붙여 넣을 고쳐 달라는 글 */
+export function fixRequest(text: string, issues: Issue[]) {
+  return fixPrompt(extractJson(text) ?? text, issues);
+}

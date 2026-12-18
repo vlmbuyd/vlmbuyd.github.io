@@ -5,7 +5,7 @@
  * 손 밑줄(==), 손 동그라미((( ))), 궁금한 점 상자(> [!question])처럼 블로그에만 있는 것도 여기서 정합니다.
  * 편집기가 모르는 HTML은 rawBlock 과 inlineHtml 에 원문 그대로 담아 두었다가 그대로 내보냅니다.
  */
-import { Extension, Mark, Node, mergeAttributes, markInputRule, wrappingInputRule, type CommandProps, type Editor } from '@tiptap/react';
+import { Extension, InputRule, Mark, Node, mergeAttributes, markInputRule, wrappingInputRule, type CommandProps, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { BlogCodeBlock } from './sketchView';
 import Bold from '@tiptap/extension-bold';
@@ -332,6 +332,50 @@ const BlockCommands = Extension.create({
   },
 });
 
+/* ───────────────────────── 노션처럼 ───────────────────────── */
+
+/**
+ * 노션에서 손에 익은 단축키와 입력 규칙. 다른 확장보다 늦게 돌도록 우선순위를 낮춰,
+ * '/' 메뉴나 목록의 Tab 처럼 먼저 처리할 것들을 가로채지 않습니다.
+ */
+const NotionKeys = Extension.create({
+  name: 'notionKeys',
+  priority: 10,
+  addKeyboardShortcuts() {
+    const ed = () => this.editor;
+    return {
+      'Mod-u': () => ed().commands.toggleHandUnder(),
+      'Mod-Alt-4': () => ed().commands.toggleTaskItem(),
+      'Mod-Alt-5': () => ed().commands.toggleBulletList(),
+      'Mod-Alt-6': () => ed().commands.toggleOrderedList(),
+      'Mod-Alt-8': () => ed().commands.toggleCodeBlock(),
+      // Esc: 지금 블록을 통째로 고릅니다. 고른 뒤 ⌘C, ⌘D, 지우기, ⌘⇧↑↓ 가 블록 단위로 움직여요.
+      Escape: () => {
+        const { state, view } = ed();
+        if (state.selection instanceof NodeSelection) return false;
+        const b = currentBlock(state);
+        if (!b) return false;
+        view.dispatch(state.tr.setSelection(NodeSelection.create(state.doc, b.pos)));
+        return true;
+      },
+    };
+  },
+  addInputRules() {
+    const quote = this.editor.schema.nodes.blockquote;
+    return [
+      // [] 띄어쓰기 → 할 일 목록 ([x] 는 체크된 채로)
+      new InputRule({
+        find: /^\[( |x)?\]\s$/,
+        handler: ({ range, match, chain }) => {
+          chain().deleteRange(range).toggleBulletList().updateAttributes('listItem', { checked: match[1] === 'x' }).run();
+        },
+      }),
+      // " 띄어쓰기 → 인용 (노션의 인용 규칙)
+      ...(quote ? [wrappingInputRule({ find: /^["“]\s$/, type: quote })] : []),
+    ];
+  },
+});
+
 /* ───────────────────────── 모두 묶기 ───────────────────────── */
 
 export function blogExtensions(opts: { placeholder?: string } = {}) {
@@ -395,6 +439,7 @@ export function blogExtensions(opts: { placeholder?: string } = {}) {
     TableHeader,
     TableCell,
     BlockCommands,
+    NotionKeys,
   ];
 }
 

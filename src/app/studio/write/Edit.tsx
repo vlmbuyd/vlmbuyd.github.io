@@ -22,10 +22,12 @@ import { SlashCommand, SlashMenu } from './editor/slash';
 import BlockHandle from './editor/BlockHandle';
 import { BubbleBar, MobileBar } from './editor/Toolbars';
 import RevisePanel, { type ReviseRun } from './editor/RevisePanel';
+import type { WorkbenchResult } from './editor/Workbench';
 import Settings from './editor/Settings';
 import Preview from './editor/Preview';
 import Sheet from './editor/Sheet';
-import { SketchSheet, ThumbSheet, currentThumb, thumbHtml, type SketchTarget } from './editor/Visuals';
+import { SketchSheet, ThumbSheet, type SketchTarget } from './editor/Visuals';
+import Choice from './editor/Choice';
 import { SKETCH_EVENT, contextAround, sketchContext, type SketchEventDetail } from './editor/sketchView';
 import { Revision, revisionKey, startRevision, plainOf, type Suggestion } from './editor/revision';
 import { keyLabel, mod } from './editor/keys';
@@ -35,7 +37,7 @@ import { addSnapshot, getDraft, listSnapshots, newId, putDraft, type Draft, type
 import { draftImageIds, storeImage } from './lib/images';
 import { ConflictError, gitBlobSha, publish, waitForLive } from './lib/publish';
 import { cachedSkill, lint, modeFor, type Finding, type Mode, type Skill } from './lib/skill';
-import { revise, readSetting, API_KEY, MODEL_KEY, MODELS, ReviseError } from './lib/revise';
+import { revise, parseReviseReply, reviseRequestText, readSetting, API_KEY, MODEL_KEY, MODELS, ReviseError } from './lib/revise';
 import { likeness, sentences } from './lib/diff';
 import { PLACEHOLDER } from './lib/importNote';
 import s from './write.module.css';
@@ -163,12 +165,6 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
     if (patch.category) setMode(modeFor(patch.category));
     schedule();
   };
-  const setSlug = (v: string) => {
-    slugManual.current = true;
-    slugRef.current = v;
-    setSlugState(v);
-    schedule();
-  };
 
   /* ── 그림 (썸네일, 본문 그림) ── */
 
@@ -206,8 +202,6 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
     setSketch(null);
     flash(sketch.replace ? '그림을 바꿨어요' : '그림을 넣었어요. 그림을 누르면 설계도를 고칠 수 있어요');
   };
-
-  const thumb = useMemo(() => currentThumb(meta, slug, draft.current.doodle), [meta, slug]);
 
   /* ── 사진 ── */
 
@@ -362,12 +356,30 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
     if (!ed) return;
     const k = skill ?? (await cachedSkill());
     if (!k) return setRun({ phase: 'error', message: '라이팅 스킬을 먼저 불러와 주세요.', settings: true });
-    if (!readSetting(API_KEY)) return setRun({ phase: 'error', message: '퇴고하려면 설정에서 Anthropic API 키를 넣어 주세요.', settings: true });
     const t = target();
     if (!t || !t.md) return setRun({ phase: 'error', message: '퇴고할 글이 없어요. 문단에 커서를 두거나 글을 골라 주세요.' });
     if (t.md.length > 6000) return setRun({ phase: 'error', message: '한 번에 보내기에는 너무 길어요. 몇 문단만 골라 주세요.' });
     setRun({ phase: 'linting' });
     const found = await lint(k, t.md);
+    if (!readSetting(API_KEY)) {
+      // 키가 없으면 작업대: 요청문을 보여 주고, 붙여 넣은 답을 API 와 같은 검사로 받습니다.
+      const input = { skill: k, mode, target: t.md, before: t.before, after: t.after, keep: keepList(t.md), findings: found, ask: ask.trim() || undefined };
+      const apply = (reply: string): WorkbenchResult => {
+        try {
+          const r = parseReviseReply(reply, input);
+          const items: Suggestion[] = r.edits.map((e) => ({ id: newId(), ...e, status: 'pending' }));
+          const view = editorRef.current?.view;
+          if (!view) return { ok: false, message: '편집기를 찾지 못했어요. 다시 열어 주세요.' };
+          startRevision(view, t.from, t.to, items);
+          const dropped = r.dropped ? ` 원문에 없거나 지키기로 한 문장을 건드린 ${r.dropped}개는 뺐어요.` : '';
+          const note = r.note ? ` 메모: ${r.note}` : '';
+          return { ok: true, message: (items.length ? `제안 ${items.length}개를 본문에 표시했어요. 아래에서 받거나 그대로 두세요.` : '고칠 곳이 없다는 답이에요.') + dropped + note };
+        } catch (e) {
+          return { ok: false, message: e instanceof Error ? e.message : String(e) };
+        }
+      };
+      return setRun({ phase: 'manual', request: reviseRequestText(input), apply });
+    }
     abort.current?.abort();
     const ctl = new AbortController();
     abort.current = ctl;
@@ -424,8 +436,7 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
   const problems = useMemo(() => {
     const list: string[] = [];
     if (!meta.title.trim()) list.push('제목을 써 주세요.');
-    if (!slug) list.push('주소를 정해 주세요.');
-    if (slug && !/^[\p{L}\p{N}][\p{L}\p{N}-]*$/u.test(slug)) list.push('주소에는 글자, 숫자, - 만 쓸 수 있어요.');
+    if (meta.title.trim() && !slug) list.push('제목에서 주소를 만들지 못했어요. 제목에 글자나 숫자를 넣어 주세요.');
     const fm = checkFrontMatter(writeMeta({ ...meta, date: meta.date || nowISO() }, draft.current.frontMatter));
     if (fm) list.push(fm);
     if (owner.status !== 'owner') list.push('작업실에서 GitHub 를 연결해야 발행할 수 있어요.');
@@ -560,26 +571,6 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
     return () => window.removeEventListener('keydown', onKey);
   }, [flush, panel, startRevise]);
 
-  // 편집기가 만들어진 직후에도 바로 세도록, 만들어질 때와 글이 바뀔 때마다 다시 셉니다.
-  const [chars, setChars] = useState(0);
-  useEffect(() => {
-    if (!editor) return;
-    // 본문 그림의 설계도(JSON)는 글자가 아니니 세지 않습니다.
-    const count = () => {
-      let text = '';
-      editor.state.doc.descendants((node) => {
-        if (node.type.name === 'codeBlock' && node.attrs.language === 'sketch') return false;
-        if (node.isText) text += node.text;
-        else if (node.isBlock) text += ' ';
-        return true;
-      });
-      setChars(text.replace(/\s+/g, ' ').trim().length);
-    };
-    count();
-    editor.on('update', count);
-    return () => void editor.off('update', count);
-  }, [editor]);
-
   const addTag = (raw: string) => {
     const list = raw
       .split(/[,#]/)
@@ -609,27 +600,27 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
           {saveText}
         </span>
         <div className={s.barRight}>
-          <button type="button" className={clsx(s.ghost, panel === 'preview' && s.on)} onClick={() => setPanel(panel === 'preview' ? null : 'preview')} title={`미리보기 ${keyLabel('⌘P')}`}>
+          <button type="button" id="editor-preview" className={clsx(s.ghost, panel === 'preview' && s.on)} onClick={() => setPanel(panel === 'preview' ? null : 'preview')} title={`미리보기 ${keyLabel('⌘P')}`} aria-label={panel === 'preview' ? '쓰기로 돌아가기' : '미리보기'} aria-pressed={panel === 'preview'}>
             {panel === 'preview' ? '쓰기' : '미리보기'}
           </button>
-          <button type="button" className={clsx(s.ghost, panel === 'revise' && s.on)} onClick={() => (panel === 'revise' ? setPanel(null) : startReviseOpen())} title={`퇴고 ${keyLabel('⌘J')}`}>
+          <button type="button" id="editor-revise" className={clsx(s.ghost, panel === 'revise' && s.on)} onClick={() => (panel === 'revise' ? setPanel(null) : startReviseOpen())} title={`퇴고 ${keyLabel('⌘J')}`} aria-label="퇴고" aria-pressed={panel === 'revise'}>
             퇴고
           </button>
-          <button type="button" className={s.primary} onClick={() => setPanel('publish')} title={`발행 ${keyLabel('⌘⇧↵')}`}>
+          <button type="button" id="editor-publish" className={s.primary} onClick={() => setPanel('publish')} title={`발행 ${keyLabel('⌘⇧↵')}`} aria-label={draft.current.path ? '다시 발행' : '발행'}>
             {draft.current.path ? '다시 발행' : '발행'}
           </button>
           <div className={s.more}>
-            <button type="button" className={s.ghost} aria-label="더 보기" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
+            <button type="button" id="editor-more" className={s.ghost} aria-label="더 보기" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
               ⋯
             </button>
             {menuOpen && (
               <>
                 <div className={s.scrim} onClick={() => setMenuOpen(false)} />
                 <div className={s.moreMenu} role="menu">
-                  <button type="button" role="menuitem" onClick={menu('thumb')}>
-                    썸네일 그리기
+                  <button type="button" id="editor-menu-thumbnail" role="menuitem" onClick={menu('thumb')}>
+                    썸네일
                   </button>
-                  <button type="button" role="menuitem" onClick={() => (setMenuOpen(false), openSketch())}>
+                  <button type="button" id="editor-menu-sketch" role="menuitem" onClick={() => (setMenuOpen(false), openSketch())}>
                     본문 그림 넣기
                   </button>
                   <button type="button" role="menuitem" onClick={menu('history')}>
@@ -663,13 +654,13 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
         <article className={s.page}>
           <header className={clsx('wrap', s.head)}>
             <div className={s.metaRow}>
-              <select className={s.category} value={meta.category} onChange={(e) => setMeta({ category: e.target.value as Meta['category'] })} aria-label="분류">
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {CATEGORY_META[c]?.label ?? c}
-                  </option>
-                ))}
-              </select>
+              <Choice
+                id="post-category"
+                label="분류"
+                value={meta.category}
+                options={CATEGORIES.map((c) => ({ value: c, label: CATEGORY_META[c]?.label ?? c }))}
+                onChange={(v) => setMeta({ category: v as Meta['category'] })}
+              />
               <ul className={s.tagList} aria-label="태그">
                 {meta.tags.map((t) => (
                   <li key={t}>
@@ -695,10 +686,6 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
                   />
                 </li>
               </ul>
-              <button type="button" className={s.thumbChip} onClick={() => setPanel('thumb')} title="썸네일 보기와 그리기" aria-label="썸네일">
-                <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: thumbHtml(meta, slug, thumb.strokes, 'square') }} />
-                썸네일
-              </button>
             </div>
             <textarea
               className={clsx(post.title, s.titleInput)}
@@ -729,45 +716,9 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
                 }
               }}
             />
-            <details className={s.moreMeta}>
-              <summary>주소와 그 밖의 머리말</summary>
-              <label className={s.field}>
-                <span>주소</span>
-                <span className={s.slugRow}>
-                  <span className="faint">/posts/</span>
-                  <input value={slug} onChange={(e) => setSlug(slugify(e.target.value.replace(/-$/, '')) + (e.target.value.endsWith('-') ? '-' : ''))} readOnly={!!draft.current.path} aria-label="주소" />
-                  <span className="faint">/</span>
-                </span>
-                {draft.current.path && <small className="faint">발행한 글은 주소를 바꾸지 않아요. 바꾸면 옛 주소의 링크가 끊겨요.</small>}
-              </label>
-              <div className={s.field}>
-                <span>대표 사진</span>
-                <PhotoField value={meta.photo} draftId={initial.id} onChange={(photo) => setMeta({ photo })} />
-              </div>
-              <label className={s.field}>
-                <span>날짜</span>
-                <input type="datetime-local" value={meta.date ? toLocal(meta.date) : ''} onChange={(e) => setMeta({ date: e.target.value ? new Date(e.target.value).toISOString() : undefined })} />
-              </label>
-              <label className={s.field}>
-                <span>그 밖의 머리말 (YAML 그대로)</span>
-                <textarea className={s.code} rows={4} value={meta.extra} onChange={(e) => setMeta({ extra: e.target.value })} spellCheck={false} placeholder="series: 시리즈-이름&#10;photo: /images/..." />
-              </label>
-            </details>
           </header>
           <div className={clsx('wrap', post.body, s.bodyWrap)}>
-            <aside className={clsx(post.meta, s.side)}>
-              <dl>
-                <div>
-                  <dt>글자</dt>
-                  <dd>{(chars ?? 0).toLocaleString('ko-KR')}</dd>
-                </div>
-              </dl>
-              <p className={s.keys}>
-                <kbd>/</kbd> 블록 고르기
-                <br />
-                <kbd>{keyLabel('⌘/')}</kbd> 단축키
-              </p>
-            </aside>
+            <aside className={clsx(post.meta, s.side)} aria-hidden="true" />
             <div className={clsx(post.main, s.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(slug || 'draft') })} data-editor-area="">
               {editor && <BlockHandle editor={editor} onRevise={startRevise} />}
               <EditorContent editor={editor} />
@@ -801,6 +752,7 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
           setAsk={setAsk}
           findings={findings}
           hasSkill={!!skill}
+          hasKey={!!readSetting(API_KEY)}
           onStart={startRevise}
           onStop={() => abort.current?.abort()}
           onLintAll={lintAll}
@@ -854,7 +806,7 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
             </p>
           )}
           {(pub.phase === 'idle' || pub.phase === 'error') && (
-            <button type="button" className={s.primary} disabled={problems.length > 0} onClick={() => doPublish()}>
+            <button type="button" id="publish-confirm" className={s.primary} disabled={problems.length > 0} onClick={() => doPublish()}>
               {draft.current.path ? '고친 내용 올리기' : '이 글 올리기'}
             </button>
           )}
@@ -984,43 +936,44 @@ export function PhotoField({ value, draftId, onChange }: { value?: string; draft
   );
 }
 
-function toLocal(iso: string) {
-  const d = new Date(iso);
-  if (isNaN(d.valueOf())) return '';
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-}
 
 
 const HELP: [string, string][] = [
-  ['/', '블록 고르기 (제목, 목록, 코드, 표, 사진 들)'],
-  ['⌘S', '저장하고 지난 판에 남기기'],
-  ['⌘P', '미리보기 켜고 끄기'],
-  ['⌘J', '지금 문단이나 고른 부분 퇴고'],
-  ['⌘⇧↵', '발행'],
-  ['⌘B / ⌘I / ⌘E', '굵게, 기울임, 코드'],
+  ['/', '블록 고르기'],
+  ['⌘B / ⌘I / ⌘U', '굵게, 기울임, 손 밑줄'],
+  ['⌘E / ⌘⇧S', '글 속 코드, 취소선'],
   ['⌘K', '링크'],
   ['⌘⇧H / ⌘⇧O', '손 밑줄, 동그라미'],
-  ['⌘⌥0~4', '본문, 제목 단계 바꾸기'],
-  ['⌘⇧7 / ⌘⇧8', '번호 목록, 글머리 목록'],
+  ['⌘⌥0', '본문으로'],
+  ['⌘⌥1 / 2 / 3', '제목 1, 2, 3'],
+  ['⌘⌥4', '할 일 목록'],
+  ['⌘⌥5 / ⌘⇧8', '글머리 목록'],
+  ['⌘⌥6 / ⌘⇧7', '번호 목록'],
+  ['⌘⌥8', '코드 블록'],
   ['⌘⇧B / ⌘⇧Q', '인용, 궁금한 점 상자'],
-  ['⌘⇧↑ / ⌘⇧↓', '블록 위아래로 옮기기 (⌥↑ ⌥↓ 도 돼요)'],
-  ['⌘D', '블록 복제'],
-  ['⌘↵', '목록에서 할 일 체크 상자 켜고 끄기'],
   ['Tab / ⇧Tab', '목록 들여쓰기, 내어쓰기'],
+  ['⌘D', '블록 복제'],
+  ['⌘⇧↑ / ⌘⇧↓', '블록 위아래로 옮기기'],
+  ['Esc', '지금 블록 고르기 (고른 뒤 ⌘C, ⌘D, 지우기)'],
+  ['⌘↵', '할 일 체크 켜고 끄기'],
+  ['⌘S', '저장하고 지난 판에 남기기'],
+  ['⌘P', '미리보기'],
+  ['⌘J', '지금 문단이나 고른 부분 퇴고'],
+  ['⌘⇧↵', '발행'],
   ['⌘Z / ⌘⇧Z', '되돌리기, 다시 하기'],
 ];
 
 const MD: [string, string][] = [
-  ['# 띄어쓰기', '제목 (## 큰 제목, ### 중간 제목)'],
+  ['# / ## / ### 띄어쓰기', '제목 1, 2, 3'],
   ['- 또는 * 띄어쓰기', '글머리 목록'],
   ['1. 띄어쓰기', '번호 목록'],
-  ['[ ] 띄어쓰기', '할 일 목록'],
-  ['> 띄어쓰기', '인용'],
+  ['[] 띄어쓰기', '할 일 목록'],
+  ['> 또는 " 띄어쓰기', '인용'],
   ['?? 띄어쓰기', '궁금한 점 상자'],
   ['```', '코드 블록'],
   ['---', '구분선'],
-  ['**굵게**', '굵게'],
+  ['**굵게** / *기울임*', '굵게, 기울임'],
+  ['~~취소~~', '취소선'],
   ['==밑줄==', '손으로 그은 밑줄'],
   ['((동그라미))', '손으로 두른 동그라미'],
   ['`코드`', '글 속 코드'],

@@ -9,6 +9,7 @@ import { MODEL_KEY, MODELS, readSetting } from '../lib/revise';
 import { loadSkillFromFiles, loadSkillFromGitHub, type Skill } from '../lib/skill';
 import s from '../write.module.css';
 import Setup from './Setup';
+import Choice from './Choice';
 
 function write(key: string, value: string) {
   try {
@@ -64,21 +65,18 @@ export default function Settings({ skill, setSkill, onClose }: { skill: Skill | 
               요금은 넣은 키의 Anthropic API 계정으로 청구돼요. 고칠 문단과 앞뒤 문단, 라이팅 스킬 지침만 보내고, 지침은 캐시해서 두 번째부터는 싸게 읽혀요.
             </p>
             <div className={s.field}>
-              <label htmlFor="model">모델</label>
-              <select
+              <span>모델</span>
+              <Choice
                 id="model"
+                label="모델"
+                size="md"
                 value={model}
-                onChange={(e) => {
-                  setModel(e.target.value);
-                  write(MODEL_KEY, e.target.value);
+                options={MODELS.map((m) => ({ value: m.id, label: m.label }))}
+                onChange={(v) => {
+                  setModel(v);
+                  write(MODEL_KEY, v);
                 }}
-              >
-                {MODELS.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
           </section>
 

@@ -10,12 +10,16 @@ import { wordDiff } from '../lib/diff';
 import { MODE_LABEL, type Finding, type Mode } from '../lib/skill';
 import { accept, focusSuggestion, locate, revisionKey, setStatus, clearRevision } from './revision';
 import { keyLabel } from './keys';
+import Choice from './Choice';
+import Workbench, { type WorkbenchResult } from './Workbench';
 import s from '../write.module.css';
 
 export type ReviseRun =
   | { phase: 'idle' }
   | { phase: 'linting' }
   | { phase: 'asking'; started: number }
+  /** API 키 없이: 요청문을 보여 주고 붙여 넣은 답을 받습니다. */
+  | { phase: 'manual'; request: string; apply: (reply: string) => WorkbenchResult }
   | { phase: 'done'; note?: string; cost?: string; model?: string; empty: boolean }
   | { phase: 'error'; message: string; settings?: boolean };
 
@@ -28,6 +32,7 @@ type Props = {
   setAsk: (v: string) => void;
   findings: Finding[] | null;
   hasSkill: boolean;
+  hasKey: boolean;
   onStart: () => void;
   onStop: () => void;
   onLintAll: () => void;
@@ -63,13 +68,7 @@ export default function RevisePanel(p: Props) {
     <aside className={s.panel} aria-label="퇴고">
       <header className={s.panelHead}>
         <h2>퇴고</h2>
-        <select value={p.mode} onChange={(e) => p.setMode(e.target.value as Mode)} aria-label="글 종류">
-          {(Object.keys(MODE_LABEL) as Mode[]).map((m) => (
-            <option key={m} value={m}>
-              {MODE_LABEL[m]}
-            </option>
-          ))}
-        </select>
+        <Choice label="글 종류" value={p.mode} align="end" options={(Object.keys(MODE_LABEL) as Mode[]).map((m) => ({ value: m, label: MODE_LABEL[m] }))} onChange={(m) => p.setMode(m)} />
         <button type="button" className={s.close} onClick={p.onClose} aria-label="퇴고 닫기">
           ✕
         </button>
@@ -99,11 +98,16 @@ export default function RevisePanel(p: Props) {
             </button>
           ) : (
             <button type="submit" className={s.primary} disabled={!p.hasSkill}>
-              퇴고 <kbd>{keyLabel('⌘J')}</kbd>
+              {p.hasKey ? '퇴고' : '요청문 만들기'} <kbd>{keyLabel('⌘J')}</kbd>
             </button>
           )}
         </form>
-        <p className={s.hint}>커서가 있는 문단이나 고른 부분만 보내요. 앞뒤 문단은 흐름을 읽는 데만 써요.</p>
+        <p className={s.hint}>
+          {p.hasKey
+            ? '커서가 있는 문단이나 고른 부분만 보내요. 앞뒤 문단은 흐름을 읽는 데만 써요.'
+            : 'API 키 없이 작업대로 퇴고해요. 커서가 있는 문단이나 고른 부분으로 요청문을 만들어요. 다른 문단을 고친 뒤에는 다시 눌러 주세요.'}
+        </p>
+        {p.run.phase === 'manual' && <Workbench id="revise" request={p.run.request} onApply={p.run.apply} />}
 
         {p.run.phase === 'linting' && <p className={s.working}>금지 표현을 살피는 중</p>}
         {p.run.phase === 'asking' && <p className={s.working}>Claude 가 읽고 있어요</p>}

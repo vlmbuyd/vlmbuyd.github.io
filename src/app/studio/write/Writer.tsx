@@ -42,15 +42,18 @@ function setQuery(q: Record<string, string> | null) {
  */
 function blank(p?: URLSearchParams): Draft {
   const now = Date.now();
+  // 주소창에서 온 값이라 머리말을 깨지 않도록 글자, 숫자, -, _ 만 남깁니다.
+  const clean = (v: string | null | undefined) => v?.replace(/[^\p{L}\p{N}_-]/gu, '') || undefined;
   const cat = p?.get('category') ?? '';
   const category = (CATEGORIES as readonly string[]).includes(cat) ? (cat as Category) : 'journal';
+  const series = clean(p?.get('series'));
   const order = Number(p?.get('seriesOrder'));
-  const extra = [p?.get('series') && `series: ${p.get('series')}`, Number.isFinite(order) && order > 0 && `seriesOrder: ${order}`].filter(Boolean).join('\n');
+  const extra = series ? [`series: ${series}`, Number.isFinite(order) && order > 0 && `seriesOrder: ${order}`].filter(Boolean).join('\n') : '';
   return {
     id: newId(),
     slug: '',
-    slugPrefix: p?.get('slugPrefix') || undefined,
-    frontMatter: writeMeta({ title: '', description: '', category, tags: [], motif: p?.get('motif') || undefined, color: p?.get('color') || undefined, extra }),
+    slugPrefix: clean(p?.get('slugPrefix')),
+    frontMatter: writeMeta({ title: '', description: '', category, tags: [], motif: clean(p?.get('motif')), color: clean(p?.get('color')), extra }),
     body: '',
     title: '',
     createdAt: now,

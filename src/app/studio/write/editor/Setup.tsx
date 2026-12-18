@@ -5,7 +5,7 @@
  *
  * 1. GitHub 토큰 하나: 블로그 저장소에 글을 올리고(발행), 비공개 writing-skill 저장소에서 퇴고 지침을 읽습니다.
  *    작업실과 같은 자리(site-editor:github-token)에 두므로 작업실에서도 그대로 연결돼 있습니다.
- * 2. Anthropic API 키: 퇴고와 그림 그리기에 씁니다.
+ * 2. Anthropic API 키(선택): 있으면 퇴고와 그림을 버튼 하나로 합니다. 없으면 AI 작업대(요청문 복사, 답 붙여 넣기)로 합니다.
  *
  * 토큰과 키는 이 브라우저(localStorage)에만 두고 어디에도 올리지 않습니다.
  * 토큰 만들기 주소는 GitHub 공식 문서의 '주소로 토큰 칸 미리 채우기' 규칙을 따릅니다.
@@ -84,7 +84,8 @@ export default function Setup({
   const skillDone = !!skill;
   const keyDone = !!hasKey;
   const loading = skill === undefined || hasKey === undefined || owner.status === 'unknown' || owner.status === 'checking';
-  const allDone = ghDone && skillDone && keyDone;
+  // 키는 선택이라 GitHub 토큰과 라이팅 스킬만 되면 끝난 것으로 봅니다.
+  const allDone = ghDone && skillDone;
   // 처음부터 다 돼 있으면 보이지 않고, 이번에 막 끝냈으면 '끝났어요' 를 보여 준 뒤 닫을 수 있게 합니다.
   const freshlyDone = gh.kind !== 'idle' || key.kind !== 'idle';
   if (!always && (loading || closed || (allDone && !freshlyDone))) return null;
@@ -130,12 +131,24 @@ export default function Setup({
     onKey?.();
   };
 
+  const keyForm = (
+    <>
+              <a className={s.primary} href={KEY_URL} target="_blank" rel="noopener noreferrer">
+                Claude 콘솔에서 키 만들기
+              </a>
+              <p className={s.hint}>
+                <b>Create key</b> 를 누르고 이름을 blog-writer 로 적어 만든 뒤, 한 번만 보이는 키를 복사해 아래에 붙여 넣어 주세요. 요금은 이 키의 API 계정으로 나가요.
+              </p>
+              <Paste id="setup-anthropic" label="Anthropic API 키" placeholder="sk-ant- 로 시작하는 키" onSubmit={linkKey} busy={key.kind === 'busy'} />
+    </>
+  );
+
   return (
     <section className={clsx(s.setup, always && s.setupFlat)} aria-label="처음 설정">
       {!always && (
         <header>
           <h2>처음 설정</h2>
-          <p className="muted">열쇠 두 개만 넣으면 돼요. 둘 다 이 브라우저에만 저장되고 어디에도 올라가지 않아요.</p>
+          <p className="muted">GitHub 토큰 하나면 돼요. Claude 키는 선택이에요. 넣은 것은 이 브라우저에만 저장되고 어디에도 올라가지 않아요.</p>
         </header>
       )}
 
@@ -179,7 +192,7 @@ export default function Setup({
 
         <li className={clsx(keyDone && s.stepDone)}>
           <h3>
-            <span className={s.stepNo}>{keyDone ? '✓' : keyOnly ? '1' : '2'}</span> Anthropic API 키 <small className="faint">퇴고와 그림 그리기</small>
+            <span className={s.stepNo}>{keyDone ? '✓' : keyOnly ? '1' : '2'}</span> Anthropic API 키 <small className="faint">{keyOnly ? '퇴고와 그림 그리기' : '선택'}</small>
           </h3>
           {keyDone ? (
             <div className={s.row}>
@@ -197,15 +210,17 @@ export default function Setup({
                 키 바꾸기
               </button>
             </div>
+          ) : keyOnly ? (
+            <>
+              {keyForm}
+            </>
           ) : (
             <>
-              <a className={s.primary} href={KEY_URL} target="_blank" rel="noopener noreferrer">
-                Claude 콘솔에서 키 만들기
-              </a>
-              <p className={s.hint}>
-                <b>Create key</b> 를 누르고 이름을 blog-writer 로 적어 만든 뒤, 한 번만 보이는 키를 복사해 아래에 붙여 넣어 주세요. 요금은 이 키의 API 계정으로 나가요.
-              </p>
-              <Paste id="setup-anthropic" label="Anthropic API 키" placeholder="sk-ant- 로 시작하는 키" onSubmit={linkKey} busy={key.kind === 'busy'} />
+              <p className={s.hint}>없어도 돼요. 키가 없으면 퇴고와 그림은 AI 작업대에서 요청문을 복사해 Claude 앱이나 크롬의 Claude 확장으로 해요.</p>
+              <details className={s.keyMore}>
+                <summary>API 크레딧이 있으면 키 넣기</summary>
+              {keyForm}
+              </details>
             </>
           )}
           <Status c={key} />

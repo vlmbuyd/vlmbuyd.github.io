@@ -6,6 +6,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod/v4';
+import { extractJson } from '@/lib/visuals';
 import { MODE_LABEL, skillPrompt, type Finding, type Mode, type Skill } from './skill';
 
 export const API_KEY = 'blog-writer:anthropic-key';
@@ -78,12 +79,8 @@ export function explainApiError(e: unknown, what: string): never {
   throw e;
 }
 
-export async function revise(input: ReviseInput) {
-  const apiKey = readSetting(API_KEY);
-  if (!apiKey) throw new ReviseError('퇴고하려면 설정에서 Anthropic API 키를 넣어 주세요.');
-  const model = readSetting(MODEL_KEY) || MODELS[0].id;
-  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 2 });
-
+/** 퇴고 요청의 지침(system)과 본문(user). API 로 보낼 때와 작업대에서 복사할 때 같은 글을 씁니다. */
+export function buildRevise(input: Omit<ReviseInput, 'signal'>) {
   const lintText = input.findings.length
     ? input.findings.map((f) => `[${f.level} ${f.id}] "${f.match}" → ${f.fix}`).join('\n')
     : '걸린 것 없음';
@@ -98,6 +95,58 @@ export async function revise(input: ReviseInput) {
   ]
     .filter(Boolean)
     .join('\n\n');
+  return { system: `${RULES}\n\n<skill>\n${skillPrompt(input.skill, input.mode)}\n</skill>`, user };
+}
+
+const REPLY_SHAPE = `답은 아래 모양의 JSON 하나만 냅니다. 설명이나 인사는 붙이지 않습니다.
+{
+  "edits": [
+    { "original": "<target> 안에 글자 그대로 있는 고칠 부분", "replacement": "바꿀 글", "reason": "왜 고쳤는지 한 줄" }
+  ],
+  "note": "고치지 않고 제안만 할 것이 있으면 한두 문장 (없으면 이 줄을 뺀다)"
+}
+고칠 곳이 없으면 "edits": [] 로 냅니다.`;
+
+/** 작업대에 보여 줄 퇴고 요청문 한 덩어리. Claude 앱이나 브라우저 확장에 그대로 붙여 넣습니다. */
+export function reviseRequestText(input: Omit<ReviseInput, 'signal'>) {
+  const p = buildRevise(input);
+  return `<지침>\n${p.system}\n</지침>\n\n${p.user}\n\n${REPLY_SHAPE}`;
+}
+
+/** 원문에 그대로 있고, 지키기로 한 문장을 건드리지 않는 제안만 남깁니다. */
+function keepValid(edits: Edit[], input: Pick<ReviseInput, 'target' | 'keep'>) {
+  const keep = input.keep.filter((k) => k.trim());
+  return edits.filter(
+    (e) =>
+      e.original &&
+      e.original !== e.replacement &&
+      input.target.includes(e.original) &&
+      !keep.some((k) => k.includes(e.original) || e.original.includes(k)),
+  );
+}
+
+/** 작업대에 붙여 넣은 답을 읽습니다. 읽지 못하면 ReviseError 를 던집니다. */
+export function parseReviseReply(text: string, input: Pick<ReviseInput, 'target' | 'keep'>) {
+  const raw = extractJson(text);
+  if (!raw) throw new ReviseError('답에서 JSON 을 찾지 못했어요. 요청문 끝의 모양대로 JSON 하나만 붙여 넣어 주세요.');
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    throw new ReviseError('답의 JSON 이 중간에 잘린 것 같아요. 답 전체를 다시 복사해 붙여 넣어 주세요.');
+  }
+  const r = Edits.safeParse(json);
+  if (!r.success) throw new ReviseError('답의 모양이 달라요. edits 안에 original, replacement, reason 이 모두 있어야 해요.');
+  const edits = keepValid(r.data.edits, input);
+  return { edits, note: r.data.note, dropped: r.data.edits.length - edits.length };
+}
+
+export async function revise(input: ReviseInput) {
+  const apiKey = readSetting(API_KEY);
+  if (!apiKey) throw new ReviseError('퇴고하려면 설정에서 Anthropic API 키를 넣어 주세요.');
+  const model = readSetting(MODEL_KEY) || MODELS[0].id;
+  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 2 });
+  const prompt = buildRevise(input);
 
   let message;
   try {
@@ -108,8 +157,8 @@ export async function revise(input: ReviseInput) {
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
         output_config: { effort: 'medium', format: betaZodOutputFormat(Edits) },
-        system: [{ type: 'text', text: `${RULES}\n\n<skill>\n${skillPrompt(input.skill, input.mode)}\n</skill>`, cache_control: { type: 'ephemeral' } }],
-        messages: [{ role: 'user', content: user }],
+        system: [{ type: 'text', text: prompt.system, cache_control: { type: 'ephemeral' } }],
+        messages: [{ role: 'user', content: prompt.user }],
       },
       { signal: input.signal },
     );
@@ -119,15 +168,5 @@ export async function revise(input: ReviseInput) {
   if (message.stop_reason === 'refusal') throw new ReviseError('Claude 가 이 부분은 퇴고하지 않겠다고 했어요.');
   const parsed = message.parsed_output;
   if (!parsed) throw new ReviseError('퇴고 결과를 읽지 못했어요. 다시 눌러 주세요.');
-
-  // 원문에 그대로 있고, 지키기로 한 문장을 건드리지 않는 제안만 남깁니다.
-  const keep = input.keep.filter((k) => k.trim());
-  const edits = parsed.edits.filter(
-    (e) =>
-      e.original &&
-      e.original !== e.replacement &&
-      input.target.includes(e.original) &&
-      !keep.some((k) => k.includes(e.original) || e.original.includes(k)),
-  );
-  return { edits, note: parsed.note, usage: message.usage, model: message.model };
+  return { edits: keepValid(parsed.edits, input), note: parsed.note, usage: message.usage, model: message.model };
 }

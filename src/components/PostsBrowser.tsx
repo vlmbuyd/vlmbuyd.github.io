@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { ARTICLE_TOPICS, CATEGORY_META, JOURNAL_TOPICS } from '@/data/site';
 import { track } from '@/scripts/analytics';
 import type { PostSummary } from '@/lib/content';
+import OwnerEdit from './OwnerEdit';
 import s from './PostsBrowser.module.css';
 
 const sections = ['article', 'journal'] as const;
@@ -94,6 +95,8 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
 
   return (
     <div className={clsx('wrap', s.layout)}>
+      {/* 주인에게만: 지금 보고 있는 분류(글 또는 일기)로 새 글을 시작합니다. */}
+      <OwnerEdit write={{ category: value, label: `${CATEGORY_META[value].label} 쓰기` }} />
       <aside className={s.intro}>
         <div className={s.sticky}>
           <span className="eyebrow">Writing</span>

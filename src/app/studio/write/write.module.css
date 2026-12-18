@@ -1600,7 +1600,7 @@
   cursor: pointer;
   color: var(--text-3);
 }
-.contextBox p {
+.contextBox > p {
   margin-top: 8px;
   max-height: 180px;
   overflow: auto;
@@ -1685,4 +1685,44 @@
 }
 .editor :global(.ed-sketch.is-open .ed-sketch-code) {
   display: block;
+}
+
+/* ── AI 작업대: 키 없이 요청문을 복사하고 답을 붙여 넣는 자리 ── */
+.workbench {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.workbench .visualHead {
+  margin: 0;
+}
+.request {
+  margin: 0;
+  max-height: 200px;
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text-2);
+  font: 12px/1.6 var(--font-mono);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.workbench textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+.keyMore summary {
+  cursor: pointer;
+  color: var(--text-3);
+  font-size: 13.5px;
+}
+.keyMore[open] summary {
+  margin-bottom: 10px;
+}
+.keyMore > :not(summary) + :not(summary) {
+  margin-top: 8px;
 }
