@@ -93,6 +93,18 @@ export function wrap(s: string, size: number, maxW: number, font: 'sans' | 'hand
     }
   }
   if (line) lines.push(line);
+  // 마지막 줄에 한두 글자만 남으면 앞 줄의 마지막 낱말을 내려 보내 균형을 맞춥니다.
+  const n = lines.length;
+  if (n >= 2 && [...lines[n - 1]].length <= 2) {
+    const prev = lines[n - 2].split(' ');
+    if (prev.length >= 2) {
+      const moved = `${prev.pop()} ${lines[n - 1]}`;
+      if (fits(moved)) {
+        lines[n - 2] = prev.join(' ');
+        lines[n - 1] = moved;
+      }
+    }
+  }
   return lines;
 }
 
