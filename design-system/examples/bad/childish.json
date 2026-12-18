@@ -1,0 +1,57 @@
+{
+  "$expect": [
+    "face-like",
+    "too-many-sparkles",
+    "childish-word"
+  ],
+  "$why": "웃는 얼굴과 반짝이를 뿌린 캐릭터 그림입니다. 이 블로그는 사물과 장면으로 생각을 그립니다.",
+  "name": "happyserver",
+  "note": "웃는 얼굴의 서버 캐릭터 둘레에 반짝이를 뿌렸습니다.",
+  "color": "rose",
+  "strokes": [
+    {
+      "shape": "rect",
+      "x": 50,
+      "y": 50,
+      "width": 100,
+      "height": 100,
+      "round": 18,
+      "fill": "paper"
+    },
+    {
+      "shape": "circle",
+      "cx": 82,
+      "cy": 88,
+      "r": 6,
+      "fill": "ink"
+    },
+    {
+      "shape": "circle",
+      "cx": 118,
+      "cy": 88,
+      "r": 6,
+      "fill": "ink"
+    },
+    {
+      "d": "M78 118 Q100 136 122 118"
+    },
+    {
+      "shape": "sparkle",
+      "cx": 36,
+      "cy": 40,
+      "r": 12
+    },
+    {
+      "shape": "sparkle",
+      "cx": 166,
+      "cy": 44,
+      "r": 10
+    },
+    {
+      "shape": "sparkle",
+      "cx": 160,
+      "cy": 160,
+      "r": 12
+    }
+  ]
+}

@@ -1,11 +1,14 @@
 /**
  * 그림 검사기. 사람이 그렸든 어떤 AI가 그렸든 같은 기준으로 봅니다.
  * - 본문 그림: 글자끼리 겹침, 글자가 상자 테두리나 화살표에 걸림, 그림 밖으로 나감, 휴대폰에서 너무 작아짐
- * - 썸네일 낙서: 모양 규칙, 200칸 안쪽, 칠한 면과 강조 획 개수, 이름과 설명
+ * - 썸네일 낙서: 모양 규칙, 200칸 안쪽, 구도(크기, 쏠림), 칠한 면과 강조 획 개수, 다른 낙서 돌려쓰기,
+ *   유치한 장식(얼굴, 반짝이), 무거운 그림(먹으로 꽉 채운 면, 굵은 획), 어두운 색
  * - 공통: 블로그에서 쓰지 않는 문자(·, —)와 knot 표기
+ * 하지 않는 것의 전체 목록과 검사 코드는 rules.ts 의 DONTS 에 있습니다.
  */
 import { z } from 'zod';
-import { BANNED_CHARS, DOODLE, KNOT_CASE, MIN_FILL_CONTRAST, PENCILS, SKETCH, THEME } from './rules';
+import { STROKE } from '../tokens';
+import { BANNED_CHARS, CHILDISH_WORDS, DOODLE, KNOT_CASE, MIN_FILL_CONTRAST, MIN_INK_CONTRAST, NIGHT, PENCILS, SKETCH, THEME } from './rules';
 import { type DoodleDraft, toStroke, type Stroke } from './doodle';
 import { layout, paintFor, type Rect, type Scene, type Seg } from './sketch';
 import { parseSketch, type SketchSpec } from './spec';
@@ -173,6 +176,8 @@ export function checkSketch(input: string | unknown): SketchCheck {
     }
     for (const e of spec.edges) if (!ids.has(e.from) || !ids.has(e.to)) issues.push(err('unknown-node', `선 ${e.from}→${e.to} 가 없는 상자를 가리킵니다.`));
   }
+  if (spec.highlight != null && Array.isArray(spec.highlight) && spec.highlight.length > SKETCH.maxHighlight)
+    issues.push(warn('too-many-highlights', `강조(highlight)가 ${spec.highlight.length}곳입니다. 독자가 가장 먼저 봐야 할 ${SKETCH.maxHighlight}곳만 남겨 주세요.`));
   if (spec.color && !(spec.color in PENCILS)) issues.push(...checkFillColor(spec.color));
   const scene = layout(spec);
   issues.push(...checkScene(scene));
@@ -352,6 +357,8 @@ export type DoodleCheck = { draft?: DoodleDraft; strokes?: Stroke[]; issues: Iss
 export type DoodleCheckOptions = {
   /** 이미 있는 낙서 이름들. 새 낙서는 겹치지 않는 이름을 써야 합니다. */
   existing?: string[];
+  /** 이미 있는 낙서들의 획. 새 낙서가 다른 낙서를 거의 그대로 옮겨 그렸는지 봅니다. */
+  library?: Record<string, Stroke[]>;
   /** 기존 낙서를 고치는 중이면 true. 이름이 이미 있어도 괜찮습니다. */
   update?: boolean;
 };
@@ -394,7 +401,7 @@ export function checkDoodle(input: string | unknown, o: DoodleCheckOptions = {})
   if (accents > DOODLE.maxAccent) issues.push(warn('accent', `강조 획(accent)이 ${accents}개입니다. ${DOODLE.maxAccent}개 이하로 아껴 주세요.`));
 
   strokes.forEach((s, i) => {
-    if (s.w != null && (s.w < DOODLE.weight[0] || s.w > DOODLE.weight[1])) issues.push(warn('weight', `${i + 1}번째 획 굵기 w=${s.w} 는 ${DOODLE.weight[0]}~${DOODLE.weight[1]} 사이가 좋습니다.`));
+    if (s.w != null && (s.w < STROKE.range[0] || s.w > STROKE.range[1])) issues.push(warn('weight', `${i + 1}번째 획 굵기 w=${s.w} 는 ${STROKE.range[0]}~${STROKE.range[1]} 사이가 좋습니다.`));
     if (!/^\s*[Mm]/.test(s.d)) issues.push(err('path', `${i + 1}번째 획 경로가 M 으로 시작하지 않습니다.`));
     if (/[^MLHVCSQTAZmlhvcsqtaz0-9.,\-\se]/.test(s.d)) issues.push(err('path', `${i + 1}번째 획 경로에 쓸 수 없는 글자가 있습니다.`));
     const pts = pathPoints(s.d);
@@ -404,7 +411,148 @@ export function checkDoodle(input: string | unknown, o: DoodleCheckOptions = {})
     else if (edge) issues.push(warn('near-edge', `${i + 1}번째 획이 가장자리에 붙어 있습니다. ${DOODLE.safe[0]}~${DOODLE.safe[1]} 안에 그려야 잘리지 않습니다.`));
   });
 
+  issues.push(...checkDoodleLook(draft, strokes));
+  if (o.library) issues.push(...checkReuse(strokes, o.library, o.update ? draft.name : undefined));
   return { draft, strokes, issues };
+}
+
+type Box = { x0: number; y0: number; x1: number; y1: number };
+const boxOf = (pts: [number, number][]): Box | undefined =>
+  pts.length
+    ? pts.reduce((b, [x, y]) => ({ x0: Math.min(b.x0, x), y0: Math.min(b.y0, y), x1: Math.max(b.x1, x), y1: Math.max(b.y1, y) }), { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity })
+    : undefined;
+
+/**
+ * 낙서의 생김새를 봅니다.
+ * - 구도: 그림이 너무 작거나 한쪽으로 쏠렸는지
+ * - 무거움: 먹(ink)으로 큰 면을 채웠는지, 칠한 면이 너무 넓은지, 굵은 획이 많은지
+ * - 유치함: 눈 두 개처럼 나란한 먹 점, 반짝이 여러 개, 장면 설명의 유치한 말
+ * - 어두움: 직접 고른 색이 어두운 바탕에서 꺼져 보이는지
+ */
+export function checkDoodleLook(draft: DoodleDraft, strokes: Stroke[]): Issue[] {
+  const issues: Issue[] = [];
+  const boxes = strokes.map((s) => boxOf(pathPoints(s.d)));
+  const all = boxOf(strokes.flatMap((s) => pathPoints(s.d)));
+  if (all) {
+    const span = Math.max(all.x1 - all.x0, all.y1 - all.y0) / DOODLE.box;
+    if (span < DOODLE.minSpan) issues.push(warn('too-small', `그림이 200칸 중 ${Math.round(span * 100)}%만 차지해 썸네일에서 점처럼 보입니다. ${Math.round(DOODLE.minSpan * 100)}% 이상으로 키워 주세요.`));
+    const off = Math.hypot((all.x0 + all.x1) / 2 - 100, (all.y0 + all.y1) / 2 - 100);
+    if (off > DOODLE.maxOffCenter) issues.push(warn('off-center', `그림이 가운데에서 ${Math.round(off)}만큼 쏠려 있습니다. 장면 전체를 100, 100 둘레로 모아 주세요.`));
+  }
+
+  // 무거움
+  const ink: (Box & { i: number })[] = [];
+  strokes.forEach((s, i) => {
+    if (s.fill !== 'ink') return;
+    for (const sub of subpaths(s.d)) {
+      const b = boxOf(pathPoints(sub));
+      if (!b) continue;
+      const side = Math.max(b.x1 - b.x0, b.y1 - b.y0);
+      if (side > DOODLE.maxInkDot)
+        issues.push(err('heavy-ink', `${i + 1}번째 획이 ${Math.round(b.x1 - b.x0)} x ${Math.round(b.y1 - b.y0)} 면을 먹(ink)으로 꽉 채워 무겁습니다. 먹 칠은 한 변 ${DOODLE.maxInkDot} 이하의 점에만 쓰고, 면은 paper 나 tint 로 칠해 주세요.`));
+      else ink.push({ ...b, i });
+    }
+  });
+  const cover = fillCover(strokes);
+  const strong = fillCover(strokes.filter((s) => s.fill !== 'paper'));
+  if (cover > DOODLE.maxFillCover || strong > DOODLE.maxStrongCover)
+    issues.push(
+      warn(
+        'heavy-fill',
+        `칠한 면이 그림 칸의 ${Math.round(cover * 100)}%(색연필과 먹 칠 ${Math.round(strong * 100)}%)를 덮어 무거워 보입니다. 주인공 하나만 칠하고 나머지는 선과 빈자리로 두세요.`,
+      ),
+    );
+  const heavy = strokes.filter((s) => (s.w ?? 1) > 1.6).length;
+  if (heavy > DOODLE.maxHeavyStrokes) issues.push(warn('heavy-line', `굵은 획(w 1.6 초과)이 ${heavy}개입니다. ${DOODLE.maxHeavyStrokes}개 이하로 줄여야 그림이 가볍습니다.`));
+
+  // 유치함: 닫힌 모양 안 위쪽 가운데에 나란히 놓인 비슷한 먹 점 두 개는 눈으로 읽힙니다.
+  const shells = strokes.map((s, i) => ({ i, b: boxes[i], closed: /z\s*$/i.test(s.d.trim()) || /A/.test(s.d) })).filter((x) => x.b && x.closed && strokes[x.i].fill !== 'ink');
+  const eyes = ink.find((a, k) =>
+    ink.slice(k + 1).some((b) => {
+      const dx = Math.abs((a.x0 + a.x1) / 2 - (b.x0 + b.x1) / 2);
+      const dy = Math.abs((a.y0 + a.y1) / 2 - (b.y0 + b.y1) / 2);
+      const sa = Math.max(a.x1 - a.x0, a.y1 - a.y0);
+      const sb = Math.max(b.x1 - b.x0, b.y1 - b.y0);
+      if (dy > 8 || dx < 8 || dx > 40 || Math.max(sa, sb) > 1.6 * Math.min(sa, sb)) return false;
+      const mx = ((a.x0 + a.x1) / 2 + (b.x0 + b.x1) / 2) / 2;
+      const my = ((a.y0 + a.y1) / 2 + (b.y0 + b.y1) / 2) / 2;
+      return shells.some(({ b: h }) => {
+        const w = h!.x1 - h!.x0;
+        const ht = h!.y1 - h!.y0;
+        const inside = Math.min(a.x0, b.x0) > h!.x0 && Math.max(a.x1, b.x1) < h!.x1 && Math.min(a.y0, b.y0) > h!.y0 && Math.max(a.y1, b.y1) < h!.y1;
+        return inside && w <= dx * 4.5 && Math.abs(mx - (h!.x0 + h!.x1) / 2) < w * 0.2 && my < h!.y0 + ht * 0.65;
+      });
+    }),
+  );
+  if (eyes) issues.push(err('face-like', `${eyes.i + 1}번째 획 둘레의 먹 점 두 개가 얼굴 속 눈처럼 보입니다. 얼굴과 캐릭터는 그리지 않습니다. 점을 하나로 줄이거나 자리를 옮겨 주세요.`));
+  const sparkles = draft.strokes.filter((s) => 'shape' in s && s.shape === 'sparkle').length;
+  if (sparkles > DOODLE.maxSparkle) issues.push(err('too-many-sparkles', `반짝이가 ${sparkles}개입니다. 반짝이 장식은 꼭 필요할 때 ${DOODLE.maxSparkle}개만 씁니다.`));
+  const words = CHILDISH_WORDS.filter((w) => draft.note.includes(w));
+  if (words.length) issues.push(warn('childish-word', `장면 설명에 "${words.join('", "')}" 이 있습니다. 얼굴, 캐릭터, 장식 대신 글의 생각을 사물과 장면으로 그려 주세요.`));
+
+  // 어두움
+  if (draft.color?.startsWith('#') && /^#[0-9a-f]{6}$/i.test(draft.color)) {
+    const c = contrast(draft.color, NIGHT.bg);
+    if (c < MIN_INK_CONTRAST) issues.push(err('color-too-dark', `색 ${draft.color} 가 어두운 바탕에서 대비 ${c.toFixed(2)}로 꺼져 보입니다. 색연필 이름(${Object.keys(PENCILS).join(', ')})에서 고르거나 ${MIN_INK_CONTRAST} 이상 밝은 색을 써 주세요.`));
+  } else if (draft.color && !(draft.color in PENCILS)) {
+    issues.push(warn('color', `색 "${draft.color}" 은 색연필 이름이 아닙니다. ${Object.keys(PENCILS).join(', ')} 중에서 골라 주세요.`));
+  }
+  return issues;
+}
+
+/** 경로를 M 으로 시작하는 조각들로 나눕니다. 점 여러 개를 한 경로에 그린 경우 점마다 따로 봅니다. */
+function subpaths(d: string) {
+  return d.split(/(?=[M])/).map((x) => x.trim()).filter(Boolean);
+}
+
+/** 칠한 면이 그림 칸(안전 영역)을 얼마나 덮는지. 4칸 격자의 칸 가운데가 칠한 모양 안에 드는지 세어 겹친 면은 한 번만 셉니다. */
+export function fillCover(strokes: Stroke[]) {
+  const polys = strokes.filter((s) => s.fill).flatMap((s) => subpaths(s.d).map((sub) => pathPoints(sub)).filter((p) => p.length >= 3));
+  const [lo, hi] = DOODLE.safe;
+  const step = 4;
+  let hit = 0;
+  let total = 0;
+  for (let y = lo + step / 2; y < hi; y += step)
+    for (let x = lo + step / 2; x < hi; x += step) {
+      total++;
+      if (polys.some((p) => inPolygon(x, y, p))) hit++;
+    }
+  return hit / total;
+}
+
+function inPolygon(x: number, y: number, p: [number, number][]) {
+  let inside = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const [xi, yi] = p[i];
+    const [xj, yj] = p[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+const norm = (d: string) => d.replace(/\s+/g, ' ').replace(/(\d)\.0\b/g, '$1').trim();
+/** 10칸 격자로 뭉갠 점 모음. 조금 옮기거나 다시 그린 획도 같은 칸에 떨어집니다. */
+function cells(strokes: Stroke[]) {
+  const set = new Set<string>();
+  for (const s of strokes) for (const [x, y] of pathPoints(s.d)) set.add(`${Math.round(x / 10)},${Math.round(y / 10)}`);
+  return set;
+}
+
+/** 다른 낙서를 거의 그대로 옮겨 그렸는지 봅니다. 같은 경로 획이 많거나, 점이 놓인 자리가 대부분 겹치면 돌려쓴 것으로 봅니다. */
+export function checkReuse(strokes: Stroke[], library: Record<string, Stroke[]>, self?: string): Issue[] {
+  const mine = new Set(strokes.map((s) => norm(s.d)));
+  const myCells = cells(strokes);
+  for (const [name, other] of Object.entries(library)) {
+    if (name === self || !other.length) continue;
+    const same = other.filter((s) => mine.has(norm(s.d))).length;
+    const theirs = cells(other);
+    let both = 0;
+    for (const c of myCells) if (theirs.has(c)) both++;
+    const jaccard = both / (myCells.size + theirs.size - both || 1);
+    if (same >= 3 || same / strokes.length >= 0.5 || jaccard >= 0.6)
+      return [err('reused-strokes', `"${name}" 낙서와 거의 같습니다(같은 획 ${same}개, 자리 겹침 ${Math.round(jaccard * 100)}%). 글마다 그 글의 장면을 새로 그려 주세요.`)];
+  }
+  return [];
 }
 
 export const hasErrors = (issues: Issue[]) => issues.some((i) => i.level === 'error');

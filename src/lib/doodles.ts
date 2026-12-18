@@ -9,7 +9,9 @@
  */
 import extraDoodles from '../data/doodles.json' with { type: 'json' };
 
-export type Stroke = { d: string; fill?: 'paper' | 'tint' | 'ink'; w?: number; dash?: boolean; accent?: boolean };
+import type { Stroke } from '@ds/visuals/doodle';
+
+export type { Stroke };
 export type Doodle = Stroke[];
 
 const circle = (cx: number, cy: number, r: number) =>

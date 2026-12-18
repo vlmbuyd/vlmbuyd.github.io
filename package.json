@@ -9,6 +9,9 @@
     "portfolio:pdf": "node scripts/portfolio-pdf.mjs",
     "start": "npx serve out",
     "lint": "tsc --noEmit",
+    "test": "node --import ./skills/blog-visuals/scripts/register.mjs --test tests/visuals.test.mjs",
+    "tokens": "node design-system/scripts/tokens.mjs",
+    "check:design": "node --import ./design-system/scripts/register.mjs design-system/scripts/check.mjs",
     "import:velog": "node scripts/import-velog.mjs",
     "maps": "node scripts/export-maps.mjs"
   },

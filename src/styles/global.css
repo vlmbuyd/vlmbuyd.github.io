@@ -1,74 +1,8 @@
 
-/* ───────────────────────── 토큰 ───────────────────────── */
-:root {
-  /* 어두운 스케치북 */
-  --bg: #121110;
-  --bg-soft: #181715;
-  --surface: #1e1d1a;
-  --surface-2: #26241f;
-  --line: rgba(236, 228, 211, 0.1);
-  --line-strong: rgba(236, 228, 211, 0.2);
-  --text: #ece4d3;
-  --text-2: #b4ad9e;
-  --text-3: #7c776c;
-  --graphite: #cfc8b8;
-
-  /* 포인트: 볼펜 잉크 파랑 */
-  --accent: #8fa6ec;
-  --accent-strong: #a9bcf5;
-  --accent-soft: rgba(143, 166, 236, 0.14);
-  --on-accent: #10131f;
-
-  --paper: #f3eee3;
-  --ink: #1c1b19;
-  /* 바탕 없이 놓는 손그림의 칠한 면. 바탕보다 한 단계 밝아야 면이 바탕에 묻히지 않습니다. */
-  --paper-raised: #3b3833;
-
-  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', sans-serif;
-  --font-serif: 'Instrument Serif', 'Gowun Batang', 'Times New Roman', serif;
-  --font-hand: 'Nanum Pen Script', var(--font-sans);
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  /* 움직임은 모두 이 값들로만 만듭니다. */
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --t-fast: 180ms;
-  --t-base: 420ms;
-  --t-slow: 800ms;
-  --t-draw: 1100ms;
-  /* 카드에 손을 올리면 살짝 지나쳤다가 제자리로 돌아오는 탄성입니다. */
-  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --t-spring: 560ms;
-
-  --radius: 14px;
-  --radius-lg: 22px;
-  --wrap: 1120px;
-  --wrap-text: 720px;
-  --header-h: 68px;
-
-  color-scheme: dark;
-}
-
-:root[data-theme='light'] {
-  --bg: #f6f2e9;
-  --bg-soft: #efe9dc;
-  --surface: #fbf8f1;
-  --surface-2: #ebe4d4;
-  --line: rgba(40, 36, 30, 0.1);
-  --line-strong: rgba(40, 36, 30, 0.2);
-  --text: #23211d;
-  --text-2: #5a554b;
-  --text-3: #8d877a;
-  --graphite: #3a3732;
-
-  --accent: #3550c8;
-  --accent-strong: #2a41aa;
-  --accent-soft: rgba(53, 80, 200, 0.1);
-  --on-accent: #fbf8f1;
-  --paper-raised: #fbf8f1;
-
-  color-scheme: light;
-}
+/* ───────────────────────── 토큰 ─────────────────────────
+ * 색, 글꼴, 선 굵기, 종이 질감, 간격, 움직임 변수는 design-system/tokens.css 에 있습니다(app/layout.tsx 가 먼저 불러옵니다).
+ * 값은 design-system/tokens.ts 에서만 고칩니다. 이 파일에는 새 색이나 크기 값을 적지 않고 변수만 씁니다.
+ */
 
 /* ───────────────────────── 기본 ───────────────────────── */
 *,
@@ -107,12 +41,11 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  opacity: 0.07;
+  opacity: var(--grain-screen);
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 :root[data-theme='light'] body::before {
-  opacity: 0.18;
   mix-blend-mode: multiply;
 }
 

@@ -1,0 +1,319 @@
+/**
+ * 디자인 토큰. 블로그 화면과 그림(썸네일, 본문 그림, 활동 그림)이 쓰는 값은 모두 여기 한 곳에서 나옵니다.
+ *
+ * - 블로그 화면: `node design-system/scripts/tokens.mjs` 가 이 파일로 tokens.css 를 만들고, 사이트가 그 CSS 변수만 씁니다.
+ * - 그림 코드(design-system/visuals): 이 파일을 바로 불러 씁니다.
+ * - 다른 도구(Figma, 다른 앱, 스크립트): 같은 명령이 만드는 tokens.json 을 읽습니다.
+ *
+ * 값을 바꿀 때는 이 파일만 고치고 위 명령을 다시 돌립니다. tokens.css, tokens.json 은 손으로 고치지 않습니다.
+ * 이 파일은 다른 파일을 불러오지 않습니다. 폴더째 떼어 다른 앱에 옮겨도 그대로 돌아갑니다.
+ */
+
+// ───────────────────────── 색 ─────────────────────────
+
+/**
+ * 화면 테마. 키 이름이 그대로 CSS 변수가 됩니다(surface2 → --surface-2, paperRaised → --paper-raised).
+ * 기본은 어두운 스케치북, 밝은 화면은 따뜻한 미색 종이입니다.
+ */
+export const THEMES = {
+  dark: {
+    bg: '#121110',
+    bgSoft: '#181715',
+    surface: '#1e1d1a',
+    surface2: '#26241f',
+    line: 'rgba(236, 228, 211, 0.1)',
+    lineStrong: 'rgba(236, 228, 211, 0.2)',
+    text: '#ece4d3',
+    text2: '#b4ad9e',
+    text3: '#7c776c',
+    graphite: '#cfc8b8',
+    /** 포인트: 볼펜 잉크 파랑 */
+    accent: '#8fa6ec',
+    accentStrong: '#a9bcf5',
+    accentSoft: 'rgba(143, 166, 236, 0.14)',
+    onAccent: '#10131f',
+    /**
+     * 바탕 없이 놓는 손그림의 칠한 면. 바탕보다 한 단계 밝은 따뜻한 먹색이라 면이 바탕에 묻히지 않습니다.
+     * 글 머리 그림, 본문 그림, 활동 그림, 따로 뽑은 PNG 가 모두 이 색으로 칠합니다.
+     */
+    paperRaised: '#3b3833',
+  },
+  light: {
+    bg: '#f6f2e9',
+    bgSoft: '#efe9dc',
+    surface: '#fbf8f1',
+    surface2: '#ebe4d4',
+    line: 'rgba(40, 36, 30, 0.1)',
+    lineStrong: 'rgba(40, 36, 30, 0.2)',
+    text: '#23211d',
+    text2: '#5a554b',
+    text3: '#8d877a',
+    graphite: '#3a3732',
+    accent: '#3550c8',
+    accentStrong: '#2a41aa',
+    accentSoft: 'rgba(53, 80, 200, 0.1)',
+    onAccent: '#fbf8f1',
+    paperRaised: '#fbf8f1',
+  },
+} as const;
+
+export type ThemeName = keyof typeof THEMES;
+
+/** 종이와 먹. 종이 썸네일의 선과 바탕, 빗금 색입니다. 테마와 상관없이 늘 같습니다. */
+export const INK = '#1C1B19';
+export const PAPER = '#F3EEE3';
+
+/**
+ * 색연필. 어두운 화면에서도 탁하지 않도록 채도를 살짝 눌러 분필과 색연필 중간 톤으로 맞췄습니다.
+ * 그림의 바탕 번짐, 칠한 면, 강조 선은 이 여덟 색에서만 고릅니다.
+ */
+export const PENCILS = {
+  blue: '#8FA6EC', // 포인트 컬러: 볼펜 잉크 파랑을 밝힌 색
+  sky: '#9CC3E4',
+  sage: '#A2BC9C',
+  ochre: '#DDB877',
+  rose: '#D9A0A4',
+  lavender: '#B7A8DB',
+  clay: '#CF977A',
+  oat: '#E2D8C3',
+} as const;
+
+export type PencilName = keyof typeof PENCILS;
+
+/** 글 종류마다 고르는 색연필 후보 */
+export const CATEGORY_PENCIL: Record<string, PencilName[]> = {
+  article: ['blue', 'sky', 'lavender'],
+  study: ['sage', 'sky', 'oat'],
+  journal: ['ochre', 'clay', 'oat'],
+  review: ['rose', 'lavender', 'clay'],
+  project: ['oat', 'blue', 'sage', 'ochre'],
+};
+
+export function pencil(name?: string): string | undefined {
+  if (!name) return undefined;
+  return (PENCILS as Record<string, string>)[name] ?? (name.startsWith('#') ? name : undefined);
+}
+
+/**
+ * 그림의 두 가지 결.
+ * - night: 밤하늘 썸네일 카드. 거의 검정 바탕에 상아색 선, 한 톤 어두운 파랑 칠, 바탕보다 살짝 밝은 종이.
+ *   글 목록의 카드 그대로입니다. 바꾸지 않습니다.
+ * - paper: 색연필 종이. 색연필 바탕에 먹색 선, 빗금 덩어리, 연필 자국 셋.
+ */
+export const LOOKS = {
+  night: { bg: '#121315', ink: '#F4EDDD', tint: '#465E9A', paper: '#211F20', accent: '#99B6FF' },
+  paper: { bg: PAPER, ink: INK, paper: PAPER },
+} as const;
+
+/**
+ * 바탕 없이 화면 위에 바로 놓는 그림의 칠 섞는 비율(색연필 비율).
+ * 사이트 안에서는 CSS color-mix 로, 파일로 뽑을 때는 미리 섞은 색으로 씁니다.
+ */
+export const MIX = {
+  /** 글 머리 그림(bare): 칠 = 색연필 62% + 바탕, 강조 선 = 색연필 78% + 글자색 */
+  bareTint: 0.62,
+  bareAccent: 0.78,
+  /** 본문 그림: 사이트 칠 40%, 파일로 뽑을 때 어두운 화면 36%, 밝은 화면 45%, 강조 선 78% */
+  sketchTint: 0.4,
+  sketchTintDark: 0.36,
+  sketchTintLight: 0.45,
+  sketchAccent: 0.78,
+} as const;
+
+/**
+ * 칠한 면과 바탕의 밝기 대비(WCAG 대비 공식) 최소값.
+ * 글자가 아니라 면을 가르는 기준이라 글자 기준(4.5)보다 낮지만, 1.3 아래로 내려가면 휴대폰에서 면이 바탕에 묻힙니다.
+ */
+export const MIN_FILL_CONTRAST = 1.3;
+
+/** 칠이나 강조 선으로 쓰는 색은 어두운 바탕 위에서 이만큼은 밝아야 합니다. 이보다 어두우면 그림이 꺼져 보입니다. */
+export const MIN_INK_CONTRAST = 3;
+
+// ───────────────────────── 선 ─────────────────────────
+
+/**
+ * 선 굵기. 200 x 200 낙서 좌표 기준이고, 본문 그림은 600 폭 기준입니다.
+ * 굵기는 AI가 고르지 않습니다. 획마다 배율(w)만 정하고 실제 굵기는 여기서 나옵니다.
+ */
+export const STROKE = {
+  /** 썸네일 낙서 */
+  night: 4.1,
+  paper: 4.4,
+  /** 시리즈 장 카드 그림 */
+  chapter: 4.4,
+  /** 활동 목록의 작은 그림, 활동 상세 머리 그림 */
+  activity: 5,
+  activityDetail: 4,
+  /** 그 밖에 낙서를 그냥 놓을 때(편지, 연필 같은 장식) */
+  doodle: 4,
+  /** 본문 그림의 상자와 화살표 */
+  sketch: 2.6,
+  /** 종이 썸네일 여백의 연필 자국 */
+  mark: 2,
+  /** 획 배율 w 의 범위. 1이 기본 굵기, 보조 선 0.6~0.8, 강조 1.1~1.3 */
+  range: [0.5, 2.4] as const,
+  /** 점선 간격(굵기의 배수). 점선은 "아직 없는 것, 상상한 것, 예전 것"에만 씁니다. */
+  dash: { doodle: [1.6, 2.6] as const, sketch: [2, 3] as const },
+  /** 칠한 면을 선에서 살짝 어긋나게 찍어 색연필로 칠한 느낌을 냅니다. */
+  offset: { night: 2, paper: 4, chapter: 3, doodle: 4, sketch: 3 },
+} as const;
+
+// ───────────────────────── 종이 질감 ─────────────────────────
+
+/**
+ * 연필 결과 종이 결. SVG 필터 값입니다. 사이트의 PencilDefs 와 파일로 뽑는 그림이 같은 값을 씁니다.
+ * - pencil: 선을 살짝 흔들고(warp) 연필 가루 결(grain)을 입힙니다. 모든 그림의 기본.
+ * - mark: 작게 그린 로고에서 색이 끊기지 않도록 결을 성기게.
+ * - boil: 같은 결을 1초에 일곱 번 정도 바꿔 선이 떨리게.
+ * - wild: 마우스를 올렸을 때 더 크게 떨리는 결.
+ */
+export const GRAIN = {
+  pencil: { warp: 0.035, octaves: 2, seed: 3, scale: 3.2, grain: 1.4, grainSeed: 8, alpha: [-2.4, 1.9] as const, pad: 15 },
+  mark: { warp: 0.035, octaves: 2, seed: 3, scale: 5.2, grain: 0.65, grainSeed: 8, alpha: [-1.7, 1.68] as const, pad: 15 },
+  boil: { warp: 0.035, octaves: 2, seed: 3, scale: 3.6, grain: 1.4, grainSeed: 8, alpha: [-2.4, 1.9] as const, pad: 15, seeds: [3, 11, 19, 27], dur: '0.56s' },
+  wild: { warp: 0.03, octaves: 2, seed: 5, scale: 8, grain: 1.4, grainSeed: 8, alpha: [-2.4, 1.9] as const, pad: 20, seeds: [5, 13, 21, 29, 37], dur: '0.4s' },
+  /** 색연필 빗금 */
+  hatch: { size: 7, angle: 38, width: 4.2, color: PAPER },
+  /** 파일 하나로 뽑는 종이 썸네일의 종이 결(사이트에서는 /textures/grain.png) */
+  paperFile: { freq: 0.9, octaves: 2, seed: 4, alpha: 0.22 },
+  /** 화면 전체에 깔리는 아주 옅은 연필 가루. 어두운 화면 overlay, 밝은 화면 multiply */
+  screen: { dark: 0.07, light: 0.18 },
+  /** 종이 썸네일 위 종이 결 사진(/textures/grain.png)의 진하기 */
+  thumbPaper: 0.7,
+} as const;
+
+// ───────────────────────── 글꼴 ─────────────────────────
+
+const SANS = "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
+
+/**
+ * 글꼴. 본문과 상자 이름은 Pretendard, 손글씨 메모와 제목 장식은 나눔펜, 영문 장식 제목은 Instrument Serif.
+ */
+export const FONTS = {
+  sans: SANS,
+  serif: "'Instrument Serif', 'Gowun Batang', 'Times New Roman', serif",
+  hand: `'Nanum Pen Script', ${SANS}`,
+  mono: "'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace",
+} as const;
+
+/** 글자 크기(px). 본문 그림은 600 폭 기준이라 휴대폰(340 폭)에서 약 0.57배로 줄어듭니다. */
+export const TYPE = {
+  body: 17,
+  sketch: { label: 22, body: 21, hand: 32, lineHeight: 1.34, handLineHeight: 1.1 },
+  /** 휴대폰에서 그림 속 글자가 이보다 작아지면 안 됩니다. */
+  minOnPhone: 11,
+} as const;
+
+// ───────────────────────── 간격과 크기 ─────────────────────────
+
+/** 간격 단계. 4의 배수로만 띄웁니다. --space-1(4px) ~ --space-9(96px) */
+export const SPACE = [4, 8, 12, 16, 24, 32, 48, 64, 96] as const;
+
+export const RADIUS = { base: 14, lg: 22 } as const;
+
+export const LAYOUT = { wrap: 1120, wrapText: 720, headerH: 68 } as const;
+
+/** 확인할 화면 폭. 휴대폰, 태블릿, PC */
+export const VIEWPORTS = { phone: 390, tablet: 820, desktop: 1280 } as const;
+
+/** 움직임은 모두 이 값들로만 만듭니다. */
+export const MOTION = {
+  ease: 'cubic-bezier(0.22, 1, 0.36, 1)',
+  easeInOut: 'cubic-bezier(0.65, 0, 0.35, 1)',
+  /** 카드에 손을 올리면 살짝 지나쳤다가 제자리로 돌아오는 탄성 */
+  spring: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+  fast: '180ms',
+  base: '420ms',
+  slow: '800ms',
+  draw: '1100ms',
+  springDur: '560ms',
+} as const;
+
+// ───────────────────────── 그림 틀 ─────────────────────────
+
+/** 썸네일 모양별 크기(px). 카드는 글 목록, wide 는 글 머리, cover 는 책과 시리즈, square 는 작은 칸 */
+export const THUMB_SIZES = { wide: [480, 240], card: [320, 220], cover: [300, 400], square: [300, 300] } as const;
+
+/**
+ * 썸네일 구도. 낙서(200 x 200)를 틀 안에 얼마나 크게, 얼마나 기울여 놓는지.
+ * 같은 글은 항상 같은 자리와 기울기가 나오도록 글 id 로 흔듭니다.
+ */
+export const COMPOSITION = {
+  /** scale: 낙서가 틀의 짧은 변에서 차지하는 비율, tilt: 최대 기울기(도), logo: 프로젝트 로고를 대신 놓을 때의 비율 */
+  night: { scale: 0.675, logo: 0.66, jitterX: 0.06, jitterY: 0.05, tilt: 10, dust: 16, glow: { x: [18, 82], y: [12, 72], stops: [0.48, 0.14, 0] } },
+  paper: {
+    scale: 0.64,
+    logo: 0.7,
+    coverScale: 0.54,
+    coverY: 0.446,
+    jitterX: 0.08,
+    jitterY: 0.06,
+    tilt: 12,
+    /** 낙서 뒤에 깔리는 색연필 빗금 덩어리 */
+    blob: { jitterX: 0.12, jitterY: 0.1, rx: 0.42, ry: 0.36, points: 7, opacity: 0.62 },
+    /** 여백에 흩어지는 연필 자국 수 */
+    marks: 3,
+  },
+  bare: { scale: 0.86, logo: 0.84, tilt: 8 },
+} as const;
+
+/** 썸네일 낙서 규칙 (200 x 200 좌표) */
+export const DOODLE = {
+  box: 200,
+  /** 이 안쪽에 그려야 연필 필터로 흔들려도 잘리지 않습니다. */
+  safe: [12, 188] as const,
+  minStrokes: 4,
+  maxStrokes: 18,
+  maxTint: 3,
+  maxAccent: 3,
+  /** 그림이 차지하는 폭과 높이 중 큰 쪽이 이 비율보다 작으면 썸네일에서 점처럼 보입니다. */
+  minSpan: 0.45,
+  /** 그림 무게중심이 가운데에서 이만큼 넘게 벗어나면 한쪽으로 쏠려 보입니다. */
+  maxOffCenter: 34,
+  /** 칠한 면이 그림 칸(안전 영역)을 덮는 비율 상한. 넘으면 무거워 보입니다. strong 은 색연필(tint)과 먹(ink) 칠만 셉니다. */
+  maxFillCover: 0.7,
+  maxStrongCover: 0.45,
+  /** ink 로 꽉 채우는 면은 한 변이 이 크기 이하인 점(화살촉, 작은 점)에만 씁니다. */
+  maxInkDot: 26,
+  /** 반짝이는 장식 개수 상한 */
+  maxSparkle: 1,
+  /** 굵은 획(w > 1.6) 개수 상한 */
+  maxHeavyStrokes: 2,
+} as const;
+
+/** 본문 그림 규칙 */
+export const SKETCH = {
+  /** 그림의 기본 폭. 본문 폭(720px)보다 조금 좁게 둡니다. */
+  width: 600,
+  pad: SPACE[4],
+  label: TYPE.sketch.label,
+  body: TYPE.sketch.body,
+  /** 연필 손글씨 메모. 나눔펜은 같은 크기에서 글자가 작고 좁아 보여 크게 씁니다. */
+  hand: TYPE.sketch.hand,
+  lineHeight: TYPE.sketch.lineHeight,
+  handLineHeight: TYPE.sketch.handLineHeight,
+  /** 휴대폰에서 그림이 줄어들었을 때도 읽히는지 볼 기준 */
+  mobileWidth: 340,
+  minEffectiveFont: TYPE.minOnPhone,
+  /** 글자와 상자 테두리 사이 최소 여백 */
+  inset: SPACE[1],
+  maxLines: 3,
+  /** 강조는 그림 하나에 한 곳 */
+  maxHighlight: 1,
+} as const;
+
+/** 글 종류별 그림 결. 공개 글은 밤하늘, 개인 노트(공부, 감상)는 색연필 종이 */
+export const LOOK_BY_CATEGORY = {
+  article: 'night',
+  journal: 'night',
+  study: 'paper',
+  review: 'paper',
+} as const;
+
+/** 활동 그림: 바탕 없이 화면 글자색 선, 칠은 한 단계 밝은 먹색, 강조 칠은 포인트 파랑 */
+export const ACTIVITY = { ink: 'graphite', paper: 'paperRaised', tint: 'accent' } as const;
+
+// ───────────────────────── 글자 규칙 ─────────────────────────
+
+/** 글에도 그림 속 글자에도 쓰지 않는 문자 */
+export const BANNED_CHARS = ['·', '—'] as const;

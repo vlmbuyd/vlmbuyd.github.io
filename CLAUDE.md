@@ -19,3 +19,4 @@
 ## 그림을 만들 때
 
 - 썸네일과 본문 그림은 `skills/blog-visuals` 스킬을 따릅니다. 설계도(JSON)를 쓰고 검사기를 통과시킨 뒤, 블로그 코드가 그리게 합니다.
+- 색, 선 굵기, 질감, 글꼴, 간격은 `design-system/tokens.ts` 에서만 고칩니다. 그림 규칙은 `design-system/rules/illustration.md` 에 있습니다.

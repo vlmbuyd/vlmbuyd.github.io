@@ -1,14 +1,15 @@
 /**
  * 글과 프로젝트의 썸네일.
  * 그라데이션 위에는 그림에만 연필 결을 넣고, 종이 표지에는 바탕까지 결을 냅니다.
- * 글마다 항상 같은 조합으로 그립니다.
+ * 글마다 항상 같은 조합으로 그립니다. 구도와 색은 design-system 의 썸네일 틀(nightLayout, paperLayout, bareLayout)이 정하고,
+ * 편집기와 스킬의 thumbnailSvg 도 같은 틀을 써서 어디서 그려도 똑같이 나옵니다.
  */
 import { useId } from 'react';
 import clsx from 'clsx';
-import Doodle, { NIGHT_PENCIL } from './Doodle';
+import Doodle from './Doodle';
 import { ProjectLogoGroup, isLogo } from './ProjectLogo';
-import { blobPath, rng } from '@/lib/hash';
-import { INK } from '@/lib/palette';
+import { COMPOSITION, INK, STROKE, THUMB_SIZES } from '@ds/tokens';
+import { NIGHT_PAINT, bareLayout, barePaint, markPath, nightLayout, paperLayout, paperPaint } from '@ds/visuals/thumbnail';
 import { vars } from '@/lib/css';
 import type { Art } from '@/lib/art';
 import s from './Thumbnail.module.css';
@@ -25,52 +26,35 @@ type Props = {
   className?: string;
 };
 
-const SIZES = { wide: [480, 240], card: [320, 220], cover: [300, 400], square: [300, 300] } as const;
 
 function NightThumb({ art, logo, shape = 'card', boil = 'hover', draw = false, className }: Props) {
-  const [W, H] = SIZES[shape];
-  const r = rng(art.seed + shape);
-  const unit = Math.min(W, H);
-  const cx = W / 2 + (r() - 0.5) * W * 0.06;
-  const cy = H / 2 + (r() - 0.5) * H * 0.05;
-  const scale = (unit * 0.675) / 200;
-  const rot = (r() - 0.5) * 10;
-  const motifTransform = `translate(${cx - 100 * scale} ${cy - 100 * scale}) rotate(${rot.toFixed(1)} ${100 * scale} ${100 * scale}) scale(${scale.toFixed(3)})`;
-
-  // 빛이 번져 나오는 자리와 흩날리는 입자
-  const gx = 18 + r() * 64;
-  const gy = 12 + r() * 60;
-  const dust = Array.from({ length: 16 }, () => ({ x: r() * W, y: r() * H, o: 0.12 + r() * 0.26, d: 0.45 + r() * 0.76 }));
+  const L = nightLayout(art.seed, shape);
+  const [s0, s1, s2] = COMPOSITION.night.glow.stops;
   const useLogo = isLogo(logo);
-  const logoSize = unit * 0.66;
   const id = useId();
 
   return (
     <div className={clsx(s.thumb, s[shape], 'thumb', className)} style={vars({ '--thumb-bg': art.bg })}>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <svg viewBox={`0 0 ${L.W} ${L.H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
-          <radialGradient id={id} cx={`${gx}%`} cy={`${gy}%`} r="95%">
-            <stop offset="0" stopColor={art.bg} stopOpacity="0.48" />
-            <stop offset="0.55" stopColor={art.bg} stopOpacity="0.14" />
-            <stop offset="1" stopColor={art.bg} stopOpacity="0" />
+          <radialGradient id={id} cx={`${L.gx}%`} cy={`${L.gy}%`} r="95%">
+            <stop offset="0" stopColor={art.bg} stopOpacity={s0} />
+            <stop offset="0.55" stopColor={art.bg} stopOpacity={s1} />
+            <stop offset="1" stopColor={art.bg} stopOpacity={s2} />
           </radialGradient>
         </defs>
-        <rect width={W} height={H} fill="#121315" />
-        <rect width={W} height={H} fill={`url(#${id})`} />
-        <g fill={NIGHT_PENCIL.ink}>
-          {dust.map((p, i) => (
+        <rect width={L.W} height={L.H} fill="var(--night-bg)" />
+        <rect width={L.W} height={L.H} fill={`url(#${id})`} />
+        <g fill={NIGHT_PAINT.ink}>
+          {L.dust.map((p, i) => (
             <circle key={i} cx={p.x} cy={p.y} r={p.d} opacity={p.o} />
           ))}
         </g>
         <g className="dancer">
           {useLogo ? (
-            <ProjectLogoGroup
-              id={logo}
-              className={clsx(boil === 'hover' && 'boil-target')}
-              transform={`translate(${cx - logoSize / 2} ${cy - logoSize / 2}) rotate(${(rot / 2).toFixed(1)} ${logoSize / 2} ${logoSize / 2}) scale(${(logoSize / 200).toFixed(3)})`}
-            />
+            <ProjectLogoGroup id={logo} className={clsx(boil === 'hover' && 'boil-target')} transform={L.logoTransform} />
           ) : (
-            <Doodle name={art.motif} asGroup transform={motifTransform} {...NIGHT_PENCIL} weight={4.1} offset={2} boil={boil} draw={draw} />
+            <Doodle name={art.motif} asGroup transform={L.transform} {...NIGHT_PAINT} boil={boil} draw={draw} />
           )}
         </g>
       </svg>
@@ -80,50 +64,24 @@ function NightThumb({ art, logo, shape = 'card', boil = 'hover', draw = false, c
 
 /** 색연필로 칠한 종이 느낌 */
 function PaperThumb({ art, logo, shape = 'card', boil = 'hover', draw = false, className }: Props) {
-  const [W, H] = SIZES[shape];
-  const r = rng(art.seed + shape);
-  const unit = Math.min(W, H);
-  const cx = W / 2 + (r() - 0.5) * W * 0.08;
-  const cy = H * (shape === 'cover' ? 0.446 : 0.5) + (r() - 0.5) * H * 0.06;
-  const blob = blobPath(cx + (r() - 0.5) * unit * 0.12, cy + (r() - 0.5) * unit * 0.1, unit * 0.42, unit * 0.36, r, 7);
-  const scale = (unit * (shape === 'cover' ? 0.54 : 0.64)) / 200;
-  const rot = (r() - 0.5) * 12;
-  const motifTransform = `translate(${cx - 100 * scale} ${cy - 100 * scale}) rotate(${rot.toFixed(1)} ${100 * scale} ${100 * scale}) scale(${scale.toFixed(3)})`;
-
-  // 여백에 흩어지는 작은 표시들
-  const marks = Array.from({ length: 3 }, () => {
-    const side = r() > 0.5 ? 1 : -1;
-    return { x: W / 2 + side * (unit * 0.42 + r() * W * 0.12), y: H * (0.18 + r() * 0.64), kind: Math.floor(r() * 3), s: 4 + r() * 4 };
-  });
+  const L = paperLayout(art.seed, shape);
   const useLogo = isLogo(logo);
-  const logoSize = unit * 0.7;
+  const paint = paperPaint(art);
 
   return (
     <div className={clsx(s.thumb, s.paper, s[shape], 'thumb', className)} style={vars({ '--thumb-bg': art.bg })}>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <rect width={W} height={H} fill={art.bg} />
-        <path d={blob} fill="url(#hatch)" opacity="0.62" filter="url(#pencil)" />
-        <g className={clsx(boil === 'hover' && 'boil-target')} filter="url(#pencil)" stroke={INK} strokeWidth="2" strokeLinecap="round" fill="none">
-          {marks.map((m, i) =>
-            m.kind === 0 ? (
-              <path key={i} d={`M${m.x - m.s} ${m.y} L${m.x + m.s} ${m.y} M${m.x} ${m.y - m.s} L${m.x} ${m.y + m.s}`} />
-            ) : m.kind === 1 ? (
-              <circle key={i} cx={m.x} cy={m.y} r={m.s * 0.35} fill={INK} />
-            ) : (
-              <path key={i} d={`M${m.x - m.s} ${m.y + m.s * 0.6} Q${m.x} ${m.y - m.s} ${m.x + m.s} ${m.y + m.s * 0.4}`} />
-            ),
-          )}
+      <svg viewBox={`0 0 ${L.W} ${L.H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width={L.W} height={L.H} fill={art.bg} />
+        <path d={L.blob} fill="url(#hatch)" opacity={L.blobOpacity} filter="url(#pencil)" />
+        <g className={clsx(boil === 'hover' && 'boil-target')} filter="url(#pencil)" stroke={INK} strokeWidth={STROKE.mark} strokeLinecap="round" fill="none">
+          {L.marks.map(markPath).map((m, i) => (m.d ? <path key={i} d={m.d} /> : <circle key={i} {...m.dot} fill={INK} />))}
         </g>
         <g className="dancer">
-        {useLogo ? (
-          <ProjectLogoGroup
-            id={logo}
-            transform={`translate(${cx - logoSize / 2} ${cy - logoSize / 2}) rotate(${(rot / 2).toFixed(1)} ${logoSize / 2} ${logoSize / 2}) scale(${(logoSize / 200).toFixed(3)})`}
-            className={clsx(boil === 'hover' && 'boil-target')}
-          />
-        ) : (
-          <Doodle name={art.motif} asGroup transform={motifTransform} tint={art.tint} weight={4.4} boil={boil} draw={draw} />
-        )}
+          {useLogo ? (
+            <ProjectLogoGroup id={logo} transform={L.logoTransform} className={clsx(boil === 'hover' && 'boil-target')} />
+          ) : (
+            <Doodle name={art.motif} asGroup transform={L.transform} tint={paint.tint} weight={paint.weight} offset={paint.offset} boil={boil} draw={draw} />
+          )}
         </g>
       </svg>
     </div>
@@ -133,17 +91,10 @@ function PaperThumb({ art, logo, shape = 'card', boil = 'hover', draw = false, c
 
 /** 바탕을 걷어 낸 같은 그림. 목록 카드와 같은 그림을 투명한 종이 위에 그대로 올립니다. */
 function BareThumb({ art, logo, shape = 'wide', boil = 'hover', draw = false, className }: Props) {
-  const [W, H] = SIZES[shape];
-  const r = rng(art.seed + shape);
-  const unit = Math.min(W, H);
-  const cx = W / 2;
-  const cy = H / 2;
-  const scale = (unit * 0.86) / 200;
-  const rot = (r() - 0.5) * 8;
-  const motifTransform = `translate(${cx - 100 * scale} ${cy - 100 * scale}) rotate(${rot.toFixed(1)} ${100 * scale} ${100 * scale}) scale(${scale.toFixed(3)})`;
+  const L = bareLayout(art.seed, shape);
+  const [W, H] = THUMB_SIZES[shape];
   const useLogo = isLogo(logo);
-  const logoSize = unit * 0.84;
-  const night = art.look !== 'paper';
+  const paint = barePaint(art);
 
   if (art.motif === 'boostcamp') {
     return (
@@ -163,25 +114,9 @@ function BareThumb({ art, logo, shape = 'wide', boil = 'hover', draw = false, cl
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
         <g className="dancer">
           {useLogo ? (
-            <ProjectLogoGroup
-              id={logo}
-              className={clsx(boil === 'hover' && 'boil-target')}
-              transform={`translate(${cx - logoSize / 2} ${cy - logoSize / 2}) rotate(${(rot / 2).toFixed(1)} ${logoSize / 2} ${logoSize / 2}) scale(${(logoSize / 200).toFixed(3)})`}
-            />
+            <ProjectLogoGroup id={logo} className={clsx(boil === 'hover' && 'boil-target')} transform={L.logoTransform} />
           ) : (
-            <Doodle
-              name={art.motif}
-              asGroup
-              transform={motifTransform}
-              ink="var(--text)"
-              paper="var(--paper-raised)"
-              tint={night ? `color-mix(in srgb, ${art.bg} 62%, var(--bg))` : art.tint}
-              accent={night ? `color-mix(in srgb, ${art.bg} 78%, var(--text))` : 'var(--text)'}
-              weight={night ? 4.1 : 4.4}
-              offset={night ? 2 : 4}
-              boil={boil}
-              draw={draw}
-            />
+            <Doodle name={art.motif} asGroup transform={L.transform} {...paint} boil={boil} draw={draw} />
           )}
         </g>
       </svg>

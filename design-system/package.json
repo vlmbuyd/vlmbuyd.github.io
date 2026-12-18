@@ -1,0 +1,24 @@
+{
+  "name": "@vlmbuyd/design-system",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "vlmbuyd 블로그의 화면과 손그림 일러스트 디자인 시스템. 토큰, 그림 규칙, 그림 틀, 그림 엔진과 검사기",
+  "exports": {
+    "./tokens": "./tokens.ts",
+    "./tokens.css": "./tokens.css",
+    "./tokens.json": "./tokens.json",
+    "./visuals": "./visuals/index.ts",
+    "./visuals/*": "./visuals/*.ts"
+  },
+  "scripts": {
+    "tokens": "node scripts/tokens.mjs",
+    "check": "node --import ./scripts/register.mjs scripts/check.mjs"
+  },
+  "peerDependencies": {
+    "zod": "^4"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

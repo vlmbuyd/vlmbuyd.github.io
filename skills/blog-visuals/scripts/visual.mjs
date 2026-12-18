@@ -9,9 +9,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '../../..');
 const SKILL = path.resolve(here, '..');
+register(pathToFileURL(path.join(ROOT, 'design-system/scripts/hook.mjs')).href);
 register(pathToFileURL(path.join(here, 'hook.mjs')).href);
 
-const v = await import(pathToFileURL(path.join(ROOT, 'src/lib/visuals/index.ts')).href);
+const v = await import(pathToFileURL(path.join(ROOT, 'design-system/visuals/index.ts')).href);
 const { DOODLES } = await import(pathToFileURL(path.join(ROOT, 'src/lib/doodles.ts')).href);
 const matter = (await import(pathToFileURL(path.join(ROOT, 'node_modules/gray-matter/index.js')).href)).default;
 
@@ -26,6 +27,20 @@ const flag = (name, fallback) => {
 };
 const read = (p) => (p === '-' ? fs.readFileSync(0, 'utf8') : fs.readFileSync(path.resolve(p), 'utf8'));
 const DOODLE_JSON = path.join(ROOT, 'src/data/doodles.json');
+const DS = path.join(ROOT, 'design-system');
+const TEMPLATES = path.join(DS, 'templates');
+
+// 돌려쓰기 검사에 쓰는 낙서 모음: 블로그의 낙서 전부와 디자인 시스템의 틀. 틀을 그대로 내도 걸립니다.
+const templateDoodles = Object.fromEntries(
+  fs
+    .readdirSync(TEMPLATES)
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => JSON.parse(fs.readFileSync(path.join(TEMPLATES, f), 'utf8')))
+    .filter((j) => j.strokes)
+    .map((j) => [j.name, j.strokes.map(v.toStroke)]),
+);
+const LIBRARY = { ...templateDoodles, ...DOODLES };
+const doodleOptions = (update) => ({ existing: Object.keys(LIBRARY), library: LIBRARY, update });
 
 function posts() {
   const dir = path.join(ROOT, 'content/posts');
@@ -51,7 +66,7 @@ const commands = {
   check() {
     const text = read(args[0] ?? '-');
     if (isDoodle(text)) {
-      const r = v.checkDoodle(v.extractJson(text) ?? text, { existing: Object.keys(DOODLES), update: Boolean(flag('update', false)) });
+      const r = v.checkDoodle(v.extractJson(text) ?? text, doodleOptions(Boolean(flag('update', false))));
       print(r.issues);
     } else {
       print(v.checkSketch(v.extractJson(text) ?? text).issues);
@@ -93,11 +108,15 @@ const commands = {
     const out = flag('out');
     const theme = flag('theme', 'dark');
     const category = flag('category', 'article');
+    const activity = Boolean(flag('activity', false));
+    const bare = Boolean(flag('bare', false));
     let svg;
     if (isDoodle(text)) {
       const r = v.checkDoodle(v.extractJson(text) ?? text, { update: true });
       if (!r.strokes) return print(r.issues);
-      svg = v.thumbnailSvg({ strokes: r.strokes, seed: r.draft.name, category, color: r.draft.color, shape: flag('shape', 'card'), standalone: true });
+      svg = activity
+        ? v.activitySvg({ strokes: r.strokes, size: flag('size', 'list'), theme })
+        : v.thumbnailSvg({ strokes: r.strokes, seed: r.draft.name, category, color: r.draft.color, shape: flag('shape', 'card'), bare, theme, standalone: true });
     } else {
       const r = v.checkSketch(v.extractJson(text) ?? text);
       if (!r.spec) return print(r.issues);
@@ -145,7 +164,7 @@ const commands = {
     const text = read(args[0] ?? '-');
     const update = Boolean(flag('update', false));
     const post = flag('post');
-    const r = v.checkDoodle(v.extractJson(text) ?? text, { existing: Object.keys(DOODLES), update });
+    const r = v.checkDoodle(v.extractJson(text) ?? text, doodleOptions(update));
     if (v.hasErrors(r.issues)) return print(r.issues);
     const current = fs.existsSync(DOODLE_JSON) ? fs.readFileSync(DOODLE_JSON, 'utf8') : '{}';
     const builtIn = !JSON.parse(current || '{}')[r.draft.name] && DOODLES[r.draft.name];
@@ -181,12 +200,28 @@ const commands = {
     for (const name of Object.keys(DOODLES).sort()) console.log(`${name.padEnd(16)} ${use.get(name)?.length ?? 0}  ${(use.get(name) ?? []).slice(0, 3).join(', ')}`);
   },
 
-  /** src/lib/visuals/prompts.ts 의 지침을 skills/blog-visuals/prompts/*.md 로 다시 뽑습니다. */
+  /** 디자인 시스템의 틀(design-system/templates)을 보여 주거나 새 파일로 꺼냅니다. 틀은 뼈대라 내용은 글에 맞게 새로 채웁니다. */
+  frame() {
+    const name = args[0];
+    const files = fs.readdirSync(TEMPLATES).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, ''));
+    if (!name || !files.includes(name)) {
+      console.log(`틀: ${files.join(', ')}\n쓰는 법: frame <틀 이름> [--out 새파일.json]`);
+      process.exitCode = name ? 1 : 0;
+      return;
+    }
+    const body = fs.readFileSync(path.join(TEMPLATES, `${name}.json`), 'utf8');
+    const out = flag('out');
+    if (!out) return void process.stdout.write(body);
+    fs.writeFileSync(path.resolve(String(out)), body);
+    console.log(`${out} 에 ${name} 틀을 꺼냈습니다. 이름, 장면 설명, 획(또는 글자)을 글에 맞게 모두 새로 채워 주세요.`);
+  },
+
+  /** design-system/visuals/prompts.ts 의 지침을 skills/blog-visuals/prompts/*.md 로 다시 뽑습니다. */
   prompts() {
     const files = { 'thumbnail.md': v.THUMBNAIL_GUIDE, 'sketch.md': v.SKETCH_GUIDE, 'image-model.md': v.IMAGE_MODEL_GUIDE };
     const dir = path.join(SKILL, 'prompts');
     fs.mkdirSync(dir, { recursive: true });
-    const head = '<!-- 이 파일은 src/lib/visuals/prompts.ts 에서 뽑았습니다. 고칠 때는 그 파일을 고친 뒤 `node skills/blog-visuals/scripts/visual.mjs prompts --write` 를 실행합니다. -->\n\n';
+    const head = '<!-- 이 파일은 design-system/visuals/prompts.ts 에서 뽑았습니다. 고칠 때는 그 파일을 고친 뒤 `node skills/blog-visuals/scripts/visual.mjs prompts --write` 를 실행합니다. -->\n\n';
     const write = Boolean(flag('write', false));
     let stale = false;
     for (const [name, body] of Object.entries(files)) {
@@ -206,9 +241,11 @@ const commands = {
 if (!commands[cmd]) {
   console.log(`쓰는 법: node skills/blog-visuals/scripts/visual.mjs <명령>
 
+  frame [틀 이름] [--out 새파일.json]   디자인 시스템의 틀 보기, 꺼내기 (thumbnail, activity, flow, layers, compare, cycle, graph, bars)
   check <파일.json|->            낙서나 본문 그림 설계도 검사 (--update: 기존 낙서 고치기)
   check-post <글.md>             글 속 그림, 낙서 중복, 시리즈 색 검사
   render <파일.json> [--out a.svg|a.png] [--theme dark|light] [--category article|study|journal|review]
+                                 [--shape card|wide|cover|square] [--bare] [--activity --size list|detail]
   prompt thumbnail <글.md>       AI에게 줄 썸네일 요청 글
   prompt sketch --context "문단" [--kind flow]
   add-doodle <파일.json> [--post 글.md]   낙서를 src/data/doodles.json 에 더하고 글에 motif 적기

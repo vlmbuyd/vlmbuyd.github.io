@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import Thumbnail from '@/components/Thumbnail';
 import { artFor } from '@/lib/art';
 import { DOODLES } from '@/lib/doodles';
@@ -12,8 +13,9 @@ import s from './visuals.module.css';
 // 블로그 그림 도구(skills/blog-visuals)를 눈으로 확인하는 곳입니다. 검색에 나오지 않고 메뉴에도 없습니다.
 export const metadata: Metadata = { title: '그림 작업실', robots: { index: false, follow: false } };
 
+/** 디자인 시스템의 좋은 예 설계도. 틀(templates)은 /studio/design 에서 봅니다. */
 function examples(): Example[] {
-  const dir = path.join(process.cwd(), 'skills', 'blog-visuals', 'examples');
+  const dir = path.join(process.cwd(), 'design-system', 'examples', 'good');
   return fs
     .readdirSync(dir)
     .filter((f) => f.endsWith('.json'))
@@ -35,7 +37,7 @@ export default async function VisualsPage() {
     <div className={`wrap ${s.desk}`}>
       <header className={s.head}>
         <h1>그림 작업실</h1>
-        <p>썸네일 낙서와 본문 그림이 블로그 결대로 나오는지 보는 곳입니다. 어떤 AI가 만든 설계도든 여기 붙여 넣으면 같은 모습으로 그려지고, 겹치는 글자가 있으면 바로 알려 줍니다.</p>
+        <p>썸네일 낙서와 본문 그림이 블로그 결대로 나오는지 보는 곳입니다. 어떤 AI가 만든 설계도든 여기 붙여 넣으면 같은 모습으로 그려지고, 겹치는 글자가 있으면 바로 알려 줍니다. 토큰과 틀, 좋은 예와 나쁜 예는 <Link href="/studio/design/">디자인 시스템</Link>에서 봅니다.</p>
       </header>
 
       <section className={s.card}>

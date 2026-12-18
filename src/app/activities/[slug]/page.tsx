@@ -8,6 +8,7 @@ import TalkFeature from '@/components/TalkFeature';
 import QABoard from '@/components/QABoard';
 import ViewTrigger from '@/components/ViewTrigger';
 import ActivityMark from '@/components/ActivityMark';
+import { STROKE } from '@ds/tokens';
 import { docHtml, KIND_LABEL } from '@/lib/activity';
 import { getActivitiesWithProjects, getPosts, makeLinkResolver, toSummary } from '@/lib/content';
 import PostCard from '@/components/PostCard';
@@ -101,7 +102,7 @@ export default async function ActivityPage({ params }: Params) {
           </p>
         </div>
         <div className="head-art dance-on-hover" data-draw="" data-reveal="" style={vars({ '--d': 2 })} aria-hidden="true">
-          <ActivityMark slug={activity.id} motif={d.motif} weight={4} draw boil="always" className="dancer" />
+          <ActivityMark slug={activity.id} motif={d.motif} weight={STROKE.activityDetail} draw boil="always" className="dancer" />
         </div>
       </header>
 

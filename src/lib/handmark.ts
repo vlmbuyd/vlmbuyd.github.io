@@ -3,7 +3,7 @@
  * 글에서 ==이렇게== 쓰면 삐뚤빼뚤한 밑줄이, ((이렇게)) 쓰면 연필로 두른 동그라미가 그려집니다.
  * 같은 문장에는 늘 같은 선이 나오도록 글자로 씨앗을 정해, 새로 고쳐도 모양이 바뀌지 않습니다.
  */
-import { rng } from './hash';
+import { rng } from '@ds/visuals/hash';
 
 export type HandMarkKind = 'under' | 'circle';
 

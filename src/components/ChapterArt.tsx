@@ -1,6 +1,6 @@
 import Doodle, { NIGHT_PENCIL } from './Doodle';
 import { DOODLES } from '@/lib/doodles';
-import { PENCILS, type PencilName } from '@/lib/palette';
+import { PENCILS, STROKE, type PencilName } from '@ds/tokens';
 
 /**
  * 시리즈 장 카드의 오른쪽 아래에 놓는 그림.
@@ -18,8 +18,8 @@ export default function ChapterArt({ name, color }: { name: string; color?: stri
       paper={CARD}
       tint={tint}
       accent={tint}
-      weight={4.4}
-      offset={3}
+      weight={STROKE.chapter}
+      offset={STROKE.offset.chapter}
       boil="hover"
     />
   );

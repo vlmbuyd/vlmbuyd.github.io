@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { vars } from '@/lib/css';
-import { pencil } from '@/lib/palette';
+import { pencil } from '@ds/tokens';
 import { jackets, Notebook } from './BookCoverArt';
 import BookCoverSketch from './BookCoverSketch';
 import s from './BookCover.module.css';

@@ -9,3 +9,4 @@
 - SVG나 이미지를 직접 그리지 않고, 설계도(JSON)를 써서 `node skills/blog-visuals/scripts/visual.mjs check` 로 검사합니다. 색과 선과 배치는 블로그 코드가 정합니다.
 - 본문 그림은 글에 ```sketch 코드 블록으로 넣습니다.
 - 글마다 새 썸네일 낙서를 그립니다. 다른 글의 낙서를 다시 쓰지 않습니다.
+- 색, 선 굵기, 질감, 글꼴, 간격은 [design-system/tokens.ts](design-system/tokens.ts) 한 곳에만 있습니다. 그림 규칙은 [design-system/rules/illustration.md](design-system/rules/illustration.md), 틀은 `design-system/templates/` 에 있습니다. 값을 CSS 나 컴포넌트에 직접 적지 않습니다.

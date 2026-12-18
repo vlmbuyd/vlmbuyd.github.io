@@ -5,18 +5,11 @@
  */
 import clsx from 'clsx';
 import { DOODLES } from '@/lib/doodles';
-import { INK, PAPER } from '@/lib/palette';
+import { INK, LOOKS, PAPER, PENCILS, STROKE } from '@ds/tokens';
 import { vars } from '@/lib/css';
 
-// 그림책과 같은 아이보리 선, 한 톤 어두운 파랑으로 칠한 면과 밝은 색연필 자국
-export const NIGHT_PENCIL = {
-  ink: '#F4EDDD',
-  tint: '#465E9A',
-  paper: '#211F20',
-  accent: '#99B6FF',
-  weight: 4.6,
-  offset: 2.8,
-};
+// 그림책과 같은 아이보리 선, 한 톤 어두운 파랑으로 칠한 면과 밝은 색연필 자국. 값은 design-system/tokens.ts 의 LOOKS.night
+export const NIGHT_PENCIL = { ink: LOOKS.night.ink, tint: LOOKS.night.tint, paper: LOOKS.night.paper, accent: LOOKS.night.accent };
 
 type Props = {
   name: string;
@@ -41,12 +34,12 @@ export default function Doodle({
   name,
   ink = `var(--doodle-ink, ${INK})`,
   paper = `var(--doodle-paper, ${PAPER})`,
-  tint = '#8FA6EC',
-  weight = 4,
+  tint = PENCILS.blue,
+  weight = STROKE.doodle,
   draw = false,
   accent = ink,
   boil = 'none',
-  offset = 4,
+  offset = STROKE.offset.doodle,
   className,
   asGroup = false,
   transform,
@@ -77,7 +70,7 @@ export default function Doodle({
           strokeWidth={weight * (s.w ?? 1)}
           strokeLinecap="round"
           strokeLinejoin="round"
-          strokeDasharray={s.dash ? `${weight * 1.6} ${weight * 2.6}` : undefined}
+          strokeDasharray={s.dash ? `${weight * STROKE.dash.doodle[0]} ${weight * STROKE.dash.doodle[1]}` : undefined}
           pathLength={draw && !s.dash ? 1 : undefined}
           className={clsx(draw && !s.dash && 'draw')}
         />

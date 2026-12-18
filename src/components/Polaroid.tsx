@@ -7,7 +7,7 @@ import clsx from 'clsx';
 import Thumbnail from './Thumbnail';
 import SharedThumb from './SharedThumb';
 import { formatDate } from '@/lib/format';
-import { hash } from '@/lib/hash';
+import { hash } from '@ds/visuals/hash';
 import { vars } from '@/lib/css';
 import { journalPhotoStyle } from '@/lib/journalPhoto';
 import type { PostSummary } from '@/lib/content';

@@ -1,16 +1,23 @@
 /**
  * AI에게 그림을 부탁할 때 쓰는 지침과 요청 글.
  * 편집기는 이 함수로 system, user 글을 만들어 어떤 모델에든 보내고, 답은 parse 함수로 읽어 검사합니다.
+ * 규칙의 사람용 설명은 design-system/rules/illustration.md 에 있고, 하지 않는 것 목록(DONTS)은 rules.ts 에서 함께 씁니다.
  * skills/blog-visuals/prompts/ 의 마크다운은 이 파일에서 뽑아낸 사본입니다. 고칠 때는 여기를 고친 뒤
  * `node skills/blog-visuals/scripts/visual.mjs prompts --write` 로 사본을 다시 만듭니다.
  */
 import { checkDoodle, checkSketch, formatIssues, type DoodleCheck, type DoodleCheckOptions, type Issue, type SketchCheck } from './check';
-import { CATEGORY_PENCIL, DOODLE, PENCILS } from './rules';
+import { CATEGORY_PENCIL, DONTS, DOODLE, INK, NIGHT, PAPER, PENCILS, SKETCH, THEME } from './rules';
 import { SKETCH_KINDS, extractJson, type SketchKind } from './spec';
 
 const pencils = Object.entries(PENCILS)
   .map(([k, v]) => `${k} ${v}`)
   .join(', ');
+
+/** 하지 않는 것 목록. 지침마다 같은 글을 붙입니다. */
+const donts = (ids?: readonly string[]) =>
+  DONTS.filter((d) => !ids || ids.includes(d.id))
+    .map((d) => `- ${d.text}`)
+    .join('\n');
 
 // ───────────────────────── 썸네일 ─────────────────────────
 
@@ -21,12 +28,20 @@ export const THUMBNAIL_GUIDE = `# 블로그 썸네일 낙서 지침
 그래서 어떤 AI가 그려도 같은 결이 나옵니다.
 
 ## 이 블로그 그림의 결
-- 연필로 그린 담백한 손그림입니다. 굵은 선 몇 개와 칠한 면 한두 개면 충분합니다.
-- 아이콘을 옮겨 그리지 않습니다. 글의 핵심 생각을 장면으로 바꿉니다.
+- 어두운 바탕 위 연필 질감 손그림입니다. 굵은 선 몇 개와 칠한 면 한두 개, 넉넉한 빈자리면 충분합니다.
+- 칠한 면은 바탕보다 한 단계 밝은 따뜻한 먹색(paper)이나 색연필 색(tint)입니다. 색은 코드가 정합니다.
+- 아이콘을 옮겨 그리지 않습니다. 글의 핵심 생각을 사물이나 장면 비유로 바꿉니다.
   예: "렌더와 커밋" 글이면 점선으로 그려 본 화면이 실선 화면으로 한 번에 옮겨지는 장면.
-- 얼굴(눈, 입), 사람 모습, 캐릭터는 그리지 않습니다. 반짝이는 장식도 꼭 필요할 때 하나만 씁니다.
-- 그림 안에 글자, 숫자, 로고를 넣지 않습니다. 제목은 사이트가 따로 붙입니다.
-- 글마다 새 그림을 그립니다. 다른 글의 낙서를 다시 쓰지 않습니다.
+- 어른이 쓰는 작업 노트의 낙서처럼 담백하게. 귀엽게 꾸미지 않습니다.
+- 글마다 새 그림을 그립니다. 다른 글의 낙서를 다시 쓰거나 조금만 바꿔 쓰지 않습니다.
+
+## 구도
+- 주인공 사물 하나(칠한 면)와 그것을 설명하는 보조 사물 한두 개. 왼쪽에서 오른쪽으로 읽히는 변화가 있으면 화살표 하나.
+- 장면 전체를 200칸 가운데(100, 100 둘레)에 모읍니다. 그림이 차지하는 폭이나 높이가 ${Math.round(DOODLE.minSpan * 200)} 이상이 되게 그립니다.
+- 칠한 면은 그림 칸의 절반을 넘지 않게. 나머지는 선과 빈자리로 둡니다.
+
+## 하지 않는 것
+${donts()}
 
 ## 글 종류별 결
 - article(개발글): 어두운 밤 바탕에 상아색 선. 기술 개념 하나를 사물이나 장면 비유로. 색연필은 ${CATEGORY_PENCIL.article?.join(', ')} 중에서.
@@ -84,11 +99,18 @@ JSON 하나만 냅니다. 설명 글은 note 안에 한 문장으로 적습니�
   ]
 }
 
+## 활동 그림
+활동(교육 과정, 동아리, 지원 사업) 목록에 붙는 작은 그림도 같은 형식으로 냅니다. 바탕 없이 화면 위에 놓이고 선이 더 굵게 그려집니다.
+- 그 활동을 떠올리게 하는 장소나 사물 하나(예: 산 정상의 깃발, 펼친 워크북, 축제 천막). 로고를 옮겨 그리지 않습니다.
+- 작게 보이므로 획은 ${DOODLE.minStrokes}~10개, 칠한 면 하나, 강조 획은 하나만.
+- color 는 비워 둡니다. 칠은 포인트 파랑과 한 단계 밝은 먹색으로 그려집니다.
+
 ## 내기 전에 스스로 볼 것
 - 글을 안 읽은 사람이 봐도 "무슨 이야기구나" 짐작할 수 있는 장면인가
 - 얼굴, 글자, 숫자가 없는가
 - 200 x 200 가장자리에 붙은 획이 없는가
 - 다른 글 그림과 이름, 장면이 겹치지 않는가
+- 먹(ink)으로 칠한 것이 작은 점뿐인가, 굵은 획이 두 개 이하인가
 `;
 
 export type PostForPrompt = {
@@ -145,6 +167,15 @@ export const SKETCH_GUIDE = `# 블로그 본문 그림(스케치) 지침
 
 ## 그림 종류 (kind)
 ${kindList}
+
+## 구도
+- 그림 하나에 말하고 싶은 것 하나. 상자는 2~7개가 읽기 좋고, 넘으면 그림을 둘로 나눕니다.
+- 강조(highlight)는 독자가 가장 먼저 봐야 할 ${SKETCH.maxHighlight}곳에만 줍니다.
+- 점선(dash)은 "아직 없는 것, 상상한 것, 예전 것"에만 씁니다.
+- 그림 폭은 ${SKETCH.width}, 휴대폰(${SKETCH.mobileWidth})에서도 글자가 ${SKETCH.minEffectiveFont}px 이상이 되도록 코드가 크기를 정합니다. 글을 짧게 쓰면 그만큼 시원해집니다.
+
+## 하지 않는 것
+${donts(['overlap', 'busy', 'dark', 'spoiler', 'private', 'effects'])}
 
 ## 글자 규칙
 - 상자 이름(label)은 짧은 명사로. 한글 기준 12자 안쪽이 좋습니다. 길면 sub 에 나눠 적습니다.
@@ -226,12 +257,12 @@ export const IMAGE_MODEL_GUIDE = `# 그림 생성 모델에 줄 때 (낙서 설�
 낙서로 표현하기 어려운 경우에만 씁니다. 그때도 아래 결을 지킵니다.
 
 프롬프트 틀:
-"A minimal hand-drawn pencil doodle of {장면을 영어로 한 문장}, thick wobbly ivory pencil lines on a very dark warm charcoal background (#121315),
-one or two shapes softly filled with {색연필 hex} colored pencil, other enclosed faces filled with a slightly lighter warm charcoal (#3B3833) so no shape blends into the background, visible pencil grain, lots of empty space, centered small composition,
+"A minimal hand-drawn pencil doodle of {장면을 영어로 한 문장}, thick wobbly ivory pencil lines on a very dark warm charcoal background (${NIGHT.bg}),
+one or two shapes softly filled with {색연필 hex} colored pencil, other enclosed faces filled with a slightly lighter warm charcoal (${THEME.dark.paper}) so no shape blends into the background, visible pencil grain, lots of empty space, centered small composition,
 no text, no letters, no numbers, no faces, no people, no logos, no gradients, no 3D, no glossy shading, flat, calm, quiet."
 
-- 종이 바탕 글(study, review)은 배경을 "warm off-white sketchbook paper (#F3EEE3) with a {색연필 hex} colored pencil blob behind the drawing, dark brown-black pencil lines (#1C1B19)"로 바꿉니다.
-- 어두운 바탕에서는 선 안쪽 면을 바탕과 같은 검정으로 두지 않습니다. 바탕에 묻혀 구멍처럼 보이니, 한 단계 밝은 숯색(#3B3833)이나 색연필 색으로 칠합니다.
+- 종이 바탕 글(study, review)은 배경을 "warm off-white sketchbook paper (${PAPER}) with a {색연필 hex} colored pencil blob behind the drawing, dark brown-black pencil lines (${INK})"로 바꿉니다.
+- 어두운 바탕에서는 선 안쪽 면을 바탕과 같은 검정으로 두지 않습니다. 바탕에 묻혀 구멍처럼 보이니, 한 단계 밝은 따뜻한 먹색(${THEME.dark.paper})이나 색연필 색으로 칠합니다.
 - 색연필: ${pencils}
 - 나온 그림은 글자, 얼굴, 지나친 장식이 없는지 사람이 꼭 확인합니다.
 `;

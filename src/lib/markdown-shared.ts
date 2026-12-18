@@ -8,7 +8,7 @@ import { Marked, type Tokens } from 'marked';
 import GithubSlugger from 'github-slugger';
 import { codeToHtml } from 'shiki';
 import { blogInlineExtensions } from './markdown-inline';
-import { sketchBlockHtml } from './visuals/sketch';
+import { sketchBlockHtml } from '@ds/visuals/sketch';
 
 export type Heading = { depth: number; slug: string; text: string };
 

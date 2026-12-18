@@ -1,0 +1,47 @@
+{
+  "$expect": [
+    "heavy-ink",
+    "heavy-line",
+    "heavy-fill"
+  ],
+  "$why": "큰 면을 먹으로 꽉 채우고 굵은 획을 여러 개 써서 그림이 무겁고 어둡습니다.",
+  "name": "heavyblock",
+  "note": "먹으로 채운 큰 상자와 굵은 테두리로 데이터베이스를 그렸습니다.",
+  "color": "blue",
+  "strokes": [
+    {
+      "shape": "rect",
+      "x": 30,
+      "y": 30,
+      "width": 140,
+      "height": 140,
+      "round": 10,
+      "fill": "tint",
+      "w": 2.2
+    },
+    {
+      "shape": "rect",
+      "x": 56,
+      "y": 56,
+      "width": 88,
+      "height": 88,
+      "round": 8,
+      "fill": "ink"
+    },
+    {
+      "d": "M30 100 L170 100",
+      "w": 2.2
+    },
+    {
+      "d": "M100 30 L100 170",
+      "w": 2.2
+    },
+    {
+      "shape": "circle",
+      "cx": 100,
+      "cy": 100,
+      "r": 10,
+      "w": 2.2
+    }
+  ]
+}

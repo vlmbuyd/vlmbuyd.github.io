@@ -5,7 +5,7 @@ import ProjectCard from '@/components/ProjectCard';
 import Contact from '@/components/Contact';
 import { AboutPath } from '@/components/AboutSections';
 import { getProjects, getPublished, toSummary } from '@/lib/content';
-import { PENCILS, type PencilName } from '@/lib/palette';
+import { PENCILS, type PencilName } from '@ds/tokens';
 import '@/styles/home.css';
 
 // 한 묶음에 다섯 편만 둡니다. 벨로그에서 반응이 좋았고 일하는 방식을 잘 보여 주는 글 세 편과 최근에 올린 글 두 편입니다. 홍보 성격의 글은 넣지 않습니다.

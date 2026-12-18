@@ -4,9 +4,10 @@
  * - 글자는 상자 크기에 맞춰 줄을 나누고, 상자와 선을 피해서 놓습니다. 그래도 겹치면 check.ts 가 알려 줍니다.
  * - 사이트 안에서는 화면 테마 색(var(--text) 등)을 따르고, 파일로 뽑을 때는 밝은 화면이나 어두운 화면 색을 골라 굳힙니다.
  */
-import { hash, rng } from '../hash';
+import { MIX, STROKE } from '../tokens';
+import { hash, rng } from './hash';
 import { FONTS, PENCILS, RAISED_PAPER, SKETCH, THEME, pencilFor } from './rules';
-import { PENCIL_FILTERS, esc, hexMix } from './pencil';
+import { PENCIL_FILTERS, cssMix, esc, hexMix } from './pencil';
 import { parseSketch, type SketchSpec } from './spec';
 
 // ───────────────────────── 장면 ─────────────────────────
@@ -567,18 +568,19 @@ export function paintFor(pencil: string, theme: SketchTheme): Paint {
       ink: 'var(--text)',
       muted: 'var(--text-2)',
       paper: RAISED_PAPER,
-      tint: `color-mix(in srgb, ${pencil} 40%, var(--bg))`,
-      accent: `color-mix(in srgb, ${pencil} 78%, var(--text))`,
+      tint: cssMix(pencil, 'var(--bg)', MIX.sketchTint),
+      accent: cssMix(pencil, 'var(--text)', MIX.sketchAccent),
       bg: 'var(--bg)',
     };
   }
   const t = THEME[theme];
-  return { ink: t.text, muted: t.text2, paper: t.paper, tint: hexMix(pencil, t.bg, theme === 'dark' ? 0.36 : 0.45), accent: hexMix(pencil, t.text, 0.78), bg: t.bg };
+  return { ink: t.text, muted: t.text2, paper: t.paper, tint: hexMix(pencil, t.bg, theme === 'dark' ? MIX.sketchTintDark : MIX.sketchTintLight), accent: hexMix(pencil, t.text, MIX.sketchAccent), bg: t.bg };
 }
 
 // ───────────────────────── 그리기 ─────────────────────────
 
-const WEIGHT = 2.6;
+const WEIGHT = STROKE.sketch;
+const [DASH_ON, DASH_OFF] = STROKE.dash.sketch;
 
 export type RenderOptions = {
   /** site: 사이트 화면 테마를 따릅니다(기본). dark, light: 색을 굳혀 파일 하나로도 보이게 합니다. */
@@ -596,7 +598,7 @@ export function renderScene(scene: Scene, spec: SketchSpec, o: RenderOptions = {
   const paint = paintFor(pencil, theme);
   const r = rng(`sketch:${hash(JSON.stringify(spec))}`);
   const fillOf = (v: string) => (v === 'tint' ? paint.tint : v === 'paper' ? paint.paper : 'none');
-  const off = 3;
+  const off = STROKE.offset.sketch;
 
   const shapes = scene.boxes.map((b) => ({ b, d: roughRect(b, b.round, r) }));
   const fills = shapes
@@ -605,13 +607,13 @@ export function renderScene(scene: Scene, spec: SketchSpec, o: RenderOptions = {
     .join('');
   const outlines = shapes
     .map(({ b, d }) => {
-      const dash = b.dash ? ` stroke-dasharray="${f(WEIGHT * 2)} ${f(WEIGHT * 3)}"` : '';
+      const dash = b.dash ? ` stroke-dasharray="${f(WEIGHT * DASH_ON)} ${f(WEIGHT * DASH_OFF)}"` : '';
       return `<path d="${d}" style="fill:none;stroke:${b.accent ? paint.accent : paint.ink}" stroke-width="${f(WEIGHT * (b.w0 ?? 1))}" stroke-linecap="round" stroke-linejoin="round"${dash}/>`;
     })
     .join('');
   const lines = scene.paths
     .map((p) => {
-      const dash = p.dash ? ` stroke-dasharray="${f(WEIGHT * 2)} ${f(WEIGHT * 3)}"` : '';
+      const dash = p.dash ? ` stroke-dasharray="${f(WEIGHT * DASH_ON)} ${f(WEIGHT * DASH_OFF)}"` : '';
       return `<path d="${p.d}" style="fill:none;stroke:${p.accent ? paint.accent : paint.ink}" stroke-width="${f(WEIGHT * (p.weight ?? 1))}" stroke-linecap="round" stroke-linejoin="round"${dash}/>`;
     })
     .join('');

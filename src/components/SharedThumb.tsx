@@ -3,7 +3,7 @@
  * 카드를 누르면 그림이 제자리에서 커지며 글 머리로 옮겨 갑니다. 처음 Astro로 만들 때 있던 전환입니다.
  */
 import { ViewTransition, type ReactNode } from 'react';
-import { hash } from '@/lib/hash';
+import { hash } from '@ds/visuals/hash';
 
 export const thumbName = (id: string) => `post-thumb-${hash(id).toString(36)}`;
 

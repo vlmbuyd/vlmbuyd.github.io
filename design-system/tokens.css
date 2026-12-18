@@ -1,0 +1,101 @@
+/*
+ * 디자인 토큰 CSS 변수. design-system/tokens.ts 에서 만들어집니다. 이 파일은 손으로 고치지 않습니다.
+ * 고칠 때: tokens.ts 를 고치고 node design-system/scripts/tokens.mjs
+ */
+:root {
+  /* 화면: 어두운 스케치북 */
+  --bg: #121110;
+  --bg-soft: #181715;
+  --surface: #1e1d1a;
+  --surface-2: #26241f;
+  --line: rgba(236, 228, 211, 0.1);
+  --line-strong: rgba(236, 228, 211, 0.2);
+  --text: #ece4d3;
+  --text-2: #b4ad9e;
+  --text-3: #7c776c;
+  --graphite: #cfc8b8;
+  --accent: #8fa6ec;
+  --accent-strong: #a9bcf5;
+  --accent-soft: rgba(143, 166, 236, 0.14);
+  --on-accent: #10131f;
+  --paper-raised: #3b3833;
+  /* 종이와 먹 */
+  --paper: #f3eee3;
+  --ink: #1c1b19;
+  /* 색연필 */
+  --pencil-blue: #8fa6ec;
+  --pencil-sky: #9cc3e4;
+  --pencil-sage: #a2bc9c;
+  --pencil-ochre: #ddb877;
+  --pencil-rose: #d9a0a4;
+  --pencil-lavender: #b7a8db;
+  --pencil-clay: #cf977a;
+  --pencil-oat: #e2d8c3;
+  /* 밤하늘 썸네일 카드 */
+  --night-bg: #121315;
+  --night-ink: #f4eddd;
+  --night-tint: #465e9a;
+  --night-paper: #211f20;
+  --night-accent: #99b6ff;
+  /* 글꼴 */
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --font-serif: 'Instrument Serif', 'Gowun Batang', 'Times New Roman', serif;
+  --font-hand: 'Nanum Pen Script', 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* 선 굵기 */
+  --stroke-doodle: 4;
+  --stroke-sketch: 2.6;
+  --stroke-activity: 5;
+  /* 종이 질감 */
+  --grain-thumb-paper: 0.7;
+  --grain-screen: 0.07;
+  /* 간격 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+  /* 움직임 */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --t-fast: 180ms;
+  --t-base: 420ms;
+  --t-slow: 800ms;
+  --t-draw: 1100ms;
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --t-spring: 560ms;
+  /* 크기 */
+  --radius: 14px;
+  --radius-lg: 22px;
+  --wrap: 1120px;
+  --wrap-text: 720px;
+  --header-h: 68px;
+
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  /* 화면: 밝은 종이 */
+  --bg: #f6f2e9;
+  --bg-soft: #efe9dc;
+  --surface: #fbf8f1;
+  --surface-2: #ebe4d4;
+  --line: rgba(40, 36, 30, 0.1);
+  --line-strong: rgba(40, 36, 30, 0.2);
+  --text: #23211d;
+  --text-2: #5a554b;
+  --text-3: #8d877a;
+  --graphite: #3a3732;
+  --accent: #3550c8;
+  --accent-strong: #2a41aa;
+  --accent-soft: rgba(53, 80, 200, 0.1);
+  --on-accent: #fbf8f1;
+  --paper-raised: #fbf8f1;
+  --grain-screen: 0.18;
+
+  color-scheme: light;
+}

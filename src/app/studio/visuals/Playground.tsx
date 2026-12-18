@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { checkDoodle, checkSketch, sketchFigure, thumbnailSvg, type Issue } from '@/lib/visuals';
+import { DOODLES } from '@/lib/doodles';
 import s from './visuals.module.css';
 
 export type Example = { name: string; json: string };
@@ -27,7 +28,7 @@ export default function Playground({ examples }: { examples: Example[] }) {
 
   const result = useMemo(() => {
     if (isThumb) {
-      const r = checkDoodle(text, { update: true });
+      const r = checkDoodle(text, { update: true, library: DOODLES });
       const svg = r.strokes
         ? ['article', 'study']
             .map((category) => thumbnailSvg({ strokes: r.strokes!, seed: r.draft?.name ?? 'draft', category, color: r.draft?.color, shape: 'card' }))

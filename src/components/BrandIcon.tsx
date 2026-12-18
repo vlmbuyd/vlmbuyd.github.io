@@ -3,7 +3,7 @@
  * 사이트의 다른 그림처럼 연필로 그린 선 위에 색연필로 칠한 면을 살짝 어긋나게 깔았습니다.
  * 선 색은 currentColor 를 따릅니다.
  */
-import { PENCILS } from '@/lib/palette';
+import { PENCILS } from '@ds/tokens';
 
 export type BrandId = 'github' | 'velog' | 'linkedin' | 'email';
 

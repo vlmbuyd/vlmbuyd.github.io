@@ -3,7 +3,7 @@
  * 실제 크기(px)를 받아 그 안에 그리므로, 상자가 길어져도 선의 떨림이 늘어나지 않습니다.
  * 같은 씨앗이면 늘 같은 선이 나와 다시 그려도 모양이 바뀌지 않습니다.
  */
-import { rng } from './hash';
+import { rng } from '@ds/visuals/hash';
 
 const f = (n: number) => Math.round(n * 10) / 10;
 

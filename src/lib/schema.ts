@@ -21,7 +21,7 @@ export const postSchema = z.object({
   keyword: z.string().optional(),
   /** 썸네일 그림을 직접 고르고 싶을 때. src/lib/doodles.ts 의 이름 */
   motif: z.string().optional(),
-  /** 썸네일 배경 색연필 색. src/lib/palette.ts 의 이름 */
+  /** 썸네일 배경 색연필 색. design-system/tokens.ts 의 PENCILS 이름 */
   color: z.string().optional(),
   /** 썸네일로 쓸 사진. public 기준 경로. 회고처럼 그날의 사진이 어울리는 글에 씁니다. */
   photo: z.string().optional(),

@@ -1,0 +1,24 @@
+{
+  "$expect": [
+    "banned-char",
+    "knot-case"
+  ],
+  "$why": "가운뎃점과 줄표를 쓰고 서비스 이름을 대문자로 적었습니다.",
+  "kind": "compare",
+  "caption": "KNOT 도입 전후 — 회의록 정리 방식",
+  "columns": [
+    {
+      "title": "전",
+      "items": [
+        "녹음·받아쓰기"
+      ]
+    },
+    {
+      "title": "후",
+      "items": [
+        "결정만 남기기"
+      ]
+    }
+  ],
+  "arrow": true
+}

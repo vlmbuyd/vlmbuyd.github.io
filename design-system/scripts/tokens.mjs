@@ -1,0 +1,130 @@
+#!/usr/bin/env node
+// tokens.ts 로 tokens.css(사이트가 쓰는 CSS 변수)와 tokens.json(다른 도구가 읽는 토큰 파일)을 만듭니다.
+//   node design-system/scripts/tokens.mjs          만들기
+//   node design-system/scripts/tokens.mjs --check  만든 파일이 tokens.ts 와 맞는지 보기(다르면 실패)
+// Node 22.18 이상이 필요합니다. tokens.ts 는 다른 파일을 불러오지 않아 고리 없이 바로 읽힙니다.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const DS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const t = await import(pathToFileURL(path.join(DS, 'tokens.ts')).href);
+
+/** paperRaised → paper-raised, surface2 → surface-2 */
+const kebab = (k) => k.replace(/([a-z])([A-Z])/g, '$1-$2').replace(/([a-z])(\d)/g, '$1-$2').toLowerCase();
+const px = (n) => `${n}px`;
+
+function themeVars(theme) {
+  return Object.entries(theme).map(([k, v]) => [`--${kebab(k)}`, v]);
+}
+
+const M = t.MOTION;
+const shared = [
+  ['/* 종이와 먹 */'],
+  ['--paper', t.PAPER.toLowerCase()],
+  ['--ink', t.INK.toLowerCase()],
+  ['/* 색연필 */'],
+  ...Object.entries(t.PENCILS).map(([k, v]) => [`--pencil-${k}`, v.toLowerCase()]),
+  ['/* 밤하늘 썸네일 카드 */'],
+  ...Object.entries(t.LOOKS.night).map(([k, v]) => [`--night-${k}`, v.toLowerCase()]),
+  ['/* 글꼴 */'],
+  ['--font-sans', t.FONTS.sans],
+  ['--font-serif', t.FONTS.serif],
+  ['--font-hand', t.FONTS.hand],
+  ['--font-mono', t.FONTS.mono],
+  ['/* 선 굵기 */'],
+  ['--stroke-doodle', t.STROKE.doodle],
+  ['--stroke-sketch', t.STROKE.sketch],
+  ['--stroke-activity', t.STROKE.activity],
+  ['/* 종이 질감 */'],
+  ['--grain-thumb-paper', t.GRAIN.thumbPaper],
+  ['--grain-screen', t.GRAIN.screen.dark],
+  ['/* 간격 */'],
+  ...t.SPACE.map((v, i) => [`--space-${i + 1}`, px(v)]),
+  ['/* 움직임 */'],
+  ['--ease', M.ease],
+  ['--ease-in-out', M.easeInOut],
+  ['--t-fast', M.fast],
+  ['--t-base', M.base],
+  ['--t-slow', M.slow],
+  ['--t-draw', M.draw],
+  ['--spring', M.spring],
+  ['--t-spring', M.springDur],
+  ['/* 크기 */'],
+  ['--radius', px(t.RADIUS.base)],
+  ['--radius-lg', px(t.RADIUS.lg)],
+  ['--wrap', px(t.LAYOUT.wrap)],
+  ['--wrap-text', px(t.LAYOUT.wrapText)],
+  ['--header-h', px(t.LAYOUT.headerH)],
+];
+
+const block = (sel, rows, scheme) =>
+  `${sel} {\n${rows.map(([k, v]) => (v === undefined ? `  ${k}` : `  ${k}: ${v};`)).join('\n')}\n\n  color-scheme: ${scheme};\n}\n`;
+
+const css =
+  `/*\n * 디자인 토큰 CSS 변수. design-system/tokens.ts 에서 만들어집니다. 이 파일은 손으로 고치지 않습니다.\n * 고칠 때: tokens.ts 를 고치고 node design-system/scripts/tokens.mjs\n */\n` +
+  block(":root", [['/* 화면: 어두운 스케치북 */'], ...themeVars(t.THEMES.dark), ...shared], 'dark') +
+  '\n' +
+  block(":root[data-theme='light']", [['/* 화면: 밝은 종이 */'], ...themeVars(t.THEMES.light), ['--grain-screen', t.GRAIN.screen.light]], 'light');
+
+// ── tokens.json: W3C 디자인 토큰 형식($value, $type)을 따릅니다. Figma 토큰 도구나 다른 앱이 읽을 수 있습니다.
+const typed = (v, type) => ({ $value: v, $type: type });
+const colorGroup = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typed(v, 'color')]));
+const json = {
+  $description: '디자인 토큰. design-system/tokens.ts 에서 만들어집니다. 손으로 고치지 않습니다.',
+  color: {
+    dark: colorGroup(t.THEMES.dark),
+    light: colorGroup(t.THEMES.light),
+    paper: typed(t.PAPER, 'color'),
+    ink: typed(t.INK, 'color'),
+    pencil: colorGroup(t.PENCILS),
+    night: colorGroup(t.LOOKS.night),
+  },
+  font: Object.fromEntries(Object.entries(t.FONTS).map(([k, v]) => [k, typed(v, 'fontFamily')])),
+  stroke: Object.fromEntries(Object.entries(t.STROKE).filter(([, v]) => typeof v === 'number').map(([k, v]) => [k, typed(v, 'number')])),
+  space: Object.fromEntries(t.SPACE.map((v, i) => [String(i + 1), typed(px(v), 'dimension')])),
+  radius: { base: typed(px(t.RADIUS.base), 'dimension'), lg: typed(px(t.RADIUS.lg), 'dimension') },
+  motion: {
+    ease: typed(M.ease, 'cubicBezier'),
+    easeInOut: typed(M.easeInOut, 'cubicBezier'),
+    spring: typed(M.spring, 'cubicBezier'),
+    fast: typed(M.fast, 'duration'),
+    base: typed(M.base, 'duration'),
+    slow: typed(M.slow, 'duration'),
+    draw: typed(M.draw, 'duration'),
+  },
+  $extensions: {
+    'vlmbuyd.illustration': {
+      categoryPencil: t.CATEGORY_PENCIL,
+      lookByCategory: t.LOOK_BY_CATEGORY,
+      mix: t.MIX,
+      minFillContrast: t.MIN_FILL_CONTRAST,
+      minInkContrast: t.MIN_INK_CONTRAST,
+      stroke: t.STROKE,
+      grain: t.GRAIN,
+      thumbSizes: t.THUMB_SIZES,
+      composition: t.COMPOSITION,
+      doodle: t.DOODLE,
+      sketch: t.SKETCH,
+      type: t.TYPE,
+      viewports: t.VIEWPORTS,
+      bannedChars: t.BANNED_CHARS,
+    },
+  },
+};
+
+const files = { 'tokens.css': css, 'tokens.json': JSON.stringify(json, null, 2) + '\n' };
+
+if (process.argv.includes('--check')) {
+  const stale = Object.entries(files).filter(([f, body]) => !fs.existsSync(path.join(DS, f)) || fs.readFileSync(path.join(DS, f), 'utf8') !== body);
+  if (stale.length) {
+    console.error(`${stale.map(([f]) => f).join(', ')} 가 tokens.ts 와 다릅니다. node design-system/scripts/tokens.mjs 로 다시 만들어 주세요.`);
+    process.exit(1);
+  }
+  console.log('토큰 파일이 tokens.ts 와 같습니다.');
+} else {
+  for (const [f, body] of Object.entries(files)) fs.writeFileSync(path.join(DS, f), body);
+  console.log(`${Object.keys(files).join(', ')} 를 만들었습니다.`);
+}
+
+export { css, json };

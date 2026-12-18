@@ -5,6 +5,7 @@ import '@fontsource/instrument-serif/400-italic.css';
 import '@fontsource/nanum-pen-script/400.css';
 import '@fontsource/gowun-batang/400.css';
 import '@fontsource-variable/jetbrains-mono';
+import '@ds/tokens.css';
 import '@/styles/global.css';
 import '@/styles/prose.css';
 import '@/styles/viewer.css';
@@ -15,6 +16,7 @@ import Viewer from '@/components/Viewer';
 import SiteEffects from '@/components/SiteEffects';
 import ScrollMemory from '@/components/ScrollMemory';
 import { SITE } from '@/data/site';
+import { THEMES } from '@ds/tokens';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -26,7 +28,7 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image' },
 };
 
-export const viewport: Viewport = { themeColor: '#121110' };
+export const viewport: Viewport = { themeColor: THEMES.dark.bg };
 
 /** 저장해 둔 화면 밝기를 그리기 전에 먼저 적용해 깜빡임을 막습니다. */
 const themeScript = `(() => {

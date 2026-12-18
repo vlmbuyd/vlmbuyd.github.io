@@ -1,0 +1,97 @@
+{
+  "$expect": [
+    "reused-strokes"
+  ],
+  "$why": "다른 글의 낙서(rendercommit)를 화살표만 조금 바꿔 다시 썼습니다. 글마다 그 글의 장면을 새로 그립니다.",
+  "name": "rendercommitagain",
+  "note": "렌더와 커밋 글의 낙서를 다른 글에 다시 씁니다.",
+  "color": "sky",
+  "strokes": [
+    {
+      "shape": "rect",
+      "x": 18,
+      "y": 34,
+      "width": 64,
+      "height": 106,
+      "round": 2,
+      "w": 0.6,
+      "dash": true
+    },
+    {
+      "shape": "circle",
+      "cx": 50,
+      "cy": 66,
+      "r": 9,
+      "w": 0.8,
+      "dash": true
+    },
+    {
+      "shape": "circle",
+      "cx": 35,
+      "cy": 110,
+      "r": 8,
+      "w": 0.8,
+      "dash": true
+    },
+    {
+      "shape": "circle",
+      "cx": 65,
+      "cy": 110,
+      "r": 8,
+      "w": 0.8,
+      "dash": true
+    },
+    {
+      "d": "M45 75 L38 101 M55 75 L62 101",
+      "w": 0.7,
+      "dash": true
+    },
+    {
+      "shape": "arrow",
+      "from": [
+        88,
+        86
+      ],
+      "to": [
+        122,
+        86
+      ],
+      "bend": -0.2,
+      "accent": true,
+      "w": 0.95
+    },
+    {
+      "d": "M126 34 L184 32 L186 140 L124 142 Z",
+      "fill": "paper"
+    },
+    {
+      "d": "M126 50 L185 49",
+      "w": 0.7
+    },
+    {
+      "shape": "circle",
+      "cx": 155,
+      "cy": 72,
+      "r": 10,
+      "fill": "tint"
+    },
+    {
+      "shape": "circle",
+      "cx": 137,
+      "cy": 114,
+      "r": 9,
+      "fill": "tint"
+    },
+    {
+      "shape": "circle",
+      "cx": 173,
+      "cy": 114,
+      "r": 9,
+      "fill": "tint"
+    },
+    {
+      "d": "M150 81 L140 106 M160 81 L170 106",
+      "w": 0.8
+    }
+  ]
+}

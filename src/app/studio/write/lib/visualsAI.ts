@@ -19,7 +19,7 @@ import {
   type SketchCheck,
   type SketchRequest,
 } from '@/lib/visuals';
-import { MOTIF_NAMES } from '@/lib/doodles';
+import { DOODLES, MOTIF_NAMES } from '@/lib/doodles';
 import { API_KEY, MODEL_KEY, MODELS, ReviseError, explainApiError, readSetting } from './revise';
 
 /** 처음 한 번 + 고쳐 달라는 부탁 두 번 */
@@ -75,7 +75,7 @@ export type ThumbnailAsk = Omit<PostForPrompt, 'usedMotifs'> & { hint?: string }
 export function drawThumbnail(post: ThumbnailAsk, opts: { signal?: AbortSignal; onTry?: (n: number) => void } = {}) {
   const prompt = thumbnailPrompt({ ...post, usedMotifs: MOTIF_NAMES });
   if (post.hint) prompt.user += `\n\n글쓴이의 부탁: ${post.hint}`;
-  return ask<DoodleCheck>(prompt, (t) => parseDoodleReply(t, { existing: MOTIF_NAMES }), opts);
+  return ask<DoodleCheck>(prompt, (t) => parseDoodleReply(t, { existing: MOTIF_NAMES, library: DOODLES }), opts);
 }
 
 export function drawSketch(req: SketchRequest, opts: { signal?: AbortSignal; onTry?: (n: number) => void } = {}) {
