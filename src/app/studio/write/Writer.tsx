@@ -89,6 +89,8 @@ export default function Writer({
   const openDraft = useCallback((d: Draft) => {
     setOpen(d);
     setQuery({ d: d.id });
+    // 목록을 내려 본 자리 그대로 열리면 화면이 바닥에 걸려 있으니, 글은 늘 맨 위에서 엽니다.
+    window.scrollTo(0, 0);
     askPersist();
   }, []);
 
