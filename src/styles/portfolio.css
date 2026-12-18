@@ -888,25 +888,59 @@
   color: var(--text-3);
   font: 400 23px/1 var(--font-hand);
 }
+.pf-rail-list {
+  position: relative;
+}
+/* 글 목차와 같은 연필 세로 선. 지금 읽는 사례 옆에는 파란 획을 덧긋습니다. */
+.pf-rail-line {
+  --sketch-ink: color-mix(in srgb, var(--text-3) 70%, transparent);
+  --sketch-width: 1.3;
+  --sketch-draw: 900ms;
+}
 .pf-rail ol {
   display: grid;
   gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
-  border-left: 1px solid var(--line-strong);
 }
 .pf-rail a {
+  position: relative;
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
   gap: 2px 8px;
-  margin-left: -1px;
-  padding: 10px 12px 11px 14px;
-  border-left: 2px solid transparent;
-  border-radius: 0 10px 10px 0;
-  transition:
-    background-color var(--t-fast) var(--ease),
-    border-color var(--t-fast) var(--ease);
+  padding: 10px 12px 11px 16px;
+  transition: transform 260ms var(--ease);
+}
+.pf-rail a:hover {
+  transform: translateX(2px);
+}
+.pf-rail-chip {
+  display: none;
+}
+.pf-rail-mark {
+  position: absolute;
+  left: -1px;
+  top: 12px;
+  width: 6px;
+  height: calc(100% - 24px);
+  max-width: none;
+  overflow: visible;
+  filter: url(#pencil-mark);
+}
+.pf-rail-mark path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 160ms var(--ease);
+}
+.pf-rail a[aria-current] .pf-rail-mark path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 480ms var(--ease) 120ms;
 }
 .pf-rail-no {
   grid-row: span 2;
@@ -915,6 +949,7 @@
   font-size: 12px;
 }
 .pf-rail-label {
+  justify-self: start;
   color: var(--text);
   font-size: 15px;
   font-weight: 600;
@@ -928,12 +963,11 @@
 .pf-rail a:is(:hover, :focus-visible) .pf-rail-label {
   color: var(--accent-strong);
 }
-.pf-rail a[aria-current] {
-  border-left-color: var(--accent);
-  background: linear-gradient(90deg, var(--accent-soft), transparent);
-}
-.pf-rail a[aria-current] :is(.pf-rail-no, .pf-rail-label) {
+.pf-rail a[aria-current] .pf-rail-no {
   color: var(--accent-strong);
+}
+.pf-rail a[aria-current] .pf-rail-label {
+  color: var(--text);
 }
 .pf-rail a[aria-current] .pf-rail-tag {
   color: var(--text-2);
@@ -1077,8 +1111,12 @@
     display: flex;
     gap: 8px;
     overflow-x: auto;
-    border-left: 0;
+    padding: 3px 2px;
     scrollbar-width: none;
+  }
+  .pf-rail-line,
+  .pf-rail-mark {
+    display: none;
   }
   .pf-rail ol::-webkit-scrollbar {
     display: none;
@@ -1091,11 +1129,24 @@
     align-items: baseline;
     gap: 6px;
     margin: 0;
-    padding: 7px 14px;
-    border: 1px solid var(--line-strong);
-    border-radius: 999px;
-    background: var(--bg-soft);
+    padding: 7px 15px;
     white-space: nowrap;
+  }
+  .pf-rail a:hover {
+    transform: none;
+  }
+  /* 칩 테두리도 연필로 두릅니다. 지금 읽는 칩은 파란 잉크로 다시 긋고 옅게 칠합니다. */
+  .pf-rail-chip {
+    display: block;
+    --sketch-fill: var(--bg-soft);
+    --sketch-width: 1.25;
+    --sketch-draw: 520ms;
+  }
+  .pf-rail a > :not(svg) {
+    position: relative;
+  }
+  .pf-rail .pf-rail-label {
+    background-image: none;
   }
   .pf-rail-no {
     padding-top: 0;
@@ -1103,9 +1154,12 @@
   .pf-rail-label {
     font-size: 14px;
   }
-  .pf-rail a[aria-current] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
+  .pf-rail a[aria-current] .pf-rail-chip {
+    --sketch-ink: var(--accent);
+    --sketch-fill: color-mix(in srgb, var(--accent) 16%, var(--bg-soft));
+  }
+  .pf-rail a[aria-current] .pf-rail-label {
+    color: var(--accent-strong);
   }
   .pf-reader-body {
     max-width: none;

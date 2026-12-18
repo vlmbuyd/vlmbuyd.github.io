@@ -1,12 +1,16 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import SketchFrame from '@/components/sketch/SketchFrame';
+import InkText from '@/components/sketch/InkText';
+import { markPath } from '@/lib/pencilFrame';
 
 export type ReaderCase = { id: string; no: string; label: string; tag: string };
 
 /**
  * 프로젝트 페이지 안에서 다섯 사례를 차례로 이어 보여 줍니다.
  * 넓은 화면에서는 왼쪽 목차가, 좁은 화면에서는 위쪽 칩 줄이 따라와서 어느 사례에서든 다른 사례로 바로 건너갈 수 있습니다.
+ * 글 목차(TocRail)와 같은 연필 세로 선, 지금 읽는 자리의 획과 밑줄을 씁니다.
  */
 export default function CaseReader({ cases, children }: { cases: ReaderCase[]; children: ReactNode }) {
   const [active, setActive] = useState(-1);
@@ -55,17 +59,26 @@ export default function CaseReader({ cases, children }: { cases: ReaderCase[]; c
     <div className="pf-reader">
       <nav className="pf-rail" aria-label="사례 목차">
         <p className="pf-rail-title">사례 {cases.length}가지</p>
-        <ol ref={listRef}>
-          {cases.map((c, i) => (
-            <li key={c.id}>
-              <a href={`#${c.id}`} aria-current={i === active ? 'location' : undefined} data-ph="portfolio_case" data-ph-section={c.id}>
-                <span className="pf-rail-no mono">{c.no}</span>
-                <span className="pf-rail-label">{c.label}</span>
-                <span className="pf-rail-tag">{c.tag}</span>
-              </a>
-            </li>
-          ))}
-        </ol>
+        <div className="pf-rail-list">
+          <SketchFrame seed="knot-cases" kind="vline" className="pf-rail-line" />
+          <ol ref={listRef}>
+            {cases.map((c, i) => (
+              <li key={c.id}>
+                <a href={`#${c.id}`} aria-current={i === active ? 'location' : undefined} data-ph="portfolio_case" data-ph-section={c.id}>
+                  <SketchFrame seed={`knot-chip-${c.id}`} radius={18} fill className="pf-rail-chip" />
+                  <svg className="pf-rail-mark" viewBox="0 0 8 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                    <path pathLength={1} d={markPath(c.id)} />
+                  </svg>
+                  <span className="pf-rail-no mono">{c.no}</span>
+                  <InkText seed={c.id} on={i === active} className="pf-rail-label">
+                    {c.label}
+                  </InkText>
+                  <span className="pf-rail-tag">{c.tag}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
         <a className="pf-rail-pdf" href="/portfolio/kim-yean-knot.pdf" download="김예안_knot_포트폴리오.pdf" data-ph="portfolio_download">
           PDF로 받기 <span aria-hidden="true">↓</span>
         </a>
