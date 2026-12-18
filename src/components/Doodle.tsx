@@ -28,6 +28,8 @@ type Props = {
   asGroup?: boolean;
   transform?: string;
   delay?: number;
+  /** 포인트 색 선만(accent) 또는 나머지 선만(plain) 그립니다. 같은 그림을 두 겹으로 나눠 따로 움직일 때 씁니다. */
+  part?: 'accent' | 'plain';
 };
 
 export default function Doodle({
@@ -44,8 +46,10 @@ export default function Doodle({
   asGroup = false,
   transform,
   delay = 0,
+  part,
 }: Props) {
-  const strokes = DOODLES[name] ?? DOODLES.pencil;
+  const all = DOODLES[name] ?? DOODLES.pencil;
+  const strokes = part ? all.filter((s) => !!s.accent === (part === 'accent')) : all;
   const fillColor = (f?: string) => (f === 'paper' ? paper : f === 'tint' ? tint : f === 'ink' ? ink : 'none');
   const filter = boil === 'always' ? 'url(#pencil-boil)' : 'url(#pencil)';
   const fills = strokes.filter((s) => s.fill);

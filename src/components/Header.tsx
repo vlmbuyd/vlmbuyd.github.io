@@ -15,10 +15,14 @@ import { underlinePath } from '@/lib/handmark';
 import s from './Header.module.css';
 
 const underline = underlinePath('blog-ink');
-// 6 과 b 를 겹친 첫 글자를 펜 한 획으로 따라가는 길. 6 처럼 위에서 내려와 아래 고리를 닫고,
-// 다시 위로 올라가 b 의 고리를 닫은 뒤 꼬리를 튕깁니다. 이 굵은 선을 가림막으로 써서 글자가 그려지듯 드러납니다.
-const JUNE_PEN =
-  'M122 22 C97 26 79 47 67 76 C56 104 49 132 56 150 C66 166 98 166 124 158 C146 150 154 128 146 112 C138 100 112 100 90 116 C104 98 124 74 136 50 C142 34 136 22 120 22 M84 120 C104 112 118 140 146 136 C160 133 168 126 176 118';
+// 6 과 b 를 겹친 첫 글자를 그리는 펜의 길. 6 을 쓰는 순서대로 위에서 왼쪽으로 내려와 아래를 돌고,
+// 오른쪽으로 올라가 가운데에서 고리를 닫습니다. 마지막에 b 의 등줄기를 타고 처음 자리로 돌아갑니다.
+// 굵은 선을 가림막으로 써서 흰 글자가 이 순서대로 드러나고, 같은 6 의 길을 포인트 색 선이 조금 늦게 따라옵니다.
+const JUNE_SIX =
+  'M142 28 C130 20 110 20 96 30 C80 42 66 62 56 86 C46 110 42 140 54 156 C66 168 104 166 124 154 C144 142 146 114 134 102 C122 92 100 96 84 112';
+const JUNE_PEN = `${JUNE_SIX} C92 100 104 86 116 70 C126 54 138 40 142 28`;
+// 글자를 가로지르는 파란 꼬리를 왼쪽에서 오른쪽으로 긋는 길
+const JUNE_TAIL = 'M84 120 C104 112 118 140 146 136 C160 133 168 126 176 118';
 // 공유 이미지의 손글씨에서 첫 글자만 따로 움직일 수 있도록 배치합니다.
 const letters = [
   ['juneloop', 'translate(84 104.5) rotate(-1.8) scale(1.144)'],
@@ -26,6 +30,8 @@ const letters = [
   ['peno', 'translate(323 104.5) rotate(0.2) scale(1.144)'],
   ['peng', 'translate(480 147) rotate(0.2) scale(1.2 1.29)'],
 ] as const;
+const JUNE_AT = `${letters[0][1]} translate(-100 -100)`;
+const INK_SET = { ink: 'var(--text)', paper: 'var(--text)', tint: 'var(--accent)', accent: 'var(--accent)', offset: 0 };
 
 function BlogMark() {
   return (
@@ -33,22 +39,21 @@ function BlogMark() {
       <svg viewBox="0 0 544 264" className={s.wordmark} aria-hidden="true">
         <defs>
           <mask id="june-pen" maskUnits="userSpaceOnUse" x="-40" y="-40" width="624" height="344">
-            <path className={s.pen} d={JUNE_PEN} transform={`${letters[0][1]} translate(-100 -100)`} pathLength={1} />
+            <path className={s.pen} d={JUNE_PEN} transform={JUNE_AT} pathLength={1} />
+          </mask>
+          <mask id="june-tail" maskUnits="userSpaceOnUse" x="-40" y="-40" width="624" height="344">
+            <path className={s.tail} d={JUNE_TAIL} transform={JUNE_AT} pathLength={1} />
           </mask>
         </defs>
-        {letters.map(([name, position]) => (
-          <g key={name} mask={name === 'juneloop' ? 'url(#june-pen)' : undefined}>
-            <Doodle
-              asGroup
-              name={name}
-              transform={`${position} translate(-100 -100)`}
-              ink="var(--text)"
-              paper="var(--text)"
-              tint="var(--accent)"
-              accent="var(--accent)"
-              offset={0}
-            />
-          </g>
+        <g mask="url(#june-pen)">
+          <Doodle asGroup part="plain" name="juneloop" transform={JUNE_AT} {...INK_SET} />
+        </g>
+        <g mask="url(#june-tail)">
+          <Doodle asGroup part="accent" name="juneloop" transform={JUNE_AT} {...INK_SET} />
+        </g>
+        <path className={s.trail} d={JUNE_SIX} transform={JUNE_AT} pathLength={1} />
+        {letters.slice(1).map(([name, position]) => (
+          <Doodle key={name} asGroup name={name} transform={`${position} translate(-100 -100)`} {...INK_SET} />
         ))}
         <svg x="41" y="192" width="329" height="37" className={s.underline} viewBox="0 0 100 12" preserveAspectRatio="none">
           <path d={underline} pathLength={1} />

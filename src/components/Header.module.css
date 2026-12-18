@@ -41,12 +41,28 @@
 .wordmark :global(.doodle) {
   filter: url(#pencil-mark);
 }
-.pen {
+.pen,
+.tail {
   fill: none;
   stroke: white; /* 가림막의 보이는 부분 */
-  stroke-width: 48;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.pen {
+  stroke-width: 44;
+}
+.tail {
+  stroke-width: 30;
+}
+/* 흰 획을 조금 늦게 따라오는 포인트 색 선. 평소에는 보이지 않습니다. */
+.trail {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  filter: url(#pencil-mark);
 }
 .underline {
   overflow: visible;
@@ -57,25 +73,36 @@
   filter: url(#pencil-mark);
 }
 
-/* 마우스를 올리면 6 과 b 를 겹친 첫 글자만 펜 한 획으로 다시 그려지고, 이어서 밑줄이 그어집니다.
+/* 마우스를 올리면 6 과 b 를 겹친 첫 글자만 다시 그려집니다.
+   1. 흰 획이 6 을 쓰는 순서대로 위에서 내려와 아래를 돌고 가운데에서 고리를 닫습니다.
+   2. 같은 6 의 길을 포인트 색 선이 조금 늦게 따라오다가 흐려집니다.
+   3. 고리가 닫힐 즈음 파란 꼬리가 왼쪽에서 오른쪽으로 그어지고, 이어서 밑줄이 그어집니다.
    나머지 글자는 그대로 있고, 움직임 줄이기 설정이면 다 그려진 로고로 둡니다. */
 @media (prefers-reduced-motion: no-preference) {
-  .home:is(:hover, :focus-visible) .pen {
+  .home:is(:hover, :focus-visible) :is(.pen, .tail, .trail, .underline path) {
     stroke-dasharray: 1;
+  }
+  .home:is(:hover, :focus-visible) .pen {
     animation: pen-draw var(--t-draw) var(--ease-in-out) both;
   }
+  .home:is(:hover, :focus-visible) .trail {
+    animation: pen-trail calc(var(--t-draw) * 1.2) var(--ease-in-out) calc(var(--t-draw) * 0.14) both;
+  }
+  .home:is(:hover, :focus-visible) .tail {
+    animation: pen-draw calc(var(--t-draw) * 0.4) var(--ease) calc(var(--t-draw) * 0.72) both;
+  }
   .home:is(:hover, :focus-visible) .underline path {
-    stroke-dasharray: 1;
-    animation: underline-in calc(var(--t-draw) + var(--t-base)) var(--ease) both;
+    animation: pen-draw var(--t-slow) var(--ease) calc(var(--t-draw) * 0.95) both;
   }
 }
 @keyframes pen-draw {
   from { stroke-dashoffset: 1; }
   to { stroke-dashoffset: 0; }
 }
-@keyframes underline-in {
-  0%, 62% { stroke-dashoffset: 1; }
-  100% { stroke-dashoffset: 0; }
+@keyframes pen-trail {
+  0% { stroke-dashoffset: 1; opacity: 0.85; }
+  60% { stroke-dashoffset: 0; opacity: 0.85; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
 }
 
 /* ── 알약 메뉴 ── */
