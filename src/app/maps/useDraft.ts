@@ -59,8 +59,17 @@ export function useDraft(id: string, original: Board) {
     return step;
   }
 
+  /** GitHub에 저장한 뒤 지금 보드를 새 기준으로 삼고 브라우저 초안을 지웁니다. */
+  function accept() {
+    setDraft(undefined);
+    try {
+      localStorage.removeItem(key);
+    } catch {}
+    setWarning('');
+  }
+
   function restore() {
-    if (!window.confirm('이 브라우저에 저장한 초안과 편집 기록을 지우고 공개 원본으로 돌아갈까요?')) return false;
+    if (!window.confirm('저장하지 않은 변경과 편집 기록을 지우고 마지막으로 저장한 상태로 돌아갈까요?')) return false;
     setPast(empty);
     setFuture(empty);
     save(original);
@@ -77,7 +86,7 @@ export function useDraft(id: string, original: Board) {
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
 
-  return { editing, setEditing, map, hasDraft: !!draft, warning, commit, travel, canUndo: !!past.length, canRedo: !!future.length, restore, download };
+  return { editing, setEditing, map, hasDraft: !!draft, warning, commit, travel, accept, canUndo: !!past.length, canRedo: !!future.length, restore, download };
 }
 
 // 원본과 겹치지 않는 빈 공간을 화면 중심에서부터 찾습니다.

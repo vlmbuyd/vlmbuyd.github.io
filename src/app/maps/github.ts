@@ -1,0 +1,153 @@
+'use client';
+
+import { useEffect, useSyncExternalStore } from 'react';
+
+// 사이트 주인만 GitHub에 바로 저장할 수 있게 합니다.
+// 토큰은 이 브라우저의 localStorage에만 두고, 저장소에는 절대 올리지 않습니다.
+export const OWNER = 'vlmbuyd';
+export const REPO = 'vlmbuyd.github.io';
+const BRANCH = 'main';
+const KEY = 'site-editor:github-token';
+const SIGNATURE = { name: OWNER, email: `${OWNER}@users.noreply.github.com` };
+
+export type OwnerState =
+  | { status: 'unknown' | 'checking' | 'visitor' }
+  | { status: 'owner'; login: string }
+  | { status: 'error'; message: string };
+
+let state: OwnerState = { status: 'unknown' };
+const listeners = new Set<() => void>();
+const server: OwnerState = { status: 'unknown' };
+function set(next: OwnerState) {
+  state = next;
+  listeners.forEach((l) => l());
+}
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function token() {
+  try {
+    return localStorage.getItem(KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export class GitHubError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+function explain(status: number, write = false) {
+  if (status === 401) return '토큰이 만료되었거나 잘못되었어요. 작업실에서 토큰을 다시 연결해 주세요.';
+  if (status === 403 || (write && status === 404)) return '이 토큰으로는 저장소에 쓸 수 없어요. Contents 권한이 Read and write인지 확인해 주세요.';
+  if (status === 409 || status === 422) return '다른 곳에서 먼저 바뀌었어요. 내보내기로 지금 작업을 받아 두고 새로 고친 뒤 다시 저장해 주세요.';
+  if (status === 0) return 'GitHub에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.';
+  return `GitHub가 요청을 받지 않았어요. (${status})`;
+}
+
+async function call(path: string, init: RequestInit = {}, secret = token()) {
+  let res: Response;
+  try {
+    res = await fetch('https://api.github.com' + path, {
+      ...init,
+      cache: 'no-store',
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${secret}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+      },
+    });
+  } catch {
+    throw new GitHubError(explain(0), 0);
+  }
+  return res;
+}
+
+async function check(secret: string) {
+  set({ status: 'checking' });
+  const res = await call('/user', {}, secret).catch((e: GitHubError) => e);
+  if (res instanceof GitHubError) return set({ status: 'error', message: res.message }), false;
+  if (!res.ok) return set({ status: 'error', message: explain(res.status) }), false;
+  const { login } = (await res.json()) as { login: string };
+  if (login.toLowerCase() !== OWNER) {
+    set({ status: 'error', message: `${login} 계정의 토큰이에요. 이 사이트는 ${OWNER} 계정만 편집할 수 있어요.` });
+    return false;
+  }
+  set({ status: 'owner', login });
+  return true;
+}
+
+/** 주인인지 확인한 결과를 여러 화면이 함께 씁니다. 처음 한 번만 GitHub에 물어봅니다. */
+export function useOwner() {
+  const snapshot = useSyncExternalStore(subscribe, () => state, () => server);
+  useEffect(() => {
+    if (state.status !== 'unknown') return;
+    const secret = token();
+    if (secret) check(secret);
+    else set({ status: 'visitor' });
+  }, []);
+  return snapshot;
+}
+
+export async function connect(secret: string) {
+  const trimmed = secret.trim();
+  if (!trimmed) return false;
+  const ok = await check(trimmed);
+  if (ok) {
+    try {
+      localStorage.setItem(KEY, trimmed);
+    } catch {
+      set({ status: 'error', message: '브라우저가 토큰을 저장하지 못하게 막고 있어요. 사생활 보호 모드인지 확인해 주세요.' });
+      return false;
+    }
+  }
+  return ok;
+}
+
+export function disconnect() {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {}
+  set({ status: 'visitor' });
+}
+
+const encode = (text: string) => {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+};
+const decode = (base64: string) => new TextDecoder().decode(Uint8Array.from(atob(base64.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
+const route = (path: string) => `/repos/${OWNER}/${REPO}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+
+/** 저장소의 최신 파일을 읽습니다. 파일이 없으면 undefined를 돌려줍니다. */
+export async function readFile(path: string) {
+  const res = await call(`${route(path)}?ref=${BRANCH}`);
+  if (res.status === 404) return undefined;
+  if (!res.ok) throw new GitHubError(explain(res.status), res.status);
+  const body = (await res.json()) as { sha: string; content: string; encoding: string };
+  if (body.encoding !== 'base64') throw new GitHubError('파일이 너무 커서 읽지 못했어요.', 413);
+  return { sha: body.sha, text: decode(body.content) };
+}
+
+/** 파일을 main에 커밋합니다. sha가 없으면 새 파일로 만듭니다. 새 sha를 돌려줍니다. */
+export async function writeFile(path: string, text: string, message: string, sha?: string) {
+  const res = await call(route(path), {
+    method: 'PUT',
+    body: JSON.stringify({ message, content: encode(text), branch: BRANCH, sha, author: SIGNATURE, committer: SIGNATURE }),
+  });
+  if (!res.ok) {
+    if (res.status === 422 && !sha) throw new GitHubError('같은 이름의 파일이 이미 있어요. 다른 주소를 골라 주세요.', 422);
+    throw new GitHubError(explain(res.status, true), res.status);
+  }
+  const body = (await res.json()) as { content: { sha: string } };
+  return body.content.sha;
+}

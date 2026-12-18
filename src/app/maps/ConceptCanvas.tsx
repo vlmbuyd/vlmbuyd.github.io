@@ -4,9 +4,11 @@ import Link from 'next/link';
 import { Fragment, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { track } from '@/scripts/analytics';
 import { arrange, clusters, GRID, marquee, snapMove, translate, type Guides } from './alignment';
-import { bounds, content, toBoard } from './board';
+import { bounds, content, toBoard, toCanvas } from './board';
 import { useDraft, makeEdge, place } from './useDraft';
-import { EditorTools, CardDialog, Mark, type Input } from './Editor';
+import { EditorTools, CardDialog, LinkDialog, Swatches, Mark, type Input, type Sync } from './Editor';
+import { readFile, useOwner, writeFile } from './github';
+import { vars } from '@/lib/css';
 import { Scene } from './Scene';
 import { ink, type Board, type Card } from './model';
 import s from './map.module.css';
@@ -17,22 +19,32 @@ type Drag = {
   origin: Point;
   target?: string;
   moved: boolean;
-  mode: 'select' | 'pan' | 'move';
+  mode: 'select' | 'pan' | 'move' | 'resize';
   retain: string[];
   preview?: Card[];
   members?: Map<string, Card>;
 };
-type Props = { map: Board; id: string; title: string; series: string; book: string };
+type Props = { map: Board; id: string; title: string; series: string; book: string; sha?: string };
 const limit = (x: number, min: number, max: number) => Math.max(min, Math.min(x, max));
 const center = (n: Card) => ({ x: n.x + n.width / 2, y: n.y + n.height / 2 });
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const name = (n: Card) => n.plain.split('\n')[0].slice(0, 64) || '그림';
 const readable = (n: Card) => n.type === 'text' || !!n.label;
 
-export default function ConceptCanvas({ map: original, id, title, series, book }: Props) {
-  const draft = useDraft(id, original);
+export default function ConceptCanvas({ map: original, id, title, series, book, sha }: Props) {
+  const owner = useOwner();
+  const isOwner = owner.status === 'owner';
+  // 주인이 편집을 시작하면 저장소의 최신 파일을 기준으로 삼습니다. 배포를 기다리는 동안에도 마지막 저장본에서 이어 갑니다.
+  const [remote, setRemote] = useState(sha ? { board: original, sha } : undefined);
+  const base = remote?.board ?? original;
+  const draft = useDraft(id, base);
   const { editing, map } = draft;
+  const latest = useRef(map);
+  latest.current = map;
+  const [sync, setSync] = useState<Sync>({ state: 'idle' });
+  const path = `content/maps/${id}.canvas`;
   const [form, setForm] = useState<'add' | 'edit'>();
+  const [linkForm, setLinkForm] = useState<string>();
   const [linking, setLinking] = useState(false);
   const [message, setMessage] = useState('');
   const frame = useRef<HTMLDivElement>(null);
@@ -227,6 +239,10 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
       }
       return;
     }
+    if (editing && active && (e.target as Element).closest('[data-resize]')) {
+      drag.current = { origin: p, target: active.id, moved: false, mode: 'resize', retain: [] };
+      return;
+    }
     const canSelect = editing && !linking && (multi || e.shiftKey);
     // 터치 브라우저는 빈 곳을 눌러도 가까운 카드를 대상으로 잡을 수 있다.
     const hit = canSelect && e.pointerType === 'touch' ? document.elementFromPoint(e.clientX, e.clientY) : (e.target as Element);
@@ -264,6 +280,16 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
       setRange(marquee(map.nodes, d.origin, p, cam, d.retain));
       return;
     }
+    if (d.mode === 'resize') {
+      d.moved = true;
+      const n = map.nodes.find((n) => n.id === d.target)!;
+      const fit = (v: number) => (grid && !e.altKey ? Math.round(v / GRID) * GRID : Math.round(v));
+      const width = Math.max(60, fit(n.width + (p.x - d.origin.x) / cam.k));
+      const height = Math.max(40, fit(n.height + (p.y - d.origin.y) / cam.k));
+      d.preview = map.nodes.map((m) => (m.id === n.id ? { ...m, width, height } : m));
+      setMoving(d.preview);
+      return;
+    }
     const dx = p.x - (d.moved ? prev : d.origin).x,
       dy = p.y - (d.moved ? prev : d.origin).y;
     d.moved = true;
@@ -297,7 +323,9 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
     const d = drag.current;
     if (!points.current.delete(e.pointerId)) return;
     if (e.type === 'pointerup' && d) {
-      if (!d.moved) {
+      if (!d.moved && d.mode === 'resize') {
+        // 손잡이를 누르기만 했다면 아무것도 바꾸지 않습니다.
+      } else if (!d.moved) {
         const n = nodes.find((n) => n.id === d.target);
         if (n && editing && !linking) {
           if (multi || e.shiftKey) chooseCard(n.id);
@@ -319,7 +347,39 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
     }
     drag.current = null;
   }
-  function toggleEditor() {
+  async function load() {
+    setSync({ state: 'loading' });
+    try {
+      const file = await readFile(path);
+      if (!file) throw Error('저장소에서 이 지도 파일을 찾지 못했어요.');
+      const board = toBoard(JSON.parse(file.text));
+      setRemote({ board, sha: file.sha });
+      setSync({ state: 'idle' });
+      toggleEditor(board);
+    } catch (e) {
+      setSync({ state: 'error', message: e instanceof Error ? e.message : '지도를 불러오지 못했어요.' });
+    }
+  }
+  async function publish() {
+    if (!isOwner || !remote || sync.state === 'saving' || !draft.hasDraft) return;
+    const board = map;
+    setSync({ state: 'saving' });
+    try {
+      const next = await writeFile(path, JSON.stringify(toCanvas(board), null, 2) + '\n', `${title} 컨셉맵 수정`, remote.sha);
+      setRemote({ board, sha: next });
+      // 저장하는 동안 더 고쳤다면 그 변경은 초안으로 남겨 둡니다.
+      if (latest.current === board) draft.accept();
+      setSync({ state: 'saved' });
+    } catch (e) {
+      setSync({ state: 'error', message: e instanceof Error ? e.message : '저장하지 못했어요.' });
+    }
+  }
+  const publishByKey = useEffectEvent(publish);
+  function toggleEditor(loaded?: Board) {
+    if (!editing && !remote && !loaded) {
+      load();
+      return;
+    }
     drag.current = null;
     setRange(undefined);
     select(undefined);
@@ -329,8 +389,30 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
     setHelp(false);
     setMoving(undefined);
     search('');
+    setLinkForm(undefined);
     draft.setEditing(!editing);
-    if (editing) reset(original);
+    if (editing) reset(base);
+    else if (loaded && (loaded.origin.x !== original.origin.x || loaded.origin.y !== original.origin.y)) reset(loaded);
+  }
+  /** 고른 카드를 감싸는 그룹을 만들고 이름을 바로 고칠 수 있게 엽니다. */
+  function wrap() {
+    const picked = map.nodes.filter((n) => selection.includes(n.id));
+    if (!picked.length) return;
+    const pad = GRID * 2;
+    const x = Math.min(...picked.map((n) => n.x)) - pad,
+      y = Math.min(...picked.map((n) => n.y)) - pad;
+    const width = Math.max(...picked.map((n) => n.x + n.width)) + pad - x,
+      height = Math.max(...picked.map((n) => n.y + n.height)) + pad - y;
+    const label = '새 그룹';
+    const group: Card = { id: crypto.randomUUID(), type: 'group', label, x, y, width, height, inset: 0, ...content(label) };
+    draft.commit(selection, { nodes: [group, ...map.nodes] });
+    setMulti(false);
+    select(group.id);
+    setForm('edit');
+  }
+  function paint(color?: string) {
+    const chosen = new Set(selection);
+    draft.commit(selection, { nodes: map.nodes.map((n) => (chosen.has(n.id) ? { ...n, color } : n)) });
   }
   function apply({ raw, width, height, color }: Input) {
     const old = form === 'edit' ? active : undefined;
@@ -433,11 +515,16 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
   });
   // 도구를 누르거나 카드가 사라져도 실행 취소가 동작하도록 편집 중에만 문서에서 받는다.
   useEffect(() => {
-    if (!editing || form) return;
+    if (!editing || form || linkForm) return;
     const handle = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.altKey || !(event.ctrlKey || event.metaKey)) return;
       if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest('input, textarea, select, dialog'))) return;
       const key = event.code || 'Key' + event.key.toUpperCase();
+      if (key === 'KeyS') {
+        event.preventDefault();
+        publishByKey();
+        return;
+      }
       if (key === 'KeyA' || key === 'KeyC' || key === 'KeyD' || key === 'KeyV') {
         event.preventDefault();
         if (!drag.current) editKey(key);
@@ -449,7 +536,7 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
     };
     document.addEventListener('keydown', handle);
     return () => document.removeEventListener('keydown', handle);
-  }, [editing, form]);
+  }, [editing, form, linkForm]);
   function startLink() {
     setMulti(false);
     setMessage('연결할 카드를 누르거나 검색하세요.');
@@ -470,7 +557,7 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
       data-editing={editing || undefined}
       data-canvas={id}
       onKeyDown={(e) => {
-        if (form || e.nativeEvent.isComposing) return;
+        if (form || linkForm || e.nativeEvent.isComposing) return;
         if (drag.current?.mode === 'select') {
           if (e.key === 'Escape') {
             drag.current = null;
@@ -570,23 +657,28 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
             </div>
           )}
         </div>
-        <button
-          className={s.editButton}
-          aria-label={editing ? '편집 마치기' : draft.hasDraft ? '이어서 편집' : '편집'}
-          aria-pressed={editing}
-          onClick={toggleEditor}
-        >
-          <Mark icon={editing ? 'tick' : 'pencil'} />
-          {editing ? (
-            '완료'
-          ) : draft.hasDraft ? (
-            <>
-              <span>이어서 </span>편집
-            </>
-          ) : (
-            '편집'
-          )}
-        </button>
+        {(isOwner || editing) && (
+          <button
+            className={s.editButton}
+            aria-label={editing ? '편집 마치기' : draft.hasDraft ? '이어서 편집' : '편집'}
+            aria-pressed={editing}
+            disabled={sync.state === 'loading'}
+            onClick={() => toggleEditor()}
+          >
+            <Mark icon={editing ? 'tick' : 'pencil'} />
+            {editing ? (
+              '완료'
+            ) : sync.state === 'loading' ? (
+              '불러오는 중'
+            ) : draft.hasDraft ? (
+              <>
+                <span>이어서 </span>편집
+              </>
+            ) : (
+              '편집'
+            )}
+          </button>
+        )}
         <button
           aria-label="사용 방법"
           aria-expanded={help}
@@ -601,6 +693,8 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
       {editing && (
         <EditorTools
           draft={draft}
+          sync={sync}
+          save={publish}
           grid={grid}
           toggleGrid={() => setGrid(!grid)}
           multi={multi}
@@ -620,7 +714,10 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
           travel={travel}
           importCanvas={importCanvas}
           restore={() => {
-            if (draft.restore()) reset(original);
+            if (draft.restore()) {
+              setSync({ state: 'idle' });
+              reset(base);
+            }
           }}
         />
       )}
@@ -648,11 +745,28 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
         >
           <div className={s.world} style={{ visibility: size.w ? 'visible' : 'hidden', transform: `translate(${cam.x}px,${cam.y}px) scale(${cam.k})` }}>
             <Scene {...map} nodes={nodes} active={highlighted[0]} selected={highlighted} layout={map.nodes} />
+            {editing && active && selection.length === 1 && !linking && (
+              <span
+                data-resize
+                aria-hidden="true"
+                title="끌어서 크기 바꾸기"
+                className={s.resize}
+                style={vars({ left: active.x + active.width - 8 / cam.k, top: active.y + active.height - 8 / cam.k, '--k': cam.k })}
+              />
+            )}
           </div>
           {range && <div aria-hidden="true" className={s.marquee} style={range.box} />}
           {guides.x !== undefined && <i aria-hidden="true" className={s.guideX} style={{ left: cam.x + guides.x * cam.k }} />}
           {guides.y !== undefined && <i aria-hidden="true" className={s.guideY} style={{ top: cam.y + guides.y * cam.k }} />}
         </div>
+        {sync.state === 'error' && !editing && (
+          <p className={s.notice} role="alert">
+            {sync.message}
+            <button onClick={() => setSync({ state: 'idle' })} aria-label="알림 닫기">
+              ×
+            </button>
+          </p>
+        )}
         {help && (
           <div className={s.help}>
             <button onClick={clear} aria-label="도움말 닫기">
@@ -661,8 +775,8 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
             <strong>{editing ? '컨셉맵 편집하기' : '컨셉맵 둘러보기'}</strong>
             {editing && (
               <p>
-                카드를 눌러 글이나 크기를 고치고, ‘연결하기’를 눌러 다른 카드를 선택하세요. 편집을 마치면 공개 원본이 보입니다. 초안은 이 브라우저에서 이어서
-                편집할 수 있어요.
+                카드를 눌러 글이나 크기를 고치고, ‘연결하기’를 눌러 다른 카드를 선택하세요. ‘저장’을 누르면 GitHub에 바로 커밋되고 1~2분 뒤 사이트에
+                반영됩니다. 저장하기 전의 변경은 이 브라우저에 남아 있어요.
               </p>
             )}
             <p>빈 곳을 끌어 이동하고 휠이나 두 손가락으로 확대하세요.</p>
@@ -672,12 +786,15 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
                 <p>Shift를 누른 채 빈 곳에서 드래그하면 선택에 추가됩니다. 드래그 도중 Esc를 누르면 취소됩니다.</p>
                 <p>방향키로 한 칸씩 옮깁니다. Alt를 누른 채로 끌거나 방향키를 누르면 격자에 맞추지 않습니다.</p>
                 <p>Ctrl 또는 ⌘와 Z를 함께 누르면 되돌립니다. Shift도 누르면 다시 실행합니다.</p>
-                <p>빈 곳을 두 번 누르면 그 자리에 카드를 추가합니다.</p>
+                <p>빈 곳을 두 번 누르면 그 자리에 카드를 추가합니다. 고른 카드의 오른쪽 아래 손잡이를 끌면 크기가 바뀝니다.</p>
+                <p>여러 장을 고른 뒤 ‘그룹으로 묶기’를 누르면 둘레에 그룹이 생기고, 색을 한 번에 바꿀 수 있습니다.</p>
+                <p>카드를 고르면 아래에 연결 목록이 나옵니다. ‘고치기’로 연결 이름과 색, 화살표 방향을 바꿉니다.</p>
+                <p>Ctrl 또는 ⌘와 S를 함께 누르면 저장합니다.</p>
                 <p>Ctrl 또는 ⌘와 함께 A는 전체 선택, C는 복사, V는 붙여 넣기, D는 복제입니다. 복사한 카드는 옵시디언 캔버스에도 붙일 수 있습니다.</p>
                 <p>‘가져오기’로 옵시디언에서 만든 .canvas 파일을 그대로 불러올 수 있습니다.</p>
               </>
             ) : (
-              <p>카드를 누르면 연결된 개념을 따라갈 수 있습니다. 30% 이상에서 카드를 끌면 위치가 바뀝니다. 편집을 누르면 배치를 저장할 수 있습니다.</p>
+              <p>카드를 누르면 연결된 개념을 따라갈 수 있습니다. 30% 이상에서 카드를 끌면 잠시 위치를 바꿔 볼 수 있습니다.</p>
             )}
             <p>카드 위에서 Shift를 누르고 끌면 화면 전체가 움직입니다.</p>
             <p>개념 찾기 /　이동 방향키　확대와 축소 + −　전체 0　처음 Home</p>
@@ -691,6 +808,12 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
                 <div className={s.editActions}>
                   <button onClick={() => lineUp('x')}>가로 정렬</button>
                   <button onClick={() => lineUp('y')}>세로 정렬</button>
+                  <button onClick={wrap}>그룹으로 묶기</button>
+                  <Swatches
+                    label="고른 카드 색상"
+                    value={new Set(map.nodes.filter((n) => selection.includes(n.id)).map((n) => n.color)).size === 1 ? map.nodes.find((n) => n.id === selection[0])?.color : '-'}
+                    change={paint}
+                  />
                   <button disabled={selection.length === nodes.length} onClick={remove}>
                     선택 삭제
                   </button>
@@ -732,6 +855,11 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
                           {forward ? '→' : '←'} {label ? label + ' / ' : ''}
                           {name(n)}
                         </button>
+                        {editing && (
+                          <button className={s.edgeEdit} onClick={() => setLinkForm(edge)}>
+                            고치기
+                          </button>
+                        )}
                         {editing && (
                           <button
                             aria-label="연결 삭제"
@@ -806,6 +934,29 @@ export default function ConceptCanvas({ map: original, id, title, series, book }
         </svg>
       </div>
       {editing && form && <CardDialog card={form === 'edit' ? active : undefined} close={() => setForm(undefined)} submit={apply} />}
+      {editing &&
+        linkForm &&
+        (() => {
+          const edge = map.edges.find((e) => e.id === linkForm);
+          if (!edge) return null;
+          const label = (node: string) => {
+            const n = map.nodes.find((n) => n.id === node);
+            return n ? name(n) : '';
+          };
+          return (
+            <LinkDialog
+              edge={edge}
+              from={label(edge.fromNode)}
+              to={label(edge.toNode)}
+              close={() => setLinkForm(undefined)}
+              submit={(next) => {
+                draft.commit(selection, { edges: map.edges.map((e) => (e.id === next.id ? next : e)) });
+                setLinkForm(undefined);
+                frame.current?.focus({ preventScroll: true });
+              }}
+            />
+          );
+        })()}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { content } from './board';
-import { ink, type Card } from './model';
+import { ink, type Board, type Card } from './model';
 import type { useDraft } from './useDraft';
 import s from './map.module.css';
 
@@ -14,6 +14,8 @@ const paths = {
   multi: 'M3 4l12-.5V15H3ZM20 9l.3 11-11 .5M6 9l2 2 4-4',
   tick: 'M3 12l6 6L21 5',
   upload: 'M12 16l.2-13M6 8l6-6 6 6M3 15l-.1 6h18l-.3-6',
+  save: 'M4 3h12.5L21 7.5V21H3.2ZM7 3.3V9h9V3.5M7 21v-7.5h10.2V21',
+  link: 'M3 17Q9 6 21 7M16 3l5 4-4.5 4.5',
 };
 export function Mark({ icon }: { icon: keyof typeof paths }) {
   return (
@@ -23,8 +25,11 @@ export function Mark({ icon }: { icon: keyof typeof paths }) {
   );
 }
 
+export type Sync = { state: 'idle' | 'loading' | 'saving' | 'saved' | 'error'; message?: string };
 type Tools = {
   draft: ReturnType<typeof useDraft>;
+  sync: Sync;
+  save: () => void;
   grid: boolean;
   toggleGrid: () => void;
   multi: boolean;
@@ -35,8 +40,17 @@ type Tools = {
   travel: (redo: boolean) => void;
   importCanvas: (file: File) => void;
 };
-export function EditorTools({ draft, add, restore, travel, importCanvas, grid, toggleGrid, multi, selecting, toggleMulti }: Tools) {
-  const hint = multi ? '빈 곳에서 드래그하거나 카드를 하나씩 누르세요.' : draft.hasDraft ? '이 브라우저에 초안을 저장했어요.' : '이 브라우저에만 저장합니다.';
+export function EditorTools({ draft, sync, save, add, restore, travel, importCanvas, grid, toggleGrid, multi, selecting, toggleMulti }: Tools) {
+  const failed = sync.state === 'error' ? sync.message : draft.warning;
+  const hint = multi
+    ? '빈 곳에서 드래그하거나 카드를 하나씩 누르세요.'
+    : sync.state === 'saving'
+      ? 'GitHub에 저장하는 중이에요.'
+      : draft.hasDraft
+        ? '저장하지 않은 변경이 있어요. 이 브라우저에는 남아 있습니다.'
+        : sync.state === 'saved'
+          ? '저장했어요. 1~2분 뒤 사이트에 반영됩니다.'
+          : '마지막으로 저장한 상태 그대로예요.';
   return (
     <div className={s.tools} role="group" aria-label="컨셉맵 편집 도구">
       <button onClick={add} className={s.action}>
@@ -57,8 +71,8 @@ export function EditorTools({ draft, add, restore, travel, importCanvas, grid, t
         <Mark icon="multi" />
         <span>여러 장 선택</span>
       </button>
-      <span role="status" data-warning={!!draft.warning || undefined}>
-        {draft.warning || (selecting === undefined ? hint : `${selecting}장 선택`)}
+      <span role="status" data-warning={!!failed || undefined}>
+        {failed || (selecting === undefined ? hint : `${selecting}장 선택`)}
       </span>
       <label className={s.importer} title="옵시디언 등에서 만든 .canvas 파일 불러오기">
         <Mark icon="upload" />
@@ -77,8 +91,12 @@ export function EditorTools({ draft, add, restore, travel, importCanvas, grid, t
         <Mark icon="download" />
         내보내기
       </button>
-      <button onClick={restore} disabled={!draft.hasDraft && !draft.canRedo && !draft.warning}>
-        원본 복원
+      <button onClick={restore} disabled={!draft.hasDraft && !draft.canRedo && !draft.warning} title="저장하지 않은 변경을 지우고 마지막 저장본으로 돌아가기">
+        되돌리기
+      </button>
+      <button className={s.action} onClick={save} disabled={!draft.hasDraft || sync.state === 'saving'} title="GitHub에 저장 (⌘/Ctrl+S)">
+        <Mark icon="save" />
+        {sync.state === 'saving' ? '저장 중' : '저장'}
       </button>
     </div>
   );
@@ -156,24 +174,7 @@ export function CardDialog({ card, close, submit }: Props) {
             높이 <input type="number" inputMode="numeric" required name="height" min="16" max="20000" defaultValue={card?.height ?? 138} />
           </label>
         </div>
-        <div className={s.swatches} role="group" aria-label="카드 색상">
-          {palette.map((name, i) => {
-            const value = i ? String(i) : undefined;
-            return (
-              <button
-                key={name}
-                type="button"
-                title={name}
-                aria-label={name}
-                aria-pressed={value === color}
-                onClick={() => setColor(value)}
-                style={{ color: ink(value) }}
-              >
-                <span />
-              </button>
-            );
-          })}
-        </div>
+        <Swatches value={color} change={setColor} label="카드 색상" />
         <footer>
           <button type="button" onClick={close}>
             취소
@@ -184,5 +185,104 @@ export function CardDialog({ card, close, submit }: Props) {
         </footer>
       </form>
     </dialog>
+  );
+}
+
+type Edge = Board['edges'][number];
+const directions = [
+  { value: 'to', label: '→ 한쪽', ends: ['none', 'arrow'] },
+  { value: 'from', label: '← 반대쪽', ends: ['arrow', 'none'] },
+  { value: 'both', label: '↔ 양쪽', ends: ['arrow', 'arrow'] },
+  { value: 'none', label: '선만', ends: ['none', 'none'] },
+] as const;
+type LinkProps = { edge: Edge; from: string; to: string; close: () => void; submit: (edge: Edge) => void };
+/** 연결선의 이름과 색, 화살표 방향을 고칩니다. */
+export function LinkDialog({ edge, from, to, close, submit }: LinkProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [label, setLabel] = useState(edge.label ?? '');
+  const [color, setColor] = useState(edge.color);
+  const [direction, setDirection] = useState(
+    directions.find((d) => d.ends[0] === edge.fromEnd && d.ends[1] === edge.toEnd)?.value ?? 'to',
+  );
+  useEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    el.querySelector('input')?.focus();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog ref={dialog} className={s.dialog} aria-label="연결 고치기" onCancel={close} onKeyDown={(e) => e.stopPropagation()}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const [fromEnd, toEnd] = directions.find((d) => d.value === direction)!.ends;
+          submit({ ...edge, label: label.trim() || undefined, color, fromEnd, toEnd });
+        }}
+      >
+        <header>
+          <Mark icon="link" />
+          <h2>연결 고치기</h2>
+          <button type="button" onClick={close} aria-label="닫기">
+            ×
+          </button>
+        </header>
+        <p className={s.route}>
+          <span>{from}</span>
+          <span aria-hidden="true">{directions.find((d) => d.value === direction)!.label.split(' ')[0]}</span>
+          <span>{to}</span>
+        </p>
+        <div className={s.write}>
+          <label htmlFor="concept-link">연결 이름</label>
+        </div>
+        <input
+          id="concept-link"
+          className={s.field}
+          value={label}
+          maxLength={80}
+          autoComplete="off"
+          placeholder="예: 만든다, 참조한다 (비워 두어도 됩니다)"
+          onChange={(e) => setLabel(e.target.value)}
+        />
+        <div className={s.segments} role="radiogroup" aria-label="화살표 방향">
+          {directions.map((d) => (
+            <button key={d.value} type="button" role="radio" aria-checked={direction === d.value} onClick={() => setDirection(d.value)}>
+              {d.label}
+            </button>
+          ))}
+        </div>
+        <Swatches value={color} change={setColor} label="연결선 색상" />
+        <footer>
+          <button type="button" onClick={close}>
+            취소
+          </button>
+          <button type="submit" className={s.action}>
+            적용
+          </button>
+        </footer>
+      </form>
+    </dialog>
+  );
+}
+
+export function Swatches({ value, change, label }: { value?: string; change: (color?: string) => void; label: string }) {
+  return (
+    <div className={s.swatches} role="group" aria-label={label}>
+      {palette.map((name, i) => {
+        const color = i ? String(i) : undefined;
+        return (
+          <button
+            key={name}
+            type="button"
+            title={name}
+            aria-label={name}
+            aria-pressed={color === value}
+            onClick={() => change(color)}
+            style={{ color: ink(color) }}
+          >
+            <span />
+          </button>
+        );
+      })}
+    </div>
   );
 }
