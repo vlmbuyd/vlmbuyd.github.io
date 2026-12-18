@@ -1,0 +1,181 @@
+'use client';
+
+/**
+ * 글자를 고르면 뜨는 작은 막대와, 휴대폰에서 키보드 위에 붙는 막대.
+ */
+import { useEffect, useRef, useState } from 'react';
+import { useEditorState, type Editor } from '@tiptap/react';
+import { BubbleMenu } from '@tiptap/react/menus';
+import clsx from 'clsx';
+import { keyLabel } from './keys';
+import s from '../write.module.css';
+
+type Actions = { onRevise: () => void; onKeep: () => void; onImage: () => void };
+
+function useMarks(editor: Editor) {
+  return useEditorState({
+    editor,
+    selector: ({ editor: e }) => ({
+      bold: e.isActive('bold'),
+      italic: e.isActive('italic'),
+      strike: e.isActive('strike'),
+      code: e.isActive('code'),
+      link: e.isActive('link'),
+      under: e.isActive('handUnder'),
+      circle: e.isActive('handCircle'),
+      href: (e.getAttributes('link').href as string | undefined) ?? '',
+    }),
+  });
+}
+
+/** 링크 주소로 받을 수 있는 것만 받습니다. javascript: 같은 것은 막습니다. */
+export function safeHref(raw: string) {
+  const v = raw.trim();
+  if (!v) return '';
+  if (/^(https?:|mailto:|\/|#|\.\.?\/)/i.test(v)) return v;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(v)) return '';
+  if (/^[\w-]+(\.[\w-]+)+/.test(v)) return 'https://' + v;
+  return v;
+}
+
+export function BubbleBar({ editor, onRevise, onKeep, linkOpen, setLinkOpen }: Omit<Actions, 'onImage'> & { editor: Editor; linkOpen: boolean; setLinkOpen: (v: boolean) => void }) {
+  const m = useMarks(editor);
+  const [href, setHref] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (linkOpen) {
+      setHref(m.href);
+      requestAnimationFrame(() => input.current?.focus());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkOpen]);
+
+  const setLink = () => {
+    const url = safeHref(href);
+    const chain = editor.chain().focus().extendMarkRange('link');
+    if (url) chain.setLink({ href: url }).run();
+    else chain.unsetLink().run();
+    setLinkOpen(false);
+  };
+
+  const B = (p: { on: boolean; label: string; keys?: string; run: () => void; children: React.ReactNode; className?: string }) => (
+    <button type="button" className={clsx(s.bb, p.on && s.on, p.className)} aria-pressed={p.on} title={p.keys ? `${p.label} ${keyLabel(p.keys)}` : p.label} aria-label={p.label} onClick={p.run}>
+      {p.children}
+    </button>
+  );
+
+  return (
+    <BubbleMenu
+      editor={editor}
+      options={{ placement: 'top', offset: 8, flip: true, shift: { padding: 8 } }}
+      shouldShow={({ editor: e, state }) => {
+        if (!e.isEditable || state.selection.empty) return false;
+        if (state.selection.$from.parent.type.spec.code) return false;
+        if ('node' in state.selection) return false;
+        return state.doc.textBetween(state.selection.from, state.selection.to).trim().length > 0;
+      }}
+      className={s.bubble}
+    >
+      {linkOpen ? (
+        <form
+          className={s.linkForm}
+          onSubmit={(e) => {
+            e.preventDefault();
+            setLink();
+          }}
+        >
+          <input ref={input} value={href} onChange={(e) => setHref(e.target.value)} placeholder="주소를 붙여 넣으세요" aria-label="링크 주소" onKeyDown={(e) => e.key === 'Escape' && setLinkOpen(false)} />
+          <button type="submit">{href ? '넣기' : '빼기'}</button>
+        </form>
+      ) : (
+        <>
+          <B on={m.bold} label="굵게" keys="⌘B" run={() => editor.chain().focus().toggleBold().run()}>
+            <b>B</b>
+          </B>
+          <B on={m.italic} label="기울임" keys="⌘I" run={() => editor.chain().focus().toggleItalic().run()}>
+            <i>I</i>
+          </B>
+          <B on={m.strike} label="취소선" keys="⌘⇧S" run={() => editor.chain().focus().toggleStrike().run()}>
+            <s>S</s>
+          </B>
+          <B on={m.code} label="코드" keys="⌘E" run={() => editor.chain().focus().toggleCode().run()}>
+            {'<>'}
+          </B>
+          <B on={m.link} label="링크" keys="⌘K" run={() => setLinkOpen(true)}>
+            🔗
+          </B>
+          <B on={m.under} label="손 밑줄" keys="⌘⇧H" run={() => editor.chain().focus().toggleHandUnder().run()} className={s.bbHand}>
+            <span className={s.bbUnder}>밑줄</span>
+          </B>
+          <B on={m.circle} label="동그라미" keys="⌘⇧O" run={() => editor.chain().focus().toggleHandCircle().run()} className={s.bbHand}>
+            <span className={s.bbCircle}>○</span>
+          </B>
+          <span className={s.bbSep} />
+          <B on={false} label="여기만 퇴고" keys="⌘J" run={onRevise} className={s.bbText}>
+            퇴고
+          </B>
+          <B on={false} label="퇴고할 때 이 문장은 그대로 두기" run={onKeep} className={s.bbText}>
+            지키기
+          </B>
+        </>
+      )}
+    </BubbleMenu>
+  );
+}
+
+/** 휴대폰과 태블릿에서 키보드 바로 위에 붙는 막대 */
+export function MobileBar({ editor, onRevise, onImage }: Pick<Actions, 'onRevise' | 'onImage'> & { editor: Editor }) {
+  const [bottom, setBottom] = useState(0);
+  const focused = useEditorState({ editor, selector: ({ editor: e }) => e.isFocused });
+  const m = useMarks(editor);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const fit = () => setBottom(Math.max(0, window.innerHeight - vv.height - vv.offsetTop));
+    fit();
+    vv.addEventListener('resize', fit);
+    vv.addEventListener('scroll', fit);
+    return () => {
+      vv.removeEventListener('resize', fit);
+      vv.removeEventListener('scroll', fit);
+    };
+  }, []);
+  const run = (fn: () => void) => (e: React.MouseEvent) => {
+    e.preventDefault();
+    fn();
+  };
+  return (
+    <div className={clsx(s.mobileBar, focused && s.show)} style={{ bottom }} onMouseDown={(e) => e.preventDefault()} role="toolbar" aria-label="글쓰기 도구">
+      <button type="button" onClick={run(() => editor.chain().focus().insertContent('/').run())} aria-label="블록 고르기">
+        ＋
+      </button>
+      <button type="button" className={clsx(m.bold && s.on)} onClick={run(() => editor.chain().focus().toggleBold().run())} aria-label="굵게">
+        <b>B</b>
+      </button>
+      <button type="button" className={clsx(m.under && s.on)} onClick={run(() => editor.chain().focus().toggleHandUnder().run())} aria-label="손 밑줄">
+        <span className={s.bbUnder}>밑줄</span>
+      </button>
+      <button type="button" onClick={run(() => editor.chain().focus().toggleBulletList().run())} aria-label="글머리 목록">
+        •≡
+      </button>
+      <button type="button" onClick={run(onImage)} aria-label="사진 넣기">
+        ▣
+      </button>
+      <button type="button" onClick={run(() => editor.commands.moveBlock(-1))} aria-label="블록 위로">
+        ↑
+      </button>
+      <button type="button" onClick={run(() => editor.commands.moveBlock(1))} aria-label="블록 아래로">
+        ↓
+      </button>
+      <button type="button" onClick={run(() => editor.chain().focus().undo().run())} aria-label="되돌리기">
+        ↶
+      </button>
+      <button type="button" className={s.mbText} onClick={run(onRevise)} aria-label="퇴고">
+        퇴고
+      </button>
+      <button type="button" onClick={run(() => editor.commands.blur())} aria-label="키보드 내리기">
+        ⌄
+      </button>
+    </div>
+  );
+}

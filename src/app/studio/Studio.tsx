@@ -134,6 +134,7 @@ function Desk({ series, pending }: { series: Series[]; pending?: string }) {
         <span className="eyebrow">Studio</span>
         <h1>작업실</h1>
         <p>컨셉맵을 새로 만들고 고치는 곳입니다. GitHub 토큰으로 사이트 주인인지 확인한 뒤에만 저장할 수 있어요.</p>
+        <Link href="/studio/write/" className="arrow-link">글쓰기 편집기 열기</Link>
       </header>
 
       <section className={s.card} aria-labelledby="studio-token">

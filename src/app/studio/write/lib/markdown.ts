@@ -1,0 +1,482 @@
+/**
+ * 블로그 마크다운과 편집기 문서(Tiptap JSON)를 서로 바꿉니다.
+ *
+ * 읽을 때는 블로그 렌더러와 같은 marked 규칙(손 밑줄, 손 동그라미, 한국어 옆 굵게)으로 자르고,
+ * 쓸 때는 다시 읽었을 때 같은 HTML이 나오도록 필요한 곳만 \ 로 막습니다.
+ * 편집기가 모르는 HTML 덩어리는 손대지 않고 원문 그대로 들고 다닙니다.
+ */
+import { Marked, type Token, type Tokens } from 'marked';
+import type { JSONContent } from '@tiptap/core';
+import { blogInlineExtensions } from '@/lib/markdown-inline';
+
+type MarkJSON = { type: string; attrs?: Record<string, unknown> };
+
+let lexer: Marked | undefined;
+function lex(md: string) {
+  if (!lexer) {
+    lexer = new Marked({ gfm: true });
+    lexer.use(blogInlineExtensions());
+  }
+  return lexer.lexer(md);
+}
+
+/* ───────────────────────── 글자 엔티티 ───────────────────────── */
+
+const NAMED: Record<string, string> = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', hellip: '…', middot: '·', mdash: '—', ndash: '–',
+  lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', copy: '©', reg: '®', trade: '™', times: '×', divide: '÷',
+  larr: '←', rarr: '→', uarr: '↑', darr: '↓', harr: '↔', bull: '•', laquo: '«', raquo: '»', ensp: '\u2002',
+  emsp: '\u2003', thinsp: '\u2009', zwj: '\u200d', zwnj: '\u200c', shy: '\u00ad', deg: '°', plusmn: '±', check: '✓',
+};
+
+export function decodeEntities(s: string) {
+  if (!s.includes('&')) return s;
+  return s.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z][a-z0-9]*);/gi, (all, name: string) => {
+    if (name[0] === '#') {
+      const code = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
+      return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : all;
+    }
+    return NAMED[name] ?? NAMED[name.toLowerCase()] ?? all;
+  });
+}
+
+/* ───────────────────────── 마크다운 → 문서 ───────────────────────── */
+
+function pushText(out: JSONContent[], text: string, marks: MarkJSON[]) {
+  const lines = text.split('\n');
+  lines.forEach((line, i) => {
+    if (i > 0) out.push({ type: 'softBreak' });
+    if (line) out.push(marks.length ? { type: 'text', text: line, marks: [...marks] } : { type: 'text', text: line });
+  });
+}
+
+function withMarks(node: JSONContent, marks: MarkJSON[]): JSONContent {
+  return marks.length ? { ...node, marks: [...marks] } : node;
+}
+
+function inline(tokens: Token[] | undefined, marks: MarkJSON[] = []): JSONContent[] {
+  const out: JSONContent[] = [];
+  for (const t of tokens ?? []) {
+    switch (t.type) {
+      case 'text':
+        if ('tokens' in t && t.tokens?.length) out.push(...inline(t.tokens, marks));
+        else pushText(out, decodeEntities(t.text), marks);
+        break;
+      case 'escape':
+        pushText(out, t.text, marks);
+        break;
+      case 'strong':
+      case 'cjkStrong':
+        out.push(...inline(t.tokens, [...marks, { type: 'bold' }]));
+        break;
+      case 'em':
+        out.push(...inline(t.tokens, [...marks, { type: 'italic' }]));
+        break;
+      case 'del':
+        out.push(...inline(t.tokens, [...marks, { type: 'strike' }]));
+        break;
+      case 'handUnder':
+        out.push(...inline(t.tokens, [...marks, { type: 'handUnder' }]));
+        break;
+      case 'handCircle':
+        out.push(...inline(t.tokens, [...marks, { type: 'handCircle' }]));
+        break;
+      case 'codespan':
+        if (t.text) out.push({ type: 'text', text: t.text, marks: [...marks, { type: 'code' }] });
+        break;
+      case 'link': {
+        const l = t as Tokens.Link;
+        out.push(...inline(l.tokens, [...marks, { type: 'link', attrs: { href: l.href, title: l.title ?? null } }]));
+        break;
+      }
+      case 'image': {
+        const img = t as Tokens.Image;
+        out.push(withMarks({ type: 'image', attrs: { src: img.href, alt: decodeEntities(img.text), title: img.title ?? null } }, marks));
+        break;
+      }
+      case 'br':
+        out.push({ type: 'hardBreak' });
+        break;
+      case 'html':
+        out.push(withMarks({ type: 'inlineHtml', attrs: { html: t.text } }, marks));
+        break;
+      default:
+        if ('raw' in t && t.raw) pushText(out, t.raw, marks);
+    }
+  }
+  return out;
+}
+
+function paragraph(tokens: Token[] | undefined): JSONContent {
+  const content = inline(tokens);
+  return content.length ? { type: 'paragraph', content } : { type: 'paragraph' };
+}
+
+const QUESTION = /^\[!question\](?:\n|$)/i;
+
+function blocks(tokens: Token[]): JSONContent[] {
+  const out: JSONContent[] = [];
+  for (const t of tokens) {
+    switch (t.type) {
+      case 'space':
+      case 'def':
+        break;
+      case 'paragraph':
+      case 'text':
+        out.push(paragraph('tokens' in t && t.tokens ? t.tokens : [{ type: 'text', raw: t.raw, text: t.text } as Token]));
+        break;
+      case 'heading': {
+        const content = inline(t.tokens);
+        out.push({ type: 'heading', attrs: { level: t.depth }, ...(content.length ? { content } : {}) });
+        break;
+      }
+      case 'code':
+        out.push({ type: 'codeBlock', attrs: { language: t.lang || null }, ...(t.text ? { content: [{ type: 'text', text: t.text }] } : {}) });
+        break;
+      case 'hr':
+        out.push({ type: 'horizontalRule' });
+        break;
+      case 'blockquote': {
+        // 블로그 렌더러와 같은 방식으로 첫 줄의 [!question] 표지를 알아봅니다.
+        const kids: Token[] = t.tokens ?? [];
+        const first = kids[0];
+        const marker = first?.type === 'paragraph' ? first.tokens?.[0] : undefined;
+        if (marker && marker.type === 'text' && QUESTION.test(marker.text)) {
+          const body = marker.text.replace(/^\[!question\]\n?/i, '');
+          const rest = (first as Tokens.Paragraph).tokens.slice(1);
+          if (body) rest.unshift({ ...marker, raw: body, text: body, tokens: undefined } as Token);
+          const inner = blocks(kids.slice(1));
+          if (rest.length) inner.unshift(paragraph(rest));
+          out.push({ type: 'questionCallout', content: inner.length ? inner : [{ type: 'paragraph' }] });
+        } else {
+          const inner = blocks(kids);
+          out.push({ type: 'blockquote', content: inner.length ? inner : [{ type: 'paragraph' }] });
+        }
+        break;
+      }
+      case 'list': {
+        const l = t as Tokens.List;
+        out.push({
+          type: l.ordered ? 'orderedList' : 'bulletList',
+          attrs: l.ordered ? { start: typeof l.start === 'number' ? l.start : 1, tight: !l.loose } : { tight: !l.loose },
+          content: l.items.map((item) => {
+            const inner = blocks(item.tokens);
+            if (inner[0]?.type !== 'paragraph') inner.unshift({ type: 'paragraph' });
+            return { type: 'listItem', attrs: { checked: item.task ? !!item.checked : null }, content: inner };
+          }),
+        });
+        break;
+      }
+      case 'table': {
+        const tb = t as Tokens.Table;
+        const row = (cells: Tokens.TableCell[], header: boolean): JSONContent => ({
+          type: 'tableRow',
+          content: cells.map((c) => ({ type: header ? 'tableHeader' : 'tableCell', content: [paragraph(c.tokens)] })),
+        });
+        out.push({ type: 'table', attrs: { align: tb.align }, content: [row(tb.header, true), ...tb.rows.map((r) => row(r, false))] });
+        break;
+      }
+      case 'html': {
+        const raw = t.text.replace(/\n+$/, '');
+        if (raw) out.push({ type: 'rawBlock', content: [{ type: 'text', text: raw }] });
+        break;
+      }
+      default: {
+        const raw = ('raw' in t ? String(t.raw) : '').replace(/\n+$/, '');
+        if (raw) out.push({ type: 'rawBlock', content: [{ type: 'text', text: raw }] });
+      }
+    }
+  }
+  return out;
+}
+
+export function markdownToDoc(md: string): JSONContent {
+  const content = blocks(lex(md.replace(/\r\n?/g, '\n')));
+  return { type: 'doc', content: content.length ? content : [{ type: 'paragraph' }] };
+}
+
+/** 붙여 넣은 글이 마크다운처럼 보이는지 대강 봅니다. */
+export function looksLikeMarkdown(text: string) {
+  return /^(#{1,6}\s|>\s|[-*+]\s|\d+[.)]\s|```|\|.*\|\s*$)|\*\*[^*\n]+\*\*|==[^=\n]+==|\[[^\]\n]+\]\([^)\s]+\)|!\[[^\]\n]*\]\(/m.test(text);
+}
+
+/* ───────────────────────── 문서 → 마크다운 ───────────────────────── */
+
+const ORDER = ['link', 'bold', 'italic', 'strike', 'handUnder', 'handCircle'];
+const DELIMITER = new Set(['handUnder', 'handCircle', 'bold', 'italic', 'strike']);
+
+function sameMark(a: MarkJSON, b: MarkJSON) {
+  if (a.type !== b.type) return false;
+  if (a.type !== 'link') return true;
+  return a.attrs?.href === b.attrs?.href && (a.attrs?.title ?? null) === (b.attrs?.title ?? null);
+}
+const marksOf = (n: JSONContent) => ((n.marks ?? []) as MarkJSON[]).filter((m) => m.type === 'code' || ORDER.includes(m.type));
+const sameMarks = (a: MarkJSON[], b: MarkJSON[]) => a.length === b.length && a.every((m) => b.some((x) => sameMark(m, x)));
+
+/**
+ * 같은 표시가 붙은 글자를 하나로 합치고, 굵게 같은 표시의 양 끝 띄어쓰기는 표시 바깥으로 뺍니다.
+ * 옆 글자에도 같은 표시가 이어지면 띄어쓰기를 그대로 둡니다.
+ */
+function normalize(nodes: JSONContent[]) {
+  const merged: JSONContent[] = [];
+  for (const n of nodes) {
+    if (n.type === 'text' && !n.text) continue;
+    const last = merged[merged.length - 1];
+    if (n.type === 'text' && last?.type === 'text' && sameMarks(marksOf(last), marksOf(n))) last.text = (last.text ?? '') + (n.text ?? '');
+    else merged.push(n.type === 'text' ? { ...n, marks: marksOf(n) } : n);
+  }
+  const has = (n: JSONContent | undefined, m: MarkJSON) => !!n && marksOf(n).some((x) => sameMark(x, m));
+  const out: JSONContent[] = [];
+  merged.forEach((n, i) => {
+    const marks = n.type === 'text' ? marksOf(n) : [];
+    if (n.type !== 'text' || marks.some((m) => m.type === 'code') || !marks.some((m) => DELIMITER.has(m.type))) {
+      out.push(n);
+      return;
+    }
+    const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(n.text ?? '')!;
+    const isBreak = (x?: JSONContent) => x?.type === 'softBreak' || x?.type === 'hardBreak';
+    let p = i - 1;
+    while (isBreak(merged[p])) p--;
+    let q = i + 1;
+    while (isBreak(merged[q])) q++;
+    const prev = merged[p];
+    const next = merged[q];
+    const keepBefore = marks.filter((x) => !DELIMITER.has(x.type) || has(prev, x));
+    const keepAfter = marks.filter((x) => !DELIMITER.has(x.type) || has(next, x));
+    if (m[1]) out.push({ type: 'text', text: m[1], marks: keepBefore });
+    if (m[2]) out.push({ type: 'text', text: m[2], marks });
+    else if (!m[1] && !m[3]) return;
+    if (m[3]) out.push({ type: 'text', text: m[3], marks: keepAfter });
+  });
+  return out;
+}
+
+type InlineOpts = { table?: boolean };
+
+function escapeText(s: string, lineStart: boolean, opts: InlineOpts) {
+  let out = s
+    .replace(/\\/g, '\\\\')
+    .replace(/[*_`~[\]]/g, '\\$&')
+    .replace(/<(?=[A-Za-z/!?])/g, '\\<')
+    .replace(/&(?=#?[A-Za-z0-9]+;)/g, '&amp;')
+    .replace(/=/g, (eq, i: number, str: string) => (str[i - 1] === '=' || str[i + 1] === '=' ? '\\=' : eq))
+    .replace(/\((?=\()/g, '\\(');
+  if (opts.table) out = out.replace(/\|/g, '\\|');
+  if (lineStart) {
+    out = out
+      .replace(/^[ \t]+/, '')
+      .replace(/^([#>+\-=])/, '\\$1')
+      .replace(/^(\d+)([.)])/, '$1\\$2');
+  }
+  return out;
+}
+
+function codeSpan(text: string, opts: InlineOpts) {
+  const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((r) => r.length));
+  const fence = '`'.repeat(longest + 1);
+  const pad = text.startsWith('`') || text.endsWith('`') || (text.startsWith(' ') && text.endsWith(' ') && text.trim() !== '');
+  let body = pad ? ` ${text} ` : text;
+  if (opts.table) body = body.replace(/\|/g, '\\|');
+  return fence + body + fence;
+}
+
+function destination(href: string, title: unknown) {
+  const dest = /[\s()<>]/.test(href) ? `<${href.replace(/[<>]/g, encodeURIComponent)}>` : href;
+  return title ? `${dest} "${String(title).replace(/"/g, '\\"')}"` : dest;
+}
+
+function open(m: MarkJSON) {
+  switch (m.type) {
+    case 'bold':
+      return '**';
+    case 'italic':
+      return '*';
+    case 'strike':
+      return '~~';
+    case 'handUnder':
+      return '==';
+    case 'handCircle':
+      return '((';
+    case 'link':
+      return '[';
+  }
+  return '';
+}
+function close(m: MarkJSON) {
+  switch (m.type) {
+    case 'handCircle':
+      return '))';
+    case 'link':
+      return `](${destination(String(m.attrs?.href ?? ''), m.attrs?.title)})`;
+  }
+  return open(m);
+}
+
+export function inlineToMarkdown(nodes: JSONContent[] | undefined, opts: InlineOpts = {}) {
+  const list = normalize(nodes ?? []);
+  // 문단 끝의 줄바꿈은 블로그에서 아무 일도 하지 않으니 버립니다.
+  while (list.length && (list[list.length - 1].type === 'hardBreak' || list[list.length - 1].type === 'softBreak')) list.pop();
+  let out = '';
+  let lineStart = true;
+  const active: MarkJSON[] = [];
+  const outer = (n: JSONContent | undefined) => (n && n.type !== 'softBreak' && n.type !== 'hardBreak' ? marksOf(n).filter((m) => m.type !== 'code') : []);
+  list.forEach((node, i) => {
+    // 줄바꿈은 앞뒤에 함께 걸린 표시 안에 그대로 둡니다. 줄 끝에서 표시를 닫으면 다음 줄에서 다시 열 수 없습니다.
+    const isBreak = node.type === 'softBreak' || node.type === 'hardBreak';
+    const marks = isBreak ? outer(list[i - 1]).filter((m) => outer(list[i + 1]).some((x) => sameMark(x, m))) : outer(node);
+    let keep = 0;
+    while (keep < active.length && marks.some((m) => sameMark(m, active[keep]))) keep++;
+    while (active.length > keep) out += close(active.pop()!);
+    const opening = marks.filter((m) => !active.some((a) => sameMark(a, m))).sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
+    for (const m of opening) {
+      out += open(m);
+      active.push(m);
+      lineStart = false;
+    }
+    switch (node.type) {
+      case 'text': {
+        const isCode = marksOf(node).some((m) => m.type === 'code');
+        out += isCode ? codeSpan(node.text ?? '', opts) : escapeText(node.text ?? '', lineStart, opts);
+        lineStart = false;
+        break;
+      }
+      case 'softBreak':
+        out = out.replace(/[ \t]+$/, '');
+        // 빈 줄이 되면 문단이 끊기므로 줄바꿈을 겹쳐 쓰지 않습니다.
+        if (opts.table) out += ' ';
+        else if (out && !out.endsWith('\n')) out += '\n';
+        lineStart = !opts.table;
+        break;
+      case 'hardBreak':
+        out += opts.table ? '<br>' : '\\\n';
+        lineStart = !opts.table;
+        break;
+      case 'image': {
+        const a = node.attrs ?? {};
+        const alt = String(a.alt ?? '').replace(/[\\[\]]/g, '\\$&');
+        out += `![${alt}](${destination(String(a.src ?? ''), a.title)})`;
+        lineStart = false;
+        break;
+      }
+      case 'inlineHtml': {
+        const html = String(node.attrs?.html ?? '');
+        out += opts.table ? html.replace(/\|/g, '\\|') : html;
+        lineStart = false;
+        break;
+      }
+      default:
+        if (node.text) out += escapeText(node.text, lineStart, opts);
+    }
+  });
+  while (active.length) out += close(active.pop()!);
+  return out.replace(/[ \t]+$/, '');
+}
+
+const indent = (text: string, pad: string) => text.replace(/\n(?!\n|$)/g, '\n' + pad);
+
+function list(node: JSONContent, marker: string) {
+  const tight = node.attrs?.tight !== false;
+  const ordered = node.type === 'orderedList';
+  const start = Number(node.attrs?.start ?? 1);
+  const items = (node.content ?? []).map((item, i) => {
+    const head = ordered ? `${start + i}${marker}` : marker;
+    const check = item.attrs?.checked == null ? '' : item.attrs.checked ? '[x] ' : '[ ] ';
+    const parts = (item.content ?? []).map((c) => block(c)).filter((x): x is string => x !== null);
+    const firstEmpty = item.content?.[0]?.type === 'paragraph' && block(item.content[0]) === null;
+    const body = parts.join(tight ? '\n' : '\n\n');
+    const pad = ' '.repeat(head.length + 1);
+    if (!body) return head + (check ? ' ' + check.trimEnd() : '');
+    if (firstEmpty && !check) return head + '\n' + pad + indent(body, pad);
+    return `${head} ${check}${indent(body, pad)}`;
+  });
+  return items.join(tight ? '\n' : '\n\n');
+}
+
+function table(node: JSONContent) {
+  const rows = node.content ?? [];
+  if (!rows.length) return null;
+  const cell = (c: JSONContent) =>
+    (c.content ?? [])
+      .map((p) => inlineToMarkdown(p.content, { table: true }))
+      .filter(Boolean)
+      .join('<br>') || ' ';
+  const cols = Math.max(...rows.map((r) => r.content?.length ?? 0));
+  const line = (r: JSONContent) => {
+    const cells = (r.content ?? []).map(cell);
+    while (cells.length < cols) cells.push(' ');
+    return `| ${cells.join(' | ')} |`;
+  };
+  const align = (node.attrs?.align as (string | null)[] | undefined) ?? [];
+  const sep = Array.from({ length: cols }, (_, i) => {
+    const a = align[i];
+    return a === 'left' ? ':---' : a === 'right' ? '---:' : a === 'center' ? ':---:' : '---';
+  });
+  return [line(rows[0]), `| ${sep.join(' | ')} |`, ...rows.slice(1).map(line)].join('\n');
+}
+
+function block(node: JSONContent, marker?: string): string | null {
+  switch (node.type) {
+    case 'paragraph': {
+      const text = inlineToMarkdown(node.content);
+      return text.trim() ? text : null;
+    }
+    case 'heading': {
+      const text = inlineToMarkdown(node.content).replace(/\n/g, ' ');
+      return text.trim() ? `${'#'.repeat(Number(node.attrs?.level ?? 2))} ${text}` : null;
+    }
+    case 'codeBlock': {
+      const text = (node.content ?? []).map((t) => t.text ?? '').join('');
+      const longest = Math.max(2, ...(text.match(/`{3,}/g) ?? []).map((r) => r.length));
+      const fence = '`'.repeat(longest + 1);
+      return `${fence}${node.attrs?.language ?? ''}\n${text}${text ? '\n' : ''}${fence}`;
+    }
+    case 'horizontalRule':
+      return '---';
+    case 'blockquote':
+    case 'questionCallout': {
+      const inner = children(node.content);
+      const quoted = inner ? inner.split('\n').map((l) => (l ? `> ${l}` : '>')).join('\n') : '';
+      if (node.type === 'questionCallout') return quoted ? `> [!question]\n${quoted}` : '> [!question]';
+      return quoted || '>';
+    }
+    case 'bulletList':
+      return list(node, marker ?? '-');
+    case 'orderedList':
+      return list(node, marker ?? '.');
+    case 'table':
+      return table(node);
+    case 'rawBlock': {
+      const text = (node.content ?? []).map((t) => t.text ?? '').join('');
+      return text.trim() ? text : null;
+    }
+    case 'image':
+      return inlineToMarkdown([node]);
+    default:
+      return node.content ? children(node.content) || null : null;
+  }
+}
+
+function children(nodes: JSONContent[] | undefined) {
+  const parts: string[] = [];
+  let prev: JSONContent | undefined;
+  let alt = false;
+  for (const n of nodes ?? []) {
+    // 같은 종류의 목록이 바로 이어지면 마크다운에서는 하나로 합쳐지므로, 표시 기호를 번갈아 써서 따로 둡니다.
+    let marker: string | undefined;
+    if ((n.type === 'bulletList' || n.type === 'orderedList') && prev?.type === n.type) alt = !alt;
+    else alt = false;
+    if (n.type === 'bulletList') marker = alt ? '*' : '-';
+    if (n.type === 'orderedList') marker = alt ? ')' : '.';
+    const md = block(n, marker);
+    if (md !== null) {
+      parts.push(md);
+      prev = n;
+    }
+  }
+  return parts.join('\n\n');
+}
+
+export function docToMarkdown(doc: JSONContent) {
+  const body = children(doc.content);
+  return body ? body + '\n' : '';
+}

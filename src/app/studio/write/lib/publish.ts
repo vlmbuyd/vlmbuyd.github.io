@@ -1,0 +1,175 @@
+/**
+ * 글을 저장소 main 에 한 번의 커밋으로 올립니다. (Git Data API)
+ * 마크다운과 그림을 함께 묶어 올리므로, 반쯤 올라간 상태가 남지 않습니다.
+ * 토큰은 작업실에서 연결한 것(이 브라우저의 localStorage)을 그대로 씁니다.
+ */
+import { GitHubError, OWNER, REPO } from '@/app/maps/github';
+import { getImage } from './store';
+import { extOf } from './images';
+
+const BRANCH = 'main';
+const TOKEN_KEY = 'site-editor:github-token';
+const SIGNATURE = { name: OWNER, email: `${OWNER}@users.noreply.github.com` };
+const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
+
+function token() {
+  try {
+    return localStorage.getItem(TOKEN_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function explain(status: number) {
+  if (status === 401) return '토큰이 만료되었거나 잘못되었어요. 작업실에서 토큰을 다시 연결해 주세요.';
+  if (status === 403 || status === 404) return '이 토큰으로는 저장소에 쓸 수 없어요. Contents 권한이 Read and write인지 확인해 주세요.';
+  if (status === 0) return 'GitHub에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.';
+  return `GitHub가 요청을 받지 않았어요. (${status})`;
+}
+
+async function gh<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path.startsWith('http') ? path : API + path, {
+      ...init,
+      cache: 'no-store',
+      headers: {
+        Accept: 'application/vnd.github+json',
+        ...(token() ? { Authorization: `Bearer ${token()}` } : {}),
+        'X-GitHub-Api-Version': '2022-11-28',
+        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+      },
+    });
+  } catch {
+    throw new GitHubError(explain(0), 0);
+  }
+  if (!res.ok) throw new GitHubError(explain(res.status), res.status);
+  return (await res.json()) as T;
+}
+
+const b64 = (bytes: Uint8Array) => {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+};
+
+/** git 이 파일에 붙이는 sha 를 직접 계산합니다. 다음 발행 때 그 사이 누가 고쳤는지 알아보는 데 씁니다. */
+export async function gitBlobSha(text: string) {
+  const body = new TextEncoder().encode(text);
+  const head = new TextEncoder().encode(`blob ${body.length}\0`);
+  const all = new Uint8Array(head.length + body.length);
+  all.set(head);
+  all.set(body, head.length);
+  const hash = await crypto.subtle.digest('SHA-1', all);
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+type TreeEntry = { path: string; mode: '100644'; type: 'blob'; sha: string | null };
+
+export class ConflictError extends Error {}
+
+export type PublishInput = {
+  title: string;
+  slug: string;
+  category: string;
+  /** 이미 올라간 글이면 그 경로와, 불러올 때의 sha */
+  path?: string;
+  sha?: string;
+  /** 머리말까지 붙인 완성 마크다운. 그림은 아직 draft-image:id 로 적혀 있습니다. */
+  markdown: string;
+  imageIds: string[];
+  /** 그 사이 바뀐 것을 알면서도 덮어쓸 때 */
+  force?: boolean;
+};
+
+export type PublishResult = { path: string; sha: string; commit: string; markdown: string; url: string };
+
+export async function publish(input: PublishInput, onStep?: (msg: string) => void): Promise<PublishResult> {
+  const path = `content/posts/${input.category}/${input.slug}.md`;
+  let markdown = input.markdown;
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    onStep?.('저장소의 최신 상태를 확인하는 중');
+    const ref = await gh<{ object: { sha: string } }>(`/git/ref/heads/${BRANCH}`);
+    const head = await gh<{ tree: { sha: string } }>(`/git/commits/${ref.object.sha}`);
+    const tree = await gh<{ tree: { path: string; sha: string; type: string }[]; truncated: boolean }>(`/git/trees/${head.tree.sha}?recursive=1`);
+    const files = new Map(tree.tree.filter((t) => t.type === 'blob').map((t) => [t.path, t.sha]));
+
+    // 같은 주소의 다른 글이 있으면 막습니다. 주소는 분류 폴더와 상관없이 파일 이름으로 정해집니다.
+    const clash = [...files.keys()].find((p) => p !== input.path && p !== path && /^content\/posts\/.+\.md$/.test(p) && p.split('/').pop() === `${input.slug}.md`);
+    if (clash) throw new GitHubError(`같은 주소(${input.slug})를 쓰는 글이 이미 있어요: ${clash}`, 422);
+    if (!input.path && files.has(path)) throw new GitHubError(`같은 이름의 파일이 이미 있어요: ${path}`, 422);
+    if (input.path && !input.force) {
+      const now = files.get(input.path);
+      if (!now) throw new ConflictError('불러온 뒤로 저장소에서 이 글이 지워졌거나 옮겨졌어요.');
+      if (input.sha && now !== input.sha) throw new ConflictError('불러온 뒤로 저장소에서 이 글이 바뀌었어요.');
+    }
+
+    const entries: TreeEntry[] = [];
+    for (const [i, id] of input.imageIds.entries()) {
+      const img = await getImage(id);
+      if (!img) throw new GitHubError(`본문의 그림 하나를 이 브라우저에서 찾지 못했어요. (${id})`, 404);
+      const file = `public/images/${input.slug}/${id}.${extOf(img.blob.type)}`;
+      markdown = markdown.split(`draft-image:${id}`).join(file.slice('public'.length));
+      if (files.has(file)) continue;
+      onStep?.(`그림 올리는 중 (${i + 1}/${input.imageIds.length})`);
+      const blob = await gh<{ sha: string }>('/git/blobs', {
+        method: 'POST',
+        body: JSON.stringify({ content: b64(new Uint8Array(await img.blob.arrayBuffer())), encoding: 'base64' }),
+      });
+      entries.push({ path: file, mode: '100644', type: 'blob', sha: blob.sha });
+    }
+
+    onStep?.('글을 커밋하는 중');
+    const md = await gh<{ sha: string }>('/git/blobs', { method: 'POST', body: JSON.stringify({ content: markdown, encoding: 'utf-8' }) });
+    entries.push({ path, mode: '100644', type: 'blob', sha: md.sha });
+    if (input.path && input.path !== path) entries.push({ path: input.path, mode: '100644', type: 'blob', sha: null });
+
+    const nextTree = await gh<{ sha: string }>('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: head.tree.sha, tree: entries }) });
+    const message = `${input.path ? '글 고치기' : '글 올리기'}: ${input.title}`;
+    const commit = await gh<{ sha: string }>('/git/commits', {
+      method: 'POST',
+      body: JSON.stringify({ message, tree: nextTree.sha, parents: [ref.object.sha], author: SIGNATURE, committer: SIGNATURE }),
+    });
+    try {
+      await gh(`/git/refs/heads/${BRANCH}`, { method: 'PATCH', body: JSON.stringify({ sha: commit.sha, force: false }) });
+    } catch (e) {
+      // 그 사이 다른 커밋이 들어왔으면 처음부터 다시 쌓습니다.
+      if (e instanceof GitHubError && e.status === 422) continue;
+      throw e;
+    }
+    return { path, sha: md.sha, commit: commit.sha, markdown, url: `/posts/${encodeURIComponent(input.slug)}/` };
+  }
+  throw new GitHubError('저장소가 계속 바뀌고 있어서 올리지 못했어요. 잠시 뒤 다시 눌러 주세요.', 409);
+}
+
+/** 이미 올라간 글 하나를 저장소에서 바로 읽어 옵니다. */
+export async function fetchPost(path: string) {
+  const res = await gh<{ sha: string; content: string }>(`/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${BRANCH}`);
+  const text = new TextDecoder().decode(Uint8Array.from(atob(res.content.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
+  return { sha: res.sha, text };
+}
+
+/** 저장소에 있는 글 목록. 빌드 때 만든 목록보다 최신입니다. */
+export async function listRemotePosts() {
+  const ref = await gh<{ object: { sha: string } }>(`/git/ref/heads/${BRANCH}`);
+  const head = await gh<{ tree: { sha: string } }>(`/git/commits/${ref.object.sha}`);
+  const tree = await gh<{ tree: { path: string; sha: string; type: string }[] }>(`/git/trees/${head.tree.sha}?recursive=1`);
+  return tree.tree.filter((t) => t.type === 'blob' && /^content\/posts\/.+\.md$/.test(t.path) && !t.path.split('/').pop()!.startsWith('_')).map((t) => ({ path: t.path, sha: t.sha }));
+}
+
+/** 배포가 끝나 새 글이 사이트에 보이는지 확인합니다. 같은 사이트라 따로 권한이 필요 없습니다. */
+export async function waitForLive(url: string, expect: string, signal?: AbortSignal) {
+  const started = Date.now();
+  while (Date.now() - started < 8 * 60_000) {
+    if (signal?.aborted) return false;
+    try {
+      const res = await fetch(`${url}?v=${Date.now()}`, { cache: 'no-store', signal });
+      if (res.ok && (await res.text()).includes(expect)) return true;
+    } catch {
+      /* 아직 없으면 조금 뒤 다시 봅니다. */
+    }
+    await new Promise((r) => setTimeout(r, 10_000));
+  }
+  return false;
+}

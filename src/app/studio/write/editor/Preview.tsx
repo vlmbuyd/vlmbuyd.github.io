@@ -1,0 +1,128 @@
+'use client';
+
+/**
+ * 블로그 글 화면과 똑같이 그려 보는 미리보기.
+ * 실제 글 페이지와 같은 렌더러(marked + shiki)와 같은 CSS 를 씁니다.
+ * 이 브라우저에는 토큰과 API 키가 있으니, 그리기 전에 위험한 HTML 은 걸러 냅니다.
+ */
+import { useEffect, useRef, useState } from 'react';
+import clsx from 'clsx';
+import DOMPurify from 'dompurify';
+import PluckLine from '@/components/PluckLine';
+import { CATEGORY_META } from '@/data/site';
+import { underlineImage } from '@/lib/handmark';
+import { formatDate } from '@/lib/format';
+import { vars } from '@/lib/css';
+import { imageURL } from '../lib/store';
+import { DRAFT_IMAGE } from '../lib/images';
+import type { Meta } from '../lib/frontmatter';
+import post from '../../../posts/[slug]/post.module.css';
+import s from '../write.module.css';
+
+function minutesOf(body: string) {
+  const text = body
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/!\[[^\]]*]\([^)]*\)/g, ' ')
+    .replace(/[#>*_`\-[\]()]/g, ' ');
+  return Math.max(1, Math.round(text.replace(/\s+/g, '').length / 500));
+}
+
+export default function Preview({ meta, body, slug }: { meta: Meta; body: string; slug: string }) {
+  const [html, setHtml] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const t = setTimeout(async () => {
+      try {
+        const { renderMarkdown } = await import('@/lib/markdown-shared');
+        const out = await renderMarkdown(body);
+        if (!alive) return;
+        setHtml(
+          DOMPurify.sanitize(out.html, {
+            ADD_ATTR: ['target', 'loading', 'decoding', 'data-draw', 'data-count'],
+            ADD_TAGS: ['details', 'summary'],
+            FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'iframe', 'object', 'embed'],
+          }),
+        );
+        setError('');
+      } catch (e) {
+        if (alive) setError(e instanceof Error ? e.message : String(e));
+      }
+    }, 250);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [body]);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el || html == null) return;
+    el.innerHTML = html;
+    // 실제 글에서는 화면에 들어올 때 선을 긋지만, 미리보기에서는 바로 다 보여 줍니다.
+    el.querySelectorAll('[data-draw]').forEach((n) => n.classList.add('is-in'));
+    // 아직 올리지 않은 사진은 이 브라우저에 있는 원본으로 보여 줍니다.
+    el.querySelectorAll('img').forEach(async (img) => {
+      const src = img.getAttribute('src') ?? '';
+      let id = '';
+      if (src.startsWith(DRAFT_IMAGE)) id = src.slice(DRAFT_IMAGE.length);
+      else {
+        const m = src.match(new RegExp(`^/images/${slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/([0-9a-f]{12})\\.`));
+        if (m) id = m[1];
+      }
+      if (!id) return;
+      const url = await imageURL(id);
+      if (url) img.src = url;
+      else if (src.startsWith(DRAFT_IMAGE)) img.classList.add(s.missing);
+    });
+  }, [html, slug]);
+
+  const date = meta.date ? new Date(meta.date) : new Date();
+  return (
+    <article className={s.preview} aria-label="미리보기">
+      <header className={clsx('wrap', post.head)}>
+        <div>
+          <div className={post.kicker}>
+            <span className={clsx('eyebrow', post.back)}>{CATEGORY_META[meta.category as keyof typeof CATEGORY_META]?.label ?? meta.category}</span>
+          </div>
+          <h1 className={post.title}>{meta.title || '제목 없음'}</h1>
+          {meta.description && <p className={clsx(post.desc, 'muted')}>{meta.description}</p>}
+        </div>
+      </header>
+      <div className="wrap">
+        <PluckLine tone="quiet" />
+      </div>
+      <div className={clsx('wrap', post.body)}>
+        <aside className={post.meta}>
+          <dl>
+            <div>
+              <dt>날짜</dt>
+              <dd>
+                <time dateTime={date.toISOString()}>{formatDate(date)}</time>
+              </dd>
+            </div>
+            <div>
+              <dt>읽는 시간</dt>
+              <dd>{minutesOf(body)}분</dd>
+            </div>
+          </dl>
+          {meta.tags.length > 0 && (
+            <ul className={post.tags}>
+              {meta.tags.map((t) => (
+                <li key={t}>#{t}</li>
+              ))}
+            </ul>
+          )}
+        </aside>
+        <div className={clsx(post.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(slug || 'draft') })}>
+          {error && <p className={s.error}>미리보기를 그리지 못했어요. {error}</p>}
+          {html == null && !error && <p className="faint">그리는 중이에요</p>}
+          <div className="prose" ref={box} />
+        </div>
+      </div>
+    </article>
+  );
+}

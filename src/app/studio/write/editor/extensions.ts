@@ -1,0 +1,398 @@
+/**
+ * 글쓰기 편집기의 문서 구조.
+ *
+ * 블로그 마크다운에 있는 것은 모두 편집기 안에서도 하나의 블록이나 글자 모양으로 들고 다닙니다.
+ * 손 밑줄(==), 손 동그라미((( ))), 궁금한 점 상자(> [!question])처럼 블로그에만 있는 것도 여기서 정합니다.
+ * 편집기가 모르는 HTML은 rawBlock 과 inlineHtml 에 원문 그대로 담아 두었다가 그대로 내보냅니다.
+ */
+import { Extension, Mark, Node, mergeAttributes, markInputRule, wrappingInputRule, type CommandProps, type Editor } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import Bold from '@tiptap/extension-bold';
+import { BulletList, OrderedList, ListItem } from '@tiptap/extension-list';
+import { Placeholder, CharacterCount } from '@tiptap/extensions';
+import Image from '@tiptap/extension-image';
+import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
+import { NodeSelection, TextSelection, type EditorState } from '@tiptap/pm/state';
+import type { Node as PMNode } from '@tiptap/pm/model';
+import { imageURL } from '../lib/store';
+
+declare module '@tiptap/core' {
+  interface Commands<ReturnType> {
+    blog: {
+      toggleHandUnder: () => ReturnType;
+      toggleHandCircle: () => ReturnType;
+      toggleQuestion: () => ReturnType;
+      insertRawBlock: () => ReturnType;
+      moveBlock: (dir: -1 | 1) => ReturnType;
+      duplicateBlock: () => ReturnType;
+      deleteBlock: () => ReturnType;
+      toggleTaskItem: () => ReturnType;
+    };
+  }
+}
+
+/* ───────────────────────── 손 밑줄과 동그라미 ───────────────────────── */
+
+const HandUnder = Mark.create({
+  name: 'handUnder',
+  priority: 1100,
+  inclusive: false,
+  parseHTML: () => [{ tag: 'span[data-hand="under"]' }, { tag: 'span.hand-mark--under', contentElement: '.hand-mark-text' }],
+  renderHTML: ({ HTMLAttributes }) => ['span', mergeAttributes(HTMLAttributes, { 'data-hand': 'under', class: 'ed-hand ed-hand--under' }), 0],
+  addCommands() {
+    return { toggleHandUnder: () => ({ commands }) => commands.toggleMark(this.name) };
+  },
+  addKeyboardShortcuts() {
+    return { 'Mod-Shift-h': () => this.editor.commands.toggleHandUnder() };
+  },
+  addInputRules() {
+    // 앞 글자를 지우지 않도록 앞쪽 조건은 lookbehind 로만 겁니다. (한국어 바로 옆에서도 쓸 수 있게)
+    return [markInputRule({ find: /(?<![=\\])==(?![\s=])([^=\n]+?)(?<!\s)==$/, type: this.type })];
+  },
+});
+
+const HandCircle = Mark.create({
+  name: 'handCircle',
+  priority: 1090,
+  inclusive: false,
+  parseHTML: () => [{ tag: 'span[data-hand="circle"]' }, { tag: 'span.hand-mark--circle', contentElement: '.hand-mark-text' }],
+  renderHTML: ({ HTMLAttributes }) => ['span', mergeAttributes(HTMLAttributes, { 'data-hand': 'circle', class: 'ed-hand ed-hand--circle' }), 0],
+  addCommands() {
+    return { toggleHandCircle: () => ({ commands }) => commands.toggleMark(this.name) };
+  },
+  addKeyboardShortcuts() {
+    return { 'Mod-Shift-o': () => this.editor.commands.toggleHandCircle() };
+  },
+  addInputRules() {
+    return [markInputRule({ find: /(?<![(\\])\(\((?![\s(])([^()\n]{1,24}?)(?<!\s)\)\)$/, type: this.type })];
+  },
+});
+
+/* ───────────────────────── 궁금한 점 상자 ───────────────────────── */
+
+const QuestionCallout = Node.create({
+  name: 'questionCallout',
+  group: 'block',
+  content: 'block+',
+  defining: true,
+  parseHTML: () => [{ tag: 'aside[data-callout="question"]', contentElement: '[data-callout-body]' }],
+  renderHTML: ({ HTMLAttributes }) => [
+    'aside',
+    mergeAttributes(HTMLAttributes, { class: 'study-question', 'data-callout': 'question' }),
+    ['div', { class: 'question-label hand', contenteditable: 'false' }, '궁금한 점'],
+    ['div', { 'data-callout-body': '' }, 0],
+  ],
+  addCommands() {
+    return {
+      toggleQuestion:
+        () =>
+        ({ commands, editor }) =>
+          editor.isActive(this.name) ? commands.lift(this.name) : commands.wrapIn(this.name),
+    };
+  },
+  addKeyboardShortcuts() {
+    return { 'Mod-Shift-q': () => this.editor.commands.toggleQuestion() };
+  },
+  addInputRules() {
+    return [wrappingInputRule({ find: /^\?\?\s$/, type: this.type })];
+  },
+});
+
+/* ───────────────────────── 원문 그대로 두는 HTML ───────────────────────── */
+
+const RawBlock = Node.create({
+  name: 'rawBlock',
+  group: 'block',
+  content: 'text*',
+  marks: '',
+  code: true,
+  defining: true,
+  parseHTML: () => [{ tag: 'pre[data-raw]', preserveWhitespace: 'full' }],
+  renderHTML: ({ HTMLAttributes }) => ['pre', mergeAttributes(HTMLAttributes, { 'data-raw': '', class: 'ed-raw', spellcheck: 'false' }), ['code', 0]],
+  addCommands() {
+    return {
+      insertRawBlock:
+        () =>
+        ({ commands }) =>
+          commands.setNode(this.name),
+    };
+  },
+  addKeyboardShortcuts() {
+    return {
+      // 원문 블록 안의 Tab 은 들여쓰기로 씁니다.
+      Tab: () => (this.editor.isActive(this.name) ? this.editor.commands.insertContent('  ') : false),
+      // 빈 원문 블록에서 지우기를 누르면 문단으로 돌아갑니다.
+      Backspace: () => {
+        const { $from, empty } = this.editor.state.selection;
+        if (!empty || $from.parent.type.name !== this.name || $from.parent.textContent.length) return false;
+        return this.editor.commands.setParagraph();
+      },
+    };
+  },
+});
+
+const SAFE_IMG_ATTRS = ['src', 'alt', 'title', 'width', 'height'];
+
+const InlineHtml = Node.create({
+  name: 'inlineHtml',
+  group: 'inline',
+  inline: true,
+  atom: true,
+  selectable: true,
+  addAttributes: () => ({ html: { default: '' } }),
+  parseHTML: () => [{ tag: 'span[data-inline-html]', getAttrs: (el) => ({ html: (el as HTMLElement).getAttribute('data-inline-html') ?? '' }) }],
+  renderHTML: ({ node }) => ['span', { 'data-inline-html': node.attrs.html, class: 'ed-ihtml' }, node.attrs.html],
+  addNodeView() {
+    return ({ node }) => {
+      const dom = document.createElement('span');
+      dom.className = 'ed-ihtml';
+      dom.setAttribute('data-inline-html', node.attrs.html);
+      const html: string = node.attrs.html;
+      if (/^<br\s*\/?>$/i.test(html.trim())) {
+        dom.classList.add('ed-ihtml--br');
+        dom.append(document.createElement('br'));
+      } else if (/^<img\b/i.test(html.trim())) {
+        // 그림 태그는 안전한 속성만 옮겨 실제 그림으로 보여 줍니다.
+        const parsed = new DOMParser().parseFromString(html, 'text/html').querySelector('img');
+        const img = document.createElement('img');
+        for (const name of SAFE_IMG_ATTRS) {
+          const v = parsed?.getAttribute(name);
+          if (v && !(name === 'src' && /^\s*javascript:/i.test(v))) img.setAttribute(name, v);
+        }
+        dom.classList.add('ed-ihtml--img');
+        dom.append(img);
+      } else {
+        dom.textContent = html;
+      }
+      return { dom };
+    };
+  },
+});
+
+/** marked 가 글자 사이의 줄바꿈으로 남긴 자리. 화면에서는 띄어쓰기와 같지만 원문을 지키려고 들고 다닙니다. */
+const SoftBreak = Node.create({
+  name: 'softBreak',
+  group: 'inline',
+  inline: true,
+  atom: true,
+  selectable: false,
+  parseHTML: () => [{ tag: 'span[data-soft-break]' }],
+  renderHTML: () => ['span', { 'data-soft-break': '', class: 'ed-soft' }, ' '],
+  renderText: () => '\n',
+});
+
+/* ───────────────────────── 그림 ───────────────────────── */
+
+const BlogImage = Image.extend({
+  addNodeView() {
+    return ({ node }) => {
+      const img = document.createElement('img');
+      const set = (n: PMNode) => {
+        const src: string = n.attrs.src ?? '';
+        img.alt = n.attrs.alt ?? '';
+        if (n.attrs.title) img.title = n.attrs.title;
+        if (src.startsWith('draft-image:')) {
+          img.classList.add('is-draft');
+          imageURL(src.slice('draft-image:'.length)).then((url) => {
+            if (url) img.src = url;
+            else img.classList.add('is-missing');
+          });
+        } else {
+          img.src = src;
+        }
+      };
+      set(node);
+      return {
+        dom: img,
+        update: (n) => {
+          if (n.type !== node.type) return false;
+          set(n);
+          return true;
+        },
+      };
+    };
+  },
+}).configure({ inline: true, allowBase64: false });
+
+/* ───────────────────────── 목록과 표에 붙는 정보 ───────────────────────── */
+
+const tightAttr = {
+  tight: {
+    default: true,
+    parseHTML: (el: HTMLElement) => el.getAttribute('data-tight') !== 'false',
+    renderHTML: (attrs: Record<string, unknown>) => (attrs.tight ? {} : { 'data-tight': 'false' }),
+  },
+};
+
+/** 블록 하나. 목록 안에서는 목록 항목 하나를 블록으로 봅니다. */
+export function currentBlock(state: EditorState) {
+  const sel = state.selection;
+  if (sel instanceof NodeSelection && sel.node.isBlock) {
+    const $pos = state.doc.resolve(sel.from);
+    return { pos: sel.from, node: sel.node, depth: $pos.depth + 1 };
+  }
+  const { $from } = sel;
+  for (let d = $from.depth; d > 0; d--) {
+    const node = $from.node(d);
+    if (node.type.name === 'listItem' || d === 1) return { pos: $from.before(d), node, depth: d };
+  }
+  return null;
+}
+
+function restoreSelection(state: EditorState, tr: import('@tiptap/pm/state').Transaction, oldPos: number, newPos: number) {
+  const sel = state.selection;
+  if (sel instanceof NodeSelection) {
+    tr.setSelection(NodeSelection.create(tr.doc, newPos));
+    return;
+  }
+  const shift = newPos - oldPos;
+  const clamp = (n: number) => Math.max(0, Math.min(tr.doc.content.size, n));
+  tr.setSelection(TextSelection.create(tr.doc, clamp(sel.anchor + shift), clamp(sel.head + shift)));
+}
+
+const BlockCommands = Extension.create({
+  name: 'blockCommands',
+  addCommands() {
+    return {
+      moveBlock:
+        (dir: -1 | 1) =>
+        ({ state, dispatch }: CommandProps) => {
+          const b = currentBlock(state);
+          if (!b) return false;
+          const $pos = state.doc.resolve(b.pos);
+          const index = $pos.index();
+          const target = index + dir;
+          if (target < 0 || target >= $pos.parent.childCount) return false;
+          if (dispatch) {
+            const sibling = $pos.parent.child(target);
+            const tr = state.tr;
+            tr.delete(b.pos, b.pos + b.node.nodeSize);
+            const at = dir < 0 ? b.pos - sibling.nodeSize : b.pos + sibling.nodeSize;
+            tr.insert(at, b.node);
+            restoreSelection(state, tr, b.pos, at);
+            dispatch(tr.scrollIntoView());
+          }
+          return true;
+        },
+      duplicateBlock:
+        () =>
+        ({ state, dispatch }: CommandProps) => {
+          const b = currentBlock(state);
+          if (!b) return false;
+          if (dispatch) {
+            const at = b.pos + b.node.nodeSize;
+            const tr = state.tr.insert(at, b.node.copy(b.node.content));
+            restoreSelection(state, tr, b.pos, at);
+            dispatch(tr.scrollIntoView());
+          }
+          return true;
+        },
+      deleteBlock:
+        () =>
+        ({ state, dispatch }: CommandProps) => {
+          const b = currentBlock(state);
+          if (!b) return false;
+          if (dispatch) {
+            const tr = state.tr.delete(b.pos, b.pos + b.node.nodeSize);
+            if (tr.doc.childCount === 0) tr.insert(0, state.schema.nodes.paragraph.create());
+            const pos = Math.min(b.pos, tr.doc.content.size - 1);
+            tr.setSelection(TextSelection.near(tr.doc.resolve(Math.max(0, pos))));
+            dispatch(tr.scrollIntoView());
+          }
+          return true;
+        },
+      toggleTaskItem:
+        () =>
+        ({ state, dispatch, chain }: CommandProps) => {
+          const { $from } = state.selection;
+          for (let d = $from.depth; d > 0; d--) {
+            const node = $from.node(d);
+            if (node.type.name !== 'listItem') continue;
+            if (dispatch) {
+              const next = node.attrs.checked == null ? false : node.attrs.checked === false ? true : null;
+              dispatch(state.tr.setNodeMarkup($from.before(d), undefined, { ...node.attrs, checked: next }));
+            }
+            return true;
+          }
+          // 목록 밖이면 할 일 목록을 새로 만듭니다.
+          return chain().toggleBulletList().updateAttributes('listItem', { checked: false }).run();
+        },
+    };
+  },
+  addKeyboardShortcuts() {
+    return {
+      'Mod-Shift-ArrowUp': () => this.editor.commands.moveBlock(-1),
+      'Mod-Shift-ArrowDown': () => this.editor.commands.moveBlock(1),
+      'Alt-ArrowUp': () => this.editor.commands.moveBlock(-1),
+      'Alt-ArrowDown': () => this.editor.commands.moveBlock(1),
+      'Mod-d': () => this.editor.commands.duplicateBlock(),
+      'Mod-Enter': () => (this.editor.isActive('listItem') ? this.editor.commands.toggleTaskItem() : false),
+    };
+  },
+});
+
+/* ───────────────────────── 모두 묶기 ───────────────────────── */
+
+export function blogExtensions(opts: { placeholder?: string } = {}) {
+  return [
+    StarterKit.configure({
+      underline: false,
+      trailingNode: {},
+      heading: { levels: [1, 2, 3, 4, 5, 6] },
+      link: { openOnClick: false, autolink: true, linkOnPaste: true, defaultProtocol: 'https', HTMLAttributes: { rel: null, target: null } },
+      dropcursor: { color: 'var(--accent)', width: 2 },
+      bold: false,
+      bulletList: false,
+      orderedList: false,
+      listItem: false,
+    }),
+    // 한국어 바로 옆에서도 **굵게** 가 되도록 앞에 빈칸이 없어도 받는 규칙을 더합니다.
+    Bold.extend({
+      addInputRules() {
+        return [...(this.parent?.() ?? []), markInputRule({ find: /(?<![*\\\s])\*\*(?![\s*])([^*\n]+?)(?<!\s)\*\*$/, type: this.type })];
+      },
+    }),
+    BulletList.extend({ addAttributes: () => ({ ...tightAttr }) }),
+    OrderedList.extend({
+      addAttributes() {
+        return { ...this.parent?.(), ...tightAttr };
+      },
+    }),
+    ListItem.extend({
+      addAttributes: () => ({
+        checked: {
+          default: null,
+          parseHTML: (el: HTMLElement) => (el.hasAttribute('data-checked') ? el.getAttribute('data-checked') === 'true' : null),
+          renderHTML: (attrs: Record<string, unknown>) => (attrs.checked == null ? {} : { 'data-checked': String(attrs.checked) }),
+        },
+      }),
+    }),
+    Placeholder.configure({
+      includeChildren: false,
+      placeholder: ({ node, pos }) => {
+        if (node.type.name === 'heading') return `제목 ${node.attrs.level}`;
+        if (node.type.name === 'paragraph') return pos === 0 ? (opts.placeholder ?? "글을 쓰거나 '/' 로 블록을 고르세요") : "'/' 로 블록 고르기";
+        return '';
+      },
+    }),
+    CharacterCount,
+    HandUnder,
+    HandCircle,
+    QuestionCallout,
+    RawBlock,
+    InlineHtml,
+    SoftBreak,
+    BlogImage,
+    Table.extend({
+      addAttributes() {
+        return { ...this.parent?.(), align: { default: null, rendered: false } };
+      },
+    }).configure({ resizable: false, HTMLAttributes: { class: 'ed-table' } }),
+    TableRow,
+    TableHeader,
+    TableCell,
+    BlockCommands,
+  ];
+}
+
+export type { Editor };
