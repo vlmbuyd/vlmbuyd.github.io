@@ -1,3 +1,4 @@
+import Lines from '@/components/Lines';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Fragment } from 'react';
@@ -41,7 +42,8 @@ function PartHeading({ name, eyebrow = 'PART', note }: { name: string; eyebrow?:
     <header className="wrap part-head" id={slugify(name)} data-reveal="">
       <span className="eyebrow">{eyebrow}</span>
       <h2>{name}</h2>
-      {note && <p className="muted">{note}</p>}
+      {note && <p className="muted"><Lines text={note} /></p>}
+      <hr className="pencil-divider" />
     </header>
   );
 }
@@ -167,7 +169,7 @@ export default async function ActivityPage({ params }: Params) {
           )}
         </aside>
         <div className="main-col" data-reveal="" style={vars({ '--d': 1 })}>
-          <p className="summary">{d.summary}</p>
+          <p className="summary"><Lines text={d.summary} /></p>
           {body && <div className="prose" dangerouslySetInnerHTML={{ __html: body }} />}
         </div>
       </div>
@@ -230,7 +232,7 @@ export default async function ActivityPage({ params }: Params) {
               </div>
               {g.note && (
                 <p className="muted group-note" data-reveal="">
-                  {g.note}
+                  <Lines text={g.note} />
                 </p>
               )}
             </>

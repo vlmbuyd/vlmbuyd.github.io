@@ -37,6 +37,7 @@ export default function HeroStory() {
   return (
     <div className={`wrap ${s.top}`}>
       <Intro />
+      <hr className="pencil-divider" />
       <section className={s.hero} aria-labelledby="story-title">
         <div className={s.copy}>
           <p className={s.eyebrow} id="story-title">

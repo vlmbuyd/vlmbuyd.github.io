@@ -25,7 +25,8 @@ export default function ProjectsPage() {
           <span className="ko">프로젝트</span>
         </h1>
         <p className="muted lead" data-reveal="" style={vars({ '--d': 2 })}>
-          팀 프로젝트와 개인 프로젝트를 모았습니다. knot을 만들며 풀어 온 문제와 해결 과정은 knot 페이지에 포트폴리오로 정리했습니다.
+          팀 프로젝트와 개인 프로젝트를 모았습니다.<br />
+          knot을 만들며 풀어 온 문제와 해결 과정은 knot&nbsp;페이지에 포트폴리오로 정리했습니다.
         </p>
         <p data-reveal="" style={vars({ '--d': 3 })}>
           <Link href="/projects/knot#portfolio" className="arrow-link">
@@ -62,7 +63,7 @@ export default function ProjectsPage() {
         <div className="group-head" data-reveal="">
           <div>
             <h2>화면으로 보는 아카이브</h2>
-            <p className="muted sub">사례로 풀어 쓰지 않은 작업까지 실제 화면으로 짧게 모았습니다. 마우스를 올리면 영상이 재생됩니다.</p>
+            <p className="muted sub">사례로 풀어 쓰지 않은 작업까지 실제 화면으로 짧게 모았습니다.<br />마우스를 올리면 영상이 재생됩니다.</p>
           </div>
           <span className="mono faint">{String(archive.length).padStart(2, '0')}</span>
         </div>

@@ -1,5 +1,6 @@
 "use client";
 /** 일기장에서는 날짜별 목차나 양쪽 여백, 방향키로 장을 넘길 수 있습니다. */
+import Lines from '@/components/Lines';
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { DIARY_YEARS } from "@/data/diary";
 import clsx from "clsx";
@@ -166,7 +167,7 @@ export default function DiaryBrowser({ items }: { items: DiaryItem[] }) {
                 <span className={clsx(s.yearBig, "hand")}>{item.year}</span>
                 <div>
                   {DIARY_YEARS[item.year] && <strong>{DIARY_YEARS[item.year].title}</strong>}
-                  {DIARY_YEARS[item.year] && <p>{DIARY_YEARS[item.year].note}</p>}
+                  {DIARY_YEARS[item.year] && <p><Lines text={DIARY_YEARS[item.year].note} /></p>}
                   <span className="mono">{items.filter((x) => x.year === item.year).length}편</span>
                 </div>
               </header>

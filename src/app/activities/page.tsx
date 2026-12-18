@@ -1,3 +1,4 @@
+import Lines from '@/components/Lines';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import OpenSource from '@/components/OpenSource';
@@ -40,7 +41,7 @@ export default function ActivitiesPage() {
                 <span className="kind">{KIND_LABEL[a.data.kind]}</span>
                 <span className="title">{a.data.title}</span>
                 <span className="role">{a.data.role}</span>
-                <span className="summary">{a.data.summary}</span>
+                <span className="summary"><Lines text={a.data.summary} /></span>
               </span>
               <span className="arrow" aria-hidden="true">
                 →

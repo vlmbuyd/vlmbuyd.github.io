@@ -241,14 +241,8 @@
     font-size: 15.5px;
     line-height: 1.75;
   }
-.activity .part-head::after {
-    content: '';
-    display: block;
-    height: 2px;
+.activity .part-head .pencil-divider {
     margin-top: 20px;
-    background: var(--line-strong);
-    border-radius: 2px;
-    filter: url(#pencil);
   }
 .activity .block.in-part {
     padding-top: 72px;
