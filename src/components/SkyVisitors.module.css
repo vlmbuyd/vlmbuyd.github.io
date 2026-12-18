@@ -1,0 +1,54 @@
+/* 화면 위에 떠 있는 층. 아무것도 누르지 못하게 두고, 상단 메뉴 아래에 깔립니다. */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  overflow: hidden;
+}
+.guest {
+  position: absolute;
+  opacity: 0;
+}
+.guest :global(svg) {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* 별똥별: 둥근 머리에 은은한 빛이 번지고, 꼬리는 머리 쪽만 밝다가 길게 흐려집니다. 왼쪽 끝이 머리입니다. */
+.meteor {
+  position: absolute;
+  height: 1.6px;
+  border-radius: 2px;
+  opacity: 0;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--cosmos-star), color-mix(in srgb, var(--cosmos-star) 40%, transparent) 18%, transparent);
+  filter: drop-shadow(0 0 3px var(--cosmos-glow));
+}
+.meteor::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--cosmos-star);
+  transform: translateY(-50%);
+  box-shadow:
+    0 0 6px 2px var(--cosmos-glow),
+    0 0 14px 4px var(--cosmos-glow-2);
+}
+:global([data-theme='light']) .meteor {
+  background: linear-gradient(90deg, var(--text-2), color-mix(in srgb, var(--text-3) 50%, transparent) 18%, transparent);
+}
+:global([data-theme='light']) .meteor::before {
+  background: var(--text-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer {
+    display: none;
+  }
+}

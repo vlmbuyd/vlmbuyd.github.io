@@ -8,8 +8,7 @@ import SharedThumb from '@/components/SharedThumb';
 import Planet, { planetFor } from '@/components/Planet';
 import PluckLine from '@/components/PluckLine';
 import PostCard from '@/components/PostCard';
-import Floaters from '@/components/Floaters';
-import { sceneForCategory } from '@/lib/cosmos';
+import { visitorsFor } from '@/lib/cosmos';
 import TocRail from '@/components/TocRail';
 import SpoilerGate from '@/components/SpoilerGate';
 import { CATEGORY_META, DEFAULT_OPEN_GRAPH, REVIEW_KIND_LABEL } from '@/data/site';
@@ -178,7 +177,7 @@ export default async function PostPage({ params }: Params) {
                 ))}
               </ul>
             )}
-            <Floaters scene={sceneForCategory(category)} className={s.floaters} />
+            <span hidden data-visitors={visitorsFor(category)} />
           </aside>
 
           <div className={clsx(s.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(post.id) })}>

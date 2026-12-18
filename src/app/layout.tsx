@@ -15,6 +15,7 @@ import Footer from '@/components/Footer';
 import Viewer from '@/components/Viewer';
 import SiteEffects from '@/components/SiteEffects';
 import ScrollMemory from '@/components/ScrollMemory';
+import SkyVisitors from '@/components/SkyVisitors';
 import { DEFAULT_OPEN_GRAPH, SITE } from '@/data/site';
 import { THEMES } from '@ds/tokens';
 
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Viewer />
         <SiteEffects />
         <ScrollMemory />
+        <SkyVisitors />
       </body>
     </html>
   );

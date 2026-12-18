@@ -147,6 +147,13 @@ export const COSMOS = {
   /** 별자리 선이 하나씩 이어졌다가 쉬는 한 바퀴, 위성이 궤도를 한 바퀴 도는 시간 */
   starsDur: '16s',
   satelliteDur: '22s',
+  /**
+   * 글을 읽는 동안 가끔 여백에 나타났다 사라지는 손님(오브제). 처음 나타나기까지, 다음 손님까지의 간격(초, 최소와 최대),
+   * 한 번 머무는 시간(ms), 한 글에서 나오는 횟수 상한, 그림 너비, 나타날 여백의 최소 너비(px)
+   */
+  visitor: { firstMin: 20, firstMax: 60, gapMin: 80, gapMax: 160, dur: 11000, max: 3, width: 76, minRoom: 110 },
+  /** 어느 페이지에서나 가끔 한 번 지나가는 별똥별. 처음과 다음까지의 간격(초), 지나가는 시간(ms), 길이와 거리(px), 여백으로 지나갈 최소 너비(px) */
+  wander: { firstMin: 14, firstMax: 40, gapMin: 50, gapMax: 110, dur: 1400, len: 150, travel: 300, minRoom: 130 },
   /** 밤하늘 썸네일 가운데 마우스를 올리거나 눌렀을 때 별똥별이나 우주선이 지나가는 카드의 비율(100장 중), 그중 우주선 비율 */
   cardShare: 86,
   shipShare: 7,

@@ -305,8 +305,3 @@
   margin-right: 6px;
   font-size: 12px;
 }
-
-/* 글 정보 아래 빈 여백에 분류에 맞는 물건 하나(개발과 공부는 노트북, 회고와 서평은 공책) */
-.meta .floaters {
-  margin-top: 44px;
-}

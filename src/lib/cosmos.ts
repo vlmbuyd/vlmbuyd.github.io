@@ -46,7 +46,7 @@ export function cardSky(id: string): { kind: SkyPass; style: Record<string, stri
 
 /**
  * 빈 여백에 띄우는 오브제. 뜬금없지 않도록 글을 쓰는 자리와 이어지는 것만 둡니다.
- * 글 목록에는 노트북에서 막 떠오른 헬멧 쓴 고양이를 한 장면으로, 글 안에는 분류에 맞는 물건 하나를 둡니다.
+ * 글 목록에는 노트북에서 막 떠오른 헬멧 쓴 고양이를 한 장면으로 둡니다. 글 안에서는 SkyVisitors 가 가끔 손님으로 띄웁니다.
  */
 export type Floater = { name: string; tint: string; width: number; x: number; y: number };
 export const FLOAT_SCENES = {
@@ -54,10 +54,9 @@ export const FLOAT_SCENES = {
     { name: 'laptopcode', tint: 'sky', width: 96, x: 0, y: 92 },
     { name: 'spacecat', tint: 'lavender', width: 84, x: 74, y: 0 },
   ],
-  dev: [{ name: 'laptopcode', tint: 'sky', width: 80, x: 0, y: 0 }],
-  retro: [{ name: 'retronote', tint: 'ochre', width: 84, x: 0, y: 0 }],
 } satisfies Record<string, Floater[]>;
 export type FloatScene = keyof typeof FLOAT_SCENES;
 
-/** 글의 분류로 글 안에 둘 장면을 고릅니다. 회고와 서평은 공책, 개발과 공부는 노트북입니다. */
-export const sceneForCategory = (category: string): FloatScene => (category === 'journal' || category === 'review' ? 'retro' : 'dev');
+/** 글을 읽는 동안 가끔 여백에 나타날 손님 목록(이름:색연필). 헬멧 쓴 고양이와 분류에 맞는 물건(회고와 서평은 공책, 개발과 공부는 노트북) */
+export const visitorsFor = (category: string) =>
+  ['spacecat:lavender', category === 'journal' || category === 'review' ? 'retronote:ochre' : 'laptopcode:sky'].join(' ');
