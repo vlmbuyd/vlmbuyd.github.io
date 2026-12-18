@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Metadata } from 'next';
 import matter from 'gray-matter';
-import Writer, { type PostIndex } from './Writer';
+import Writer, { type PostIndex, type SeriesNext } from './Writer';
+import { getSeries } from '@/lib/content';
+import { seriesPreset } from '@/lib/ownerEdit';
 
 export const metadata: Metadata = { title: '글쓰기', robots: { index: false, follow: false } };
 
@@ -34,7 +36,36 @@ function notePrompt() {
   return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
 }
 
+/**
+ * 시리즈마다 다음 회차 번호와 파일 이름 앞머리. 채팅 AI 가 준 링크나 노트에 seriesOrder 가 없을 때 편집기가 채웁니다.
+ * 저장소에 올려 둔 초안(content/drafts)이 이미 번호를 차지했으면 그 다음으로 넘깁니다.
+ */
+function seriesNext(): Record<string, SeriesNext> {
+  const drafts = path.join(process.cwd(), 'content', 'drafts');
+  const taken = new Map<string, number>();
+  const walk = (dir: string): void => {
+    if (!fs.existsSync(dir)) return;
+    for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
+      const f = path.join(dir, d.name);
+      if (d.isDirectory()) walk(f);
+      else if (/\.md$/.test(d.name) && !/\.log\.md$/.test(d.name)) {
+        const { data } = matter(fs.readFileSync(f, 'utf8'));
+        if (data.series && Number(data.seriesOrder) > 0) taken.set(String(data.series), Math.max(taken.get(String(data.series)) ?? 0, Number(data.seriesOrder)));
+      }
+    }
+  };
+  walk(drafts);
+  return Object.fromEntries(
+    getSeries().map((series) => {
+      const p = seriesPreset(series);
+      const order = Math.max(p.seriesOrder ?? 1, (taken.get(series.id) ?? 0) + 1);
+      const slugPrefix = p.slugPrefix?.replace(/-(\d+)-$/, (_, n: string) => `-${String(order).padStart(n.length, '0')}-`);
+      return [series.id, { seriesOrder: order, slugPrefix, motif: p.motif, color: p.color }];
+    }),
+  );
+}
+
 export default function WritePage() {
   // content/drafts 는 빌드에 들어가지 않는 초안 자리입니다. AI 가 저장소에 써 둔 노트를 여기서 이어 다듬습니다.
-  return <Writer posts={postIndex()} repoDrafts={postIndex('drafts')} notePrompt={notePrompt()} />;
+  return <Writer posts={postIndex()} repoDrafts={postIndex('drafts')} notePrompt={notePrompt()} seriesNext={seriesNext()} />;
 }

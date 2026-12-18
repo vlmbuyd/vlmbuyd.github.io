@@ -28,6 +28,9 @@ function readBack() {
   }
 }
 
+/** 시리즈의 다음 회차. page.tsx 가 빌드할 때 계산합니다. */
+export type SeriesNext = { seriesOrder: number; slugPrefix?: string; motif?: string; color?: string };
+
 export type PostIndex = { path: string; slug: string; title: string; category: string; date: string };
 
 function setQuery(q: Record<string, string> | null) {
@@ -40,20 +43,22 @@ function setQuery(q: Record<string, string> | null) {
  * 새 글. 블로그의 어느 화면에서 '새 글' 을 눌렀는지에 따라 머리말을 미리 채웁니다.
  * 예: 서재의 이펙티브 타입스크립트에서 누르면 category: study, series: typescript, 다음 회차 번호까지.
  */
-function blank(p?: URLSearchParams): Draft {
+function blank(p?: URLSearchParams, next: Record<string, SeriesNext> = {}): Draft {
   const now = Date.now();
   // 주소창에서 온 값이라 머리말을 깨지 않도록 글자, 숫자, -, _ 만 남깁니다.
   const clean = (v: string | null | undefined) => v?.replace(/[^\p{L}\p{N}_-]/gu, '') || undefined;
   const cat = p?.get('category') ?? '';
   const category = (CATEGORIES as readonly string[]).includes(cat) ? (cat as Category) : 'journal';
   const series = clean(p?.get('series'));
-  const order = Number(p?.get('seriesOrder'));
+  // 회차를 안 적은 링크(채팅 AI 가 준 링크 등)는 시리즈의 다음 회차로 채웁니다.
+  const auto = series && !(Number(p?.get('seriesOrder')) > 0) ? next[series] : undefined;
+  const order = auto ? auto.seriesOrder : Number(p?.get('seriesOrder'));
   const extra = series ? [`series: ${series}`, Number.isFinite(order) && order > 0 && `seriesOrder: ${order}`].filter(Boolean).join('\n') : '';
   return {
     id: newId(),
     slug: '',
-    slugPrefix: clean(p?.get('slugPrefix')),
-    frontMatter: writeMeta({ title: '', description: '', category, tags: [], motif: clean(p?.get('motif')), color: clean(p?.get('color')), extra }),
+    slugPrefix: clean(p?.get('slugPrefix')) ?? auto?.slugPrefix,
+    frontMatter: writeMeta({ title: '', description: '', category, tags: [], motif: clean(p?.get('motif')) ?? auto?.motif, color: clean(p?.get('color')) ?? auto?.color, extra }),
     body: '',
     title: '',
     createdAt: now,
@@ -61,7 +66,17 @@ function blank(p?: URLSearchParams): Draft {
   };
 }
 
-export default function Writer({ posts, repoDrafts = [], notePrompt = '' }: { posts: PostIndex[]; repoDrafts?: PostIndex[]; notePrompt?: string }) {
+export default function Writer({
+  posts,
+  repoDrafts = [],
+  notePrompt = '',
+  seriesNext = {},
+}: {
+  posts: PostIndex[];
+  repoDrafts?: PostIndex[];
+  notePrompt?: string;
+  seriesNext?: Record<string, SeriesNext>;
+}) {
   const [open, setOpen] = useState<Draft | null>(null);
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [query, setQueryText] = useState('');
@@ -117,13 +132,23 @@ export default function Writer({ posts, repoDrafts = [], notePrompt = '' }: { po
   const fromNote = useCallback(
     async (note: { frontMatter: string; body: string }, repoDraft?: string, slug = '', repoSha?: string) => {
       const now = Date.now();
-      const meta = readMeta(note.frontMatter);
+      // 채팅 AI 가 준 노트는 회차를 모릅니다. 시리즈만 있고 회차가 없으면 다음 회차와 파일 이름 앞머리를 붙입니다.
+      let frontMatter = note.frontMatter;
+      let prefix = '';
+      const series = /^series:\s*["']?([\w-]+)["']?\s*$/m.exec(frontMatter)?.[1];
+      const next = series && !/^seriesOrder:/m.test(frontMatter) ? seriesNext[series] : undefined;
+      if (next) {
+        frontMatter = frontMatter.replace(/^(series:.*)$/m, `$1\nseriesOrder: ${next.seriesOrder}`);
+        prefix = next.slugPrefix ?? '';
+      }
+      const meta = readMeta(frontMatter);
       const d: Draft = {
         id: newId(),
         repoDraft,
         repoSha,
-        slug: slug || slugify(meta.title),
-        frontMatter: note.frontMatter,
+        slug: slug || (meta.title.trim() ? prefix + slugify(meta.title) : ''),
+        slugPrefix: prefix || undefined,
+        frontMatter,
         body: note.body,
         doc: markdownToDoc(note.body),
         title: meta.title,
@@ -133,7 +158,7 @@ export default function Writer({ posts, repoDrafts = [], notePrompt = '' }: { po
       await putDraft(d);
       openDraft(d);
     },
-    [openDraft],
+    [openDraft, seriesNext],
   );
 
   /** content/drafts 의 초안을 저장소에서 새로 읽어 이 기기의 초안으로 엽니다. 이미 연 적이 있으면 그것을 엽니다. */
@@ -172,10 +197,10 @@ export default function Writer({ posts, repoDrafts = [], notePrompt = '' }: { po
     else if (path) openPost(path);
     else if (p.get('repo')) openRepoDraft(p.get('repo')!);
     else if (p.has('new')) {
-      const d = blank(p);
+      const d = blank(p, seriesNext);
       putDraft(d).then(() => openDraft(d));
     } else refresh();
-  }, [openDraft, openPost, openRepoDraft, refresh]);
+  }, [openDraft, openPost, openRepoDraft, refresh, seriesNext]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();

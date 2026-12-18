@@ -25,6 +25,10 @@ skills/study-notes/
 | 브라우저 확장 (Claude 사이드패널, Codex, 다른 확장) | "https://vlmbuyd.github.io/study-notes.md 를 읽고 그대로 따라 줘" 라고 보냅니다. 주소를 못 읽는 AI면 편집기의 "AI에게 줄 지침 복사" 를 눌러 붙여 넣습니다. Claude 사이드패널은 이 말을 단축 명령(/)으로 저장해 두면 다음부터 한 번에 부릅니다 |
 | claude.ai, ChatGPT 같은 채팅 앱 | 위와 같습니다. 프로젝트 지침이나 맞춤 지침에 지침을 넣어 두면 매번 붙여 넣지 않아도 됩니다 |
 
+채팅 AI는 책을 `https://vlmbuyd.github.io/study-notes/http/u번호.md` 에서 읽습니다. 스터디판은 자바스크립트로 그려져 주소만으로는 본문이 안 보일 수 있어서, `note.mjs sync-http-study ../http-study` 가 절마다 글자만 뽑아 `public/study-notes/http/` 에 둡니다. http-study 본문이 바뀌면 이 명령을 다시 돌립니다.
+
+채팅 AI는 저장소를 못 만지므로 "AI에게 보내기, 정리본 받기" 대신 이렇게 합니다: 편집기 ⋯ → 마크다운 원문에서 메모를 복사해 "정리해줘" 와 함께 보내고, 받은 코드 블록을 편집기 첫 화면 "공부 대화로 노트 만들기" 에 붙여 넣습니다. 시리즈 회차와 파일 이름 앞머리(http-03-)는 편집기가 채웁니다.
+
 ## 흐름 (모니터 두 개)
 
 한쪽 화면에 스터디판, 다른 쪽에 블로그 편집기를 띄우고 Claude Code(또는 다른 AI)와 대화한다.

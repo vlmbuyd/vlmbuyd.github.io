@@ -22,6 +22,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 const DATA = path.join(ROOT, 'src/data/http-study.json');
 const TABLE = path.join(ROOT, 'skills/study-notes/references/http-study.md');
 const SITE = 'https://vlmbuyd.github.io/http-study/';
+// 브라우저 확장, 채팅 AI 가 자바스크립트 없이 읽을 수 있도록 절마다 글자만 뽑아 블로그에 함께 올리는 자리
+const TEXT_DIR = path.join(ROOT, 'public/study-notes/http');
+const TEXT_URL = 'https://vlmbuyd.github.io/study-notes/http/';
 
 const [cmd, arg] = process.argv.slice(2);
 
@@ -38,7 +41,7 @@ function findPage(data, no) {
   return null;
 }
 
-function syncHttpStudy(repo) {
+async function syncHttpStudy(repo) {
   if (!repo) throw new Error('http-study 저장소 경로를 주세요. 예: sync-http-study ../http-study');
   const units = JSON.parse(fs.readFileSync(path.join(repo, 'data/units.json'), 'utf8'));
   const weeks = JSON.parse(fs.readFileSync(path.join(repo, 'data/studyWeeks.json'), 'utf8'));
@@ -75,6 +78,13 @@ function syncHttpStudy(repo) {
   ];
   fs.writeFileSync(TABLE, lines.join('\n'));
   console.log(`절 ${data.units.length}개, 주차 ${data.weeks.length}개를 적었습니다.`);
+
+  process.env.HTTP_STUDY_DIR = repo;
+  const site = await loadStudySite();
+  fs.rmSync(TEXT_DIR, { recursive: true, force: true });
+  fs.mkdirSync(TEXT_DIR, { recursive: true });
+  site.META.forEach((_, i) => fs.writeFileSync(path.join(TEXT_DIR, `u${i}.md`), unitText(site, i)));
+  console.log(`절마다 읽기용 글 ${site.META.length}개를 ${path.relative(ROOT, TEXT_DIR)} 에 적었습니다. 주소: ${TEXT_URL}u번호.md`);
 }
 
 /* ── 검사 ── */
@@ -206,18 +216,22 @@ function pickUnits(META, args) {
   return [...out].sort((x, y) => x - y);
 }
 
+/** 한 절의 본문을 AI 가 읽기 좋은 글자로. read 출력과 public/study-notes/http/u번호.md 가 같은 모양입니다. */
+function unitText({ META, HTML, NOTES }, i) {
+  const m = META[i];
+  const out = [`# u${i} ${m.sec} ${m.title} (${m.p0}~${m.p1}쪽)`, '', `스터디판: ${SITE}#u${i}`, `쪽 링크: ${SITE}#p쪽번호`, ''];
+  if (NOTES[i]) out.push('## 스터디판이 덧붙인 지금 기준', '', toText(NOTES[i]), '');
+  out.push('## 책 본문 ([N쪽] 은 그 쪽이 시작하는 자리)', '', toText(HTML[i]), '');
+  return out.join('\n');
+}
+
 async function read(args, { quiet = false } = {}) {
   if (!args.length) throw new Error('범위를 주세요. 예: read u2 u3, read 2.1 3.1, read "URL과 상대 경로"');
   const { META, HTML, NOTES, from } = await loadStudySite();
   const units = pickUnits(META, args);
   if (!units.length) throw new Error(`그런 범위를 찾지 못했습니다. 절 목록은 skills/study-notes/references/http-study.md 에 있습니다.`);
   if (!quiet) console.log(`<!-- 출처: ${from} -->`);
-  for (const i of units) {
-    const m = META[i];
-    console.log(`\n# u${i} ${m.sec} ${m.title} (${m.p0}~${m.p1}쪽) ${SITE}#u${i}\n`);
-    if (NOTES[i]) console.log(`## 스터디판이 덧붙인 지금 기준\n\n${toText(NOTES[i])}\n`);
-    console.log(`## 책 본문 ([N쪽] 은 그 쪽이 시작하는 자리)\n\n${toText(HTML[i])}\n`);
-  }
+  for (const i of units) console.log('\n' + unitText({ META, HTML, NOTES }, i));
   return units.map((i) => ({ u: i, ...META[i] }));
 }
 
@@ -266,7 +280,7 @@ try {
   else if (cmd === 'log') log(...process.argv.slice(3));
   else if (cmd === 'check' && arg) check(arg);
   else if (cmd === 'where' && arg) where(arg);
-  else if (cmd === 'sync-http-study') syncHttpStudy(arg);
+  else if (cmd === 'sync-http-study') await syncHttpStudy(arg);
   else {
     console.log('쓰는 법: note.mjs start <범위...> | read <범위...> | prompt | log <주제> "질문" "답" ["내 정리"] ["근거"] | check <노트.md> | where <쪽> | sync-http-study <http-study 경로>');
     process.exitCode = 2;
