@@ -36,8 +36,8 @@ export const THEMES = {
      * 글 본문 인용. 상자나 테두리 없이, 왼쪽 연필 선에서 색연필로 문질러 번진 듯한 푸른 결이 은은하게 깔립니다.
      * quoteGlow 는 연필 선 가까이 가장 짙은 번짐, quoteBg 는 오른쪽으로 옅어지며 이어지는 결입니다.
      */
-    quoteBg: 'rgba(143, 166, 236, 0.045)',
-    quoteGlow: 'rgba(143, 166, 236, 0.11)',
+    quoteBg: 'rgba(143, 166, 236, 0.085)',
+    quoteGlow: 'rgba(143, 166, 236, 0.19)',
     /**
      * 바탕 없이 놓는 손그림의 칠한 면. 바탕보다 한 단계 밝은 따뜻한 먹색이라 면이 바탕에 묻히지 않습니다.
      * 글 머리 그림, 본문 그림, 활동 그림, 따로 뽑은 PNG 가 모두 이 색으로 칠합니다.
@@ -59,8 +59,8 @@ export const THEMES = {
     accentStrong: '#2a41aa',
     accentSoft: 'rgba(53, 80, 200, 0.1)',
     onAccent: '#fbf8f1',
-    quoteBg: 'rgba(53, 80, 200, 0.045)',
-    quoteGlow: 'rgba(53, 80, 200, 0.08)',
+    quoteBg: 'rgba(53, 80, 200, 0.06)',
+    quoteGlow: 'rgba(53, 80, 200, 0.1)',
     paperRaised: '#fbf8f1',
   },
 } as const;

@@ -100,7 +100,7 @@
   pointer-events: none;
   filter: url(#pencil);
   inset: -6px 2% -6px 0;
-  background: radial-gradient(100% 62% at 0% 50%, var(--quote-glow), var(--quote-bg) 55%, transparent 100%);
+  background: radial-gradient(110% 70% at 0% 50%, var(--quote-glow), var(--quote-bg) 55%, transparent 100%);
 }
 .prose blockquote > :first-child {
   margin-top: 0;
