@@ -30,18 +30,11 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: THEMES.dark.bg };
 
-/** 저장해 둔 화면 밝기를 그리기 전에 먼저 적용해 깜빡임을 막습니다. */
-const themeScript = `(() => {
-  const saved = localStorage.getItem('theme');
-  document.documentElement.dataset.theme = saved === 'light' ? 'light' : 'dark';
-  document.documentElement.classList.remove('no-js');
-})();`;
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ko" data-theme="dark" className="no-js" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.remove('no-js')" }} />
       </head>
       <body>
         <PencilDefs />

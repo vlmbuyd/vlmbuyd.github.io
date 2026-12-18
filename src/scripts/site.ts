@@ -33,12 +33,11 @@ function initReveal() {
   });
 }
 
-/** 어두운 화면이 기본입니다. 밝은 화면을 고르면 기억해 둡니다. */
+/** 새로 접속할 때마다 어두운 화면으로 시작하도록 현재 문서에서만 테마를 바꿉니다. */
 export function toggleTheme(origin?: { x: number; y: number }) {
   const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
   const apply = () => {
     document.documentElement.dataset.theme = next;
-    localStorage.setItem('theme', next);
     track('theme_toggle', { theme: next });
   };
   if (origin) {
