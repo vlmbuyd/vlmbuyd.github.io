@@ -938,7 +938,12 @@
 .pf-rail a[aria-current] .pf-rail-tag {
   color: var(--text-2);
 }
-.pf-rail-pdf {
+.pf-rail .pf-rail-pdf {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: 0;
+  border: 0;
+  white-space: nowrap;
   justify-self: start;
   padding: 4px 0 4px 16px;
   color: var(--text-3);
@@ -1065,7 +1070,7 @@
   }
   .pf-rail-title,
   .pf-rail-tag,
-  .pf-rail-pdf {
+  .pf-rail .pf-rail-pdf {
     display: none;
   }
   .pf-rail ol {
