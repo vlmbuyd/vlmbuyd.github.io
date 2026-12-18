@@ -13,6 +13,7 @@ import { decodeSlug, getSeries, isNote, readingMinutes, toSummary, type Post } f
 import { formatDate } from '@/lib/format';
 import { renderMarkdown } from '@/lib/markdown';
 import { vars } from '@/lib/css';
+import Lines from '@/components/Lines';
 import s from '../shelf.module.css';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -56,7 +57,7 @@ export default async function SeriesPage({ params }: Params) {
             {d.title}
           </h1>
           <p className={clsx(s.desc, 'muted')} data-reveal="" style={vars({ '--d': 2 })}>
-            {d.description}
+            <Lines text={d.description} />
           </p>
           <p className={clsx(s.meta, 'mono')} data-reveal="" style={vars({ '--d': 3 })}>
             {status} / {series.posts.length}편

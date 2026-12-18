@@ -257,7 +257,8 @@
   margin-top: 44px;
 }
 .shelfHead p {
-  max-width: 34em;
+  max-width: 40em;
+  text-wrap: pretty;
   margin: 0;
   color: var(--text-2);
   font-size: 15px;

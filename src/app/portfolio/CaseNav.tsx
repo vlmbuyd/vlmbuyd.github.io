@@ -22,7 +22,7 @@ export default function CaseNav({ chapters }: { chapters: readonly (readonly [st
   return (
     <aside className="pf-index">
       <div className="pf-identity">
-        <strong>{SITE.name}</strong> 프론트엔드 개발자
+        <strong>{SITE.name}</strong> {SITE.role}
       </div>
       <nav aria-label="포트폴리오 목차">
         {chapters.map(([id, label], i) => (

@@ -83,7 +83,7 @@ export default function ShelfPage() {
         <h2>
           시리즈 <small>{study.length}개</small>
         </h2>
-        <p>책 한 권이나 주제 하나를 정해 두고 공부하며 정리한 기록입니다. 궁금한 편부터 골라 읽어도 괜찮습니다.</p>
+        <p>책 한 권이나 주제 하나를 정해 두고 공부하며 정리한 기록입니다.<br />궁금한 편부터 골라 읽어도 괜찮습니다.</p>
       </div>
       <div className={s.volumes}>
         {study.map((v, i) => (
@@ -101,7 +101,7 @@ export default function ShelfPage() {
           <h2>
             연재 <small>{writing.length}개</small>
           </h2>
-          <p>하나의 이야기를 여러 편에 나눠 썼습니다. 1편부터 차례로 읽으면 흐름이 이어집니다.</p>
+          <p>하나의 이야기를 여러 편에 나눠 썼습니다.<br />1편부터 차례로 읽으면 흐름이 이어집니다.</p>
         </div>
       )}
       <div className={s.series}>

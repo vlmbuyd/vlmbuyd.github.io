@@ -37,6 +37,8 @@
 }
 .desc {
   max-width: 36em;
+  word-break: keep-all;
+  text-wrap: pretty;
   font-size: 17px;
   line-height: 1.8;
 }

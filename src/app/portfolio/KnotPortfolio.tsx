@@ -648,7 +648,7 @@ export default function KnotPortfolio({ embedded = false }: { embedded?: boolean
           <figure className="pf-screen pf-cover">
             <img src="/archive/knot/knot-chat.webp" width="1440" height="900" alt="knot에서 팀의 결정에 관해 질문하고 답변과 출처를 확인하는 화면" />
           </figure>
-          <h3>프론트엔드 개발자 김예안</h3>
+          <h3>{SITE.role} 김예안</h3>
           <p>
             다섯 명이 함께 만든 서비스에서 제품 기획과 화면 디자인을 맡아 방향을 정했고, 전체 서비스 QA를 책임졌습니다. 개발에서는 대화로 문서를 찾는 탐색
             기능의 SSE 수신과 오류 경험을 만들고, 팀이 요청 한 문장으로 기획부터 PR까지 이어 가도록 AI 워크플로우를 설계했습니다.

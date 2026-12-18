@@ -7,11 +7,12 @@ export const SITE = {
   name: '김예안',
   /** 우아한테크코스에서 쓰는 이름 */
   nickname: '유월',
-  role: 'Product Engineer',
+  /** 직함. 첫 화면, 바닥글, 포트폴리오에 함께 쓰입니다. */
+  role: '프론트엔드에 집중하는 프로덕트 엔지니어',
   handle: 'vlmbuyd',
   title: '김예안',
   description:
-    '만드는 게 좋아서, 같이 만드는 게 더 좋아진 프론트엔드 개발자 김예안의 작업과 기록을 모았습니다.',
+    '만드는 게 좋아서, 같이 만드는 게 더 좋아진 프로덕트 엔지니어 김예안의 작업과 기록을 모았습니다.',
   url: 'https://vlmbuyd.github.io',
   locale: 'ko_KR',
   links: {

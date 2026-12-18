@@ -17,7 +17,7 @@ export default function Footer() {
             <Mascot size={40} mood="still" />
             <span>
               <strong>{SITE.name}</strong>
-              <span className={clsx(s.role, 'mono')}>{SITE.role}</span>
+              <span className={s.role}>{SITE.role}</span>
             </span>
           </Link>
 
