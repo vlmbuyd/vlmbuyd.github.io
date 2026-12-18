@@ -146,7 +146,7 @@ export default function ShelfPage() {
     <>
       <div className={s.recordsIntro}>
         <p>평소에 책과 영화, 애니메이션과 드라마를 즐겨 봅니다.</p>
-        <p>보는 데서 그치지 않고 작품이 건네는 이야기를 한동안 곱씹어 보는 편입니다. 그렇게 오래 남은 생각들을 이곳에 하나씩 적어 두었습니다.</p>
+        <p>보는 데서 그치지 않고 작품이 건네는 이야기를 한동안 곱씹어 보는 편입니다.<br />그렇게 오래 남은 생각들을 이곳에 하나씩 적어 두었습니다.</p>
       </div>
       <BookList finished={bookRail('finished')} reading={bookRail('reading')} counts={{ finished: books.filter((b) => b.status === 'finished').length, reading: books.filter((b) => b.status === 'reading').length }} />
       {reviews.length > 0 && (

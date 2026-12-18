@@ -56,7 +56,7 @@ export const JOURNAL_TOPICS = [
 
 export const CATEGORY_META = {
   article: {
-    label: '개발 이야기',
+    label: '개발',
     hint: '만들다 부딪히고, 끝까지 파고들며 알게 된 것들',
   },
   study: {
