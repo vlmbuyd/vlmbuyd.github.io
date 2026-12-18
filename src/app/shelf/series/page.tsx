@@ -15,7 +15,7 @@ export default function SeriesListPage() {
     <ShelfAll
       title="시리즈"
       count={`${writing.length}개`}
-      intro="최근에 이어 쓴 시리즈부터 놓았습니다. 책등에 손을 올리면 표지가 펼쳐집니다."
+      intro="최근에 이어 쓴 시리즈부터 놓았습니다."
       entries={recentFirst(writing).map((v) => volumeEntry(v))}
     />
   );

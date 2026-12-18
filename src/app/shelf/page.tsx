@@ -46,9 +46,9 @@ export default function ShelfPage() {
     <>
       <div className={s.shelfHead}>
         <h2>
-          공부 노트 <small>{study.length}권</small>
+          학습 노트 <small>{study.length}권</small>
         </h2>
-        <p>책 한 권이나 주제 하나를 정해 두고 공부하며 정리한 기록입니다.<br />궁금한 편부터 골라 읽어도 괜찮습니다.</p>
+        <p>책 한 권이나 주제 하나를 정해 두고 공부하며 정리한 기록입니다.</p>
       </div>
       <div className={s.volumes}>
         {newestStudyFirst(study)
@@ -69,7 +69,7 @@ export default function ShelfPage() {
           <h2>
             시리즈 <small>{writing.length}개</small>
           </h2>
-          <p>하나의 이야기를 여러 편에 나눠 썼습니다.<br />최근에 쓴 글부터 여섯 편까지 보여 드립니다.</p>
+          <p>하나의 이야기를 여러 편에 나눠 썼습니다.</p>
         </div>
       )}
       <div className={s.series}>

@@ -73,7 +73,7 @@ export default async function PostPage({ params }: Params) {
       ? { href: '/shelf/#records', label: '서평' }
       : { href: '/shelf/#reviews', label: '감상평' }
     : note && series
-      ? { href: `/shelf/${series.id}`, label: `공부 노트 / ${series.data.title}` }
+      ? { href: `/shelf/${series.id}`, label: `학습 노트 / ${series.data.title}` }
       : { href: `/posts?c=${category}`, label: CATEGORY_META[category].label };
 
   return (
