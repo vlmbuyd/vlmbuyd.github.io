@@ -40,14 +40,15 @@ export default async function PostPage({ params }: Params) {
   const { html, headings } = await renderMarkdown(post.body, { resolveLink: (href) => resolve(href).href ?? href });
   const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
   const minutes = readingMinutes(post.body);
-  // 개발 이야기는 머리 그림을 바깥 카드와 같은 그림으로 두고, velog 썸네일은 본문 첫머리로 옮깁니다.
+  // 머리 그림은 바깥 카드와 같은 그림으로 두고, velog 썸네일은 본문 첫머리로 옮깁니다.
   // 본문이 이미 그림으로 시작하면 두 장이 겹쳐 보이니 넣지 않습니다.
-  const article = category === 'article';
   // 우아한테크코스 회고에는 행성 친구가 제목 옆에 앉아 있습니다.
   const woowa = tags.some((t) => /우아한테크코스|우테코/.test(t));
   const firstLine = post.body.split('\n').find((l) => l.trim()) ?? '';
   const opensWithImage = /^(>\s*)?(!\[|<img|<p[^>]*>\s*<img)/.test(firstLine.trim());
-  const cover = article && velogThumbnail && !opensWithImage ? velogThumbnail : undefined;
+  // 머리에는 목록 카드와 같은 그림을 바탕 없이 둡니다. 사진은 목록에서도 사진을 쓰는 회고에만 붙입니다.
+  const headPhoto = category === 'journal' ? photo : undefined;
+  const cover = velogThumbnail && !opensWithImage && velogThumbnail !== headPhoto ? velogThumbnail : undefined;
 
   const all = getPosts();
   const series = post.data.series ? getSeries().find((x) => x.id === post.data.series) : undefined;
@@ -100,20 +101,15 @@ export default async function PostPage({ params }: Params) {
             )}
           </div>
           <SharedThumb id={post.id}>
-          <div className={clsx(s.art, 'boil-on-hover')} data-reveal="">
-            {velogThumbnail && !article ? (
-              <figure className={s.original}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={velogThumbnail} alt={title + ' 대표 이미지'} fetchPriority="high" />
-              </figure>
-            ) : photo ? (
-              <figure className={s.photo} style={journalPhotoStyle(photo)}>
+          <div className={clsx(s.art, !headPhoto && s.bareArt, 'boil-on-hover')} data-reveal="">
+            {headPhoto ? (
+              <figure className={s.photo} style={journalPhotoStyle(headPhoto)}>
                 <span className={s.tape} aria-hidden="true" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photo} alt="" />
+                <img src={headPhoto} alt="" />
               </figure>
             ) : (
-              <Thumbnail art={postArt(post)} logo={logo} shape="wide" />
+              <Thumbnail art={postArt(post)} logo={logo} shape="wide" bare />
             )}
           </div>
           </SharedThumb>

@@ -20,6 +20,8 @@ type Props = {
   shape?: 'wide' | 'card' | 'cover' | 'square';
   boil?: 'hover' | 'always' | 'none';
   draw?: boolean;
+  /** 글 상세 머리처럼 바탕 없이 그림만 둡니다. 선 색은 화면 테마를 따릅니다. */
+  bare?: boolean;
   className?: string;
 };
 
@@ -128,12 +130,72 @@ function PaperThumb({ art, logo, shape = 'card', boil = 'hover', draw = false, c
   );
 }
 
+
+/** 바탕을 걷어 낸 같은 그림. 목록 카드와 같은 그림을 투명한 종이 위에 그대로 올립니다. */
+function BareThumb({ art, logo, shape = 'wide', boil = 'hover', draw = false, className }: Props) {
+  const [W, H] = SIZES[shape];
+  const r = rng(art.seed + shape);
+  const unit = Math.min(W, H);
+  const cx = W / 2;
+  const cy = H / 2;
+  const scale = (unit * 0.86) / 200;
+  const rot = (r() - 0.5) * 8;
+  const motifTransform = `translate(${cx - 100 * scale} ${cy - 100 * scale}) rotate(${rot.toFixed(1)} ${100 * scale} ${100 * scale}) scale(${scale.toFixed(3)})`;
+  const useLogo = isLogo(logo);
+  const logoSize = unit * 0.84;
+  const night = art.look !== 'paper';
+
+  if (art.motif === 'boostcamp') {
+    return (
+      <div className={clsx(s.thumb, s.bare, s[shape], 'thumb', className)} aria-hidden="true">
+        <svg viewBox="0 0 320 160">
+          <Doodle name="boostcamp" asGroup transform="translate(112 6) scale(.48)" ink="var(--text)" tint="#459fff" paper="#1868c9" weight={5.6} />
+          <text x="160" y="132" textAnchor="middle" fontSize="30" fontWeight="750" letterSpacing="-1.3" fill="var(--text)" filter="url(#pencil)">
+            boost<tspan fill="#3d86e0">camp</tspan>
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
+  return (
+    <div className={clsx(s.thumb, s.bare, s[shape], 'thumb', className)} aria-hidden="true">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
+        <g className="dancer">
+          {useLogo ? (
+            <ProjectLogoGroup
+              id={logo}
+              className={clsx(boil === 'hover' && 'boil-target')}
+              transform={`translate(${cx - logoSize / 2} ${cy - logoSize / 2}) rotate(${(rot / 2).toFixed(1)} ${logoSize / 2} ${logoSize / 2}) scale(${(logoSize / 200).toFixed(3)})`}
+            />
+          ) : (
+            <Doodle
+              name={art.motif}
+              asGroup
+              transform={motifTransform}
+              ink="var(--text)"
+              paper="var(--bg)"
+              tint={night ? `color-mix(in srgb, ${art.bg} 62%, var(--bg))` : art.tint}
+              accent={night ? `color-mix(in srgb, ${art.bg} 78%, var(--text))` : 'var(--text)'}
+              weight={night ? 4.1 : 4.4}
+              offset={night ? 2 : 4}
+              boil={boil}
+              draw={draw}
+            />
+          )}
+        </g>
+      </svg>
+    </div>
+  );
+}
+
 /**
  * 글의 성격에 맞춰 두 가지 분위기를 나눠 씁니다.
  * - night: 어두운 바탕에 번지는 색과 아이보리 연필선. 개발 글과 프로젝트
  * - paper: 색연필 종이와 빗금. 공부 노트와 일상 기록
  */
 export default function Thumbnail(props: Props) {
+  if (props.bare) return <BareThumb {...props} />;
   if (props.art.motif === 'boostcamp') {
     return (
       <div className={clsx(s.thumb, s[props.shape ?? 'card'], s.paper, 'thumb', props.className)} style={vars({ '--thumb-bg': '#e5eff7' })} aria-hidden="true">

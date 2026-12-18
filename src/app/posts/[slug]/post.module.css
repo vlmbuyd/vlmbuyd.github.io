@@ -34,22 +34,13 @@
 }
 
 /* 회고의 사진은 테이프로 붙인 사진처럼 */
-.original {
-  display: flex;
-  justify-content: center;
-  margin: 0;
-}
-.original img {
-  max-width: 100%;
-  max-height: min(54svh, 420px);
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  border-radius: 12px;
-}
-.head:has(.original),
 .head:has(.photo) {
   align-items: center;
+}
+/* 바탕을 걷어 낸 머리 그림. 제목 옆에 그림만 가볍게 놓습니다. */
+.bareArt {
+  width: min(100%, 460px);
+  justify-self: center;
 }
 .photo {
   position: relative;
@@ -252,6 +243,13 @@
   }
   .meta {
     position: static;
+  }
+  /* 좁은 화면에서는 그림을 제목 위에 작게 올립니다. */
+  .bareArt {
+    order: -1;
+    width: min(62%, 260px);
+    justify-self: start;
+    margin: -8px 0 -18px -10px;
   }
   .meta dl {
     grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
