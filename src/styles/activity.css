@@ -9,6 +9,7 @@
     color: var(--accent);
   }
 .activity h1 {
+    text-wrap: balance;
     margin-top: 16px;
     font-size: clamp(40px, 6vw, 80px);
     line-height: 1.05;

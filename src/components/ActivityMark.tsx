@@ -5,6 +5,7 @@
 import { STROKE } from '@ds/tokens';
 import { activityPaint } from '@ds/visuals/thumbnail';
 import Doodle from './Doodle';
+import ProjectLogo from './ProjectLogo';
 import { HanyangMark, LikelionMark, UmcMark, OrbitMark } from './OrgMarks';
 
 /** 활동 그림의 색과 굵기. design-system 의 활동 그림 틀(activitySvg)과 같은 값입니다. */
@@ -14,6 +15,7 @@ export default function ActivityMark({ slug, motif, weight = STROKE.activity, bo
   if (slug === 'woowacourse') return <OrbitMark className={className} />;
   if (slug === 'likelion') return <LikelionMark className={className} />;
   if (slug === 'umc') return <UmcMark className={className} />;
-  if (slug === 'hanyang') return <HanyangMark className={className} />;
+  if (slug === 'capstone') return <ProjectLogo id="ouch" className={className} boil={boil === 'always'} />;
+  if (slug === 'hanyang' || slug === 'sw-univ') return <HanyangMark className={className} />;
   return <Doodle name={motif ?? 'star'} ink={PAINT.ink} paper={PAINT.paper} tint={PAINT.tint} offset={PAINT.offset} weight={weight} boil={boil} draw={draw} className={className} />;
 }

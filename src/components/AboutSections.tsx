@@ -39,7 +39,7 @@ export function AboutPath() {
                   <span className="t-sticker" aria-hidden="true">
                     <ActivityMark
                       slug={t.mark ?? t.slug}
-                      motif={t.kind === 'education' ? 'books' : ({ 'sw-univ': 'bulb', capstone: 'layers', umc: 'bubble' }[t.slug ?? ''] ?? 'compass')}
+                      motif={t.kind === 'education' ? 'books' : 'compass'}
                       weight={4.4}
                       boil="always"
                     />
