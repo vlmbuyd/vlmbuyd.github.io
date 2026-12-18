@@ -227,5 +227,8 @@
   }
   .pinned .panel {
     max-height: min(70vh, 520px);
+    /* 본문 글자가 비쳐 목차와 겹쳐 보이지 않게 불투명하게 둡니다. */
+    background: var(--bg-soft);
+    backdrop-filter: none;
   }
 }
