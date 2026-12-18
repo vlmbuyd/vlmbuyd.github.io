@@ -267,11 +267,13 @@ const SANS = "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFo
 
 /**
  * 글꼴. 본문과 상자 이름은 Pretendard, 손글씨 메모와 제목 장식은 나눔펜, 영문 장식 제목은 Instrument Serif.
+ * 해시태그와 키워드처럼 사인하듯 적는 낙서 글씨는 개구(Gaegu, SIL Open Font License 1.1, @fontsource/gaegu 로 직접 올림).
  */
 export const FONTS = {
   sans: SANS,
   serif: "'Instrument Serif', 'Gowun Batang', 'Times New Roman', serif",
   hand: `'Nanum Pen Script', ${SANS}`,
+  sign: `'Gaegu', 'Nanum Pen Script', ${SANS}`,
   mono: "'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace",
 } as const;
 

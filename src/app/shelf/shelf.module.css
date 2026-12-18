@@ -160,14 +160,8 @@
   gap: 6px;
   min-width: 0;
 }
-.chKeyword {
-  justify-self: start;
-  padding: 1px 9px;
-  border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  font-size: 12px;
-  line-height: 1.7;
-  color: var(--text-2);
+.chKeywords {
+  margin-top: 2px;
 }
 .empty {
   padding: 36px 0;

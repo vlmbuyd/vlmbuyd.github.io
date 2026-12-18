@@ -119,13 +119,7 @@
   letter-spacing: 1px;
 }
 .tags {
-  list-style: none;
-  padding: 0;
   margin: 24px 0 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  color: var(--text-3);
 }
 .main {
   min-width: 0;
@@ -300,8 +294,4 @@
   margin-top: 12px;
   font-size: 14px;
   color: var(--text-2);
-}
-.keyword span {
-  margin-right: 6px;
-  font-size: 12px;
 }

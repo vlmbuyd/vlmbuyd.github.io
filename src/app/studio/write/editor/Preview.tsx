@@ -5,6 +5,7 @@
  * 실제 글 페이지와 같은 렌더러(marked + shiki)와 같은 CSS 를 씁니다.
  * 이 브라우저에는 토큰과 API 키가 있으니, 그리기 전에 위험한 HTML 은 걸러 냅니다.
  */
+import HashTags from '@/components/HashTags';
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import DOMPurify from 'dompurify';
@@ -110,11 +111,7 @@ export default function Preview({ meta, body, slug }: { meta: Meta; body: string
             </div>
           </dl>
           {meta.tags.length > 0 && (
-            <ul className={post.tags}>
-              {meta.tags.map((t) => (
-                <li key={t}>#{t}</li>
-              ))}
-            </ul>
+            <HashTags tags={meta.tags} size="sm" className={post.tags} />
           )}
         </aside>
         <div className={clsx(post.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(slug || 'draft') })}>

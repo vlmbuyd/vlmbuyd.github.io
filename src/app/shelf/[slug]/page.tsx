@@ -1,3 +1,4 @@
+import HashTags from '@/components/HashTags';
 import OwnerEdit from '@/components/OwnerEdit';
 import { seriesPreset } from '@/lib/ownerEdit';
 import type { Metadata } from 'next';
@@ -254,6 +255,9 @@ function NoteChapters({ posts, chapters, color, talk, group = 'qa' }: { posts: P
   );
 }
 
+/** 새 형식(keywords)을 먼저 보고, 예전 글은 keyword 하나를 씁니다. */
+const keywordsOf = (p: Post) => (p.data.keywords.length ? p.data.keywords : p.data.keyword ? [p.data.keyword] : []);
+
 function ChapterList({ posts }: { posts: Post[] }) {
   return (
     <ol>
@@ -262,8 +266,8 @@ function ChapterList({ posts }: { posts: Post[] }) {
           <Link href={`/posts/${p.id}`} className={s.chapter}>
             <span className={clsx(s.chNum, 'mono')}>{chapterNumber(p, i)}</span>
             <span className={s.chMain}>
-              {p.data.keyword && <span className={s.chKeyword}>{p.data.keyword}</span>}
               <span className={s.chTitle}>{p.data.title}</span>
+              <HashTags tags={keywordsOf(p)} label="키워드" size="sm" className={s.chKeywords} />
             </span>
             <span className={clsx(s.chMeta, 'faint')}>
               {formatDate(p.data.date, 'short')} / {readingMinutes(p.body)}분

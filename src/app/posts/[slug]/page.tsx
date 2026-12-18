@@ -1,3 +1,4 @@
+import HashTags from '@/components/HashTags';
 import OwnerEdit from '@/components/OwnerEdit';
 import { postPath, presetFromPost } from '@/lib/ownerEdit';
 import type { Metadata } from 'next';
@@ -54,6 +55,7 @@ export default async function PostPage({ params }: Params) {
   // 머리 그림은 바깥 카드와 같은 그림으로 두고, velog 썸네일은 본문 첫머리로 옮깁니다.
   // 본문이 이미 그림으로 시작하면 두 장이 겹쳐 보이니 넣지 않습니다.
   // 우아한테크코스 회고에는 행성 친구가 제목 옆에 앉아 있습니다.
+  const keywords = post.data.keywords.length ? post.data.keywords : post.data.keyword ? [post.data.keyword] : [];
   const woowa = tags.some((t) => /우아한테크코스|우테코/.test(t));
   const firstLine = post.body.split('\n').find((l) => l.trim()) ?? '';
   const opensWithImage = /^(>\s*)?(!\[|<img|<p[^>]*>\s*<img)/.test(firstLine.trim());
@@ -112,10 +114,10 @@ export default async function PostPage({ params }: Params) {
                 {category === 'study' ? '공부하다 끄적인 것들' : '보고 나서 끄적인 것들'}
               </p>
             )}
-            {post.data.keyword && (
-              <p className={s.keyword} data-reveal="">
-                <span className="mono faint">키워드</span> {post.data.keyword}
-              </p>
+            {keywords.length > 0 && (
+              <div className={s.keyword} data-reveal="">
+                <HashTags tags={keywords} label="키워드" />
+              </div>
             )}
           </div>
           <SharedThumb id={post.id}>
@@ -174,11 +176,7 @@ export default async function PostPage({ params }: Params) {
               )}
             </dl>
             {tags.length > 0 && (
-              <ul className={s.tags}>
-                {tags.map((t) => (
-                  <li key={t}>#{t}</li>
-                ))}
-              </ul>
+              <HashTags tags={tags} size="sm" className={s.tags} />
             )}
             <span hidden data-visitors="post" />
           </aside>

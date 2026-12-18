@@ -17,8 +17,10 @@ export const postSchema = z.object({
   /** 시리즈(책장) 이름. content/series 의 파일 이름과 같아야 합니다. */
   series: z.string().optional(),
   seriesOrder: z.number().optional(),
-  /** 정리 노트를 처음 적을 때 붙인 키워드 (노션 학습 기록의 페이지 이름). 제목 위에 함께 보여 줍니다. */
+  /** 예전 형식의 키워드 하나. 새 글은 keywords 를 씁니다. */
   keyword: z.string().optional(),
+  /** 정리 노트의 키워드. 책장 목록에서 제목 아래 손글씨 해시태그(#불변성)로 보여 줍니다. */
+  keywords: z.array(z.string()).default([]),
   /** 썸네일 그림을 직접 고르고 싶을 때. src/lib/doodles.ts 의 이름 */
   motif: z.string().optional(),
   /** 썸네일 배경 색연필 색. design-system/tokens.ts 의 PENCILS 이름 */

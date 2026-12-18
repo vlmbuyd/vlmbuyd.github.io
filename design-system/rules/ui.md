@@ -19,7 +19,7 @@
 | 포인트 | `--accent`, `--accent-strong`, `--accent-soft`, `--on-accent` |
 | 그림의 칠한 면 | `--paper-raised` (바탕보다 한 단계 밝은 따뜻한 먹색) |
 | 그림의 선 | `--text` 또는 `--graphite` |
-| 글꼴 | `--font-sans`(본문), `--font-serif`(영문 장식 제목), `--font-hand`(손글씨 제목과 메모), `--font-mono`(코드) |
+| 글꼴 | `--font-sans`(본문), `--font-serif`(영문 장식 제목), `--font-hand`(손글씨 제목과 메모), `--font-sign`(해시태그와 키워드를 적는 낙서 글씨, 개구), `--font-mono`(코드) |
 | 간격 | `--space-1`(4px) ~ `--space-9`(96px). 4의 배수로만 띄웁니다. |
 | 모서리 | `--radius`(14px), `--radius-lg`(22px) |
 | 폭 | `--wrap`(1120px), `--wrap-text`(720px, 본문) |

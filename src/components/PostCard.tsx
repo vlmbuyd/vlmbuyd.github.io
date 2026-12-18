@@ -3,6 +3,7 @@ import { journalPhotoStyle } from '@/lib/journalPhoto';
 import Link from 'next/link';
 import Thumbnail from './Thumbnail';
 import SharedThumb from './SharedThumb';
+import HashTags from './HashTags';
 import { formatDate } from '@/lib/format';
 import { vars } from '@/lib/css';
 import { cardSky } from '@/lib/cosmos';
@@ -40,11 +41,7 @@ export default function PostCard({ post, index = 0, showDescription = true }: { 
         {showDescription && post.description && <p className={s.desc}>{post.description}</p>}
       </div>
       <div className={s.meta}>
-        <ul className={s.tags} aria-label="태그">
-          {post.tags.slice(0, 2).map((tag) => (
-            <li key={tag}>#{tag}</li>
-          ))}
-        </ul>
+        <HashTags tags={post.tags.slice(0, 2)} size="sm" className={s.tags} />
         <time dateTime={post.date}>{formatDate(new Date(post.date), 'short')}</time>
       </div>
     </Link>

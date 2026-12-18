@@ -49,6 +49,7 @@ const shared = [
   ['--font-sans', t.FONTS.sans],
   ['--font-serif', t.FONTS.serif],
   ['--font-hand', t.FONTS.hand],
+  ['--font-sign', t.FONTS.sign],
   ['--font-mono', t.FONTS.mono],
   ['/* 선 굵기 */'],
   ['--stroke-doodle', t.STROKE.doodle],

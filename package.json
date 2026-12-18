@@ -18,6 +18,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource/gaegu": "^5.3.1",
     "@fontsource/gowun-batang": "^5.3.1",
     "@fontsource/instrument-serif": "^5.3.1",
     "@fontsource/nanum-pen-script": "^5.3.1",
