@@ -1,0 +1,10 @@
+{
+  "kind": "flow",
+  "caption": "상태가 바뀌면 렌더는 여러 번 해도, 화면에는 커밋 한 번만 반영됩니다.",
+  "steps": [
+    { "id": "set", "label": "setState", "sub": "상태 바꾸기 요청" },
+    { "id": "render", "label": "렌더", "sub": "새 화면 계산", "note": "여러 번 해도 괜찮아" },
+    { "id": "commit", "label": "커밋", "sub": "DOM 에 한 번에 반영" }
+  ],
+  "highlight": "commit"
+}

@@ -7,6 +7,8 @@
  *  - tint : 색연필 포인트 색으로 칠함
  *  - ink  : 잉크로 꽉 채움
  */
+import extraDoodles from '../data/doodles.json' with { type: 'json' };
+
 export type Stroke = { d: string; fill?: 'paper' | 'tint' | 'ink'; w?: number; dash?: boolean; accent?: boolean };
 export type Doodle = Stroke[];
 
@@ -651,6 +653,9 @@ export const DOODLES: Record<string, Doodle> = {
     { d: 'M150 114 L144 122 L150 130 M176 112 L182 120 L176 128', w: 0.8 },
   ],
 };
+
+// 글마다 새로 그린 낙서는 src/data/doodles.json 에 쌓입니다(편집기와 blog-visuals 스킬이 씁니다).
+for (const [name, entry] of Object.entries(extraDoodles as Record<string, { strokes: Doodle }>)) DOODLES[name] ??= entry.strokes;
 
 export const MOTIF_NAMES = Object.keys(DOODLES);
 

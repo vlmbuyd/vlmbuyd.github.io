@@ -1,0 +1,6 @@
+interface:
+  display_name: "블로그 그림"
+  short_description: "블로그 톤 앤 매너로 썸네일 낙서와 본문 기술 그림 만들기"
+  default_prompt: "$blog-visuals로 이 글의 썸네일과 필요한 본문 그림을 만들어줘."
+policy:
+  allow_implicit_invocation: true

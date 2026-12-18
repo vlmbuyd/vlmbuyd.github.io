@@ -1,0 +1,88 @@
+.desk {
+  display: grid;
+  gap: 22px;
+  max-width: 760px;
+  padding-block: 56px 96px;
+}
+.head h1 {
+  font: normal 46px/1.1 var(--font-hand);
+  margin: 6px 0 10px;
+}
+.head p,
+.muted {
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.65;
+}
+.card {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.card h2 {
+  font: normal 28px/1.2 var(--font-hand);
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+}
+.pair > *,
+.pair svg {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.svg svg {
+  display: block;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tabs button {
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.tabs button[aria-selected='true'] {
+  color: var(--text);
+  border-color: var(--accent);
+}
+.code {
+  width: 100%;
+  min-height: 220px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.55 var(--font-mono, ui-monospace, monospace);
+  resize: vertical;
+}
+.ok {
+  color: var(--text-2);
+  font-size: 14px;
+}
+.issues {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.issues li[data-level='error'] {
+  color: var(--accent);
+}
+@media (max-width: 560px) {
+  .card {
+    padding: 18px 16px;
+  }
+}

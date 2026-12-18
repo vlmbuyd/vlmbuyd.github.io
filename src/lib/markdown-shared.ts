@@ -8,6 +8,7 @@ import { Marked, type Tokens } from 'marked';
 import GithubSlugger from 'github-slugger';
 import { codeToHtml } from 'shiki';
 import { blogInlineExtensions } from './markdown-inline';
+import { sketchBlockHtml } from './visuals/sketch';
 
 export type Heading = { depth: number; slug: string; text: string };
 
@@ -57,7 +58,8 @@ export async function renderMarkdown(md: string, opts: { resolveLink?: (href: st
       if (token.type !== 'code') return;
       const code = token as Tokens.Code;
       const lang = code.lang ? code.lang.split(/\s/)[0] : guessLang(code.text);
-      const html = await highlight(code.text, lang);
+      // ```sketch 블록은 블로그 톤의 손그림 도표로 그립니다 (src/lib/visuals, skills/blog-visuals).
+      const html = lang === 'sketch' ? sketchBlockHtml(code.text) : await highlight(code.text, lang);
       Object.assign(token, { type: 'html', raw: code.raw, text: html, pre: false, block: true });
     },
     renderer: {

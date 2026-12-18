@@ -1,0 +1,365 @@
+/**
+ * 그림 검사기. 사람이 그렸든 어떤 AI가 그렸든 같은 기준으로 봅니다.
+ * - 본문 그림: 글자끼리 겹침, 글자가 상자 테두리나 화살표에 걸림, 그림 밖으로 나감, 휴대폰에서 너무 작아짐
+ * - 썸네일 낙서: 모양 규칙, 200칸 안쪽, 칠한 면과 강조 획 개수, 이름과 설명
+ * - 공통: 블로그에서 쓰지 않는 문자(·, —)와 knot 표기
+ */
+import { z } from 'zod';
+import { BANNED_CHARS, DOODLE, KNOT_CASE, SKETCH } from './rules';
+import { type DoodleDraft, toStroke, type Stroke } from './doodle';
+import { layout, type Rect, type Scene, type Seg } from './sketch';
+import { parseSketch, type SketchSpec } from './spec';
+
+export type Issue = { level: 'error' | 'warn'; code: string; message: string };
+
+const err = (code: string, message: string): Issue => ({ level: 'error', code, message });
+const warn = (code: string, message: string): Issue => ({ level: 'warn', code, message });
+
+// ───────────────────────── 글자 규칙 ─────────────────────────
+
+/** 블로그 글 규칙에 맞지 않는 표기를 찾습니다. where 에는 "단계 2 이름"처럼 어디인지 적습니다. */
+export function checkText(text: string, where: string): Issue[] {
+  const out: Issue[] = [];
+  for (const c of BANNED_CHARS) if (text.includes(c)) out.push(err('banned-char', `${where}: "${c}" 문자는 쓰지 않습니다. 쉼표나 띄어쓰기로 바꿔 주세요.`));
+  if (KNOT_CASE.test(text) || text.includes('노트 팀')) out.push(err('knot-case', `${where}: 서비스 이름은 항상 소문자 knot 으로 씁니다.`));
+  return out;
+}
+
+function specTexts(spec: SketchSpec): [string, string][] {
+  const t: [string, string][] = [['설명(caption)', spec.caption]];
+  const add = (where: string, v?: string) => v && t.push([where, v]);
+  switch (spec.kind) {
+    case 'flow':
+    case 'cycle':
+      spec.steps.forEach((s, i) => {
+        add(`단계 ${i + 1} 이름`, s.label);
+        add(`단계 ${i + 1} 설명`, s.sub);
+        if ('note' in s) add(`단계 ${i + 1} 메모`, s.note);
+      });
+      if (spec.kind === 'cycle') add('가운데 글', spec.center);
+      break;
+    case 'layers':
+      spec.layers.forEach((l, i) => {
+        add(`층 ${i + 1} 이름`, l.label);
+        l.items?.forEach((it, k) => add(`층 ${i + 1} 항목 ${k + 1}`, it));
+        add(`층 ${i + 1} 메모`, l.note);
+      });
+      add('화살표 메모', spec.arrowNote);
+      break;
+    case 'compare':
+      spec.columns.forEach((c, i) => {
+        add(`칸 ${i + 1} 제목`, c.title);
+        c.items.forEach((it, k) => add(`칸 ${i + 1} 항목 ${k + 1}`, it));
+      });
+      break;
+    case 'graph':
+      spec.nodes.forEach((n) => {
+        add(`상자 ${n.id} 이름`, n.label);
+        add(`상자 ${n.id} 설명`, n.sub);
+      });
+      spec.edges.forEach((e) => add(`선 ${e.from}→${e.to}`, e.label));
+      break;
+    case 'bars':
+      spec.bars.forEach((b, i) => {
+        add(`막대 ${i + 1} 이름`, b.label);
+        add(`막대 ${i + 1} 메모`, b.note);
+      });
+      add('단위', spec.unit);
+      break;
+  }
+  return t;
+}
+
+// ───────────────────────── 겹침 계산 ─────────────────────────
+
+const overlap = (a: Rect, b: Rect, pad = 0) => a.x < b.x + b.w + pad && a.x + a.w + pad > b.x && a.y < b.y + b.h + pad && a.y + a.h + pad > b.y;
+const contains = (outer: Rect, inner: Rect, inset = 0) =>
+  inner.x >= outer.x + inset && inner.y >= outer.y + inset && inner.x + inner.w <= outer.x + outer.w - inset && inner.y + inner.h <= outer.y + outer.h - inset;
+const shrink = (r: Rect, k: number): Rect => ({ x: r.x + k, y: r.y + k, w: r.w - 2 * k, h: r.h - 2 * k });
+
+function segHitsRect([x1, y1, x2, y2]: Seg, r: Rect) {
+  // 선분을 잘게 나눠 사각형 안에 들어오는 점이 있는지 봅니다. 그림이 작아 이 정도로 충분합니다.
+  const n = Math.max(2, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 3));
+  for (let i = 0; i <= n; i++) {
+    const x = x1 + ((x2 - x1) * i) / n;
+    const y = y1 + ((y2 - y1) * i) / n;
+    if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) return true;
+  }
+  return false;
+}
+
+const short = (lines: string[]) => {
+  const s = lines.join(' ');
+  return s.length > 14 ? `"${s.slice(0, 14)}…"` : `"${s}"`;
+};
+
+/** 배치가 끝난 장면에서 겹침을 찾습니다. */
+export function checkScene(scene: Scene): Issue[] {
+  const out: Issue[] = [];
+  const { texts, boxes, paths } = scene;
+  const boxById = new Map(boxes.map((b) => [b.id, b]));
+
+  texts.forEach((t, i) => {
+    const name = short(t.lines);
+    if (t.x < 0 || t.y < 0 || t.x + t.w > scene.width || t.y + t.h > scene.height) out.push(err('out-of-bounds', `글자 ${name} 가 그림 밖으로 나갑니다.`));
+    if (t.lines.length > SKETCH.maxLines) out.push(warn('too-many-lines', `글자 ${name} 가 ${t.lines.length}줄로 길어집니다. ${SKETCH.maxLines}줄 안으로 줄여 주세요.`));
+    const effective = (t.size * SKETCH.mobileWidth) / scene.width;
+    if (effective < SKETCH.minEffectiveFont) out.push(err('too-small', `글자 ${name} 가 휴대폰에서 ${effective.toFixed(1)}px 로 너무 작아집니다.`));
+
+    // 글자끼리
+    for (let k = i + 1; k < texts.length; k++) {
+      if (overlap(t, texts[k], 2)) out.push(err('text-overlap', `글자 ${name} 와 ${short(texts[k].lines)} 가 겹칩니다.`));
+    }
+
+    // 글자와 상자
+    const own = t.inside ? boxById.get(t.inside) : undefined;
+    if (own && !contains(own, t, SKETCH.inset - 2)) out.push(err('text-overflow', `글자 ${name} 가 자기 상자 밖으로 삐져나옵니다. 글을 줄여 주세요.`));
+    for (const b of boxes) {
+      if (b === own) continue;
+      // 자기 상자를 품은 큰 상자(층 안의 칩 같은 경우)는 괜찮습니다.
+      if (own && contains(b, own)) continue;
+      if (b.fill === 'none' && !b.id.startsWith('b')) continue;
+      if (overlap(t, b)) out.push(err(contains(b, t) ? 'text-in-box' : 'text-on-border', `글자 ${name} 가 다른 상자에 걸립니다.`));
+    }
+
+    // 글자와 선
+    for (const p of paths) {
+      if (p.id === t.on) continue;
+      if (p.segs.some((s) => segHitsRect(s, shrink(t, -2)))) out.push(err('text-on-line', `글자 ${name} 위로 선이 지나갑니다.`));
+    }
+  });
+
+  // 선이 엉뚱한 상자를 뚫고 지나가는지
+  for (const p of paths) {
+    if (!p.segs.length) continue;
+    const [sx, sy] = [p.segs[0][0], p.segs[0][1]];
+    const last = p.segs[p.segs.length - 1];
+    const ends = [
+      [sx, sy],
+      [last[2], last[3]],
+    ];
+    for (const b of boxes) {
+      const near = ends.some(([x, y]) => x > b.x - 16 && x < b.x + b.w + 16 && y > b.y - 16 && y < b.y + b.h + 16);
+      if (near) continue;
+      const inside = p.segs.every(([x1, y1, x2, y2]) => contains(b, { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) }));
+      if (inside) continue;
+      if (p.segs.some((s) => segHitsRect(s, shrink(b, 4)))) out.push(warn('line-through-box', `선 하나가 관계없는 상자를 가로지릅니다. 상자 자리(col, row)를 바꿔 보세요.`));
+    }
+  }
+  return dedupe(out);
+}
+
+function dedupe(list: Issue[]) {
+  const seen = new Set<string>();
+  return list.filter((i) => (seen.has(i.message) ? false : (seen.add(i.message), true)));
+}
+
+export type SketchCheck = { spec?: SketchSpec; scene?: Scene; issues: Issue[] };
+
+/** 본문 그림 설계도(JSON 글자 또는 객체)를 읽고, 배치까지 해 본 뒤 문제를 모읍니다. */
+export function checkSketch(input: string | unknown): SketchCheck {
+  const parsed = parseSketch(input);
+  if (!parsed.spec) return { issues: parsed.errors.map((m) => err('schema', m)) };
+  const spec = parsed.spec;
+  const issues: Issue[] = [];
+  for (const [where, text] of specTexts(spec)) issues.push(...checkText(text, where));
+  if (spec.kind === 'graph') {
+    const ids = new Set(spec.nodes.map((n) => n.id));
+    const cells = new Set<string>();
+    for (const n of spec.nodes) {
+      const cell = `${n.col},${n.row}`;
+      if (cells.has(cell)) issues.push(err('same-cell', `상자 ${n.id} 가 다른 상자와 같은 자리(col ${n.col}, row ${n.row})에 있습니다.`));
+      cells.add(cell);
+    }
+    for (const e of spec.edges) if (!ids.has(e.from) || !ids.has(e.to)) issues.push(err('unknown-node', `선 ${e.from}→${e.to} 가 없는 상자를 가리킵니다.`));
+  }
+  const scene = layout(spec);
+  issues.push(...checkScene(scene));
+  return { spec, scene, issues };
+}
+
+// ───────────────────────── 썸네일 낙서 ─────────────────────────
+
+const styleFields = {
+  fill: z.enum(['paper', 'tint', 'ink']).optional(),
+  w: z.number().min(0.2).max(3).optional(),
+  dash: z.boolean().optional(),
+  accent: z.boolean().optional(),
+};
+const pt = z.tuple([z.number(), z.number()]);
+const strokeSchema = z.union([
+  z.object({ d: z.string().min(3), ...styleFields }),
+  z.object({ shape: z.literal('circle'), cx: z.number(), cy: z.number(), r: z.number().positive(), ...styleFields }),
+  z.object({ shape: z.literal('ellipse'), cx: z.number(), cy: z.number(), rx: z.number().positive(), ry: z.number().positive(), rotate: z.number().optional(), ...styleFields }),
+  z.object({ shape: z.literal('rect'), x: z.number(), y: z.number(), width: z.number().positive(), height: z.number().positive(), round: z.number().optional(), tilt: z.number().optional(), ...styleFields }),
+  z.object({ shape: z.literal('sparkle'), cx: z.number(), cy: z.number(), r: z.number().positive(), ...styleFields }),
+  z.object({ shape: z.literal('gear'), cx: z.number(), cy: z.number(), r: z.number().positive(), teeth: z.number().int().min(5).max(14).optional(), ...styleFields }),
+  z.object({ shape: z.literal('arrow'), from: pt, to: pt, bend: z.number().min(-0.6).max(0.6).optional(), ...styleFields }),
+  z.object({ shape: z.literal('polyline'), points: z.array(pt).min(2), close: z.boolean().optional(), ...styleFields }),
+]);
+
+export const doodleDraftSchema = z.object({
+  name: z.string(),
+  note: z.string(),
+  color: z.string().optional(),
+  strokes: z.array(strokeSchema),
+});
+
+/** SVG 호(A)를 중심과 각도로 바꿔 점 몇 개로 나눕니다. (SVG 명세의 끝점에서 중심 구하기) */
+function arcPoints(x1: number, y1: number, rx: number, ry: number, deg: number, large: number, sweep: number, x2: number, y2: number): [number, number][] {
+  rx = Math.abs(rx);
+  ry = Math.abs(ry);
+  if (!rx || !ry) return [[x2, y2]];
+  const phi = (deg * Math.PI) / 180;
+  const cos = Math.cos(phi);
+  const sin = Math.sin(phi);
+  const dx = (x1 - x2) / 2;
+  const dy = (y1 - y2) / 2;
+  const xp = cos * dx + sin * dy;
+  const yp = -sin * dx + cos * dy;
+  const lambda = (xp * xp) / (rx * rx) + (yp * yp) / (ry * ry);
+  if (lambda > 1) {
+    rx *= Math.sqrt(lambda);
+    ry *= Math.sqrt(lambda);
+  }
+  const num = rx * rx * ry * ry - rx * rx * yp * yp - ry * ry * xp * xp;
+  const den = rx * rx * yp * yp + ry * ry * xp * xp;
+  const k = (large === sweep ? -1 : 1) * Math.sqrt(Math.max(0, num / den));
+  const cxp = (k * rx * yp) / ry;
+  const cyp = (-k * ry * xp) / rx;
+  const cx = cos * cxp - sin * cyp + (x1 + x2) / 2;
+  const cy = sin * cxp + cos * cyp + (y1 + y2) / 2;
+  const angle = (ux: number, uy: number, vx: number, vy: number) => Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+  const t1 = angle(1, 0, (xp - cxp) / rx, (yp - cyp) / ry);
+  let dt = angle((xp - cxp) / rx, (yp - cyp) / ry, (-xp - cxp) / rx, (-yp - cyp) / ry);
+  if (!sweep && dt > 0) dt -= 2 * Math.PI;
+  if (sweep && dt < 0) dt += 2 * Math.PI;
+  const out: [number, number][] = [];
+  for (let i = 1; i <= 16; i++) {
+    const t = t1 + (dt * i) / 16;
+    out.push([cx + rx * Math.cos(t) * cos - ry * Math.sin(t) * sin, cy + rx * Math.cos(t) * sin + ry * Math.sin(t) * cos]);
+  }
+  return out;
+}
+
+/** 경로 글자에서 좌표를 대략 뽑아 그림이 200칸 안에 있는지 봅니다. */
+export function pathPoints(d: string): [number, number][] {
+  const tokens = d.match(/[MLHVCSQTAZmlhvcsqtaz]|-?\d*\.?\d+(?:e-?\d+)?/g) ?? [];
+  const pts: [number, number][] = [];
+  let cmd = '';
+  let x = 0;
+  let y = 0;
+  let sx = 0;
+  let sy = 0;
+  let i = 0;
+  const num = () => Number(tokens[i++]);
+  const arity: Record<string, number> = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 };
+  while (i < tokens.length) {
+    const t = tokens[i];
+    if (/[A-Za-z]/.test(t)) {
+      cmd = t;
+      i++;
+      if (cmd === 'Z' || cmd === 'z') {
+        x = sx;
+        y = sy;
+        continue;
+      }
+    }
+    const up = cmd.toUpperCase();
+    const n = arity[up];
+    if (!n || i + n > tokens.length) break;
+    const rel = cmd !== up;
+    const v = Array.from({ length: n }, num);
+    if (v.some(Number.isNaN)) break;
+    const ox = rel ? x : 0;
+    const oy = rel ? y : 0;
+    if (up === 'H') x = v[0] + (rel ? x : 0);
+    else if (up === 'V') y = v[0] + (rel ? y : 0);
+    else if (up === 'A') {
+      const nx = v[5] + ox;
+      const ny = v[6] + oy;
+      pts.push(...arcPoints(x, y, v[0], v[1], v[2], v[3], v[4], nx, ny));
+      x = nx;
+      y = ny;
+    } else {
+      for (let k = 0; k < n; k += 2) pts.push([v[k] + ox, v[k + 1] + oy]);
+      x = v[n - 2] + ox;
+      y = v[n - 1] + oy;
+    }
+    if (up === 'M') {
+      sx = x;
+      sy = y;
+      if (cmd === 'M') cmd = 'L';
+      else if (cmd === 'm') cmd = 'l';
+    }
+    pts.push([x, y]);
+  }
+  return pts;
+}
+
+export type DoodleCheck = { draft?: DoodleDraft; strokes?: Stroke[]; issues: Issue[] };
+
+export type DoodleCheckOptions = {
+  /** 이미 있는 낙서 이름들. 새 낙서는 겹치지 않는 이름을 써야 합니다. */
+  existing?: string[];
+  /** 기존 낙서를 고치는 중이면 true. 이름이 이미 있어도 괜찮습니다. */
+  update?: boolean;
+};
+
+/** 썸네일 낙서(JSON 글자 또는 객체)를 검사합니다. */
+export function checkDoodle(input: string | unknown, o: DoodleCheckOptions = {}): DoodleCheck {
+  let data: unknown = input;
+  if (typeof input === 'string') {
+    try {
+      data = JSON.parse(input);
+    } catch {
+      return { issues: [err('json', 'JSON 으로 읽을 수 없습니다.')] };
+    }
+  }
+  const r = doodleDraftSchema.safeParse(data);
+  if (!r.success) {
+    return { issues: r.error.issues.slice(0, 8).map((i) => err('schema', `${i.path.join('.') || '전체'}: ${i.message}`)) };
+  }
+  const draft = r.data as DoodleDraft;
+  const issues: Issue[] = [];
+  if (!/^[a-z][a-z0-9]{2,23}$/.test(draft.name)) issues.push(err('name', `이름 "${draft.name}" 은 영어 소문자와 숫자로 3~24자여야 합니다. (예: rendercommit)`));
+  if (!o.update && o.existing?.includes(draft.name)) issues.push(err('name-taken', `"${draft.name}" 이름의 낙서가 이미 있습니다. 글마다 새 그림을 그리니 다른 이름을 지어 주세요.`));
+  if (draft.note.trim().length < 6) issues.push(err('note', '장면 설명(note)을 한 문장으로 적어 주세요. 무엇이 무엇을 뜻하는지 적습니다.'));
+  issues.push(...checkText(draft.note, '장면 설명'));
+
+  const n = draft.strokes.length;
+  if (n < DOODLE.minStrokes) issues.push(err('too-few', `획이 ${n}개뿐입니다. ${DOODLE.minStrokes}개 이상으로 장면을 채워 주세요.`));
+  if (n > DOODLE.maxStrokes) issues.push(err('too-many', `획이 ${n}개입니다. ${DOODLE.maxStrokes}개 이하로 덜어 내 주세요. 담백한 그림이 이 블로그의 결입니다.`));
+
+  let strokes: Stroke[] = [];
+  try {
+    strokes = draft.strokes.map(toStroke);
+  } catch {
+    issues.push(err('shape', '모양 획을 경로로 바꾸지 못했습니다.'));
+  }
+  const tints = strokes.filter((s) => s.fill === 'tint').length;
+  const accents = strokes.filter((s) => s.accent).length;
+  if (!strokes.some((s) => s.fill)) issues.push(err('no-fill', '칠한 면(fill)이 하나도 없습니다. 주인공 하나는 paper 나 tint 로 칠해 주세요.'));
+  if (tints > DOODLE.maxTint) issues.push(warn('tint', `tint 로 칠한 면이 ${tints}개입니다. ${DOODLE.maxTint}개 이하가 보기 좋습니다.`));
+  if (accents > DOODLE.maxAccent) issues.push(warn('accent', `강조 획(accent)이 ${accents}개입니다. ${DOODLE.maxAccent}개 이하로 아껴 주세요.`));
+
+  strokes.forEach((s, i) => {
+    if (s.w != null && (s.w < DOODLE.weight[0] || s.w > DOODLE.weight[1])) issues.push(warn('weight', `${i + 1}번째 획 굵기 w=${s.w} 는 ${DOODLE.weight[0]}~${DOODLE.weight[1]} 사이가 좋습니다.`));
+    if (!/^\s*[Mm]/.test(s.d)) issues.push(err('path', `${i + 1}번째 획 경로가 M 으로 시작하지 않습니다.`));
+    if (/[^MLHVCSQTAZmlhvcsqtaz0-9.,\-\se]/.test(s.d)) issues.push(err('path', `${i + 1}번째 획 경로에 쓸 수 없는 글자가 있습니다.`));
+    const pts = pathPoints(s.d);
+    const out = pts.some(([x, y]) => x < 0 || y < 0 || x > DOODLE.box || y > DOODLE.box);
+    const edge = pts.some(([x, y]) => x < DOODLE.safe[0] || y < DOODLE.safe[0] || x > DOODLE.safe[1] || y > DOODLE.safe[1]);
+    if (out) issues.push(err('out-of-box', `${i + 1}번째 획이 200 x 200 밖으로 나갑니다.`));
+    else if (edge) issues.push(warn('near-edge', `${i + 1}번째 획이 가장자리에 붙어 있습니다. ${DOODLE.safe[0]}~${DOODLE.safe[1]} 안에 그려야 잘리지 않습니다.`));
+  });
+
+  return { draft, strokes, issues };
+}
+
+export const hasErrors = (issues: Issue[]) => issues.some((i) => i.level === 'error');
+
+export function formatIssues(issues: Issue[]) {
+  if (!issues.length) return '문제없음';
+  return issues.map((i) => `${i.level === 'error' ? '고칠 것' : '살펴볼 것'}: ${i.message}`).join('\n');
+}

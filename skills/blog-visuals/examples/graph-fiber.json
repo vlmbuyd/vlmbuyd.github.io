@@ -1,0 +1,17 @@
+{
+  "kind": "graph",
+  "caption": "작업 중인 트리는 화면에 보이는 트리를 복사해 고친 뒤, 커밋 때 자리를 바꿉니다.",
+  "nodes": [
+    { "id": "root", "label": "루트", "col": 1, "row": 0, "shape": "pill" },
+    { "id": "current", "label": "current 트리", "sub": "지금 화면", "col": 0, "row": 1 },
+    { "id": "wip", "label": "workInProgress", "sub": "고치는 중", "col": 2, "row": 1, "dash": true },
+    { "id": "dom", "label": "DOM", "col": 1, "row": 2 }
+  ],
+  "edges": [
+    { "from": "root", "to": "current" },
+    { "from": "current", "to": "wip", "label": "복사해서 고침", "dash": true },
+    { "from": "wip", "to": "dom", "label": "커밋" },
+    { "from": "current", "to": "dom" }
+  ],
+  "highlight": "wip"
+}
