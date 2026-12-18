@@ -313,7 +313,7 @@ export default function Writer({
                   <button type="button" className={s.draftItem} onClick={() => openDraft(d)}>
                     <b>{d.title || '제목 없음'}</b>
                     <span className="faint">
-                      {CATEGORY_META[meta.category]?.label ?? meta.category}, {new Date(d.updatedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      {d.unplaced ? '자리 정하기 전' : (CATEGORY_META[meta.category]?.label ?? meta.category)}, {new Date(d.updatedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                       {d.path ? (d.dirty ? ' 발행 뒤 고침' : ' 발행됨') : ' 발행 전'}
                     </span>
                     <span className={s.excerpt}>{d.body.replace(/[#>*`=()[\]!-]/g, '').replace(/\s+/g, ' ').slice(0, 90)}</span>
