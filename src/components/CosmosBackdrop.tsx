@@ -43,8 +43,11 @@ function Sprout() {
     <svg viewBox="0 0 240 240" className={s.art}>
       <g filter="url(#pencil)" className={s.wobble}>
         <path d="M44 162 C46 138 80 128 120 130 C160 128 194 140 196 162 C194 184 158 198 120 196 C80 198 46 186 44 162 Z" className={s.rock} />
-        <path d="M70 170 Q78 164 88 170 Q78 176 70 170 Z M150 178 Q156 174 164 178 Q156 182 150 178 Z M128 186 Q132 183 137 186" className={s.crater} />
+        <circle cx="72" cy="168" r="7" className={s.crater} />
+        <circle cx="164" cy="158" r="4" className={s.crater} />
+        <circle cx="108" cy="186" r="3" className={s.crater} />
         <path d="M62 150 Q120 160 178 150" className={s.soil} />
+        <g transform="translate(120 150) scale(0.86) translate(-120 -150)">
         <path d="M120 150 C116 132 124 116 120 98 C117 84 123 72 120 58" pathLength={1} className={s.stem} />
         <path d="M119 128 C104 126 94 116 92 104 C106 104 116 114 119 128 Z" className={s.leaf} />
         <path d="M121 120 C134 116 144 104 146 92 C132 94 123 106 121 120 Z" className={s.leaf} />
@@ -53,8 +56,9 @@ function Sprout() {
           <path d="M121 84 C132 80 138 70 138 60 C128 62 122 72 121 84 Z" className={s.leaf} />
         </g>
         <path d="M120 40 L124 50 L135 50 L126 57 L130 68 L120 61 L110 68 L114 57 L105 50 L116 50 Z" className={s.bloom} />
-        <path d="M60 150 C58 70 182 70 180 150" className={s.dome} />
-        <path d="M78 112 Q86 92 104 84" className={s.domeGlint} />
+        </g>
+        <path d="M58 150 C56 18 184 18 182 150" className={s.dome} />
+        <path d="M74 112 Q78 82 98 66" className={s.domeGlint} />
         <g className={s.motes}>
           <path d="M200 70 L200 80 M195 75 L205 75" />
           <path d="M36 96 L36 104 M32 100 L40 100" />

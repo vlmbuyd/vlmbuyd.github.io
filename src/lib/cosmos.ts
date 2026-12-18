@@ -56,9 +56,9 @@ export const FLOAT_SCENES = {
     height: 196,
     items: [
       { name: 'laptopcode', tint: 'sky', width: 96, x: 4, y: 108, lift: 2, tilt: -5 },
-      { name: 'spacecat', tint: 'lavender', width: 80, x: 92, y: 0, lift: 5 },
+      { name: 'spacecat', tint: 'lavender', width: 88, x: 88, y: 0, lift: 4 },
     ],
-    tether: 'M114 74 C118 98 84 104 86 128',
+    tether: 'M112 77 C118 100 84 106 86 128',
     stars: [
       [164, 26],
       [22, 64],
