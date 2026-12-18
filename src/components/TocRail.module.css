@@ -137,3 +137,61 @@
     transform: none;
   }
 }
+
+.panel a.currentPart {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* 넓은 화면에서는 오른쪽 여백에 목차를 늘 펼쳐 둡니다. 본문 폭(--wrap) 밖 여백이 충분할 때만 펼칩니다. */
+@media (min-width: 1440px) {
+  .pinned {
+    right: 16px;
+    width: calc((100vw - var(--wrap)) / 2 - 36px);
+    max-width: 220px;
+    top: calc(50% + var(--header-h) / 2);
+  }
+  .pinned .ticks {
+    display: none;
+  }
+  .pinned .panel,
+  .pinned.open .panel {
+    position: static;
+    width: auto;
+    max-height: calc(100vh - var(--header-h) - 64px);
+    padding: 4px 0 4px 14px;
+    border: 0;
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+    background: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: none;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .pinned .panel a {
+    padding: 4px 6px;
+    font-size: 13px;
+    line-height: 1.4;
+    word-break: keep-all;
+  }
+  .pinned .topItem:not(:first-child) {
+    margin-top: 8px;
+  }
+  .pinned .topItem a {
+    color: var(--text-2);
+    font-weight: 600;
+  }
+  .pinned .subItem a {
+    padding-left: 14px;
+    font-size: 12.5px;
+  }
+  .pinned .panel a.current {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+}

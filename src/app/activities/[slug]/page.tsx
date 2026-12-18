@@ -17,6 +17,7 @@ import '@/styles/activity.css';
 import Presentation from '@/components/Presentation';
 import LinkIcon from '@/components/LinkIcon';
 import Doodle from '@/components/Doodle';
+import TocRail from '@/components/TocRail';
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -74,6 +75,15 @@ export default async function ActivityPage({ params }: Params) {
       ...d.threads.map((t) => 'thread:' + t.file),
       ...d.records.map((g) => 'group:' + g.group),
     ];
+  // 발표, 미션, 스터디, 글처럼 묶음이 나뉜 긴 페이지에는 목차를 둬서 바로 옮겨 다닐 수 있게 합니다.
+  const toc = d.parts?.length
+    ? order.flatMap((key) => {
+        if (key.startsWith('part:')) return [{ depth: 2, slug: slugify(key.slice(5)), text: key.slice(5) }];
+        if (!key.startsWith('group:')) return [];
+        const g = d.records.find((x) => 'group:' + x.group === key);
+        return g ? [{ depth: g.part ? 3 : 2, slug: slugify(g.group), text: g.group }] : [];
+      })
+    : [];
   const partNote: Record<string, { eyebrow: string; note?: string }> = Object.fromEntries((d.parts ?? []).map((p) => [p.name, { eyebrow: p.eyebrow, note: p.note }]));
 
   return (
@@ -365,6 +375,8 @@ export default async function ActivityPage({ params }: Params) {
         </section>
         );
       })}
+
+      {toc.length > 1 && <TocRail headings={toc} pinned title="이 페이지의 흐름" />}
 
       <nav className="wrap next" aria-label="다음 활동">
         <PluckLine tone="quiet" />
