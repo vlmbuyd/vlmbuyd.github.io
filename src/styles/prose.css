@@ -91,7 +91,7 @@
 }
 /*
  * 은은한 빛. 매끈한 상자나 테두리 대신, 왼쪽 연필 선에서 색연필로 옆으로 문질러 번진 듯한 푸른 결을 깝니다.
- * 같은 연필 필터를 거쳐 가장자리가 흔들리고 종이 결이 섞여서, 낙서 선과 한 손으로 그린 것처럼 보입니다.
+ * 위아래와 오른쪽 끝이 모두 흐려져 상자 모양이 남지 않고, 같은 연필 필터로 종이 결이 섞여서, 낙서 선과 한 손으로 그린 것처럼 보입니다.
  */
 .prose blockquote::after {
   content: '';
@@ -99,11 +99,8 @@
   z-index: -1;
   pointer-events: none;
   filter: url(#pencil);
-  inset: 2px 4% 3px 0;
-  border-radius: 3px 40% 30% 4px / 4px 55% 45% 6px;
-  background:
-    radial-gradient(90% 120% at 0% 40%, var(--quote-glow), transparent 70%),
-    linear-gradient(90deg, var(--quote-bg), transparent 92%);
+  inset: -6px 2% -6px 0;
+  background: radial-gradient(100% 62% at 0% 50%, var(--quote-glow), var(--quote-bg) 55%, transparent 100%);
 }
 .prose blockquote > :first-child {
   margin-top: 0;
