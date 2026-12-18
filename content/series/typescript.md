@@ -30,6 +30,15 @@ chapters:
     to: 42
     art: blueprint
     note: '유효한 상태만 표현하는 타입을 목표로, 타입을 먼저 설계하는 연습을 했습니다.'
+thread:
+  file: effective-typescript
+  title: 질문과 답변으로 이어 간 토론
+  note: 매주 각자 질문을 올리고 서로의 질문에 답을 달았습니다. 타입스크립트가 어디까지 보장하고 어디서부터는 개발자의 몫인지, 안전성과 유연성 사이에서 무엇을 골라야 하는지를 두고 치열하게 따졌습니다. 카드를 누르면 질문과 제 답변을 나란히 볼 수 있습니다.
+  repo: woowacourse-study/2026-effective-typescript-study
+  topics:
+    - { id: scope, title: 타입스크립트가 보장하는 범위 }
+    - { id: safety, title: 안전성과 유연성 사이 }
+    - { id: design, title: 요구사항을 타입으로 설계하기 }
 book:
   title: '이펙티브 타입스크립트 2판'
   author: '댄 밴더캄'

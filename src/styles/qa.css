@@ -1,129 +1,180 @@
+/* 스터디 질문과 답변: 주제별 카드 */
+.qa {
+  scroll-margin-top: 88px;
+}
 .qa .qa-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: end;
-    gap: 24px;
-    margin-bottom: 24px;
-  }
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 24px;
+  margin-bottom: 28px;
+}
 .qa h3 {
-    font-size: 20px;
-    letter-spacing: -0.035em;
-    margin-bottom: 4px;
+  font-size: 22px;
+  letter-spacing: -0.035em;
+  margin-bottom: 6px;
+}
+.qa .qa-head p.muted {
+  font-size: 15px;
+  max-width: 62ch;
+}
+.qa .qa-count {
+  flex: none;
+  display: flex;
+  gap: 18px;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.qa .qa-count span {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+.qa .qa-count b {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
+}
+.qa .qa-topic + .qa-topic {
+  margin-top: 36px;
+}
+.qa .qa-topic-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.qa .qa-topic-head h4 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.qa .qa-topic-no {
+  font-size: 12px;
+  color: var(--accent);
+}
+.qa .qa-topic-count {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.qa .qa-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr));
+  gap: 12px;
+}
+.qa .qa-cards > li {
+  display: flex;
+}
+.qa .qa-cards .view-row {
+  display: flex;
+  border-radius: var(--radius);
+}
+.qa .qa-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 148px;
+  padding: 16px 16px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  transition:
+    border-color var(--t-fast) var(--ease),
+    transform var(--t-base) var(--ease),
+    box-shadow var(--t-base) var(--ease);
+}
+.qa .qa-card.is-asked {
+  background: var(--bg-soft);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+.qa .qa-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.qa .qa-tag,
+.qa .qa-chapter {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.qa .qa-tag {
+  border: 1px solid var(--line-strong);
+  color: var(--text-2);
+}
+.qa .is-asked .qa-tag {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.qa .qa-chapter {
+  color: var(--text-3);
+  background: var(--surface-2);
+}
+.qa .qa-card-q {
+  font-size: 15px;
+  line-height: 1.55;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.qa .qa-card-foot {
+  margin-top: auto;
+  display: flex;
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.qa .qa-open {
+  margin-left: auto;
+  transition: color var(--t-fast) var(--ease);
+}
+@media (hover: hover) {
+  .qa .view-row:hover .qa-card {
+    border-color: var(--line-strong);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px -14px color-mix(in srgb, var(--text) 40%, transparent);
   }
-.qa .qa-head p {
-    font-size: 15px;
+  .qa .view-row:hover .qa-open {
+    color: var(--accent);
   }
-.qa .count {
-    flex: none;
-    font-size: 12px;
-    color: var(--text-3);
+}
+.qa .view-row:focus-visible .qa-card {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qa .qa-card {
+    transition: none;
   }
-.qa .cols {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
+}
+@media (max-width: 720px) {
+  .qa .qa-head {
+    flex-direction: column;
+    align-items: start;
     gap: 16px;
   }
-.qa .col {
-    padding: 20px 18px 12px;
-    border-radius: var(--radius);
-    background: var(--bg-soft);
-    border: 1px solid var(--line);
+  .qa .qa-count span {
+    justify-items: start;
   }
-.qa .col-title {
-    font-weight: 600;
-    letter-spacing: -0.03em;
-    margin-bottom: 14px;
+  .qa .qa-card {
+    min-height: 0;
   }
-.qa .group + .group {
-    margin-top: 16px;
-  }
-.qa .group-label {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    color: var(--accent);
-    margin-bottom: 4px;
-  }
-.qa ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-.qa li + li {
-    border-top: 1px dashed var(--line);
-  }
-.qa .qa-row {
-    display: grid;
-    grid-template-columns: 22px minmax(0, 1fr) 14px;
-    gap: 10px;
-    align-items: start;
-    padding: 10px 2px;
-    font-size: 14.5px;
-  }
-.qa .qa-kind {
-    display: inline-grid;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    margin-top: 1px;
-    border-radius: 50%;
-    border: 1.5px solid currentColor;
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    font-weight: 700;
-    color: var(--text-3);
-  }
-.qa .qa-kind.asked {
-    color: var(--accent);
-    background: var(--accent-soft);
-  }
-.qa .qa-text {
-    display: grid;
-    grid-template-columns: 54px minmax(0, 1fr);
-    column-gap: 6px;
-    row-gap: 3px;
-    align-items: baseline;
-  }
-.qa .from {
-    grid-column: 2;
-    font-size: 12.5px;
-    line-height: 1.45;
-    color: var(--text-3);
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-.qa .from::before {
-    content: 'Q. ';
-    font-family: var(--font-mono);
-  }
-.qa .item {
-    font-size: 11.5px;
-    color: var(--text-3);
-  }
-.qa .q {
-    color: var(--text-2);
-    transition: color var(--t-fast) var(--ease);
-  }
-.qa .open {
-    color: var(--text-3);
-    transition: transform var(--t-base) var(--ease), color var(--t-fast) var(--ease);
-  }
-.qa li .view-row:hover .q, .qa li .view-row:focus-visible .q {
-    color: var(--text);
-  }
-.qa li .view-row:hover .open {
-    color: var(--accent);
-    transform: rotate(90deg);
-  }
-@media (max-width: 960px) {.qa .cols {
-      grid-template-columns: 1fr;
-    }
-.qa .qa-head {
-      flex-direction: column;
-      align-items: start;
-    }
-
-  }
-
+}

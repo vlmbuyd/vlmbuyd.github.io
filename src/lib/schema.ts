@@ -17,6 +17,8 @@ export const postSchema = z.object({
   /** 시리즈(책장) 이름. content/series 의 파일 이름과 같아야 합니다. */
   series: z.string().optional(),
   seriesOrder: z.number().optional(),
+  /** 정리 노트를 처음 적을 때 붙인 키워드 (노션 학습 기록의 페이지 이름). 제목 위에 함께 보여 줍니다. */
+  keyword: z.string().optional(),
   /** 썸네일 그림을 직접 고르고 싶을 때. src/lib/doodles.ts 의 이름 */
   motif: z.string().optional(),
   /** 썸네일 배경 색연필 색. src/lib/palette.ts 의 이름 */
@@ -55,6 +57,16 @@ export const seriesSchema = z.object({
   chapters: z.array(z.object({ title: z.string(), from: z.number().optional(), to: z.number().optional(), orders: z.array(z.number()).optional(), note: z.string().optional(), art: z.string().optional() })).default([]),
   /** 스터디를 한 기간. YYYY-MM. to 가 없으면 진행 중입니다. */
   period: z.object({ from: z.string().regex(/^\d{4}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}$/).optional() }).optional(),
+  /** 스터디에서 질문과 답변으로 이어 간 토론. src/data/embeds 의 JSON 파일 이름 */
+  thread: z
+    .object({
+      file: z.string(),
+      title: z.string(),
+      note: z.string().optional(),
+      repo: z.string(),
+      topics: z.array(z.object({ id: z.string(), title: z.string() })),
+    })
+    .optional(),
   /** 스터디에서 함께 읽은 교재 */
   book: z.object({ title: z.string(), author: z.string(), publisher: z.string().optional(), href: z.string().url().optional(), read: z.string().optional() }).optional(),
 });

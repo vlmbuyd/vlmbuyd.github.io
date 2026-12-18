@@ -8,6 +8,7 @@ import PluckLine from '@/components/PluckLine';
 import MapPreview from '@/app/maps/MapPreview';
 import PostCard from '@/components/PostCard';
 import ChapterArt from '@/components/ChapterArt';
+import QABoard from '@/components/QABoard';
 import { decodeSlug, getSeries, isNote, readingMinutes, toSummary, type Post } from '@/lib/content';
 import { formatDate } from '@/lib/format';
 import { renderMarkdown } from '@/lib/markdown';
@@ -116,6 +117,13 @@ export default async function SeriesPage({ params }: Params) {
           </section>
         ))
       )}
+
+      {d.thread && (
+        <section className={clsx('wrap', s.chapters)}>
+          <p className="eyebrow">Discussion</p>
+          <QABoard {...d.thread} chapters={d.chapters} id="discussion" />
+        </section>
+      )}
     </div>
   );
 }
@@ -180,7 +188,10 @@ function ChapterList({ posts }: { posts: Post[] }) {
         <li key={p.id} data-reveal="" style={vars({ '--d': i % 6 })}>
           <Link href={`/posts/${p.id}`} className={s.chapter}>
             <span className={clsx(s.chNum, 'mono')}>{chapterNumber(p, i)}</span>
-            <span className={s.chTitle}>{p.data.title}</span>
+            <span className={s.chMain}>
+              {p.data.keyword && <span className={s.chKeyword}>{p.data.keyword}</span>}
+              <span className={s.chTitle}>{p.data.title}</span>
+            </span>
             <span className={clsx(s.chMeta, 'faint')}>
               {formatDate(p.data.date, 'short')} / {readingMinutes(p.body)}분
             </span>

@@ -91,6 +91,7 @@ export default function ConceptCanvas({ map: original, id, title, series, book, 
     }
   }, [linking]);
   const [fromActivity, setFromActivity] = useState(false);
+  const [cameBack, setCameBack] = useState(false);
   const select = (id?: string) => {
     setSelection(id ? [id] : []);
     setEdgeSel(undefined);
@@ -200,8 +201,10 @@ export default function ConceptCanvas({ map: original, id, title, series, book, 
       jump(0, initial);
       return;
     }
-    const k = Math.min(1.04, (size.w - 42) / Math.min(580, start.width));
-    setCam({ x: size.w / 2 - center(start).x * k, y: Math.min(88, size.h * 0.11) - start.y * k, k });
+    // 처음 열면 지도 전체가 한 화면에 들어오도록 축소해서 보여 줍니다.
+    const box = bounds(board.nodes);
+    const k = Math.max(0.0001, Math.min((size.w - 18) / box.width, (size.h - 18) / box.height, 1));
+    setCam({ k, x: size.w / 2 - (box.x + box.width / 2) * k, y: size.h / 2 - (box.y + box.height / 2) * k });
   }
   useLayoutEffect(() => {
     const el = frame.current!;
@@ -228,6 +231,7 @@ export default function ConceptCanvas({ map: original, id, title, series, book, 
     if (document.referrer) {
       const url = new URL(document.referrer);
       setFromActivity(url.origin === location.origin && url.pathname.replace(/\/$/, '') === '/activities/woowacourse');
+      setCameBack(url.origin === location.origin && url.pathname !== location.pathname);
     }
     const shortcut = (event: KeyboardEvent) => {
       if (
@@ -826,7 +830,14 @@ export default function ConceptCanvas({ map: original, id, title, series, book, 
     >
       <div className={s.bar}>
         <Link
-          href={fromActivity ? '/activities/woowacourse/#그리며-공부한-컨셉맵' : `/shelf/${series}/`}
+          href={fromActivity ? '/activities/woowacourse/' : `/shelf/${series}/`}
+          onClick={(e) => {
+            // 같은 사이트에서 들어왔으면 브라우저 뒤로 가기처럼 돌아가, 보던 위치를 그대로 살립니다.
+            if (cameBack && history.length > 1) {
+              e.preventDefault();
+              history.back();
+            }
+          }}
           aria-label={fromActivity ? '활동으로 돌아가기' : book + ' 노트로 돌아가기'}
         >
           ← <span>{fromActivity ? '우아한테크코스' : book}</span>

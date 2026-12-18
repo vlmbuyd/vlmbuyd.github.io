@@ -129,6 +129,20 @@
 .chMeta {
   font-size: 13px;
 }
+.chMain {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.chKeyword {
+  justify-self: start;
+  padding: 1px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--text-2);
+}
 .empty {
   padding: 36px 0;
   font-size: 26px;

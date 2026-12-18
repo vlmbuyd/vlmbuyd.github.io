@@ -13,6 +13,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import Viewer from '@/components/Viewer';
 import SiteEffects from '@/components/SiteEffects';
+import ScrollMemory from '@/components/ScrollMemory';
 import { SITE } from '@/data/site';
 
 export const metadata: Metadata = {
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Footer />
         <Viewer />
         <SiteEffects />
+        <ScrollMemory />
       </body>
     </html>
   );

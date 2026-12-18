@@ -225,29 +225,6 @@
   padding-top: 40px;
   border-top: 2px solid var(--line);
 }
-/* 맨 끝에 접어 둔 쪽지. 일기장으로 가는 작은 입구입니다. */
-.tuck {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin-top: 56px;
-  font-size: 17px;
-  color: var(--text-3);
-}
-.tuckLink {
-  position: relative;
-  font-size: 19px;
-  color: #d9b26a;
-  text-decoration: none;
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.tuckLink::after {
-  content: ' →';
-}
-.tuckLink:hover {
-  transform: rotate(-2deg) translateY(-1px);
-}
 .bookHead {
   display: grid;
   gap: 4px;

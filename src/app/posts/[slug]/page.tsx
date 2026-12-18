@@ -93,6 +93,11 @@ export default async function PostPage({ params }: Params) {
                 {category === 'study' ? '공부하다 끄적인 것들' : '보고 나서 끄적인 것들'}
               </p>
             )}
+            {post.data.keyword && (
+              <p className={s.keyword} data-reveal="">
+                <span className="mono faint">키워드</span> {post.data.keyword}
+              </p>
+            )}
           </div>
           <SharedThumb id={post.id}>
           <div className={clsx(s.art, 'boil-on-hover')} data-reveal="">

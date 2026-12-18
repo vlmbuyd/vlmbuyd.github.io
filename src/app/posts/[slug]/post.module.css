@@ -296,3 +296,14 @@
 @media (prefers-reduced-motion: reduce) {
   .planet { animation: none; }
 }
+
+/* 노션에서 이 노트를 묶어 두었던 키워드 */
+.keyword {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.keyword span {
+  margin-right: 6px;
+  font-size: 12px;
+}

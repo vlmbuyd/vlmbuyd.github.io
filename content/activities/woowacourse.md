@@ -36,7 +36,6 @@ sections:
   - group:내가 했던 스터디
   - group:JavaScript 딥다이브
   - group:이펙티브 타입스크립트
-  - thread:effective-typescript
   - group:함수형 프로그래밍 딥다이브
   - group:객체지향 설계
   - part:글
@@ -49,15 +48,6 @@ parts:
   - name: 글
     eyebrow: WRITING
     note: 공부한 기준을 knot 코드에 적용해 본 기술 글과, 레벨마다 남긴 회고입니다.
-threads:
-  - file: effective-typescript
-    title: 질문과 답변으로 이어 간 토론
-    note: 매주 각자 질문을 올리고 서로의 질문에 답을 달았습니다. 타입스크립트가 어디까지 보장하고 어디서부터는 개발자의 몫인지, 안전성과 유연성 사이에서 무엇을 골라야 하는지를 두고 치열하게 따졌습니다. 질문을 누르면 왼쪽에 질문, 오른쪽에 제 답변이 나란히 열립니다.
-    repo: woowacourse-study/2026-effective-typescript-study
-    topics:
-      - { id: scope, title: 타입스크립트가 보장하는 범위 }
-      - { id: safety, title: 안전성과 유연성 사이 }
-      - { id: design, title: 요구사항을 타입으로 설계하기 }
 records:
   - group: 발표
     feature: talk
@@ -146,9 +136,13 @@ records:
         meta: 블로그 글
         note: 스터디에서 나눈 질문을 knot에서 겪은 오류와 이어 정리했습니다.
         href: 'https://velog.io/@vlmbuyd/타입-검사를-통과한-코드가-런타임에-터졌다'
-      - title: 아이템별로 정리한 노트
+      - title: 질문과 답변으로 이어 간 토론
         meta: 서재
-        note: 아이템마다 남긴 질문과 생각을 시리즈로 모았습니다.
+        note: 매주 질문을 올리고 서로의 질문에 답했습니다. 올린 질문 7개와 답한 질문 19개를 주제별 카드로 모아 서재에 두었습니다.
+        href: /shelf/typescript/#discussion
+      - title: 장마다 정리한 노트
+        meta: 서재
+        note: 장마다 남긴 질문과 생각을 시리즈로 모았습니다.
         href: /shelf/typescript/
         extra:
           - { label: 스터디 저장소, href: 'https://github.com/woowacourse-study/2026-effective-typescript-study' }
