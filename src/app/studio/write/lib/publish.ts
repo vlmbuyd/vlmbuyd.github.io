@@ -192,3 +192,30 @@ export async function waitForLive(url: string, expect: string, signal?: AbortSig
   }
   return false;
 }
+
+/**
+ * 쓰는 중인 글을 발행하지 않고 저장소의 초안 자리(content/drafts)에 올립니다.
+ * 블로그에 적은 메모를 Claude Code 같은 AI 가 읽고 정리할 수 있게 하는 길입니다. 빌드에는 들어가지 않습니다.
+ * sha 는 마지막으로 주고받은 판입니다. 그 사이 AI 가 정리본을 올렸으면 409 로 막혀, 정리본을 덮어쓰지 않습니다.
+ */
+export async function saveRepoDraft(path: string, text: string, title: string, sha?: string) {
+  try {
+    const res = await gh<{ content: { sha: string } }>(`/contents/${path.split('/').map(encodeURIComponent).join('/')}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        message: `초안 보내기: ${title || '제목 없음'}`,
+        content: b64(new TextEncoder().encode(text)),
+        branch: BRANCH,
+        ...(sha ? { sha } : {}),
+        author: SIGNATURE,
+        committer: SIGNATURE,
+      }),
+    });
+    return res.content.sha;
+  } catch (e) {
+    if (e instanceof GitHubError && (e.status === 409 || e.status === 422)) {
+      throw new ConflictError('저장소의 초안이 그 사이 바뀌었어요. AI 가 정리본을 올렸을 수 있으니 먼저 "정리본 받기" 를 눌러 주세요.');
+    }
+    throw e;
+  }
+}

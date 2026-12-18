@@ -35,7 +35,7 @@ import { docToMarkdown, looksLikeMarkdown, markdownToDoc } from './lib/markdown'
 import { checkFrontMatter, joinPost, nowISO, readMeta, splitPost, writeMeta, type Meta } from './lib/frontmatter';
 import { addSnapshot, getDraft, listSnapshots, newId, putDraft, type Draft, type Snapshot } from './lib/store';
 import { draftImageIds, storeImage } from './lib/images';
-import { ConflictError, gitBlobSha, publish, waitForLive } from './lib/publish';
+import { ConflictError, fetchPost, gitBlobSha, publish, saveRepoDraft, waitForLive } from './lib/publish';
 import { cachedSkill, lint, modeFor, type Finding, type Mode, type Skill } from './lib/skill';
 import { revise, parseReviseReply, reviseRequestText, readSetting, API_KEY, MODEL_KEY, MODELS, ReviseError } from './lib/revise';
 import { likeness, sentences } from './lib/diff';
@@ -537,6 +537,74 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   };
 
+  /* ── AI 와 주고받기 ──
+   * 블로그에 적은 메모를 저장소의 초안 자리(content/drafts)에 올려 Claude Code 같은 AI 가 읽게 하고,
+   * AI 가 대화와 메모를 합쳐 정리한 판을 다시 받아 옵니다. 받기 전의 내 판은 지난 판에 남깁니다.
+   */
+  const [ai, setAi] = useState<'' | 'sending' | 'pulling'>('');
+  const [newer, setNewer] = useState(false);
+  const repoPath = () => draft.current.repoDraft ?? `content/drafts/${metaRef.current.category}/${slugRef.current}.md`;
+
+  useEffect(() => {
+    // 저장소 초안과 이어진 글이면, 열 때 AI 가 새 정리본을 올렸는지 살핍니다.
+    const path = initial.repoDraft;
+    if (!path || owner.status !== 'owner') return;
+    fetchPost(path)
+      .then((r) => setNewer(!!draft.current.repoSha && r.sha !== draft.current.repoSha))
+      .catch(() => {});
+  }, [initial.repoDraft, owner.status]);
+
+  const sendToAI = async () => {
+    setMenuOpen(false);
+    if (owner.status !== 'owner') return flash('먼저 처음 설정에서 GitHub 토큰을 연결해 주세요.');
+    if (!slugRef.current) return flash('제목을 먼저 써 주세요. 제목으로 초안 파일 이름을 지어요.');
+    const ed = editorRef.current;
+    if (!ed) return;
+    await flush();
+    const text = joinPost(writeMeta(metaRef.current, draft.current.frontMatter), docToMarkdown(ed.getJSON()));
+    const path = repoPath();
+    setAi('sending');
+    try {
+      const sha = await saveRepoDraft(path, text, metaRef.current.title, draft.current.repoSha);
+      draft.current = { ...draft.current, repoDraft: path, repoSha: sha };
+      await putDraft(draft.current);
+      setNewer(false);
+      flash(`보냈어요. Claude 에게 "정리해줘" 라고 말하세요. (${path})`);
+    } catch (e) {
+      flash(e instanceof Error ? e.message : String(e));
+    } finally {
+      setAi('');
+    }
+  };
+
+  const pullFromRepo = async () => {
+    setMenuOpen(false);
+    const ed = editorRef.current;
+    const path = draft.current.repoDraft;
+    if (!ed || !path) return;
+    setAi('pulling');
+    try {
+      const { sha, text } = await fetchPost(path);
+      if (sha === draft.current.repoSha) {
+        setNewer(false);
+        return flash('아직 새 정리본이 없어요. 조금 뒤 다시 눌러 주세요.');
+      }
+      await flush('정리본 받기 전 내 메모');
+      const parts = splitPost(text);
+      metaRef.current = readMeta(parts.frontMatter);
+      setMetaState(metaRef.current);
+      ed.commands.setContent(markdownToDoc(parts.body));
+      draft.current = { ...draft.current, frontMatter: parts.frontMatter, repoSha: sha };
+      await flush();
+      setNewer(false);
+      flash('정리본을 받았어요. 받기 전 내 메모는 지난 판에 남겨 뒀어요.');
+    } catch (e) {
+      flash(e instanceof Error ? e.message : String(e));
+    } finally {
+      setAi('');
+    }
+  };
+
   /* ── 단축키 ── */
 
   useEffect(() => {
@@ -617,6 +685,16 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
               <>
                 <div className={s.scrim} onClick={() => setMenuOpen(false)} />
                 <div className={s.moreMenu} role="menu">
+                  {!draft.current.path && (
+                    <button type="button" role="menuitem" onClick={sendToAI} disabled={!!ai}>
+                      {ai === 'sending' ? 'AI에게 보내는 중' : 'AI에게 보내기 (정리 부탁)'}
+                    </button>
+                  )}
+                  {draft.current.repoDraft && (
+                    <button type="button" role="menuitem" onClick={pullFromRepo} disabled={!!ai}>
+                      {ai === 'pulling' ? '받는 중' : 'AI 정리본 받기'}
+                    </button>
+                  )}
                   <button type="button" id="editor-menu-thumbnail" role="menuitem" onClick={menu('thumb')}>
                     썸네일
                   </button>
@@ -645,6 +723,14 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
         </div>
       </header>
 
+      {newer && (
+        <p className={s.info}>
+          AI 가 정리한 판이 저장소에 올라와 있어요.{' '}
+          <button type="button" className={s.linkBtn} onClick={pullFromRepo} disabled={!!ai}>
+            정리본 받기
+          </button>
+        </p>
+      )}
       {twoTabs && <p className={s.warn}>다른 탭에서도 이 글을 열고 있어요. 한쪽에서만 고쳐야 내용이 섞이지 않아요.</p>}
       {draft.current.path && draft.current.dirty && pub.phase === 'idle' && <p className={s.info}>발행한 뒤로 고친 내용이 있어요. 다시 발행하면 사이트에 반영돼요.</p>}
 

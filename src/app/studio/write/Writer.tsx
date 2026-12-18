@@ -115,12 +115,13 @@ export default function Writer({ posts, repoDrafts = [], notePrompt = '' }: { po
 
   /** AI 가 정리한 노트(머리말과 본문)로 이 기기에 새 초안을 만듭니다. */
   const fromNote = useCallback(
-    async (note: { frontMatter: string; body: string }, repoDraft?: string, slug = '') => {
+    async (note: { frontMatter: string; body: string }, repoDraft?: string, slug = '', repoSha?: string) => {
       const now = Date.now();
       const meta = readMeta(note.frontMatter);
       const d: Draft = {
         id: newId(),
         repoDraft,
+        repoSha,
         slug: slug || slugify(meta.title),
         frontMatter: note.frontMatter,
         body: note.body,
@@ -143,9 +144,9 @@ export default function Writer({ posts, repoDrafts = [], notePrompt = '' }: { po
       if (mine) return openDraft(mine);
       setBusy(path);
       try {
-        const { text } = await fetchPost(path);
+        const { text, sha } = await fetchPost(path);
         const { frontMatter, body } = splitPost(text);
-        await fromNote({ frontMatter, body }, path, path.split('/').pop()!.replace(/\.md$/, '').normalize('NFC'));
+        await fromNote({ frontMatter, body }, path, path.split('/').pop()!.replace(/\.md$/, '').normalize('NFC'), sha);
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
       } finally {

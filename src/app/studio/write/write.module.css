@@ -1726,3 +1726,15 @@
 .keyMore > :not(summary) + :not(summary) {
   margin-top: 8px;
 }
+/* 안내 줄 안의 글자 버튼 (AI 정리본 받기) */
+.linkBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

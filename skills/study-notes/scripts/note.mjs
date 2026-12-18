@@ -5,6 +5,9 @@
  *   node skills/study-notes/scripts/note.mjs check <노트.md>          노트 형식 검사
  *   node skills/study-notes/scripts/note.mjs where <쪽 번호>          그 쪽이 들어 있는 절과 링크
  *   node skills/study-notes/scripts/note.mjs sync-http-study <경로>    http-study 저장소에서 쪽수표를 다시 만들기
+ *   node skills/study-notes/scripts/note.mjs start <범위...>             공부 시작: 범위의 책 본문을 읽고, 편집기 링크와 기록 파일을 알려 줌
+ *   node skills/study-notes/scripts/note.mjs read <범위...>              범위의 책 본문(교정본, AI 카드, 쪽 표시 포함)만 출력
+ *       범위: u2, 2.1, 3장, 'URL과 상대 경로' 처럼. 여러 개를 함께 줄 수 있음
  *   node skills/study-notes/scripts/note.mjs prompt                   공부 짝 지침 출력 (어떤 터미널 AI에든 붙여 넣기: | pbcopy)
  *   node skills/study-notes/scripts/note.mjs log <주제> "질문" "답 요약" ["내 정리"] ["근거"]
  *                                                                    대화 기록 한 건을 content/drafts/study/<주제>.log.md 에 덧붙이기
@@ -145,6 +148,101 @@ function where(no) {
   for (const u of hits) console.log(`${u.sec} ${u.title}  ${SITE}#u${u.u}  쪽 링크 ${SITE}#p${n}`);
 }
 
+/* ── 책 본문 읽기 ──
+ * 스터디판 페이지(site/index.html)에 들어 있는 교정된 본문과 AI 카드를 꺼냅니다.
+ * 내 컴퓨터에 http-study 저장소가 있으면(블로그 옆 폴더, 또는 HTTP_STUDY_DIR) 그 파일을, 없으면 공개 사이트를 읽습니다.
+ */
+async function loadStudySite() {
+  const local = [process.env.HTTP_STUDY_DIR, path.join(ROOT, '../http-study'), path.join(ROOT, '../../http-study')]
+    .filter(Boolean)
+    .map((d) => path.join(d, 'site/index.html'))
+    .find((f) => fs.existsSync(f));
+  const html = local ? fs.readFileSync(local, 'utf8') : await (await fetch(SITE)).text();
+  const get = (name) => {
+    const m = new RegExp(`const ${name}=(.*?);\\n`).exec(html);
+    if (!m) throw new Error(`스터디판에서 ${name} 를 찾지 못했습니다. ${local ?? SITE}`);
+    return JSON.parse(m[1]);
+  };
+  return { META: get('META'), HTML: get('HTML'), NOTES: get('NOTES'), from: local ?? SITE };
+}
+
+const unescapeHtml = (t) => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+function toText(html) {
+  return unescapeHtml(
+    html
+      .replace(/<button class="pg"[^>]*>[\s\S]*?(\d+)쪽<\/button>/g, ' [$1쪽] ')
+      .replace(/<section class="ai-card[^"]*"[^>]*>/g, '\n> [스터디판 AI 카드] ')
+      .replace(/<\/section>/g, '\n')
+      .replace(/<code>/g, '`').replace(/<\/code>/g, '`')
+      .replace(/<\/(p|li|h\d|pre|div|tr|figcaption)>/g, '\n')
+      .replace(/<br\s*\/?>/g, '\n')
+      .replace(/<[^>]+>/g, ''),
+  )
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n\s*\n+/g, '\n\n')
+    .trim();
+}
+
+function pickUnits(META, args) {
+  const out = new Set();
+  for (const raw of args) {
+    const a = raw.trim();
+    const u = /^u(\d+)$/i.exec(a);
+    const ch = /^(\d+)장$/.exec(a);
+    const sec = /^(\d+)\.(\d+)/.exec(a);
+    META.forEach((m, i) => {
+      if (u && i === Number(u[1])) out.add(i);
+      else if (ch && (m.sec === `${ch[1]}장` || m.sec.startsWith(`${ch[1]}.`))) out.add(i);
+      else if (sec && m.sec.split(/[–~-]/)[0].startsWith(`${sec[1]}.`) && sec[1] === m.sec.split('.')[0] && (() => {
+        const [lo, hi] = m.sec.split(/[–~]/).map((x) => x.trim());
+        const v = (x) => x.split('.').map(Number);
+        const cmp = (x, y) => { for (let k = 0; k < Math.max(x.length, y.length); k++) { const d = (x[k] ?? 0) - (y[k] ?? 0); if (d) return d; } return 0; };
+        const t = v(a);
+        return cmp(t, v(lo)) >= 0 && cmp(t.slice(0, v(hi ?? lo).length), v(hi ?? lo)) <= 0;
+      })()) out.add(i);
+      else if (!u && !ch && !sec && a.length >= 2 && (m.title.includes(a) || a.includes(m.title))) out.add(i);
+    });
+  }
+  return [...out].sort((x, y) => x - y);
+}
+
+async function read(args, { quiet = false } = {}) {
+  if (!args.length) throw new Error('범위를 주세요. 예: read u2 u3, read 2.1 3.1, read "URL과 상대 경로"');
+  const { META, HTML, NOTES, from } = await loadStudySite();
+  const units = pickUnits(META, args);
+  if (!units.length) throw new Error(`그런 범위를 찾지 못했습니다. 절 목록은 skills/study-notes/references/http-study.md 에 있습니다.`);
+  if (!quiet) console.log(`<!-- 출처: ${from} -->`);
+  for (const i of units) {
+    const m = META[i];
+    console.log(`\n# u${i} ${m.sec} ${m.title} (${m.p0}~${m.p1}쪽) ${SITE}#u${i}\n`);
+    if (NOTES[i]) console.log(`## 스터디판이 덧붙인 지금 기준\n\n${toText(NOTES[i])}\n`);
+    console.log(`## 책 본문 ([N쪽] 은 그 쪽이 시작하는 자리)\n\n${toText(HTML[i])}\n`);
+  }
+  return units.map((i) => ({ u: i, ...META[i] }));
+}
+
+/** 공부 시작: 다음 노트 번호와 편집기 링크, 기록 파일을 알려 주고 범위의 본문을 출력합니다. */
+async function start(args) {
+  const posts = [];
+  for (const dir of ['content/posts/study', 'content/drafts/study']) {
+    const d = path.join(ROOT, dir);
+    if (!fs.existsSync(d)) continue;
+    for (const f of fs.readdirSync(d)) if (f.endsWith('.md') && !f.endsWith('.log.md')) posts.push({ f, text: fs.readFileSync(path.join(d, f), 'utf8') });
+  }
+  const orders = posts.filter((p) => /^series:\s*network\s*$/m.test(p.text)).map((p) => Number(/^seriesOrder:\s*(\d+)/m.exec(p.text)?.[1] ?? 0));
+  const next = Math.max(0, ...orders) + 1;
+  const prefix = `http-${String(next).padStart(2, '0')}-`;
+  const topic = `${prefix.slice(0, -1)}`;
+  const q = new URLSearchParams({ new: '', category: 'study', series: 'network', seriesOrder: String(next), motif: 'network', color: 'sky', slugPrefix: prefix });
+  const units = await read(args, { quiet: true });
+  console.log(`\n---\n# 공부 준비\n`);
+  console.log(`- 범위: ${units.map((u) => `${u.sec} ${u.title} (${u.p0}~${u.p1}쪽)`).join(', ')}`);
+  console.log(`- 노트 번호: 네트워크 시리즈 ${next}번째 (파일 이름 앞머리 ${prefix})`);
+  console.log(`- 블로그에 메모 시작: https://vlmbuyd.github.io/studio/write/?${q.toString()}`);
+  console.log(`- 질문 기록: node skills/study-notes/scripts/note.mjs log ${topic} "질문" "답 요약" ["내 정리"] ["근거"]`);
+  console.log(`- 스터디판: ${units.map((u) => `${SITE}#u${u.u}`).join(' ')}`);
+}
+
 function printPrompt() {
   process.stdout.write(fs.readFileSync(path.join(ROOT, 'skills/study-notes/prompts/chat-prompt.md'), 'utf8'));
 }
@@ -162,13 +260,15 @@ function log(topic, question, answer, mine = '', basis = '') {
 }
 
 try {
-  if (cmd === 'prompt') printPrompt();
+  if (cmd === 'start') await start(process.argv.slice(3));
+  else if (cmd === 'read') await read(process.argv.slice(3));
+  else if (cmd === 'prompt') printPrompt();
   else if (cmd === 'log') log(...process.argv.slice(3));
   else if (cmd === 'check' && arg) check(arg);
   else if (cmd === 'where' && arg) where(arg);
   else if (cmd === 'sync-http-study') syncHttpStudy(arg);
   else {
-    console.log('쓰는 법: note.mjs prompt | log <주제> "질문" "답" ["내 정리"] ["근거"] | check <노트.md> | where <쪽> | sync-http-study <http-study 경로>');
+    console.log('쓰는 법: note.mjs start <범위...> | read <범위...> | prompt | log <주제> "질문" "답" ["내 정리"] ["근거"] | check <노트.md> | where <쪽> | sync-http-study <http-study 경로>');
     process.exitCode = 2;
   }
 } catch (e) {

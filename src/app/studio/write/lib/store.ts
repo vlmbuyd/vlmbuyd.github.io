@@ -16,6 +16,8 @@ export type Draft = {
   path?: string;
   /** content/drafts 에서 불러온 초안이면 그 경로. 발행할 때 같은 커밋에서 지웁니다. */
   repoDraft?: string;
+  /** 저장소 초안을 마지막으로 주고받은 판의 sha. AI 가 정리본을 올렸는지 알아보는 데 씁니다. */
+  repoSha?: string;
   /** 불러올 때의 파일 sha. 그 사이 누가 고쳤는지 알아보는 데 씁니다. */
   sha?: string;
   /** 시리즈 글의 파일 이름 앞머리 (예: ts-39-). 제목으로 주소를 지을 때 앞에 붙입니다. */
