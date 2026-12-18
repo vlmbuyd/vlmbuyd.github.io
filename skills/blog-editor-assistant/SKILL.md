@@ -1,6 +1,6 @@
 ---
 name: blog-editor-assistant
-description: vlmbuyd 블로그 글쓰기 편집기(vlmbuyd.github.io/studio/write)에서 퇴고, 썸네일 낙서, 본문 그림을 대신 만들어 줄 때 쓴다. "퇴고해줘", "썸네일 그려줘", "그림 넣어줘", "작업대 채워줘", "/blog-editor-assistant" 요청이나, 열린 탭이 /studio/write 이고 화면에 "AI 작업대"가 보일 때 적용한다. Claude in Chrome 같은 브라우저 속 AI, Claude 앱, Codex 어디서든 같은 방식으로 쓴다.
+description: vlmbuyd 블로그 글쓰기 편집기(vlmbuyd.github.io/studio/write)에서 퇴고, 썸네일 낙서, 본문 그림, 글 올릴 자리 찾기를 대신 해 줄 때 쓴다. "퇴고해줘", "썸네일 그려줘", "그림 넣어줘", "작업대 채워줘", "알맞은 데 넣어줘", "네트워크 시리즈에 추가해줘", "/blog-editor-assistant" 요청이나, 열린 탭이 /studio/write 이고 화면에 "AI 작업대"가 보일 때 적용한다. Claude in Chrome 같은 브라우저 속 AI, Claude 앱, Codex 어디서든 같은 방식으로 쓴다.
 ---
 
 # blog-editor-assistant
@@ -12,7 +12,7 @@ description: vlmbuyd 블로그 글쓰기 편집기(vlmbuyd.github.io/studio/writ
 
 ## 화면에서 찾을 것
 
-작업대마다 이름이 고정돼 있다. `{id}` 는 `revise`(퇴고), `thumbnail`(썸네일), `sketch`(본문 그림) 중 하나다.
+작업대마다 이름이 고정돼 있다. `{id}` 는 `revise`(퇴고), `thumbnail`(썸네일), `sketch`(본문 그림), `place`(어디에 올릴까) 중 하나다.
 
 | 무엇 | 찾는 곳 |
 |---|---|
@@ -36,6 +36,26 @@ description: vlmbuyd 블로그 글쓰기 편집기(vlmbuyd.github.io/studio/writ
 4. 결과를 본다.
    - `data-state="done"` 이면 끝. 썸네일은 **이 그림으로 정하기**, 본문 그림은 **본문에 넣기** 단추가 생긴다. 퇴고는 본문에 제안이 표시된다.
    - `data-state="fix"` 이면 검사에서 걸린 것이다. 요청문 자리가 "고쳐 달라는 요청문"으로 바뀌어 있다. 그것을 읽고 걸린 점만 고친 JSON 을 다시 넣고 적용한다. 세 번 해도 안 되면 멈추고 글쓴이에게 걸린 점을 알린다.
+
+## 어디에 올릴까 (빈 페이지 글)
+
+블로그 어디서든 오른쪽 아래 **쓰기** (`#quick-note`) 나 Alt+N 으로 연 글은 분류도 시리즈도 없이 시작한다. 이런 글은 제목 아래에 **어디에 올릴까** 칩(`#editor-place`)이 보이고, 자리를 정하기 전에는 발행할 수 없다.
+
+글쓴이가 "적절한 데 넣어줘", "네트워크 시리즈에 추가해줘" 처럼 시키면:
+
+1. `#editor-place` 를 누른다. 칩이 없으면 **⋯** (`#editor-more`) 의 **어디에 올릴까** (`#editor-menu-place`). 시트 `section#place` 가 열린다.
+2. 자리는 `button#place-{자리 id}` 들이다. 글은 `article`(개발), `journal`(회고), `study`(학습 노트), `review`(보고 난 뒤), 서재는 `series-{시리즈 id}` 다. 단추의 `data-place` 에도 같은 id 가 있다.
+3. 글쓴이가 자리를 말했으면:
+   - 다듬기 없이 자리만 정하라고 했으면 그 단추를 누르고 끝낸다.
+   - 다듬기까지 시켰으면 `textarea#place-ask` 에 글쓴이가 말한 자리를 그대로 적는다 (예: "네트워크 시리즈"). 그러면 요청문이 그 자리를 고르라고 바뀐다.
+4. 글쓴이가 자리를 말하지 않았으면 `place-ask` 를 비워 두고, 네가 요청문의 자리 목록을 보고 고른다.
+5. `pre#workbench-place-request` 를 끝까지 읽고, 요청문이 말한 모양으로 답한다. 이 작업대만 답이 JSON 하나가 아니다.
+   - 첫 줄: `{"place":"자리 id","why":"고른 이유 한 줄","title":"…","description":"…","tags":["…"],"seriesOrder":숫자}` (`seriesOrder` 는 시리즈일 때만)
+   - 둘째 줄: `=== 본문 ===`
+   - 그 아래: 라이팅 스킬로 다듬은 본문 전체 (마크다운)
+6. `textarea#workbench-place-reply` 에 넣고 `button#workbench-place-apply` 를 누른다. 편집기가 자리, 코드 블록, 링크, 그림 주소, 길이, 금지 문자를 검사한다. 걸리면 `data-state="fix"` 와 고쳐 달라는 요청문이 나온다.
+7. 통과하면 `section#place-proposal` 에 고른 자리와 바뀐 문단이 나온다. 글쓴이가 다듬기를 시켰으면 **이대로 적용** (`#place-apply-confirm`) 을 눌러도 된다. 마음에 들지 않으면 **버리기** (`#place-apply-cancel`).
+8. 적용은 발행이 아니다. 발행은 아래 규칙대로 글쓴이가 이번에 직접 시켰을 때만 한다.
 
 ## 글쓴이 몫으로 남길 것
 
