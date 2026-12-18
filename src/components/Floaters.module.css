@@ -1,0 +1,54 @@
+/* 취향 오브제를 띄우는 여백. 두 번째 오브제는 오른쪽 아래로 비껴 놓고 다른 박자로 떠다닙니다. */
+.floaters {
+  position: relative;
+  width: 220px;
+  height: 230px;
+  pointer-events: none;
+}
+.item {
+  position: absolute;
+  top: 0;
+  left: 6px;
+  width: 92px;
+  pointer-events: auto;
+  opacity: 0.82;
+  transition: opacity var(--t-base) var(--ease);
+}
+.item:nth-child(2) {
+  top: 112px;
+  left: 112px;
+  width: 78px;
+}
+.doodle {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: transform var(--t-spring) var(--spring);
+}
+.item:hover {
+  opacity: 1;
+}
+.item:hover .doodle {
+  transform: rotate(-18deg) scale(1.08);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .item {
+    animation: drift var(--t-float) var(--ease-in-out) calc(var(--i) * var(--t-float) * -0.45) infinite alternate;
+  }
+}
+@keyframes drift {
+  from {
+    transform: translateY(0) rotate(calc(var(--float-tilt) * -1));
+  }
+  to {
+    transform: translateY(calc(var(--float-lift) * -1)) rotate(var(--float-tilt));
+  }
+}
+
+/* 좁은 화면에서는 여백이 없으니 띄우지 않습니다. */
+@media (max-width: 960px) {
+  .floaters {
+    display: none;
+  }
+}

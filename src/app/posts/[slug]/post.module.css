@@ -305,3 +305,9 @@
   margin-right: 6px;
   font-size: 12px;
 }
+
+/* 글 정보 아래 빈 여백에 떠 있는 취향 오브제 하나 */
+.meta .floaters {
+  margin-top: 48px;
+  height: 120px;
+}

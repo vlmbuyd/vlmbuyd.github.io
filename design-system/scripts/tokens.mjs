@@ -37,6 +37,10 @@ const shared = [
   ['--t-ship', t.COSMOS.shipDur],
   ['--t-meteor', t.COSMOS.meteorDur],
   ['--t-orbit', t.COSMOS.orbitDur],
+  ['--t-float', t.COSMOS.floatDur],
+  ['--float-lift', t.COSMOS.floatLift],
+  ['--float-tilt', t.COSMOS.floatTilt],
+  ['--t-sky', t.COSMOS.skyCycle],
   ['/* 글꼴 */'],
   ['--font-sans', t.FONTS.sans],
   ['--font-serif', t.FONTS.serif],
@@ -108,6 +112,8 @@ const json = {
     ship: typed(t.COSMOS.shipDur, 'duration'),
     meteor: typed(t.COSMOS.meteorDur, 'duration'),
     orbit: typed(t.COSMOS.orbitDur, 'duration'),
+    float: typed(t.COSMOS.floatDur, 'duration'),
+    sky: typed(t.COSMOS.skyCycle, 'duration'),
   },
   $extensions: {
     'vlmbuyd.illustration': {

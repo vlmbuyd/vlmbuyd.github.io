@@ -1,0 +1,92 @@
+/* 페이지 머리 뒤에 깔리는 층. 글자와 링크를 가리지 않도록 뒤로 보내고 눌리지 않게 둡니다. */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.dust {
+  position: absolute;
+  top: 8%;
+  right: 0;
+  width: 46%;
+  height: 84%;
+  background: url('/cosmos/dust.svg') 0 0 / 200px auto repeat;
+  opacity: 0.55;
+  mask-image: radial-gradient(closest-side, black, transparent);
+}
+:global([data-theme='light']) .dust {
+  display: none;
+}
+.planet {
+  position: absolute;
+  top: 18%;
+  right: 7%;
+  width: clamp(96px, 13vw, 168px);
+  opacity: 0.24;
+}
+:global([data-theme='light']) .planet {
+  opacity: 0.34;
+}
+.doodle {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.meteor {
+  position: absolute;
+  top: 14%;
+  left: 62%;
+  width: 120px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(270deg, transparent, var(--text-3));
+  opacity: 0;
+  transform: rotate(-24deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .planet {
+    animation: planet-drift calc(var(--t-float) * 2) var(--ease-in-out) infinite alternate;
+  }
+  /* 주기의 대부분은 숨어 있다가 마지막 짧은 순간에만 지나갑니다. 처음 들어온 뒤 몇 초 지나 한 번 보이도록 시작점을 당겨 둡니다. */
+  .meteor {
+    animation: sky-pass var(--t-sky) linear calc(var(--t-sky) * -0.7) infinite;
+  }
+}
+@keyframes planet-drift {
+  from {
+    transform: translate(0, 0) rotate(-4deg);
+  }
+  to {
+    transform: translate(-12px, 8px) rotate(4deg);
+  }
+}
+@keyframes sky-pass {
+  0%,
+  92% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  93% {
+    opacity: 0.8;
+  }
+  96.5%,
+  100% {
+    opacity: 0;
+    translate: -260px 116px;
+  }
+}
+
+@media (max-width: 720px) {
+  .planet {
+    top: 6%;
+    right: 2%;
+    width: 84px;
+    opacity: 0.16;
+  }
+  .dust {
+    width: 70%;
+  }
+}

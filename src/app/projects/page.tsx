@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import CosmosBackdrop from '@/components/CosmosBackdrop';
 import ProjectCard from '@/components/ProjectCard';
 import ArchiveTile from '@/components/ArchiveTile';
 import { getArchive, getProjects } from '@/lib/content';
@@ -17,6 +18,7 @@ export default function ProjectsPage() {
   return (
     <div className="projects-page">
       <header className="wrap head">
+        <CosmosBackdrop planet="ringplanet" />
         <span className="eyebrow" data-reveal="">
           Projects
         </span>

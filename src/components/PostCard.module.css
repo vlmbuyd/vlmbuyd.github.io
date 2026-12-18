@@ -22,37 +22,57 @@
 .card:hover :global(.thumb svg) {
   transform: scale(1.06) rotate(1.2deg);
 }
-/* 밤하늘 썸네일에 손을 올리면 별똥별 하나가 한 번 스쳐 지나갑니다. 종이 썸네일에는 두지 않습니다. */
-.card :global(.thumb.night)::after {
+/* 밤하늘 썸네일에 손을 올리면 가끔 별똥별이 스쳐 지나갑니다. 종이 썸네일에는 두지 않습니다.
+   카드마다 높이, 기울기, 길이, 빠르기, 방향이 다르고(src/lib/cosmos.ts), 몇 장은 두 개가 잇따라 지나가거나
+   아주 가끔 작은 우주선이 대신 지나갑니다. 지나가지 않는 카드도 남겨 둡니다. */
+.card:is([data-sky='one'], [data-sky='two'], [data-sky='ship']) :global(.thumb.night)::after,
+.card[data-sky='two'] :global(.thumb.night)::before {
   content: '';
   position: absolute;
-  top: 10%;
-  left: -30%;
-  width: 26%;
+  top: var(--m-y0);
+  left: var(--m-x0);
+  width: var(--m-len);
   height: 2px;
   border-radius: 2px;
-  background: linear-gradient(90deg, transparent, var(--cosmos-star));
+  background: linear-gradient(var(--m-tail), transparent, var(--cosmos-star));
   opacity: 0;
-  transform: rotate(10deg);
+  transform: rotate(var(--m-tilt));
   pointer-events: none;
+}
+.card[data-sky='two'] :global(.thumb.night)::before {
+  --m-y0: var(--m2-y0);
+  --m-y1: var(--m2-y1);
+  width: calc(var(--m-len) * 0.7);
+}
+.card[data-sky='ship'] :global(.thumb.night)::after {
+  width: 20%;
+  height: auto;
+  aspect-ratio: 160 / 96;
+  background: url('/cosmos/ship.svg') center / contain no-repeat;
 }
 @media (prefers-reduced-motion: no-preference) {
   .card:hover :global(.thumb.night)::after {
-    animation: meteor var(--t-meteor) var(--ease) 120ms both;
+    animation: meteor calc(var(--t-meteor) * var(--m-speed)) var(--ease) 120ms both;
+  }
+  .card:hover :global(.thumb.night)::before {
+    animation: meteor calc(var(--t-meteor) * var(--m-speed) * 0.8) var(--ease) calc(var(--t-meteor) * 0.45) both;
+  }
+  .card[data-sky='ship']:hover :global(.thumb.night)::after {
+    animation: meteor calc(var(--t-meteor) * 2.4) var(--ease-in-out) 120ms both;
   }
 }
 @keyframes meteor {
   0% {
-    left: -30%;
-    top: 10%;
+    left: var(--m-x0);
+    top: var(--m-y0);
     opacity: 0;
   }
   25% {
     opacity: 0.85;
   }
   100% {
-    left: 110%;
-    top: 44%;
+    left: var(--m-x1);
+    top: var(--m-y1);
     opacity: 0;
   }
 }

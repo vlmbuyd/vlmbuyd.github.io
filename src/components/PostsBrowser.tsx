@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import PostCard from './PostCard';
+import Floaters from './Floaters';
 import Polaroid from './Polaroid';
 import Link from 'next/link';
 import { ARTICLE_TOPICS, CATEGORY_META, JOURNAL_TOPICS } from '@/data/site';
@@ -138,6 +139,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
               ];
             })}
           </nav>
+          <Floaters seed={'posts-' + value} className={s.floaters} />
         </div>
       </aside>
 

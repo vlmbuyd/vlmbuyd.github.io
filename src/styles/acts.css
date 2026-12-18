@@ -1,4 +1,6 @@
 .acts .head {
+    position: relative;
+    isolation: isolate;
     display: grid;
     gap: 20px;
     padding: 72px 0 56px;

@@ -295,3 +295,13 @@
     scroll-margin-top: 150px;
   }
 }
+
+/* 분류 목록 아래 빈 여백에 떠 있는 취향 오브제 */
+.sticky .floaters {
+  margin-top: 40px;
+}
+@media (max-height: 760px) {
+  .sticky .floaters {
+    display: none;
+  }
+}

@@ -1,6 +1,7 @@
 import Lines from '@/components/Lines';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import CosmosBackdrop from '@/components/CosmosBackdrop';
 import OpenSource from '@/components/OpenSource';
 import ActivityMark from '@/components/ActivityMark';
 import { KIND_LABEL } from '@/lib/activity';
@@ -15,6 +16,7 @@ export default function ActivitiesPage() {
   return (
     <div className="acts">
       <header className="wrap head">
+        <CosmosBackdrop planet="orbitmoon" />
         <span className="eyebrow" data-reveal="">
           Activities
         </span>

@@ -5,12 +5,20 @@ import Thumbnail from './Thumbnail';
 import SharedThumb from './SharedThumb';
 import { formatDate } from '@/lib/format';
 import { vars } from '@/lib/css';
+import { cardSky } from '@/lib/cosmos';
 import type { PostSummary } from '@/lib/content';
 import s from './PostCard.module.css';
 
 export default function PostCard({ post, index = 0, showDescription = true }: { post: PostSummary; index?: number; showDescription?: boolean }) {
+  const sky = cardSky(post.id);
   return (
-    <Link href={`/posts/${post.id}`} className={`${s.card} dance-on-hover`} data-reveal="" style={vars({ '--d': index % 4 })}>
+    <Link
+      href={`/posts/${post.id}`}
+      className={`${s.card} dance-on-hover`}
+      data-reveal=""
+      data-sky={sky.kind}
+      style={vars({ '--d': index % 4, ...sky.style })}
+    >
       <SharedThumb id={post.id}>
         {post.category === 'journal' && post.photo ? (
           <div className={s.print}>
