@@ -24,6 +24,9 @@ import { BubbleBar, MobileBar } from './editor/Toolbars';
 import RevisePanel, { type ReviseRun } from './editor/RevisePanel';
 import Settings from './editor/Settings';
 import Preview from './editor/Preview';
+import Sheet from './editor/Sheet';
+import { SketchSheet, ThumbSheet, currentThumb, thumbHtml, type SketchTarget } from './editor/Visuals';
+import { SKETCH_EVENT, contextAround, sketchContext, type SketchEventDetail } from './editor/sketchView';
 import { Revision, revisionKey, startRevision, plainOf, type Suggestion } from './editor/revision';
 import { keyLabel, mod } from './editor/keys';
 import { docToMarkdown, looksLikeMarkdown, markdownToDoc } from './lib/markdown';
@@ -61,7 +64,7 @@ function costOf(model: string, u: Usage) {
 }
 
 type SaveState = { kind: 'saved'; at: number } | { kind: 'saving' } | { kind: 'error'; message: string };
-type Panel = null | 'revise' | 'settings' | 'preview' | 'history' | 'source' | 'publish' | 'help';
+type Panel = null | 'revise' | 'settings' | 'preview' | 'history' | 'source' | 'publish' | 'help' | 'thumb' | 'sketch';
 type PublishState =
   | { phase: 'idle' }
   | { phase: 'running'; step: string }
@@ -165,6 +168,45 @@ export default function Edit({ initial, onBack }: { initial: Draft; onBack: () =
     schedule();
   };
 
+  /* ── 그림 (썸네일, 본문 그림) ── */
+
+  const [sketch, setSketch] = useState<{ target: SketchTarget; at: number; replace?: { from: number; to: number } } | null>(null);
+  const openSketch = () => {
+    const ed = editorRef.current;
+    if (!ed) return;
+    const { context, at } = sketchContext(ed);
+    setSketch({ target: { context }, at });
+    setPanel('sketch');
+  };
+  const openSketchRef = useRef(openSketch);
+  openSketchRef.current = openSketch;
+  useEffect(() => {
+    const onRedraw = (e: Event) => {
+      const ed = editorRef.current;
+      const { pos, source } = (e as CustomEvent<SketchEventDetail>).detail;
+      const node = ed?.state.doc.nodeAt(pos);
+      if (!ed || !node) return;
+      setSketch({ target: { context: contextAround(ed, pos), source }, at: pos, replace: { from: pos, to: pos + node.nodeSize } });
+      setPanel('sketch');
+    };
+    window.addEventListener(SKETCH_EVENT, onRedraw);
+    return () => window.removeEventListener(SKETCH_EVENT, onRedraw);
+  }, []);
+  const insertSketch = (spec: object) => {
+    const ed = editorRef.current;
+    if (!ed || !sketch) return;
+    const node = { type: 'codeBlock', attrs: { language: 'sketch' }, content: [{ type: 'text', text: JSON.stringify(spec, null, 2) }] };
+    const chain = ed.chain().focus();
+    if (sketch.replace) chain.insertContentAt(sketch.replace, node);
+    else chain.insertContentAt(Math.min(sketch.at, ed.state.doc.content.size), node);
+    chain.run();
+    setPanel(null);
+    setSketch(null);
+    flash(sketch.replace ? '그림을 바꿨어요' : '그림을 넣었어요. 그림을 누르면 설계도를 고칠 수 있어요');
+  };
+
+  const thumb = useMemo(() => currentThumb(meta, slug, draft.current.doodle), [meta, slug]);
+
   /* ── 사진 ── */
 
   const insertImages = useCallback(async (files: File[], at?: number) => {
@@ -188,7 +230,7 @@ export default function Edit({ initial, onBack }: { initial: Draft; onBack: () =
   const editor = useEditor(
     {
       immediatelyRender: false,
-      extensions: [...blogExtensions(), SlashCommand.configure({ onImage: () => fileInput.current?.click() }), Revision],
+      extensions: [...blogExtensions(), SlashCommand.configure({ onImage: () => fileInput.current?.click(), onSketch: () => openSketchRef.current() }), Revision],
       content: initial.doc ?? markdownToDoc(initial.body),
       editorProps: {
         attributes: { class: clsx('prose', s.editor), 'aria-label': '본문', spellcheck: 'false', autocapitalize: 'off' },
@@ -403,7 +445,7 @@ export default function Edit({ initial, onBack }: { initial: Draft; onBack: () =
     setPub({ phase: 'running', step: '준비하는 중' });
     try {
       const r = await publish(
-        { title: m.title, slug: slugRef.current, category: m.category, path: draft.current.path, sha: draft.current.sha, markdown, imageIds: draftImageIds(markdown), force },
+        { title: m.title, slug: slugRef.current, category: m.category, path: draft.current.path, sha: draft.current.sha, markdown, imageIds: draftImageIds(markdown), force, doodle: draft.current.doodle && draft.current.doodle.name === m.motif ? draft.current.doodle : undefined },
         (step) => setPub({ phase: 'running', step }),
       );
       const parts = splitPost(r.markdown);
@@ -562,6 +604,12 @@ export default function Edit({ initial, onBack }: { initial: Draft; onBack: () =
               <>
                 <div className={s.scrim} onClick={() => setMenuOpen(false)} />
                 <div className={s.moreMenu} role="menu">
+                  <button type="button" role="menuitem" onClick={menu('thumb')}>
+                    썸네일 그리기
+                  </button>
+                  <button type="button" role="menuitem" onClick={() => (setMenuOpen(false), openSketch())}>
+                    본문 그림 넣기
+                  </button>
                   <button type="button" role="menuitem" onClick={menu('history')}>
                     지난 판
                   </button>
@@ -625,6 +673,10 @@ export default function Edit({ initial, onBack }: { initial: Draft; onBack: () =
                   />
                 </li>
               </ul>
+              <button type="button" className={s.thumbChip} onClick={() => setPanel('thumb')} title="썸네일 보기와 그리기" aria-label="썸네일">
+                <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: thumbHtml(meta, slug, thumb.strokes, 'square') }} />
+                썸네일
+              </button>
             </div>
             <textarea
               className={clsx(post.title, s.titleInput)}
@@ -697,7 +749,7 @@ export default function Edit({ initial, onBack }: { initial: Draft; onBack: () =
             <div className={clsx(post.main, s.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(slug || 'draft') })} data-editor-area="">
               {editor && <BlockHandle editor={editor} onRevise={startRevise} />}
               <EditorContent editor={editor} />
-              {editor && <BubbleBar editor={editor} onRevise={startRevise} onKeep={keepSelection} linkOpen={linkOpen} setLinkOpen={setLinkOpen} />}
+              {editor && <BubbleBar editor={editor} onRevise={startRevise} onKeep={keepSelection} onSketch={openSketch} linkOpen={linkOpen} setLinkOpen={setLinkOpen} />}
             </div>
           </div>
         </article>
@@ -785,6 +837,24 @@ export default function Edit({ initial, onBack }: { initial: Draft; onBack: () =
           )}
         </Sheet>
       )}
+
+      {panel === 'thumb' && (
+        <ThumbSheet
+          meta={meta}
+          slug={slug}
+          body={() => (editorRef.current ? docToMarkdown(editorRef.current.getJSON()) : initial.body)}
+          own={draft.current.doodle}
+          onClose={() => setPanel(null)}
+          onPick={(d, entry) => {
+            draft.current = { ...draft.current, doodle: { name: d.name, entry } };
+            setMeta({ motif: d.name, color: d.color ?? metaRef.current.color });
+            setPanel(null);
+            flash('썸네일을 정했어요. 발행할 때 글과 함께 올라가요');
+          }}
+        />
+      )}
+
+      {panel === 'sketch' && sketch && <SketchSheet target={sketch.target} title={meta.title} onInsert={insertSketch} onClose={() => (setPanel(null), setSketch(null))} />}
 
       {panel === 'history' && (
         <Sheet title="지난 판" onClose={() => setPanel(null)}>
@@ -898,21 +968,6 @@ function toLocal(iso: string) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-function Sheet({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
-  return (
-    <div className={s.sheet} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={clsx(s.sheetCard, wide && s.wide)}>
-        <header className={s.panelHead}>
-          <h2>{title}</h2>
-          <button type="button" className={s.close} onClick={onClose} aria-label={`${title} 닫기`}>
-            ✕
-          </button>
-        </header>
-        <div className={s.panelBody}>{children}</div>
-      </div>
-    </div>
-  );
-}
 
 const HELP: [string, string][] = [
   ['/', '블록 고르기 (제목, 목록, 코드, 표, 사진 들)'],

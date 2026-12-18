@@ -6,11 +6,13 @@
 import { GitHubError, OWNER, REPO } from '@/app/maps/github';
 import { getImage } from './store';
 import { extOf } from './images';
+import { upsertDoodle, type DoodleEntry } from '@/lib/visuals';
 
 const BRANCH = 'main';
 const TOKEN_KEY = 'site-editor:github-token';
 const SIGNATURE = { name: OWNER, email: `${OWNER}@users.noreply.github.com` };
 const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
+const DOODLES_FILE = 'src/data/doodles.json';
 
 function token() {
   try {
@@ -53,6 +55,8 @@ const b64 = (bytes: Uint8Array) => {
   return btoa(binary);
 };
 
+const decode = (base64: string) => new TextDecoder().decode(Uint8Array.from(atob(base64.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
+
 /** git 이 파일에 붙이는 sha 를 직접 계산합니다. 다음 발행 때 그 사이 누가 고쳤는지 알아보는 데 씁니다. */
 export async function gitBlobSha(text: string) {
   const body = new TextEncoder().encode(text);
@@ -80,6 +84,8 @@ export type PublishInput = {
   imageIds: string[];
   /** 그 사이 바뀐 것을 알면서도 덮어쓸 때 */
   force?: boolean;
+  /** 편집기에서 새로 그린 썸네일 낙서. 같은 커밋에 src/data/doodles.json 을 고쳐 넣습니다. */
+  doodle?: { name: string; entry: DoodleEntry };
 };
 
 export type PublishResult = { path: string; sha: string; commit: string; markdown: string; url: string };
@@ -120,6 +126,17 @@ export async function publish(input: PublishInput, onStep?: (msg: string) => voi
       entries.push({ path: file, mode: '100644', type: 'blob', sha: blob.sha });
     }
 
+    if (input.doodle) {
+      onStep?.('썸네일 낙서를 넣는 중');
+      const sha = files.get(DOODLES_FILE);
+      const before = sha ? decode((await gh<{ content: string }>(`/git/blobs/${sha}`)).content) : '{}\n';
+      const after = upsertDoodle(before, input.doodle.name, input.doodle.entry);
+      if (after !== before) {
+        const blob = await gh<{ sha: string }>('/git/blobs', { method: 'POST', body: JSON.stringify({ content: after, encoding: 'utf-8' }) });
+        entries.push({ path: DOODLES_FILE, mode: '100644', type: 'blob', sha: blob.sha });
+      }
+    }
+
     onStep?.('글을 커밋하는 중');
     const md = await gh<{ sha: string }>('/git/blobs', { method: 'POST', body: JSON.stringify({ content: markdown, encoding: 'utf-8' }) });
     entries.push({ path, mode: '100644', type: 'blob', sha: md.sha });
@@ -146,8 +163,7 @@ export async function publish(input: PublishInput, onStep?: (msg: string) => voi
 /** 이미 올라간 글 하나를 저장소에서 바로 읽어 옵니다. */
 export async function fetchPost(path: string) {
   const res = await gh<{ sha: string; content: string }>(`/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${BRANCH}`);
-  const text = new TextDecoder().decode(Uint8Array.from(atob(res.content.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
-  return { sha: res.sha, text };
+  return { sha: res.sha, text: decode(res.content) };
 }
 
 /** 저장소에 있는 글 목록. 빌드 때 만든 목록보다 최신입니다. */

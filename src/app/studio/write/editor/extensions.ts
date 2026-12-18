@@ -7,6 +7,7 @@
  */
 import { Extension, Mark, Node, mergeAttributes, markInputRule, wrappingInputRule, type CommandProps, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import { BlogCodeBlock } from './sketchView';
 import Bold from '@tiptap/extension-bold';
 import { BulletList, OrderedList, ListItem } from '@tiptap/extension-list';
 import { Placeholder, CharacterCount } from '@tiptap/extensions';
@@ -345,7 +346,9 @@ export function blogExtensions(opts: { placeholder?: string } = {}) {
       bulletList: false,
       orderedList: false,
       listItem: false,
+      codeBlock: false,
     }),
+    BlogCodeBlock,
     // 한국어 바로 옆에서도 **굵게** 가 되도록 앞에 빈칸이 없어도 받는 규칙을 더합니다.
     Bold.extend({
       addInputRules() {

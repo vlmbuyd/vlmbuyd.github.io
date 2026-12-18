@@ -66,6 +66,18 @@ export type ReviseInput = {
 
 export class ReviseError extends Error {}
 
+/** SDK 오류를 사람이 읽을 문장으로 바꿔 다시 던집니다. what 은 '퇴고', '그림 그리기' 처럼 하던 일 */
+export function explainApiError(e: unknown, what: string): never {
+  if (e instanceof Anthropic.AuthenticationError) throw new ReviseError('API 키가 맞지 않아요. 설정에서 키를 다시 확인해 주세요.');
+  if (e instanceof Anthropic.PermissionDeniedError) throw new ReviseError('이 API 키로는 고른 모델을 쓸 수 없어요. 설정에서 다른 모델을 골라 보세요.');
+  if (e instanceof Anthropic.RateLimitError) throw new ReviseError('요청이 많아 잠시 막혔어요. 조금 뒤 다시 눌러 주세요.');
+  if (e instanceof Anthropic.APIUserAbortError) throw new ReviseError(`${what}를 멈췄어요.`);
+  if (e instanceof Anthropic.APIConnectionError) throw new ReviseError('Claude API 에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.');
+  if (e instanceof Anthropic.APIError && e.status === 402) throw new ReviseError('API 계정의 크레딧이 부족해요.');
+  if (e instanceof Anthropic.APIError) throw new ReviseError(`Claude API 가 요청을 받지 않았어요. (${e.status})`);
+  throw e;
+}
+
 export async function revise(input: ReviseInput) {
   const apiKey = readSetting(API_KEY);
   if (!apiKey) throw new ReviseError('퇴고하려면 설정에서 Anthropic API 키를 넣어 주세요.');
@@ -102,14 +114,7 @@ export async function revise(input: ReviseInput) {
       { signal: input.signal },
     );
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) throw new ReviseError('API 키가 맞지 않아요. 설정에서 키를 다시 확인해 주세요.');
-    if (e instanceof Anthropic.PermissionDeniedError) throw new ReviseError('이 API 키로는 고른 모델을 쓸 수 없어요. 설정에서 다른 모델을 골라 보세요.');
-    if (e instanceof Anthropic.RateLimitError) throw new ReviseError('요청이 많아 잠시 막혔어요. 조금 뒤 다시 눌러 주세요.');
-    if (e instanceof Anthropic.APIUserAbortError) throw new ReviseError('퇴고를 멈췄어요.');
-    if (e instanceof Anthropic.APIConnectionError) throw new ReviseError('Claude API 에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.');
-    if (e instanceof Anthropic.APIError && e.status === 402) throw new ReviseError('API 계정의 크레딧이 부족해요.');
-    if (e instanceof Anthropic.APIError) throw new ReviseError(`Claude API 가 요청을 받지 않았어요. (${e.status})`);
-    throw e;
+    explainApiError(e, '퇴고');
   }
   if (message.stop_reason === 'refusal') throw new ReviseError('Claude 가 이 부분은 퇴고하지 않겠다고 했어요.');
   const parsed = message.parsed_output;

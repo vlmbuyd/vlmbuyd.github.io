@@ -1,0 +1,263 @@
+'use client';
+
+/**
+ * 썸네일 낙서와 본문 그림을 그려 달라고 하는 창.
+ * 그림은 블로그와 같은 함수(src/lib/visuals)로 그리므로 여기서 보이는 모습이 발행된 글의 모습입니다.
+ */
+import { useEffect, useMemo, useRef, useState } from 'react';
+import clsx from 'clsx';
+import { SKETCH_KINDS, hasErrors, sketchBlockHtml, thumbnailSvg, toEntry, type DoodleDraft, type DoodleEntry, type Issue, type SketchKind, type SketchSpec } from '@/lib/visuals';
+import { DOODLES } from '@/lib/doodles';
+import { artFor } from '@/lib/art';
+import { ReviseError, API_KEY, readSetting } from '../lib/revise';
+import { drawSketch, drawThumbnail } from '../lib/visualsAI';
+import type { Meta } from '../lib/frontmatter';
+import Sheet from './Sheet';
+import s from '../write.module.css';
+
+type Phase<T> = { kind: 'idle' } | { kind: 'busy'; try: number } | { kind: 'done'; result: T; issues: Issue[] } | { kind: 'error'; message: string };
+
+const KIND_SHORT: Record<SketchKind, string> = { flow: '흐름', layers: '층', compare: '비교', cycle: '순환', graph: '관계', bars: '막대' };
+
+function Issues({ issues }: { issues: Issue[] }) {
+  if (!issues.length) return null;
+  return (
+    <ul className={s.issueList}>
+      {issues.map((i, n) => (
+        <li key={n} className={i.level === 'error' ? s.badText : undefined}>
+          {i.message}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Busy({ n, what, onStop }: { n: number; what: string; onStop: () => void }) {
+  return (
+    <div className={s.row}>
+      <span className={s.saved} aria-live="polite">
+        {n > 1 ? `검사에서 걸린 곳을 고쳐 달라고 다시 부탁하는 중 (${n}번째)` : `${what} 그리는 중`}
+      </span>
+      <button type="button" onClick={onStop}>
+        멈추기
+      </button>
+    </div>
+  );
+}
+
+function NoKey() {
+  return <p className={s.hint}>그리려면 설정에서 Anthropic API 키를 먼저 넣어 주세요. 퇴고와 같은 키를 써요.</p>;
+}
+
+/* ───────────── 썸네일 ───────────── */
+
+/** 지금 이 글의 썸네일이 어떤 낙서로 그려지는지. 블로그의 postArt 와 같은 규칙입니다. */
+export function currentThumb(meta: Meta, slug: string, own?: { name: string; entry: DoodleEntry }) {
+  const tags = [...meta.tags, meta.title];
+  const ownStrokes = own && meta.motif === own.name ? own.entry.strokes : undefined;
+  const art = artFor({ seed: slug || 'draft', kind: meta.category, motif: meta.motif, color: meta.color, tags });
+  const name = ownStrokes ? own!.name : art.motif;
+  const strokes = ownStrokes ?? DOODLES[art.motif] ?? [];
+  return { name, strokes, note: ownStrokes ? own!.entry.note : undefined, chosen: !!meta.motif };
+}
+
+export function thumbHtml(meta: Meta, slug: string, strokes: DoodleEntry['strokes'], shape: 'card' | 'wide' | 'square', color = meta.color) {
+  return thumbnailSvg({ strokes, seed: slug || 'draft', category: meta.category, color, tags: [...meta.tags, meta.title], shape });
+}
+
+export function ThumbSheet({
+  meta,
+  slug,
+  body,
+  own,
+  onPick,
+  onClose,
+}: {
+  meta: Meta;
+  slug: string;
+  body: () => string;
+  own?: { name: string; entry: DoodleEntry };
+  onPick: (draft: DoodleDraft, entry: DoodleEntry) => void;
+  onClose: () => void;
+}) {
+  const [hint, setHint] = useState('');
+  const [phase, setPhase] = useState<Phase<DoodleDraft & { strokes: DoodleEntry['strokes'] }>>({ kind: 'idle' });
+  const abort = useRef<AbortController | null>(null);
+  const now = useMemo(() => currentThumb(meta, slug, own), [meta, slug, own]);
+  const hasKey = useMemo(() => !!readSetting(API_KEY), []);
+  useEffect(() => () => abort.current?.abort(), []);
+
+  const draw = async () => {
+    abort.current?.abort();
+    const ctl = (abort.current = new AbortController());
+    setPhase({ kind: 'busy', try: 1 });
+    try {
+      const r = await drawThumbnail(
+        { title: meta.title || '제목 없음', description: meta.description, category: meta.category, tags: meta.tags, body: body(), hint: hint.trim() || undefined },
+        { signal: ctl.signal, onTry: (n) => setPhase({ kind: 'busy', try: n }) },
+      );
+      if (!r.draft || !r.strokes || hasErrors(r.issues)) setPhase({ kind: 'error', message: '세 번 부탁했지만 검사를 넘지 못했어요. 부탁을 조금 바꿔 다시 그려 보세요.' });
+      else setPhase({ kind: 'done', result: { ...r.draft, strokes: r.strokes }, issues: r.issues });
+    } catch (e) {
+      if (ctl.signal.aborted) return setPhase({ kind: 'idle' });
+      setPhase({ kind: 'error', message: e instanceof ReviseError ? e.message : '그리지 못했어요. 다시 눌러 주세요.' });
+    }
+  };
+
+  const busy = phase.kind === 'busy';
+  return (
+    <Sheet title="썸네일" onClose={() => (abort.current?.abort(), onClose())}>
+      <div className={s.visual}>
+        <section>
+          <h3 className={s.visualHead}>{now.chosen ? '지금 썸네일' : '지금은 태그로 고른 기본 낙서예요'}</h3>
+          <div className={s.thumbPair}>
+            <div className={s.thumbCard} dangerouslySetInnerHTML={{ __html: thumbHtml(meta, slug, now.strokes, 'card') }} />
+          </div>
+          {now.note && <p className={s.hint}>{now.note}</p>}
+        </section>
+
+        {phase.kind === 'done' && (
+          <section>
+            <h3 className={s.visualHead}>새로 그린 낙서 ({phase.result.name})</h3>
+            <div className={s.thumbPair}>
+              <div className={s.thumbCard} dangerouslySetInnerHTML={{ __html: thumbHtml(meta, slug, phase.result.strokes, 'card', phase.result.color) }} />
+              <div className={s.thumbWide} dangerouslySetInnerHTML={{ __html: thumbHtml(meta, slug, phase.result.strokes, 'wide', phase.result.color) }} />
+            </div>
+            <p className={s.hint}>{phase.result.note}</p>
+            <Issues issues={phase.issues} />
+          </section>
+        )}
+        {phase.kind === 'error' && <p className={clsx(s.hint, s.badText)}>{phase.message}</p>}
+
+        {!hasKey ? (
+          <NoKey />
+        ) : (
+          <>
+            <label className={s.field}>
+              <span>바라는 장면 (선택)</span>
+              <input value={hint} onChange={(e) => setHint(e.target.value)} placeholder="예: 엉킨 실이 하나로 묶이는 모습" disabled={busy} />
+            </label>
+            {busy ? (
+              <Busy n={phase.try} what="썸네일" onStop={() => abort.current?.abort()} />
+            ) : (
+              <div className={s.row}>
+                {phase.kind === 'done' && (
+                  <button
+                    type="button"
+                    className={s.primary}
+                    onClick={() => {
+                      const { strokes, ...draft } = phase.result;
+                      onPick({ ...draft, strokes }, toEntry({ ...draft, strokes }));
+                    }}
+                  >
+                    이 그림으로 정하기
+                  </button>
+                )}
+                <button type="button" className={phase.kind === 'done' ? undefined : s.primary} onClick={draw}>
+                  {phase.kind === 'done' ? '다시 그리기' : '그리기'}
+                </button>
+              </div>
+            )}
+            <p className={s.hint}>제목, 설명, 본문 앞부분을 보내 낙서 하나를 받아요. 그릴 때마다 API 요금이 조금 나가요. 정한 낙서는 발행할 때 글과 함께 올라가요.</p>
+            {meta.category === 'journal' && meta.photo && <p className={s.hint}>일기 글은 대표 사진이 있으면 목록에서 사진이 먼저 보여요.</p>}
+          </>
+        )}
+      </div>
+    </Sheet>
+  );
+}
+
+/* ───────────── 본문 그림 ───────────── */
+
+export type SketchTarget = {
+  /** 앞뒤 문단 */
+  context: string;
+  /** 다시 그리기면 지금 설계도 */
+  source?: string;
+};
+
+export function SketchSheet({ target, title, onInsert, onClose }: { target: SketchTarget; title: string; onInsert: (spec: SketchSpec) => void; onClose: () => void }) {
+  const [kind, setKind] = useState<SketchKind | ''>('');
+  const [hint, setHint] = useState('');
+  const [phase, setPhase] = useState<Phase<SketchSpec>>({ kind: 'idle' });
+  const abort = useRef<AbortController | null>(null);
+  const hasKey = useMemo(() => !!readSetting(API_KEY), []);
+  useEffect(() => () => abort.current?.abort(), []);
+
+  const draw = async () => {
+    abort.current?.abort();
+    const ctl = (abort.current = new AbortController());
+    setPhase({ kind: 'busy', try: 1 });
+    const context = target.source ? `${target.context}\n\n지금 그림의 설계도(이것을 바탕으로 고쳐 주세요):\n${target.source}` : target.context;
+    try {
+      const r = await drawSketch({ context, kind: kind || undefined, hint: hint.trim() || undefined, title: title || undefined }, { signal: ctl.signal, onTry: (n) => setPhase({ kind: 'busy', try: n }) });
+      if (!r.spec || hasErrors(r.issues)) setPhase({ kind: 'error', message: '세 번 부탁했지만 검사를 넘지 못했어요. 그림 종류를 골라 주거나 부탁을 바꿔 다시 그려 보세요.' });
+      else setPhase({ kind: 'done', result: r.spec, issues: r.issues });
+    } catch (e) {
+      if (ctl.signal.aborted) return setPhase({ kind: 'idle' });
+      setPhase({ kind: 'error', message: e instanceof ReviseError ? e.message : '그리지 못했어요. 다시 눌러 주세요.' });
+    }
+  };
+
+  const busy = phase.kind === 'busy';
+  // 블로그와 같은 함수, 같은 옵션으로 그립니다. (src/lib/markdown-shared.ts)
+  const preview = phase.kind === 'done' ? sketchBlockHtml(JSON.stringify(phase.result, null, 2)) : '';
+  return (
+    <Sheet title={target.source ? '본문 그림 다시 그리기' : '본문 그림'} onClose={() => (abort.current?.abort(), onClose())} wide>
+      <div className={s.visual}>
+        <details className={s.contextBox}>
+          <summary>보낼 문단 보기</summary>
+          <p>{target.context || '(비어 있어요)'}</p>
+        </details>
+
+        {phase.kind === 'done' && (
+          <section className="prose">
+            <div className={s.sketchPreview} dangerouslySetInnerHTML={{ __html: preview }} />
+            <Issues issues={phase.issues} />
+          </section>
+        )}
+        {phase.kind === 'error' && <p className={clsx(s.hint, s.badText)}>{phase.message}</p>}
+
+        {!hasKey ? (
+          <NoKey />
+        ) : (
+          <>
+            <div className={s.field}>
+              <span>그림 종류</span>
+              <div className={s.chips} role="radiogroup" aria-label="그림 종류">
+                <button type="button" role="radio" aria-checked={kind === ''} className={clsx(kind === '' && s.on)} onClick={() => setKind('')} disabled={busy}>
+                  알아서
+                </button>
+                {(Object.keys(SKETCH_KINDS) as SketchKind[]).map((k) => (
+                  <button key={k} type="button" role="radio" aria-checked={kind === k} title={SKETCH_KINDS[k]} className={clsx(kind === k && s.on)} onClick={() => setKind(k)} disabled={busy}>
+                    {KIND_SHORT[k]}
+                  </button>
+                ))}
+              </div>
+              {kind && <small className="faint">{SKETCH_KINDS[kind]}</small>}
+            </div>
+            <label className={s.field}>
+              <span>부탁 (선택)</span>
+              <input value={hint} onChange={(e) => setHint(e.target.value)} placeholder="예: 요청이 서버를 거쳐 돌아오는 순서로" disabled={busy} />
+            </label>
+            {busy ? (
+              <Busy n={phase.try} what="그림" onStop={() => abort.current?.abort()} />
+            ) : (
+              <div className={s.row}>
+                {phase.kind === 'done' && (
+                  <button type="button" className={s.primary} onClick={() => onInsert(phase.result)}>
+                    {target.source ? '이 그림으로 바꾸기' : '본문에 넣기'}
+                  </button>
+                )}
+                <button type="button" className={phase.kind === 'done' ? undefined : s.primary} onClick={draw}>
+                  {phase.kind === 'done' ? '다시 그리기' : '그리기'}
+                </button>
+              </div>
+            )}
+            <p className={s.hint}>앞뒤 문단만 보내 그림 설계도를 받아요. 그릴 때마다 API 요금이 조금 나가요. 넣은 뒤에도 그림을 누르면 설계도를 바로 고칠 수 있어요.</p>
+          </>
+        )}
+      </div>
+    </Sheet>
+  );
+}

@@ -14,6 +14,7 @@ import { fetchPost } from './lib/publish';
 import { markdownToDoc } from './lib/markdown';
 import Edit from './Edit';
 import s from './write.module.css';
+import Setup from './editor/Setup';
 
 export type PostIndex = { path: string; slug: string; title: string; category: string; date: string };
 
@@ -139,6 +140,8 @@ export default function Writer({ posts }: { posts: PostIndex[] }) {
           새 글 쓰기
         </button>
       </header>
+
+      <Setup />
 
       {error && <p className={clsx(s.callout, s.bad)}>{error}</p>}
 

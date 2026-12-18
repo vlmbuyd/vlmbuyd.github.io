@@ -1402,3 +1402,283 @@
     display: none;
   }
 }
+
+/* ───────── 처음 설정 ───────── */
+.setup {
+  display: grid;
+  gap: 16px;
+  padding: 18px 20px;
+  margin-block: 8px 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.setupFlat {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+}
+.setup header h2 {
+  font-size: 18px;
+}
+.setup header p {
+  margin-top: 4px;
+  font-size: 14px;
+}
+.steps {
+  display: grid;
+  gap: 18px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.steps > li {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.steps > li > .row {
+  width: 100%;
+}
+.steps h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 15px;
+}
+.steps h3 small {
+  font-size: 13px;
+  font-weight: 400;
+}
+.stepNo {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  font: 600 12px/1 var(--font-mono);
+  color: var(--text-2);
+}
+.stepDone .stepNo {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent, var(--bg));
+}
+.setup a.primary {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: var(--on-accent, var(--bg));
+}
+.setup a.primary:hover {
+  background: var(--accent-strong);
+}
+.setup input {
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.4 var(--font-mono);
+}
+.setup .hint b {
+  color: var(--text-2);
+  font-weight: 600;
+}
+.goodText {
+  color: color-mix(in srgb, #30a46c 80%, var(--text));
+}
+.badText {
+  color: color-mix(in srgb, #e5484d 80%, var(--text));
+}
+
+/* ───────── 썸네일, 본문 그림 창 ───────── */
+.thumbChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.thumbChip:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.thumbChip > span {
+  display: block;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.thumbChip svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.visual {
+  display: grid;
+  gap: 16px;
+}
+.visual section {
+  display: grid;
+  gap: 8px;
+}
+.visualHead {
+  font-size: 14px;
+  color: var(--text-2);
+}
+.thumbPair {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.thumbCard,
+.thumbWide {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  line-height: 0;
+}
+.thumbCard {
+  width: min(220px, 100%);
+}
+.thumbWide {
+  width: min(320px, 100%);
+}
+.thumbCard svg,
+.thumbWide svg {
+  width: 100%;
+  height: auto;
+}
+.issueList {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-3);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chips button {
+  padding: 6px 12px;
+  min-height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: none;
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.chips button.on {
+  border-color: var(--accent);
+  background: var(--accent-soft, color-mix(in srgb, var(--accent) 12%, transparent));
+  color: var(--text);
+}
+.contextBox {
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+.contextBox summary {
+  cursor: pointer;
+  color: var(--text-3);
+}
+.contextBox p {
+  margin-top: 8px;
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+  line-height: 1.6;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.sketchPreview :global(figure.sketch) {
+  margin: 0;
+}
+
+/* ───────── 편집기 안 본문 그림 블록 ───────── */
+.editor :global(.ed-sketch) {
+  position: relative;
+  margin-block: 1.6em;
+  border-radius: 14px;
+  outline: 1px dashed transparent;
+  outline-offset: 6px;
+  transition: outline-color var(--t-fast) var(--ease);
+}
+.editor :global(.ed-sketch:hover),
+.editor :global(.ed-sketch.is-open) {
+  outline-color: var(--line-strong);
+}
+.editor :global(.ed-sketch-figure) {
+  cursor: pointer;
+}
+.editor :global(.ed-sketch-figure figure.sketch) {
+  margin: 0;
+}
+.editor :global(.ed-sketch-empty) {
+  color: var(--text-3);
+  font-size: 14px;
+  text-align: center;
+  padding: 24px 0;
+}
+.editor :global(.ed-sketch-bar) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--text-3);
+  opacity: 0;
+  transition: opacity var(--t-fast) var(--ease);
+}
+.editor :global(.ed-sketch:hover .ed-sketch-bar),
+.editor :global(.ed-sketch.is-open .ed-sketch-bar),
+.editor :global(.ed-sketch:focus-within .ed-sketch-bar) {
+  opacity: 1;
+}
+@media (hover: none) {
+  .editor :global(.ed-sketch-bar) {
+    opacity: 1;
+  }
+}
+.editor :global(.ed-sketch-bar span) {
+  margin-right: auto;
+  font-weight: 600;
+}
+.editor :global(.ed-sketch-bar button) {
+  padding: 5px 10px;
+  min-height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.editor :global(.ed-sketch-bar button:hover) {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.editor :global(.ed-sketch-code) {
+  display: none;
+  margin-top: 8px;
+}
+.editor :global(.ed-sketch.is-open .ed-sketch-code) {
+  display: block;
+}

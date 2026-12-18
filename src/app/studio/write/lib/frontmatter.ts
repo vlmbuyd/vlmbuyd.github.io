@@ -18,11 +18,15 @@ export type Meta = {
   updated?: string;
   /** 대표 사진 (목록 카드와 글 머리에 쓰입니다) */
   photo?: string;
+  /** 썸네일 낙서 이름 (src/lib/doodles.ts 나 src/data/doodles.json 의 이름) */
+  motif?: string;
+  /** 썸네일 바탕 색연필 이름 */
+  color?: string;
   /** 편집기가 다루지 않는 칸들의 원문 */
   extra: string;
 };
 
-export const KNOWN = ['title', 'description', 'date', 'updated', 'category', 'tags', 'photo'] as const;
+export const KNOWN = ['title', 'description', 'date', 'updated', 'category', 'tags', 'photo', 'motif', 'color'] as const;
 const isKnown = (k: string) => (KNOWN as readonly string[]).includes(k);
 
 export function splitPost(md: string) {
@@ -75,6 +79,8 @@ export function readMeta(fm: string): Meta {
     date: get('date') ? asText(get('date')) : undefined,
     updated: get('updated') ? asText(get('updated')) : undefined,
     photo: get('photo') ? asText(get('photo')) : undefined,
+    motif: get('motif') ? asText(get('motif')) : undefined,
+    color: get('color') ? asText(get('color')) : undefined,
     extra: list
       .filter((e) => !isKnown(e.key))
       .map((e) => e.lines.join('\n'))
@@ -83,6 +89,8 @@ export function readMeta(fm: string): Meta {
 }
 
 const q = (s: string) => JSON.stringify(s);
+/** 영어 소문자 이름은 따옴표 없이 씁니다. 다른 글들의 머리말과 모양을 맞춥니다. */
+const plain = (s: string) => (/^[a-z][a-z0-9-]*$/.test(s) ? s : q(s));
 
 function line(key: (typeof KNOWN)[number], m: Meta): string | null {
   switch (key) {
@@ -100,6 +108,10 @@ function line(key: (typeof KNOWN)[number], m: Meta): string | null {
       return `tags: [${m.tags.map(q).join(', ')}]`;
     case 'photo':
       return m.photo ? `photo: ${q(m.photo)}` : null;
+    case 'motif':
+      return m.motif ? `motif: ${plain(m.motif)}` : null;
+    case 'color':
+      return m.color ? `color: ${plain(m.color)}` : null;
   }
 }
 

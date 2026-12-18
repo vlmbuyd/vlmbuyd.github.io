@@ -10,7 +10,7 @@ import clsx from 'clsx';
 import { keyLabel } from './keys';
 import s from '../write.module.css';
 
-type Actions = { onRevise: () => void; onKeep: () => void; onImage: () => void };
+type Actions = { onRevise: () => void; onKeep: () => void; onImage: () => void; onSketch: () => void };
 
 function useMarks(editor: Editor) {
   return useEditorState({
@@ -38,7 +38,7 @@ export function safeHref(raw: string) {
   return v;
 }
 
-export function BubbleBar({ editor, onRevise, onKeep, linkOpen, setLinkOpen }: Omit<Actions, 'onImage'> & { editor: Editor; linkOpen: boolean; setLinkOpen: (v: boolean) => void }) {
+export function BubbleBar({ editor, onRevise, onKeep, onSketch, linkOpen, setLinkOpen }: Omit<Actions, 'onImage'> & { editor: Editor; linkOpen: boolean; setLinkOpen: (v: boolean) => void }) {
   const m = useMarks(editor);
   const [href, setHref] = useState('');
   const input = useRef<HTMLInputElement>(null);
@@ -116,6 +116,9 @@ export function BubbleBar({ editor, onRevise, onKeep, linkOpen, setLinkOpen }: O
           </B>
           <B on={false} label="퇴고할 때 이 문장은 그대로 두기" run={onKeep} className={s.bbText}>
             지키기
+          </B>
+          <B on={false} label="고른 부분을 본문 그림으로" run={onSketch} className={s.bbText}>
+            그림으로
           </B>
         </>
       )}

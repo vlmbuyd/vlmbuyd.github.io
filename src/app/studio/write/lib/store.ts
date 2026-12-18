@@ -8,6 +8,7 @@
  * kv        : 설정과 라이팅 스킬 사본
  */
 import type { JSONContent } from '@tiptap/core';
+import type { DoodleEntry } from '@/lib/visuals';
 
 export type Draft = {
   id: string;
@@ -31,6 +32,8 @@ export type Draft = {
   keep?: string[];
   /** 퇴고에서 받아들인 Claude 의 문장들. 내가 그 뒤에 손댄 문장을 알아보는 데 씁니다. */
   ai?: string[];
+  /** 편집기에서 새로 그린 썸네일 낙서. 발행할 때 src/data/doodles.json 에 함께 올립니다. */
+  doodle?: { name: string; entry: DoodleEntry };
 };
 
 export type Snapshot = { id?: number; draftId: string; at: number; label?: string; frontMatter: string; body: string };
