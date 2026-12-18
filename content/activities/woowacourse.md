@@ -31,6 +31,9 @@ talk:
     - { label: knot 프로젝트, href: '/projects/knot' }
 sections:
   - group:발표
+  - part:미션
+  - group:레벨1 미션
+  - group:레벨2 미션
   - part:스터디
   - group:내가 했던 스터디
   - group:JavaScript 딥다이브
@@ -42,6 +45,9 @@ sections:
   - group:기술 글
   - group:회고
 parts:
+  - name: 미션
+    eyebrow: MISSION
+    note: 레벨1과 레벨2에서 한 미션입니다. 미션마다 PR에 적은 고민과 리뷰를 주고받으며 배운 것을 짧게 정리했습니다. 제목을 누르면 PR로 이어집니다.
   - name: 스터디
     eyebrow: STUDY
     note: 레벨1 테크살롱에서 꼬리 질문에 답하지 못한 뒤로, 넓게 훑기보다 좁은 주제를 남에게 설명할 수 있을 만큼 파는 스터디를 직접 만들었습니다. 스터디마다 정리한 노트는 서재에 시리즈로 모아 두었습니다.
@@ -73,6 +79,78 @@ records:
         presentation: functional
         extra:
           - { label: 코드랩, embed: true, href: 'https://functional-expedition.netlify.app/' }
+  - group: 레벨1 미션
+    part: 미션
+    display: missions
+    note: 바닐라 JavaScript로 미션을 하며 TDD와 페어 프로그래밍을 처음 제대로 해 봤습니다. 도메인과 화면을 나누는 기준을 이때 세웠습니다.
+    items:
+      - title: 사용자가 있는 Gemini 웹앱 출시하기
+        meta: '2026.02'
+        note: Gemini Canvas로 레시피 정리 앱, 3D 러닝 게임, 렌더링 학습 앱, 페어 프롬프트 릴레이 앱 네 개를 만들었습니다.
+        wrestled: 레시피 앱에서 긴 영상 스크립트와 블로그 글 속에서 재료와 조리 순서만 골라 정해진 JSON 형태로 받아 오는 방법을 고민했습니다.
+        learned: 생각이 얕아질까 봐 AI를 경계하며 코드 조각을 묻는 데만 써 왔습니다. 이 미션에서 기획부터 출시까지 AI와 함께 해 보며 그 경계를 조금 허물었습니다.
+        href: 'https://github.com/woowacourse/gemini-canvas-mission/pull/62'
+        extra:
+          - { label: 레시피 앱, href: 'https://gemini.google.com/share/cab17d811ba2' }
+          - { label: 1주차 회고, href: 'https://velog.io/@vlmbuyd/우아한테크코스-8기-레벨1-회고-헤맨-만큼-내-땅이다' }
+      - title: 로또
+        meta: '2026.03 / 1, 2단계'
+        note: 콘솔 로또 게임을 페어와 TDD로 만들고, 2단계에서 웹 화면을 붙였습니다.
+        wrestled: 실패하는 테스트부터 쓴다는 말이 처음에는 낯설었습니다. 페어와 이야기하며 TDD가 구현보다 작은 기능을 먼저 정의하고 빠르게 검증하는 설계 방법이라는 것을 이해했습니다. 2단계에서는 1단계에서 도메인과 UI를 나눠 둔 덕분에 도메인을 건드리지 않고 웹 화면을 붙였습니다.
+        learned: 테스트는 각 계층이 자기 책임만 검증하면 된다는 것을 배웠습니다. 리팩터링은 통과한 테스트 범위 안에서 하고, 구조를 크게 바꾸는 일은 기능을 마친 뒤에 하기로 했습니다.
+        href: 'https://github.com/woowacourse/javascript-lotto/pull/430'
+        extra:
+          - { label: 2단계 PR, href: 'https://github.com/woowacourse/javascript-lotto/pull/456' }
+          - { label: 배포, href: 'https://vlmbuyd.github.io/javascript-lotto/' }
+          - { label: 2주차 회고, href: 'https://velog.io/@vlmbuyd/우테코-레벨1-회고-2주차-나를-불안하게-하는-그-일을-하기' }
+      - title: Today I Learn 페이지 만들기
+        meta: '2026.03'
+        note: HTML, CSS, JavaScript만으로 TIL 페이지를 만들어 배포했습니다.
+        wrestled: 페이지를 header, main, section, footer로 나누고, 이미지를 img 태그로 둘지 CSS 배경으로 둘지 고민했습니다.
+        learned: 내용에 의미가 있는 이미지는 img로, 꾸미는 이미지는 CSS 배경으로 나누는 기준을 세웠습니다. 사용자 입력을 innerHTML에 그대로 넣으면 XSS가 생길 수 있다는 것도 함께 정리했습니다.
+        href: 'https://github.com/woowacourse/web-today-i-learn/pull/114'
+        extra:
+          - { label: 배포, href: 'https://vlmbuyd.github.io/web-today-i-learn/' }
+      - title: TS와 학습법 튜닝하기
+        meta: '2026.03'
+        note: TypeScript 문제를 풀며 세 문제마다 학습 방법을 돌아보고 고쳤습니다.
+        wrestled: 모르는 개념을 하나도 남기지 않고 파서 노션에 정리하다 보니 정작 문제 풀 시간이 모자랐습니다. 무엇을 어디까지 기록할지가 가장 큰 고민이었습니다.
+        learned: 문제를 푸는 데 필요한 개념만 익히고 넘어가는 쪽으로 바꿨습니다. 기록은 잘 변하지 않는 문법, 딥다이브, 트러블슈팅처럼 다시 찾아볼 주제 위주로 남기기로 했습니다.
+        href: 'https://github.com/woowacourse/ts-and-learning/pull/16'
+      - title: 영화 리뷰
+        meta: '2026.04 / 1, 2단계'
+        note: 영화 API를 연동해 목록과 검색, 상세 정보를 보여 주고, 사용자 시나리오로 E2E 테스트를 작성했습니다.
+        wrestled: 상태 관리 도구 없이 스켈레톤을 보여 줄지 정하다가, 전역 변수로는 값이 바뀐 것을 다른 모듈에 알릴 수 없다는 것을 겪었습니다. 2단계에서는 Repository 패턴을 적용하며 개방 폐쇄 원칙이 왜 필요한지 고민했습니다.
+        learned: React의 setState가 왜 필요한지를 직접 부딪히며 엿봤습니다. 1단계 리뷰에서 모듈마다 책임을 나누라는 이야기를 듣고, 메서드 길이만으로 책임을 가늠하던 기준을 다시 돌아봤습니다.
+        href: 'https://github.com/woowacourse/javascript-movie-review/pull/274'
+        extra:
+          - { label: 2단계 PR, href: 'https://github.com/woowacourse/javascript-movie-review/pull/308' }
+          - { label: 배포, href: 'https://vlmbuyd.github.io/javascript-movie-review/' }
+  - group: 레벨2 미션
+    part: 미션
+    display: missions
+    note: React로 폼과 서버 상태를 다루고, 장바구니에서는 서버까지 직접 만들었습니다. 같은 로직을 어디에 두어야 하는지를 계속 물었습니다.
+    items:
+      - title: 페이먼츠
+        meta: '2026.05 / 1~3단계'
+        note: 카드 정보를 입력하는 폼을 만들고, 3단계에서 서버와 연동했습니다.
+        wrestled: 1단계에서 UI와 로직을 나누고 CVC 상태를 따로 두어 리렌더링을 줄였습니다. 하지만 기능이 붙을수록 처음 만든 추상화가 맞지 않아 useForm 훅을 결국 쓰지 못했습니다. 3단계에서는 API 모듈과 데이터를 불러오는 훅을 만들며 상태 코드가 사라지는 문제와 경쟁 상태를 고민했습니다.
+        learned: 컴포넌트는 재사용보다 바뀌는 이유를 기준으로 나누고, 검증은 바깥과 맞닿는 경계에서 하며 제출할 때 폼 전체를 다시 확인한다는 것을 배웠습니다. 아직 필요 없는 추상화는 미루고, 에러는 상태 코드를 담은 구조로 남기도록 바꿨습니다.
+        href: 'https://github.com/woowacourse/react-payments/pull/570'
+        extra:
+          - { label: 1단계 PR, href: 'https://github.com/woowacourse/react-payments/pull/501' }
+          - { label: 2단계 PR, href: 'https://github.com/woowacourse/react-payments/pull/539' }
+          - { label: 배포, href: 'https://vlmbuyd.github.io/react-payments/' }
+      - title: 장바구니 풀스택
+        meta: '2026.05~06 / 1~4단계'
+        note: Express 서버와 React 화면을 함께 만들고, 쿠폰과 주문까지 이어지는 결제 흐름을 설계했습니다.
+        wrestled: 1단계에서 상품과 장바구니를 각자 상태를 가진 도메인 객체로 나눴더니 둘을 맞추기 위한 서비스만 생겼습니다. 꼼꼼히 써 둔 테스트가 뒤늦은 설계 변경의 발목을 잡기도 했습니다. 마지막 단계에서는 늘어나는 서비스를 한 도메인만 아는 서비스와 여러 도메인을 묶는 유스케이스로 나눴습니다.
+        learned: 최종 금액은 서버가 계산하고 클라이언트는 ID만 보내야 한다는 것을 시스템 설계 단계에서 배웠습니다. 도메인 로직이 API를 모르게 두니 API는 얇은 연결로 남았고, 커스텀 훅은 로직이 복잡해서가 아니라 하나의 책임으로 떼어낼 수 있을 때 나눈다는 기준도 세웠습니다.
+        href: 'https://github.com/woowacourse/shopping-cart-full-stack/pull/88'
+        extra:
+          - { label: 1단계 BE PR, href: 'https://github.com/woowacourse/shopping-cart-full-stack/pull/23' }
+          - { label: 2단계 FE PR, href: 'https://github.com/woowacourse/shopping-cart-full-stack/pull/45' }
+          - { label: 3단계 설계 PR, href: 'https://github.com/woowacourse/shopping-cart-full-stack/pull/72' }
   - group: 내가 했던 스터디
     part: 스터디
     display: studies
@@ -264,6 +342,7 @@ records:
 
 ## 한 일
 
+- 레벨1과 레벨2에서 미션 일곱 개를 했습니다. 미션마다 PR에 고민을 적고, 리뷰를 주고받으며 설계 기준을 다듬었습니다.
 - 딥다이브 스터디 다섯 개를 했습니다. JavaScript, 이펙티브 타입스크립트, 함수형 프로그래밍, 객체지향 설계를 차례로 팠고, 직접 만든 쫍(고)쫍(은) 공방에서는 타입 추론과 React의 비동기 처리를 좁고 깊게 팠습니다.
 - 테코톡과 데모데이, 테크살롱에서 여섯 번 발표했습니다.
 - 레벨3부터는 FE 3명, BE 2명으로 knot을 만들며 기획과 디자인을 전담했습니다.

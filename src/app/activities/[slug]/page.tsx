@@ -220,6 +220,52 @@ export default async function ActivityPage({ params }: Params) {
                 </li>
               ))}
             </ul>
+          ) : g.display === 'missions' ? (
+            <ol className="missions">
+              {g.items.map((it, k) => (
+                <li key={it.title} className="mission" data-reveal="" style={vars({ '--d': k % 4 })}>
+                  <span className="mission-num mono" aria-hidden="true">{String(k + 1).padStart(2, '0')}</span>
+                  <div className="mission-body">
+                    <div className="mission-head">
+                      {it.main.href ? (
+                        <a className="mission-title" href={it.main.href} {...(it.main.internal ? {} : { target: '_blank', rel: 'noopener' })}>
+                          {it.title} <span className="r-arrow" aria-hidden="true">{it.main.internal ? '→' : '↗'}</span>
+                        </a>
+                      ) : (
+                        <h3 className="mission-title">{it.title}</h3>
+                      )}
+                      {it.meta && <span className="r-meta mono">{it.meta}</span>}
+                    </div>
+                    {it.note && <p className="r-note">{it.note}</p>}
+                    {(it.wrestled || it.learned) && (
+                      <dl className="mission-notes">
+                        {it.wrestled && (
+                          <div>
+                            <dt>고민한 것</dt>
+                            <dd>{it.wrestled}</dd>
+                          </div>
+                        )}
+                        {it.learned && (
+                          <div>
+                            <dt>배운 것</dt>
+                            <dd>{it.learned}</dd>
+                          </div>
+                        )}
+                      </dl>
+                    )}
+                    {it.extra.length > 0 && (
+                      <div className="r-actions">
+                        {it.extra.map((l) => (
+                          <a key={l.href} className="r-extra" href={l.href} {...(l.internal ? {} : { target: '_blank', rel: 'noopener' })}>
+                            {!l.internal && <LinkIcon href={l.href} />} {l.label} {l.internal ? '→' : '↗'}
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
           ) : g.display === 'cards' ? (
             <div className="post-cards">
               {g.items.map((it, k) => {

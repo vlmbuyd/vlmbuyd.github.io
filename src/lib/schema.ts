@@ -207,7 +207,8 @@ export const activitySchema = z.object({
         /** cards: 블로그로 옮겨 온 글이면 썸네일 카드로 보여 줍니다. */
         /** levels: 항목의 level마다 줄을 나눠 타임라인처럼 보여 줍니다. */
         /** studies: 스터디마다 그림을 붙인 카드로 보여 주고, 아래 스터디 구역으로 이어 줍니다. */
-        display: z.enum(['list', 'cards', 'levels', 'studies']).default('list'),
+        /** missions: 미션마다 번호를 붙이고, 고민한 것과 배운 것을 나눠 보여 줍니다. */
+        display: z.enum(['list', 'cards', 'levels', 'studies', 'missions']).default('list'),
         /** 이 묶음 왼쪽에 둘 손그림 이름 (src/lib/doodles.ts) */
         art: z.string().optional(),
         /** 묶음 제목 위에 작게 붙는 말 (예: STUDY 01) */
@@ -227,6 +228,10 @@ export const activitySchema = z.object({
             level: z.string().optional(),
             /** studies 카드에 그릴 손그림 이름 */
             art: z.string().optional(),
+            /** missions: 미션에서 고민한 것 */
+            wrestled: z.string().optional(),
+            /** missions: 리뷰와 미션에서 배운 것 */
+            learned: z.string().optional(),
             extra: z.array(link.extend({ embed: z.boolean().optional() })).default([]),
             presentation: z.enum(['demo', 'functional']).optional(),
             /** 이 페이지 안에서 바로 열어 볼 방법 */

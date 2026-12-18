@@ -529,3 +529,82 @@
   .activity .study-card-art { width: 64px; }
   .activity .study-card-links { padding-left: 0; }
 }
+/* 미션 기록. 번호를 왼쪽에 두고, 미션마다 고민한 것과 배운 것을 이름표 한 줄씩으로 나눠 읽히게 합니다. */
+.activity .missions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.activity .mission {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 18px;
+  padding: 24px 0;
+  border-top: 1px solid var(--line);
+}
+.activity .mission:first-child {
+  border-top: 0;
+  padding-top: 6px;
+}
+.activity .mission-num {
+  padding-top: 4px;
+  font-size: 13px;
+  color: var(--accent);
+}
+.activity .mission-body {
+  display: grid;
+  gap: 8px;
+  max-width: 52em;
+}
+.activity .mission-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.activity .mission-title {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  margin: 0;
+  transition: color var(--t-fast) var(--ease);
+}
+.activity a.mission-title:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+.activity .mission-head .r-meta {
+  margin: 0;
+}
+.activity .mission-notes {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 0;
+}
+.activity .mission-notes > div {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 12px;
+}
+.activity .mission-notes dt {
+  padding-top: 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.activity .mission-notes dd {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--text-2);
+}
+@media (max-width: 640px) {
+  .activity .mission {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .activity .mission-notes > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
