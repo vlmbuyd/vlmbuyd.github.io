@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import ConceptCanvas from '../maps/ConceptCanvas';
-import { toBoard } from '../maps/board';
-import type { Board } from '../maps/model';
+import { fromFile } from '../maps/canvas';
+import type { Canvas } from '../maps/model';
 import { connect, disconnect, readFile, useOwner, writeFile, OWNER } from '../maps/github';
 import s from './studio.module.css';
 
@@ -58,7 +58,7 @@ export default function Studio({ series }: { series: Series[] }) {
 }
 
 function RemoteMap({ id, title, series, book }: { id: string; title: string; series: string; book: string }) {
-  const [file, setFile] = useState<{ board: Board; sha: string }>();
+  const [file, setFile] = useState<{ canvas: Canvas; sha: string }>();
   const [error, setError] = useState('');
   useEffect(() => {
     let live = true;
@@ -66,14 +66,14 @@ function RemoteMap({ id, title, series, book }: { id: string; title: string; ser
       .then((found) => {
         if (!live) return;
         if (!found) return setError('저장소에서 이 지도를 찾지 못했어요.');
-        setFile({ board: toBoard(JSON.parse(found.text)), sha: found.sha });
+        setFile({ canvas: fromFile(found.text), sha: found.sha });
       })
       .catch((e: Error) => live && setError(e.message));
     return () => {
       live = false;
     };
   }, [id]);
-  if (file) return <ConceptCanvas key={id} map={file.board} sha={file.sha} id={id} title={title} series={series} book={book} />;
+  if (file) return <ConceptCanvas key={id} canvas={file.canvas} sha={file.sha} id={id} title={title} series={series} book={book} />;
   return (
     <div className={`wrap ${s.desk}`}>
       <p className={error ? s.error : s.muted} role={error ? 'alert' : 'status'}>

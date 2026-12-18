@@ -39,7 +39,7 @@
   font-size: 18px;
   letter-spacing: -0.035em;
 }
-.shell button {
+:is(.bar, .menu, .help, .controls, .pager, .details, .notice, .saveBar) button {
   min-width: 36px;
   min-height: 38px;
   border-radius: 8px;
@@ -47,12 +47,12 @@
   color: var(--text-2);
   padding: 6px 10px;
 }
-.shell button:enabled:is(:hover, :focus-visible),
+:is(.bar, .menu, .help, .controls, .pager, .details, .notice, .saveBar) button:enabled:is(:hover, :focus-visible),
 .bar a:hover {
   color: var(--accent-strong);
   background: var(--accent-soft);
 }
-.shell button:disabled {
+:is(.bar, .menu, .help, .controls, .pager, .details, .notice, .saveBar) button:disabled {
   opacity: 0.4;
   cursor: default;
 }
@@ -127,181 +127,11 @@
 .frame {
   position: relative;
   flex: 1;
+  min-width: 0;
   min-height: 0;
-  overflow: clip;
-  touch-action: none;
-  user-select: none;
-  cursor: grab;
 }
 .frame:focus-visible {
   outline-offset: -2px;
-}
-.frame:active,
-.frame:active * {
-  cursor: grabbing;
-}
-/* 글자 크기 측정과 드래그 중에는 모션 감소 설정의 1ms 전환도 적용하지 않습니다. */
-.world,
-.world * {
-  transition-property: none;
-}
-.world {
-  transform-origin: 0 0;
-  position: absolute;
-  inset: 0;
-  will-change: transform;
-}
-.card,
-.border,
-.wires,
-.edgeLabel {
-  position: absolute;
-}
-.card {
-  --border: color-mix(in srgb, var(--ink-color) 72%, var(--bg));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text);
-  background: color-mix(in srgb, var(--ink-color) 9%, var(--bg-soft));
-  border-radius: 12px;
-  padding-inline: 14px;
-  cursor: move;
-  z-index: 3;
-}
-.card[data-tiny] {
-  padding-inline: 3px;
-  border-radius: 6px;
-  text-align: center;
-}
-.card[data-group] {
-  background: color-mix(in srgb, var(--ink-color) 5%, transparent);
-  pointer-events: none;
-  z-index: 0;
-}
-.card[data-group] .border {
-  stroke-dasharray: 10 7;
-  opacity: 0.68;
-}
-.card[data-under] {
-  z-index: 0;
-}
-.label {
-  pointer-events: auto;
-  position: absolute;
-  bottom: calc(100% + 5px);
-  left: 2px;
-  white-space: nowrap;
-  line-height: 1.1;
-  font-size: 23px;
-  color: var(--border);
-}
-.card:is(:hover, [data-active], [data-neighbor]) {
-  --border: var(--accent-strong);
-}
-.card[data-active] {
-  box-shadow: 0 0 0 6px var(--accent-soft);
-}
-.card[data-active]:not([data-group]) {
-  z-index: 4;
-}
-.card[data-under][data-active] {
-  z-index: 0;
-}
-.border,
-.wires {
-  pointer-events: none;
-  overflow: visible;
-  max-width: none;
-  inset: 0;
-}
-.border {
-  fill: none;
-  stroke: var(--border);
-  stroke-linejoin: round;
-}
-.wires {
-  z-index: 1;
-}
-.edgeLabel {
-  z-index: 2;
-  padding: 3px 7px;
-  line-height: 1.32;
-  border-radius: 8px;
-  font-size: 15px;
-  transform: translate(-50%, -50%);
-  text-align: center;
-  white-space: pre;
-  background: var(--bg);
-  color: var(--text-2);
-  pointer-events: none;
-}
-.copy {
-  width: 100%;
-  line-height: 1.42;
-  overflow-wrap: anywhere;
-  padding-block: 1px;
-}
-.copy h1,
-.copy h2,
-.copy h3,
-.copy p,
-.copy ol,
-.copy ul,
-.copy pre,
-.copy table,
-.copy blockquote {
-  margin: 0;
-}
-.copy h1 {
-  font-size: 1.72em;
-}
-.card[data-tiny] .copy {
-  line-height: 1.22;
-}
-.card[data-tiny] .copy code {
-  font-size: 0.88em;
-}
-.copy h2 {
-  font-size: 1.42em;
-}
-.copy h3 {
-  font-size: 1.16em;
-}
-.copy :is(ol, ul) {
-  padding-left: 1.28em;
-}
-.copy pre {
-  background: var(--bg);
-  padding: 0.55em;
-  white-space: pre-wrap;
-  tab-size: 2;
-  border-radius: 0.5em;
-}
-.copy code {
-  font: 0.9em/1.32 var(--font-mono);
-  color: var(--accent-strong);
-}
-.copy > * + * {
-  margin-top: 0.42em !important;
-}
-.copy table {
-  border-collapse: collapse;
-  table-layout: fixed;
-  width: 100%;
-  font-size: 0.92em;
-}
-.copy th,
-.copy td {
-  border: 1px solid var(--line-strong);
-  padding: 0.4em;
-  text-align: left;
-}
-.copy th {
-  background: var(--accent-soft);
-}
-.copy td {
-  vertical-align: top;
 }
 .controls,
 .pager {
@@ -442,7 +272,6 @@
   filter: url(#pencil-mark);
 }
 .action,
-.tools button,
 .bar .editButton {
   display: inline-flex;
   align-items: center;
@@ -462,383 +291,6 @@
 .bar .editButton[aria-pressed='true'] {
   background: var(--accent);
   color: var(--on-accent);
-}
-.tools {
-  display: flex;
-  align-items: center;
-  font-size: 14px;
-  gap: 5px;
-  padding: 7px clamp(12px, 4vw, 64px);
-  border-bottom: var(--rule);
-}
-.tools > span {
-  flex: 1;
-  margin-left: 8px;
-  font-size: 13px;
-  color: var(--text-2);
-}
-.tools span[data-warning] {
-  color: var(--accent-strong);
-}
-.details .editActions {
-  display: flex;
-  width: auto;
-}
-.details .editActions button:not(.action) {
-  color: var(--text-2);
-}
-.details .unlink {
-  border: var(--rule);
-  min-width: 30px;
-  min-height: 30px;
-  padding: 3px;
-  margin-right: 10px;
-}
-.details > span {
-  flex: 1;
-  padding: 0 6px;
-}
-.details .unlink:enabled:hover,
-.editActions button:last-child:enabled:hover {
-  color: color-mix(in srgb, red 45%, var(--text));
-  background: color-mix(in srgb, red 8%, var(--bg-soft));
-}
-.dialog {
-  width: min(460px, calc(100% - 24px));
-  max-width: 100%;
-  margin: auto;
-  max-height: calc(100dvh - 32px);
-  padding: 22px;
-  border: var(--rule);
-  border-radius: 18px;
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow);
-  overscroll-behavior: contain;
-  font-size: 15px;
-}
-.dialog::backdrop {
-  background: rgba(12, 11, 9, 0.48);
-  backdrop-filter: blur(3px);
-}
-.dialog form {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: minmax(0, 1fr);
-}
-.dialog :is(header, footer),
-.dimension,
-.write,
-.swatches {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.dialog header .mark {
-  height: 24px;
-  width: 24px;
-  color: var(--accent);
-}
-.dialog h2 {
-  font: normal 30px/1.15 var(--font-hand);
-  flex: 1;
-}
-.dialog header button {
-  font-size: 21px;
-}
-.write {
-  justify-content: space-between;
-  margin-bottom: -8px;
-}
-.write button {
-  color: var(--accent-strong);
-  font-size: 14px;
-}
-.dialog textarea,
-.dialog input,
-.preview {
-  background: var(--bg);
-  color: var(--text);
-  border: var(--rule);
-  border-radius: 9px;
-  width: 100%;
-  font: 16px/1.55 var(--font-sans);
-  padding: 10px;
-}
-.dialog textarea {
-  resize: vertical;
-  min-height: 54px;
-  max-height: 42dvh;
-}
-.preview {
-  height: 146px;
-  overflow: auto;
-}
-.dimension label {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.dimension input {
-  flex: 1;
-  min-width: 0;
-  padding: 6px 8px;
-  font-variant-numeric: tabular-nums;
-}
-.swatches {
-  gap: 0;
-}
-.swatches button {
-  padding: 5px;
-  display: grid;
-  place-items: center;
-}
-.swatches span {
-  width: 19px;
-  height: 19px;
-  border-radius: 46% 54% 50% 46%;
-  background: currentColor;
-  filter: url(#pencil-mark);
-}
-.swatches [aria-pressed='true'] span {
-  outline: 2px solid currentColor;
-  outline-offset: 3px;
-}
-.dialog footer {
-  border-top: var(--rule);
-  padding-top: 14px;
-  justify-content: flex-end;
-}
-.dialog footer button {
-  min-width: 68px;
-}
-@media (max-width: 710px) {
-  .tools {
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 2px;
-    padding: 4px 6px;
-  }
-  .tools > span {
-    flex: auto;
-    order: 1;
-    width: 100%;
-    text-align: center;
-    margin: 0;
-    font-size: 12px;
-  }
-  .tools button,
-  .details .editActions button {
-    padding-inline: 7px;
-  }
-  .tools .mark,
-  .details .mark {
-    width: 17px;
-    height: 17px;
-  }
-}
-@media (max-width: 610px) {
-  .bar h1 {
-    font-size: 13px;
-    line-height: 1.28;
-  }
-  .bar .editButton {
-    padding-inline: 7px;
-  }
-  .bar .editButton span {
-    display: none;
-  }
-  .shell .details .editActions {
-    overflow: visible;
-  }
-  .shell[data-editing] .details strong {
-    display: none;
-  }
-  .details .editActions {
-    flex: 1;
-    justify-content: space-around;
-  }
-  .details .editActions .mark {
-    display: none;
-  }
-  .details .editActions button {
-    padding: 5px;
-  }
-  .dialog {
-    padding: 16px;
-  }
-}
-@media (max-width: 390px) {
-  .bar .editButton .mark {
-    display: none;
-  }
-  .bar .search input {
-    width: 84px;
-  }
-  .tools button {
-    padding-inline: 5px;
-    font-size: 13px;
-  }
-  .tools button:nth-last-of-type(2) .mark {
-    display: none;
-  }
-}
-
-.frame[data-multi],
-.frame[data-selecting],
-.frame[data-selecting] * {
-  cursor: crosshair;
-}
-.marquee {
-  position: absolute;
-  z-index: 3;
-  pointer-events: none;
-  border: 1.5px solid var(--accent);
-  border-radius: 4px;
-  background: var(--accent-soft);
-  transition: none;
-}
-.guideX,
-.guideY {
-  position: absolute;
-  z-index: 3;
-  pointer-events: none;
-  opacity: 0.9;
-}
-/* 다른 카드에 딱 붙었을 때 두 카드를 잇는 짧은 정렬선. 붙는 순간 한 번 반짝입니다. */
-.guideX {
-  border-left: 1.5px solid var(--snap);
-  animation: snap-in 0.28s var(--ease, ease-out);
-}
-.guideY {
-  border-top: 1.5px solid var(--snap);
-  animation: snap-in 0.28s var(--ease, ease-out);
-}
-@keyframes snap-in {
-  from {
-    opacity: 0;
-    filter: drop-shadow(0 0 6px var(--snap));
-  }
-  40% {
-    opacity: 1;
-    filter: drop-shadow(0 0 6px var(--snap));
-  }
-}
-.tools [aria-pressed='true'] {
-  color: var(--accent-strong);
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
-}
-@media (max-width: 940px) {
-  .tools button[aria-pressed] span {
-    display: none;
-  }
-}
-@media (max-width: 390px) {
-  .tools button {
-    min-width: 34px;
-  }
-  .tools .action .mark {
-    display: none;
-  }
-}
-@media (max-width: 360px) {
-  .tools button {
-    padding-inline: 3px;
-    font-size: 12px;
-  }
-}
-
-.importer {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-}
-.importer input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.importer:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.route {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--text-2);
-}
-.route span:not([aria-hidden]) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 42%;
-  padding: 3px 8px;
-  border: var(--rule);
-  border-radius: 7px;
-  background: var(--bg-soft);
-}
-.route span[aria-hidden] {
-  color: var(--accent);
-  font-weight: 700;
-}
-.segments {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  padding: 3px;
-  border: var(--rule);
-  border-radius: 10px;
-  background: var(--bg);
-}
-.segments button {
-  padding: 6px 4px;
-  border-radius: 7px;
-  font-size: 13px;
-  color: var(--text-2);
-}
-.segments [aria-checked='true'] {
-  background: var(--surface-2);
-  color: var(--text);
-  box-shadow: 0 0 0 1px var(--line-strong);
-}
-.details .swatches {
-  margin-left: 2px;
-}
-.details .swatches button {
-  padding: 3px;
-}
-.details .swatches span {
-  width: 15px;
-  height: 15px;
-}
-.resize {
-  position: absolute;
-  z-index: 3;
-  width: calc(16px / var(--k));
-  height: calc(16px / var(--k));
-  border-radius: calc(4px / var(--k));
-  border: calc(2px / var(--k)) solid var(--accent);
-  background: var(--surface);
-  cursor: nwse-resize;
-  touch-action: none;
-}
-.details .edgeEdit {
-  font-size: 13px;
-  color: var(--accent-strong);
-}
-.details .swatches {
-  display: inline-flex;
-  width: auto;
-  overflow: visible;
-  vertical-align: middle;
 }
 .notice {
   position: absolute;
@@ -863,8 +315,85 @@
   color: var(--text-3);
 }
 
-/* 카드 속 코드 블록 문법 색. 글 본문의 코드 블록과 같은 Catppuccin 색을 씁니다. */
-.copy {
+.loading {
+  margin: auto;
+  color: var(--text-3);
+  font-size: 14px;
+}
+.saveBar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 4px;
+  font-size: 13px;
+}
+.saveBar > span {
+  max-width: 9em;
+  padding-inline: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-3);
+}
+.saveBar .quiet {
+  color: var(--text-2);
+}
+.saveBar button {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 9px;
+  white-space: nowrap;
+}
+@media (max-width: 610px) {
+  .bar h1 {
+    font-size: 13px;
+    line-height: 1.28;
+  }
+  .bar .editButton {
+    padding-inline: 7px;
+  }
+  .bar .editButton span {
+    display: none;
+  }
+  .saveBar > span {
+    display: none;
+  }
+}
+@media (max-width: 390px) {
+  .bar .editButton .mark {
+    display: none;
+  }
+  .bar .search input {
+    width: 84px;
+  }
+}
+
+/* atlas 지도를 블로그 색과 글꼴로 그립니다. 블로그의 밝은 테마와 어두운 테마를 그대로 따릅니다. */
+.stage :global(.atlas-root.atlas-viewport),
+.stage :global(.atlas-root.atlas-editor) {
+  --atlas-bg: var(--bg);
+  --atlas-dot: color-mix(in srgb, var(--text) 14%, transparent);
+  --atlas-surface: var(--bg-soft);
+  --atlas-surface-2: var(--surface-2);
+  --atlas-text: var(--text);
+  --atlas-text-2: var(--text-2);
+  --atlas-text-3: var(--text-3);
+  --atlas-line: var(--line);
+  --atlas-line-strong: color-mix(in srgb, var(--graphite) 72%, var(--bg));
+  --atlas-edge-default: var(--graphite);
+  --atlas-accent: var(--accent);
+  --atlas-accent-soft: var(--accent-soft);
+  --atlas-shadow: none;
+  --atlas-shadow-lift: 0 0 0 6px var(--accent-soft);
+  --atlas-c1: #f28383;
+  --atlas-c2: #eba272;
+  --atlas-c3: #d9b451;
+  --atlas-c4: #73bc9c;
+  --atlas-c5: #79b6f1;
+  --atlas-c6: #bf99f1;
+  --atlas-font: var(--font-sans);
+  --atlas-mono: var(--font-mono);
+  /* 카드 속 코드 블록 문법 색. 글 본문의 코드 블록과 같은 Catppuccin 색을 씁니다. */
   --hl-text: #cdd6f4;
   --hl-k: #cba6f7;
   --hl-s: #a6e3a1;
@@ -875,8 +404,9 @@
   --hl-p: #89dceb;
   --hl-o: #94e2d5;
   --hl-u: #9399b2;
+  color: var(--text);
 }
-:global(:root[data-theme='light']) .copy {
+:global(:root[data-theme='light']) .stage :global(.atlas-root) {
   --hl-text: #4c4f69;
   --hl-k: #8839ef;
   --hl-s: #40a02b;
@@ -888,136 +418,46 @@
   --hl-o: #179299;
   --hl-u: #7c7f93;
 }
-.copy pre code {
+.stage :global(.atlas-group-label) {
+  background: none;
+  padding-inline: 2px;
+  font-size: 23px;
+  font-weight: 600;
+}
+.stage :global(.atlas-node--group[data-color] .atlas-group-label) {
+  background: none;
+}
+.stage :global(.atlas-md) {
+  font-size: 16px;
+}
+.stage :global(.atlas-md) > :global(*) {
+  margin: 0;
+}
+.stage :global(.atlas-md) > :global(* + *) {
+  margin-top: 0.42em;
+}
+.stage :global(.atlas-md code) {
+  color: var(--accent-strong);
+  background: none;
+  padding: 0;
+  font-size: 0.9em;
+}
+.stage :global(.atlas-md pre) {
+  background: var(--bg);
+}
+.stage :global(.atlas-md pre code),
+.stage :global(.atlas-hl) {
   color: var(--hl-text);
 }
-.copy :global(.tk-k) { color: var(--hl-k); }
-.copy :global(.tk-s) { color: var(--hl-s); }
-.copy :global(.tk-n) { color: var(--hl-n); }
-.copy :global(.tk-c) { color: var(--hl-c); font-style: italic; }
-.copy :global(.tk-f) { color: var(--hl-f); }
-.copy :global(.tk-t) { color: var(--hl-t); }
-.copy :global(.tk-p) { color: var(--hl-p); }
-.copy :global(.tk-o) { color: var(--hl-o); }
-.copy :global(.tk-u) { color: var(--hl-u); }
-
-/* 편집 화면 위에 따로 그리는 손잡이, 연결점, 정렬선 */
-.shell {
-  --snap: #ff7a8a;
-  --grid-dot: color-mix(in srgb, var(--text) 22%, transparent);
+.stage :global(.atlas-md th) {
+  background: var(--accent-soft);
 }
-.overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  pointer-events: none;
-}
-.selBox {
-  position: absolute;
-  border: 1.5px solid var(--accent);
-  border-radius: 10px;
-  pointer-events: none;
-}
-.selBox[data-multi] {
-  border-style: dashed;
-}
-.handle {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  margin: -6px 0 0 -6px;
-  border: 1.5px solid var(--accent);
-  border-radius: 3px;
-  background: var(--surface);
-  pointer-events: auto;
-  touch-action: none;
-}
-.handle[data-pos='nw'] { left: 0; top: 0; cursor: nwse-resize; }
-.handle[data-pos='ne'] { left: 100%; top: 0; cursor: nesw-resize; }
-.handle[data-pos='se'] { left: 100%; top: 100%; cursor: nwse-resize; }
-.handle[data-pos='sw'] { left: 0; top: 100%; cursor: nesw-resize; }
-/* 변 전체가 손잡이입니다. 가운데 연결점이 위에 올라오도록 한 단 아래에 둡니다. */
-.edgeHandle {
-  position: absolute;
-  pointer-events: auto;
-  touch-action: none;
-}
-.edgeHandle[data-pos='n'],
-.edgeHandle[data-pos='s'] { left: 8px; right: 8px; height: 12px; cursor: ns-resize; }
-.edgeHandle[data-pos='n'] { top: -6px; }
-.edgeHandle[data-pos='s'] { bottom: -6px; }
-.edgeHandle[data-pos='e'],
-.edgeHandle[data-pos='w'] { top: 8px; bottom: 8px; width: 12px; cursor: ew-resize; }
-.edgeHandle[data-pos='e'] { right: -6px; }
-.edgeHandle[data-pos='w'] { left: -6px; }
-.sameSize {
-  position: absolute;
-  top: calc(100% + 10px);
-  left: 50%;
-  translate: -50% 0;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: var(--snap);
-  color: #1b1b1b;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  animation: snap-in 0.28s var(--ease, ease-out);
-}
-/* 옵시디언 캔버스처럼 카드 네 변 가운데의 점을 끌어 화살표를 잇습니다. */
-.port {
-  position: absolute;
-  z-index: 1;
-  width: 14px;
-  height: 14px;
-  margin: -7px 0 0 -7px;
-  border-radius: 50%;
-  border: 2px solid var(--accent);
-  background: var(--bg);
-  pointer-events: auto;
-  touch-action: none;
-  cursor: crosshair;
-  transition: scale 0.15s var(--ease, ease);
-}
-.port:hover {
-  scale: 1.35;
-  background: var(--accent);
-}
-.target {
-  position: absolute;
-  border: 2px solid var(--accent);
-  border-radius: 14px;
-  box-shadow: 0 0 0 6px var(--accent-soft);
-}
-.hits {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  overflow: visible;
-  max-width: none;
-  pointer-events: none;
-}
-.hits path[data-edge] {
-  fill: none;
-  stroke: transparent;
-  stroke-width: calc(16px / var(--k));
-  stroke-linecap: round;
-  pointer-events: stroke;
-  cursor: pointer;
-}
-.hits path[data-edge]:hover {
-  stroke: color-mix(in srgb, var(--accent) 22%, transparent);
-}
-.hits path[data-on] {
-  stroke: color-mix(in srgb, var(--accent) 40%, transparent);
-}
-.wire {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: calc(2.6px / var(--k));
-  stroke-dasharray: calc(8px / var(--k)) calc(6px / var(--k));
-  stroke-linecap: round;
-}
-.shell[data-editing] .card:not([data-group]) {
-  cursor: move;
-}
+.stage :global(.atlas-hl .tk-k) { color: var(--hl-k); }
+.stage :global(.atlas-hl .tk-s) { color: var(--hl-s); }
+.stage :global(.atlas-hl .tk-n) { color: var(--hl-n); }
+.stage :global(.atlas-hl .tk-c) { color: var(--hl-c); font-style: italic; }
+.stage :global(.atlas-hl .tk-f) { color: var(--hl-f); }
+.stage :global(.atlas-hl .tk-t) { color: var(--hl-t); }
+.stage :global(.atlas-hl .tk-p) { color: var(--hl-p); }
+.stage :global(.atlas-hl .tk-o) { color: var(--hl-o); }
+.stage :global(.atlas-hl .tk-u) { color: var(--hl-u); }

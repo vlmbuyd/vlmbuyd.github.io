@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { mapList, readMap } from '../read';
+import { mapList, readCanvas } from '../read';
 import ConceptCanvas from '../ConceptCanvas';
 
 type Props = { params: Promise<{ id: string }> };
@@ -15,5 +15,5 @@ export default async function MapPage({ params }: Props) {
   const { id } = await params;
   const record = mapList().find((m) => m.id === id);
   if (!record) notFound();
-  return <ConceptCanvas key={id} map={readMap(id)} {...record} />;
+  return <ConceptCanvas key={id} canvas={readCanvas(id)} {...record} />;
 }
