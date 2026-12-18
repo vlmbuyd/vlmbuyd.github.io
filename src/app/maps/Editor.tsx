@@ -39,11 +39,18 @@ type Tools = {
   restore: () => void;
   travel: (redo: boolean) => void;
   importCanvas: (file: File) => void;
+  practice?: boolean;
+  linking: boolean;
+  toggleLink: () => void;
 };
-export function EditorTools({ draft, sync, save, add, restore, travel, importCanvas, grid, toggleGrid, multi, selecting, toggleMulti }: Tools) {
+export function EditorTools({ draft, sync, save, add, restore, travel, importCanvas, grid, toggleGrid, multi, selecting, toggleMulti, practice, linking, toggleLink }: Tools) {
   const failed = sync.state === 'error' ? sync.message : draft.warning;
-  const hint = multi
+  const hint = linking
+    ? '카드를 차례로 누르면 화살표로 이어집니다. Esc로 마쳐요.'
+    : multi
     ? '빈 곳에서 드래그하거나 카드를 하나씩 누르세요.'
+    : practice
+    ? '연습 편집기예요. 이 브라우저에만 남고 저장되지 않아요.'
     : sync.state === 'saving'
       ? 'GitHub에 저장하는 중이에요.'
       : draft.hasDraft
@@ -63,9 +70,13 @@ export function EditorTools({ draft, sync, save, add, restore, travel, importCan
       <button aria-label="다시 실행" title="다시 실행 (⌘/Ctrl+Shift+Z)" onClick={() => travel(true)} disabled={!draft.canRedo}>
         <Mark icon="redo" />
       </button>
-      <button aria-label="격자 맞춤" title="격자 맞춤 (Alt로 잠시 해제)" aria-pressed={grid} onClick={toggleGrid}>
+      <button aria-label="격자 맞춤" title="격자 맞춤 (G, Alt로 잠시 해제)" aria-pressed={grid} onClick={toggleGrid}>
         <Mark icon="snap" />
         <span>격자 맞춤</span>
+      </button>
+      <button aria-label="화살표로 잇기" title="화살표로 잇기 (A)" aria-pressed={linking} onClick={toggleLink}>
+        <Mark icon="link" />
+        <span>잇기</span>
       </button>
       <button aria-label="여러 장 선택" title="여러 장 선택 (Shift + 드래그 또는 클릭)" aria-pressed={multi} onClick={toggleMulti}>
         <Mark icon="multi" />
@@ -94,7 +105,7 @@ export function EditorTools({ draft, sync, save, add, restore, travel, importCan
       <button onClick={restore} disabled={!draft.hasDraft && !draft.canRedo && !draft.warning} title="저장하지 않은 변경을 지우고 마지막 저장본으로 돌아가기">
         되돌리기
       </button>
-      <button className={s.action} onClick={save} disabled={!draft.hasDraft || sync.state === 'saving'} title="GitHub에 저장 (⌘/Ctrl+S)">
+      <button className={s.action} onClick={save} disabled={practice || !draft.hasDraft || sync.state === 'saving'} title="GitHub에 저장 (⌘/Ctrl+S)">
         <Mark icon="save" />
         {sync.state === 'saving' ? '저장 중' : '저장'}
       </button>

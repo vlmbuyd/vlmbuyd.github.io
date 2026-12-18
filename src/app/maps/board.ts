@@ -1,4 +1,5 @@
 import { Marked } from 'marked';
+import { highlight } from './highlight';
 import { canvasSchema, type Board, type Canvas, type Card } from './model';
 
 // 공개 원본과 브라우저 초안에 같은 렌더러를 씁니다. HTML, 링크, 이미지는 실행하거나 불러오지 않습니다.
@@ -9,7 +10,7 @@ const markdown = new Marked({
     html: ({ text }) => (/^<br\s*\/?>$/i.test(text) ? '<br>' : escape(text)),
     image: ({ text }) => escape(text),
     link: ({ text }) => escape(text),
-    code: ({ text }) => '<pre><code>' + escape(text) + '</code></pre>',
+    code: ({ text, lang }) => '<pre><code class="hl">' + highlight(text, lang ?? '') + '</code></pre>',
   },
 });
 

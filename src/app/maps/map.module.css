@@ -707,13 +707,24 @@
   pointer-events: none;
   opacity: 0.9;
 }
+/* 다른 카드에 딱 붙었을 때 두 카드를 잇는 짧은 정렬선. 붙는 순간 한 번 반짝입니다. */
 .guideX {
-  inset-block: 0;
-  border-left: 1px dashed var(--accent);
+  border-left: 1.5px solid var(--snap);
+  animation: snap-in 0.28s var(--ease, ease-out);
 }
 .guideY {
-  inset-inline: 0;
-  border-top: 1px dashed var(--accent);
+  border-top: 1.5px solid var(--snap);
+  animation: snap-in 0.28s var(--ease, ease-out);
+}
+@keyframes snap-in {
+  from {
+    opacity: 0;
+    filter: drop-shadow(0 0 6px var(--snap));
+  }
+  40% {
+    opacity: 1;
+    filter: drop-shadow(0 0 6px var(--snap));
+  }
 }
 .tools [aria-pressed='true'] {
   color: var(--accent-strong);
@@ -850,4 +861,163 @@
 .notice button {
   font-size: 18px;
   color: var(--text-3);
+}
+
+/* 카드 속 코드 블록 문법 색. 글 본문의 코드 블록과 같은 Catppuccin 색을 씁니다. */
+.copy {
+  --hl-text: #cdd6f4;
+  --hl-k: #cba6f7;
+  --hl-s: #a6e3a1;
+  --hl-n: #fab387;
+  --hl-c: #7f849c;
+  --hl-f: #89b4fa;
+  --hl-t: #f9e2af;
+  --hl-p: #89dceb;
+  --hl-o: #94e2d5;
+  --hl-u: #9399b2;
+}
+:global(:root[data-theme='light']) .copy {
+  --hl-text: #4c4f69;
+  --hl-k: #8839ef;
+  --hl-s: #40a02b;
+  --hl-n: #fe640b;
+  --hl-c: #8c8fa1;
+  --hl-f: #1e66f5;
+  --hl-t: #df8e1d;
+  --hl-p: #04a5e5;
+  --hl-o: #179299;
+  --hl-u: #7c7f93;
+}
+.copy pre code {
+  color: var(--hl-text);
+}
+.copy :global(.tk-k) { color: var(--hl-k); }
+.copy :global(.tk-s) { color: var(--hl-s); }
+.copy :global(.tk-n) { color: var(--hl-n); }
+.copy :global(.tk-c) { color: var(--hl-c); font-style: italic; }
+.copy :global(.tk-f) { color: var(--hl-f); }
+.copy :global(.tk-t) { color: var(--hl-t); }
+.copy :global(.tk-p) { color: var(--hl-p); }
+.copy :global(.tk-o) { color: var(--hl-o); }
+.copy :global(.tk-u) { color: var(--hl-u); }
+
+/* 편집 화면 위에 따로 그리는 손잡이, 연결점, 정렬선 */
+.shell {
+  --snap: #ff7a8a;
+  --grid-dot: color-mix(in srgb, var(--text) 22%, transparent);
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.selBox {
+  position: absolute;
+  border: 1.5px solid var(--accent);
+  border-radius: 10px;
+  pointer-events: none;
+}
+.selBox[data-multi] {
+  border-style: dashed;
+}
+.handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border: 1.5px solid var(--accent);
+  border-radius: 3px;
+  background: var(--surface);
+  pointer-events: auto;
+  touch-action: none;
+}
+.handle[data-pos='nw'] { left: 0; top: 0; cursor: nwse-resize; }
+.handle[data-pos='ne'] { left: 100%; top: 0; cursor: nesw-resize; }
+.handle[data-pos='se'] { left: 100%; top: 100%; cursor: nwse-resize; }
+.handle[data-pos='sw'] { left: 0; top: 100%; cursor: nesw-resize; }
+/* 변 전체가 손잡이입니다. 가운데 연결점이 위에 올라오도록 한 단 아래에 둡니다. */
+.edgeHandle {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+}
+.edgeHandle[data-pos='n'],
+.edgeHandle[data-pos='s'] { left: 8px; right: 8px; height: 12px; cursor: ns-resize; }
+.edgeHandle[data-pos='n'] { top: -6px; }
+.edgeHandle[data-pos='s'] { bottom: -6px; }
+.edgeHandle[data-pos='e'],
+.edgeHandle[data-pos='w'] { top: 8px; bottom: 8px; width: 12px; cursor: ew-resize; }
+.edgeHandle[data-pos='e'] { right: -6px; }
+.edgeHandle[data-pos='w'] { left: -6px; }
+.sameSize {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--snap);
+  color: #1b1b1b;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  animation: snap-in 0.28s var(--ease, ease-out);
+}
+/* 옵시디언 캔버스처럼 카드 네 변 가운데의 점을 끌어 화살표를 잇습니다. */
+.port {
+  position: absolute;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: var(--bg);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: crosshair;
+  transition: scale 0.15s var(--ease, ease);
+}
+.port:hover {
+  scale: 1.35;
+  background: var(--accent);
+}
+.target {
+  position: absolute;
+  border: 2px solid var(--accent);
+  border-radius: 14px;
+  box-shadow: 0 0 0 6px var(--accent-soft);
+}
+.hits {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: visible;
+  max-width: none;
+  pointer-events: none;
+}
+.hits path[data-edge] {
+  fill: none;
+  stroke: transparent;
+  stroke-width: calc(16px / var(--k));
+  stroke-linecap: round;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.hits path[data-edge]:hover {
+  stroke: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.hits path[data-on] {
+  stroke: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.wire {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: calc(2.6px / var(--k));
+  stroke-dasharray: calc(8px / var(--k)) calc(6px / var(--k));
+  stroke-linecap: round;
+}
+.shell[data-editing] .card:not([data-group]) {
+  cursor: move;
 }
