@@ -26,7 +26,7 @@ export default function ProjectCard({ project, index = 0, size = 'normal' }: { p
         <div className={s.stage}>
           {cover ? <Screen src={cover} alt={`${title} 화면`} frame={frame === 'phone' ? 'phone' : frame === 'app' ? 'app' : frame === 'bare' ? 'bare' : 'browser'} play="hover" className={s.screen} /> : <div className={s.blank} />}
         </div>
-        <span className={s.sticker} aria-hidden="true">
+        <span className={clsx(s.sticker, motif === 'hanyangi' && s.mascot)} aria-hidden="true">
           {isLogo(logo) ? <ProjectLogo id={logo} className="dancer" /> : <Doodle name={motif ?? 'pencil'} className="dancer" weight={4.4} />}
         </span>
       </div>

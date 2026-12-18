@@ -1,11 +1,10 @@
-import clsx from 'clsx';
 import { useId } from 'react';
 import s from './ProjectCard.module.css';
 
-export default function TeamManagerArt({ shape = 'wide' }: { shape?: 'card' | 'wide' }) {
+export default function TeamManagerArt() {
   const id = useId();
   return (
-    <div className={clsx(s.stage, s.teamArt, shape === 'wide' && s.wideArt)} aria-hidden="true">
+    <div className={s.teamArt} aria-hidden="true">
       <svg viewBox="-36 -28 392 260" fill="none">
         <defs>
           <linearGradient id={id} x1="0" y1="0.2" x2="1" y2="0.8">

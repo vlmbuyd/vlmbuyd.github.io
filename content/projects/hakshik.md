@@ -15,8 +15,8 @@ highlights:
 links:
   - { label: GitHub, href: 'https://github.com/HY-MealReview/Frontend' }
 activity: likelion
-motif: mug
-color: rose
+motif: hanyangi
+color: blue
 order: 10
 cover: /archive/hakshik/hakshik-home.webp
 frame: phone

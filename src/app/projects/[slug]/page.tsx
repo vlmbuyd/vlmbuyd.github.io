@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import clsx from 'clsx';
-import TeamManagerArt from '@/components/TeamManagerArt';
 import Thumbnail from '@/components/Thumbnail';
+import TeamManagerArt from '@/components/TeamManagerArt';
 import PluckLine from '@/components/PluckLine';
 import ShotDeck from '@/components/ShotDeck';
 import { activityOf, artFor, getProjects, projectParts } from '@/lib/content';
@@ -35,6 +35,7 @@ export default async function ProjectPage({ params }: Params) {
   const project = all[i];
   const next = all[(i + 1) % all.length];
   const d = project.data;
+  const team = d.type === 'team';
   const art = artFor({ seed: project.id, kind: 'project', motif: d.motif, color: d.color });
   const activity = activityOf(project);
   const { intro, parts } = projectParts(project);
@@ -44,10 +45,10 @@ export default async function ProjectPage({ params }: Params) {
 
   return (
     <article>
-      <header className={clsx('wrap', s.head)}>
+      <header className={clsx('wrap', s.head, team && s.teamHead)}>
         <div>
           <Link href="/projects" className={clsx('eyebrow', s.back)} data-reveal="">
-            {d.type === 'team' ? 'Team project' : 'Personal project'}
+            {team ? 'Team project' : 'Personal project'}
             {d.status && <span className={clsx(s.status, 'hand')}>{d.status}</span>}
           </Link>
           <h1 className={s.title} data-reveal="" style={vars({ '--d': 1 })}>
@@ -67,7 +68,18 @@ export default async function ProjectPage({ params }: Params) {
           )}
         </div>
         <div className={clsx(s.art, 'dance-on-hover')} data-reveal="" style={vars({ '--d': 1 })}>
-          {project.id === 'teammanager' ? <TeamManagerArt /> : <Thumbnail art={art} logo={d.logo} shape="wide" boil="none" />}
+          {project.id === 'teammanager' ? (
+            <TeamManagerArt />
+          ) : (
+            <Thumbnail
+              art={art}
+              logo={d.logo}
+              bare={team}
+              shape={team ? 'square' : 'wide'}
+              className={clsx(team && d.logo === 'knot' && 'knot-mark')}
+              boil="none"
+            />
+          )}
         </div>
       </header>
 

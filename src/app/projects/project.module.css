@@ -39,6 +39,40 @@
   position: relative;
 }
 
+/* 팀 프로젝트의 로고와 손그림은 제목 옆에 배경 없이 놓습니다. */
+.head.teamHead {
+  grid-template-columns: minmax(0, 1fr) clamp(230px, 24vw, 306px);
+  gap: clamp(24px, 5vw, 64px);
+}
+@media (max-width: 600px) {
+  .head.teamHead {
+    grid-template-columns: minmax(0, 1fr) min(34%, 150px);
+    gap: 0 12px;
+    padding-top: 42px;
+  }
+  .teamHead > div:first-child {
+    display: contents;
+  }
+  .teamHead .art {
+    grid-area: 1 / 2 / 3;
+  }
+  .teamHead .back {
+    align-self: end;
+  }
+  .teamHead .title {
+    align-self: start;
+    font-size: clamp(32px, 7vw, 44px);
+    word-break: keep-all;
+  }
+  .teamHead .tagline,
+  .teamHead .cta {
+    grid-column: 1 / -1;
+  }
+  .teamHead .tagline {
+    margin-top: 12px;
+  }
+}
+
 /* 한눈에 보기 */
 .glance {
   display: grid;
