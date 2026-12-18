@@ -5,12 +5,12 @@ role: 웹 프론트엔드 크루, 유월
 period: '2026.02 ~ 2026.12'
 start: 2026-02-01
 kind: program
-summary: 10개월 동안 레벨1부터 레벨5까지 미션과 팀 프로젝트를 거쳤습니다. 딥다이브 스터디 네 개를 하고, 여섯 번 발표하고, 팀 프로젝트 knot을 만들었습니다.
+summary: 10개월 동안 레벨1부터 레벨5까지 미션과 팀 프로젝트를 거쳤습니다. 딥다이브 스터디 다섯 개를 하고, 여섯 번 발표하고, 팀 프로젝트 knot을 만들었습니다.
 motif: summit
 color: blue
 order: 1
 stats:
-  - { value: '4', unit: '개', label: '스터디' }
+  - { value: '5', unit: '개', label: '스터디' }
   - { value: '6', unit: '회', label: '발표' }
   - { value: '8', unit: '편', label: '기술 글' }
   - { value: '13', unit: '편', label: '회고' }
@@ -37,6 +37,7 @@ sections:
   - group:이펙티브 타입스크립트
   - group:함수형 프로그래밍 딥다이브
   - group:객체지향 설계
+  - group:쫍(고)쫍(은) 공방
   - part:글
   - group:기술 글
   - group:회고
@@ -75,7 +76,7 @@ records:
   - group: 내가 했던 스터디
     part: 스터디
     display: studies
-    note: 레벨을 지나며 네 개의 스터디를 차례로 했습니다. 카드를 누르면 아래에서 스터디마다 한 일을, 서재 노트를 누르면 공부하며 정리한 글을 볼 수 있습니다.
+    note: 레벨을 지나며 다섯 개의 스터디를 차례로 했습니다. 카드를 누르면 아래에서 스터디마다 한 일을, 서재 노트를 누르면 공부하며 정리한 글을 볼 수 있습니다.
     items:
       - title: JavaScript 딥다이브
         art: callstack
@@ -101,6 +102,12 @@ records:
         href: '/activities/woowacourse/#객체지향-설계'
         extra:
           - { label: 서재 노트, href: /shelf/object-oriented/ }
+      - title: 쫍(고)쫍(은) 공방
+        art: react
+        note: 좁은 주제 하나를 남에게 막힘없이 설명할 수 있을 때까지 파는 딥다이브 스터디를 직접 만들었습니다. 1기에서는 타입 추론을, 2기에서는 React가 에러와 로딩을 다루는 방식을 팠습니다.
+        href: '/activities/woowacourse/#쫍-고-쫍-은-공방'
+        extra:
+          - { label: 서재 노트, href: /shelf/react-async/ }
   - group: JavaScript 딥다이브
     part: 스터디
     eyebrow: STUDY 01
@@ -190,6 +197,24 @@ records:
         href: /shelf/object-oriented/
         extra:
           - { label: 스터디 저장소, href: 'https://github.com/woowacourse-study/2026-object-oriented-design' }
+  - group: 쫍(고)쫍(은) 공방
+    part: 스터디
+    eyebrow: STUDY 05
+    art: react
+    note: 레벨1 테크살롱에서 꼬리 질문에 답하지 못한 뒤 만든 딥다이브 스터디입니다. 좁은 주제를 파고들어 다른 사람에게 설명할 수 있을 만큼의 깊이를 갖고, 그렇게 이해한 내용을 글과 발표로 나만의 언어로 완성하는 것을 목표로 했습니다. 중간에는 앙물(어뜯기)이라는 자리를 열어 그때까지 판 내용을 발표하고 자유롭게 질문을 받았습니다.
+    items:
+      - title: '1기: TS 컴파일러와 타입 추론'
+        meta: 개념 지도
+        note: TS 컴파일러의 동작 원리를 컨셉맵으로 그려 넓은 시야에서 먼저 이해한 뒤, 타입을 추론하고 넓히는 과정을 파고들었습니다.
+        href: /maps/type-inference/
+      - title: '2기: try/catch에서 Suspensive까지'
+        meta: 서재
+        note: 에러를 심어 둔 실습 화면을 try/catch, ErrorBoundary, Suspense, use, Suspensive 순으로 다시 짜며 React가 에러와 로딩을 선언적으로 다루게 된 과정을 따라갔습니다. 하루씩 남긴 노트 여덟 편을 서재에 모았습니다.
+        href: /shelf/react-async/
+      - title: 스터디를 만든 이야기
+        meta: 회고
+        note: 꼬리 질문에 막힌 날부터 좁게 정의하고 깊게 파기로 한 기준까지, 레벨1 회고에 적었습니다.
+        href: /posts/우아한테크코스-8기-레벨1-회고-우리-모두-각자만의-우테코를-하고-있으니까/
   - group: 기술 글
     part: 글
     display: cards
@@ -239,7 +264,7 @@ records:
 
 ## 한 일
 
-- 딥다이브 스터디 네 개를 했습니다. JavaScript, 이펙티브 타입스크립트, 함수형 프로그래밍, 객체지향 설계를 차례로 팠습니다.
+- 딥다이브 스터디 다섯 개를 했습니다. JavaScript, 이펙티브 타입스크립트, 함수형 프로그래밍, 객체지향 설계를 차례로 팠고, 직접 만든 쫍(고)쫍(은) 공방에서는 타입 추론과 React의 비동기 처리를 좁고 깊게 팠습니다.
 - 테코톡과 데모데이, 테크살롱에서 여섯 번 발표했습니다.
 - 레벨3부터는 FE 3명, BE 2명으로 knot을 만들며 기획과 디자인을 전담했습니다.
 - 공부한 기준을 knot 코드에 적용해 기술 글 여덟 편을 쓰고, 레벨마다 회고를 남겼습니다.
