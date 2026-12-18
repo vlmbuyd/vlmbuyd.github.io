@@ -81,11 +81,12 @@ export default async function SeriesPage({ params }: Params) {
                   <span aria-hidden="true">↗</span>
                 </a>
               )}
-              <Link href={study.href}>
+              {/* 활동 페이지의 스크립트를 기다리지 않고 브라우저가 해당 스터디로 바로 이동합니다. */}
+              <a href={study.href}>
                 <Doodle name={study.art ?? 'books'} weight={STROKE.activity} ink="var(--graphite)" paper="var(--surface-2)" tint="var(--accent)" />
                 {study.title}
                 <span aria-hidden="true">→</span>
-              </Link>
+              </a>
             </div>
           )}
           {d.book && (

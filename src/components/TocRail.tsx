@@ -8,7 +8,7 @@
  * 지금 읽는 제목에는 펜으로 밑줄을 긋고, 옆에 짧은 세로 획을 남깁니다.
  * 키보드로는 '목차' 버튼에서 열고, Esc 로 닫습니다.
  */
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import clsx from 'clsx';
 import type { Heading } from '@/lib/markdown';
 import { markPath, tickPath } from '@/lib/pencilFrame';
@@ -23,6 +23,28 @@ export default function TocRail({ headings, pinned, title = '이 글의 흐름' 
   const btnRef = useRef<HTMLButtonElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
+
+  // 활동 페이지로 바로 들어올 때도 주소의 한글 제목과 목차가 가리키는 곳을 맞춥니다.
+  useLayoutEffect(() => {
+    if (!pinned) return;
+    function followHash() {
+      if (!location.hash) return;
+      let slug: string;
+      try {
+        slug = decodeURIComponent(location.hash.slice(1)).normalize('NFC');
+      } catch {
+        return;
+      }
+      if (!headings.some((h) => h.slug === slug)) return;
+      const target = document.getElementById(slug);
+      if (!target) return;
+      target.scrollIntoView({ block: 'start', behavior: 'instant' });
+      setActive(slug);
+    }
+    followHash();
+    window.addEventListener('hashchange', followHash);
+    return () => window.removeEventListener('hashchange', followHash);
+  }, [headings, pinned]);
 
   useEffect(() => {
     const els = headings.map((h) => document.getElementById(h.slug)).filter((e): e is HTMLElement => !!e);
