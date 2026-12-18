@@ -73,13 +73,11 @@ function blank(p?: URLSearchParams, next: Record<string, SeriesNext> = {}): Draf
 export default function Writer({
   posts,
   repoDrafts = [],
-  notePrompt = '',
   seriesNext = {},
   places = [],
 }: {
   posts: PostIndex[];
   repoDrafts?: PostIndex[];
-  notePrompt?: string;
   seriesNext?: Record<string, SeriesNext>;
   places?: Place[];
 }) {
@@ -276,7 +274,7 @@ export default function Writer({
 
       {error && <p className={clsx(s.callout, s.bad)}>{error}</p>}
 
-      {notePrompt && <ImportNote prompt={notePrompt} onNote={(note) => fromNote(note)} />}
+      <ImportNote onNote={(note) => fromNote(note)} />
 
       {repoDrafts.length > 0 && (
         <section className={s.homeSection}>

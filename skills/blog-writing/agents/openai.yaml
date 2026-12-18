@@ -1,0 +1,6 @@
+interface:
+  display_name: "블로그 글 마무리"
+  short_description: "라이팅 스킬 퇴고, 글에 맞는 썸네일, 부탁할 때만 본문 그림"
+  default_prompt: "$blog-writing 으로 이 글을 퇴고하고 썸네일까지 붙여 초안으로 올려줘."
+policy:
+  allow_implicit_invocation: true

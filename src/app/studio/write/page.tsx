@@ -33,12 +33,6 @@ function postIndex(folder = 'posts'): PostIndex[] {
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-/** AI 에게 줄 공부 노트 지침. 스킬 폴더의 파일 하나만 고치면 편집기에도 그대로 들어옵니다. */
-function notePrompt() {
-  const file = path.join(process.cwd(), 'skills', 'study-notes', 'prompts', 'chat-prompt.md');
-  return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-}
-
 /**
  * 시리즈마다 다음 회차 번호와 파일 이름 앞머리. 채팅 AI 가 준 링크나 노트에 seriesOrder 가 없을 때 편집기가 채웁니다.
  * 저장소에 올려 둔 초안(content/drafts)이 이미 번호를 차지했으면 그 다음으로 넘깁니다.
@@ -95,5 +89,5 @@ function places(next: Record<string, SeriesNext>): Place[] {
 export default function WritePage() {
   // content/drafts 는 빌드에 들어가지 않는 초안 자리입니다. AI 가 저장소에 써 둔 노트를 여기서 이어 다듬습니다.
   const next = seriesNext();
-  return <Writer posts={postIndex()} repoDrafts={postIndex('drafts')} notePrompt={notePrompt()} seriesNext={next} places={places(next)} />;
+  return <Writer posts={postIndex()} repoDrafts={postIndex('drafts')} seriesNext={next} places={places(next)} />;
 }

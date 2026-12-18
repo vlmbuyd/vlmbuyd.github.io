@@ -1,10 +1,10 @@
 /**
  * AI 와 나눈 공부 대화를 노트 초안으로 바꿉니다.
  *
- * 1. 붙여 넣은 글이 이미 노트 형식(--- 머리말로 시작)이면 그대로 초안이 됩니다. 사이드패널 AI 가 study-notes 지침대로 뽑아 준 경우입니다.
+ * 1. 붙여 넣은 글이 이미 노트 형식(--- 머리말로 시작)이면 그대로 초안이 됩니다. 사이드패널 AI 가 공부 짝 지침대로 뽑아 준 경우입니다.
  * 2. 대화를 통째로 붙여 넣었으면, 이 편집기의 Anthropic 키로 Claude 에게 같은 지침을 주고 노트로 바꿔 달라고 합니다.
  *
- * 지침은 skills/study-notes/prompts/chat-prompt.md 한 곳에만 있고, 페이지를 만들 때 읽어 넘겨받습니다.
+ * 지침은 http-study 저장소의 공부 짝 스킬에 있고(https://vlmbuyd.github.io/http-study/study/guide.md), 편집기가 읽어 와 넘겨줍니다.
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { API_KEY, MODEL_KEY, MODELS, ReviseError, explainApiError, readSetting } from './revise';

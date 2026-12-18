@@ -3,6 +3,9 @@
 /**
  * 첫 화면의 '공부 대화로 노트 만들기'.
  * AI 사이드패널에서 받은 노트(또는 대화 전체)를 붙여 넣으면 이 기기에 새 초안을 만들어 엽니다.
+ *
+ * 공부 짝 지침과 책 본문은 http-study 저장소가 내놓습니다(https://vlmbuyd.github.io/http-study/study/).
+ * 블로그는 그 지침을 그때그때 읽어 오기만 하고 따로 두지 않습니다.
  */
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
@@ -11,11 +14,14 @@ import { API_KEY, readSetting } from '../lib/revise';
 import s from '../write.module.css';
 import n from './import.module.css';
 
-const SHORTCUT = 'https://vlmbuyd.github.io/study-notes.md 를 읽고 그대로 따라 줘. 이번에 공부할 범위는: ';
+const STUDY = 'https://vlmbuyd.github.io/http-study/study/';
+const GUIDE_URL = `${STUDY}guide.md`;
+const BOOK_URL = `${STUDY}http-book.md`;
+const SHORTCUT = `${GUIDE_URL} 읽고 그대로 따라줘. 이번에 공부할 범위는: `;
 
 type Phase = { kind: 'idle' } | { kind: 'raw' } | { kind: 'busy' } | { kind: 'error'; message: string };
 
-export default function ImportNote({ prompt, onNote }: { prompt: string; onNote: (note: { frontMatter: string; body: string }) => Promise<void> }) {
+export default function ImportNote({ onNote }: { onNote: (note: { frontMatter: string; body: string }) => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
@@ -24,10 +30,20 @@ export default function ImportNote({ prompt, onNote }: { prompt: string; onNote:
   const promptBox = useRef<HTMLTextAreaElement>(null);
   const [hasKey, setHasKey] = useState(false);
   useEffect(() => setHasKey(!!readSetting(API_KEY)), [phase.kind]);
+  const [prompt, setPrompt] = useState('');
+  useEffect(() => {
+    const ctl = new AbortController();
+    fetch(GUIDE_URL, { signal: ctl.signal })
+      .then((r) => (r.ok ? r.text() : ''))
+      .then(setPrompt)
+      .catch(() => {});
+    return () => ctl.abort();
+  }, []);
 
   const copyText = (t: string) => navigator.clipboard.writeText(t).catch(() => {});
 
   const copyPrompt = async () => {
+    if (!prompt) return copyText(SHORTCUT);
     try {
       await navigator.clipboard.writeText(prompt);
     } catch {
@@ -70,7 +86,7 @@ export default function ImportNote({ prompt, onNote }: { prompt: string; onNote:
       </div>
       <ol className={n.steps}>
         <li>
-          책을 읽기 전에 AI에게 <b>https://vlmbuyd.github.io/study-notes.md 를 읽고 따라 줘</b> 라고 보내거나, 아래 지침을 복사해 붙여 넣어요. 그다음 편하게 묻고, 끝나면 <b>블로그 노트로 정리</b> 라고 보내요.
+          책을 읽기 전에 AI에게 <b>{GUIDE_URL} 읽고 그대로 따라줘</b> 라고 보내거나, 아래 지침을 복사해 붙여 넣어요. 지침과 책 본문은 <a href="https://github.com/vlmbuyd/http-study" target="_blank" rel="noopener">http-study</a> 저장소에 있어요. 그다음 편하게 묻고, 끝나면 <b>블로그 노트로 정리</b> 라고 보내요.
           <div className={s.row}>
             <button type="button" onClick={copyPrompt}>
               {copied ? '복사했어요' : 'AI에게 줄 지침 복사'}
@@ -81,7 +97,7 @@ export default function ImportNote({ prompt, onNote }: { prompt: string; onNote:
           매번 주소를 붙이기 귀찮으면 한 번만 설정해 두세요. 그다음부터는 <b>2장 공부할 거야</b> 만 말하면 돼요.
           <ul className={n.setup}>
             <li>
-              <b>ChatGPT</b>: 프로젝트(또는 내 GPT)를 하나 만들고, 지침 칸에 위 지침을 붙여 넣고, 파일에 <a href="/study-notes/http-book.md" download>책 파일(http-book.md)</a> 을 올려요.
+              <b>ChatGPT</b>: 프로젝트(또는 내 GPT)를 하나 만들고, 지침 칸에 위 지침을 붙여 넣고, 파일에 <a href={BOOK_URL} target="_blank" rel="noopener">책 파일(http-book.md)</a> 을 올려요.
             </li>
             <li>
               <b>Claude 앱</b>: 프로젝트를 만들고 프로젝트 지침에 위 지침을, 프로젝트 지식에 같은 책 파일을 올려요.
@@ -93,7 +109,7 @@ export default function ImportNote({ prompt, onNote }: { prompt: string; onNote:
               </button>
             </li>
             <li>
-              <b>Claude Code, Codex</b>: 블로그 저장소에서 열면 따로 할 일이 없어요.
+              <b>Claude Code, Codex</b>: http-study 저장소를 열고 <b>2장 공부할 거야</b> 라고 말하면 돼요. 정리한 노트는 옆 폴더의 블로그 저장소 초안으로 넘어와요.
             </li>
           </ul>
         </li>
@@ -113,7 +129,7 @@ export default function ImportNote({ prompt, onNote }: { prompt: string; onNote:
           {phase.kind === 'raw' && (
             <div className={s.callout}>
               <p>노트 형식이 아니라 대화로 보여요. {hasKey ? 'Claude 에게 지침대로 정리해 달라고 할까요? 요금은 처음 설정에 넣은 API 키로 나가요.' : '대화하던 AI에게 지침을 붙여 넣어 정리를 받거나, 처음 설정에서 Anthropic API 키를 넣으면 여기서 바로 정리할 수 있어요.'}</p>
-              {hasKey && (
+              {hasKey && prompt && (
                 <button type="button" onClick={viaClaude}>
                   Claude 로 정리하기
                 </button>
@@ -139,7 +155,7 @@ export default function ImportNote({ prompt, onNote }: { prompt: string; onNote:
           </div>
           <details className={n.prompt}>
             <summary>AI에게 줄 지침 보기</summary>
-            <textarea ref={promptBox} className={s.code} readOnly value={prompt} aria-label="AI에게 줄 지침" />
+            <textarea ref={promptBox} className={s.code} readOnly value={prompt || `지침을 읽어 오지 못했어요. ${GUIDE_URL} 에서 직접 열어 주세요.`} aria-label="AI에게 줄 지침" />
           </details>
         </>
       )}
