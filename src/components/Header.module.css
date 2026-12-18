@@ -35,7 +35,7 @@
   height: 40px;
 }
 .wordmark {
-  width: 5.25rem;
+  width: 4.75rem;
   overflow: visible;
 }
 .wordmark :global(.doodle) {
@@ -150,7 +150,7 @@
 
 @media (max-width: 720px) {
   .wordmark {
-    width: var(--space-8);
+    width: 3.75rem;
   }
   .link {
     padding: 0 11px;
@@ -168,7 +168,7 @@
 }
 @media (max-width: 359px) {
   .wordmark {
-    width: 3.25rem;
+    width: 3rem;
   }
   .link {
     padding-inline: 6px;
