@@ -55,7 +55,7 @@ export default async function PostPage({ params }: Params) {
   const note = isNote(post);
   const chapters = series?.posts.filter((p) => isNote(p) === note) ?? [];
   const seriesIndex = chapters.findIndex((p) => p.id === post.id);
-  // 개인 노트는 묶음 순서대로, 공개 글은 같은 분류의 날짜 순서대로 넘깁니다. 두 갈래는 서로 섞지 않습니다.
+  // 개인 노트는 시리즈 순서대로, 공개 글은 같은 분류의 날짜 순서대로 넘깁니다. 두 갈래는 서로 섞지 않습니다.
   const realm = all.filter((p) => isNote(p) === note);
   let newer, older;
   if (note && series) {
@@ -143,7 +143,7 @@ export default async function PostPage({ params }: Params) {
               )}
               {series && (
                 <div>
-                  <dt>묶음</dt>
+                  <dt>시리즈</dt>
                   <dd>
                     <Link className="link-line" href={`/shelf/${series.id}`}>
                       {series.data.title}
@@ -183,8 +183,8 @@ export default async function PostPage({ params }: Params) {
             )}
 
             {series && chapters.length > 1 && (
-              <nav className={s.seriesBox} aria-label="같은 묶음의 다른 글">
-                <p className="eyebrow">같은 묶음의 다른 글</p>
+              <nav className={s.seriesBox} aria-labelledby="series-heading">
+                <p className="eyebrow" id="series-heading">같은 시리즈의 다른 글</p>
                 <p className={s.seriesTitle}>{series.data.title}</p>
                 <ol>
                   {chapters.map((p, i) => (
