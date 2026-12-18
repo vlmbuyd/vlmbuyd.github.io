@@ -5,12 +5,12 @@ role: 웹 프론트엔드 크루, 유월
 period: '2026.02 ~ 2026.12'
 start: 2026-02-01
 kind: program
-summary: 10개월 동안 레벨1부터 레벨5까지 미션과 팀 프로젝트를 거쳤습니다. 딥다이브 스터디 네 개를 이끌고, 여섯 번 발표하고, 팀 프로젝트 knot을 만들었습니다.
+summary: 10개월 동안 레벨1부터 레벨5까지 미션과 팀 프로젝트를 거쳤습니다. 딥다이브 스터디 네 개를 하고, 여섯 번 발표하고, 팀 프로젝트 knot을 만들었습니다.
 motif: summit
 color: blue
 order: 1
 stats:
-  - { value: '4', unit: '개', label: '주도한 스터디' }
+  - { value: '4', unit: '개', label: '스터디' }
   - { value: '6', unit: '회', label: '발표' }
   - { value: '8', unit: '편', label: '기술 글' }
   - { value: '13', unit: '편', label: '회고' }
@@ -33,7 +33,7 @@ sections:
   - group:발표
   - projects
   - part:스터디
-  - group:이끈 스터디
+  - group:내가 했던 스터디
   - group:JavaScript 딥다이브
   - group:이펙티브 타입스크립트
   - thread:effective-typescript
@@ -83,32 +83,39 @@ records:
         presentation: functional
         extra:
           - { label: 코드랩, embed: true, href: 'https://functional-expedition.netlify.app/' }
-  - group: 이끈 스터디
+  - group: 내가 했던 스터디
     part: 스터디
-    note: 네 개의 스터디를 차례로 만들고 이끌었습니다. 이름을 누르면 아래에서 스터디마다 한 일을, 서재 노트를 누르면 공부하며 정리한 글을 볼 수 있습니다.
+    display: studies
+    note: 레벨을 지나며 네 개의 스터디를 차례로 했습니다. 카드를 누르면 아래에서 스터디마다 한 일을, 서재 노트를 누르면 공부하며 정리한 글을 볼 수 있습니다.
     items:
       - title: JavaScript 딥다이브
+        art: callstack
         note: 모던 자바스크립트 딥다이브를 읽으며 스코프부터 실행 컨텍스트, 이벤트 루프까지 코드가 실행되는 순서를 직접 그렸습니다.
         href: '/activities/woowacourse/#JavaScript-딥다이브'
         extra:
           - { label: 서재 노트, href: /shelf/javascript/ }
       - title: 이펙티브 타입스크립트
+        art: shapesort
         note: 타입스크립트가 어디까지 보장하는지 토론했습니다. 질문 7개를 올리고 질문 19개에 답했습니다.
         href: '/activities/woowacourse/#이펙티브-타입스크립트'
         extra:
           - { label: 서재 노트, href: /shelf/typescript/ }
       - title: 함수형 프로그래밍 딥다이브
+        art: pipeline
         note: 코드 스멜을 넣은 실습 코드를 직접 만들고, 세 페어가 같은 코드를 리팩터링했습니다.
         href: '/activities/woowacourse/#함수형-프로그래밍-딥다이브'
         extra:
           - { label: 서재 노트, href: /shelf/functional/ }
       - title: 객체지향 설계
+        art: messages
         note: 오브젝트를 5장까지 읽고 정리한 뒤, 같은 관점으로 knot의 녹음 바 훅을 다시 살펴봤습니다.
         href: '/activities/woowacourse/#객체지향-설계'
         extra:
           - { label: 서재 노트, href: /shelf/object-oriented/ }
   - group: JavaScript 딥다이브
     part: 스터디
+    eyebrow: STUDY 01
+    art: callstack
     note: 헷갈리는 개념은 서로 어떻게 이어지는지 직접 그려 보며 정리했습니다. 카드를 골라 앞뒤로 이어진 개념을 따라갈 수 있습니다.
     items:
       - title: 실행 컨텍스트 컨셉맵
@@ -127,6 +134,8 @@ records:
         href: /shelf/javascript/
   - group: 이펙티브 타입스크립트
     part: 스터디
+    eyebrow: STUDY 02
+    art: shapesort
     note: 아이템을 읽고 끝내지 않고, 타입스크립트가 왜 이렇게 설계됐는지를 서로에게 물었습니다. 타입 체크를 통과해도 런타임은 보장되지 않는 이유, 구조적 타이핑의 유연성을 어디까지 허용할지, 타입 단언은 언제 괜찮은지를 두고 매주 토론했습니다. 타입은 자바스크립트를 대신하지 않고 설명한다는 철학을 그렇게 몸으로 익혔습니다.
     items:
       - title: 타입 추론 컨셉맵
@@ -145,6 +154,8 @@ records:
           - { label: 스터디 저장소, href: 'https://github.com/woowacourse-study/2026-effective-typescript-study' }
   - group: 함수형 프로그래밍 딥다이브
     part: 스터디
+    eyebrow: STUDY 03
+    art: pipeline
     note: 쏙쏙 들어오는 함수형 코딩을 끝까지 읽고, 코드를 데이터와 계산, 액션으로 나누는 연습을 했습니다.
     items:
       - title: 직접 만든 실습 코드
@@ -167,6 +178,8 @@ records:
           - { label: 스터디 저장소, href: 'https://github.com/woowacourse-study/2026-fp-deep-dive' }
   - group: 객체지향 설계
     part: 스터디
+    eyebrow: STUDY 04
+    art: messages
     note: 오브젝트를 5장까지 읽고, 같은 관점으로 knot의 녹음 바 훅을 다시 설계했습니다.
     items:
       - title: 세부 구현을 캡슐화해 결합도 낮추기
@@ -233,7 +246,7 @@ records:
 
 ## 한 일
 
-- 딥다이브 스터디 네 개를 만들고 이끌었습니다. JavaScript, 이펙티브 타입스크립트, 함수형 프로그래밍, 객체지향 설계를 차례로 팠습니다.
+- 딥다이브 스터디 네 개를 했습니다. JavaScript, 이펙티브 타입스크립트, 함수형 프로그래밍, 객체지향 설계를 차례로 팠습니다.
 - 테코톡과 데모데이, 테크살롱에서 여섯 번 발표했습니다.
 - 레벨3부터는 FE 3명, BE 2명으로 knot을 만들며 기획과 디자인을 전담했습니다.
 - 공부한 기준을 knot 코드에 적용해 기술 글 여덟 편을 쓰고, 레벨마다 회고를 남겼습니다.

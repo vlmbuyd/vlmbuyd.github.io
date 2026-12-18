@@ -18,6 +18,7 @@ import { vars } from '@/lib/css';
 import '@/styles/activity.css';
 import Presentation from '@/components/Presentation';
 import LinkIcon from '@/components/LinkIcon';
+import Doodle from '@/components/Doodle';
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -204,7 +205,14 @@ export default async function ActivityPage({ params }: Params) {
         const g = records.find((x) => 'group:' + x.group === key);
         if (!g) return null;
         return (
-        <section key={g.group} className={clsx("wrap block", g.part && "in-part")} id={slugify(g.group)}>
+        <section key={g.group} className={clsx("wrap block", g.part && "in-part", g.art && "has-art")} id={slugify(g.group)}>
+          {g.art && (
+            <div className="block-art" aria-hidden="true" data-reveal="">
+              <Doodle name={g.art} ink="var(--graphite)" paper="var(--surface-2)" tint="var(--accent)" weight={4.4} className="dancer" />
+            </div>
+          )}
+          <div className="block-main">
+          {g.eyebrow && <span className="eyebrow block-eyebrow" data-reveal="">{g.eyebrow}</span>}
           <div className="block-head" data-reveal="">
             <h2>{g.group}</h2>
             <span className="mono faint">{String(g.items.length).padStart(2, '0')}</span>
@@ -217,6 +225,30 @@ export default async function ActivityPage({ params }: Params) {
           {g.feature === 'talk' && d.talk && <TalkFeature {...d.talk} related={talkRelated} />}
           {g.display === 'levels' ? (
             <RetroLevels lessons={g.lessons.map((l) => ({ ...l, links: l.links.map((x) => ({ ...x, ...resolve(x.href) })) }))} items={g.items} />
+          ) : g.display === 'studies' ? (
+            <ul className="study-cards">
+              {g.items.map((it, k) => (
+                <li key={it.title} className="study-card" data-reveal="" style={vars({ '--d': k % 4 })}>
+                  <a className="study-card-main" href={it.main.href}>
+                    <span className="study-card-art" aria-hidden="true">
+                      <Doodle name={it.art ?? 'books'} ink="var(--graphite)" paper="var(--surface-2)" tint="var(--accent)" weight={4.6} className="dancer" />
+                    </span>
+                    <span className="mono faint study-card-num">{String(k + 1).padStart(2, '0')}</span>
+                    <strong className="study-card-title">{it.title}</strong>
+                    {it.note && <span className="study-card-note">{it.note}</span>}
+                  </a>
+                  {it.extra.length > 0 && (
+                    <div className="study-card-links">
+                      {it.extra.map((l) => (
+                        <a key={l.href} className="r-extra" href={l.href} {...(l.internal ? {} : { target: '_blank', rel: 'noopener' })}>
+                          {!l.internal && <LinkIcon href={l.href} />} {l.label} {l.internal ? '→' : '↗'}
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
           ) : g.display === 'cards' ? (
             <div className="post-cards">
               {g.items.map((it, k) => {
@@ -255,8 +287,8 @@ export default async function ActivityPage({ params }: Params) {
                 <li key={it.title} data-reveal="" style={vars({ '--d': k % 4 })}>
                   <PluckLine tone="quiet" />
                   <div className="record">
-                    <span className="r-meta mono">{it.meta ?? ''}</span>
                     <div className="r-text">
+                      {it.meta && <span className="r-meta mono">{it.meta}</span>}
                       {it.presentation ? (
                         <Presentation deck={it.presentation} title={it.title} note={it.note}>
                           {links}
@@ -311,6 +343,7 @@ export default async function ActivityPage({ params }: Params) {
             })}
           </ul>
           )}
+          </div>
           <PluckLine tone="quiet" />
         </section>
         );

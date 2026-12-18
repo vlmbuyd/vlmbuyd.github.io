@@ -16,7 +16,7 @@ chapters:
   - title: '2부 일급 추상'
     from: 10
     to: 18
-    art: lambda
+    art: hof
     note: '함수에 숨은 인자를 드러내고, 서로 얽힌 타임라인을 떼어 내는 방법을 살펴봤습니다.'
 book:
   title: '쏙쏙 들어오는 함수형 코딩'

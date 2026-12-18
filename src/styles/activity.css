@@ -132,16 +132,21 @@
 .activity .talk + * {
     margin-top: 88px;
   }
+/* 기록 한 줄. 예전에는 왼쪽에 분류 칸을 따로 두었는데, 분류가 없는 줄은 왼쪽이 통째로 비어 보여
+   분류를 제목 위의 작은 이름표로 옮기고 한 단으로 읽히게 했습니다. */
 .activity .record {
-    display: grid;
-    grid-template-columns: 170px minmax(0, 1fr);
-    gap: 28px;
+    display: block;
     padding: 22px 0;
   }
 .activity .r-meta {
-    padding-top: 4px;
-    font-size: 12px;
+    justify-self: start;
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
     color: var(--text-3);
+    padding: 2px 9px;
+    border: 1.2px solid var(--line);
+    border-radius: 999px;
+    margin-bottom: 2px;
   }
 .activity .r-text {
     display: grid;
@@ -209,12 +214,9 @@
     }
 
   }
-@media (max-width: 820px) {.activity .head, .activity .body, .activity .record {
+@media (max-width: 820px) {.activity .head, .activity .body {
       grid-template-columns: 1fr;
       gap: 20px;
-    }
-.activity .record {
-      gap: 4px;
     }
 .activity .head-art {
       display: none;
@@ -443,4 +445,98 @@
   .activity .level { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .activity .level-name { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: 10px; }
   .activity .level-name::after { display: none; }
+}
+
+/* 스터디처럼 그림을 붙인 묶음: 왼쪽에 그 묶음을 그린 손그림, 오른쪽에 내용 */
+.activity .block.has-art {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    column-gap: 44px;
+    align-items: start;
+  }
+.activity .block.has-art > .pluck,
+.activity .block.has-art > :last-child {
+    grid-column: 1 / -1;
+  }
+.activity .block-art {
+    position: sticky;
+    top: 96px;
+    width: 150px;
+    aspect-ratio: 1;
+    padding: 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 22px;
+    background: var(--surface);
+    transform: rotate(-2deg);
+  }
+.activity .block-art svg { width: 100%; height: 100%; display: block; }
+.activity .block-main { min-width: 0; }
+.activity .block-eyebrow {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--accent);
+  }
+
+/* 내가 했던 스터디: 스터디마다 그림을 붙인 카드 */
+.activity .study-cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+  }
+.activity .study-card {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    padding: 22px 22px 18px;
+    border: 1.5px solid var(--line);
+    border-radius: 18px;
+    background: var(--surface);
+    transition: transform 0.25s var(--ease, ease), border-color 0.25s;
+  }
+.activity .study-card:hover {
+    transform: translateY(-3px) rotate(-0.4deg);
+    border-color: var(--accent);
+  }
+.activity .study-card-main {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 18px;
+    row-gap: 6px;
+    color: inherit;
+  }
+.activity .study-card-art {
+    grid-row: 1 / span 3;
+    width: 96px;
+    aspect-ratio: 1;
+  }
+.activity .study-card-art svg { width: 100%; height: 100%; display: block; }
+.activity .study-card-num { font-size: 12px; }
+.activity .study-card-title {
+    font-size: 18px;
+    letter-spacing: -0.03em;
+  }
+.activity .study-card-note {
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--text-2);
+  }
+.activity .study-card-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    padding-left: 114px;
+  }
+@media (max-width: 820px) {
+  .activity .block.has-art { display: block; }
+  .activity .block-art { position: static; width: 96px; margin-bottom: 18px; }
+  .activity .study-cards { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .activity .study-card-main { grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; }
+  .activity .study-card-art { width: 64px; }
+  .activity .study-card-links { padding-left: 0; }
 }

@@ -89,7 +89,7 @@ export const PRINCIPLES = [
 ];
 
 export const STATS = [
-  { value: '4', unit: '개', label: '주도한 스터디', detail: 'JavaScript, 이펙티브 타입스크립트, 오브젝트, 함수형' },
+  { value: '4', unit: '개', label: '스터디', detail: 'JavaScript, 이펙티브 타입스크립트, 오브젝트, 함수형' },
   { value: '6', unit: '회', label: '우아한테크코스 발표', detail: '테코톡 1번, 데모데이 3번, 테크살롱 2번' },
   { value: '8', unit: '편', label: '기술 블로그 글', detail: '우아한테크코스 기간에 쓴 글' },
   { value: '13', unit: '편', label: '회고 글', detail: '레벨별, 주차별 회고와 프로젝트 회고' },
