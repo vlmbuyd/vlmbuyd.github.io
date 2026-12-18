@@ -70,12 +70,12 @@
   }
 .talk .ring {
     fill: rgba(18, 17, 16, 0.72);
-    stroke: #f3eee3;
+    stroke: var(--paper);
     stroke-width: 2.2;
   }
 .talk .tri {
     fill: var(--accent);
-    stroke: #f3eee3;
+    stroke: var(--paper);
     stroke-width: 2;
     stroke-linejoin: round;
   }
@@ -85,7 +85,7 @@
     bottom: 12px;
     z-index: 1;
     font-size: 22px;
-    color: #f3eee3;
+    color: var(--paper);
   }
 .talk .side {
     display: grid;

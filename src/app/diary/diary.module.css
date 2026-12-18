@@ -60,7 +60,7 @@
   font-size: 11.5px;
   color: var(--text-3);
   cursor: pointer;
-  transition: color 0.2s, border-color 0.2s, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: color 0.2s, border-color 0.2s, transform 0.35s var(--spring);
 }
 .years button:hover {
   color: var(--ink);
@@ -96,7 +96,7 @@
   text-align: left;
   color: var(--text-2);
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: background 0.2s, color 0.2s, transform 0.35s var(--spring);
 }
 .row time {
   font-size: 11.5px;
@@ -228,7 +228,7 @@
   line-height: 1;
   text-align: center;
   opacity: 0;
-  transition: opacity 0.3s, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s;
+  transition: opacity 0.3s, transform 0.5s var(--spring), color 0.2s;
 }
 .edgePrev .edgeHint {
   margin-left: clamp(14px, 2vw, 28px);
@@ -311,7 +311,7 @@
   transform: translateY(12px);
   pointer-events: none;
   box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.6);
-  transition: opacity 0.25s, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s, border-color 0.2s;
+  transition: opacity 0.25s, transform 0.4s var(--spring), color 0.2s, border-color 0.2s;
 }
 .toTopShown {
   opacity: 1;

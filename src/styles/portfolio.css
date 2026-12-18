@@ -363,7 +363,7 @@
   border-radius: 14px;
   background: var(--bg-soft);
   transition:
-    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 0.35s var(--spring),
     border-color 0.25s;
 }
 .pf-cases a:hover {
@@ -510,7 +510,7 @@
   border: 1px solid var(--line-strong);
   border-radius: 14px;
   background: var(--bg-soft);
-  transition: border-color var(--t-fast) var(--ease), transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: border-color var(--t-fast) var(--ease), transform 320ms var(--spring);
 }
 .pf-numbers a:is(:hover, :focus-visible) {
   border-color: var(--accent);
@@ -1047,7 +1047,7 @@
   background: var(--bg-soft);
   transition:
     border-color var(--t-fast) var(--ease),
-    transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform 320ms var(--spring);
 }
 .pf-pager a:is(:hover, :focus-visible) {
   border-color: var(--accent);

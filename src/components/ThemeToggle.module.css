@@ -1,36 +1,65 @@
 .theme {
+  position: relative;
   width: 40px;
   height: 40px;
   display: grid;
   place-items: center;
   border-radius: 50%;
   color: var(--text-2);
+  overflow: hidden;
   transition:
     color var(--t-fast) var(--ease),
     background-color var(--t-fast) var(--ease),
-    transform 480ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform var(--t-spring) var(--spring);
 }
 .theme:hover {
   color: var(--text);
   background: var(--surface);
-  transform: rotate(-24deg);
+  transform: rotate(-14deg);
 }
-.sun,
+/* 두 그림은 버튼 아래쪽 한 점을 축으로 돌아, 하나가 지면 다른 하나가 뜨는 것처럼 보입니다. */
+.planet,
 .moon {
   grid-area: 1 / 1;
-  width: 28px;
-  height: 28px;
-  transform-origin: center;
+  width: 30px;
+  height: 30px;
+  transform-origin: 50% 150%;
   transition:
-    transform var(--t-base) var(--ease),
+    transform var(--t-spring) var(--spring),
     opacity var(--t-base) var(--ease);
 }
-/* 어두운 화면에서는 해를 보여 줘 '밝게 바꾸기'를 알립니다. */
+/* 어두운 화면에서는 따뜻한 행성을 보여 줘 '밝게 바꾸기'를 알립니다. */
 :global(:root[data-theme='dark']) .moon {
   opacity: 0;
-  transform: rotate(-40deg) scale(0.6);
+  transform: rotate(-70deg) scale(0.7);
 }
-:global(:root[data-theme='light']) .sun {
+:global(:root[data-theme='light']) .planet {
   opacity: 0;
-  transform: rotate(40deg) scale(0.6);
+  transform: rotate(70deg) scale(0.7);
+}
+
+/* 연필로 찍은 작은 위성. 평소에는 숨어 있다가 마우스를 올리면 버튼 둘레의 궤도를 한 바퀴 돕니다. */
+.satellite {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: var(--accent);
+  offset-path: path('M5 22 C5 13 13 8 20 8 C29 8 35 13 35 19 C35 27 27 32 20 32 C11 32 5 29 5 22 Z');
+  offset-rotate: 0deg;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .theme:hover .satellite {
+    opacity: 1;
+    animation: orbit var(--t-orbit) linear infinite;
+  }
+}
+@keyframes orbit {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
 }

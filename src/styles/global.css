@@ -442,7 +442,7 @@ main {
 /* 글 카드 그림이 글 머리로 옮겨 가는 전환. 나머지 화면은 짧게 겹쳐 바뀝니다. */
 ::view-transition-group(.thumb-morph) {
   animation-duration: 520ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-timing-function: var(--ease);
 }
 ::view-transition-old(.thumb-morph),
 ::view-transition-new(.thumb-morph) {
@@ -453,7 +453,7 @@ main {
   animation: 220ms ease both page-out;
 }
 ::view-transition-new(root) {
-  animation: 360ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both page-in;
+  animation: 360ms var(--ease) 60ms both page-in;
 }
 @keyframes page-out {
   to { opacity: 0; }
@@ -470,11 +470,30 @@ main {
 }
 
 /* ───────────────────────── 그림 불러오기 ─────────────────────────
-   받는 중에는 빈 종이가 은은하게 흐르고, 다 받으면 흐릿했다가 또렷해집니다.
-   받지 못한 그림은 src/scripts/images.ts 가 손그림 안내 그림으로 바꿉니다. */
+   받는 중에는 그림 자리에 작은 밤하늘 창이 열립니다. 색연필 빛이 번진 어두운 하늘에 먼지 별이 깔리고,
+   연필로 그린 우주선 하나가 비스듬히 슉 지나갑니다. 다 받으면 흐릿했다가 또렷해집니다.
+   받지 못한 그림은 src/scripts/images.ts 가 손그림 안내 그림으로 바꿉니다.
+   색과 시간은 design-system/tokens.ts 의 COSMOS. 움직임 줄이기 설정이면 우주선이 가운데 멈춰 있습니다. */
 img[data-img='loading'] {
-  background: linear-gradient(100deg, var(--surface) 30%, var(--surface-2) 50%, var(--surface) 70%) 0 0 / 300% 100%;
-  animation: img-wait 1.6s ease-in-out infinite;
+  background-color: var(--cosmos-sky);
+  background-image:
+    url('/cosmos/ship.svg'),
+    url('/cosmos/dust.svg'),
+    radial-gradient(120% 90% at 12% 0%, var(--cosmos-glow), transparent 62%),
+    radial-gradient(90% 80% at 100% 100%, var(--cosmos-glow-2), transparent 58%);
+  background-repeat: no-repeat, repeat, no-repeat, no-repeat;
+  background-size: min(22%, 96px) auto, 220px 220px, 100% 100%, 100% 100%;
+  background-position: -40% 72%, 0 0, 0 0, 0 0;
+  animation: ship-fly var(--t-ship) var(--ease-in-out) infinite;
+}
+@keyframes ship-fly {
+  0% {
+    background-position: -40% 72%, 0 0, 0 0, 0 0;
+  }
+  58%,
+  100% {
+    background-position: 140% 28%, -14px 6px, 0 0, 0 0;
+  }
 }
 img[data-img='ready'] {
   animation: img-reveal 520ms var(--ease) both;
@@ -486,14 +505,6 @@ img[data-img='broken'] {
   outline: 1px dashed var(--line);
   outline-offset: -1px;
 }
-@keyframes img-wait {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: 0 0;
-  }
-}
 @keyframes img-reveal {
   from {
     opacity: 0;
@@ -504,6 +515,9 @@ img[data-img='broken'] {
   img[data-img='loading'],
   img[data-img='ready'] {
     animation: none;
+  }
+  img[data-img='loading'] {
+    background-position: 50% 50%, 0 0, 0 0, 0 0;
   }
 }
 

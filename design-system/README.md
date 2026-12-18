@@ -38,6 +38,9 @@ design-system/
 | `src/components/Thumbnail.tsx` | 썸네일 구도(`nightLayout`, `paperLayout`, `bareLayout`)와 칠 색 |
 | `src/components/Doodle.tsx`, `ActivityMark.tsx`, `ChapterArt.tsx` | 선 굵기, 점선 간격, 칠 어긋남, 활동 그림 칠 |
 | `src/lib/art.ts` | 썸네일 색 고르기(`artColors`) |
+| `src/components/ThemeToggle.tsx`, `Header.tsx`, `ToTop.tsx` | 우주 낙서 포인트(고리 행성과 궤도 달, 로고 한 획 그리기, 궤적 별)와 움직임 토큰 |
+| `src/styles/global.css`, `public/cosmos/` | 그림을 불러오는 동안의 밤하늘 창과 우주선(`COSMOS`) |
+| `scripts/check-css.mjs` | 블로그 CSS 가 토큰 값을 그대로 베끼지 않았는지 검사 |
 | `src/lib/visuals` | 그림 엔진 전체를 다시 내보냄. 편집기와 마크다운이 씀 |
 | `skills/blog-visuals` | AI가 따르는 스킬. 이 폴더의 규칙, 틀, 검사기를 씀 |
 | `/studio/design` | 토큰, 틀, 좋은 예와 나쁜 예를 휴대폰, 태블릿, PC 폭으로 미리 보고 검사 |
@@ -53,6 +56,7 @@ design-system/
 node design-system/scripts/tokens.mjs
 
 # 이 폴더 전체 검사 (토큰 최신, 바깥 의존 없음, 틀과 좋은 예 통과, 나쁜 예는 걸림, 규칙 문서 빠짐 없음)
+# 이어서 블로그 CSS 가 토큰과 같은 색, 움직임 곡선을 그대로 적지 않았는지 봅니다
 npm run check:design
 
 # 그림 하나 검사하고 그려 보기 (블로그 스킬 명령)

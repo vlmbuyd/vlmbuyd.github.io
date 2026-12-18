@@ -200,7 +200,7 @@ html.viewer-open {
   padding: 2px 10px;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.6);
-  color: #f3eee3;
+  color: var(--paper);
   font-size: 17px;
   pointer-events: none;
 }

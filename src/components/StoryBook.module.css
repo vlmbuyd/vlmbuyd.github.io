@@ -15,7 +15,7 @@
   width: clamp(calc(var(--space-9) + var(--space-7)), 15vw, calc(2 * var(--space-9)));
   padding: 6px 6px 16px;
   transform: rotate(-5deg);
-  background: #efe9dc;
+  background: var(--photo-paper);
   border-radius: 2px;
   box-shadow: 0 7px 14px #0003;
 }

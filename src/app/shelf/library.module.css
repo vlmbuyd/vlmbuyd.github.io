@@ -199,7 +199,7 @@
   letter-spacing: 0.1em;
 }
 .night .number {
-  color: #f3eee3;
+  color: var(--paper);
 }
 .label {
   bottom: 8%;

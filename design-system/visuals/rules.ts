@@ -69,7 +69,7 @@ export function pencilFor(category: string | undefined, seed: string, color?: st
 export const DONTS = [
   { id: 'reuse', text: '다른 글의 낙서를 다시 쓰거나 조금만 바꿔 쓰기. 글마다 그 글의 장면을 새로 그립니다.', codes: ['name-taken', 'reused-strokes', 'motif-reused'] },
   { id: 'overlap', text: '글자끼리, 글자와 선, 글자와 상자 테두리가 겹치기. 상자 밖으로 글자가 삐져나오기.', codes: ['text-overlap', 'text-on-line', 'text-on-border', 'text-in-box', 'text-overflow', 'out-of-bounds'] },
-  { id: 'childish', text: '얼굴(눈, 입), 캐릭터, 하트, 반짝이 여러 개 같은 유치한 장식.', codes: ['face-like', 'too-many-sparkles', 'childish-word'] },
+  { id: 'childish', text: '얼굴(눈, 입), 캐릭터, 하트, 반짝이 여러 개 같은 유치한 장식. 우주를 그릴 때도 얼굴 달린 로켓, 우주인 캐릭터, 외계인, 웃는 별, 은하 그라데이션은 넣지 않습니다.', codes: ['face-like', 'too-many-sparkles', 'childish-word'] },
   { id: 'heavy', text: '면을 먹으로 꽉 채우거나 굵은 획을 남발해 그림이 무거워 보이기.', codes: ['heavy-ink', 'heavy-fill', 'heavy-line'] },
   { id: 'dark', text: '칠한 면이나 강조 색이 바탕만큼 어두워 그림이 꺼져 보이기.', codes: ['fill-too-dark', 'color-too-dark'] },
   { id: 'icon-copy', text: '전구, 톱니 하나만 덩그러니 놓는 아이콘 옮겨 그리기. 글의 생각을 장면으로 바꿉니다.', codes: ['too-few'] },
@@ -84,4 +84,4 @@ export const DONTS = [
 export type DontId = (typeof DONTS)[number]['id'];
 
 /** 유치해 보이게 만드는 말. 장면 설명(note)에 나오면 다시 생각해 봅니다. */
-export const CHILDISH_WORDS = ['얼굴', '웃는', '미소', '눈동자', '귀여운', '캐릭터', '마스코트', '하트', '무지개', '이모지', '반짝반짝', '말풍선'] as const;
+export const CHILDISH_WORDS = ['얼굴', '웃는', '미소', '눈동자', '귀여운', '캐릭터', '마스코트', '하트', '무지개', '이모지', '반짝반짝', '말풍선', '외계인', '우주인', '웃는 별', '별님', '꼬마 로켓'] as const;

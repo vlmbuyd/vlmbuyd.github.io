@@ -41,9 +41,12 @@
 .wordmark :global(.doodle) {
   filter: url(#pencil-mark);
 }
-.loop {
-  transform-box: fill-box;
-  transform-origin: 46% 72%;
+.pen {
+  fill: none;
+  stroke: white; /* 가림막의 보이는 부분 */
+  stroke-width: 48;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .underline {
   overflow: visible;
@@ -54,23 +57,25 @@
   filter: url(#pencil-mark);
 }
 
-/* 고리를 살짝 뒤로 당겼다가 오른쪽으로 기울이며 밑줄을 다시 긋습니다. */
+/* 마우스를 올리면 6 과 b 를 겹친 첫 글자만 펜 한 획으로 다시 그려지고, 이어서 밑줄이 그어집니다.
+   나머지 글자는 그대로 있고, 움직임 줄이기 설정이면 다 그려진 로고로 둡니다. */
 @media (prefers-reduced-motion: no-preference) {
-  .home:is(:hover, :focus-visible) .loop {
-    animation: wind-up var(--t-spring) ease-in-out;
+  .home:is(:hover, :focus-visible) .pen {
+    stroke-dasharray: 1;
+    animation: pen-draw var(--t-draw) var(--ease-in-out) both;
   }
   .home:is(:hover, :focus-visible) .underline path {
     stroke-dasharray: 1;
-    animation: underline var(--t-slow) var(--ease-in-out);
+    animation: underline-in calc(var(--t-draw) + var(--t-base)) var(--ease) both;
   }
 }
-@keyframes wind-up {
-  30% { transform: rotate(-10deg) scale(1.04); }
-  62% { transform: rotate(4deg); }
+@keyframes pen-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
 }
-@keyframes underline {
-  0%, 100% { stroke-dashoffset: 0; }
-  30% { stroke-dashoffset: 1; }
+@keyframes underline-in {
+  0%, 62% { stroke-dashoffset: 1; }
+  100% { stroke-dashoffset: 0; }
 }
 
 /* ── 알약 메뉴 ── */

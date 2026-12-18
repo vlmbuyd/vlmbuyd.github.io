@@ -1,0 +1,32 @@
+.top {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.trail {
+  width: 14px;
+  height: 14px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.6;
+}
+.path {
+  stroke-dasharray: 2 3;
+  transition: stroke-dashoffset var(--t-slow) var(--ease);
+}
+.star {
+  stroke: var(--accent);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--t-spring) var(--spring);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .top:hover .path {
+    stroke-dashoffset: -10;
+  }
+  .top:hover .star {
+    transform: translate(2px, -3px) rotate(45deg);
+  }
+}

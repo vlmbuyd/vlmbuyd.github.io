@@ -31,12 +31,24 @@
   --pencil-lavender: #b7a8db;
   --pencil-clay: #cf977a;
   --pencil-oat: #e2d8c3;
+  /* 사진 인화지 */
+  --photo-paper: #efe9dc;
+  --photo-ink-2: #5a554b;
+  --photo-ink-3: #7c776c;
   /* 밤하늘 썸네일 카드 */
   --night-bg: #121315;
   --night-ink: #f4eddd;
   --night-tint: #465e9a;
   --night-paper: #211f20;
   --night-accent: #99b6ff;
+  /* 우주 낙서 포인트 */
+  --cosmos-sky: #121315;
+  --cosmos-glow: rgba(143, 166, 236, 0.18);
+  --cosmos-glow-2: rgba(183, 168, 219, 0.1);
+  --cosmos-star: #f4eddd;
+  --t-ship: 2.8s;
+  --t-meteor: 900ms;
+  --t-orbit: 3.2s;
   /* 글꼴 */
   --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
   --font-serif: 'Instrument Serif', 'Gowun Batang', 'Times New Roman', serif;

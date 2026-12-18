@@ -34,7 +34,7 @@ function NightThumb({ art, logo, shape = 'card', boil = 'hover', draw = false, c
   const id = useId();
 
   return (
-    <div className={clsx(s.thumb, s[shape], 'thumb', className)} style={vars({ '--thumb-bg': art.bg })}>
+    <div className={clsx(s.thumb, s[shape], 'thumb', 'night', className)} style={vars({ '--thumb-bg': art.bg })}>
       <svg viewBox={`0 0 ${L.W} ${L.H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
           <radialGradient id={id} cx={`${L.gx}%`} cy={`${L.gy}%`} r="95%">
