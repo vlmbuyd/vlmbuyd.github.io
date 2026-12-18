@@ -18,6 +18,7 @@ export default function Footer() {
             <span>
               <strong>{SITE.name}</strong>
               <span className={s.role}>{SITE.role}</span>
+              <span className={s.focus}>프론트엔드에 집중</span>
             </span>
           </Link>
 

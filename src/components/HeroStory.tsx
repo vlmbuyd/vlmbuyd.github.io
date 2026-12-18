@@ -19,10 +19,11 @@ function Intro() {
       <div className={s.hello}>
         <p className={s.hi}>안녕하세요,</p>
         <h1 id="intro-title">
-          프론트엔드에 집중하는
+          제품을 아끼는 프로덕트 엔지니어,
           <br />
-          프로덕트 엔지니어 {SITE.name}입니다.
+          {SITE.name}입니다.
         </h1>
+        <p className={s.focus}>{SITE.focus}</p>
         <p className={s.line}>탄탄한 기본기 위에서, 쓰는 사람에게 무엇이 필요한지 먼저 묻고 만듭니다.</p>
         <SocialLinks ids={['github', 'velog', 'email']} className={s.quick} />
       </div>

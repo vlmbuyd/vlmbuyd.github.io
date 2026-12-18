@@ -49,6 +49,12 @@
   letter-spacing: -0.045em;
   line-height: 1.32;
 }
+/* 직함 아래에 연필로 덧붙인 것처럼 작게 씁니다. */
+.focus {
+  margin: -4px 0 12px;
+  color: var(--text-2);
+  font: 400 clamp(17px, 1.5vw, 20px)/1.4 var(--font-hand);
+}
 .line {
   margin: 0;
   color: var(--text-2);
