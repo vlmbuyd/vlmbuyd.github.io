@@ -6,32 +6,24 @@ const blue = 'var(--accent)';
 const paper = 'var(--bg)';
 const wash = 'var(--sketch-wash)';
 
-/** 종이 한 장. 위에 연필로 그린 말판 게임이 있습니다. */
+/** 종이 한 장. 연필로 그은 사다리 게임과 그 위를 따라 내려간 한 갈래, 옆에 놓인 연필 */
 function Paper() {
   return (
     <>
       <path d="M140 352l324-20-6-250" strokeWidth="13" opacity=".15" />
       <path d="M112 86q172-16 334-8l8 246q-166 14-332 12Z" fill={paper} />
-      <path
-        className={s.draw}
-        pathLength={1}
-        d="M160 298q40-6 62-44t70-18 64-30 20-68"
-        stroke={blue}
-        strokeWidth="4"
-        strokeDasharray="0.02 0.035"
-      />
-      {[
-        [160, 298],
-        [214, 262],
-        [278, 238],
-        [340, 210],
-      ].map(([cx, cy], i) => (
-        <circle key={cx} cx={cx} cy={cy} r="15" fill={i % 2 ? wash : paper} />
-      ))}
-      <path d="M378 128l9-19 9 19 21 2-16 14 5 21-19-11-19 11 5-21-16-14Z" fill={blue} />
-      <path d="M148 124h46m-46 18h28" opacity=".6" />
-      <rect x="168" y="168" width="34" height="34" rx="6" fill={wash} transform="rotate(-10 185 185)" />
-      <path d="M178 180h.5m13 12h.5" strokeWidth="6" />
+      <path d="M172 112h36m24 0h36m24 0h36m24 0h36" strokeWidth="3" opacity=".4" />
+      <path d="M190 128v170M250 128v170M310 128v170M370 128v170" opacity=".55" />
+      <path d="M190 160h60m-60 86h60m0-46h60m0-28h60m-60 90h60" opacity=".55" />
+      <path className={s.draw} pathLength={1} d="M190 128v32h60v40h60v62h60v36" stroke={blue} strokeWidth="5" />
+      <circle cx="370" cy="312" r="7" fill={blue} stroke={blue} />
+      <g transform="translate(26 10) rotate(-34 420 300)">
+        <path d="M400 291h112v18H400Z" fill={paper} />
+        <path d="M400 291l-28 9 28 9Z" fill={wash} />
+        <path d="M380 297.4l-8 2.6 8 2.6Z" fill="currentColor" />
+        <path d="M494 291v18" />
+        <path d="M494 291h18v18h-18Z" fill={blue} opacity=".85" />
+      </g>
     </>
   );
 }
@@ -67,7 +59,7 @@ function Code() {
   );
 }
 
-/** 사용자 손에 건넨 서비스. 휴대폰에 마음이 닿은 표시 */
+/** 사용자 손에 건넨 서비스. 휴대폰과 잘 닿았다는 짧은 답장 */
 function Phone() {
   return (
     <>
@@ -78,14 +70,7 @@ function Phone() {
       <path d="M232 214h88v66h-88Z" fill={paper} />
       <path d="M248 262l18-24 14 16 10-10 16 18" stroke={blue} strokeWidth="3.5" />
       <path d="M374 112q-2-36 36-36t38 32q0 32-34 32l-18 16 4-18q-24-6-26-26Z" fill={paper} />
-      <path
-        className={s.draw}
-        pathLength={1}
-        d="M411 118q-24-14-18-28 8-12 18 0 10-12 18 0 6 14-18 28Z"
-        fill={blue}
-        stroke={blue}
-        strokeWidth="2.5"
-      />
+      <path className={s.draw} pathLength={1} d="M396 106l11 11 22-24" stroke={blue} strokeWidth="5" />
     </>
   );
 }
