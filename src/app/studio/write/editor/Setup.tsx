@@ -10,7 +10,7 @@
  * 토큰과 키는 이 브라우저(localStorage)에만 두고 어디에도 올리지 않습니다.
  * 토큰 만들기 주소는 GitHub 공식 문서의 '주소로 토큰 칸 미리 채우기' 규칙을 따릅니다.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Anthropic from '@anthropic-ai/sdk';
 import clsx from 'clsx';
 import { connect, disconnect, useOwner } from '@/app/maps/github';
@@ -28,6 +28,9 @@ const TOKEN_URL =
     contents: 'write',
   }).toString();
 const KEY_URL = 'https://platform.claude.com/keys/api-keys';
+/** 블로그 편집 토큰 자리 (src/app/maps/github.ts 와 같은 이름) */
+const TOKEN_KEY = 'site-editor:github-token';
+const NOTICE_KEY = 'blog-writer:skill-notice-hidden';
 
 type Check = { kind: 'idle' } | { kind: 'busy' } | { kind: 'ok'; text: string } | { kind: 'bad'; text: string };
 
@@ -74,11 +77,31 @@ export default function Setup({
   const [gh, setGh] = useState<Check>({ kind: 'idle' });
   const [key, setKey] = useState<Check>({ kind: 'idle' });
   const [closed, setClosed] = useState(false);
+  const [hasToken, setHasToken] = useState<boolean | undefined>(undefined);
+  const [full, setFull] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
     cachedSkill().then((x) => setSkill(x ?? null));
     setHasKey(!!readSetting(API_KEY));
+    setHasToken(!!readSetting(TOKEN_KEY));
+    try {
+      setClosed(localStorage.getItem(NOTICE_KEY) === '1');
+    } catch {}
   }, []);
+
+  // 토큰은 있는데 라이팅 스킬을 이 기기에 아직 못 읽어 뒀으면, 조용히 한 번 읽어 봅니다.
+  const tried = useRef(false);
+  useEffect(() => {
+    if (always || tried.current || owner.status !== 'owner' || skill !== null) return;
+    tried.current = true;
+    loadSkillFromGitHub().then((r) => {
+      if (typeof r !== 'string') {
+        setSkill(r);
+        onSkill?.(r);
+      }
+    });
+  }, [always, owner.status, skill, onSkill]);
 
   const ghDone = owner.status === 'owner';
   const skillDone = !!skill;
@@ -88,7 +111,45 @@ export default function Setup({
   const allDone = ghDone && skillDone;
   // 처음부터 다 돼 있으면 보이지 않고, 이번에 막 끝냈으면 '끝났어요' 를 보여 준 뒤 닫을 수 있게 합니다.
   const freshlyDone = gh.kind !== 'idle' || key.kind !== 'idle';
-  if (!always && (loading || closed || (allDone && !freshlyDone))) return null;
+  // 블로그 첫 화면에서는 GitHub 토큰이 없을 때만 처음 설정을 펼칩니다. 토큰이 이미 있으면 새로 고쳐도 다시 뜨지 않고,
+  // 문제가 있을 때만 한 줄 안내를 보여 줍니다. Claude 키는 선택이라 없어도 아무것도 띄우지 않습니다.
+  if (!always && !full && !freshlyDone) {
+    if (hasToken === undefined || (hasToken && loading)) return null;
+    if (hasToken && owner.status === 'error') {
+      return (
+        <p className={clsx(s.callout, s.bad)} role="status">
+          {owner.message}{' '}
+          <button type="button" onClick={() => setFull(true)}>
+            토큰 다시 연결
+          </button>
+        </p>
+      );
+    }
+    if (ghDone && !skillDone) {
+      if (closed) return null;
+      return (
+        <p className={clsx(s.hint, s.setupNotice)} role="status">
+          라이팅 스킬을 아직 못 읽었어요. 퇴고할 때 지침으로 써요.{' '}
+          <button type="button" onClick={() => (setGh({ kind: 'busy' }), readSkill())}>
+            다시 읽기
+          </button>{' '}
+          <button
+            type="button"
+            onClick={() => {
+              setClosed(true);
+              try {
+                localStorage.setItem(NOTICE_KEY, '1');
+              } catch {}
+            }}
+          >
+            닫기
+          </button>
+        </p>
+      );
+    }
+    if (ghDone) return null;
+  }
+  if (!always && dismissed) return null;
 
   const readSkill = async () => {
     const r = await loadSkillFromGitHub();
@@ -230,7 +291,7 @@ export default function Setup({
       {!always && allDone && (
         <div className={s.row}>
           <span className={s.saved}>설정이 끝났어요</span>
-          <button type="button" onClick={() => setClosed(true)}>
+          <button type="button" onClick={() => setDismissed(true)}>
             닫기
           </button>
         </div>

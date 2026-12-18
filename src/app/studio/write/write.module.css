@@ -1414,6 +1414,17 @@
 }
 
 /* ───────── 처음 설정 ───────── */
+.setupNotice {
+  margin-block: 4px 20px;
+}
+.setupNotice button {
+  border: 0;
+  background: none;
+  padding: 0 2px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .setup {
   display: grid;
   gap: 16px;
