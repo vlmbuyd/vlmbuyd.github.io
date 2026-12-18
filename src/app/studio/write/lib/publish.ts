@@ -82,6 +82,8 @@ export type PublishInput = {
   /** 머리말까지 붙인 완성 마크다운. 그림은 아직 draft-image:id 로 적혀 있습니다. */
   markdown: string;
   imageIds: string[];
+  /** content/drafts 의 초안에서 시작한 글이면 그 경로. 발행 커밋에서 함께 지웁니다. */
+  removePath?: string;
   /** 그 사이 바뀐 것을 알면서도 덮어쓸 때 */
   force?: boolean;
   /** 편집기에서 새로 그린 썸네일 낙서. 같은 커밋에 src/data/doodles.json 을 고쳐 넣습니다. */
@@ -141,6 +143,7 @@ export async function publish(input: PublishInput, onStep?: (msg: string) => voi
     const md = await gh<{ sha: string }>('/git/blobs', { method: 'POST', body: JSON.stringify({ content: markdown, encoding: 'utf-8' }) });
     entries.push({ path, mode: '100644', type: 'blob', sha: md.sha });
     if (input.path && input.path !== path) entries.push({ path: input.path, mode: '100644', type: 'blob', sha: null });
+    if (input.removePath && input.removePath !== path && files.has(input.removePath)) entries.push({ path: input.removePath, mode: '100644', type: 'blob', sha: null });
 
     const nextTree = await gh<{ sha: string }>('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: head.tree.sha, tree: entries }) });
     const message = `${input.path ? '글 고치기' : '글 올리기'}: ${input.title}`;

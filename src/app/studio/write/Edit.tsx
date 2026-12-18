@@ -37,6 +37,7 @@ import { ConflictError, gitBlobSha, publish, waitForLive } from './lib/publish';
 import { cachedSkill, lint, modeFor, type Finding, type Mode, type Skill } from './lib/skill';
 import { revise, readSetting, API_KEY, MODEL_KEY, MODELS, ReviseError } from './lib/revise';
 import { likeness, sentences } from './lib/diff';
+import { PLACEHOLDER } from './lib/importNote';
 import s from './write.module.css';
 
 export function slugify(title: string) {
@@ -427,9 +428,11 @@ export default function Edit({ initial, onBack }: { initial: Draft; onBack: () =
     const fm = checkFrontMatter(writeMeta({ ...meta, date: meta.date || nowISO() }, draft.current.frontMatter));
     if (fm) list.push(fm);
     if (owner.status !== 'owner') list.push('작업실에서 GitHub 를 연결해야 발행할 수 있어요.');
+    // 공부 노트를 AI 가 정리해 준 경우, 내 말로 채울 자리가 남아 있으면 그대로 올라가지 않게 막습니다.
+    if (panel === 'publish' && editorRef.current?.getText().includes(PLACEHOLDER)) list.push(`'${PLACEHOLDER} 한두 줄)' 자리를 내 정리로 채워 주세요.`);
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [meta, slug, owner.status]);
+  }, [meta, slug, owner.status, panel]);
 
   const doPublish = async (force = false) => {
     const ed = editorRef.current;
@@ -445,7 +448,7 @@ export default function Edit({ initial, onBack }: { initial: Draft; onBack: () =
     setPub({ phase: 'running', step: '준비하는 중' });
     try {
       const r = await publish(
-        { title: m.title, slug: slugRef.current, category: m.category, path: draft.current.path, sha: draft.current.sha, markdown, imageIds: draftImageIds(markdown), force, doodle: draft.current.doodle && draft.current.doodle.name === m.motif ? draft.current.doodle : undefined },
+        { title: m.title, slug: slugRef.current, category: m.category, path: draft.current.path, sha: draft.current.sha, markdown, imageIds: draftImageIds(markdown), force, removePath: draft.current.repoDraft, doodle: draft.current.doodle && draft.current.doodle.name === m.motif ? draft.current.doodle : undefined },
         (step) => setPub({ phase: 'running', step }),
       );
       const parts = splitPost(r.markdown);
@@ -453,7 +456,7 @@ export default function Edit({ initial, onBack }: { initial: Draft; onBack: () =
       metaRef.current = readMeta(parts.frontMatter);
       setMetaState(metaRef.current);
       ed.commands.setContent(markdownToDoc(parts.body), { emitUpdate: false });
-      draft.current = { ...draft.current, path: r.path, sha, frontMatter: parts.frontMatter, body: parts.body, doc: ed.getJSON(), publishedAt: Date.now(), dirty: false, updatedAt: Date.now() };
+      draft.current = { ...draft.current, path: r.path, repoDraft: undefined, sha, frontMatter: parts.frontMatter, body: parts.body, doc: ed.getJSON(), publishedAt: Date.now(), dirty: false, updatedAt: Date.now() };
       slugManual.current = true;
       await putDraft(draft.current);
       await addSnapshot({ draftId: draft.current.id, at: Date.now(), label: '발행', frontMatter: parts.frontMatter, body: parts.body });
@@ -820,6 +823,7 @@ export default function Edit({ initial, onBack }: { initial: Draft; onBack: () =
             </div>
           </dl>
           <p className={s.hint}>저장소 main 에 커밋 하나로 올라가고, 사이트는 몇 분 안에 다시 만들어져요. 사진도 함께 올라가요.</p>
+          {draft.current.repoDraft && <p className={s.hint}>저장소의 초안 <span className="mono">{draft.current.repoDraft}</span> 는 같은 커밋에서 지워져요.</p>}
           {problems.length > 0 && (
             <ul className={s.problems}>
               {problems.map((p) => (

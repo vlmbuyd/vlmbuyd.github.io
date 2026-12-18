@@ -9,6 +9,7 @@ import GithubSlugger from 'github-slugger';
 import { codeToHtml } from 'shiki';
 import { blogInlineExtensions } from './markdown-inline';
 import { sketchBlockHtml } from '@ds/visuals/sketch';
+import { httpStudyHref } from './httpStudy';
 
 export type Heading = { depth: number; slug: string; text: string };
 
@@ -87,7 +88,7 @@ export async function renderMarkdown(md: string, opts: { resolveLink?: (href: st
       },
       link({ href, title, tokens }) {
         const text = this.parser.parseInline(tokens);
-        const to = opts.resolveLink ? opts.resolveLink(href) : href;
+        const to = httpStudyHref(opts.resolveLink ? opts.resolveLink(href) : href);
         const t = title ? ` title="${title}"` : '';
         const external = /^https?:\/\//.test(to);
         return `<a href="${to}"${t}${external ? ' target="_blank" rel="noopener"' : ''}>${text}</a>`;

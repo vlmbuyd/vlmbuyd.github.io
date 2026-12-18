@@ -14,6 +14,8 @@ export type Draft = {
   id: string;
   /** 이미 올라간 글을 고칠 때의 저장소 경로 */
   path?: string;
+  /** content/drafts 에서 불러온 초안이면 그 경로. 발행할 때 같은 커밋에서 지웁니다. */
+  repoDraft?: string;
   /** 불러올 때의 파일 sha. 그 사이 누가 고쳤는지 알아보는 데 씁니다. */
   sha?: string;
   /** 주소에 쓰는 파일 이름 (확장자 없이) */

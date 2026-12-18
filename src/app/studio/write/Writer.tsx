@@ -2,7 +2,8 @@
 
 /**
  * /studio/write 의 첫 화면. 이 기기에 저장된 쓰던 글과, 이미 올라간 글을 고릅니다.
- * 주소의 ?d=글id 로 쓰던 글을, ?open=경로 로 올라간 글을 바로 엽니다.
+ * 주소의 ?d=글id 로 쓰던 글을, ?open=경로 로 올라간 글을, ?repo=경로 로 저장소의 초안(content/drafts)을 바로 엽니다.
+ * '공부 대화로 노트 만들기' 에 AI 가 정리한 노트를 붙여 넣으면 새 study 초안이 됩니다.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -12,9 +13,11 @@ import { askPersist, deleteDraft, getDraft, listDrafts, newId, putDraft, type Dr
 import { readMeta, splitPost, writeMeta } from './lib/frontmatter';
 import { fetchPost } from './lib/publish';
 import { markdownToDoc } from './lib/markdown';
-import Edit from './Edit';
+import Edit, { slugify } from './Edit';
 import s from './write.module.css';
 import Setup from './editor/Setup';
+import ImportNote from './editor/ImportNote';
+import n from './editor/import.module.css';
 
 export type PostIndex = { path: string; slug: string; title: string; category: string; date: string };
 
@@ -37,7 +40,7 @@ function blank(): Draft {
   };
 }
 
-export default function Writer({ posts }: { posts: PostIndex[] }) {
+export default function Writer({ posts, repoDrafts = [], notePrompt = '' }: { posts: PostIndex[]; repoDrafts?: PostIndex[]; notePrompt?: string }) {
   const [open, setOpen] = useState<Draft | null>(null);
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [query, setQueryText] = useState('');
@@ -88,17 +91,60 @@ export default function Writer({ posts }: { posts: PostIndex[] }) {
     [openDraft],
   );
 
+  /** AI 가 정리한 노트(머리말과 본문)로 이 기기에 새 초안을 만듭니다. */
+  const fromNote = useCallback(
+    async (note: { frontMatter: string; body: string }, repoDraft?: string, slug = '') => {
+      const now = Date.now();
+      const meta = readMeta(note.frontMatter);
+      const d: Draft = {
+        id: newId(),
+        repoDraft,
+        slug: slug || slugify(meta.title),
+        frontMatter: note.frontMatter,
+        body: note.body,
+        doc: markdownToDoc(note.body),
+        title: meta.title,
+        createdAt: now,
+        updatedAt: now,
+      };
+      await putDraft(d);
+      openDraft(d);
+    },
+    [openDraft],
+  );
+
+  /** content/drafts 의 초안을 저장소에서 새로 읽어 이 기기의 초안으로 엽니다. 이미 연 적이 있으면 그것을 엽니다. */
+  const openRepoDraft = useCallback(
+    async (path: string) => {
+      setError('');
+      const mine = (await listDrafts()).find((d) => d.repoDraft === path);
+      if (mine) return openDraft(mine);
+      setBusy(path);
+      try {
+        const { text } = await fetchPost(path);
+        const { frontMatter, body } = splitPost(text);
+        await fromNote({ frontMatter, body }, path, path.split('/').pop()!.replace(/\.md$/, '').normalize('NFC'));
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+      } finally {
+        setBusy('');
+      }
+    },
+    [fromNote, openDraft],
+  );
+
   useEffect(() => {
     const p = new URLSearchParams(location.search);
     const id = p.get('d');
     const path = p.get('open');
     if (id) getDraft(id).then((d) => (d ? openDraft(d) : refresh()));
     else if (path) openPost(path);
+    else if (p.get('repo')) openRepoDraft(p.get('repo')!);
     else if (p.has('new')) {
       const d = blank();
       putDraft(d).then(() => openDraft(d));
     } else refresh();
-  }, [openDraft, openPost, refresh]);
+  }, [openDraft, openPost, openRepoDraft, refresh]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -144,6 +190,28 @@ export default function Writer({ posts }: { posts: PostIndex[] }) {
       <Setup />
 
       {error && <p className={clsx(s.callout, s.bad)}>{error}</p>}
+
+      {notePrompt && <ImportNote prompt={notePrompt} onNote={(note) => fromNote(note)} />}
+
+      {repoDrafts.length > 0 && (
+        <section className={s.homeSection}>
+          <h2>저장소에 있는 초안</h2>
+          <p className="faint">AI 가 저장소의 content/drafts 에 써 둔 노트예요. 열어서 다듬고 발행하면 초안 파일은 같은 커밋에서 지워져요.</p>
+          <ul className={s.postList}>
+            {repoDrafts.map((p) => (
+              <li key={p.path}>
+                <button type="button" onClick={() => openRepoDraft(p.path)} disabled={!!busy}>
+                  <b>{p.title || p.slug}</b>
+                  <span className="faint">
+                    {CATEGORY_META[p.category as keyof typeof CATEGORY_META]?.label ?? p.category} <span className={n.repo}>{p.path}</span>
+                    {busy === p.path && ' 불러오는 중'}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className={s.homeSection}>
         <h2>쓰던 글</h2>

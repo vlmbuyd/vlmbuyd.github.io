@@ -1,0 +1,124 @@
+'use client';
+
+/**
+ * 첫 화면의 '공부 대화로 노트 만들기'.
+ * AI 사이드패널에서 받은 노트(또는 대화 전체)를 붙여 넣으면 이 기기에 새 초안을 만들어 엽니다.
+ */
+import { useEffect, useRef, useState } from 'react';
+import clsx from 'clsx';
+import { extractNote, noteFromConversation } from '../lib/importNote';
+import { API_KEY, readSetting } from '../lib/revise';
+import s from '../write.module.css';
+import n from './import.module.css';
+
+type Phase = { kind: 'idle' } | { kind: 'raw' } | { kind: 'busy' } | { kind: 'error'; message: string };
+
+export default function ImportNote({ prompt, onNote }: { prompt: string; onNote: (note: { frontMatter: string; body: string }) => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
+  const [copied, setCopied] = useState(false);
+  const abort = useRef<AbortController | null>(null);
+  const promptBox = useRef<HTMLTextAreaElement>(null);
+  const [hasKey, setHasKey] = useState(false);
+  useEffect(() => setHasKey(!!readSetting(API_KEY)), [phase.kind]);
+
+  const copyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(prompt);
+    } catch {
+      // 클립보드를 못 쓰는 브라우저에서는 지침을 펼쳐 직접 복사하게 합니다.
+      promptBox.current?.select();
+      document.execCommand?.('copy');
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2400);
+  };
+
+  const make = async () => {
+    const note = extractNote(text);
+    if (note) return onNote(note);
+    setPhase({ kind: 'raw' });
+  };
+
+  const viaClaude = async () => {
+    abort.current?.abort();
+    const ctl = new AbortController();
+    abort.current = ctl;
+    setPhase({ kind: 'busy' });
+    try {
+      await onNote(await noteFromConversation(text, prompt, ctl.signal));
+    } catch (e) {
+      setPhase({ kind: 'error', message: e instanceof Error ? e.message : String(e) });
+    }
+  };
+
+
+  return (
+    <section className={clsx(s.homeSection, n.card)} aria-labelledby="import-note-title">
+      <div className={n.head}>
+        <h2 id="import-note-title">공부 대화로 노트 만들기</h2>
+        {!open && (
+          <button type="button" onClick={() => setOpen(true)}>
+            열기
+          </button>
+        )}
+      </div>
+      <ol className={n.steps}>
+        <li>
+          책을 읽기 전에 AI에게 <b>https://vlmbuyd.github.io/study-notes.md 를 읽고 따라 줘</b> 라고 보내거나, 아래 지침을 복사해 붙여 넣어요. 그다음 편하게 묻고, 끝나면 <b>블로그 노트로 정리</b> 라고 보내요.
+          <div className={s.row}>
+            <button type="button" onClick={copyPrompt}>
+              {copied ? '복사했어요' : 'AI에게 줄 지침 복사'}
+            </button>
+          </div>
+        </li>
+        <li>AI가 준 코드 블록을 복사해 여기에 붙여 넣으면 study 초안이 만들어져요. 대화를 통째로 붙여 넣어도 돼요.</li>
+      </ol>
+
+      {open && (
+        <>
+          <textarea
+            className={clsx(n.paste, s.code)}
+            value={text}
+            onChange={(e) => (setText(e.target.value), phase.kind !== 'busy' && setPhase({ kind: 'idle' }))}
+            placeholder={'---\ntitle: "..."\ncategory: study\n---\n## 책 내용 정리\n...'}
+            aria-label="AI가 정리한 노트나 대화"
+            spellCheck={false}
+          />
+          {phase.kind === 'raw' && (
+            <div className={s.callout}>
+              <p>노트 형식이 아니라 대화로 보여요. {hasKey ? 'Claude 에게 지침대로 정리해 달라고 할까요? 요금은 처음 설정에 넣은 API 키로 나가요.' : '대화하던 AI에게 지침을 붙여 넣어 정리를 받거나, 처음 설정에서 Anthropic API 키를 넣으면 여기서 바로 정리할 수 있어요.'}</p>
+              {hasKey && (
+                <button type="button" onClick={viaClaude}>
+                  Claude 로 정리하기
+                </button>
+              )}
+            </div>
+          )}
+          {phase.kind === 'busy' && (
+            <div className={s.row}>
+              <p className={s.working}>Claude 가 대화를 노트로 정리하는 중</p>
+              <button type="button" onClick={() => (abort.current?.abort(), setPhase({ kind: 'idle' }))}>
+                멈추기
+              </button>
+            </div>
+          )}
+          {phase.kind === 'error' && <p className={clsx(s.callout, s.bad)}>{phase.message}</p>}
+          <div className={s.row}>
+            <button type="button" className={s.primary} disabled={!text.trim() || phase.kind === 'busy'} onClick={make}>
+              노트 초안 만들기
+            </button>
+            <button type="button" onClick={() => (setOpen(false), setText(''), setPhase({ kind: 'idle' }))}>
+              닫기
+            </button>
+          </div>
+          <details className={n.prompt}>
+            <summary>AI에게 줄 지침 보기</summary>
+            <textarea ref={promptBox} className={s.code} readOnly value={prompt} aria-label="AI에게 줄 지침" />
+          </details>
+        </>
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,6 @@
+interface:
+  display_name: "공부 노트"
+  short_description: "공부 대화를 블로그 study 노트 초안으로 정리"
+  default_prompt: "$study-notes로 이 대화를 블로그 노트로 정리해줘."
+policy:
+  allow_implicit_invocation: true
