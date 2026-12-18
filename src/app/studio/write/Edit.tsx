@@ -382,7 +382,7 @@ export default function Edit({ initial, onBack }: { initial: Draft; onBack: () =
     if (!meta.title.trim()) list.push('제목을 써 주세요.');
     if (!slug) list.push('주소를 정해 주세요.');
     if (slug && !/^[\p{L}\p{N}][\p{L}\p{N}-]*$/u.test(slug)) list.push('주소에는 글자, 숫자, - 만 쓸 수 있어요.');
-    const fm = checkFrontMatter(writeMeta(meta, draft.current.frontMatter));
+    const fm = checkFrontMatter(writeMeta({ ...meta, date: meta.date || nowISO() }, draft.current.frontMatter));
     if (fm) list.push(fm);
     if (owner.status !== 'owner') list.push('작업실에서 GitHub 를 연결해야 발행할 수 있어요.');
     return list;
@@ -514,7 +514,7 @@ export default function Edit({ initial, onBack }: { initial: Draft; onBack: () =
     return () => window.removeEventListener('keydown', onKey);
   }, [flush, panel, startRevise]);
 
-  const chars = useEditorState({ editor, selector: ({ editor: e }) => (e ? (e.storage.characterCount?.characters?.() as number | undefined) ?? 0 : 0) });
+  const chars = useEditorState({ editor, selector: ({ editor: e }) => (e ? e.state.doc.textBetween(0, e.state.doc.content.size, '\n', ' ').replace(/\s+/g, ' ').trim().length : 0) });
 
   const addTag = (raw: string) => {
     const list = raw
@@ -680,22 +680,26 @@ export default function Edit({ initial, onBack }: { initial: Draft; onBack: () =
               </label>
             </details>
           </header>
-          <div className="wrap">
-            <hr className={s.rule} />
-          </div>
-          <div className={clsx('wrap', s.bodyWrap)}>
+          <div className={clsx('wrap', post.body, s.bodyWrap)}>
+            <aside className={clsx(post.meta, s.side)}>
+              <dl>
+                <div>
+                  <dt>글자</dt>
+                  <dd>{(chars ?? 0).toLocaleString('ko-KR')}</dd>
+                </div>
+              </dl>
+              <p className={s.keys}>
+                <kbd>/</kbd> 블록 고르기
+                <br />
+                <kbd>{keyLabel('⌘/')}</kbd> 단축키
+              </p>
+            </aside>
             <div className={clsx(post.main, s.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(slug || 'draft') })} data-editor-area="">
               {editor && <BlockHandle editor={editor} onRevise={startRevise} />}
               <EditorContent editor={editor} />
               {editor && <BubbleBar editor={editor} onRevise={startRevise} onKeep={keepSelection} linkOpen={linkOpen} setLinkOpen={setLinkOpen} />}
             </div>
           </div>
-          <footer className={clsx('wrap', s.foot)}>
-            <span>글자 {(chars ?? 0).toLocaleString('ko-KR')}</span>
-            <span>
-              <kbd>/</kbd> 블록 고르기 <kbd>{keyLabel('⌘/')}</kbd> 단축키
-            </span>
-          </footer>
         </article>
       )}
 

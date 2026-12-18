@@ -10,6 +10,7 @@ import Suggestion from '@tiptap/suggestion';
 import { PluginKey } from '@tiptap/pm/state';
 import clsx from 'clsx';
 import s from '../write.module.css';
+import { keyLabel } from './keys';
 
 export type BlockItem = {
   id: string;
@@ -131,7 +132,7 @@ export function SlashMenu() {
               <b>{item.label}</b>
               <small>{item.hint}</small>
             </span>
-            {item.shortcut && <kbd>{item.shortcut}</kbd>}
+            {item.shortcut && <kbd>{keyLabel(item.shortcut)}</kbd>}
           </button>
         ))
       )}

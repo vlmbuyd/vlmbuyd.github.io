@@ -6,10 +6,7 @@
 
 /* ── 공통 단추와 입력 ── */
 
-.writer button,
-.home button,
-.sheet button,
-.panel button {
+:where(.writer, .home, .sheet, .panel) :where(button) {
   font: inherit;
   color: inherit;
   cursor: pointer;
@@ -237,6 +234,7 @@
 .draftItem,
 .postList button {
   flex: 1;
+  width: 100%;
   min-width: 0;
   display: grid;
   gap: 3px;
@@ -287,7 +285,8 @@
 }
 .bar {
   position: sticky;
-  top: 0;
+  top: var(--header-h, 0px);
+  transition: top 420ms var(--ease);
   z-index: 30;
   display: flex;
   align-items: center;
@@ -472,7 +471,17 @@
   margin: 22px 0 8px;
 }
 .bodyWrap {
-  max-width: 820px;
+  padding-top: 32px;
+}
+.side .keys {
+  margin-top: 24px;
+  color: var(--text-3);
+  line-height: 2.1;
+}
+@media (max-width: 860px) {
+  .side {
+    display: none;
+  }
 }
 .main {
   position: relative;
@@ -989,11 +998,18 @@
   flex-direction: column;
   background: var(--surface);
   border-left: 1px solid var(--line-strong);
-  top: calc(var(--header-h, 0px));
+  top: calc(var(--header-h, 0px) + var(--bar-h));
+  transition: top 420ms var(--ease);
   right: 0;
   bottom: 0;
   width: min(380px, 92vw);
   box-shadow: -10px 0 28px rgb(0 0 0 / 0.1);
+}
+:global(body:has(header[data-tucked])) .bar {
+  top: 0;
+}
+:global(body:has(header[data-tucked])) .panel {
+  top: var(--bar-h);
 }
 .panelHead {
   display: flex;
@@ -1056,6 +1072,9 @@
   }
   .withPanel {
     padding-bottom: 64dvh;
+  }
+  :global(body:has(header[data-tucked])) .panel {
+    top: auto;
   }
 }
 .askRow {
@@ -1357,6 +1376,7 @@
 @media (max-width: 860px) {
   .bodyWrap {
     padding-left: 44px;
+    padding-top: 24px;
   }
 }
 @media (max-width: 560px) {
