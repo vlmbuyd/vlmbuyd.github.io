@@ -183,8 +183,11 @@
     margin-top: 8px;
   }
   .pinned .topItem a {
-    color: var(--text-2);
+    color: var(--text-3);
     font-weight: 600;
+  }
+  .pinned .panel a.currentPart {
+    color: var(--text);
   }
   .pinned .subItem a {
     padding-left: 14px;
@@ -193,5 +196,36 @@
   .pinned .panel a.current {
     color: var(--accent);
     background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+}
+
+.toggleNow {
+  display: none;
+}
+/* 긴 페이지의 휴대폰 목차는 스크롤해도 숨기지 않고, 지금 읽는 묶음 이름을 함께 보여 줍니다. */
+@media (max-width: 960px) {
+  :global(body:has(header[data-tucked])) .rail.pinned:not(.open, :focus-within) {
+    transform: none;
+  }
+  .pinned .toggle {
+    grid-auto-flow: column;
+    gap: 8px;
+    width: auto;
+    max-width: calc(100vw - 36px);
+    padding: 0 16px 0 14px;
+    border-radius: 22px;
+    font-size: 18px;
+  }
+  .pinned .toggleNow {
+    display: block;
+    max-width: 52vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--text-2);
+  }
+  .pinned .panel {
+    max-height: min(70vh, 520px);
   }
 }

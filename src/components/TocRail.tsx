@@ -43,6 +43,7 @@ export default function TocRail({ headings, pinned, title = '이 글의 흐름' 
     <nav className={clsx(s.rail, open && s.open, pinned && s.pinned)} aria-label="목차" onMouseLeave={() => setOpen(false)}>
       <button type="button" className={s.toggle} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         <span className="hand">목차</span>
+        {pinned && at >= 0 && <span className={s.toggleNow}>{headings[at].text}</span>}
       </button>
       <ol className={s.ticks} aria-hidden="true" onMouseEnter={() => setOpen(true)}>
         {headings.map((h) => (
