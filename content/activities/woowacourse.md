@@ -184,7 +184,7 @@ records:
         extra:
           - { label: 서재 노트, href: /shelf/object-oriented/ }
       - title: 쫍(고)쫍(은) 공방
-        art: react
+        art: workshoporbit
         note: 좁은 주제 하나를 남에게 막힘없이 설명할 수 있을 때까지 파는 딥다이브 스터디를 직접 만들었습니다. 1기에서는 타입 추론을, 2기에서는 React가 에러와 로딩을 다루는 방식을 팠습니다.
         href: '/activities/woowacourse/#쫍-고-쫍-은-공방'
         extra:
@@ -281,7 +281,7 @@ records:
   - group: 쫍(고)쫍(은) 공방
     part: 스터디
     eyebrow: STUDY 05
-    art: react
+    art: workshoporbit
     note: 레벨1 테크살롱에서 꼬리 질문에 답하지 못한 뒤 만든 딥다이브 스터디입니다. 좁은 주제를 파고들어 다른 사람에게 설명할 수 있을 만큼의 깊이를 갖고, 그렇게 이해한 내용을 글과 발표로 나만의 언어로 완성하는 것을 목표로 했습니다. 중간에는 앙물(어뜯기)이라는 자리를 열어 그때까지 판 내용을 발표하고 자유롭게 질문을 받았습니다.
     items:
       - title: '1기: TS 컴파일러와 타입 추론'
