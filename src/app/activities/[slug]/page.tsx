@@ -347,7 +347,7 @@ export default async function ActivityPage({ params }: Params) {
               return (
                 <li key={it.title} data-reveal="" style={vars({ '--d': k % 4 })}>
                   <PluckLine tone="quiet" />
-                  <div className="record">
+                  <div className={clsx('record', it.photo && 'with-photo')}>
                     <div className="r-text">
                       {it.meta && <span className="r-meta mono">{it.meta}</span>}
                       {it.presentation ? (
@@ -398,6 +398,18 @@ export default async function ActivityPage({ params }: Params) {
                         </>
                       )}
                     </div>
+                    {it.photo && (
+                      <ViewTrigger
+                        uid={uid + '-photo'}
+                        className="r-photo"
+                        view={{ type: 'image', ...it.photo }}
+                        eyebrow={it.meta}
+                        title={it.title}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={it.photo.src} width={720} height={540} loading="lazy" decoding="async" alt={it.photo.alt} />
+                      </ViewTrigger>
+                    )}
                   </div>
                 </li>
               );

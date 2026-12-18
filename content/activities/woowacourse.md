@@ -35,7 +35,7 @@ sections:
   - group:레벨1 미션
   - group:레벨2 미션
   - part:스터디
-  - group:내가 했던 스터디
+  - group:참여한 스터디
   - group:JavaScript 딥다이브
   - group:이펙티브 타입스크립트
   - group:함수형 프로그래밍 딥다이브
@@ -68,6 +68,7 @@ records:
           - { label: 블로그 글, href: 'https://velog.io/@vlmbuyd/사용자의-84는-어디서-떠났을까' }
       - title: 실행 컨텍스트
         meta: 테크살롱
+        photo: { src: /photos/execution-talk.webp, alt: 실행 컨텍스트를 발표하며 화이트보드 앞에서 질문을 주고받는 모습 }
         note: 동작 원리를 보여 주려고 퀴즈 웹앱을 직접 만들어 발표했습니다.
         href: 'https://www.figma.com/proto/x2JXr0pKqvAkxPq0IggcyX/%ED%85%8C%ED%81%AC%EC%82%B4%EB%A1%B1--%EC%9E%90%EB%B0%94%EC%8A%A4%ED%81%AC%EB%A6%BD%ED%8A%B8-%EC%8B%A4%ED%96%89%EC%BB%A8%ED%85%8D%EC%8A%A4%ED%8A%B8-%EC%9B%90%EC%A0%95%EB%8C%80?node-id=0-91&scaling=contain&content-scaling=fixed&page-id=0%3A1'
         view: { type: figma }
@@ -76,6 +77,7 @@ records:
           - { label: 발표 회고, href: 'https://velog.io/@vlmbuyd/우아한테크코스-8기-레벨13-4주차-회고-나만의-뾰족한-송곳-만들기' }
       - title: 함수형 프로그래밍 맛보기
         meta: 테크살롱
+        photo: { src: /photos/functional-talk.webp, alt: 크루들 앞에서 함수형 프로그래밍 맛보기를 발표하는 모습 }
         note: 처음으로 대본 없이 발표하고, 코드랩으로 함께 실습했습니다.
         presentation: functional
         extra:
@@ -152,10 +154,10 @@ records:
           - { label: 1단계 BE PR, href: 'https://github.com/woowacourse/shopping-cart-full-stack/pull/23' }
           - { label: 2단계 FE PR, href: 'https://github.com/woowacourse/shopping-cart-full-stack/pull/45' }
           - { label: 3단계 설계 PR, href: 'https://github.com/woowacourse/shopping-cart-full-stack/pull/72' }
-  - group: 내가 했던 스터디
+  - group: 참여한 스터디
     part: 스터디
     display: studies
-    note: 레벨을 지나며 다섯 개의 스터디를 차례로 했습니다. 카드를 누르면 아래에서 스터디마다 한 일을, 서재 노트를 누르면 공부하며 정리한 글을 볼 수 있습니다.
+    note: 카드를 누르면 스터디에서 한 일을, 서재 노트를 누르면 공부하며 쓴 글을 볼 수 있습니다.
     items:
       - title: JavaScript 딥다이브
         art: callstack

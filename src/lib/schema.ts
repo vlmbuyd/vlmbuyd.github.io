@@ -234,6 +234,7 @@ export const activitySchema = z.object({
             learned: z.string().optional(),
             extra: z.array(link.extend({ embed: z.boolean().optional() })).default([]),
             presentation: z.enum(['demo', 'functional']).optional(),
+            photo: z.object({ src: z.string(), alt: z.string() }).optional(),
             /** 이 페이지 안에서 바로 열어 볼 방법 */
             view: viewSchema.optional(),
           }),

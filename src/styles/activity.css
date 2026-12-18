@@ -134,6 +134,49 @@
     display: block;
     padding: 22px 0;
   }
+.activity .record.with-photo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(160px, 24%, 224px);
+    column-gap: 28px;
+    align-items: center;
+  }
+.activity .with-photo .r-note {
+    text-wrap: balance;
+  }
+.activity .r-photo {
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: zoom-in;
+  }
+.activity .r-photo img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 5 / 3;
+    object-fit: cover;
+    transition: transform var(--t-base) var(--ease);
+  }
+.activity .r-photo:is(:hover, :focus-visible) img {
+    transform: scale(1.04);
+  }
+@media (max-width: 640px) {
+  .activity .record.with-photo {
+    grid-template-columns: minmax(0, 1fr) clamp(80px, 25vw, 110px);
+    gap: 6px 12px;
+  }
+  .activity .with-photo .r-text {
+    display: contents;
+  }
+  .activity .r-photo {
+    grid-area: 1 / 2 / 3;
+  }
+  .activity .r-photo img {
+    aspect-ratio: 4 / 3;
+  }
+  .activity .with-photo :is(.r-note, .r-actions) {
+    grid-column: 1 / -1;
+  }
+}
 .activity .r-meta {
     justify-self: start;
     font-size: 11.5px;
@@ -469,7 +512,7 @@
     color: var(--accent);
   }
 
-/* 내가 했던 스터디: 스터디마다 그림을 붙인 카드 */
+/* 참여한 스터디: 스터디마다 그림을 붙인 카드 */
 .activity .study-cards {
     list-style: none;
     margin: 0;
