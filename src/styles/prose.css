@@ -213,12 +213,11 @@
 .prose .img-row[data-count='4'] img {
   flex-basis: 180px;
 }
-/* 블로그에서 가져온 그림은 대부분 밝은 바탕을 전제로 배경 없이 그려져 있어,
-   어두운 화면에서는 글자가 바탕에 묻힙니다. 어두운 테마에서만 종이 한 장을 깔아 줍니다. */
+/* 블로그에서 가져온 그림 가운데 배경이 투명한 것은 어두운 화면에서 글자가 바탕에 묻힙니다.
+   그래서 어두운 테마에서는 그림 뒤에만 종이 색을 깝니다. 여백은 두지 않아서,
+   바탕이 있는 그림은 테두리 없이 그대로 보이고 투명한 부분에만 종이 색이 비칩니다. */
 :root:not([data-theme='light']) .prose img {
   background: #f3eee3;
-  padding: 10px;
-  box-sizing: border-box;
 }
 .prose figure {
   margin: 2em 0;
