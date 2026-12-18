@@ -242,9 +242,12 @@ function Figure({ src, alt, caption, width = 1440, height = 900, screenOnly }: {
   );
 }
 
-/** blog-visuals 설계도를 블로그 코드가 연필 손그림으로 그립니다. 색은 사이트 테마를 따릅니다. */
+/**
+ * blog-visuals 설계도를 블로그 코드가 연필 손그림으로 그립니다. 색은 사이트 테마를 따릅니다.
+ * 종이에서는 각 장이 A4 한 장에 들어가야 해서, 화면 그림처럼 웹 페이지에서만 보여 줍니다.
+ */
 function Sketch({ spec }: { spec: unknown }) {
-  return <div className="pf-sketch" dangerouslySetInnerHTML={{ __html: sketchFigure(spec as SketchSpec, { theme: 'site' }) }} />;
+  return <div className="pf-sketch pf-screen-only" dangerouslySetInnerHTML={{ __html: sketchFigure(spec as SketchSpec, { theme: 'site' }) }} />;
 }
 
 const roles = ['제품 기획', '화면 디자인', 'QA', 'SSE 탐색 개발', '오류 관측', 'AI 워크플로우'];
@@ -554,8 +557,8 @@ function WorkflowSheet() {
         구현에 맞춘 테스트를 막으려고 테스트는 구현 전에 요구사항만 보고 쓰게 했습니다. 단계마다 결과를 정해진 형식으로 돌려받아 Python 검증기가 확인하고, 기획을
         확정하기 전에는 노션, Figma, 이슈를 바꾸지 못하게 했습니다.
       </p>
-      <h3>효과는 어디까지 말할 수 있을까</h3>
-      <p>
+      <h3 className="pf-screen-only">효과는 어디까지 말할 수 있을까</h3>
+      <p className="pf-screen-only">
         실행마다 단계별 시간과 재시도 같은 기록을 PR 본문에 남기고, 같은 정의로 다시 잴 수 있는 측정 도구를 만들었습니다. 도입 전후 병합된 PR 316건을 다시 재
         보니 이렇게 바뀌었습니다.
       </p>
