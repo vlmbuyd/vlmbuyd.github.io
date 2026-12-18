@@ -2874,8 +2874,12 @@ const Scene = memo(function Scene2(props) {
       if (e.fromNode === spotlight) ids.add(e.toNode);
       if (e.toNode === spotlight) ids.add(e.fromNode);
     }
+    const spot = nodes.find((n) => n.id === spotlight);
+    if (spot) {
+      for (const n of nodes) if (n !== spot && contains(spot, n)) ids.add(n.id);
+    }
     return ids;
-  }, [spotlight, edges]);
+  }, [spotlight, edges, nodes]);
   const { back, front } = useMemo(() => stackNodes(nodes), [nodes]);
   const insets = useMemo(() => props.fitText ? diagramInsets(nodes) : void 0, [nodes, props.fitText]);
   const backRef = useRef(null);
@@ -2890,7 +2894,7 @@ const Scene = memo(function Scene2(props) {
         inset: insets == null ? void 0 : insets.get(n.id),
         editor: editing ? renderEditor(n) : void 0,
         state: {
-          selected: selectedNodes == null ? void 0 : selectedNodes.has(n.id),
+          selected: (selectedNodes == null ? void 0 : selectedNodes.has(n.id)) || spotlight === n.id,
           hovered: hovered === n.id,
           target: target === n.id,
           dim: near ? !near.has(n.id) && n.type !== "group" : void 0
@@ -2905,8 +2909,9 @@ const Scene = memo(function Scene2(props) {
       edges.map((e) => {
         const path = routes.get(e.id);
         if (!path) return null;
-        const dim = near ? !(e.fromNode === spotlight || e.toNode === spotlight) : void 0;
-        return /* @__PURE__ */ jsx(EdgeShape, { edge: e, path, selected: selectedEdges == null ? void 0 : selectedEdges.has(e.id), dim }, e.id);
+        const lit = !!spotlight && (e.fromNode === spotlight || e.toNode === spotlight);
+        const dim = near ? !lit : void 0;
+        return /* @__PURE__ */ jsx(EdgeShape, { edge: e, path, selected: (selectedEdges == null ? void 0 : selectedEdges.has(e.id)) || lit, dim }, e.id);
       }),
       props.svgOverlay
     ] }),
