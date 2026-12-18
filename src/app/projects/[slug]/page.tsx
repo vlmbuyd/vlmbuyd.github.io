@@ -10,7 +10,7 @@ import { activityOf, artFor, getProjects, projectParts } from '@/lib/content';
 import { renderMarkdown } from '@/lib/markdown';
 import { vars } from '@/lib/css';
 import s from '../project.module.css';
-import LinkIcon from '@/components/LinkIcon';
+import LinkIcon, { linkKind } from '@/components/LinkIcon';
 import KnotPortfolio from '../../portfolio/KnotPortfolio';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -59,11 +59,17 @@ export default async function ProjectPage({ params }: Params) {
           </p>
           {d.links.length > 0 && (
             <div className={s.cta} data-reveal="" style={vars({ '--d': 3 })}>
-              {d.links.map((l, k) => (
-                <a key={l.href} href={l.href} target="_blank" rel="noopener" className={clsx('btn', k === 0 && 'btn--solid')} data-ph="project_link" data-ph-project={project.id}>
-                  <LinkIcon href={l.href} size={17} /> {l.label} ↗
-                </a>
-              ))}
+              {d.links.map((l, k) => {
+                const kind = linkKind(l.href);
+                const github = kind === 'github';
+                return (
+                  <a key={l.href} href={l.href} target="_blank" rel="noopener" className={clsx('btn', k === 0 && 'btn--solid')} data-ph="project_link" data-ph-project={project.id}>
+                    <LinkIcon kind={kind} size={github ? 25 : 19} solid />
+                    {github && !/github/i.test(l.label) && <span className="sr-only">GitHub </span>}
+                    {l.label} ↗
+                  </a>
+                );
+              })}
             </div>
           )}
         </div>

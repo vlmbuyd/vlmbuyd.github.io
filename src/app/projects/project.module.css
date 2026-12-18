@@ -19,6 +19,8 @@
   letter-spacing: 0;
 }
 .title {
+  word-break: keep-all;
+  text-wrap: balance;
   margin: 16px 0 14px;
   font-size: clamp(44px, 6vw, 84px);
   letter-spacing: -0.05em;
@@ -32,8 +34,13 @@
 .cta {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px 20px;
   margin-top: 32px;
+}
+.cta a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .art {
   position: relative;
@@ -61,8 +68,8 @@
   }
   .teamHead .title {
     align-self: start;
-    font-size: clamp(32px, 7vw, 44px);
-    word-break: keep-all;
+    font-size: clamp(26px, 8vw, 44px);
+    line-height: 1.16;
   }
   .teamHead .tagline,
   .teamHead .cta {
