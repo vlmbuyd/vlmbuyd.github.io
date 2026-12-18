@@ -23,7 +23,7 @@ skills/study-notes/
 | 다른 폴더의 Claude Code, Codex | `bash skills/study-notes/install.sh` 한 번 |
 | 그 밖의 터미널 AI | `node skills/study-notes/scripts/note.mjs prompt` 로 지침을 출력해 붙여 넣습니다. 저장소에서 일하는 AI면 AGENTS.md 를 읽고 알아서 따릅니다 |
 | 브라우저 확장 (Claude 사이드패널, Codex, 다른 확장) | "https://vlmbuyd.github.io/study-notes.md 를 읽고 그대로 따라 줘" 라고 보냅니다. 주소를 못 읽는 AI면 편집기의 "AI에게 줄 지침 복사" 를 눌러 붙여 넣습니다. Claude 사이드패널은 이 말을 단축 명령(/)으로 저장해 두면 다음부터 한 번에 부릅니다 |
-| claude.ai, ChatGPT 같은 채팅 앱 | 위와 같습니다. 프로젝트 지침이나 맞춤 지침에 지침을 넣어 두면 매번 붙여 넣지 않아도 됩니다 |
+| claude.ai, ChatGPT 같은 채팅 앱 | 한 번만: 프로젝트(또는 내 GPT)를 만들어 지침 칸에 `note prompt` 출력(편집기 "AI에게 줄 지침 복사")을, 파일에 `public/study-notes/http-book.md` 를 올립니다. 그다음엔 "2장 공부할 거야" 만 말합니다 |
 
 채팅 AI는 책을 `https://vlmbuyd.github.io/study-notes/http/u번호.md` 에서 읽습니다. 스터디판은 자바스크립트로 그려져 주소만으로는 본문이 안 보일 수 있어서, `note.mjs sync-http-study ../http-study` 가 절마다 글자만 뽑아 `public/study-notes/http/` 에 둡니다. http-study 본문이 바뀌면 이 명령을 다시 돌립니다.
 

@@ -11,6 +11,8 @@ import { API_KEY, readSetting } from '../lib/revise';
 import s from '../write.module.css';
 import n from './import.module.css';
 
+const SHORTCUT = 'https://vlmbuyd.github.io/study-notes.md 를 읽고 그대로 따라 줘. 이번에 공부할 범위는: ';
+
 type Phase = { kind: 'idle' } | { kind: 'raw' } | { kind: 'busy' } | { kind: 'error'; message: string };
 
 export default function ImportNote({ prompt, onNote }: { prompt: string; onNote: (note: { frontMatter: string; body: string }) => Promise<void> }) {
@@ -22,6 +24,8 @@ export default function ImportNote({ prompt, onNote }: { prompt: string; onNote:
   const promptBox = useRef<HTMLTextAreaElement>(null);
   const [hasKey, setHasKey] = useState(false);
   useEffect(() => setHasKey(!!readSetting(API_KEY)), [phase.kind]);
+
+  const copyText = (t: string) => navigator.clipboard.writeText(t).catch(() => {});
 
   const copyPrompt = async () => {
     try {
@@ -72,6 +76,26 @@ export default function ImportNote({ prompt, onNote }: { prompt: string; onNote:
               {copied ? '복사했어요' : 'AI에게 줄 지침 복사'}
             </button>
           </div>
+        </li>
+        <li>
+          매번 주소를 붙이기 귀찮으면 한 번만 설정해 두세요. 그다음부터는 <b>2장 공부할 거야</b> 만 말하면 돼요.
+          <ul className={n.setup}>
+            <li>
+              <b>ChatGPT</b>: 프로젝트(또는 내 GPT)를 하나 만들고, 지침 칸에 위 지침을 붙여 넣고, 파일에 <a href="/study-notes/http-book.md" download>책 파일(http-book.md)</a> 을 올려요.
+            </li>
+            <li>
+              <b>Claude 앱</b>: 프로젝트를 만들고 프로젝트 지침에 위 지침을, 프로젝트 지식에 같은 책 파일을 올려요.
+            </li>
+            <li>
+              <b>브라우저 확장</b>: 단축 명령이나 저장한 프롬프트에 이 문장을 넣어 두고 불러 써요.{' '}
+              <button type="button" onClick={() => copyText(SHORTCUT)}>
+                단축 문장 복사
+              </button>
+            </li>
+            <li>
+              <b>Claude Code, Codex</b>: 블로그 저장소에서 열면 따로 할 일이 없어요.
+            </li>
+          </ul>
         </li>
         <li>AI가 준 코드 블록을 복사해 여기에 붙여 넣으면 study 초안이 만들어져요. 대화를 통째로 붙여 넣어도 돼요.</li>
       </ol>

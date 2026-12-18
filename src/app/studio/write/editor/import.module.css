@@ -67,3 +67,14 @@
     font-size: 16px !important; /* 휴대폰에서 입력할 때 화면이 확대되지 않게 */
   }
 }
+
+/* 한 번만 설정해 두기 목록 */
+.setup {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding-left: 1.1em;
+}
+.setup button {
+  margin-left: 4px;
+}

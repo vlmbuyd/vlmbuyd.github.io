@@ -82,8 +82,18 @@ async function syncHttpStudy(repo) {
   process.env.HTTP_STUDY_DIR = repo;
   const site = await loadStudySite();
   fs.rmSync(TEXT_DIR, { recursive: true, force: true });
+  fs.rmSync(path.join(TEXT_DIR, '..', 'http-book.md'), { force: true });
   fs.mkdirSync(TEXT_DIR, { recursive: true });
   site.META.forEach((_, i) => fs.writeFileSync(path.join(TEXT_DIR, `u${i}.md`), unitText(site, i)));
+  // 채팅 AI 프로젝트(ChatGPT 프로젝트나 GPT, Claude 프로젝트)에 지식 파일로 한 번 올려 두는 책 한 권짜리 파일
+  const book = [
+    '# HTTP 완벽 가이드 스터디판 본문 (공부 짝 지식 파일)',
+    '',
+    `절마다 \`# u번호\` 제목으로 시작한다. 쪽 링크는 ${SITE}#p쪽번호, 절 링크는 ${SITE}#u번호.`,
+    '',
+    ...site.META.map((_, i) => unitText(site, i)),
+  ].join('\n');
+  fs.writeFileSync(path.join(TEXT_DIR, '..', 'http-book.md'), book);
   console.log(`절마다 읽기용 글 ${site.META.length}개를 ${path.relative(ROOT, TEXT_DIR)} 에 적었습니다. 주소: ${TEXT_URL}u번호.md`);
 }
 
