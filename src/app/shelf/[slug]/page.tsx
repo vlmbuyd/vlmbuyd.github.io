@@ -10,7 +10,7 @@ import PluckLine from '@/components/PluckLine';
 import MapPreview from '@/app/maps/MapPreview';
 import PostCard from '@/components/PostCard';
 import ChapterArt from '@/components/ChapterArt';
-import QABoard from '@/components/QABoard';
+import QABoard, { QACards, QACount, byBookOrder, loadThread, type QAItem } from '@/components/QABoard';
 import { decodeSlug, getSeries, isNote, readingMinutes, toSummary, type Post } from '@/lib/content';
 import { formatDate } from '@/lib/format';
 import { renderMarkdown } from '@/lib/markdown';
@@ -38,10 +38,14 @@ export default async function SeriesPage({ params }: Params) {
   const d = series.data;
   const notes = series.posts.filter(isNote);
   const published = series.posts.filter((p) => !isNote(p));
+  // 장으로 나눈 스터디는 장마다 정리 노트와 그 장에서 나눈 토론을 한자리에 묶습니다.
+  const talk = d.thread && d.chapters.length > 0 ? await loadThread(d.thread.file, d.chapters) : undefined;
   const groups = [
     { key: 'posts', eyebrow: 'Posts', title: '블로그에 올린 글', hint: d.kind === 'writing' ? '최근에 쓴 글부터 차례로 놓았습니다.' : undefined, items: published },
-    { key: 'notes', eyebrow: 'Notes', title: '정리 노트', hint: '블로그에 올리지 않고 혼자 정리해 둔 글', items: notes },
-  ].filter((g) => g.items.length > 0);
+    talk
+      ? { key: 'notes', eyebrow: 'Notes & Discussion', title: '정리 노트와 토론', hint: d.thread?.note, items: notes }
+      : { key: 'notes', eyebrow: 'Notes', title: '정리 노트', hint: '블로그에 올리지 않고 혼자 정리해 둔 글', items: notes },
+  ].filter((g) => g.items.length > 0 || (g.key === 'notes' && talk));
   const status = seriesStatus(series);
   const intro = series.body.trim() ? (await renderMarkdown(series.body)).html : '';
   return (
@@ -100,12 +104,25 @@ export default async function SeriesPage({ params }: Params) {
         </section>
       ) : (
         groups.map((g) => (
-          <section key={g.key} className={clsx('wrap', s.chapters, g.key === 'notes' && s.noteGroup)}>
-            <p className="eyebrow">{g.eyebrow}</p>
-            <h2 className={s.groupTitle}>
-              {g.title} <span className={clsx(s.groupCount, 'mono')}>{g.items.length}</span>
-            </h2>
-            {g.hint && <p className={clsx(s.groupHint, 'faint')}>{g.hint}</p>}
+          <section key={g.key} id={g.key === 'notes' && talk ? 'discussion' : undefined} className={clsx('wrap', s.chapters, g.key === 'notes' && s.noteGroup)}>
+            {g.key === 'notes' && talk ? (
+              <div className={s.groupHead}>
+                <div>
+                  <p className="eyebrow">{g.eyebrow}</p>
+                  <h2 className={s.groupTitle}>{g.title}</h2>
+                  {g.hint && <p className={clsx(s.groupHint, 'faint')}>{g.hint}</p>}
+                </div>
+                <QACount notes={g.items.length} asked={talk.filter((e) => e.kind === 'asked').length} answered={talk.filter((e) => e.kind === 'answered').length} />
+              </div>
+            ) : (
+              <>
+                <p className="eyebrow">{g.eyebrow}</p>
+                <h2 className={s.groupTitle}>
+                  {g.title} <span className={clsx(s.groupCount, 'mono')}>{g.items.length}</span>
+                </h2>
+                {g.hint && <p className={clsx(s.groupHint, 'faint')}>{g.hint}</p>}
+              </>
+            )}
             <PluckLine tone="play" />
             {g.key === 'posts' && d.kind === 'writing' ? (
               <div className={s.postRail}>
@@ -118,13 +135,13 @@ export default async function SeriesPage({ params }: Params) {
                 ))}
               </div>
             ) : (
-              <NoteChapters posts={g.items} chapters={d.chapters} color={d.color} />
+              <NoteChapters posts={g.items} chapters={d.chapters} color={d.color} talk={talk} group={d.thread?.file} />
             )}
           </section>
         ))
       )}
 
-      {d.thread && (
+      {d.thread && !talk && (
         <section className={clsx('wrap', s.chapters)}>
           <p className="eyebrow">Discussion</p>
           <QABoard {...d.thread} chapters={d.chapters} id="discussion" />
@@ -139,21 +156,22 @@ type Chapter = { title: string; from?: number; to?: number; orders?: number[]; n
 const month = (d: Date) => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
 
 /** 장마다 카드 한 장을 머리로 두고, 그 아래에 노트를 나열합니다. */
-function NoteChapters({ posts, chapters, color }: { posts: Post[]; chapters: Chapter[]; color?: string }) {
+function NoteChapters({ posts, chapters, color, talk, group = 'qa' }: { posts: Post[]; chapters: Chapter[]; color?: string; talk?: QAItem[]; group?: string }) {
   const inChapter = (c: Chapter) => (p: Post) => {
     const o = p.data.seriesOrder ?? -1;
     if (c.orders) return c.orders.includes(o);
     return o >= (c.from ?? Infinity) && o <= (c.to ?? -Infinity);
   };
   const rest = posts.filter((p) => !chapters.some((c) => inChapter(c)(p)));
+  const talkOf = (i: number) => (talk ?? []).filter((e) => e.chapter === i).sort(byBookOrder);
   const parts = [
-    ...chapters.map((c) => ({ ...c, items: posts.filter(inChapter(c)) })),
-    { title: chapters.length ? '그 밖의 노트' : '노트', note: undefined, art: 'openbook', items: rest },
-  ].filter((c) => c.items.length > 0);
+    ...chapters.map((c, i) => ({ ...c, items: posts.filter(inChapter(c)), qa: talkOf(i) })),
+    { title: chapters.length ? (talk ? '그 밖의 기록' : '그 밖의 노트') : '노트', note: undefined, art: 'openbook', items: rest, qa: talkOf(-1) },
+  ].filter((c) => c.items.length > 0 || c.qa.length > 0);
   return (
     <div className={s.noteChapters}>
       {parts.map((c, i) => {
-        const dates = c.items.map((p) => p.data.date.valueOf()).sort((x, y) => x - y);
+        const dates = [...c.items.map((p) => p.data.date.valueOf()), ...c.qa.map((e) => new Date(e.date).valueOf())].sort((x, y) => x - y);
         const first = month(new Date(dates[0]));
         const last = month(new Date(dates[dates.length - 1]));
         return (
@@ -172,14 +190,38 @@ function NoteChapters({ posts, chapters, color }: { posts: Post[]; chapters: Cha
                 <h3>{c.title}</h3>
                 {c.note && <p className={s.cardNote}>{c.note}</p>}
                 <div className={s.cardFoot}>
-                  <span className={s.cardCount}>{c.items.length}편</span>
+                  <span className={s.cardCount}>
+                    {c.items.length > 0 && <span>노트 {c.items.length}편</span>}
+                    {c.qa.length > 0 && <span>토론 {c.qa.length}개</span>}
+                  </span>
                   <span className={s.cardArt}>
                     <ChapterArt name={c.art ?? 'openbook'} color={color} />
                   </span>
                 </div>
               </div>
             </header>
-            <ChapterList posts={c.items} />
+            {talk ? (
+              <div className={s.chapterMain}>
+                {c.items.length > 0 && (
+                  <div className={s.chapterBlock}>
+                    <p className={s.blockLabel}>
+                      정리 노트 <span className="mono">{c.items.length}</span>
+                    </p>
+                    <ChapterList posts={c.items} />
+                  </div>
+                )}
+                {c.qa.length > 0 && (
+                  <div className={clsx(s.chapterBlock, s.talkBlock)} data-reveal="">
+                    <p className={s.blockLabel}>
+                      토론 <span className="mono">{c.qa.length}</span>
+                    </p>
+                    <QACards items={c.qa} group={group} section={c.title} />
+                  </div>
+                )}
+              </div>
+            ) : (
+              <ChapterList posts={c.items} />
+            )}
           </section>
         );
       })}

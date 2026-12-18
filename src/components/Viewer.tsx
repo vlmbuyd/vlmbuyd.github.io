@@ -21,6 +21,107 @@ function mountEmbeds(root: HTMLElement) {
   });
 }
 
+const SEEN = 'viewer-seen';
+function readSeen(): string[] {
+  try {
+    return JSON.parse(sessionStorage.getItem(SEEN) || '[]');
+  } catch {
+    return [];
+  }
+}
+/** 이미 펼쳐 본 카드에 표시를 남겨, 창을 닫고 돌아왔을 때 어디까지 읽었는지 보이게 합니다. */
+function markSeen(id: string) {
+  const all = new Set(readSeen());
+  all.add(id);
+  try {
+    sessionStorage.setItem(SEEN, JSON.stringify([...all]));
+  } catch {}
+  document.querySelectorAll<HTMLElement>(`[data-view-open="${CSS.escape(id)}"]`).forEach((el) => el.setAttribute('data-seen', ''));
+}
+function applySeen() {
+  readSeen().forEach((id) => document.querySelectorAll<HTMLElement>(`[data-view-open="${CSS.escape(id)}"]`).forEach((el) => el.setAttribute('data-seen', '')));
+}
+
+const groupIds = (group: string) => [...document.querySelectorAll<HTMLElement>(`[data-view-group="${CSS.escape(group)}"]`)].map((t) => t.id);
+
+const svg = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg>`;
+const PREV = 'M12.6 4.6 L7.2 10 L12.8 15.4';
+const NEXT = 'M7.4 4.6 L12.8 10 L7.2 15.4';
+const LIST = 'M3.6 5.4 L16.4 5.2 M3.6 10.1 L16.4 9.9 M3.6 14.8 L12.4 14.6';
+
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, html = '') => {
+  const n = document.createElement(tag);
+  n.className = cls;
+  n.innerHTML = html;
+  return n;
+};
+/** 제목을 HTML 로 옮기며, 백틱으로 감싼 코드 용어는 코드 서식으로 보여 줍니다. */
+const text = (s = '') => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/`([^`]+)`/g, '<code>$1</code>');
+
+/**
+ * 같은 묶음의 질문 목록을 창 왼쪽에 두고, 위에는 몇 번째인지와 이전, 다음 버튼을, 글 끝에는 다음 질문으로 가는 카드를 붙입니다.
+ * 목록은 페이지에 숨겨 둔 상자들의 순서를 그대로 따릅니다.
+ */
+function mountGroup(d: HTMLDialogElement, body: HTMLElement, id: string, group: string) {
+  const tpls = [...document.querySelectorAll<HTMLElement>(`[data-view-group="${CSS.escape(group)}"]`)];
+  const at = tpls.findIndex((t) => t.id === id);
+  const seen = new Set(readSeen());
+  seen.add(id);
+
+  let nav = d.querySelector<HTMLElement>('.v-nav');
+  if (!nav || nav.dataset.group !== group) {
+    nav?.remove();
+    nav = el('nav', 'v-nav');
+    nav.dataset.group = group;
+    nav.setAttribute('aria-label', '질문 목록');
+    let section: string | undefined;
+    let list: HTMLElement | null = null;
+    tpls.forEach((t) => {
+      const name = t.dataset.navSection;
+      if (!list || name !== section) {
+        section = name;
+        if (name) nav!.append(el('p', 'v-nav-section', text(name)));
+        list = el('ol', 'v-nav-list');
+        nav!.append(list);
+      }
+      const li = el('li', '');
+      const b = el('button', 'v-nav-item', `<span class="v-nav-title">${text(t.dataset.navTitle)}</span>${t.hasAttribute('data-nav-mine') ? '<span class="v-nav-mine">내 질문</span>' : ''}`);
+      b.setAttribute('type', 'button');
+      b.dataset.viewOpen = t.id;
+      li.append(b);
+      list!.append(li);
+    });
+    d.querySelector('.viewer-shell')?.prepend(nav);
+  }
+  nav.querySelectorAll<HTMLElement>('.v-nav-item').forEach((b) => {
+    const on = b.dataset.viewOpen === id;
+    b.toggleAttribute('aria-current', on);
+    b.toggleAttribute('data-seen', seen.has(b.dataset.viewOpen!));
+    if (on) {
+      const top = b.offsetTop - nav!.clientHeight / 2 + b.offsetHeight / 2;
+      if (b.offsetTop < nav!.scrollTop || b.offsetTop + b.offsetHeight > nav!.scrollTop + nav!.clientHeight) nav!.scrollTop = top;
+    }
+  });
+
+  const prev = tpls[at - 1];
+  const next = tpls[at + 1];
+  const pager = el(
+    'div',
+    'v-pager',
+    `<button type="button" class="v-pager-list" data-view-list aria-label="질문 목록 열기">${svg(LIST)}<span>목록</span></button>` +
+      `<button type="button" data-view-step="-1" aria-label="이전 질문"${prev ? '' : ' disabled'}>${svg(PREV)}</button>` +
+      `<span class="v-pager-at mono" aria-live="polite">${at + 1} / ${tpls.length}</span>` +
+      `<button type="button" data-view-step="1" aria-label="다음 질문"${next ? '' : ' disabled'}>${svg(NEXT)}</button>`,
+  );
+  body.querySelector('.v-side')?.append(pager);
+
+  const card = (t: HTMLElement | undefined, dir: 'prev' | 'next') =>
+    t
+      ? `<button type="button" class="v-step is-${dir}" data-view-open="${t.id}"><span class="v-step-dir">${dir === 'prev' ? svg(PREV) + '이전 질문' : '다음 질문' + svg(NEXT)}</span><span class="v-step-title">${text(t.dataset.navTitle)}</span></button>`
+      : '<span></span>';
+  if (prev || next) body.querySelector('.v-main')?.append(el('div', 'v-steps', card(prev, 'prev') + card(next, 'next')));
+}
+
 export default function Viewer() {
   const dialog = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -28,35 +129,85 @@ export default function Viewer() {
 
   useEffect(() => {
     let lastTrigger: HTMLElement | null = null;
+    /** 창을 열 때 기록에 한 칸을 더했는지. 뒤로 가기를 누르면 페이지를 떠나지 않고 창만 닫습니다. */
+    let pushed = false;
+
+    /** history.back() 으로 직접 일으킨 되돌림. 페이지의 다른 뒤로 가기 처리가 이를 페이지 이동으로 여기지 않게 막습니다. */
+    let expectPop = false;
+
+    const pageTrigger = (id: string) => document.querySelector<HTMLElement>(`[data-view-open="${CSS.escape(id)}"]:not(.viewer *)`);
 
     const open = (id: string, trigger: HTMLElement) => {
       const tpl = document.getElementById(id);
-      if (!dialog.current || !tpl || !body.current) return;
+      const d = dialog.current;
+      if (!d || !tpl || !body.current) return;
+      const switching = d.open;
+      const group = tpl.dataset.viewGroup;
       body.current.replaceChildren(...[...tpl.children].map((c) => c.cloneNode(true)));
       body.current.scrollTop = 0;
-      dialog.current.toggleAttribute('data-wide', tpl.hasAttribute('data-wide'));
+      d.toggleAttribute('data-wide', tpl.hasAttribute('data-wide'));
+      d.toggleAttribute('data-group', !!group);
+      d.removeAttribute('data-nav-open');
+      if (group) mountGroup(d, body.current, id, group);
+      else d.querySelector('.v-nav')?.remove();
       mountEmbeds(body.current);
-      lastTrigger = trigger;
-      dialog.current.showModal();
-      track('viewer_open', { title: body.current.querySelector('.v-title')?.textContent?.trim().slice(0, 80), page: location.pathname });
-      document.documentElement.classList.add('viewer-open');
-      requestAnimationFrame(() => dialog.current?.classList.add('is-open'));
+      lastTrigger = pageTrigger(id) ?? trigger;
+      if (group) markSeen(id);
+      track('viewer_open', { title: body.current.querySelector('.v-title')?.textContent?.trim().slice(0, 80), page: location.pathname, via: switching ? 'nav' : 'page' });
+      if (!switching) {
+        d.showModal();
+        document.documentElement.classList.add('viewer-open');
+        requestAnimationFrame(() => d.classList.add('is-open'));
+        if (group && !pushed) {
+          history.pushState({ ...history.state, viewer: id }, '');
+          pushed = true;
+        }
+      } else {
+        d.querySelector<HTMLElement>('.v-pager [data-view-step]:not([disabled])')?.focus({ preventScroll: true });
+      }
       // 창 안에 복사해 온 손글씨 밑줄은 페이지의 등장 감시를 받지 않으므로, 창이 열린 뒤 직접 그립니다.
-      window.setTimeout(() => body.current?.querySelectorAll('[data-draw]').forEach((el) => el.classList.add('is-in')), 260);
+      window.setTimeout(() => body.current?.querySelectorAll('[data-draw]').forEach((el) => el.classList.add('is-in')), switching ? 120 : 260);
     };
 
-    const close = () => {
+    const close = (fromHistory = false) => {
       const d = dialog.current;
       if (!d?.open) return;
+      if (pushed && !fromHistory) {
+        expectPop = true;
+        history.back();
+      }
+      pushed = false;
       d.classList.remove('is-open');
       const done = () => {
         d.close();
         body.current?.replaceChildren();
+        d.querySelector('.v-nav')?.remove();
         document.documentElement.classList.remove('viewer-open');
-        lastTrigger?.focus({ preventScroll: true });
+        if (!lastTrigger) return;
+        lastTrigger.focus({ preventScroll: true });
+        // 창에서 여러 질문을 넘겨 보았더라도, 마지막으로 본 카드 자리로 돌아와 표시해 둡니다.
+        if (d.hasAttribute('data-group')) {
+          document.querySelectorAll('.view-row.is-last').forEach((el) => el.classList.remove('is-last'));
+          lastTrigger.classList.add('is-last');
+          const r = lastTrigger.getBoundingClientRect();
+          if (r.top < 80 || r.bottom > innerHeight - 24) {
+            lastTrigger.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+          }
+        }
       };
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) done();
       else window.setTimeout(done, 200);
+    };
+
+    // 창을 열며 더한 기록 한 칸만 여기서 처리하고, 페이지 이동으로 번지지 않게 합니다.
+    const onPop = (e: PopStateEvent) => {
+      if (expectPop) {
+        expectPop = false;
+        e.stopImmediatePropagation();
+      } else if (pushed && dialog.current?.open) {
+        e.stopImmediatePropagation();
+        close(true);
+      }
     };
 
     const onClick = (e: MouseEvent) => {
@@ -68,6 +219,20 @@ export default function Viewer() {
         return;
       }
       if (target.closest('[data-viewer-close]')) return close();
+      const step = target.closest<HTMLElement>('[data-view-step]');
+      if (step) return go(Number(step.dataset.viewStep));
+      // 좁은 화면에서 목록을 펼친 채 바깥을 누르면 목록만 접습니다.
+      if (dialog.current?.hasAttribute('data-nav-open') && !target.closest('.v-nav, [data-view-list]')) {
+        dialog.current.removeAttribute('data-nav-open');
+        return;
+      }
+      if (target.closest('[data-view-list]')) {
+        const d = dialog.current;
+        const on = !d?.hasAttribute('data-nav-open');
+        d?.toggleAttribute('data-nav-open', on);
+        if (on) d?.querySelector<HTMLElement>('.v-nav [aria-current]')?.scrollIntoView({ block: 'center' });
+        return;
+      }
       // 큰 그림은 누르면 누른 곳을 중심으로 확대하고, 다시 누르면 줄입니다.
       const zoom = target.closest<HTMLElement>('[data-zoomable]');
       if (zoom && !zoom.dataset.dragged) {
@@ -87,10 +252,27 @@ export default function Viewer() {
       // 바깥 어두운 곳을 누르면 닫습니다.
       if (target === dialog.current) close();
     };
+    // 창 안에서 이전, 다음 질문으로 넘어갑니다.
+    const go = (delta: number) => {
+      const d = dialog.current;
+      const group = d?.hasAttribute('data-group') ? lastTrigger && document.getElementById(lastTrigger.dataset.viewOpen!)?.dataset.viewGroup : undefined;
+      if (!d || !group || !lastTrigger) return;
+      const ids = groupIds(group);
+      const next = ids[ids.indexOf(lastTrigger.dataset.viewOpen!) + delta];
+      if (next) open(next, lastTrigger);
+    };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && dialog.current?.open) {
+      const d = dialog.current;
+      if (!d?.open) return;
+      if (e.key === 'Escape') {
         e.preventDefault();
-        close();
+        if (d.hasAttribute('data-nav-open')) d.removeAttribute('data-nav-open');
+        else close();
+      } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && d.hasAttribute('data-group') && !e.altKey && !e.metaKey && !e.ctrlKey) {
+        const el = e.target as HTMLElement;
+        if (el.closest('pre, input, textarea')) return;
+        e.preventDefault();
+        go(e.key === 'ArrowLeft' ? -1 : 1);
       }
     };
     // 확대한 그림은 끌어서 둘러봅니다.
@@ -114,6 +296,8 @@ export default function Viewer() {
     };
     document.addEventListener('click', onClick);
     document.addEventListener('keydown', onKey);
+    window.addEventListener('popstate', onPop, true);
+    applySeen();
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('pointermove', onMove);
     document.addEventListener('pointerup', onUp);
@@ -121,6 +305,7 @@ export default function Viewer() {
     return () => {
       document.removeEventListener('click', onClick);
       document.removeEventListener('keydown', onKey);
+      window.removeEventListener('popstate', onPop, true);
       document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp);
@@ -132,6 +317,7 @@ export default function Viewer() {
   useEffect(() => {
     if (dialog.current?.open) dialog.current.close();
     document.documentElement.classList.remove('viewer-open');
+    applySeen();
   }, [pathname]);
 
   return (

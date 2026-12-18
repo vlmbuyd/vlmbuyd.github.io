@@ -248,6 +248,337 @@ html.viewer-open {
   border: 0;
   font-size: 12.5px;
 }
+/* 원래 자리 링크를 아이콘 하나로 줄인 경우 */
+.v-icon-link {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--text-2);
+  transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+.v-icon-link:hover,
+.v-icon-link:focus-visible {
+  color: var(--accent);
+  background: var(--surface);
+}
+.v-links li:has(.v-icon-link) {
+  display: flex;
+}
+/* 위에 붙여 둔 머리줄과 펼친 목록보다 닫기 버튼이 늘 위에 오게 합니다. */
+.viewer[data-group] .viewer-close {
+  z-index: 4;
+}
+/* 같은 묶음의 질문을 이어 보는 창: 왼쪽에 목록, 위에 몇 번째인지와 이전, 다음, 글 끝에 다음 질문 카드.
+   질문마다 창 크기가 달라지지 않도록 높이를 고정합니다. */
+.viewer[data-group] {
+  height: calc(100dvh - 48px);
+}
+.viewer[data-group] .viewer-shell {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  height: 100%;
+}
+.viewer[data-group] .viewer-body {
+  height: 100%;
+  max-height: none;
+}
+.v-nav {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 22px 12px 28px 16px;
+  border-right: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 55%, var(--bg-soft));
+  scrollbar-width: thin;
+}
+.v-nav-section {
+  margin: 18px 8px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-3);
+}
+.v-nav-section:first-child {
+  margin-top: 4px;
+}
+.v-nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.v-nav-item {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px 8px 22px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.5;
+  letter-spacing: -0.015em;
+  text-align: left;
+  word-break: keep-all;
+  cursor: pointer;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.v-nav-item::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 16px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  border: 1px solid var(--text-3);
+}
+.v-nav-item[data-seen]::before {
+  background: var(--text-3);
+}
+.v-nav-item:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+.v-nav-item[aria-current] {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--text);
+}
+.v-nav-item[aria-current]::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.v-nav-mine {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.v-pager {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.v-pager button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+.v-pager button:hover:not([disabled]),
+.v-pager button:focus-visible {
+  color: var(--accent);
+  background: var(--surface);
+}
+.v-pager button[disabled] {
+  opacity: 0.3;
+  cursor: default;
+}
+.v-pager svg,
+.v-step svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil);
+}
+.v-pager-at {
+  min-width: 52px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.v-pager .v-pager-list {
+  display: none;
+}
+.viewer[data-group] .v-side {
+  padding-top: 18px;
+}
+.viewer[data-group] .v-eyebrow {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-3);
+}
+.viewer[data-group] .v-links {
+  gap: 4px;
+}
+.v-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px dashed var(--line);
+}
+.v-step {
+  display: grid;
+  gap: 6px;
+  padding: 14px 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+.v-step.is-next {
+  text-align: right;
+}
+.v-step:hover,
+.v-step:focus-visible {
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+.v-step-dir {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.v-step.is-next .v-step-dir {
+  justify-self: end;
+}
+.v-step:hover .v-step-dir {
+  color: var(--accent);
+}
+.v-step-title {
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.prose .qa-pane-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.qa-gh {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--text-2);
+  text-decoration: none;
+}
+.qa-gh svg {
+  width: 19px;
+  height: 19px;
+}
+.qa-gh:hover {
+  color: var(--accent);
+  background: var(--surface);
+}
+/* 좁은 화면에서는 목록을 접어 두고, 목록 버튼을 누르면 창 위에 펼칩니다. */
+@media (max-width: 1099px) {
+  .viewer[data-group] .viewer-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .viewer[data-group] .v-nav {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 3;
+    width: min(340px, 86%);
+    padding-top: 20px;
+    border-radius: 20px 0 0 20px;
+    box-shadow: 24px 0 60px -30px rgba(0, 0, 0, 0.8);
+    transform: translateX(-104%);
+    visibility: hidden;
+    transition: transform 260ms var(--ease), visibility 0s linear 260ms;
+  }
+  .viewer[data-group][data-nav-open] .v-nav {
+    transform: none;
+    visibility: visible;
+    transition: transform 260ms var(--ease);
+  }
+  .viewer[data-group][data-nav-open] .viewer-body {
+    filter: brightness(0.6);
+  }
+  .v-pager .v-pager-list {
+    display: inline-flex;
+    margin-right: 4px;
+  }
+  /* 글을 내려 읽는 동안에도 목록과 이전, 다음 버튼이 위에 남아 있게 합니다. */
+  .viewer[data-group] .v-side {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding-bottom: 10px;
+    background: var(--bg-soft);
+    box-shadow: 0 1px 0 var(--line);
+  }
+  .viewer[data-group] .v-main {
+    padding-top: 22px;
+  }
+}
+@media (max-width: 860px) {
+  .viewer[data-group] {
+    width: calc(100vw - 16px);
+    height: calc(100dvh - 16px);
+    max-height: calc(100dvh - 16px);
+    border-radius: 16px;
+  }
+  .viewer[data-group] .v-side {
+    gap: 4px 8px;
+    padding: 14px 60px 0 12px;
+  }
+  .viewer[data-group] .v-eyebrow {
+    order: 3;
+    flex-basis: 100%;
+    padding: 2px 8px 0;
+  }
+  .viewer[data-group] .v-links {
+    order: 2;
+    margin: 0 0 0 auto;
+  }
+  .viewer[data-group] .v-pager {
+    order: 1;
+  }
+  .viewer[data-group] .viewer-close {
+    top: 12px;
+    right: 10px;
+  }
+  .viewer[data-group] .v-nav {
+    border-radius: 16px 0 0 16px;
+  }
+  .v-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin-top: 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .viewer[data-group] .v-nav {
+    transition: none;
+  }
+}
 .qa-split {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);

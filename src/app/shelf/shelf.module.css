@@ -570,9 +570,52 @@
   padding-top: 18px;
 }
 .cardCount {
+  display: grid;
+  gap: 2px;
   padding-bottom: 6px;
   color: #a39c8e;
   font-size: 13px;
+}
+/* 장마다 정리 노트와 토론을 한 칸에 묶고, 둘 사이는 넉넉히 띄웁니다. */
+.groupHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 24px 40px;
+  padding-bottom: 10px;
+}
+.groupHead .groupHint {
+  max-width: 62ch;
+}
+.chapterMain {
+  display: grid;
+  gap: 64px;
+  min-width: 0;
+}
+.chapterBlock > ol .chapter:first-child {
+  border-top: 0;
+}
+.blockLabel {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line-strong);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-2);
+}
+.blockLabel .mono {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+.talkBlock .blockLabel {
+  margin-bottom: 16px;
+  border-bottom: 0;
+  padding-bottom: 0;
 }
 .cardArt {
   flex: none;
@@ -595,6 +638,8 @@
   .postCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .noteChapter { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .chapterCard { position: static; min-height: 0; }
+  .chapterMain { gap: 48px; margin-top: 16px; }
+  .groupHead { flex-direction: column; align-items: start; }
   .cardArt { width: 92px; }
 }
 @media (max-width: 560px) {

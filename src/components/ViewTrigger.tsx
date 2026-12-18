@@ -4,6 +4,7 @@
 import clsx from 'clsx';
 import { embedSrc, type View } from '@/lib/embed';
 import { vars } from '@/lib/css';
+import LinkIcon from './LinkIcon';
 
 type Link = { label: string; href: string; internal?: boolean };
 
@@ -26,9 +27,15 @@ type Props = {
   children?: React.ReactNode;
   /** 질문과 답변을 나란히 펼칠 때처럼 창을 넓게 씁니다. */
   wide?: boolean;
+  /** 같은 group 끼리는 창 안의 목록과 이전, 다음 버튼으로 이어 봅니다. eyebrow 가 목록의 묶음 이름이 됩니다. */
+  group?: string;
+  /** 목록에서 내가 올린 것으로 표시합니다. */
+  mine?: boolean;
+  /** 원래 자리 링크를 글자 대신 아이콘 하나로 줄입니다. */
+  iconLinks?: boolean;
 };
 
-export default function ViewTrigger({ uid, view, html, href, eyebrow, title, note, byline, links = [], label = '여기서 보기', className, children, wide }: Props) {
+export default function ViewTrigger({ uid, view, html, href, eyebrow, title, note, byline, links = [], label = '여기서 보기', className, children, wide, group, mine, iconLinks }: Props) {
   const embed = view ? embedSrc(view, href) : undefined;
   const image = view?.type === 'image' ? view : undefined;
   if (!embed && !html && !image) return null;
@@ -58,7 +65,15 @@ export default function ViewTrigger({ uid, view, html, href, eyebrow, title, not
           <span>{label}</span>
         </button>
       )}
-      <div id={tplId} hidden data-wide={wide ? '' : undefined}>
+      <div
+        id={tplId}
+        hidden
+        data-wide={wide ? '' : undefined}
+        data-view-group={group}
+        data-nav-section={group ? eyebrow : undefined}
+        data-nav-title={group ? title : undefined}
+        data-nav-mine={group && mine ? '' : undefined}
+      >
         <div className="v-main">
           {embed && <div className="v-embed" style={vars({ '--ratio': embed.ratio })} data-embed-src={embed.src} data-embed-title={title} />}
           {image && (
@@ -85,7 +100,14 @@ export default function ViewTrigger({ uid, view, html, href, eyebrow, title, not
           <p className="v-title">{title}</p>
           {note && <p className="v-note">{note}</p>}
           <ul className="v-links">
-            {(href ?? image?.src) && (
+            {(href ?? image?.src) && iconLinks && (
+              <li>
+                <a className="v-icon-link" href={href ?? image?.src} target="_blank" rel="noopener" aria-label={sourceLabel} title={sourceLabel}>
+                  <LinkIcon href={href ?? image?.src} size={20} />
+                </a>
+              </li>
+            )}
+            {(href ?? image?.src) && !iconLinks && (
               <li>
                 <a className="arrow-link" href={href ?? image?.src} target="_blank" rel="noopener">
                   {sourceLabel} <span className="arrow">↗</span>
