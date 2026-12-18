@@ -25,7 +25,7 @@ function Intro() {
         </h1>
         <p className={s.focus}>{SITE.focus}</p>
         <p className={s.line}>탄탄한 기본기 위에서, 쓰는 사람에게 무엇이 필요한지 먼저 묻고 만듭니다.</p>
-        <SocialLinks ids={['github', 'velog', 'email']} className={s.quick} />
+        <SocialLinks ids={['github', 'velog', 'email']} size={38} className={s.quick} />
       </div>
     </section>
   );

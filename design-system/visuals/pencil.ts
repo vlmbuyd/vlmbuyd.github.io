@@ -28,9 +28,9 @@ const HATCH = `<pattern id="hatch" width="${h.size}" height="${h.size}" patternU
 /** 파일 하나로 뽑는 그림에 넣는 기본 연필 결과 빗금 */
 export const PENCIL_FILTERS = filter('pencil', GRAIN.pencil) + HATCH;
 
-/** 사이트 전체가 함께 쓰는 필터 모음: pencil, pencil-mark, pencil-boil, pencil-wild, hatch */
+/** 사이트 전체가 함께 쓰는 필터 모음: pencil, pencil-mark, pencil-fine, pencil-boil, pencil-wild, hatch */
 export function pencilDefs() {
-  return filter('pencil', GRAIN.pencil) + filter('pencil-mark', GRAIN.mark) + filter('pencil-boil', GRAIN.boil) + filter('pencil-wild', GRAIN.wild) + HATCH;
+  return filter('pencil', GRAIN.pencil) + filter('pencil-mark', GRAIN.mark) + filter('pencil-fine', GRAIN.fine) + filter('pencil-boil', GRAIN.boil) + filter('pencil-wild', GRAIN.wild) + HATCH;
 }
 
 const p = GRAIN.paperFile;

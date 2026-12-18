@@ -1,40 +1,44 @@
 /**
  * 연락처 아이콘. GitHub, velog, LinkedIn, 메일.
  * 사이트의 다른 그림처럼 연필로 그린 선 위에 색연필로 칠한 면을 살짝 어긋나게 깔았습니다.
- * 선 색은 currentColor 를 따릅니다.
+ * 테두리 선 색은 currentColor 를 따르고, 안쪽 기호는 칠한 색을 짙게 누른 같은 계열의 색으로 그립니다.
+ * 어두운 화면에서 밝은 테두리 선이 밝은 색연필 면 위로 지나가면 기호가 묻히기 때문입니다.
  */
 import { PENCILS } from '@ds/tokens';
 
 export type BrandId = 'github' | 'velog' | 'linkedin' | 'email';
 
-type Mark = { fill: string; tint: string; lines: { d: string; w?: number }[] };
+type Mark = { fill: string; tint: string; ink: string; lines: { d: string; w?: number }[]; shapes?: { d: string; transform?: string }[] };
+
+/** 깃허브 로고의 고양이 실루엣. 로고(16 칸, 반지름 8 원)에서 원을 빼고 고양이만 남겨, 아래는 원의 호로 닫았습니다. */
+const octocat =
+  'M10.55 15.59C10.15 15.67 10 15.42 10 15.21C10 14.94 10.01 14.08 10.01 13.01C10.01 12.26 9.76 11.78 9.47 11.53C11.25 11.33 13.12 10.65 13.12 7.58C13.12 6.7 12.81 5.99 12.3 5.43C12.38 5.23 12.66 4.41 12.22 3.31C12.22 3.31 11.55 3.09 10.02 4.13C9.38 3.95 8.7 3.86 8.02 3.86C7.34 3.86 6.66 3.95 6.02 4.13C4.49 3.1 3.82 3.31 3.82 3.31C3.38 4.41 3.66 5.23 3.74 5.43C3.23 5.99 2.92 6.71 2.92 7.58C2.92 10.64 4.78 11.33 6.56 11.53C6.33 11.73 6.12 12.08 6.05 12.6C5.59 12.81 4.44 13.15 3.72 11.94C3.57 11.7 3.12 11.11 2.49 11.12C1.82 11.13 2.22 11.5 2.5 11.65C2.84 11.84 3.23 12.55 3.32 12.78C3.48 13.23 4 14.09 6.01 13.72C6.01 14.39 6.02 15.02 6.02 15.21C6.02 15.42 5.87 15.66 5.47 15.59A8 8 0 0 0 10.55 15.59Z';
 
 const ring = 'M24 5.4 C34.6 5.2 42.8 13.4 42.6 24 C42.4 34.6 34.4 42.6 24 42.6 C13.4 42.8 5.4 34.6 5.4 24 C5.2 13.6 13.6 5.6 24 5.4 Z';
 const box = 'M9 9.5 Q9 7 12 7 L36 6.6 Q40.5 6.8 40.6 11 L41 37 Q41 41 37 41.2 L12 41 Q7.6 41 7.8 37 Z';
 const envelope = 'M6.6 13 L41.4 12.2 L41 36.4 L7 37.2 Z';
 
-// 기호도 테두리와 같은 연필 선으로 그립니다. 다만 테두리보다 조금 굵게 그어서 무엇의 아이콘인지 먼저 눈에 들어오게 합니다.
+// lines 의 첫 줄은 테두리, 나머지는 안쪽 기호입니다.
+// 기호는 덜 흔들리는 연필 선으로, 칠한 면보다 확실히 짙은 같은 계열 색으로 그어 무엇의 아이콘인지 먼저 눈에 들어오게 합니다.
 const MARKS: Record<BrandId, Mark> = {
-  // 깃허브 로고처럼 동그란 배지 안에 귀 달린 고양이의 윤곽을 한 붓으로 그립니다.
+  // 깃허브 로고처럼 동그란 배지 안에 귀 달린 고양이를 짙은 파랑으로 칠해 넣습니다.
   github: {
     tint: PENCILS.sky,
+    ink: '#23507F',
     fill: ring,
-    lines: [
-      { d: ring },
-      {
-        d: 'M15.4 24.4 C14.8 20.6 15.4 17.4 16.8 14.2 C18.6 14.6 20.4 15.8 21.6 17 C23.2 16.6 24.8 16.6 26.4 17 C27.6 15.8 29.4 14.6 31.2 14.2 C32.6 17.4 33.2 20.6 32.6 24.4 C32.8 28.6 30.4 31 27.4 31.8 C28.2 32.6 28.6 33.8 28.6 35.4 L28.6 41.2 M19.8 41.4 L19.8 37.8 C16.6 38.4 14.8 36.6 13.8 34.8 C13.2 33.8 12.6 33.2 11.6 32.8 M19.8 35.6 L19.8 34.4 C19.8 33.2 20.2 32.4 20.8 31.8 C17.6 31 15.2 28.6 15.4 24.4 Z',
-        w: 1.1,
-      },
-    ],
+    lines: [{ d: ring }],
+    shapes: [{ d: octocat, transform: 'translate(7.2 6.6) scale(2.1)' }],
   },
   // 벨로그 로고처럼 둥근 네모 안에 소문자 v 하나만 굵게 씁니다.
   velog: {
     tint: PENCILS.sage,
+    ink: '#2E5A2B',
     fill: box,
-    lines: [{ d: box }, { d: 'M15.8 16.4 L23.8 32.6 L32.4 16.2', w: 1.45 }],
+    lines: [{ d: box }, { d: 'M15.8 16.4 L23.8 32.6 L32.4 16.2', w: 1.6 }],
   },
   linkedin: {
     tint: PENCILS.blue,
+    ink: '#2A3F86',
     fill: box,
     lines: [
       { d: box },
@@ -45,9 +49,10 @@ const MARKS: Record<BrandId, Mark> = {
   },
   email: {
     tint: PENCILS.ochre,
+    ink: '#7A4C0E',
     fill: envelope,
     // 아래쪽 대각선까지 그리면 X처럼 보여서, 봉투 덮개만 그립니다.
-    lines: [{ d: envelope }, { d: 'M8.8 14.6 L24.2 26 L39.2 14.4', w: 1.15 }],
+    lines: [{ d: envelope }, { d: 'M8.8 14.6 L24.2 26 L39.2 14.4', w: 1.3 }],
   },
 };
 
@@ -57,8 +62,14 @@ export default function BrandIcon({ id, size = 22 }: { id: BrandId; size?: numbe
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" className="brand-icon" style={{ display: 'block', flex: 'none', overflow: 'visible' }}>
       <g filter="url(#pencil-mark)">
         <path d={m.fill} fill={m.tint} transform="translate(1.4 1.2)" />
-        {m.lines.map((l, i) => (
-          <path key={i} d={l.d} fill="none" stroke="currentColor" strokeWidth={2.9 * (l.w ?? 1)} strokeLinecap="round" strokeLinejoin="round" />
+        <path d={m.lines[0].d} fill="none" stroke="currentColor" strokeWidth={2.9 * (m.lines[0].w ?? 1)} strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+      <g filter="url(#pencil-fine)" fill="none" stroke={m.ink} strokeLinecap="round" strokeLinejoin="round">
+        {m.lines.slice(1).map((l, i) => (
+          <path key={i} d={l.d} strokeWidth={2.9 * (l.w ?? 1)} />
+        ))}
+        {m.shapes?.map((sh, i) => (
+          <path key={`s${i}`} d={sh.d} transform={sh.transform} fill={m.ink} stroke="none" />
         ))}
       </g>
     </svg>

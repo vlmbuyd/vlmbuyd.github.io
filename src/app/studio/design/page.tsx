@@ -207,6 +207,7 @@ export default function DesignSystemPage() {
             [
               ['pencil', '연필 결', `흔들림 ${GRAIN.pencil.scale}, 결 ${GRAIN.pencil.grain}`],
               ['pencil-mark', '작은 로고 결', `흔들림 ${GRAIN.mark.scale}, 결 ${GRAIN.mark.grain}`],
+              ['pencil-fine', '아이콘 안쪽 기호 결', `흔들림 ${GRAIN.fine.scale}, 결 ${GRAIN.fine.grain}`],
               ['pencil-boil', '떨리는 결', `${GRAIN.boil.dur}에 ${GRAIN.boil.seeds.length}번`],
             ] as const
           ).map(([id, label, note]) => (

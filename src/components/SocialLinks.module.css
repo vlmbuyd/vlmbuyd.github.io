@@ -9,8 +9,9 @@
 .link {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  min-width: 46px;
+  min-height: 46px;
+  padding: 4px;
   border-radius: 12px;
   color: var(--text);
   transition: transform 520ms cubic-bezier(0.34, 1.56, 0.64, 1);

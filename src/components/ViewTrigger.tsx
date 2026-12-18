@@ -103,7 +103,7 @@ export default function ViewTrigger({ uid, view, html, href, eyebrow, title, not
             {(href ?? image?.src) && iconLinks && (
               <li>
                 <a className="v-icon-link" href={href ?? image?.src} target="_blank" rel="noopener" aria-label={sourceLabel} title={sourceLabel}>
-                  <LinkIcon href={href ?? image?.src} size={20} />
+                  <LinkIcon href={href ?? image?.src} size={26} solid />
                 </a>
               </li>
             )}

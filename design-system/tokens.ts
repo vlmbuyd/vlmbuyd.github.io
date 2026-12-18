@@ -170,6 +170,8 @@ export const STROKE = {
 export const GRAIN = {
   pencil: { warp: 0.035, octaves: 2, seed: 3, scale: 3.2, grain: 1.4, grainSeed: 8, alpha: [-2.4, 1.9] as const, pad: 15 },
   mark: { warp: 0.035, octaves: 2, seed: 3, scale: 5.2, grain: 0.65, grainSeed: 8, alpha: [-1.7, 1.68] as const, pad: 15 },
+  /** 작은 아이콘 안쪽 기호. 모양이 먼저 읽히도록 덜 흔들고 결을 옅게 입힙니다. */
+  fine: { warp: 0.035, octaves: 2, seed: 3, scale: 1.6, grain: 0.9, grainSeed: 8, alpha: [-1.1, 1.5] as const, pad: 15 },
   boil: { warp: 0.035, octaves: 2, seed: 3, scale: 3.6, grain: 1.4, grainSeed: 8, alpha: [-2.4, 1.9] as const, pad: 15, seeds: [3, 11, 19, 27], dur: '0.56s' },
   wild: { warp: 0.03, octaves: 2, seed: 5, scale: 8, grain: 1.4, grainSeed: 8, alpha: [-2.4, 1.9] as const, pad: 20, seeds: [5, 13, 21, 29, 37], dur: '0.4s' },
   /** 색연필 빗금 */
