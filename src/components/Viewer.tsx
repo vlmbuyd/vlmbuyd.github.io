@@ -41,6 +41,8 @@ export default function Viewer() {
       track('viewer_open', { title: body.current.querySelector('.v-title')?.textContent?.trim().slice(0, 80), page: location.pathname });
       document.documentElement.classList.add('viewer-open');
       requestAnimationFrame(() => dialog.current?.classList.add('is-open'));
+      // 창 안에 복사해 온 손글씨 밑줄은 페이지의 등장 감시를 받지 않으므로, 창이 열린 뒤 직접 그립니다.
+      window.setTimeout(() => body.current?.querySelectorAll('[data-draw]').forEach((el) => el.classList.add('is-in')), 260);
     };
 
     const close = () => {

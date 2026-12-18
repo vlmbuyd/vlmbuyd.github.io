@@ -207,51 +207,120 @@ html.viewer-open {
 .v-image.is-zoomed .v-image-hint {
   display: none;
 }
-/* 질문과 답변을 나란히 펼치는 넓은 창 */
+/* 질문과 답변을 펼치는 넓은 창.
+   옆 칸을 두지 않고 위에 한 줄 머리만 남겨, 가로 폭을 모두 질문과 답변에 씁니다. */
 .viewer[data-wide] {
-  width: min(1380px, calc(100vw - 32px));
+  width: min(1480px, calc(100vw - 32px));
 }
 .viewer[data-wide] .viewer-body {
-  grid-template-columns: minmax(0, 1fr) 250px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.viewer[data-wide] .v-side {
+  order: -1;
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  padding: 24px 80px 0 40px;
+}
+.viewer[data-wide] .v-title,
+.viewer[data-wide] .v-note {
+  display: none;
+}
+.viewer[data-wide] .v-links {
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  display: flex;
+  gap: 18px;
+  font-size: 13.5px;
+}
+.viewer[data-wide] .v-main {
+  padding: 6px 40px 40px;
+}
+.viewer[data-wide] .v-doc {
+  padding: 0;
+}
+.viewer[data-wide] .v-doc-head {
+  padding: 0 0 18px;
+  margin: 0;
+  border: 0;
+  font-size: 12.5px;
 }
 .qa-split {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 18px;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 44px;
   align-items: start;
 }
 .qa-split.is-single {
   grid-template-columns: minmax(0, 1fr);
-  max-width: 760px;
+  max-width: 820px;
 }
 .qa-pane {
   min-width: 0;
-  padding: 22px 24px 8px;
-  border-radius: 14px;
+  padding: 30px 36px 32px;
+  border-radius: 16px;
   border: 1px solid var(--line);
   background: var(--bg);
+  font-size: 16px;
+  line-height: 1.9;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
-.qa-split:not(.is-single) .qa-pane.is-q {
-  position: sticky;
-  top: 0;
-  max-height: calc(100dvh - 120px);
-  overflow: auto;
-}
-.qa-pane.is-mine {
-  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
-  background: color-mix(in srgb, var(--accent) 6%, var(--bg));
+/* 본문 문단 사이를 띄워, 줄이 붙어 보이지 않게 합니다. */
+.qa-pane > * + * {
+  margin-top: 1.05em;
 }
 .qa-pane > :first-child {
   margin-top: 0;
+}
+.qa-pane > br {
+  display: none;
+}
+/* 질문은 상자 없이 왼쪽에 두고, 답변을 읽는 동안 따라오게 합니다. */
+.qa-split:not(.is-single) .qa-pane.is-q {
+  position: sticky;
+  top: 0;
+  max-height: calc(100dvh - 90px);
+  overflow: auto;
+  padding: 26px 8px 24px 0;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  line-height: 1.85;
+  color: var(--text-2);
+}
+.qa-split:not(.is-single) .qa-pane.is-q p {
+  color: var(--text-2);
+}
+.qa-pane.is-mine {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+}
+.qa-pane :not(pre) > code {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
+}
+.qa-pane pre {
+  margin-block: 1.3em;
+  font-size: 13.5px;
+  padding: 16px 20px;
+}
+.qa-pane img {
+  border-radius: 10px;
+}
+.qa-pane .hand-mark--under {
+  --hand-mark: color-mix(in srgb, var(--accent) 85%, var(--text));
 }
 .prose .qa-pane-label {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 0.04em;
+  line-height: 1.4;
   color: var(--text-3);
 }
 .qa-badge {
@@ -268,14 +337,15 @@ html.viewer-open {
   color: var(--accent);
 }
 .prose .qa-pane-title {
-  margin: 0 0 14px;
-  font-size: 19px;
+  margin: 0 0 18px;
+  font-size: 21px;
   line-height: 1.45;
   letter-spacing: -0.03em;
+  color: var(--text);
 }
 .prose .qa-pane-foot {
-  margin-top: 18px;
-  padding-top: 12px;
+  margin-top: 24px;
+  padding-top: 14px;
   border-top: 1px dashed var(--line);
   font-size: 13.5px;
   color: var(--text-3);
@@ -283,10 +353,12 @@ html.viewer-open {
 @media (max-width: 1100px) {
   .qa-split {
     grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
   }
   .qa-split:not(.is-single) .qa-pane.is-q {
     position: static;
     max-height: none;
+    padding: 0 0 8px;
   }
 }
 @media (max-width: 860px) {
@@ -299,6 +371,21 @@ html.viewer-open {
   .v-side {
     position: static;
     padding: 8px 20px 28px;
+  }  .viewer[data-wide] .v-side {
+    padding: 20px 64px 0 20px;
+  }
+  .viewer[data-wide] .v-main {
+    padding: 4px 16px 24px;
+  }
+  .qa-pane {
+    padding: 22px 18px 20px;
+    font-size: 15.5px;
+    line-height: 1.85;
+  }
+  .qa-pane pre {
+    margin-inline: -6px;
+    padding: 14px 14px;
+    font-size: 12.5px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -349,7 +436,15 @@ html.viewer-open {
 }
 .qa-pane h1,
 .qa-pane h2,
-.qa-pane h3 {
-  font-size: 16.5px;
-  margin-top: 1.4em;
+.qa-pane h3,
+.qa-pane h4 {
+  font-size: 17px;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+}
+.qa-pane > :is(h1, h2, h3, h4) {
+  margin-top: 1.9em;
+}
+.qa-pane > :is(h1, h2, h3, h4) + * {
+  margin-top: 0.6em;
 }

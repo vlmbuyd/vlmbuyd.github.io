@@ -107,16 +107,14 @@ export default async function QABoard({ file, title, note, repo, topics, chapter
                     wide
                   >
                     <span className={`qa-card is-${e.kind}`}>
-                      <span className="qa-card-top">
-                        <span className="qa-tag">{e.kind === 'asked' ? '내가 올린 질문' : '내가 단 답변'}</span>
-                        {e.chapter && <span className="qa-chapter">{e.chapter}</span>}
-                      </span>
+                      {e.kind === 'asked' && <span className="qa-tag">내가 올린 질문</span>}
                       <span className="qa-card-q">{e.title}</span>
-                      <span className="qa-card-foot mono">
-                        <span>{fmt(e.date)}</span>
+                      <span className="qa-card-foot">
+                        <span className="mono">{fmt(e.date)}</span>
+                        {e.chapter && <span>{e.chapter}</span>}
                         {e.kind === 'asked' && <span>답변 {e.replies ?? 0}</span>}
                         <span className="qa-open" aria-hidden="true">
-                          펼치기 +
+                          +
                         </span>
                       </span>
                     </span>
