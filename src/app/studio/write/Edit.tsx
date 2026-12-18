@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
+import { EditorContent, useEditor } from '@tiptap/react';
 import type { EditorView } from '@tiptap/pm/view';
 import type { Slice } from '@tiptap/pm/model';
 import { TextSelection } from '@tiptap/pm/state';
@@ -556,7 +556,25 @@ export default function Edit({ initial, onBack }: { initial: Draft; onBack: () =
     return () => window.removeEventListener('keydown', onKey);
   }, [flush, panel, startRevise]);
 
-  const chars = useEditorState({ editor, selector: ({ editor: e }) => (e ? e.state.doc.textBetween(0, e.state.doc.content.size, '\n', ' ').replace(/\s+/g, ' ').trim().length : 0) });
+  // 편집기가 만들어진 직후에도 바로 세도록, 만들어질 때와 글이 바뀔 때마다 다시 셉니다.
+  const [chars, setChars] = useState(0);
+  useEffect(() => {
+    if (!editor) return;
+    // 본문 그림의 설계도(JSON)는 글자가 아니니 세지 않습니다.
+    const count = () => {
+      let text = '';
+      editor.state.doc.descendants((node) => {
+        if (node.type.name === 'codeBlock' && node.attrs.language === 'sketch') return false;
+        if (node.isText) text += node.text;
+        else if (node.isBlock) text += ' ';
+        return true;
+      });
+      setChars(text.replace(/\s+/g, ' ').trim().length);
+    };
+    count();
+    editor.on('update', count);
+    return () => void editor.off('update', count);
+  }, [editor]);
 
   const addTag = (raw: string) => {
     const list = raw
