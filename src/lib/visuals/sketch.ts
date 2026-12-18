@@ -40,10 +40,10 @@ const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/;
 
 /** 글자 폭을 어림합니다. 실제보다 조금 넓게 잡아 겹칠 일을 줄입니다. */
 function charWidth(c: string, hand: boolean) {
-  if (HANGUL.test(c)) return hand ? 0.8 : 0.96;
-  if (/[A-Z]/.test(c)) return hand ? 0.5 : 0.68;
-  if (/[a-z]/.test(c)) return hand ? 0.42 : 0.56;
-  if (/[0-9]/.test(c)) return hand ? 0.46 : 0.6;
+  if (HANGUL.test(c)) return hand ? 0.64 : 0.96;
+  if (/[A-Z]/.test(c)) return hand ? 0.44 : 0.68;
+  if (/[a-z]/.test(c)) return hand ? 0.36 : 0.56;
+  if (/[0-9]/.test(c)) return hand ? 0.4 : 0.6;
   if (c === ' ') return hand ? 0.24 : 0.28;
   if (/[.,:;'"!|()[\]]/.test(c)) return hand ? 0.22 : 0.32;
   if (c === '%') return 0.86;
@@ -96,14 +96,15 @@ export function wrap(s: string, size: number, maxW: number, font: 'sans' | 'hand
   return lines;
 }
 
-const blockH = (n: number, size: number) => (n <= 0 ? 0 : size + (n - 1) * size * SKETCH.lineHeight);
+const lineH = (font: 'sans' | 'hand') => (font === 'hand' ? SKETCH.handLineHeight : SKETCH.lineHeight);
+const blockH = (n: number, size: number, font: 'sans' | 'hand' = 'sans') => (n <= 0 ? 0 : size + (n - 1) * size * lineH(font));
 
 function textItem(s: string, o: { size: number; font?: 'sans' | 'hand'; weight?: number; tone?: TextItem['tone']; maxW: number; anchor?: 'start' | 'middle'; x: number; y: number; inside?: string }): TextItem {
   const font = o.font ?? 'sans';
   const weight = o.weight ?? 400;
   const lines = wrap(s, o.size, o.maxW, font, weight);
   const w = Math.max(...lines.map((l) => textWidth(l, o.size, font, weight)));
-  const h = blockH(lines.length, o.size);
+  const h = blockH(lines.length, o.size, font);
   const anchor = o.anchor ?? 'middle';
   return { lines, size: o.size, font, weight, tone: o.tone ?? 'ink', anchor, x: anchor === 'middle' ? o.x - w / 2 : o.x, y: o.y, w, h, inside: o.inside };
 }
@@ -616,7 +617,7 @@ export function renderScene(scene: Scene, spec: SketchSpec, o: RenderOptions = {
     .map((t) => {
       const ax = t.anchor === 'middle' ? t.x + t.w / 2 : t.x;
       const spans = t.lines
-        .map((l, i) => `<tspan x="${f(ax)}" y="${f(t.y + t.size * 0.86 + i * t.size * SKETCH.lineHeight)}">${esc(l)}</tspan>`)
+        .map((l, i) => `<tspan x="${f(ax)}" y="${f(t.y + t.size * 0.86 + i * t.size * lineH(t.font))}">${esc(l)}</tspan>`)
         .join('');
       return `<text text-anchor="${t.anchor}" font-size="${t.size}" font-weight="${t.weight}" style="fill:${toneColor[t.tone]};font-family:${family(t.font)}">${spans}</text>`;
     })

@@ -62,9 +62,10 @@ export const SKETCH = {
   /** 상자 이름과 본문 글자 */
   label: 22,
   body: 21,
-  /** 연필 손글씨 메모. 나눔펜은 같은 크기에서 작아 보여 조금 크게 씁니다. */
-  hand: 27,
+  /** 연필 손글씨 메모. 나눔펜은 같은 크기에서 글자가 작고 좁아 보여 크게 씁니다. */
+  hand: 32,
   lineHeight: 1.34,
+  handLineHeight: 1.1,
   /** 휴대폰에서 그림이 줄어들었을 때도 읽히는지 볼 기준 */
   mobileWidth: 340,
   minEffectiveFont: 11,
