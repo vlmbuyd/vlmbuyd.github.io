@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
 import { CATEGORY_META } from '@/data/site';
 import { CATEGORIES, type Category } from '@/lib/schema';
@@ -88,8 +89,15 @@ export default function Writer({
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [back, setBack] = useState('');
+  // 주소가 글 하나를 가리키면(?d, ?open, ?repo, ?new) 그 글이 열릴 때까지 첫 화면 목록을 그리지 않습니다.
+  // 미리 만든 HTML 이 목록을 잠깐 보여 주고 편집기로 바뀌면서 화면이 깜빡이던 것을 막습니다.
+  const [ready, setReady] = useState(false);
+  const router = useRouter();
 
-  const refresh = useCallback(() => listDrafts().then((list) => setDrafts(list.sort((a, b) => b.updatedAt - a.updatedAt))), []);
+  const refresh = useCallback(() => {
+    setReady(true);
+    return listDrafts().then((list) => setDrafts(list.sort((a, b) => b.updatedAt - a.updatedAt)));
+  }, []);
 
   const openDraft = useCallback((d: Draft) => {
     setOpen(d);
@@ -128,11 +136,12 @@ export default function Writer({
         openDraft(d);
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
+        refresh();
       } finally {
         setBusy('');
       }
     },
-    [openDraft],
+    [openDraft, refresh],
   );
 
   /** AI 가 정리한 노트(머리말과 본문)로 이 기기에 새 초안을 만듭니다. */
@@ -181,11 +190,12 @@ export default function Writer({
         await fromNote({ frontMatter, body }, path, path.split('/').pop()!.replace(/\.md$/, '').normalize('NFC'), sha);
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
+        refresh();
       } finally {
         setBusy('');
       }
     },
-    [fromNote, openDraft],
+    [fromNote, openDraft, refresh],
   );
 
   useEffect(() => {
@@ -227,7 +237,8 @@ export default function Writer({
             try {
               sessionStorage.removeItem('blog-writer:from');
             } catch {}
-            location.href = back;
+            // 페이지를 새로 읽지 않고 돌아가서 깜빡이지 않게 합니다.
+            router.push(back);
             return;
           }
           setOpen(null);
@@ -237,6 +248,8 @@ export default function Writer({
       />
     );
   }
+
+  if (!ready) return <div className={s.opening} aria-busy="true" />;
 
   return (
     <div className={clsx('wrap', s.home)}>

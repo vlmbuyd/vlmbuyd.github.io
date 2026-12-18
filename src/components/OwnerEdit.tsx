@@ -7,6 +7,7 @@
  * - edit  : 지금 보는 글의 저장소 경로. 누르면 편집기가 그 글을 저장소에서 새로 읽어 엽니다.
  * - write : 새 글의 머리말 미리 채우기. 서재의 시리즈에서 누르면 그 시리즈의 다음 회차로, 글 목록에서 누르면 그 분류로 시작합니다.
  */
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useOwner } from '@/app/maps/github';
 import s from './OwnerEdit.module.css';
@@ -40,14 +41,14 @@ export default function OwnerEdit({ edit, write }: { edit?: string; write?: Writ
   return (
     <nav className={s.bar} aria-label="편집" data-owner-edit>
       {edit && (
-        <a className={s.btn} href={`/studio/write/?open=${encodeURIComponent(edit)}&from=${from}`}>
+        <Link className={s.btn} href={`/studio/write/?open=${encodeURIComponent(edit)}&from=${from}`}>
           <Pencil /> 고치기
-        </a>
+        </Link>
       )}
       {write && (
-        <a className={s.btn} href={writeHref(write, here ?? '/')}>
+        <Link className={s.btn} href={writeHref(write, here ?? '/')}>
           <Plus /> {write.label ?? '새 글'}
-        </a>
+        </Link>
       )}
     </nav>
   );

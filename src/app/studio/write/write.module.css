@@ -1854,3 +1854,8 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* 글을 여는 동안 비워 두는 자리. 목록이 잠깐 보였다 사라지며 깜빡이지 않게 합니다. */
+.opening {
+  min-height: 100vh;
+}
