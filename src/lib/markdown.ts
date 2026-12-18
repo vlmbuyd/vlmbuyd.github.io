@@ -154,7 +154,33 @@ export async function renderMarkdown(md: string, opts: { resolveLink?: (href: st
     const imgs = run.match(/<img\b[^>]*>/g) ?? [];
     return `<span class="img-row" data-count="${imgs.length}">${imgs.join('')}</span>`;
   });
-  return { html: rowed, headings };
+  return foldBookSummary(rowed, headings);
+}
+
+const SUMMARY_TITLE = '책 내용 정리';
+
+/**
+ * 학습 노트의 ‘책 내용 정리’ 절은 접어 둡니다. 노트를 열면 내가 남긴 질문과 생각이 먼저 보이고,
+ * 책이 말한 내용은 필요할 때 펼쳐 봅니다. 접힌 곳의 제목은 목차에서도 뺍니다.
+ */
+function foldBookSummary(html: string, headings: Heading[]) {
+  const start = html.search(new RegExp(`<h2 id="[^"]*">${SUMMARY_TITLE}</h2>`));
+  if (start < 0) return { html, headings };
+  const open = html.indexOf('</h2>', start) + '</h2>'.length;
+  // 정리 바로 뒤에 제목 없이 본문이 이어지는 노트는 <!-- /책 내용 정리 --> 로 접을 범위를 끝냅니다.
+  const marker = `<!-- /${SUMMARY_TITLE} -->`;
+  const stop = [html.indexOf(marker, open), html.indexOf('<h2', open)].filter((i) => i >= 0);
+  const end = stop.length ? Math.min(...stop) : html.length;
+  const inner = html.slice(open, end);
+  const hidden = new Set([...inner.matchAll(/<h[1-6] id="([^"]+)"/g)].map((m) => m[1]));
+  const folded =
+    `<details class="book-summary"><summary><span class="book-summary-title">${SUMMARY_TITLE}</span>` +
+    `<span class="book-summary-hint hand" aria-hidden="true">눌러서 펼치기</span></summary>` +
+    `<div class="book-summary-body">${inner}</div></details>\n`;
+  return {
+    html: html.slice(0, start) + folded + html.slice(end).replace(marker, ''),
+    headings: headings.filter((h) => !hidden.has(h.slug) && h.text !== SUMMARY_TITLE),
+  };
 }
 
 /**

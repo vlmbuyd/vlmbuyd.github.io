@@ -9,6 +9,15 @@ seriesOrder: 27
 motif: ts
 color: blue
 ---
+## 책 내용 정리
+
+- 콜백보다 `Promise`가 조합하기 쉽고, 타입 정보도 콜백을 거치지 않고 자연스럽게 흐른다.
+- `Promise.all`, `Promise.race` 같은 도구로 여러 비동기 작업의 흐름을 표현할 수 있다.
+- 새 코드에서는 `Promise`를 직접 만들기보다 `async`와 `await`를 쓴다. 코드가 간결해지고 오류는 `try/catch`로 이어서 처리한다.
+- `async` 함수는 항상 `Promise`를 반환한다. 어떤 때는 바로, 어떤 때는 나중에 콜백을 부르는 반쯤 동기인 코드를 피할 수 있다.
+
+<!-- /책 내용 정리 -->
+
 ## 콜백보다 Promise
 
 같은 `fetchUser`를 콜백과 `Promise`로 각각 작성해 보자.
