@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
 import { CATEGORY_META } from '@/data/site';
+import { CATEGORIES, type Category } from '@/lib/schema';
 import { askPersist, deleteDraft, getDraft, listDrafts, newId, putDraft, type Draft } from './lib/store';
 import { readMeta, splitPost, writeMeta } from './lib/frontmatter';
 import { fetchPost } from './lib/publish';
@@ -19,6 +20,14 @@ import Setup from './editor/Setup';
 import ImportNote from './editor/ImportNote';
 import n from './editor/import.module.css';
 
+function readBack() {
+  try {
+    return sessionStorage.getItem('blog-writer:from') ?? '';
+  } catch {
+    return '';
+  }
+}
+
 export type PostIndex = { path: string; slug: string; title: string; category: string; date: string };
 
 function setQuery(q: Record<string, string> | null) {
@@ -27,12 +36,21 @@ function setQuery(q: Record<string, string> | null) {
   history.replaceState(null, '', url);
 }
 
-function blank(): Draft {
+/**
+ * 새 글. 블로그의 어느 화면에서 '새 글' 을 눌렀는지에 따라 머리말을 미리 채웁니다.
+ * 예: 서재의 이펙티브 타입스크립트에서 누르면 category: study, series: typescript, 다음 회차 번호까지.
+ */
+function blank(p?: URLSearchParams): Draft {
   const now = Date.now();
+  const cat = p?.get('category') ?? '';
+  const category = (CATEGORIES as readonly string[]).includes(cat) ? (cat as Category) : 'journal';
+  const order = Number(p?.get('seriesOrder'));
+  const extra = [p?.get('series') && `series: ${p.get('series')}`, Number.isFinite(order) && order > 0 && `seriesOrder: ${order}`].filter(Boolean).join('\n');
   return {
     id: newId(),
     slug: '',
-    frontMatter: writeMeta({ title: '', description: '', category: 'journal', tags: [], extra: '' }),
+    slugPrefix: p?.get('slugPrefix') || undefined,
+    frontMatter: writeMeta({ title: '', description: '', category, tags: [], motif: p?.get('motif') || undefined, color: p?.get('color') || undefined, extra }),
     body: '',
     title: '',
     createdAt: now,
@@ -46,6 +64,7 @@ export default function Writer({ posts, repoDrafts = [], notePrompt = '' }: { po
   const [query, setQueryText] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [back, setBack] = useState('');
 
   const refresh = useCallback(() => listDrafts().then((list) => setDrafts(list.sort((a, b) => b.updatedAt - a.updatedAt))), []);
 
@@ -135,13 +154,21 @@ export default function Writer({ posts, repoDrafts = [], notePrompt = '' }: { po
 
   useEffect(() => {
     const p = new URLSearchParams(location.search);
+    // 블로그의 글이나 서재에서 들어왔으면, 다 쓰고 돌아갈 곳을 기억해 둡니다.
+    const from = p.get('from');
+    if (from && from.startsWith('/') && !from.startsWith('//')) {
+      try {
+        sessionStorage.setItem('blog-writer:from', from);
+      } catch {}
+    }
+    setBack(readBack());
     const id = p.get('d');
     const path = p.get('open');
     if (id) getDraft(id).then((d) => (d ? openDraft(d) : refresh()));
     else if (path) openPost(path);
     else if (p.get('repo')) openRepoDraft(p.get('repo')!);
     else if (p.has('new')) {
-      const d = blank();
+      const d = blank(p);
       putDraft(d).then(() => openDraft(d));
     } else refresh();
   }, [openDraft, openPost, openRepoDraft, refresh]);
@@ -157,7 +184,15 @@ export default function Writer({ posts, repoDrafts = [], notePrompt = '' }: { po
       <Edit
         key={open.id}
         initial={open}
+        backLabel={back ? '← 보던 곳으로' : undefined}
         onBack={() => {
+          if (back) {
+            try {
+              sessionStorage.removeItem('blog-writer:from');
+            } catch {}
+            location.href = back;
+            return;
+          }
           setOpen(null);
           setQuery(null);
           refresh();

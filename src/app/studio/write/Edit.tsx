@@ -75,12 +75,13 @@ type PublishState =
   | { phase: 'live'; url: string }
   | { phase: 'slow'; url: string };
 
-export default function Edit({ initial, onBack }: { initial: Draft; onBack: () => void }) {
+export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: { initial: Draft; onBack: () => void; backLabel?: string }) {
   const draft = useRef<Draft>(initial);
   const [meta, setMetaState] = useState<Meta>(() => readMeta(initial.frontMatter));
   const metaRef = useRef(meta);
   const [slug, setSlugState] = useState(initial.slug);
-  const slugManual = useRef(!!initial.path || (!!initial.slug && initial.slug !== slugify(meta.title)));
+  const autoSlug = (title: string) => (initial.slugPrefix && title.trim() ? initial.slugPrefix : '') + slugify(title);
+  const slugManual = useRef(!!initial.path || (!!initial.slug && initial.slug !== autoSlug(meta.title)));
   const [save, setSave] = useState<SaveState>({ kind: 'saved', at: initial.updatedAt });
   const [panel, setPanel] = useState<Panel>(null);
   const [skill, setSkill] = useState<Skill | null>(null);
@@ -156,7 +157,7 @@ export default function Edit({ initial, onBack }: { initial: Draft; onBack: () =
     metaRef.current = next;
     setMetaState(next);
     if (patch.title !== undefined && !slugManual.current) {
-      slugRef.current = slugify(next.title);
+      slugRef.current = autoSlug(next.title);
       setSlugState(slugRef.current);
     }
     if (patch.category) setMode(modeFor(patch.category));
@@ -602,7 +603,7 @@ export default function Edit({ initial, onBack }: { initial: Draft; onBack: () =
     <div className={clsx(s.writer, panel === 'revise' && s.withPanel)}>
       <header className={s.bar}>
         <button type="button" className={s.ghost} onClick={async () => (await flush(), onBack())}>
-          ← 글 목록
+          {backLabel}
         </button>
         <span className={clsx(s.saveState, save.kind === 'error' && s.bad)} title={save.kind === 'error' ? save.message : undefined} aria-live="polite">
           {saveText}

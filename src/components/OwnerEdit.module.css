@@ -1,0 +1,35 @@
+/* 주인에게만 보이는 편집 버튼. 화면 오른쪽 아래에 떠 있어 글의 배치를 건드리지 않습니다. */
+.bar {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 60;
+  display: flex;
+  gap: 8px;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 14px/1 var(--font-sans);
+  text-decoration: none;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+}
+.btn:hover {
+  border-color: var(--text-2);
+}
+.btn svg {
+  width: 17px;
+  height: 17px;
+}
+@media print {
+  .bar {
+    display: none;
+  }
+}

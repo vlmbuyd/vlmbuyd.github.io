@@ -18,6 +18,8 @@ export type Draft = {
   repoDraft?: string;
   /** 불러올 때의 파일 sha. 그 사이 누가 고쳤는지 알아보는 데 씁니다. */
   sha?: string;
+  /** 시리즈 글의 파일 이름 앞머리 (예: ts-39-). 제목으로 주소를 지을 때 앞에 붙입니다. */
+  slugPrefix?: string;
   /** 주소에 쓰는 파일 이름 (확장자 없이) */
   slug: string;
   /** --- 사이의 머리말 원문 */

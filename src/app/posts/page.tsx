@@ -1,3 +1,4 @@
+import OwnerEdit from '@/components/OwnerEdit';
 import type { Metadata } from 'next';
 import PostsBrowser from '@/components/PostsBrowser';
 import { getPublished, toSummary } from '@/lib/content';
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
 export default function PostsPage() {
   return (
     <>
+      <OwnerEdit write={{ category: 'article', label: '새 글' }} />
       <PostsBrowser posts={getPublished().map(toSummary)} />
     </>
   );

@@ -1,3 +1,5 @@
+import OwnerEdit from '@/components/OwnerEdit';
+import { postPath, presetFromPost } from '@/lib/ownerEdit';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -87,6 +89,7 @@ export default async function PostPage({ params }: Params) {
 
   return (
     <>
+      <OwnerEdit edit={postPath(post)} write={presetFromPost(post)} />
       <article data-article="">
         <header className={clsx('wrap', s.head)}>
           <div>

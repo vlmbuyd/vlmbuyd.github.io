@@ -1,3 +1,5 @@
+import OwnerEdit from '@/components/OwnerEdit';
+import { seriesPreset } from '@/lib/ownerEdit';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -55,6 +57,7 @@ export default async function SeriesPage({ params }: Params) {
   const intro = series.body.trim() ? (await renderMarkdown(series.body)).html : '';
   return (
     <div>
+      <OwnerEdit write={seriesPreset(series)} />
       <header className={clsx('wrap', s.book)}>
         <div className="dance-on-hover" data-reveal="">
           <Volume series={series} number={d.kind === 'study' ? volumeNumber(series, allSeries) : undefined} />
