@@ -258,7 +258,7 @@
 }
 .shelfHead p {
   max-width: 40em;
-  text-wrap: pretty;
+  text-wrap: balance;
   margin: 0;
   color: var(--text-2);
   font-size: 15px;
@@ -419,7 +419,7 @@
   max-width: 32em;
   margin: 12px 0 64px;
   word-break: keep-all;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 .recordsIntro p {
   margin: 0;

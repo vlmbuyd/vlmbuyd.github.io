@@ -51,8 +51,8 @@ const MARKS: Record<BrandId, Mark> = {
     fill: envelope,
     lines: [{ d: envelope }],
     mark: [
-      { d: 'M8.4 14.6 L24.2 27 L39.6 14.4', w: 1.3 },
-      { d: 'M9.6 35 L19.4 26 M38.6 34.4 L29 25.6', w: 0.95 },
+      // 아래 대각선까지 그리면 X처럼 보여서, 봉투 덮개만 굵게 그립니다.
+      { d: 'M9 14.8 L24.2 25.6 L39 14.6', w: 1.35 },
     ],
   },
 };
