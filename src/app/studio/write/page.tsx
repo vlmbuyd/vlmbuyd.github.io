@@ -5,6 +5,9 @@ import matter from 'gray-matter';
 import Writer, { type PostIndex, type SeriesNext } from './Writer';
 import { getSeries } from '@/lib/content';
 import { seriesPreset } from '@/lib/ownerEdit';
+import { CATEGORY_META } from '@/data/site';
+import { CATEGORIES } from '@/lib/schema';
+import type { Place } from './lib/place';
 
 export const metadata: Metadata = { title: '글쓰기', robots: { index: false, follow: false } };
 
@@ -65,7 +68,32 @@ function seriesNext(): Record<string, SeriesNext> {
   );
 }
 
+/** '어디에 올릴까' 의 자리 목록: 글의 분류 넷과 서재의 시리즈마다 다음 회차 */
+function places(next: Record<string, SeriesNext>): Place[] {
+  const cut = (s: string, n = 70) => (s.length > n ? `${s.slice(0, n).trim()}…` : s);
+  return [
+    ...CATEGORIES.map((c): Place => ({ id: c, kind: 'category', label: CATEGORY_META[c]?.label ?? c, hint: CATEGORY_META[c]?.hint ?? '', category: c })),
+    ...getSeries().map((series): Place => {
+      const p = seriesPreset(series);
+      const n = next[series.id];
+      return {
+        id: `series-${series.id}`,
+        kind: 'series',
+        label: series.data.title,
+        hint: cut(series.data.description ?? ''),
+        category: (CATEGORIES as readonly string[]).includes(p.category ?? '') ? (p.category as Place['category']) : 'study',
+        series: series.id,
+        seriesOrder: n?.seriesOrder ?? p.seriesOrder,
+        slugPrefix: n?.slugPrefix ?? p.slugPrefix,
+        motif: p.motif,
+        color: p.color,
+      };
+    }),
+  ];
+}
+
 export default function WritePage() {
   // content/drafts 는 빌드에 들어가지 않는 초안 자리입니다. AI 가 저장소에 써 둔 노트를 여기서 이어 다듬습니다.
-  return <Writer posts={postIndex()} repoDrafts={postIndex('drafts')} notePrompt={notePrompt()} seriesNext={seriesNext()} />;
+  const next = seriesNext();
+  return <Writer posts={postIndex()} repoDrafts={postIndex('drafts')} notePrompt={notePrompt()} seriesNext={next} places={places(next)} />;
 }

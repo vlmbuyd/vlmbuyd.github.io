@@ -1,0 +1,34 @@
+/* 주인에게만 보이는 '쓰기' 버튼. 편집 버튼(OwnerEdit)이 있는 화면에서는 그 위에 얹힙니다. */
+.fab {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 14px/1 var(--font-sans);
+  text-decoration: none;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+}
+.fab:hover {
+  border-color: var(--text-2);
+}
+.fab svg {
+  width: 17px;
+  height: 17px;
+}
+:global(body:has([data-owner-edit])) .fab {
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 54px);
+}
+@media print {
+  .fab {
+    display: none;
+  }
+}

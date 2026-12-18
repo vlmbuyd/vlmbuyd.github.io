@@ -19,6 +19,7 @@ import s from './write.module.css';
 import Setup from './editor/Setup';
 import ImportNote from './editor/ImportNote';
 import n from './editor/import.module.css';
+import type { Place } from './lib/place';
 
 function readBack() {
   try {
@@ -56,6 +57,8 @@ function blank(p?: URLSearchParams, next: Record<string, SeriesNext> = {}): Draf
   const extra = series ? [`series: ${series}`, Number.isFinite(order) && order > 0 && `seriesOrder: ${order}`].filter(Boolean).join('\n') : '';
   return {
     id: newId(),
+    // 분류도 시리즈도 없이 연 빈 페이지는 다 쓴 뒤에 '어디에 올릴까' 로 자리를 정합니다.
+    unplaced: !(CATEGORIES as readonly string[]).includes(cat) && !series ? true : undefined,
     slug: '',
     slugPrefix: clean(p?.get('slugPrefix')) ?? auto?.slugPrefix,
     frontMatter: writeMeta({ title: '', description: '', category, tags: [], motif: clean(p?.get('motif')) ?? auto?.motif, color: clean(p?.get('color')) ?? auto?.color, extra }),
@@ -71,11 +74,13 @@ export default function Writer({
   repoDrafts = [],
   notePrompt = '',
   seriesNext = {},
+  places = [],
 }: {
   posts: PostIndex[];
   repoDrafts?: PostIndex[];
   notePrompt?: string;
   seriesNext?: Record<string, SeriesNext>;
+  places?: Place[];
 }) {
   const [open, setOpen] = useState<Draft | null>(null);
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
@@ -215,6 +220,7 @@ export default function Writer({
       <Edit
         key={open.id}
         initial={open}
+        places={places}
         backLabel={back ? '← 보던 곳으로' : undefined}
         onBack={() => {
           if (back) {

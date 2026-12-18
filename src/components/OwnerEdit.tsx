@@ -38,7 +38,7 @@ export default function OwnerEdit({ edit, write }: { edit?: string; write?: Writ
   if (owner.status !== 'owner' || (!edit && !write)) return null;
   const from = encodeURIComponent(here ?? '/');
   return (
-    <nav className={s.bar} aria-label="편집">
+    <nav className={s.bar} aria-label="편집" data-owner-edit>
       {edit && (
         <a className={s.btn} href={`/studio/write/?open=${encodeURIComponent(edit)}&from=${from}`}>
           <Pencil /> 고치기

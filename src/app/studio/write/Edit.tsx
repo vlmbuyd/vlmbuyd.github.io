@@ -28,6 +28,8 @@ import Preview from './editor/Preview';
 import Sheet from './editor/Sheet';
 import { SketchSheet, ThumbSheet, type SketchTarget } from './editor/Visuals';
 import Choice from './editor/Choice';
+import PlaceSheet from './editor/PlaceSheet';
+import { prefixFor, seriesOf, withSeries, type Place, type PlaceInput, type PlaceProposal } from './lib/place';
 import { SKETCH_EVENT, contextAround, sketchContext, type SketchEventDetail } from './editor/sketchView';
 import { Revision, revisionKey, startRevision, plainOf, type Suggestion } from './editor/revision';
 import { keyLabel, mod } from './editor/keys';
@@ -82,7 +84,7 @@ function costOf(model: string, u: Usage) {
 }
 
 type SaveState = { kind: 'saved'; at: number } | { kind: 'saving' } | { kind: 'error'; message: string };
-type Panel = null | 'revise' | 'settings' | 'preview' | 'history' | 'source' | 'publish' | 'help' | 'thumb' | 'sketch';
+type Panel = null | 'revise' | 'settings' | 'preview' | 'history' | 'source' | 'publish' | 'help' | 'thumb' | 'sketch' | 'place';
 type PublishState =
   | { phase: 'idle' }
   | { phase: 'running'; step: string }
@@ -92,12 +94,16 @@ type PublishState =
   | { phase: 'live'; url: string }
   | { phase: 'slow'; url: string };
 
-export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: { initial: Draft; onBack: () => void; backLabel?: string }) {
+export default function Edit({ initial, onBack, backLabel = '← 글 목록', places = [] }: { initial: Draft; onBack: () => void; backLabel?: string; places?: Place[] }) {
   const draft = useRef<Draft>(initial);
   const [meta, setMetaState] = useState<Meta>(() => readMeta(initial.frontMatter));
   const metaRef = useRef(meta);
   const [slug, setSlugState] = useState(initial.slug);
-  const autoSlug = (title: string) => (initial.slugPrefix && title.trim() ? initial.slugPrefix : '') + slugify(title);
+  // 시리즈 글 파일 이름 앞머리. '어디에 올릴까' 에서 자리를 바꾸면 함께 바뀝니다.
+  const prefixRef = useRef(initial.slugPrefix);
+  const autoSlug = (title: string) => (prefixRef.current && title.trim() ? prefixRef.current : '') + slugify(title);
+  const [unplaced, setUnplacedState] = useState(!!initial.unplaced && !initial.path);
+  const unplacedRef = useRef(unplaced);
   const slugManual = useRef(!!initial.path || (!!initial.slug && initial.slug !== autoSlug(meta.title)));
   const [save, setSave] = useState<SaveState>({ kind: 'saved', at: initial.updatedAt });
   const [panel, setPanel] = useState<Panel>(null);
@@ -145,6 +151,8 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
       doc,
       title: m.title,
       slug: slugRef.current,
+      slugPrefix: prefixRef.current,
+      unplaced: unplacedRef.current || undefined,
       updatedAt: changed ? Date.now() : draft.current.updatedAt,
       dirty: draft.current.dirty || (changed && !!draft.current.publishedAt),
     };
@@ -179,6 +187,60 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
     }
     if (patch.category) setMode(modeFor(patch.category));
     schedule();
+  };
+
+  /* ── 어디에 올릴까 ── */
+
+  const setUnplaced = (v: boolean) => {
+    unplacedRef.current = v;
+    setUnplacedState(v);
+  };
+  const here = seriesOf(meta.extra);
+  const currentPlace = unplaced ? undefined : here.series ? places.find((p) => p.series === here.series) : places.find((p) => p.kind === 'category' && p.category === meta.category);
+
+  /** 자리를 정합니다. 시리즈면 분류, 회차, 파일 이름 앞머리, 시리즈의 낙서까지 맞추고, 분류면 시리즈 줄을 지웁니다. */
+  const placeAt = (p: Place, order = p.seriesOrder, extraPatch: Partial<Meta> = {}) => {
+    const m = metaRef.current;
+    const was = places.find((x) => x.kind === 'series' && x.series === seriesOf(m.extra).series);
+    // 앞 시리즈에서 따라온 낙서와 색은 자리를 옮기면 같이 내려놓습니다. 내가 고른 낙서는 그대로 둡니다.
+    const fromOld = (k: 'motif' | 'color') => (was && m[k] === was[k] ? undefined : m[k]);
+    prefixRef.current = p.kind === 'series' ? prefixFor(p, order) : undefined;
+    setUnplaced(false);
+    setMeta({
+      category: p.category,
+      extra: withSeries(m.extra, p.series, p.kind === 'series' ? order : undefined),
+      motif: p.kind === 'series' ? (p.motif ?? fromOld('motif')) : fromOld('motif'),
+      color: p.kind === 'series' ? (p.color ?? fromOld('color')) : fromOld('color'),
+      ...extraPatch,
+    });
+    if (!slugManual.current) {
+      slugRef.current = autoSlug(metaRef.current.title);
+      setSlugState(slugRef.current);
+    }
+  };
+
+  const [placeInput, setPlaceInput] = useState<Omit<PlaceInput, 'places' | 'ask'> | null>(null);
+  const openPlace = () => {
+    const m = metaRef.current;
+    const body = editorRef.current ? docToMarkdown(editorRef.current.getJSON()) : draft.current.body;
+    setPlaceInput({ title: m.title, description: m.description, tags: m.tags, body, skill, keep: draft.current.keep });
+    setPanel('place');
+  };
+
+  /** AI 가 고른 자리와 다듬은 글을 넣습니다. 넣기 전 판은 지난 판에 남깁니다. */
+  const applyProposal = async (p: PlaceProposal) => {
+    const ed = editorRef.current;
+    if (!ed) return;
+    await flush('자리 찾기 전');
+    placeAt(p.place, p.seriesOrder, { title: p.title, description: p.description, tags: p.tags });
+    if (!slugManual.current) {
+      slugRef.current = autoSlug(p.title);
+      setSlugState(slugRef.current);
+    }
+    ed.commands.setContent(markdownToDoc(p.body));
+    await flush();
+    setPanel(null);
+    flash(`${p.place.label}에 놓고 다듬은 글을 넣었어요. 앞 판은 지난 판에 있어요.`);
   };
 
   /* ── 그림 (썸네일, 본문 그림) ── */
@@ -468,6 +530,7 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
   const liveAbort = useRef<AbortController | null>(null);
   const problems = useMemo(() => {
     const list: string[] = [];
+    if (unplaced) list.push('어디에 올릴지 정해 주세요. 위의 어디에 올릴까 를 누르면 돼요.');
     if (!meta.title.trim()) list.push('제목을 써 주세요.');
     if (meta.title.trim() && !slug) list.push('제목에서 주소를 만들지 못했어요. 제목에 글자나 숫자를 넣어 주세요.');
     const fm = checkFrontMatter(writeMeta({ ...meta, date: meta.date || nowISO() }, draft.current.frontMatter));
@@ -477,7 +540,7 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
     if (panel === 'publish' && editorRef.current?.getText().includes(PLACEHOLDER)) list.push(`'${PLACEHOLDER} 한두 줄)' 자리를 내 정리로 채워 주세요.`);
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [meta, slug, owner.status, panel]);
+  }, [meta, slug, owner.status, panel, unplaced]);
 
   const doPublish = async (force = false) => {
     const ed = editorRef.current;
@@ -728,6 +791,11 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
                       {ai === 'pulling' ? '받는 중' : 'AI 정리본 받기'}
                     </button>
                   )}
+                  {!draft.current.path && (
+                    <button type="button" id="editor-menu-place" role="menuitem" onClick={() => (setMenuOpen(false), openPlace())}>
+                      어디에 올릴까
+                    </button>
+                  )}
                   <button type="button" id="editor-menu-thumbnail" role="menuitem" onClick={menu('thumb')}>
                     썸네일
                   </button>
@@ -773,13 +841,27 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
         <article className={s.page}>
           <header className={clsx('wrap-text', s.head)}>
             <div className={s.metaRow}>
-              <Choice
+{unplaced ? (
+                <button type="button" id="editor-place" className={s.placeChip} onClick={openPlace} aria-haspopup="dialog">
+                  어디에 올릴까
+                </button>
+              ) : (
+                <>
+                                <Choice
                 id="post-category"
                 label="분류"
                 value={meta.category}
                 options={CATEGORIES.map((c) => ({ value: c, label: CATEGORY_META[c]?.label ?? c }))}
                 onChange={(v) => setMeta({ category: v as Meta['category'] })}
               />
+                  {here.series && !draft.current.path && (
+                    <button type="button" id="editor-place" className={s.placeChip} onClick={openPlace} aria-haspopup="dialog" title="자리 바꾸기">
+                      {currentPlace?.label ?? here.series}
+                      {here.seriesOrder ? ` ${here.seriesOrder}` : ''}
+                    </button>
+                  )}
+                </>
+              )}
               <ul className={s.tagList} aria-label="태그">
                 {meta.tags.map((t) => (
                   <li key={t}>
@@ -903,6 +985,11 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
           </dl>
           <p className={s.hint}>저장소 main 에 커밋 하나로 올라가고, 사이트는 몇 분 안에 다시 만들어져요. 사진도 함께 올라가요.</p>
           {draft.current.repoDraft && <p className={s.hint}>저장소의 초안 <span className="mono">{draft.current.repoDraft}</span> 는 같은 커밋에서 지워져요.</p>}
+          {unplaced && (
+            <button type="button" id="publish-place" className={s.placeChip} onClick={openPlace}>
+              어디에 올릴까 정하기
+            </button>
+          )}
           {problems.length > 0 && (
             <ul className={s.problems}>
               {problems.map((p) => (
@@ -937,6 +1024,21 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록' }: 
             </button>
           )}
         </Sheet>
+      )}
+
+      {panel === 'place' && placeInput && (
+        <PlaceSheet
+          places={places}
+          current={currentPlace?.id}
+          input={placeInput}
+          onPick={(p) => {
+            placeAt(p);
+            setPanel(null);
+            flash(p.kind === 'series' ? `${p.label} ${p.seriesOrder ?? ''}번째로 놓았어요.`.replace(' 번째', '번째') : `${p.label}에 놓았어요.`);
+          }}
+          onApply={applyProposal}
+          onClose={() => setPanel(null)}
+        />
       )}
 
       {panel === 'thumb' && (

@@ -18,10 +18,10 @@ import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import s from '../write.module.css';
 
-export type WorkbenchId = 'revise' | 'thumbnail' | 'sketch';
+export type WorkbenchId = 'revise' | 'thumbnail' | 'sketch' | 'place';
 export type WorkbenchResult = { ok: true; message?: string } | { ok: false; message: string; fix?: string };
 
-const WHAT: Record<WorkbenchId, string> = { revise: '퇴고', thumbnail: '썸네일', sketch: '본문 그림' };
+const WHAT: Record<WorkbenchId, string> = { revise: '퇴고', thumbnail: '썸네일', sketch: '본문 그림', place: '자리 찾기' };
 
 async function copy(text: string) {
   try {
@@ -106,7 +106,7 @@ export default function Workbench({
           rows={5}
           value={reply}
           onChange={(e) => setReply(e.target.value)}
-          placeholder="받은 답(JSON)을 그대로 붙여 넣어 주세요"
+          placeholder={id === 'place' ? '받은 답(JSON 한 줄과 === 본문 === 아래 본문)을 그대로 붙여 넣어 주세요' : '받은 답(JSON)을 그대로 붙여 넣어 주세요'}
           spellCheck={false}
         />
       </label>
