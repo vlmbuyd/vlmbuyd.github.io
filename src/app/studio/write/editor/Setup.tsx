@@ -103,6 +103,17 @@ export default function Setup({
     });
   }, [always, owner.status, skill, onSkill]);
 
+  const readSkill = async () => {
+    const r = await loadSkillFromGitHub();
+    if (typeof r === 'string') {
+      setGh({ kind: 'bad', text: `발행은 돼요. 다만 ${r} 토큰을 만들 때 writing-skill 저장소도 골랐는지 확인해 주세요.` });
+      return;
+    }
+    setSkill(r);
+    onSkill?.(r);
+    setGh({ kind: 'ok', text: `연결됐어요. 발행과 라이팅 스킬 읽기(${r.version}) 모두 돼요.` });
+  };
+
   const ghDone = owner.status === 'owner';
   const skillDone = !!skill;
   const keyDone = !!hasKey;
@@ -115,10 +126,10 @@ export default function Setup({
   // 문제가 있을 때만 한 줄 안내를 보여 줍니다. Claude 키는 선택이라 없어도 아무것도 띄우지 않습니다.
   if (!always && !full && !freshlyDone) {
     if (hasToken === undefined || (hasToken && loading)) return null;
-    if (hasToken && owner.status === 'error') {
+    if (hasToken && !ghDone) {
       return (
         <p className={clsx(s.callout, s.bad)} role="status">
-          {owner.message}{' '}
+          {owner.status === 'error' ? owner.message : '이 브라우저의 GitHub 토큰으로 주인 확인이 되지 않았어요. 기간이 끝났거나 다른 계정의 토큰일 수 있어요.'}{' '}
           <button type="button" onClick={() => setFull(true)}>
             토큰 다시 연결
           </button>
@@ -150,17 +161,6 @@ export default function Setup({
     if (ghDone) return null;
   }
   if (!always && dismissed) return null;
-
-  const readSkill = async () => {
-    const r = await loadSkillFromGitHub();
-    if (typeof r === 'string') {
-      setGh({ kind: 'bad', text: `발행은 돼요. 다만 ${r} 토큰을 만들 때 writing-skill 저장소도 골랐는지 확인해 주세요.` });
-      return;
-    }
-    setSkill(r);
-    onSkill?.(r);
-    setGh({ kind: 'ok', text: `연결됐어요. 발행과 라이팅 스킬 읽기(${r.version}) 모두 돼요.` });
-  };
 
   const linkGitHub = async (v: string) => {
     setGh({ kind: 'busy' });
