@@ -6,7 +6,6 @@ updated: 2026-12-14T04:07:34.756Z
 category: article
 tags: ["아키텍처", "FSD", "Atomic Design"]
 source: "https://velog.io/@vlmbuyd/UI-계층-설계-FSD-Atomic-Design-Pattern-적용기-2a3rothv"
-velogThumbnail: /velog/200aa11e-2f7.webp
 motif: layers
 color: sky
 ---
