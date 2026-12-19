@@ -268,7 +268,9 @@ export default function Writer({
         <section id="resume" data-path={resume.path} className={s.resumeCard}>
           <h2>고치던 내용이 있어요</h2>
           <p>
-            <b>{resume.title || '제목 없음'}</b> 을 {at} 에 고치다 멈췄어요. 아직 발행하지 않은 내용이에요.
+            <b>{resume.title || '제목 없음'}</b>
+            <br />
+            {at}에 고치다 멈춘 내용이에요. 아직 발행하지 않았어요.
           </p>
           <div className={s.resumeActions}>
             <button type="button" id="resume-continue" className={s.primary} onClick={() => openDraft(resume)}>
