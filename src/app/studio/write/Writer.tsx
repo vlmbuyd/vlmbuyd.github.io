@@ -21,6 +21,10 @@ import Setup from './editor/Setup';
 import ImportNote from './editor/ImportNote';
 import n from './editor/import.module.css';
 import type { Place } from './lib/place';
+import { excerptOf, isSaved, savedDrafts } from './lib/drafts';
+
+/** 예전 판에서 남은 '발행 뒤 고침' 사본을 발행된 글과 견주려고 읽습니다. */
+const publishedOf = async (path: string) => splitPost((await fetchPost(path)).text);
 
 function readBack() {
   try {
@@ -92,9 +96,13 @@ export default function Writer({
   const [ready, setReady] = useState(false);
   const router = useRouter();
 
+  // 발행한 글을 고치다 만 내용이 있을 때, 이어 쓸지 발행된 글로 새로 시작할지 묻습니다.
+  const [resume, setResume] = useState<Draft | null>(null);
+
   const refresh = useCallback(() => {
     setReady(true);
-    return listDrafts().then((list) => setDrafts(list.sort((a, b) => b.updatedAt - a.updatedAt)));
+    // 빈 새 글과 고친 것 없는 발행 글은 임시 저장에 남기지 않습니다.
+    return savedDrafts(undefined, publishedOf).then(setDrafts);
   }, []);
 
   const openDraft = useCallback((d: Draft) => {
@@ -106,10 +114,14 @@ export default function Writer({
   }, []);
 
   const openPost = useCallback(
-    async (path: string) => {
+    async (path: string, fresh = false) => {
       setError('');
-      const mine = (await listDrafts()).find((d) => d.path === path);
-      if (mine) return openDraft(mine);
+      setResume(null);
+      const mine = (await listDrafts()).filter((d) => d.path === path);
+      const kept = mine.find(isSaved);
+      if (kept && !fresh) return setResume(kept);
+      // 고친 것 없는 사본이나 새로 시작하기로 한 사본은 지우고, 늘 지금 발행된 글을 엽니다.
+      for (const d of mine) await deleteDraft(d.id);
       setBusy(path);
       try {
         const { text } = await fetchPost(path);
@@ -129,6 +141,7 @@ export default function Writer({
           createdAt: now,
           updatedAt: now,
           publishedAt: now,
+          published: { frontMatter, body },
         };
         await putDraft(d);
         openDraft(d);
@@ -248,6 +261,29 @@ export default function Writer({
     );
   }
 
+  if (resume) {
+    const at = new Date(resume.updatedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return (
+      <div className={clsx('wrap', s.resume)}>
+        <section id="resume" data-path={resume.path} className={s.resumeCard}>
+          <h2>고치던 내용이 있어요</h2>
+          <p>
+            <b>{resume.title || '제목 없음'}</b> 을 {at} 에 고치다 멈췄어요. 아직 발행하지 않은 내용이에요.
+          </p>
+          <div className={s.resumeActions}>
+            <button type="button" id="resume-continue" className={s.primary} onClick={() => openDraft(resume)}>
+              이어 쓰기
+            </button>
+            <button type="button" id="resume-fresh" className={s.ghost} onClick={() => openPost(resume.path!, true)} disabled={!!busy}>
+              {busy ? '불러오는 중' : '발행된 글로 새로 시작'}
+            </button>
+          </div>
+          <p className="faint">새로 시작하면 고치던 내용은 지워져요. 블로그에 올라간 글은 그대로예요.</p>
+        </section>
+      </div>
+    );
+  }
+
   if (!ready) return <div className={s.opening} aria-busy="true" />;
 
   return (
@@ -298,7 +334,7 @@ export default function Writer({
       )}
 
       <section className={s.homeSection}>
-        <h2>쓰던 글</h2>
+        <h2>임시 저장</h2>
         {drafts == null ? (
           <p className="faint">불러오는 중</p>
         ) : drafts.length === 0 ? (
@@ -312,18 +348,19 @@ export default function Writer({
                   <button type="button" className={s.draftItem} onClick={() => openDraft(d)}>
                     <b>{d.title || '제목 없음'}</b>
                     <span className="faint">
-                      {d.unplaced ? '자리 정하기 전' : (CATEGORY_META[meta.category]?.label ?? meta.category)}, {new Date(d.updatedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                      {d.path ? (d.dirty ? ' 발행 뒤 고침' : ' 발행됨') : ' 발행 전'}
+                      {d.path ? '발행한 글의 고친 내용' : `발행 전, ${d.unplaced ? '자리 정하기 전' : (CATEGORY_META[meta.category]?.label ?? meta.category)}`},{' '}
+                      {new Date(d.updatedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                     </span>
-                    <span className={s.excerpt}>{d.body.replace(/[#>*`=()[\]!-]/g, '').replace(/\s+/g, ' ').slice(0, 90)}</span>
+                    <span className={s.excerpt}>{excerptOf(d).slice(0, 90)}</span>
                   </button>
                   <button
                     type="button"
                     className={s.remove}
-                    aria-label={`${d.title || '제목 없음'} 지우기`}
+                    aria-label={`${d.title || '제목 없음'} 임시 저장 지우기`}
+                    title="임시 저장 지우기"
                     onClick={async () => {
-                      const msg = d.path && !d.dirty ? '이 기기의 사본만 지워요. 블로그 글은 그대로예요.' : '이 기기에서 지우면 되돌릴 수 없어요.';
-                      if (!confirm(`${d.title || '제목 없음'} 를 지울까요? ${msg}`)) return;
+                      const msg = d.path ? '고친 내용만 지워요. 블로그에 올라간 글은 그대로 남아요.' : '아직 발행하지 않은 글이라 지우면 되돌릴 수 없어요.';
+                      if (!confirm(`${d.title || '제목 없음'} 의 임시 저장을 지울까요? ${msg}`)) return;
                       await deleteDraft(d.id);
                       refresh();
                     }}

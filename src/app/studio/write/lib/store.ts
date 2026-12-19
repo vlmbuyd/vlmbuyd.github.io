@@ -34,8 +34,10 @@ export type Draft = {
   createdAt: number;
   updatedAt: number;
   publishedAt?: number;
-  /** 발행된 뒤로 고친 적이 있는지 */
+  /** 발행된 뒤로 고친 적이 있는지 (발행된 글과 내용이 다른지) */
   dirty?: boolean;
+  /** 마지막으로 발행된 머리말과 본문. 열어 보기만 한 글을 '고친 내용' 으로 남기지 않게 견주는 데 씁니다. */
+  published?: { frontMatter: string; body: string };
   /** 퇴고에서 내가 지키기로 한 문장들 */
   keep?: string[];
   /** 퇴고에서 받아들인 Claude 의 문장들. 내가 그 뒤에 손댄 문장을 알아보는 데 씁니다. */

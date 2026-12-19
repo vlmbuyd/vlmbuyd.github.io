@@ -57,6 +57,13 @@ description: vlmbuyd 블로그 글쓰기 편집기(vlmbuyd.github.io/studio/writ
 7. 통과하면 `section#place-proposal` 에 고른 자리와 바뀐 문단이 나온다. 글쓴이가 다듬기를 시켰으면 **이대로 적용** (`#place-apply-confirm`) 을 눌러도 된다. 마음에 들지 않으면 **버리기** (`#place-apply-cancel`).
 8. 적용은 발행이 아니다. 발행은 아래 규칙대로 글쓴이가 이번에 직접 시켰을 때만 한다.
 
+## 임시 저장
+
+쓰는 글은 저절로 저장된다. 따로 저장할 필요가 없다.
+위쪽 **임시 저장** (`#editor-saved`) 을 누르면 `section#saved` 에 이 브라우저에 남은 글이 나온다. 아직 발행하지 않은 글(`li[data-kind=new]`)과 발행한 글을 고치다 만 내용(`li[data-kind=edit]`)만 있다.
+글쓴이가 시키면 `button.saved-open` (이어 쓰기) 를 누른다. `button.saved-delete` (임시 저장 지우기) 는 글쓴이가 그 글을 집어 지우라고 했을 때만 누르고, 확인 단추 `button.saved-delete-confirm` 까지 눌러야 지워진다. 지워도 블로그에 올라간 글은 그대로다.
+발행한 글을 열었을 때 고치던 내용이 있으면 `section#resume` 이 먼저 뜬다. 글쓴이가 고르게 두고, 시켰을 때만 `#resume-continue` (이어 쓰기) 나 `#resume-fresh` (발행된 글로 새로 시작) 를 누른다.
+
 ## 글쓴이 몫으로 남길 것
 
 - 퇴고 제안을 **받기**, **그대로 두기** 로 고르는 것. 글쓴이가 시키지 않았으면 누르지 않는다.

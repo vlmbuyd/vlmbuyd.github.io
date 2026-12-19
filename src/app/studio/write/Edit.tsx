@@ -29,14 +29,15 @@ import Sheet from './editor/Sheet';
 import { SketchSheet, ThumbSheet, type SketchTarget } from './editor/Visuals';
 import Choice from './editor/Choice';
 import PlaceSheet from './editor/PlaceSheet';
-import SavedSheet, { isEmptyDraft } from './editor/SavedSheet';
+import SavedSheet from './editor/SavedSheet';
+import { baseOf, differs, isEmptyDraft, isSaved, savedDrafts } from './lib/drafts';
 import { prefixFor, seriesOf, withSeries, type Place, type PlaceInput, type PlaceProposal } from './lib/place';
 import { SKETCH_EVENT, contextAround, sketchContext, type SketchEventDetail } from './editor/sketchView';
 import { Revision, revisionKey, startRevision, plainOf, type Suggestion } from './editor/revision';
 import { keyLabel, mod } from './editor/keys';
 import { docToMarkdown, looksLikeMarkdown, markdownToDoc } from './lib/markdown';
 import { checkFrontMatter, joinPost, nowISO, readMeta, splitPost, writeMeta, type Meta } from './lib/frontmatter';
-import { addSnapshot, deleteDraft, getDraft, listDrafts, listSnapshots, newId, putDraft, type Draft, type Snapshot } from './lib/store';
+import { addSnapshot, deleteDraft, getDraft, listSnapshots, newId, putDraft, type Draft, type Snapshot } from './lib/store';
 import { draftImageIds, storeImage } from './lib/images';
 import { ConflictError, fetchPost, gitBlobSha, publish, saveRepoDraft, waitForLive } from './lib/publish';
 import { cachedSkill, lint, modeFor, type Finding, type Mode, type Skill } from './lib/skill';
@@ -95,6 +96,9 @@ type PublishState =
   | { phase: 'live'; url: string }
   | { phase: 'slow'; url: string };
 
+/** 예전 판에서 남은 '발행 뒤 고침' 사본을 발행된 글과 견주려고 읽습니다. */
+const publishedOf = async (path: string) => splitPost((await fetchPost(path)).text);
+
 export default function Edit({
   initial,
   onBack,
@@ -152,6 +156,8 @@ export default function Edit({
   const latestDoc = useRef<{ toJSON(): unknown } | null>(null);
   // 임시 저장에서 지운 글은 나갈 때 다시 저장하지 않습니다.
   const removed = useRef(false);
+  // 발행된 글과 견줄 기준. 열어 보기만 한 글은 '고친 내용' 이 되지 않습니다.
+  const baseRef = useRef(initial.published ? baseOf(initial.published) : null);
   const flush = useCallback(async (label?: string) => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
@@ -174,7 +180,7 @@ export default function Edit({
       slugPrefix: prefixRef.current,
       unplaced: unplacedRef.current || undefined,
       updatedAt: changed ? Date.now() : draft.current.updatedAt,
-      dirty: draft.current.dirty || (changed && !!draft.current.publishedAt),
+      dirty: draft.current.path ? (baseRef.current ? differs(baseRef.current, body, frontMatter) : draft.current.dirty || (changed && !!draft.current.publishedAt)) : undefined,
     };
     draft.current = next;
     setSave({ kind: 'saving' });
@@ -430,8 +436,9 @@ export default function Edit({
       window.removeEventListener('pagehide', leave);
       ch?.close();
       // 나갈 때 마지막까지 저장하고, 아무것도 쓰지 않은 빈 글은 목록에 남기지 않습니다.
+      // 빈 새 글과 고친 것 없는 발행 글은 임시 저장에 남기지 않습니다.
       flush().then(() => {
-        if (!removed.current && isEmptyDraft(draft.current)) deleteDraft(draft.current.id);
+        if (!removed.current && !isSaved(draft.current)) deleteDraft(draft.current.id);
       });
     };
   }, [flush, initial.id]);
@@ -439,14 +446,13 @@ export default function Edit({
   /* ── 임시 저장 ── */
 
   const [saved, setSaved] = useState<Draft[] | null>(null);
-  const loadSaved = useCallback(() => listDrafts().then(setSaved), []);
-  const savedCount = (saved ?? []).filter((d) => d.id !== initial.id && !isEmptyDraft(d)).length;
+  const loadSaved = useCallback(() => savedDrafts(initial.id, publishedOf).then(setSaved), [initial.id]);
+  const savedCount = saved?.length ?? 0;
   useEffect(() => {
-    listDrafts().then((list) => {
+    savedDrafts(initial.id, publishedOf).then((list) => {
       setSaved(list);
-      // 빈 페이지를 열었는데 쓰던 글이 남아 있으면, 어디서 불러오는지 한 번 알려 줍니다.
-      const n = list.filter((d) => d.id !== initial.id && !isEmptyDraft(d) && !(d.path && !d.dirty)).length;
-      if (n && isEmptyDraft(initial)) flash(`임시 저장된 글이 ${n}개 있어요. 위의 임시 저장에서 불러올 수 있어요.`);
+      // 빈 페이지를 열었는데 쓰던 글이 남아 있으면, 어디서 이어 쓰는지 한 번 알려 줍니다.
+      if (list.length && isEmptyDraft(initial)) flash(`임시 저장된 글이 ${list.length}개 있어요. 위의 임시 저장에서 이어 쓸 수 있어요.`);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial.id]);
@@ -612,7 +618,8 @@ export default function Edit({
       metaRef.current = readMeta(parts.frontMatter);
       setMetaState(metaRef.current);
       ed.commands.setContent(markdownToDoc(parts.body), { emitUpdate: false });
-      draft.current = { ...draft.current, path: r.path, repoDraft: undefined, sha, frontMatter: parts.frontMatter, body: parts.body, doc: ed.getJSON(), publishedAt: Date.now(), dirty: false, updatedAt: Date.now() };
+      draft.current = { ...draft.current, path: r.path, repoDraft: undefined, sha, frontMatter: parts.frontMatter, body: parts.body, doc: ed.getJSON(), publishedAt: Date.now(), dirty: false, published: { frontMatter: parts.frontMatter, body: parts.body }, updatedAt: Date.now() };
+      baseRef.current = baseOf({ frontMatter: parts.frontMatter, body: parts.body });
       slugManual.current = true;
       await putDraft(draft.current);
       await addSnapshot({ draftId: draft.current.id, at: Date.now(), label: '발행', frontMatter: parts.frontMatter, body: parts.body });
@@ -1079,27 +1086,16 @@ export default function Edit({
 
       {panel === 'saved' && (
         <SavedSheet
-          current={draft.current}
           drafts={saved}
-          savedAt={save.kind === 'saved' ? save.at : undefined}
-          onSaveNow={() => flush('직접 저장').then(() => (loadSaved(), flash('저장하고 지난 판에도 남겼어요')))}
           onOpen={async (d) => {
             await flush();
             setPanel(null);
             onOpen?.(d);
           }}
           onDelete={async (d) => {
-            if (d.id === draft.current.id) {
-              removed.current = true;
-              if (timer.current) clearTimeout(timer.current);
-              await deleteDraft(d.id);
-              setPanel(null);
-              onBack();
-              return;
-            }
             await deleteDraft(d.id);
             await loadSaved();
-            flash('지웠어요');
+            flash(d.path ? '고친 내용을 지웠어요. 블로그 글은 그대로예요.' : '임시 저장을 지웠어요');
           }}
           onClose={() => setPanel(null)}
         />
