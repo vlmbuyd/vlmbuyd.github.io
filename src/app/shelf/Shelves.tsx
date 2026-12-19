@@ -9,7 +9,7 @@ const shelves = [
   { id: 'dev', title: '개발 노트', path: 'M11 9 4 15l7 6m10-12 7 6-7 6M18 5l-4 21' },
   { id: 'records', title: '서평', path: 'M16 9Q11 5 3 7v17q8-2 13 2 6-4 13-2V7q-7-2-13 2v17M23 5v11l-2-2-2 2V6' },
   { id: 'reviews', title: '감상평', path: 'M4 13l24-1 1 15-24 1zM4 13 3 8l23-6 1 5zM9 7l4 4m4-6 4 4m-7 8 7 3-7 4z' },
-  { id: 'diary', title: '일기장', path: 'M22 6V4L6 5Q4 5 4 8v17q0 3 3 3l17-1v-9M9 5l1 22M14 21l1-5L26 5l3 3-11 12zM23 8l3 3' },
+  { id: 'diary', title: '기록', path: 'M22 6V4L6 5Q4 5 4 8v17q0 3 3 3l17-1v-9M9 5l1 22M14 21l1-5L26 5l3 3-11 12zM23 8l3 3' },
 ] as const;
 
 type Shelf = (typeof shelves)[number]['id'];

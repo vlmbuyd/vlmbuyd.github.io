@@ -17,7 +17,7 @@ import s from './library.module.css';
 
 export const metadata: Metadata = {
   title: '서재',
-  description: '주제를 정해 공부한 노트와 여러 편에 나눠 쓴 시리즈, 서평과 감상평, 일기를 모았습니다.',
+  description: '주제를 정해 공부한 노트와 여러 편에 나눠 쓴 시리즈, 서평과 감상평, 지나온 날의 기록을 모았습니다.',
 };
 
 function bookEntry(b: Book): RailEntry {

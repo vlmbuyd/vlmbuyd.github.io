@@ -219,7 +219,7 @@ function Sheet({
           type="button"
           className={clsx(s.edge, s.edgePrev)}
           onClick={() => onTurn(-1)}
-          aria-label={`이전 일기 ${newer.date}`}
+          aria-label={`이전 기록 ${newer.date}`}
           tabIndex={-1}
         >
           <span className={s.edgeHint} aria-hidden="true">←</span>
@@ -230,7 +230,7 @@ function Sheet({
           type="button"
           className={clsx(s.edge, s.edgeNext)}
           onClick={() => onTurn(1)}
-          aria-label={`다음 일기 ${older.date}`}
+          aria-label={`다음 기록 ${older.date}`}
           tabIndex={-1}
         >
           <span className={s.edgeHint} aria-hidden="true">→</span>
