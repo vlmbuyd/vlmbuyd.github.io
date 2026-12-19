@@ -69,8 +69,12 @@ export const seriesSchema = z.object({
       topics: z.array(z.object({ id: z.string(), title: z.string() })),
     })
     .optional(),
-  /** 블로그에 올린 글 칸 위에 붙이는 한 줄. 어떤 마음으로 이 글들을 썼는지 적습니다. */
-  postsNote: z.string().optional(),
+  /**
+   * 블로그에 올린 글을 묶어 카드 옆에 설명을 붙입니다. posts 는 글의 파일 이름(아이디)이고,
+   * 한 묶음에 카드 한두 장을 둡니다. label 은 손글씨 머리말, note 는 어떤 관점으로 무엇을 정리한 글인지 적습니다.
+   * 묶음에 들지 않은 글은 맨 뒤에 카드만 놓습니다.
+   */
+  postGroups: z.array(z.object({ posts: z.array(z.string()).min(1), label: z.string().optional(), note: z.string() })).default([]),
   /** 스터디에서 함께 읽은 교재 */
   book: z.object({ title: z.string(), author: z.string(), publisher: z.string().optional(), href: z.string().url().optional(), read: z.string().optional() }).optional(),
 });

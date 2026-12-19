@@ -48,7 +48,7 @@ export default async function SeriesPage({ params }: Params) {
   // 장으로 나눈 스터디는 장마다 정리 노트와 그 장에서 나눈 토론을 한자리에 묶습니다.
   const talk = d.thread && d.chapters.length > 0 ? await loadThread(d.thread.file, d.chapters) : undefined;
   const groups = [
-    { key: 'posts', eyebrow: 'Posts', title: '블로그에 올린 글', hint: d.postsNote ?? (d.kind === 'writing' ? '최근에 쓴 글부터 차례로 놓았습니다.' : undefined), items: published },
+    { key: 'posts', eyebrow: 'Posts', title: '블로그에 올린 글', hint: d.kind === 'writing' ? '최근에 쓴 글부터 차례로 놓았습니다.' : undefined, items: published },
     talk
       ? { key: 'notes', eyebrow: 'Notes & Discussion', title: '정리 노트와 토론', hint: d.thread?.note, items: notes }
       : { key: 'notes', eyebrow: 'Notes', title: '정리 노트', hint: '블로그에 올리지 않고 혼자 정리해 둔 글', items: notes },
@@ -155,11 +155,7 @@ export default async function SeriesPage({ params }: Params) {
                 <JournalRail noun="글" track="series_post_open" entries={newestFirst(g.items).map((p) => ({ ...journalEntry(p), number: chapterNumber(p, series.posts.indexOf(p)) }))} />
               </div>
             ) : g.key === 'posts' ? (
-              <div className={s.postCards}>
-                {g.items.map((p, i) => (
-                  <PostCard key={p.id} post={toSummary(p)} index={i} showDescription={false} />
-                ))}
-              </div>
+              <PostRows posts={g.items} groups={d.postGroups} />
             ) : (
               <NoteChapters posts={g.items} chapters={d.chapters} color={d.color} talk={talk} group={d.thread?.file} />
             )}
@@ -276,5 +272,46 @@ function ChapterList({ posts }: { posts: Post[] }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+/**
+ * 블로그에 올린 글. 시리즈 머리말의 postGroups 로 묶은 글은 카드 옆에 설명을 붙이고,
+ * 휴대폰에서는 설명을 먼저 읽고 카드로 내려가도록 위아래로 쌓습니다. 묶음에 없는 글은 맨 뒤에 카드만 놓습니다.
+ */
+function PostRows({ posts, groups }: { posts: Post[]; groups: { posts: string[]; label?: string; note: string }[] }) {
+  const byId = new Map(posts.map((p) => [p.id, p]));
+  const rows = groups
+    .map((g) => ({ ...g, items: g.posts.map((id) => byId.get(id)).filter((p): p is Post => Boolean(p)) }))
+    .filter((g) => g.items.length > 0);
+  const grouped = new Set(rows.flatMap((r) => r.items.map((p) => p.id)));
+  const rest = posts.filter((p) => !grouped.has(p.id));
+  let index = 0;
+  return (
+    <div className={s.postRows}>
+      {rows.map((r) => {
+        const n = Math.min(r.items.length, 3);
+        return (
+          <div key={r.posts.join('|')} className={clsx(s.postRow, n >= 3 && s.postRowWide)} style={vars({ '--n': n, '--m': Math.max(3 - n, 1) })}>
+            <div className={s.postRowCards}>
+              {r.items.map((p) => (
+                <PostCard key={p.id} post={toSummary(p)} index={index++} showDescription={false} />
+              ))}
+            </div>
+            <div className={s.postRowNote} data-reveal="">
+              {r.label && <p className={s.postRowLabel}>{r.label}</p>}
+              <p className={s.postRowText}>{r.note}</p>
+            </div>
+          </div>
+        );
+      })}
+      {rest.length > 0 && (
+        <div className={s.postCards}>
+          {rest.map((p) => (
+            <PostCard key={p.id} post={toSummary(p)} index={index++} showDescription={false} />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
