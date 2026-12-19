@@ -539,13 +539,13 @@
 }
 .postRowLabel {
   font-family: var(--font-hand);
-  font-size: 22px;
-  line-height: 1.2;
+  font-size: 27px;
+  line-height: 1.1;
   color: var(--accent);
 }
 .postRowText {
-  margin-top: 8px;
-  font-size: 16.5px;
+  margin-top: 6px;
+  font-size: 17px;
   line-height: 1.75;
   color: var(--text-2);
   word-break: keep-all;
