@@ -1,0 +1,31 @@
+.head {
+  display: grid;
+  gap: 12px;
+}
+.titleRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.title {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(36px, 4.6vw, 60px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.count {
+  font-size: 13px;
+}
+.note {
+  max-width: 40em;
+  font-size: 15.5px;
+  line-height: 1.75;
+  word-break: keep-all;
+}
+.divider {
+  margin-top: 20px;
+}

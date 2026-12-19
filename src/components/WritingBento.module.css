@@ -132,9 +132,11 @@
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
-.top time {
+.top time,
+.meta {
   color: var(--text-3);
   font: 12px var(--font-mono);
+  white-space: nowrap;
 }
 
 .body {
