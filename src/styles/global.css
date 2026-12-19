@@ -533,10 +533,10 @@ img[data-img='broken'] {
   padding: 0;
   list-style: none;
   font-family: var(--font-sign);
-  font-weight: 700;
-  font-size: 21px;
-  line-height: 1.15;
-  letter-spacing: -0.05em;
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
   word-spacing: -0.12em;
   color: var(--text-2);
 }
@@ -552,10 +552,11 @@ img[data-img='broken'] {
   transform: rotate(-0.4deg);
 }
 .hashtag-mark {
-  margin-right: 2px;
+  margin-right: 1px;
   color: var(--accent);
+  opacity: 0.8;
 }
 .hashtags-sm {
-  gap: 0 12px;
-  font-size: 19px;
+  gap: 0 11px;
+  font-size: 17px;
 }
