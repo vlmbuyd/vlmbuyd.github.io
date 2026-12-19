@@ -9,7 +9,7 @@ series: velog-knot
 seriesOrder: 3
 source: "https://velog.io/@vlmbuyd/팀-AI-워크플로우를-만들고-결정권을-나누기까지"
 velogThumbnail: /velog/f794668e-f88.webp
-motif: keyshare
+motif: sentencepr
 color: blue
 ---
 > <img src="https://velog.velcdn.com/images/vlmbuyd/post/484afd03-8d4d-4db5-a46b-bfefb79b51d5/image.png" width="720" height="auto"/>
