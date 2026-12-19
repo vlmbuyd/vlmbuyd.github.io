@@ -42,7 +42,7 @@ export const DIARY_YEARS: Record<number, DiaryCover> = {
     photo: '/photos/diary-2024.webp',
   },
   2026: {
-    title: '함께 달리며 찾은 나의 방향',
+    title: '함께 자라기',
     note: '우아한테크코스 8기로 보낸 한 해였다. 상반기에는 페어와 미션을 하며 직접 스터디를 꾸렸다. 하반기에는 팀원들과 knot를 만들며 회의하고 배포하고, 사용자가 어디서 멈추는지 들여다봤다.',
     pencil: 'blue',
     motif: 'diaryplanet',
