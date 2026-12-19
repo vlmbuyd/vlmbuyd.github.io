@@ -11,10 +11,11 @@
  */
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import clsx from 'clsx';
 import SketchFrame from '@/components/sketch/SketchFrame';
 import { underlinePath } from '@/lib/handmark';
+import DiaryProgress from './DiaryProgress';
 import { openFilm } from './filmCut';
 import s from './diary.module.css';
 
@@ -324,9 +325,14 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
                 </li>
               ))}
             </ol>
-            <span className={s.progress} aria-hidden="true">
-              <span className={s.progressBar} style={{ '--p': (index + 1) / items.length } as CSSProperties} />
-            </span>
+            <DiaryProgress
+              seed={String(year)}
+              index={index}
+              total={items.length}
+              marks={months.slice(1).map((g) => g.start)}
+              label={`${year}년의 일기 중 읽고 있는 자리`}
+              valueText={`${items.length}장 중 ${index + 1}번째 장, ${nowMonth}월`}
+            />
           </nav>
         )}
         <select
