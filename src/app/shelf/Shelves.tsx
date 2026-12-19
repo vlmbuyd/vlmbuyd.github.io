@@ -5,11 +5,12 @@ import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { underlinePath } from '@/lib/handmark';
 import s from './library.module.css';
 
+// 탭 그림: 개발 노트는 코드 괄호, 서평은 책갈피 꽂은 책, 감상평은 슬레이트, 생각들은 점점이 떠오르는 생각 구름.
 const shelves = [
   { id: 'dev', title: '개발 노트', path: 'M11 9 4 15l7 6m10-12 7 6-7 6M18 5l-4 21' },
   { id: 'records', title: '서평', path: 'M16 9Q11 5 3 7v17q8-2 13 2 6-4 13-2V7q-7-2-13 2v17M23 5v11l-2-2-2 2V6' },
   { id: 'reviews', title: '감상평', path: 'M4 13l24-1 1 15-24 1zM4 13 3 8l23-6 1 5zM9 7l4 4m4-6 4 4m-7 8 7 3-7 4z' },
-  { id: 'diary', title: '생각들', path: 'M22 6V4L6 5Q4 5 4 8v17q0 3 3 3l17-1v-9M9 5l1 22M14 21l1-5L26 5l3 3-11 12zM23 8l3 3' },
+  { id: 'diary', title: '생각들', path: 'M11 20.5Q5.5 21 5 16.5 4.6 12.8 8.4 11.8 8.6 6.4 13.6 6.3 15.8 3.2 20 4.4 24.6 3.8 25.8 8.2 29.6 9.6 28.6 14 29 18.4 24.4 19.6 21.6 22 17.6 20.4 14.6 22.2 11 20.5zM10.6 25.6a1.9 1.9 0 1 1-3.8.2 1.9 1.9 0 1 1 3.8-.2zM5.6 29.4a1 1 0 1 1-2 .1 1 1 0 1 1 2-.1zM13 13.6h.1m4.4-.2h.1m4.4-.2h.1' },
 ] as const;
 
 type Shelf = (typeof shelves)[number]['id'];
