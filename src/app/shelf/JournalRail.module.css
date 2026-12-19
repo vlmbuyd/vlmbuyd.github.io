@@ -234,11 +234,13 @@
   opacity: 0;
   transform: translateY(10px) scale(0.97);
 }
-.shelf[data-kind='book'] .picture {
+.shelf[data-kind='book'] .picture,
+.picture[data-cover] {
   overflow: hidden;
   filter: grayscale(1) contrast(1.08) brightness(0.42);
 }
-.shelf[data-kind='book'] .picture::after {
+.shelf[data-kind='book'] .picture::after,
+.picture[data-cover]::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -253,13 +255,14 @@
 .shelf[data-kind='book'] .book:not([data-open='true']):is(:hover, :focus-visible) .picture {
   filter: grayscale(0.5) contrast(1.04) brightness(0.62);
 }
-.shelf[data-kind='book'] .book[data-open='true'] .picture {
+.shelf[data-kind='book'] .book[data-open='true'] .picture,
+.book[data-open='true'] .picture[data-cover] {
   filter: none;
 }
-.shelf[data-kind='book'] .book[data-open='true'] .backdrop {
+.book[data-open='true'] .backdrop {
   filter: blur(7px) brightness(0.58) saturate(0.85);
 }
-.shelf[data-kind='book'] .book[data-open='true'] .front {
+.book[data-open='true'] .front {
   opacity: 1;
   transform: none;
 }
@@ -328,5 +331,81 @@
     .picture img {
       transition: object-position 640ms var(--ease);
     }
+  }
+}
+
+/* 한 해를 펼치고 나머지 다섯 해의 사진도 한눈에 보이게 합니다. */
+.yearTabs {
+  display: none;
+}
+.shelf[data-kind='year'] .strip {
+  --rail-height: clamp(236px, 30cqw, 336px);
+  --spine: max(52px, 50cqw / (var(--count) - 1) - var(--gap));
+  --open: 50cqw;
+  max-width: none;
+}
+.shelf[data-kind='year'] .spine span,
+.shelf[data-kind='year'] .openNumber {
+  font-size: clamp(12px, 1.4cqw, 15px);
+}
+.shelf[data-kind='year'] .spine {
+  padding-top: var(--space-4);
+}
+.shelf[data-kind='year'] .spine strong {
+  display: none;
+}
+.caption a {
+  font: 550 14px/1.6 var(--font-sans);
+  color: var(--text);
+}
+.caption a:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+.caption a span {
+  margin-left: var(--space-1);
+}
+.shelf[data-kind='year'] .preview p {
+  word-break: keep-all;
+  text-wrap: pretty;
+}
+.shelf[data-kind='year'] .headlines > * {
+  word-break: keep-all;
+}
+.shelf[data-kind='year'] .picture[data-cover] .backdrop {
+  width: var(--open);
+}
+.shelf[data-kind='year'] .book:not([data-open='true']) .picture[data-cover] {
+  filter: grayscale(1) brightness(0.32);
+}
+@container (max-width: 620px) {
+  /* 휴대폰에서는 표지 여섯 장을 좁게 접는 대신 연도를 눌러 사진을 바꿉니다. */
+  .shelf[data-kind='year'] .controls,
+  .shelf[data-kind='year'] .book:not([data-open='true']) {
+    display: none;
+  }
+  .yearTabs {
+    display: flex;
+    overflow: auto;
+    gap: var(--space-1);
+    margin-bottom: var(--space-3);
+  }
+  .yearTabs button {
+    flex: 1;
+    min-width: 42px;
+    min-height: 44px;
+    font: 500 clamp(12px, 3.6cqw, 15px)/1.4 var(--font-mono);
+    color: var(--text-2);
+    border-bottom: 2px solid transparent;
+  }
+  .yearTabs button:focus-visible {
+    outline-offset: -3px;
+  }
+  .yearTabs button[aria-pressed='true'] {
+    color: var(--accent);
+    border-color: currentColor;
+  }
+  .shelf[data-kind='year'] .strip {
+    --open: 100cqw;
+    --rail-height: clamp(204px, 65cqw, 300px);
   }
 }

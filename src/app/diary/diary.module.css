@@ -1,14 +1,73 @@
-/* 일기: 블로그보다 한 톤 따뜻한 종이. 왼쪽 목록에서 고르면 오른쪽에 한 장씩 펼칩니다. */
+/* 서재에서 연도별로 고르는 일기장 */
+.archive {
+  padding-bottom: var(--space-8);
+}
+.archive .intro {
+  margin-block: var(--space-6);
+}
+.intro summary {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  width: fit-content;
+  list-style: none;
+  cursor: pointer;
+  font-size: clamp(16px, 1.7vw, 19px);
+  font-weight: 600;
+  line-height: 1.7;
+  letter-spacing: -0.02em;
+}
+.intro summary::-webkit-details-marker {
+  display: none;
+}
+.intro summary::after {
+  content: '';
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border: solid var(--text-2);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--t-fast) var(--ease);
+}
+.intro[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.intro summary:hover::after {
+  border-color: var(--accent);
+}
+.archive .intro p {
+  margin-top: var(--space-3);
+}
+.cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4%;
+  aspect-ratio: 3 / 4;
+  color: var(--ink);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--pencil) 55%, var(--paper)), var(--pencil));
+}
+.cover span {
+  font: 700 20cqw/1 var(--font-sign);
+  transform: rotate(-3deg);
+}
+.cover svg {
+  width: 77%;
+  max-height: 62%;
+}
+
+/* 각 해의 첫 장과 날짜별 본문 */
 .page {
   --ink: #d9b26a;
   --sheet: #1d1b18;
-  --rule: rgba(236, 228, 211, 0.07);
-  padding-bottom: 120px;
+  padding-block: var(--space-7) var(--space-8);
 }
 :global([data-theme='light']) .page {
   --ink: #9a6b1c;
   --sheet: #fbf7ee;
-  --rule: rgba(60, 50, 30, 0.09);
 }
 
 .browser {
@@ -31,49 +90,53 @@
   min-width: 0;
 }
 
+.back {
+  width: fit-content;
+  padding-block: var(--space-2);
+  color: var(--text-2);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.back:hover,
+.end a:hover {
+  color: var(--accent);
+}
 .list {
   position: relative;
   flex: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-1) 0 0;
   overflow-y: auto;
   scrollbar-width: thin;
-  padding-right: 6px;
-  mask-image: linear-gradient(180deg, #000 calc(100% - 24px), transparent);
+  scrollbar-color: var(--line-strong) transparent;
 }
 .years {
   display: flex;
+  gap: var(--space-1);
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 0 6px 12px 0;
+  margin-block: var(--space-3);
+  border-bottom: 1px solid var(--line);
 }
-.years button {
-  padding: 5px 10px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: none;
-  font-size: 11.5px;
-  color: var(--text-3);
-  cursor: pointer;
-  transition: color 0.2s, border-color 0.2s, transform 0.35s var(--spring);
+.years a {
+  flex: 1;
+  padding-block: var(--space-3);
+  font-size: clamp(12px, 1.1vw, 14px);
+  color: var(--text-2);
+  text-align: center;
+  transition: color var(--t-fast);
 }
-.years button:hover {
-  color: var(--ink);
-  border-color: var(--ink);
-  transform: translateY(-2px);
-}
-.yearGroup + .yearGroup {
-  margin-top: 22px;
-}
-.yearHead {
-  margin: 0 0 6px 10px;
-  font-size: 30px;
-  font-weight: 400;
-  line-height: 1;
+.years a[aria-current],
+.years a:hover {
   color: var(--ink);
 }
-.yearGroup ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.years a[aria-current] {
+  box-shadow: 0 2px var(--ink);
+}
+.picker,
+.dates {
+  display: none;
 }
 .row {
   display: grid;
@@ -128,7 +191,7 @@
   border-radius: 6px 16px 16px 6px;
   background: var(--sheet);
   box-shadow: 0 0 0 1px var(--line);
-  scroll-margin-top: 88px;
+  overflow-wrap: anywhere;
 }
 .sheetHead {
   display: flex;
@@ -181,20 +244,13 @@
 .body strong {
   color: var(--text);
 }
-.feedEnd {
-  margin: 18px 0 0;
-  text-align: center;
-  font-size: 24px;
-  color: var(--text-3);
-}
-
 /* 넘기는 여백. 본문 글자 밖의 넓은 좌우 여백 어디를 눌러도 앞뒤 장으로 갑니다.
  * 화살표는 장 위에 마우스가 있을 때만 옅게 보이고, 여백에 올리면 또렷해집니다. */
 .edge {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: clamp(84px, 24%, 240px);
+  width: clamp(56px, 6vw, 84px);
   padding: 0;
   border: 0;
   background: none;
@@ -254,38 +310,6 @@
   transition-duration: 0.12s;
 }
 
-/* 본문은 글자가 있는 곳만 누를 수 있게 해서, 짧은 줄 옆 빈 곳은 여백처럼 눌러 넘길 수 있습니다. */
-.body {
-  pointer-events: none;
-}
-.body > * {
-  width: fit-content;
-  max-width: 100%;
-  pointer-events: auto;
-}
-
-/* 좁은 화면: 목차는 위에 두고 일기는 스크롤로만 읽습니다. */
-@media (max-width: 899px) {
-  .browser {
-    grid-template-columns: 1fr;
-  }
-  .side {
-    position: static;
-    max-height: none;
-    padding-right: 0;
-    border-right: 0;
-  }
-  .list {
-    display: none;
-  }
-  .sheet {
-    padding-inline: 22px;
-  }
-  .edge {
-    display: none;
-  }
-}
-
 /* 맨 위로 */
 .toTop {
   position: fixed;
@@ -317,44 +341,169 @@
   transform: translateY(-3px);
 }
 
-/* 연도가 바뀌는 곳. 앞 해와 넉넉히 띄우고, 그 해를 한 줄로 소개합니다. */
 .yearStart {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: end;
-  gap: 8px 22px;
-  margin-top: clamp(64px, 9vw, 110px);
-  padding: 0 4px 18px;
-  border-bottom: 1.5px dashed var(--line-strong);
-  scroll-margin-top: 88px;
-}
-.yearFirst {
-  margin-top: 0;
+  grid-template-columns: minmax(0, 1fr) 22%;
+  align-items: center;
+  gap: var(--space-5);
+  padding-bottom: var(--space-6);
 }
 .yearBig {
-  font-size: clamp(52px, 7vw, 76px);
-  line-height: 0.9;
   color: var(--ink);
+  font-size: clamp(34px, 4vw, 46px);
+  line-height: 1;
 }
-.yearStart strong {
-  display: block;
-  font-size: clamp(17px, 1.8vw, 20px);
-  letter-spacing: -0.03em;
+.count {
+  margin-left: var(--space-3);
+  color: var(--text-2);
+  font-size: 14px;
+}
+.yearStart h1 {
+  margin-top: var(--space-2);
+  font: 600 clamp(28px, 3vw, 38px)/1.35 var(--font-serif);
+  letter-spacing: -0.05em;
+  word-break: keep-all;
+  text-wrap: balance;
 }
 .yearStart p {
-  margin: 6px 0 8px;
-  max-width: 38em;
-  font-size: 14.5px;
-  line-height: 1.7;
+  margin-top: var(--space-3);
+  font-size: 16px;
+  line-height: 1.8;
   color: var(--text-2);
   word-break: keep-all;
+  text-wrap: pretty;
 }
-.yearStart .mono {
-  font-size: 12px;
-  color: var(--text-3);
+.drawing {
+  width: 100%;
+  transform: rotate(4deg);
+}
+.end {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  margin-top: var(--space-7);
+  padding-top: var(--space-5);
+  font-size: 15px;
+  color: var(--text-2);
+}
+.end a[rel='next'] {
+  margin-left: auto;
+}
+@media (max-width: 899px) {
+  .page {
+    padding-top: var(--space-3);
+  }
+  .browser {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+  .side {
+    top: var(--header-h);
+    z-index: 5;
+    max-height: none;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-1) 0;
+    transition: top var(--t-base) var(--ease);
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  :global(body:has(header[data-tucked]:not(:focus-within):not(:hover))) .side {
+    top: 0;
+  }
+  .side::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: calc(-1 * var(--header-h)) -20px 0;
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    backdrop-filter: blur(14px);
+    pointer-events: none;
+  }
+  .back,
+  .picker {
+    font-size: 14px;
+  }
+  .picker {
+    display: block;
+    min-height: 44px;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .dates {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 44px;
+    gap: var(--space-2);
+    padding-inline: var(--space-2);
+    font: 500 14px var(--font-mono);
+  }
+  .dates::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  .dates:focus-within {
+    outline: 2px solid var(--accent);
+  }
+  .dates select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    opacity: 0;
+  }
+  .years,
+  .list,
+  .edge {
+    display: none;
+  }
+  .sheet {
+    scroll-margin-top: 54px;
+    padding-inline: var(--space-5);
+  }
+  .yearStart {
+    gap: var(--space-3);
+  }
+  .yearStart p {
+    font-size: 15px;
+  }
 }
 @media (max-width: 560px) {
+  .archive .intro {
+    margin-block: var(--space-5);
+  }
   .yearStart {
-    grid-template-columns: minmax(0, 1fr);
+    position: relative;
+    display: block;
+    padding-bottom: var(--space-5);
+  }
+  .drawing {
+    position: absolute;
+    right: 0;
+    top: calc(-1 * var(--space-2));
+    width: var(--space-8);
+  }
+  .yearStart h1 {
+    margin-top: var(--space-5);
+    font-size: 26px;
+  }
+  .sheet {
+    padding-inline: var(--space-4);
+  }
+  .body {
+    font-size: 16px;
   }
 }

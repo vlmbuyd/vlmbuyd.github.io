@@ -16,7 +16,7 @@ export default function ScrollTop() {
     <button
       type="button"
       className={clsx(s.toTop, shown && s.toTopShown)}
-      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      onClick={() => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })}
       aria-label="맨 위로"
       tabIndex={shown ? 0 : -1}
     >
