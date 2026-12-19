@@ -3,7 +3,7 @@ var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { en
 var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 import { jsxs, jsx, Fragment } from "react/jsx-runtime";
 import { useSyncExternalStore, useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect } from "react";
-import { F as newId, x as groupBox, X as snapToGrid, o as childrenOf, m as boundsOf, z as isImagePath, J as overlaps, r as cssColor, H as nodeText, I as nodeTitle, P as PRESET_COLORS, C as COLOR_NAMES, f as Pinch, v as fitBox, a0 as useSize, a1 as useWheel, a3 as zoomAt, Z as toScreen, i as anchor, B as looseCurve, A as AssetsContext, g as Scene, j as arrange, t as distribute, h as align, _ as toWorld, w as gridBackground, D as moveSet, O as OPPOSITE, E as nearestSide, W as snapResize, V as snapMove, q as contains, L as pointIn } from "./atlas-shared.js";
+import { n as newId, g as groupBox, s as snapToGrid, c as childrenOf, b as boundsOf, i as isImagePath, o as overlaps, a as cssColor, d as nodeText, e as nodeTitle, P as PRESET_COLORS, C as COLOR_NAMES, f as Pinch, h as fitBox, u as useSize, j as useWheel, z as zoomAt, t as toScreen, k as anchor, l as looseCurve, A as AssetsContext, S as Scene, m as arrange, p as distribute, q as align, r as toWorld, v as gridBackground, w as moveSet, O as OPPOSITE, x as nearestSide, y as snapResize, B as snapMove, D as contains, E as pointIn } from "./atlas-shared.js";
 const EMPTY = /* @__PURE__ */ new Set();
 const HISTORY_LIMIT = 200;
 class EditorStore {
@@ -759,7 +759,7 @@ function Editor(props) {
       const from = store.state.cam;
       const t0 = performance.now();
       const step = (t) => {
-        const p = Math.min(1, (t - t0) / 260);
+        const p = Math.max(0, Math.min(1, (t - t0) / 260));
         const e = 1 - Math.pow(1 - p, 3);
         store.set({ cam: { x: from.x + (target.x - from.x) * e, y: from.y + (target.y - from.y) * e, k: from.k + (target.k - from.k) * e } });
         if (p < 1) anim.current = requestAnimationFrame(step);

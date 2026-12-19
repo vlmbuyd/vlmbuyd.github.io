@@ -44,6 +44,38 @@ declare type Base = {
 /** 방향이 정해지지 않은 연결에 어울리는 두 면 */
 export declare function bestSides(a: Box, b: Box): [Side, Side];
 
+/**
+ * 블로그(vlmbuyd.github.io)와 주고받는 규칙. 앱의 "블로그로 보내기"와 명령줄 도구(scripts/blog.ts)가 함께 씁니다.
+ *
+ * 블로그는 지도 파일을 content/maps/<id>.canvas 에 두고,
+ * 어느 노트에 지도를 보여 줄지는 content/series/<시리즈>.md 머리말의 maps 목록으로 정합니다.
+ */
+export declare const BLOG: {
+    readonly owner: "vlmbuyd";
+    readonly repo: "vlmbuyd.github.io";
+    readonly branch: "main";
+    readonly mapsDir: "content/maps";
+    readonly seriesDir: "content/series";
+    readonly site: "https://vlmbuyd.github.io";
+};
+
+/** 블로그에 올리는 커밋의 작성자. 다른 이름은 쓰지 않습니다. */
+export declare const BLOG_AUTHOR: {
+    readonly name: "vlmbuyd";
+    readonly email: "vlmbuyd@users.noreply.github.com";
+};
+
+export declare class BlogFormatError extends Error {
+}
+
+export declare type BlogProblem = {
+    level: 'block' | 'warn';
+    text: string;
+};
+
+/** 블로그 형식에 맞게 다듬은 파일 내용 */
+export declare function blogText(doc: CanvasData): string;
+
 /** 상자들을 모두 감싸는 상자. 비어 있으면 undefined */
 export declare function boundsOf(boxes: readonly Box[]): Box | undefined;
 
@@ -154,6 +186,9 @@ export declare type CanvasViewProps = {
 
 export declare function center(box: Box): Point;
 
+/** 블로그의 지도 읽기는 지금 글 카드와 그룹만 받습니다. 맞지 않는 곳을 미리 찾습니다. */
+export declare function checkForBlog(doc: CanvasData): BlogProblem[];
+
 /** 그룹 안에 완전히 들어 있는 카드. 그룹을 옮기면 함께 움직입니다. */
 export declare function childrenOf(group: CanvasNode, nodes: readonly CanvasNode[]): CanvasNode[];
 
@@ -241,6 +276,13 @@ export declare function looseCurve(from: Box, fromSide: Side, to: Point, toSide?
 /** 화면에서 이만큼(px) 가까워지면 다른 카드의 선에 붙습니다. */
 export declare const MAGNET = 8;
 
+export declare function mapLine(m: SeriesMap, indent?: string): string;
+
+export declare const mapPath: (id: string) => string;
+
+/** 지도 화면 주소 */
+export declare const mapUrl: (id: string) => string;
+
 export declare const MAX_ZOOM = 4;
 
 export declare const MIN_SIZE: {
@@ -314,6 +356,21 @@ export declare class Pinch {
     private measure;
 }
 
+/** 새 지도를 목록 어디에 둘지. 맨 앞, 맨 뒤, 또는 어떤 지도 다음 */
+export declare type Place = {
+    at: 'start';
+} | {
+    at: 'end';
+} | {
+    after: string;
+};
+
+/**
+ * 시리즈 파일의 maps 목록에 지도를 넣습니다. 같은 id가 이미 있으면 그 줄을 바꾸고 자리는 그대로 둡니다.
+ * 머리말의 다른 줄과 본문은 한 글자도 건드리지 않습니다.
+ */
+export declare function placeMap(md: string, entry: SeriesMap, place?: Place): string;
+
 export declare type Point = {
     x: number;
     y: number;
@@ -326,6 +383,9 @@ export declare function pointOnPath(d: string, t: number): Point;
 
 /** Obsidian과 같은 순서의 여섯 가지 색. 1 빨강, 2 주황, 3 노랑, 4 초록, 5 청록, 6 보라 */
 export declare const PRESET_COLORS: readonly ["1", "2", "3", "4", "5", "6"];
+
+/** 시리즈 파일에서 제목과 지도 목록을 읽습니다. */
+export declare function readSeries(id: string, md: string): Series;
 
 /** 카드 글을 HTML로 바꿉니다. 같은 글은 다시 계산하지 않습니다. */
 export declare function renderMarkdown(src: string): string;
@@ -362,6 +422,21 @@ export declare type SceneProps = {
 /** Obsidian이 쓰는 모양(탭 들여쓰기)으로 저장합니다. 좌표는 정수로 맞춥니다. */
 export declare function serializeCanvas(canvas: CanvasData): string;
 
+export declare type Series = {
+    id: string;
+    title: string;
+    maps: SeriesMap[];
+};
+
+/** 시리즈 노트에 걸린 지도 한 줄 */
+export declare type SeriesMap = {
+    title: string;
+    note?: string;
+    id: string;
+};
+
+export declare const seriesPath: (series: string) => string;
+
 /**
  * JSON Canvas 1.0 형식(https://jsoncanvas.org)을 그대로 따릅니다.
  * Obsidian에서 열어도 깨지지 않도록 모르는 필드도 지우지 않고 보관합니다.
@@ -369,6 +444,8 @@ export declare function serializeCanvas(canvas: CanvasData): string;
 export declare type Side = 'top' | 'right' | 'bottom' | 'left';
 
 export declare const SIDES: Side[];
+
+export declare const slugify: (name: string) => string;
 
 /**
  * 옮기는 상자의 끝과 가운데가 다른 카드의 선 가까이 오면 그 선에 붙고,
@@ -427,6 +504,9 @@ export declare const toScreen: (cam: Camera, p: Point) => Point;
 
 export declare const toWorld: (cam: Camera, p: Point) => Point;
 
+/** 시리즈 파일의 maps 목록에서 지도를 뺍니다. 없으면 그대로 돌려줍니다. */
+export declare function unplaceMap(md: string, id: string): string;
+
 /** 모든 연결의 곡선. 카드가 바뀔 때만 다시 계산합니다. */
 export declare function useRoutes(nodes: readonly CanvasNode[], edges: readonly CanvasEdge[]): Map<string, EdgePath>;
 
@@ -441,6 +521,8 @@ export declare function useSize(ref: React.RefObject<HTMLElement | null>, onSize
  * 트랙패드 핀치는 ctrl이 눌린 휠로 들어오고, Safari는 gesture 이벤트로 들어옵니다.
  */
 export declare function useWheel(ref: React.RefObject<HTMLElement | null>, handler: (intent: WheelIntent) => void, wheelZoom?: boolean): void;
+
+export declare const validSlug: (s: string) => boolean;
 
 declare type View = {
     width: number;
