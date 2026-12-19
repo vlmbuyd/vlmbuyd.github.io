@@ -774,6 +774,26 @@
 .body p + p {
   margin-top: 2em;
 }
+/* 강조한 어절과 조사를 붙여 쓰고, 줄이 바뀌면 각 줄에 연필선을 그립니다. */
+.body :global(.hand-mark) {
+  display: inline;
+  margin: 0;
+  padding-block: .24em;
+  line-height: inherit;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.body :global(.hand-mark-line) {
+  display: none;
+}
+.body :global(.hand-mark--under) {
+  background: var(--diary-underline) left bottom / 100% .44em no-repeat;
+}
+.body :global(.hand-mark--circle) {
+  margin-inline: -.14em;
+  padding: .33em .14em;
+  background: var(--diary-circle) center / 100% 100% no-repeat;
+}
 .body h3 {
   margin: 0;
   color: var(--ink);

@@ -36,7 +36,15 @@ export function handMarkHtml(kind: HandMarkKind, inner: string, seed: string) {
 }
 
 /** 여러 줄에 걸친 강조는 줄마다 같은 연필선을 그립니다. */
+function strokeImage(path: string, box: string, width: number) {
+  const ink = encodeURIComponent(path);
+  return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='${box}' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%23738fe3' stroke-width='${width}' stroke-linecap='round' d='${ink}'/%3E%3C/svg%3E")`;
+}
+
 export function underlineImage(seed: string) {
-  const ink = encodeURIComponent(underlinePath(seed));
-  return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 12' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%23738fe3' stroke-width='3' stroke-linecap='round' d='${ink}'/%3E%3C/svg%3E")`;
+  return strokeImage(underlinePath(seed), '0 0 100 12', 3);
+}
+
+export function circleImage(seed: string) {
+  return strokeImage(circlePath(seed), '3 0 114 60', 2);
 }

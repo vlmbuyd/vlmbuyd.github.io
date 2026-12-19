@@ -4,8 +4,10 @@ import { notFound } from 'next/navigation';
 import { PENCILS } from '@ds/tokens';
 import Doodle from '@/components/Doodle';
 import CoverArt from '../CoverArt';
-import { getDiaryYears } from '@/lib/diary';
 import { DIARY_MARGIN } from '@/data/diary';
+import { vars } from '@/lib/css';
+import { getDiaryYears } from '@/lib/diary';
+import { circleImage, underlineImage } from '@/lib/handmark';
 import { renderMarkdown } from '@/lib/markdown';
 import DiaryBrowser from '../DiaryBrowser';
 import ScrollTop from '../ScrollTop';
@@ -53,7 +55,10 @@ export default async function DiaryYearPage({ params }: Params) {
   }));
 
   return (
-    <div className={clsx('wrap', s.page)}>
+    <div className={clsx('wrap', s.page)} style={vars({
+      '--diary-underline': underlineImage(year),
+      '--diary-circle': circleImage(year),
+    })}>
       <DiaryBrowser
         key={year}
         items={items}
