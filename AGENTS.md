@@ -17,4 +17,4 @@
 
 ## 책을 읽으며 공부할 때
 
-HTTP 완벽 가이드 공부(범위 읽기, 묻고 답하기, 기록, 노트 정리)는 이 저장소의 일이 아닙니다. 공부 짝 스킬은 [vlmbuyd/http-study](https://github.com/vlmbuyd/http-study) 저장소에 있습니다. 그 저장소를 열고 "2장 공부할 거야" 라고 하면 됩니다. 거기서 정리한 노트가 `content/drafts/study/` 로 넘어오면 위의 blog-writing 순서로 마무리합니다.
+HTTP 완벽 가이드 공부(범위 읽기, 묻고 답하기, 기록, 노트 정리)는 이 저장소의 일이 아닙니다. 공부 짝 스킬은 [vlmbuyd/http-study](https://github.com/vlmbuyd/http-study) 저장소에 있습니다. 그 저장소를 열고 "2장 공부할 거야" 라고 하면 됩니다. 그 저장소와 스터디판은 스터디원이 함께 쓰므로 이 블로그 얘기를 넣지 않습니다. 거기서 정리한 노트(`../http-study/study-log/`)를 가져와 달라고 하면 `content/drafts/study/` 로 옮기고 위의 blog-writing 순서로 마무리합니다.

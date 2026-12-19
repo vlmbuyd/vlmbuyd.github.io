@@ -63,7 +63,7 @@ node skills/blog-visuals/scripts/visual.mjs check-post <글.md>
 
 ## 다른 저장소에서 넘어온 글
 
-- **공부 노트**: http-study 저장소의 공부 짝 스킬이 "정리해줘" 에서 노트를 `content/drafts/study/` 로 넘긴다(`study.mjs blog`). 이 스킬은 넘어온 노트를 2단계부터 이어서 마무리한다. 책을 읽고 묻고 답하는 일, 쪽 번호표, 절별 본문은 모두 http-study 저장소에 있고 이 저장소에는 두지 않는다.
+- **공부 노트**: http-study 저장소의 공부 짝 스킬은 "정리해줘" 에서 노트를 그 저장소의 `study-log/<주제>.md` 에 두는 데서 끝난다. 그 저장소는 스터디원이 함께 보므로 이 블로그 얘기를 두지 않는다. 글쓴이가 가져와 달라고 하면 옆 폴더(`../http-study/study-log/`)의 노트를 `content/drafts/study/` 로 옮기고, 머리말에 `category: study`, `series: network`, `motif: network`, `color: sky` 를 채운 뒤 2단계부터 이어서 마무리한다. 채팅 AI 에게 줄 이 블로그용 덧붙임은 편집기 `ImportNote.tsx` 의 `BLOG_ADDON` 에만 있다. 책을 읽고 묻고 답하는 일, 쪽 번호표, 절별 본문은 모두 http-study 저장소에 있고 이 저장소에는 두지 않는다.
 - **채팅 AI 에서 온 글**: 글쓴이가 편집기 첫 화면의 "공부 대화로 노트 만들기" 나 새 글에 붙여 넣는다. 편집기의 퇴고, ⋯ → 썸네일 단추가 이 스킬과 같은 순서의 요청문을 만든다. 브라우저 속 AI가 그 작업대를 채울 때는 [blog-editor-assistant](../blog-editor-assistant/SKILL.md) 를 따른다.
 
 ## 문장 규칙
