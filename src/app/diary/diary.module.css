@@ -2,43 +2,52 @@
 .archive {
   padding-bottom: var(--space-8);
 }
-.archive .intro {
-  margin-block: var(--space-6);
+/* 접힌 해는 사진을 채워 자르고, 펼친 해는 흐린 사진 위에 사진 전체를 비율 그대로 올립니다. */
+.yearPhoto {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
 }
-.intro summary {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--space-3);
-  width: fit-content;
-  list-style: none;
-  cursor: pointer;
-  font-size: clamp(16px, 1.7vw, 19px);
-  font-weight: 600;
-  line-height: 1.7;
-  letter-spacing: -0.02em;
+.yearPhoto img.fill,
+.yearPhoto img.whole {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
-.intro summary::-webkit-details-marker {
-  display: none;
+.yearPhoto img.fill {
+  object-fit: cover;
+  object-position: center;
 }
-.intro summary::after {
-  content: '';
-  flex: none;
-  width: var(--space-2);
-  height: var(--space-2);
-  border: solid var(--text-2);
-  border-width: 0 2px 2px 0;
-  transform: translateY(-2px) rotate(45deg);
-  transition: transform var(--t-fast) var(--ease);
+.yearPhoto img.whole {
+  object-fit: contain;
+  object-position: center;
+  opacity: 0;
+  filter: drop-shadow(0 18px 28px #000a);
 }
-.intro[open] summary::after {
-  transform: translateY(2px) rotate(225deg);
+:global([data-open='true']) .yearPhoto img.fill {
+  filter: blur(18px) brightness(0.45) saturate(0.9);
+  transform: scale(1.12);
 }
-.intro summary:hover::after {
-  border-color: var(--accent);
+:global([data-open='true']) .yearPhoto img.whole {
+  opacity: 1;
 }
-.archive .intro p {
-  margin-top: var(--space-3);
+@media (prefers-reduced-motion: no-preference) {
+  .yearPhoto img.fill {
+    transition:
+      filter 700ms var(--ease),
+      transform 1100ms var(--ease);
+  }
+  .yearPhoto img.whole {
+    transform: scale(0.97);
+    transition:
+      opacity 520ms var(--ease) 160ms,
+      transform 1100ms var(--ease) 160ms;
+  }
+  :global([data-open='true']) .yearPhoto img.whole {
+    transform: none;
+  }
 }
 .cover {
   display: flex;
@@ -180,18 +189,142 @@
 .rowTitled {
   font-weight: 700;
 }
-/* 이어 붙인 일기. 장마다 같은 종이 위에 둡니다. */
+/* 이어 붙인 일기. 달마다 묶고, 왼쪽의 세로줄을 따라 지금 읽는 장에 점이 켜집니다. */
 .feed {
   display: grid;
+  gap: var(--space-7);
+}
+.month {
+  position: relative;
+  display: grid;
   gap: 22px;
+  padding-left: 40px;
+}
+.month::before {
+  content: '';
+  position: absolute;
+  top: 58px;
+  bottom: 0;
+  left: 11px;
+  width: 1px;
+  background: linear-gradient(var(--line-strong, var(--line)), color-mix(in srgb, var(--line) 40%, transparent));
+}
+.monthMark {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-left: -40px;
+}
+.monthMark .hand {
+  color: var(--ink);
+  font-size: clamp(26px, 2.6vw, 32px);
+  line-height: 1.2;
+}
+.monthCount {
+  font: 400 12.5px/1 var(--font-mono);
+  color: var(--text-3);
+}
+.listMonth {
+  padding: var(--space-4) 10px var(--space-1);
+  font: 400 12px/1.4 var(--font-mono);
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+}
+.progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.progressBar {
+  position: relative;
+  flex: 1;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line);
+}
+.progressBar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform-origin: left;
+  transform: scaleX(var(--p, 0));
+  transition: transform 0.45s var(--ease);
 }
 .sheet {
   position: relative;
+  scroll-margin-top: 128px;
   padding: clamp(26px, 4vw, 44px) clamp(56px, 6vw, 84px) clamp(30px, 4vw, 44px);
   border-radius: 6px 16px 16px 6px;
   background: var(--sheet);
   box-shadow: 0 0 0 1px var(--line);
   overflow-wrap: anywhere;
+}
+.sheet::before {
+  content: '';
+  position: absolute;
+  top: clamp(32px, 4.6vw, 50px);
+  left: -34px;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--line-strong, var(--text-3));
+  border-radius: 50%;
+  background: var(--bg);
+  transition: background 0.3s var(--ease), border-color 0.3s var(--ease), box-shadow 0.4s var(--ease);
+}
+.sheet[data-current]::before {
+  border-color: var(--ink);
+  background: var(--ink);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.sheet[data-current] {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 30%, var(--line));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet {
+    transition: box-shadow 0.4s var(--ease);
+  }
+  .feed[data-reveal] .sheet:not([data-shown]) {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  .feed[data-reveal] .sheet[data-shown] {
+    animation: sheet-in 700ms var(--ease) both;
+  }
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(22px);
+    }
+  }
+  .yearStart > div > *,
+  .drawing {
+    animation: year-in 800ms var(--ease) both;
+  }
+  .yearStart > div > :nth-child(2) { animation-delay: 60ms; }
+  .yearStart > div > :nth-child(3) { animation-delay: 120ms; }
+  .yearStart > div > :nth-child(4) { animation-delay: 180ms; }
+  .drawing {
+    animation-name: drawing-in;
+    animation-duration: 1100ms;
+    animation-delay: 200ms;
+  }
+  @keyframes year-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  @keyframes drawing-in {
+    from {
+      opacity: 0;
+      transform: rotate(-6deg) scale(0.9);
+    }
+  }
 }
 .sheetHead {
   display: flex;
@@ -378,16 +511,50 @@
   transform: rotate(4deg);
 }
 .end {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
   border-top: 1px solid var(--line);
-  margin-top: var(--space-7);
-  padding-top: var(--space-5);
-  font-size: 15px;
-  color: var(--text-2);
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
 }
-.end a[rel='next'] {
-  margin-left: auto;
+.endCard {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-5);
+  border-radius: 16px;
+  background: var(--sheet);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--text-2);
+  transition: box-shadow 0.3s var(--ease), transform 0.45s var(--spring);
+}
+.endCard[rel='next'] {
+  grid-column: 2;
+  text-align: right;
+}
+.endCard:hover,
+.endCard:focus-visible {
+  box-shadow: 0 0 0 1px var(--ink);
+  transform: translateY(-3px);
+}
+.endHint {
+  font: 400 12px/1.4 var(--font-mono);
+  color: var(--text-3);
+}
+.endYear {
+  color: var(--ink);
+  font-size: clamp(34px, 3.4vw, 44px);
+  line-height: 1.1;
+}
+.endTitle {
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.endCount {
+  font-size: 13px;
 }
 @media (max-width: 899px) {
   .page {
@@ -467,12 +634,29 @@
   }
   .years,
   .list,
+  .progress,
   .edge {
     display: none;
   }
   .sheet {
-    scroll-margin-top: 54px;
+    scroll-margin-top: 112px;
     padding-inline: var(--space-5);
+  }
+  .month {
+    padding-left: 0;
+  }
+  .month::before,
+  .sheet::before {
+    display: none;
+  }
+  .monthMark {
+    margin-left: 0;
+  }
+  .end {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .endCard[rel='next'] {
+    grid-column: auto;
   }
   .yearStart {
     gap: var(--space-3);

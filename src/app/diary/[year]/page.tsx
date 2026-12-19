@@ -29,8 +29,7 @@ const firstLine = (md: string) =>
 
 export default async function DiaryYearPage({ params }: Params) {
   const { year } = await params;
-  // 기존 주소로 빈 해에 들어온 경우에도 앞뒤로는 기록이 있는 해만 연결합니다.
-  const albums = getDiaryYears().filter((a) => a.entries.length || String(a.year) === year);
+  const albums = getDiaryYears();
   const index = albums.findIndex((a) => String(a.year) === year);
   const album = albums[index];
   if (!album) notFound();
@@ -63,10 +62,14 @@ export default async function DiaryYearPage({ params }: Params) {
           )}
         </header>
       </DiaryBrowser>
+      {/* 한 해를 다 읽으면 앞뒤 해로 넘어갈 수 있게, 그 해를 부르는 말과 함께 둡니다. */}
       <nav aria-label="다른 해의 기록" className={s.end}>
         {albums.filter((_, i) => Math.abs(i - index) === 1).map((a) => (
-          <Link key={a.year} rel={a.year < album.year ? 'prev' : 'next'} href={`/diary/${a.year}/`} prefetch={false}>
-            {a.year < album.year ? '← ' : ''}{a.year}년 기록{a.year > album.year ? ' →' : ''}
+          <Link key={a.year} className={s.endCard} rel={a.year < album.year ? 'prev' : 'next'} href={`/diary/${a.year}/`} prefetch={false}>
+            <span className={s.endHint}>{a.year < album.year ? '← 이전 해' : '다음 해 →'}</span>
+            <span className={clsx(s.endYear, 'hand')}>{a.year}</span>
+            {a.cover.title && <span className={s.endTitle}>{a.cover.title}</span>}
+            <span className={s.endCount}>기록 {a.entries.length}편</span>
           </Link>
         ))}
       </nav>

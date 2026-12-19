@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import clsx from 'clsx';
 import s from './diary.module.css';
 
@@ -15,6 +15,8 @@ type DiaryItem = {
   preview: string;
   html: string;
 };
+
+const monthOf = (item: DiaryItem) => Number(item.iso.slice(5, 7));
 
 type Props = {
   year: number;
@@ -29,6 +31,16 @@ export default function DiaryBrowser({ year, years, items, children }: Props) {
   const feedRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const index = items.findIndex((item) => item.id === current);
+  // 본문은 달마다 묶어 두고, 목차에도 달이 바뀌는 자리에 표시를 둡니다.
+  const months = useMemo(() => {
+    const groups: { month: number; start: number; items: DiaryItem[] }[] = [];
+    items.forEach((item, i) => {
+      const month = monthOf(item);
+      if (groups.at(-1)?.month !== month) groups.push({ month, start: i, items: [] });
+      groups.at(-1)!.items.push(item);
+    });
+    return groups;
+  }, [items]);
 
   const go = useCallback((id: string) => {
     const el = document.getElementById(id);
@@ -82,6 +94,29 @@ export default function DiaryBrowser({ year, years, items, children }: Props) {
     };
   }, [items]);
 
+  // 스크롤해 내려가며 장이 하나씩 떠오르게 합니다. 움직임을 줄이는 설정에서는 그대로 둡니다.
+  useEffect(() => {
+    const feed = feedRef.current;
+    if (!feed || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const pages = Array.from(feed.querySelectorAll<HTMLElement>('[data-entry]'));
+    const show = (el: Element) => el.setAttribute('data-shown', '');
+    const target = pages.find((page) => page.id === decodeURIComponent(location.hash.slice(1)));
+    if (target) show(target);
+    feed.setAttribute('data-reveal', '');
+    const observer = new IntersectionObserver(
+      (records) => {
+        for (const record of records) {
+          if (!record.isIntersecting) continue;
+          show(record.target);
+          observer.unobserve(record.target);
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px' },
+    );
+    pages.forEach((page) => observer.observe(page));
+    return () => observer.disconnect();
+  }, [items]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -113,6 +148,10 @@ export default function DiaryBrowser({ year, years, items, children }: Props) {
         </select>
         {items.length > 0 && (
           <>
+            <div className={s.progress} aria-hidden="true">
+              <span className={s.progressBar} style={{ '--p': (index + 1) / items.length } as CSSProperties} />
+              <span className="mono">{index + 1} / {items.length}</span>
+            </div>
             <label className={s.dates}>
               <span aria-hidden="true">{items[index].date.slice(3)}</span>
               <select aria-label="날짜 선택" value={current} onChange={(e) => go(e.target.value)}>
@@ -122,22 +161,27 @@ export default function DiaryBrowser({ year, years, items, children }: Props) {
               </select>
             </label>
             <ul ref={listRef} className={s.list} aria-label={`${year}년 기록 목차`}>
-              {items.map((item) => (
-                <li key={item.id}>
-                  <a
-                    href={`#${item.id}`}
-                    className={clsx(s.row, item.id === current && s.rowOn)}
-                    aria-current={item.id === current ? 'location' : undefined}
-                    onClick={(event) => {
-                      if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
-                      event.preventDefault();
-                      go(item.id);
-                    }}
-                  >
-                    <time dateTime={item.iso} className="mono">{item.date.slice(3)}</time>
-                    <span className={clsx(s.rowText, item.title && s.rowTitled)}>{item.title ?? item.preview}</span>
-                  </a>
-                </li>
+              {items.map((item, i) => (
+                <Fragment key={item.id}>
+                  {(i === 0 || monthOf(items[i - 1]) !== monthOf(item)) && (
+                    <li className={s.listMonth} aria-hidden="true">{monthOf(item)}월</li>
+                  )}
+                  <li>
+                    <a
+                      href={`#${item.id}`}
+                      className={clsx(s.row, item.id === current && s.rowOn)}
+                      aria-current={item.id === current ? 'location' : undefined}
+                      onClick={(event) => {
+                        if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+                        event.preventDefault();
+                        go(item.id);
+                      }}
+                    >
+                      <time dateTime={item.iso} className="mono">{item.date.slice(3)}</time>
+                      <span className={clsx(s.rowText, item.title && s.rowTitled)}>{item.title ?? item.preview}</span>
+                    </a>
+                  </li>
+                </Fragment>
               ))}
             </ul>
           </>
@@ -146,14 +190,26 @@ export default function DiaryBrowser({ year, years, items, children }: Props) {
       <div className={s.main}>
         {children}
         <div ref={feedRef} className={s.feed}>
-          {items.map((item, i) => (
-            <Sheet
-              key={item.id}
-              item={item}
-              newer={items[i - 1]}
-              older={items[i + 1]}
-              onTurn={(step) => go(items[i + step].id)}
-            />
+          {months.map((group) => (
+            <section key={group.start} className={s.month} aria-labelledby={`month-${group.start}`}>
+              <h2 id={`month-${group.start}`} className={s.monthMark}>
+                <span className="hand">{group.month}월</span>
+                <span className={s.monthCount}>{group.items.length}편</span>
+              </h2>
+              {group.items.map((item, j) => {
+                const i = group.start + j;
+                return (
+                  <Sheet
+                    key={item.id}
+                    item={item}
+                    current={item.id === current}
+                    newer={items[i - 1]}
+                    older={items[i + 1]}
+                    onTurn={(step) => go(items[i + step].id)}
+                  />
+                );
+              })}
+            </section>
           ))}
         </div>
       </div>
@@ -164,26 +220,28 @@ export default function DiaryBrowser({ year, years, items, children }: Props) {
 /** 한 장. 양쪽 가장자리가 넘기는 자리입니다. */
 function Sheet({
   item,
+  current,
   newer,
   older,
   onTurn,
 }: {
   item: DiaryItem;
+  current: boolean;
   newer?: DiaryItem;
   older?: DiaryItem;
   onTurn: (step: 1 | -1) => void;
 }) {
   return (
-    <article className={s.sheet} data-entry={item.id} id={item.id} aria-labelledby={`h-${item.id}`}>
+    <article className={s.sheet} data-entry={item.id} data-current={current || undefined} id={item.id} aria-labelledby={`h-${item.id}`}>
       <header className={s.sheetHead}>
         <time className="mono" dateTime={item.iso}>
           {item.date}
         </time>
         {item.when && <span>{item.when}</span>}
       </header>
-      <h2 id={`h-${item.id}`} className={clsx(s.sheetTitle, !item.title && "sr-only")}>
+      <h3 id={`h-${item.id}`} className={clsx(s.sheetTitle, !item.title && 'sr-only')}>
         {item.title ?? item.preview}
-      </h2>
+      </h3>
       <div className={s.body} dangerouslySetInnerHTML={{ __html: item.html }} />
       {newer && (
         <button

@@ -2,11 +2,6 @@ import { vars } from './css';
 
 // 같은 사진도 글 목록에서는 가로로, 접힌 서재에서는 가느다란 세로 띠로 보입니다.
 const photos: Record<string, { focus: string; strip: string; width?: number }> = {
-  '/photos/diary-2021.webp': { focus: '50% 48%', strip: '46% 50%' },
-  '/photos/diary-2022.webp': { focus: '48% 79%', strip: '48% 50%' },
-  '/photos/diary-2023.webp': { focus: '66% 44%', strip: '76% 50%' },
-  '/photos/diary-2024.webp': { focus: '50% 42%', strip: '44% 50%' },
-  '/photos/diary-2026.webp': { focus: '56% 65%', strip: '57% 50%' },
   '/photos/exam.webp': { focus: '50% 55%', strip: '52% 55%' },
   '/photos/fog-road.webp': { focus: '64% 60%', strip: '68% 60%' },
   '/photos/stones.webp': { focus: '6% 50%', strip: '22% 50%' },

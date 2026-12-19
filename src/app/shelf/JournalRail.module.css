@@ -338,11 +338,22 @@
 .yearTabs {
   display: none;
 }
+/* 펼친 해와 접힌 해의 폭 차이를 줄여, 마우스를 옮길 때 사진이 갑자기 커 보이지 않게 합니다. */
 .shelf[data-kind='year'] .strip {
   --rail-height: clamp(236px, 30cqw, 336px);
-  --spine: max(52px, 50cqw / max(1, var(--count) - 1) - var(--gap));
-  --open: 50cqw;
+  --spine: max(52px, 58cqw / max(1, var(--count) - 1) - var(--gap));
+  --open: 42cqw;
   max-width: none;
+  margin-top: var(--space-5);
+}
+@media (prefers-reduced-motion: no-preference) {
+  @container (min-width: 1010px) {
+    .shelf[data-kind='year'] .book {
+      transition:
+        flex-grow 1000ms cubic-bezier(0.32, 0.72, 0.24, 1),
+        background-color var(--t-fast) var(--ease);
+    }
+  }
 }
 .shelf[data-kind='year'] .spine span {
   font-size: clamp(14px, 1.7cqw, 19px);
@@ -384,12 +395,16 @@
   font-size: clamp(15px, 1.5cqw, 16px);
   line-height: 1.8;
 }
+.shelf[data-kind='year'] .preview {
+  margin-top: var(--space-3);
+  min-height: 7.4em;
+}
 .shelf[data-kind='year'] .preview .yearLead {
   color: var(--text);
   font: 600 clamp(18px, 2.1cqw, 23px)/1.5 var(--font-sans);
   letter-spacing: -0.025em;
   text-wrap: balance;
-  margin-top: var(--space-5);
+  margin-top: 0;
 }
 .shelf[data-kind='year'] .picture[data-cover] .backdrop {
   width: var(--open);

@@ -28,6 +28,8 @@ const number = (n: number) => String(n).padStart(2, '0');
 
 /** 포인터가 책등 위를 빠르게 지나갈 때마다 펼치지 않도록 잠깐 머문 책만 엽니다. */
 const HOVER_DELAY = 90;
+/** 연도는 사진이 크게 바뀌므로 조금 더 머문 뒤에 펼칩니다. */
+const YEAR_HOVER_DELAY = 220;
 
 type Props = {
   entries: RailEntry[];
@@ -127,6 +129,13 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
           </div>
         )}
       </div>
+      {years && (
+        // 연도 바로 아래에 그 해를 한 줄로 부르는 말과 짧은 소개를 둡니다.
+        <div className={s.preview} key={current.id}>
+          {current.title && <p className={s.yearLead}>{current.title}</p>}
+          {current.excerpt && <p id={'intro-' + current.id}>{current.excerpt}</p>}
+        </div>
+      )}
       <div className={s.strip} ref={strip} style={vars({ '--count': entries.length })} onPointerLeave={() => window.clearTimeout(timer.current)}>
         {entries.map(({ id, href, title, label, excerpt, picture, cover, number: no, empty }, i) => empty ? (
           <span key={id} className={s.book} data-empty onPointerEnter={() => window.clearTimeout(timer.current)}>
@@ -148,7 +157,7 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
               // 키보드로 책을 펼칠 때 정지한 포인터 아래의 책이 다시 열리지 않게 합니다.
               window.clearTimeout(timer.current);
               if (e.pointerType !== 'mouse' || i === active) return;
-              timer.current = window.setTimeout(() => setSelected(i), HOVER_DELAY);
+              timer.current = window.setTimeout(() => setSelected(i), years ? YEAR_HOVER_DELAY : HOVER_DELAY);
             }}
             onFocus={(e) => {
               if (e.currentTarget.matches(':focus-visible')) open(i);
@@ -189,18 +198,16 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
           </Link>
         ))}
       </div>
-      <div className={s.preview} key={current.id}>
-        {years ? (
-          current.title && <p className={s.yearLead}>{current.title}</p>
-        ) : (
+      {!years && (
+        <div className={s.preview} key={current.id}>
           <div className={s.caption}>
             {current.label && <span>{current.label}</span>}
             {current.date && <time dateTime={current.date}>{current.dateLabel}</time>}
             {current.meta?.map((m) => <span className={s.meta} key={m}>{m}</span>)}
           </div>
-        )}
-        {current.excerpt && <p id={'intro-' + current.id}>{current.excerpt}</p>}
-      </div>
+          {current.excerpt && <p id={'intro-' + current.id}>{current.excerpt}</p>}
+        </div>
+      )}
     </div>
   );
 }

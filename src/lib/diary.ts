@@ -1,7 +1,7 @@
 import { DIARY_YEARS, type DiaryCover } from '@/data/diary';
 import { getNotebook, type NotebookEntry } from './content';
 
-/** 처음과 마지막 기록 사이에 일기를 쓰지 않은 해도 연도만 표시합니다. */
+/** 기록이 있는 해만 오래된 해부터 차례로 돌려줍니다. 비어 있는 해는 서가에도 두지 않습니다. */
 export function getDiaryYears() {
   const groups = new Map<number, NotebookEntry[]>();
   for (const entry of getNotebook()) {
@@ -9,15 +9,10 @@ export function getDiaryYears() {
     if (!groups.has(year)) groups.set(year, []);
     groups.get(year)!.push(entry);
   }
-  if (!groups.size) return [];
-  const first = Math.min(...groups.keys());
-  const last = Math.max(...groups.keys());
-  return Array.from({ length: last - first + 1 }, (_, offset) => {
-    const year = first + offset;
-    const entries = groups.get(year) ?? [];
-    const cover: DiaryCover = entries.length && DIARY_YEARS[year]
-      ? DIARY_YEARS[year]
-      : { title: '', note: '', pencil: 'blue', motif: 'pencil' };
-    return { year, entries, cover };
-  });
+  return [...groups.keys()]
+    .sort((a, b) => a - b)
+    .map((year) => {
+      const cover: DiaryCover = DIARY_YEARS[year] ?? { title: '', note: '', pencil: 'blue', motif: 'pencil' };
+      return { year, entries: groups.get(year)!, cover };
+    });
 }
