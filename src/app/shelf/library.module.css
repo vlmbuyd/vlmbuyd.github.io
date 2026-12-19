@@ -566,36 +566,66 @@
 .introArt > * {
   width: 100%;
 }
-/* 두 그림을 겹쳐 둘 때: 세운 그림 하나에 작은 그림을 비스듬히 기대어 둡니다. */
+/* 두 그림을 겹쳐 둘 때: 날개 문장을 뒤에 세우고, 머리띠를 그 발치 앞에 눕혀 둡니다.
+   넓은 화면에서는 쪽지에서 빠져나온 연필 줄이 끝나는 땅(줄 칸 높이의 2/3쯤)에 머리띠 왼쪽 끝이 닿게 칸의 왼쪽 아래에 붙이고,
+   날개는 칸 오른쪽 끝에 붙지 않도록 숨 쉴 틈을 남깁니다. */
 .artPair {
   position: relative;
   display: block;
-  padding-bottom: 26%;
+  padding-bottom: 18%;
 }
-/* 날개와 머리띠는 옆 글보다 튀지 않게 칸보다 조금 작게 둡니다. */
+.introArt:has(> .artPair) {
+  align-self: stretch;
+}
 .introArt > .artPair {
-  width: 84%;
-  margin-left: auto;
+  position: absolute;
+  left: 0;
+  bottom: calc(34% - 8px);
+  width: 100%;
 }
-/* 날개 문장을 세워 두고, 줄이 닿는 발밑에 머리띠를 비스듬히 눕혀 앞에 겹칩니다. */
+.emblem,
+.band {
+  display: block;
+  height: auto;
+  transition:
+    translate var(--t-base) var(--spring),
+    rotate var(--t-base) var(--spring);
+}
 .emblem {
   position: relative;
-  display: block;
   width: 56%;
-  height: auto;
   margin-left: 34%;
-  transform: rotate(5deg);
-  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
+  rotate: 4deg;
+  --jitter-shadow: drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
+  --jitter-delay: -0.2s;
 }
 .band {
   position: absolute;
   z-index: 1;
-  left: -4%;
+  left: 0;
   bottom: 0;
-  width: 80%;
-  height: auto;
-  transform: rotate(-7deg);
-  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.35));
+  width: 84%;
+  rotate: -4deg;
+  --jitter-shadow: drop-shadow(0 6px 10px rgb(0 0 0 / 0.35));
+}
+/* 마우스를 올리거나 톡 치면: 날개가 살짝 들려 바로 서고, 머리띠는 제자리에서 꿈틀합니다. 선은 global.css 의 jitter-on-hover 가 흔듭니다. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .artPair:hover .emblem {
+    translate: 0 -5px;
+    rotate: 1deg;
+  }
+  .artPair:hover .band {
+    rotate: -2deg;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .artPair[data-jitter] .emblem {
+    translate: 0 -5px;
+    rotate: 1deg;
+  }
+  .artPair[data-jitter] .band {
+    rotate: -2deg;
+  }
 }
 @media (max-width: 900px) {
   .introRow {
@@ -622,7 +652,12 @@
   .artPair .band {
     display: none;
   }
+  .artPair {
+    padding-bottom: 0;
+  }
   .introArt > .artPair {
+    position: relative;
+    bottom: auto;
     width: 100%;
   }
 }

@@ -251,6 +251,8 @@ export const GRAIN = {
   fine: { warp: 0.035, octaves: 2, seed: 3, scale: 1.6, grain: 0.9, grainSeed: 8, alpha: [-1.1, 1.5] as const, pad: 15 },
   boil: { warp: 0.035, octaves: 2, seed: 3, scale: 3.6, grain: 1.4, grainSeed: 8, alpha: [-2.4, 1.9] as const, pad: 15, seeds: [3, 11, 19, 27], dur: '0.56s' },
   wild: { warp: 0.03, octaves: 2, seed: 5, scale: 8, grain: 1.4, grainSeed: 8, alpha: [-2.4, 1.9] as const, pad: 20, seeds: [5, 13, 21, 29, 37], dur: '0.4s' },
+  /** 사진처럼 이미 결이 있는 그림(래스터)에 마우스를 올렸을 때: 결은 더하지 않고 윤곽만 1초에 열 번쯤 다시 그린 듯 흔듭니다. */
+  jitter: { warp: 0.045, octaves: 2, seeds: [2, 9, 17, 23, 31], scale: 3.6, pad: 8, dur: '0.5s' },
   /** 색연필 빗금 */
   hatch: { size: 7, angle: 38, width: 4.2, color: PAPER },
   /** 파일 하나로 뽑는 종이 썸네일의 종이 결(사이트에서는 /textures/grain.png) */
