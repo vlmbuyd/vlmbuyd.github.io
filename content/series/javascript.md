@@ -9,7 +9,7 @@ status: done
 period: { from: '2026-03', to: '2026-09' }
 maps:
   - { title: 실행 컨텍스트 컨셉맵, note: 실행 컨텍스트가 만들어지고 사라지는 과정을 개념 사이의 관계로 그렸습니다., id: execution-context }
-  - { title: 실행 컨텍스트의 변화, note: 전역 코드 평가부터 getUser가 실행을 마칠 때까지 콜 스택과 렉시컬 환경의 변화를 25단계로 따라갑니다., id: execution-steps }
+  - { title: 한 줄씩 따라가는 콜 스택과 이벤트 루프, note: "예제 코드를 한 줄씩 실행하며 콜 스택에 무엇이 쌓이고 렉시컬 환경이 어떻게 바뀌는지, 이벤트 루프가 태스크 큐와 마이크로태스크 큐에서 무엇을 꺼내는지 25단계로 따라갑니다.", id: execution-steps }
 chapters:
   - title: '코드가 실행되는 환경'
     orders: [1, 2, 4, 5]

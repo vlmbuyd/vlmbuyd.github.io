@@ -23,7 +23,7 @@ book:
 chapters:
   - title: '객체와 협력'
     orders: [1, 2, 4]
-    art: gears
+    art: objectcells
     note: '영화 예매 예제로 자율적인 객체가 협력하는 모습과 캡슐화가 무엇을 지키는지 살펴봤습니다.'
   - title: 'knot 코드에 적용하기'
     orders: [3, 5]

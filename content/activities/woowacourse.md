@@ -201,9 +201,9 @@ records:
         href: /maps/execution-context/
         extra:
           - { label: '학습 노트: 실행 컨텍스트', href: /posts/실행-컨텍스트-식별자와-실행-순서를-관리하는-환경 }
-      - title: 실행 컨텍스트의 변화
+      - title: 한 줄씩 따라가는 콜 스택과 이벤트 루프
         meta: 실행 과정 25단계
-        note: 전역 코드를 평가할 때부터 await에서 멈춘 함수가 다시 실행될 때까지 예제 코드와 콜 스택을 함께 볼 수 있습니다.
+        note: 전역 코드를 평가할 때부터 await에서 멈춘 함수가 다시 실행될 때까지, 예제 코드를 한 줄씩 실행하며 콜 스택과 렉시컬 환경, 이벤트 루프를 함께 볼 수 있습니다.
         href: /maps/execution-steps/
       - title: 스터디에서 정리한 노트
         meta: 서재
