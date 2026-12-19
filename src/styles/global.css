@@ -340,42 +340,6 @@ main {
   }
 }
 
-/* 사진처럼 이미 결이 있는 손그림(.jitter-piece)이 손으로 한 장씩 다시 그린 애니메이션처럼 지글거립니다.
-   마우스는 올려 둔 동안, 터치 화면은 톡 친 뒤 잠깐(Jitter 컴포넌트가 data-jitter 를 붙입니다).
-   윤곽은 pencil-jitter 필터로 흔들고, 자리도 프레임마다 아주 조금씩 건너뛰게 둡니다. 그림자는 조각마다 --jitter-shadow 로 줍니다. */
-.jitter-piece {
-  filter: var(--jitter-shadow, none);
-}
-@keyframes jitter-hop {
-  0% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-  20% {
-    transform: translate(0.6px, -0.4px) rotate(0.5deg);
-  }
-  40% {
-    transform: translate(-0.4px, 0.5px) rotate(-0.4deg);
-  }
-  60% {
-    transform: translate(0.3px, 0.6px) rotate(0.3deg);
-  }
-  80% {
-    transform: translate(-0.6px, -0.3px) rotate(-0.5deg);
-  }
-}
-@media (prefers-reduced-motion: no-preference) and (hover: hover) {
-  .jitter-on-hover:hover .jitter-piece {
-    filter: url(#pencil-jitter) var(--jitter-shadow,);
-    animation: jitter-hop 0.5s steps(1, end) var(--jitter-delay, 0s) infinite;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .jitter-on-hover[data-jitter] .jitter-piece {
-    filter: url(#pencil-jitter) var(--jitter-shadow,);
-    animation: jitter-hop 0.5s steps(1, end) var(--jitter-delay, 0s) infinite;
-  }
-}
-
 /* 테마 전환: 원이 퍼지듯 바뀝니다. */
 .theme-switching::view-transition-old(root),
 .theme-switching::view-transition-new(root) {

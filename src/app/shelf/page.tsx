@@ -1,6 +1,5 @@
 import clsx from 'clsx';
 import OwnerEdit from '@/components/OwnerEdit';
-import Jitter from '@/components/Jitter';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Doodle from '@/components/Doodle';
@@ -109,11 +108,12 @@ export default function ShelfPage() {
       label="감상평 소개"
       seed="reviews"
       art={
-        <Jitter className={s.artPair}>
-          {/* 보내 준 문장 그림과 머리띠 사진의 윤곽을 따라 블로그 낙서 결(분필 같은 연필 선, 거친 칠)로 다시 그린 그림 */}
-          <img className={clsx(s.emblem, 'jitter-piece')} src="/photos/review-wings.webp" alt="" width={260} height={334} loading="lazy" decoding="async" />
-          <img className={clsx(s.band, 'jitter-piece')} src="/photos/review-headband.webp" alt="" width={520} height={188} loading="lazy" decoding="async" />
-        </Jitter>
+        <span className={s.artPair}>
+          {/* 보내 준 문장 그림과 머리띠 사진의 윤곽을 따라 블로그 낙서 결(분필 같은 연필 선, 거친 칠)로 다시 그린 그림.
+              마우스를 올리면 활동 목록의 그림처럼 천천히 울렁입니다(global.css 의 dance-on-hover). */}
+          <img className={clsx(s.band, 'dancer')} src="/photos/review-headband.webp" alt="" width={520} height={188} loading="lazy" decoding="async" />
+          <img className={clsx(s.emblem, 'dancer')} src="/photos/review-wings.webp" alt="" width={260} height={334} loading="lazy" decoding="async" />
+        </span>
       }
     >
       {introLines}

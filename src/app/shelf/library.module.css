@@ -566,16 +566,21 @@
 .introArt > * {
   width: 100%;
 }
-/* 두 그림을 겹쳐 둘 때: 날개 문장을 뒤에 세우고, 머리띠를 그 발치 앞에 눕혀 둡니다.
-   넓은 화면에서는 쪽지에서 빠져나온 연필 줄이 끝나는 땅(줄 칸 높이의 2/3쯤)에 머리띠 왼쪽 끝이 닿게 칸의 왼쪽 아래에 붙이고,
-   날개는 칸 오른쪽 끝에 붙지 않도록 숨 쉴 틈을 남깁니다. */
-.artPair {
-  position: relative;
-  display: block;
-  padding-bottom: 21%;
+/* 두 그림을 나란히 둘 때: 머리띠를 땅에 눕히고 그 오른쪽에 날개 문장을 세웁니다. 서로 겹치지 않게 틈을 둡니다.
+   넓은 화면에서는 쪽지에서 빠져나온 연필 줄이 끝나는 땅(줄 칸 높이의 2/3쯤)에 머리띠 왼쪽 끝이 닿도록 칸의 왼쪽 아래에 붙입니다.
+   두 그림이 나란히 들어가도록 이 쪽지만 그림 칸을 조금 넓힙니다. */
+.introRow:has(.artPair) {
+  grid-template-columns: minmax(0, 46em) minmax(40px, 1fr) minmax(170px, 212px);
 }
 .introArt:has(> .artPair) {
   align-self: stretch;
+  max-width: 212px;
+}
+.artPair {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 8%;
 }
 .introArt > .artPair {
   position: absolute;
@@ -586,46 +591,18 @@
 .emblem,
 .band {
   display: block;
+  min-width: 0;
   height: auto;
-  transition:
-    translate var(--t-base) var(--spring),
-    rotate var(--t-base) var(--spring);
-}
-.emblem {
-  position: relative;
-  width: 52%;
-  margin-left: 32%;
-  rotate: 4deg;
-  --jitter-shadow: drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
-  --jitter-delay: -0.2s;
 }
 .band {
-  position: absolute;
-  z-index: 1;
-  left: 0;
-  bottom: 0;
-  width: 80%;
+  flex: 0 0 58%;
   rotate: -4deg;
-  --jitter-shadow: drop-shadow(0 6px 10px rgb(0 0 0 / 0.35));
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.35));
 }
-/* 마우스를 올리거나 톡 치면: 날개가 살짝 들려 바로 서고, 머리띠는 제자리에서 꿈틀합니다. 선은 global.css 의 jitter-on-hover 가 흔듭니다. */
-@media (prefers-reduced-motion: no-preference) and (hover: hover) {
-  .artPair:hover .emblem {
-    translate: 0 -5px;
-    rotate: 1deg;
-  }
-  .artPair:hover .band {
-    rotate: -2deg;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .artPair[data-jitter] .emblem {
-    translate: 0 -5px;
-    rotate: 1deg;
-  }
-  .artPair[data-jitter] .band {
-    rotate: -2deg;
-  }
+.emblem {
+  flex: 0 0 34%;
+  rotate: 4deg;
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
 }
 @media (max-width: 900px) {
   .introRow {
@@ -653,7 +630,7 @@
     display: none;
   }
   .artPair {
-    padding-bottom: 0;
+    display: block;
   }
   .emblem {
     width: 56%;
