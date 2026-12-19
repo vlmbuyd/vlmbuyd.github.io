@@ -15,7 +15,7 @@ export type DiaryCover = {
 export const DIARY_YEARS: Record<number, DiaryCover> = {
   2021: {
     title: '군복 안에서 찾은 내 속도',
-    note: '군복을 입고 보낸 한 해였다. 감정을 숨기지 않는 법과 열등감이 보내는 신호를 오래 들여다봤고, 겨울쯤에는 후임에게 일을 알려 주며 조금 단단해졌다.',
+    note: '군복을 입고 보낸 한 해였다. 감정을 숨기지 않는 법과 열등감이 보내는 신호를 오래 들여다봤고, 가을이 저물 무렵에는 후임에게 일을 가르쳐 주며 이곳에서 내 몫이 생겼다는 작은 자신감을 얻었다.',
     pencil: 'sage',
     motif: 'diaryhelmet',
     photo: '/photos/diary-2021.webp',
@@ -43,7 +43,7 @@ export const DIARY_YEARS: Record<number, DiaryCover> = {
   },
   2026: {
     title: '다섯 명이 함께 묶은 매듭',
-    note: '상반기에는 페어와 미션을 하며 직접 스터디를 꾸렸다. 하반기에는 팀원들과 knot를 만들며 회의하고 배포하고, 사용자가 어디서 멈추는지 들여다봤다.',
+    note: '우아한테크코스 8기로 보낸 한 해였다. 상반기에는 페어와 미션을 하며 직접 스터디를 꾸렸다. 하반기에는 팀원들과 knot를 만들며 회의하고 배포하고, 사용자가 어디서 멈추는지 들여다봤다.',
     pencil: 'blue',
     motif: 'diaryplanet',
     planet: 'team',
