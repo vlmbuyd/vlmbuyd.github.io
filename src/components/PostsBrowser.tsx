@@ -76,10 +76,27 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
     };
   }, []);
 
+  // 분류를 바꿀 때는 긴 목록을 미끄러지듯 훑어 내려가지 않고, 한 장을 넘기듯 살짝 흐려졌다가 그 자리에서 다시 떠오릅니다.
+  const list = useRef<HTMLDivElement>(null);
+  const turning = useRef(0);
   const choose = (category: Section) => {
-    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
-    if (category === 'article') window.scrollTo({ top: 0, behavior });
-    else journal.current?.scrollIntoView({ behavior });
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const jumpTo = () => {
+      if (category === 'article') window.scrollTo({ top: 0, behavior: 'instant' });
+      else journal.current?.scrollIntoView({ behavior: 'instant' });
+    };
+    setValue(category);
+    const el = list.current;
+    clearTimeout(turning.current);
+    if (reduce || !el) jumpTo();
+    else {
+      el.dataset.turn = 'out';
+      turning.current = window.setTimeout(() => {
+        jumpTo();
+        el.dataset.turn = 'in';
+        turning.current = window.setTimeout(() => delete el.dataset.turn, 520);
+      }, 190);
+    }
     track('filter_change', { category });
     const url = new URL(location.href);
     url.searchParams.set('c', category);
@@ -100,7 +117,8 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
       <aside className={s.intro}>
         <div className={s.sticky}>
           <span className="eyebrow">Writing</span>
-          <div className={s.heading} aria-live="polite">
+          {/* 분류가 바뀌면 제목과 한 줄 소개가 살짝 떠오르며 바뀝니다. */}
+          <div key={value} className={s.heading} aria-live="polite">
             <h1 className={s.title}>{CATEGORY_META[value].label}</h1>
             <p className={clsx(s.hint, 'hand')}>{CATEGORY_META[value].hint}</p>
           </div>
@@ -116,9 +134,9 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                     className={s.item}
                     onClick={() => choose(category)}
                   >
-                    <span className={s.arrow} aria-hidden="true">
-                      →
-                    </span>
+                    <svg className={s.arrow} viewBox="0 0 24 14" aria-hidden="true">
+                      <path pathLength={1} d="M2 7.4C7 6.6 12.5 7.6 20.5 6.9M15.2 2.6C17.4 4.6 19.2 6 21.2 7.1C19 8.4 17.2 9.8 15.6 11.6" />
+                    </svg>
                     <span className={s.label}>{CATEGORY_META[category].label}</span>
                     <span className={clsx(s.count, 'mono')}>{groups[category].length}</span>
                   </button>
@@ -126,10 +144,12 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
             ).flatMap((button, i) => {
               const category = sections[i];
               if (!button) return [];
-              if (category !== value || subtopics[category].length < 2) return [button];
+              if (subtopics[category].length < 2) return [button];
+              // 하위 묶음은 지금 분류일 때만 펼치고, 바뀔 때는 높이를 접으며 부드럽게 닫습니다.
               return [
                 button,
-                <ul key={category + '-sub'} className={s.subIndex}>
+                <div key={category + '-sub'} className={s.subWrap} data-open={category === value || undefined} inert={category !== value}>
+                <ul className={s.subIndex}>
                   {subtopics[category].map((t) => (
                     <li key={t.key}>
                       <button type="button" aria-current={sub === t.key ? 'location' : undefined} onClick={() => jump(t.key)}>
@@ -138,16 +158,21 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                       </button>
                     </li>
                   ))}
-                </ul>,
+                </ul>
+                </div>,
               ];
             })}
           </nav>
-          <Floaters scene="posts" className={s.floaters} />
+          {/* 개발에서는 노트북과 고양이, 회고에서는 회고 공책과 초승달. 두 장면을 겹쳐 두고 천천히 바꿔 끼웁니다. */}
+          <div className={s.scenes}>
+            <Floaters scene="posts" className={clsx(s.floaters, value !== 'article' && s.sceneOff)} />
+            <Floaters scene="journal" className={clsx(s.floaters, value !== 'journal' && s.sceneOff)} />
+          </div>
           <span hidden data-visitors="list" />
         </div>
       </aside>
 
-      <div className={s.list}>
+      <div ref={list} className={s.list}>
         {sections.map(
           (category) =>
             groups[category].length > 0 && (

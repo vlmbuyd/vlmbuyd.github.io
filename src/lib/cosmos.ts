@@ -65,6 +65,21 @@ export const FLOAT_SCENES = {
       [172, 140],
     ],
   },
+  /** 회고 쪽으로 넘어가면 같은 자리에 펼친 회고 공책과, 공책에서 떠오른 초승달이 들어섭니다. 하루를 마치고 밤에 적는 회고. */
+  journal: {
+    width: 184,
+    height: 196,
+    items: [
+      { name: 'retronote', tint: 'ochre', width: 104, x: 0, y: 100, lift: 2, tilt: -4 },
+      { name: 'nightcrescent', tint: 'lavender', width: 74, x: 102, y: 6, lift: 5, tilt: 8 },
+    ],
+    tether: 'M92 112 C100 92 118 98 124 76',
+    stars: [
+      [30, 40],
+      [170, 120],
+      [70, 80],
+    ],
+  },
 } satisfies Record<string, FloatSceneDef>;
 export type FloatScene = keyof typeof FLOAT_SCENES;
 

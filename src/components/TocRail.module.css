@@ -367,3 +367,31 @@
     color: var(--text-2);
   }
 }
+
+/* ───── 손글씨 목차: 일기장처럼 펜으로 적은 목록 ───── */
+.hand .panel a {
+  font-family: var(--font-hand);
+  font-size: 19px;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+.hand .subItem a {
+  font-size: 17.5px;
+}
+.hand .topItem:not(:first-child) {
+  margin-top: 6px;
+}
+.hand .topItem a {
+  color: var(--accent);
+  font-size: 22px;
+}
+.hand .panelTitle {
+  font-size: 25px;
+}
+.hand .panel {
+  width: 300px;
+}
+.hand .panel a.current,
+.hand .panel a.currentPart {
+  font-weight: 400;
+}

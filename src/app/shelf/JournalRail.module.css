@@ -44,7 +44,8 @@
   filter: grayscale(1) contrast(1.02) brightness(0.38);
   transition: filter 0.35s var(--ease);
 }
-/* 접힌 책등은 번호만 두고, 마우스를 올린 책등만 제목을 보여 줍니다. */
+/* 접힌 책등은 번호만 둡니다. 마우스를 올리면 곧 그 책이 펼쳐지므로 책등에 제목을 잠깐 띄우지 않습니다.
+   (띄우면 펼쳐지는 순간 깜박이며 사라집니다.) 키보드로 옮겨 다닐 때만 제목을 보여 줍니다. */
 .book:not([data-open='true']):is(:hover, :focus-visible) .picture {
   filter: grayscale(0.4) brightness(0.6);
 }
@@ -52,7 +53,7 @@
   opacity: 0;
   transition: opacity 0.25s var(--ease);
 }
-.book:is(:hover, :focus-visible) .spine strong {
+.book:focus-visible .spine strong {
   opacity: 1;
 }
 .picture img {

@@ -5,6 +5,7 @@ import { Fragment } from 'react';
 import clsx from 'clsx';
 import { notFound } from 'next/navigation';
 import PluckLine from '@/components/PluckLine';
+import OrbitWalk from '@/components/OrbitWalk';
 import ProjectCard from '@/components/ProjectCard';
 import ArchiveTile from '@/components/ArchiveTile';
 import TalkFeature from '@/components/TalkFeature';
@@ -136,7 +137,8 @@ export default async function ActivityPage({ params }: Params) {
       )}
 
       <div className="wrap">
-        <PluckLine tone="quiet" />
+        {/* 우테코에서는 숫자와 본문 사이의 줄이 궤도가 되고, 행성이들이 그 위를 줄지어 걸어갑니다. */}
+        {activity.id === 'woowacourse' ? <OrbitWalk /> : <PluckLine tone="quiet" />}
       </div>
 
       <div className="wrap body">

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PENCILS } from '@ds/tokens';
 import Doodle from '@/components/Doodle';
+import CoverArt from '../CoverArt';
 import { getDiaryYears } from '@/lib/diary';
 import { DIARY_MARGIN } from '@/data/diary';
 import { renderMarkdown } from '@/lib/markdown';
@@ -53,16 +54,21 @@ export default async function DiaryYearPage({ params }: Params) {
 
   return (
     <div className={clsx('wrap', s.page)}>
-      <DiaryBrowser key={year} items={items} year={album.year} years={albums.map((a) => a.year)}>
+      <DiaryBrowser
+        key={year}
+        items={items}
+        year={album.year}
+        years={albums.map((a) => ({ year: a.year, title: a.cover.title, count: a.entries.length }))}
+      >
         <header className={s.yearStart}>
           <div>
             <h1 className={clsx(s.yearBig, 'hand')}>{year}<span className="sr-only">년의 기록</span></h1>
-            {items.length > 0 && <span className={s.count}>기록 {items.length}편</span>}
+            {items.length > 0 && <span className={clsx(s.count, 'hand')}>{items.length}장의 일기</span>}
             {cover.title && <p className={s.yearLead}>{cover.title}</p>}
             {cover.note && <p>{cover.note}</p>}
           </div>
           {items.length > 0 && (
-            <Doodle name={cover.motif} ink="var(--text)" paper="var(--bg)" tint={PENCILS[cover.pencil]} className={s.drawing} />
+            <CoverArt cover={cover} ink="var(--text)" paper="var(--bg)" className={s.drawing} />
           )}
         </header>
       </DiaryBrowser>
@@ -73,7 +79,7 @@ export default async function DiaryYearPage({ params }: Params) {
             <span className={s.endHint}>{a.year < album.year ? '← 이전 해' : '다음 해 →'}</span>
             <span className={clsx(s.endYear, 'hand')}>{a.year}</span>
             {a.cover.title && <span className={s.endTitle}>{a.cover.title}</span>}
-            <span className={s.endCount}>기록 {a.entries.length}편</span>
+            <span className={s.endCount}>{a.entries.length}장의 일기</span>
           </Link>
         ))}
       </nav>

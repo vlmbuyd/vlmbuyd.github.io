@@ -1,0 +1,116 @@
+.loader {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  min-height: min(70vh, 640px);
+  opacity: 0;
+  animation: loader-in 420ms var(--ease) 160ms forwards;
+}
+@keyframes loader-in {
+  to {
+    opacity: 1;
+  }
+}
+.art {
+  position: relative;
+  display: block;
+  width: clamp(150px, 22vw, 210px);
+  aspect-ratio: 436 / 402;
+  filter: url(#pencil-mark);
+}
+.part,
+.fill,
+.ink {
+  position: absolute;
+  inset: 0;
+}
+.fill,
+.ink {
+  -webkit-mask: var(--fill-mask) center / contain no-repeat;
+  mask: var(--fill-mask) center / contain no-repeat;
+  background: repeating-linear-gradient(-38deg, var(--pencil-blue, #819be1) 0 1.3px, transparent 1.3px 5px);
+  opacity: 0.7;
+}
+.ink {
+  -webkit-mask-image: var(--ink-mask);
+  mask-image: var(--ink-mask);
+  background: var(--text);
+  opacity: 0.92;
+}
+.label {
+  color: var(--text-2);
+  font-size: 24px;
+}
+.dots i {
+  font-style: normal;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* 몸통은 대각선 위로 살짝 떠올랐다 내려앉고, 구름은 뒤에서부터 하나씩 피어납니다. */
+  .body {
+    animation: fly 1.6s var(--ease) infinite alternate;
+  }
+  .p1,
+  .p2,
+  .p3 {
+    animation: puff 1.8s var(--ease) infinite;
+  }
+  .p3 {
+    animation-delay: 0s;
+  }
+  .p2 {
+    animation-delay: 0.22s;
+  }
+  .p1 {
+    animation-delay: 0.44s;
+  }
+  .dots i {
+    animation: dot 1.2s steps(1) infinite;
+  }
+  .dots i:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .dots i:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+}
+@keyframes fly {
+  from {
+    transform: translate(-3%, 3%) rotate(-2deg);
+  }
+  to {
+    transform: translate(3%, -3%) rotate(2deg);
+  }
+}
+@keyframes puff {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  25%,
+  60% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-4%, 4%) scale(0.9);
+  }
+}
+@keyframes dot {
+  0% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.p1 {
+  transform-origin: 10% 88%;
+}
+.p2 {
+  transform-origin: 27% 79%;
+}
+.p3 {
+  transform-origin: 40% 71%;
+}

@@ -9,6 +9,8 @@ import { newestStudyFirst, personalSeries, recentFirst, seriesStatus, SHELF_PREV
 import { vars } from '@/lib/css';
 import Shelves from './Shelves';
 import BookList from './BookList';
+import IntroNote from './IntroNote';
+import { PENCILS } from '@ds/tokens';
 import JournalRail, { type RailEntry } from './JournalRail';
 import Volume from './Volume';
 import { journalEntry } from './entries';
@@ -86,12 +88,33 @@ export default function ShelfPage() {
     <JournalRail key={status} kind="book" noun="책" track="book_open" entries={books.filter((b) => b.status === status).map(bookEntry)} />,
   ];
 
-  const recordsIntro = (
-    <div className={s.recordsIntro}>
+  const introLines = (
+    <>
       <p>평소에 책과 영화, 애니메이션과 드라마를 즐겨 봅니다.</p>
       <p>보는 데서 그치지 않고 작품이 건네는 이야기를 한동안 곱씹어 보는 편입니다.<br />그렇게 오래 남은 생각들을 이곳에 하나씩 적어 두었습니다.</p>
       <p>읽다가 마음에 와닿거나 인상적인 문장을 만나면 하나씩 저장해 두는 습관이 있습니다.<br />그 문장들을 이곳에 함께 기록해 두었고, 곁을 떠돌던 소소한 생각들도 붙잡아 조금씩 덧붙여 두었습니다.</p>
-    </div>
+    </>
+  );
+  // 서평 곁에는 돌을 밀어 올리는 사람, 감상평 곁에는 필름을 뚫고 돋은 날개와 머리띠.
+  const recordsIntro = (
+    <IntroNote label="머리말" seed="records" art={<Doodle name="booksisyphus" ink="var(--text-2)" paper="var(--surface-2)" tint={PENCILS.ochre} accent={PENCILS.ochre} draw className="dancer" />}>
+      {introLines}
+    </IntroNote>
+  );
+  const reviewsIntro = (
+    <IntroNote
+      label="머리말"
+      seed="reviews"
+      art={
+        <span className={s.artPair}>
+          <Doodle name="filmwing" ink="var(--text-2)" paper="var(--surface-2)" tint={PENCILS.lavender} accent={PENCILS.lavender} draw className="dancer" />
+          {/* 보내 준 머리띠 사진을 사이트 결에 맞춰 색만 다시 입힌 그림 */}
+          <img className={s.band} src="/photos/review-headband.webp" alt="" width={640} height={230} loading="lazy" decoding="async" />
+        </span>
+      }
+    >
+      {introLines}
+    </IntroNote>
   );
 
   const records = (
@@ -104,7 +127,7 @@ export default function ShelfPage() {
 
   const reviewsPanel = (
     <>
-      {recordsIntro}
+      {reviewsIntro}
       {screenReviews.length ? (
         <JournalRail noun="감상평" entries={screenReviews.map(journalEntry)} />
       ) : (

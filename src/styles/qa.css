@@ -89,8 +89,10 @@
   gap: 10px 14px;
   padding: 15px 14px 15px 18px;
   border-radius: 14px;
-  border: 1px solid transparent;
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  /* 바탕과 섞이지 않도록 한 단계 밝은 면에 옅은 테두리와 그림자를 둡니다. */
+  border: 1px solid var(--line);
+  background: var(--surface-2, var(--surface));
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--text) 4%, transparent) inset, 0 6px 18px -12px rgb(0 0 0 / 0.5);
   transition:
     border-color var(--t-fast) var(--ease),
     background var(--t-fast) var(--ease),
@@ -211,7 +213,7 @@
 @media (hover: hover) {
   .view-row:hover .qa-card {
     border-color: var(--line-strong);
-    background: var(--surface);
+    background: color-mix(in srgb, var(--text) 4%, var(--surface-2, var(--surface)));
   }
   .view-row:hover .qa-open {
     color: var(--accent);

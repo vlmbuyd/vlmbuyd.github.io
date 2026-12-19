@@ -16,7 +16,17 @@ import SketchFrame from './sketch/SketchFrame';
 import InkText from './sketch/InkText';
 import s from './TocRail.module.css';
 
-export default function TocRail({ headings, pinned, title = '이 글의 흐름' }: { headings: Heading[]; pinned?: boolean; title?: string }) {
+type Props = {
+  headings: Heading[];
+  pinned?: boolean;
+  title?: string;
+  /** 일기처럼 손글씨로 적은 목차 */
+  hand?: boolean;
+  /** 'top' 이면 오른쪽 끝 획을 큰 제목에만 긋습니다. 항목이 아주 많은 페이지에서 획이 화면을 넘지 않게. */
+  ticks?: 'all' | 'top';
+};
+
+export default function TocRail({ headings, pinned, title = '이 글의 흐름', hand, ticks = 'all' }: Props) {
   const [active, setActive] = useState(headings[0]?.slug);
   const [open, setOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
@@ -104,7 +114,7 @@ export default function TocRail({ headings, pinned, title = '이 글의 흐름' 
   return (
     <nav
       ref={navRef}
-      className={clsx(s.rail, open && s.open, pinned && s.pinned)}
+      className={clsx(s.rail, open && s.open, pinned && s.pinned, hand && s.hand)}
       aria-label="목차"
       onMouseLeave={() => setOpen(false)}
       onKeyDown={(e) => {
@@ -130,8 +140,8 @@ export default function TocRail({ headings, pinned, title = '이 글의 흐름' 
         {pinned && at >= 0 && <span className={s.toggleNow}>{headings[at].text}</span>}
       </button>
       <ol className={s.ticks} aria-hidden="true" onMouseEnter={() => setOpen(true)} onClick={() => setOpen(true)}>
-        {headings.map((h) => (
-          <li key={h.slug} className={clsx(h.depth > top && s.sub, active === h.slug && s.on)}>
+        {headings.filter((h) => ticks === 'all' || h.depth === top).map((h) => (
+          <li key={h.slug} className={clsx(h.depth > top && s.sub, (ticks === 'all' ? active === h.slug : part === h.slug) && s.on)}>
             <svg viewBox="0 0 32 8" preserveAspectRatio="none">
               <path pathLength={1} d={tickPath(h.slug)} />
             </svg>

@@ -1,10 +1,13 @@
 import type { PencilName } from '@ds/tokens';
+import type { PlanetId } from '@/components/Planet';
 
 export type DiaryCover = {
   title: string;
   note: string;
   pencil: PencilName;
   motif: string;
+  /** 우아한테크코스와 이어지는 해는 낙서 대신 공식 캐릭터 행성이를 둡니다. */
+  planet?: PlanetId;
   photo?: string;
 };
 
@@ -25,8 +28,8 @@ export const DIARY_YEARS: Record<number, DiaryCover> = {
     photo: '/photos/diary-2022.webp',
   },
   2023: {
-    title: '캠퍼스의 봄과 처음 연 에디터',
-    note: '기숙사에서 시험 기간과 봄 축제를 보내며 작은 행복을 자주 적었다. 프론트엔드가 나와 맞을지 확신은 없었지만, 가을에는 1~2년쯤 한 가지에 깊이 빠져 보기로 마음먹었다.',
+    title: '전역하고 다시 앉은 강의실',
+    note: '전역하고 처음 맞은 학기였다. 기숙사에서 시험 기간과 축제를 보내며 작은 행복을 자주 적었고, 프론트엔드가 나와 맞을지 확신은 없었지만 가을에는 1~2년쯤 한 가지에 깊이 빠져 보기로 마음먹었다.',
     pencil: 'rose',
     motif: 'diarybrowser',
     photo: '/photos/diary-2023.webp',
@@ -43,6 +46,7 @@ export const DIARY_YEARS: Record<number, DiaryCover> = {
     note: '상반기에는 페어와 미션을 하며 직접 스터디를 꾸렸다. 하반기에는 팀원들과 knot를 만들며 회의하고 배포하고, 사용자가 어디서 멈추는지 들여다봤다.',
     pencil: 'blue',
     motif: 'diaryplanet',
+    planet: 'team',
     photo: '/photos/diary-2026.webp',
   },
 };
@@ -51,6 +55,7 @@ export const DIARY_YEARS: Record<number, DiaryCover> = {
 export const DIARY_MARGIN: Record<string, string> = {
   '2021-06-20': 'diarysparrow',
   '2022-07-13': 'diaryboot',
+  '2023-05-11': 'diarysisyphus',
   '2023-05-18': 'diaryfestival',
   '2024-03-07': 'diary2024',
   '2026-11-13': 'diary2026',

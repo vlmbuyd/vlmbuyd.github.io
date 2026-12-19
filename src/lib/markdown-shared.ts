@@ -121,11 +121,27 @@ export async function renderMarkdown(md: string, opts: { resolveLink?: (href: st
 
   const html = ((await marked.parse(md)) as string).replace(/<img (?![^>]*loading=)/g, '<img loading="lazy" decoding="async" ');
   // 그림이 두 장 이상 바로 이어지면 세로로 길게 쌓이지 않도록 한 줄에 나란히 놓습니다.
-  const rowed = html.replace(/<img\b[^>]*>(?:(?:\s|<br\s*\/?>)*<img\b[^>]*>)+/g, (run) => {
+  // 빈 줄은 줄을 나누는 자리로 봅니다. 빈 줄 없이 이어진 그림만 한 줄로 묶습니다.
+  const rowed = html.replace(/<img\b[^>]*>(?:(?:[ \t]|\n(?![ \t]*\n)|<br\s*\/?>)*<img\b[^>]*>)+/g, (run) => {
     const imgs = run.match(/<img\b[^>]*>/g) ?? [];
     return `<span class="img-row" data-count="${imgs.length}">${imgs.join('')}</span>`;
   });
-  return foldBookSummary(rowed, headings);
+  // 그림 묶음이 빈 줄을 사이에 두고 연달아 오면 여러 줄로 쌓은 사진첩으로 봅니다. 나란히 놓인 줄이 하나라도 있을 때만.
+  // 줄마다 그림 비율대로 너비를 나눠 같은 높이로 맞추고, 모든 줄이 같은 너비로 끝나게 합니다.
+  const unit = /(?:<p>\s*)?(?:<span class="img-row"[^>]*>(?:<img\b[^>]*>)+<\/span>|<img\b[^>]*>)(?:\s*<\/p>)?/;
+  const stack = new RegExp(`${unit.source}(?:\\s*${unit.source})+`, 'g');
+  const stacked = rowed.replace(stack, (run) => {
+    if (!run.includes('class="img-row"')) return run;
+    const rows = run.match(new RegExp(unit.source, 'g')) ?? [];
+    const inner = rows
+      .map((row) => {
+        const imgs = row.match(/<img\b[^>]*>/g) ?? [];
+        return `<span class="img-row" data-count="${imgs.length}">${imgs.join('')}</span>`;
+      })
+      .join('');
+    return `<div class="img-stack">${inner}</div>`;
+  });
+  return foldBookSummary(stacked, headings);
 }
 
 /** 학습 노트에서 접어 두는 절. 책 내용 정리는 내가 정리한 책 내용, 스터디에서 나눈 이야기는 함께 논의한 기록입니다. */

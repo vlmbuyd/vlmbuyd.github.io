@@ -69,20 +69,38 @@
 .item[aria-current] {
   color: var(--text);
 }
+/* 지금 분류 앞에 연필로 그어 넣는 화살표. 바뀔 때마다 펜으로 다시 긋듯 나타납니다. */
 .arrow {
-  width: 14px;
-  font-family: var(--font-hand);
-  font-size: 20px;
+  flex: none;
+  align-self: center;
+  width: 22px;
+  height: 13px;
+  overflow: visible;
   color: var(--accent);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil);
   opacity: 0;
-  transform: translateX(-8px);
+  transform: translateX(-6px);
   transition:
-    opacity var(--t-fast),
-    transform 420ms cubic-bezier(0.34, 1.6, 0.64, 1);
+    opacity 240ms var(--ease),
+    transform 520ms var(--ease);
+}
+.arrow path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 200ms var(--ease);
 }
 .item[aria-current] .arrow {
   opacity: 1;
   transform: none;
+}
+.item[aria-current] .arrow path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 560ms var(--ease) 80ms;
 }
 .label {
   position: relative;
@@ -98,6 +116,23 @@
   display: grid;
   gap: 72px;
   min-width: 0;
+}
+/* 분류를 바꿀 때 목록이 한 장 넘기듯 흐려졌다가 다시 떠오릅니다. */
+.list[data-turn='out'] {
+  opacity: 0;
+  filter: blur(3px);
+  transform: translateY(-6px);
+  transition: opacity 0.18s ease-in, filter 0.18s ease-in, transform 0.18s ease-in;
+}
+.list[data-turn='in'] {
+  animation: list-in 0.5s var(--ease) both;
+}
+@keyframes list-in {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateY(10px);
+  }
 }
 .section + .section {
   border-top: 1px dashed var(--line-strong);
@@ -247,6 +282,25 @@
 }
 
 /* 왼쪽 목차에서 지금 보고 있는 분류의 하위 묶음만 펼칩니다. */
+.subWrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 460ms var(--ease),
+    opacity 300ms var(--ease);
+}
+.subWrap[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 520ms var(--ease),
+    opacity 420ms var(--ease) 120ms;
+}
+.subWrap > .subIndex {
+  min-height: 0;
+  overflow: hidden;
+}
 .subIndex {
   display: grid;
   gap: 2px;
@@ -254,7 +308,6 @@
   padding: 0 0 0 12px;
   list-style: none;
   border-left: 1px solid var(--line-strong);
-  animation: subOpen 0.28s var(--ease, ease) both;
 }
 .subIndex button {
   display: flex;
@@ -282,13 +335,26 @@
     transform: translateY(-4px);
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .heading {
+    animation: heading-in 520ms var(--ease) both;
+  }
+}
+@keyframes heading-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(2px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .subIndex {
-    animation: none;
+  .subWrap,
+  .scenes > * {
+    transition: none;
   }
 }
 @media (max-width: 960px) {
-  .subIndex {
+  .subWrap {
     display: none;
   }
   .topic {
@@ -297,11 +363,24 @@
 }
 
 /* 분류 목록 아래 빈 여백에 노트북에서 떠오른 헬멧 쓴 고양이 장면. 하위 분류 목록과 같은 안쪽 선에 맞춥니다. */
-.sticky .floaters {
+.scenes {
+  display: grid;
   margin: 44px 0 0 18px;
 }
+.scenes > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity 700ms var(--ease),
+    transform 900ms var(--ease),
+    filter 700ms var(--ease);
+}
+.scenes > .sceneOff {
+  opacity: 0;
+  transform: translateY(12px) rotate(-3deg) scale(0.94);
+  filter: blur(3px);
+}
 @media (max-height: 760px) {
-  .sticky .floaters {
+  .scenes {
     display: none;
   }
 }

@@ -68,35 +68,41 @@
   max-height: 62%;
 }
 
-/* 각 해의 첫 장과 날짜별 본문 */
+/* 각 해의 첫 장과 날짜별 본문. 이 화면은 통째로 일기장 결로 맞춥니다: 손글씨 날짜와 제목, 줄 공책, 연필 표시. */
 .page {
   --ink: #d9b26a;
-  --sheet: #1d1b18;
+  --sheet: #1e1c18;
+  --rule: color-mix(in srgb, var(--text-3) 14%, transparent);
+  --margin-line: color-mix(in srgb, var(--pencil-rose, #d98a8a) 34%, transparent);
   padding-block: var(--space-7) var(--space-8);
 }
 :global([data-theme='light']) .page {
   --ink: #9a6b1c;
-  --sheet: #fbf7ee;
+  --sheet: #fcf9f1;
+  --rule: color-mix(in srgb, #6d8fb8 20%, transparent);
+  --margin-line: color-mix(in srgb, #d06a6a 40%, transparent);
 }
 
 .browser {
   display: grid;
-  grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);
+  grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
   align-items: start;
-  gap: clamp(20px, 3vw, 44px);
+  gap: clamp(24px, 3.4vw, 52px);
 }
-/* 목차 끝에 닿으면 휠이 그대로 페이지로 넘어가도록 스크롤을 가두지 않습니다. */
 .side {
   position: sticky;
   top: 84px;
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 104px);
-  padding-right: 14px;
-  border-right: 1px solid var(--line);
 }
 .main {
   min-width: 0;
+}
+@media (min-width: 961px) and (max-width: 1260px) {
+  .main {
+    padding-right: 52px;
+  }
 }
 
 .back {
@@ -111,151 +117,284 @@
 .end a:hover {
   color: var(--accent);
 }
-.list {
-  position: relative;
-  flex: 1;
-  list-style: none;
-  margin: 0;
-  padding: 0 var(--space-1) 0 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
+.sideLabel {
+  margin: var(--space-4) 0 var(--space-1);
+  color: var(--text-3);
+  font-size: 20px;
 }
+
+/* ───── 연도 책갈피 ───── */
 .years {
-  display: flex;
-  gap: var(--space-1);
-  flex-wrap: wrap;
-  margin-block: var(--space-3);
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0 0 0 4px;
 }
-/* 서재 탭처럼 손글씨 연도 아래에 연필 밑줄이 그어집니다. */
-.years a {
+.yearLink {
+  display: block;
+  padding: 6px 0 4px;
+  color: var(--text-3);
+}
+.yearNum {
   position: relative;
-  flex: 1;
-  padding-block: var(--space-2) var(--space-3);
-  font-size: clamp(26px, 2.4vw, 31px);
-  line-height: 1.1;
-  color: var(--text-2);
-  text-align: center;
-  transition: color var(--t-fast), transform 0.35s var(--spring);
+  display: inline-block;
+  padding: 0 4px;
+  font-size: clamp(30px, 2.6vw, 36px);
+  line-height: 1.15;
+  transition: color var(--t-fast), transform 0.4s var(--spring);
 }
-.years a[aria-current],
-.years a:hover,
-.years a:focus-visible {
+.yearLink:hover .yearNum,
+.yearLink:focus-visible .yearNum {
+  color: var(--text);
+  transform: rotate(-3deg) translateX(3px);
+}
+.yearLink[aria-current] .yearNum {
   color: var(--ink);
 }
-.years a:hover {
-  transform: rotate(-3deg);
-}
+/* 지금 펼친 해에는 연필 동그라미, 마우스를 올린 해에는 연필 밑줄 */
+.yearCircle,
 .yearStroke {
   position: absolute;
-  bottom: 2px;
-  left: 8%;
-  width: 84%;
-  height: 10px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.4;
   stroke-linecap: round;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
+  overflow: visible;
   filter: url(#pencil);
-  transition: stroke-dashoffset 460ms var(--ease);
+  pointer-events: none;
 }
-.years a[aria-current] .yearStroke {
+.yearCircle {
+  left: -14px;
+  top: -7px;
+  width: calc(100% + 26px);
+  max-width: none;
+  height: calc(100% + 14px);
+  stroke-width: 1.8;
+  vector-effect: non-scaling-stroke;
+}
+.yearCircle path {
+  vector-effect: non-scaling-stroke;
+}
+.yearStroke {
+  left: 6%;
+  bottom: -2px;
+  width: 88%;
+  height: 9px;
+  stroke-width: 2.4;
+  transition: stroke-dashoffset 360ms var(--ease);
+}
+.yearLink:hover:not([aria-current]) .yearStroke,
+.yearLink:focus-visible:not([aria-current]) .yearStroke {
   stroke-dashoffset: 0;
+}
+.yearLink[aria-current] .yearCircle {
+  stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .yearLink[aria-current] .yearCircle {
+    animation: circle-draw 900ms var(--ease) 180ms both;
+  }
+  /* 건너온 해의 동그라미는 지우개로 지우듯 사라집니다. */
+  .yearLink[data-from] .yearCircle {
+    animation: circle-erase 700ms var(--ease) both;
+  }
+}
+@keyframes circle-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes circle-erase {
+  from {
+    stroke-dashoffset: 0;
+    opacity: 0.8;
+  }
+  to {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+/* 그해의 이름은 펼친 해에 늘, 다른 해에는 마우스를 올릴 때만 펼쳐집니다. */
+.yearMore {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 420ms var(--ease), opacity 260ms var(--ease);
+}
+.yearMore > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-height: 0;
+  overflow: hidden;
+  padding-left: 6px;
+}
+.yearLink[aria-current] .yearMore,
+.yearLink:hover .yearMore,
+.yearLink:focus-visible .yearMore {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.yearTitle {
+  color: var(--text-2);
+  font-size: 19px;
+  line-height: 1.25;
+  word-break: keep-all;
+}
+.yearLink[aria-current] .yearTitle {
+  color: var(--text);
+}
+.yearCount {
+  font: 400 12px/1 var(--font-mono);
+  color: var(--text-3);
+}
+
+/* ───── 지금 읽는 달. 그 달의 장을 손글씨로 늘 펼쳐 두고, 지금 장에는 연필 밑줄을 긋습니다. ───── */
+.now {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  margin-top: auto;
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--line-strong, var(--line));
+}
+.nowLabel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.nowMonth {
+  color: var(--ink);
+  font-size: 25px;
+  line-height: 1.1;
+}
+.nowCount {
+  font: 400 11.5px/1 var(--font-mono);
+  color: var(--text-3);
+}
+.monthList {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  min-height: 0;
+  max-height: min(300px, 40vh);
+  margin: 0 -6px;
+  padding: 2px 6px 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  list-style: none;
+  /* 넘치는 장은 위아래로 흐리게 사라지게 */
+  mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);
+}
+.monthList::-webkit-scrollbar {
+  display: none;
+}
+.monthItem {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.1em minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 2px;
+  color: var(--text-3);
+  text-decoration: none;
+  transition: color 0.25s var(--ease), transform 0.3s var(--ease);
+}
+.monthItem:hover {
+  color: var(--text);
+  transform: translateX(2px);
+}
+.monthItem[aria-current] {
+  color: var(--text);
+}
+.monthDay {
+  font-size: 19px;
+  line-height: 1;
+}
+.monthItem[aria-current] .monthDay {
+  color: var(--ink);
+}
+.monthTitle {
+  position: relative;
+  justify-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  padding-bottom: 6px;
+  margin-bottom: -6px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.monthMarkSvg {
+  position: absolute;
+  left: 1px;
+  bottom: 0;
+  width: calc(100% - 3px);
+  max-width: none;
+  height: 7px;
+  overflow: visible;
+  pointer-events: none;
+}
+.monthMarkSvg path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  filter: url(#pencil);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition: stroke-dashoffset 0.5s var(--ease), opacity 0.2s;
+}
+.monthItem[aria-current] .monthMarkSvg path {
+  stroke-dashoffset: 0;
+  opacity: 0.85;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nowMonth {
+    animation: now-in 420ms var(--ease) both;
+  }
+  .monthList li {
+    animation: now-in 380ms var(--ease) both;
+  }
+  .monthList li:nth-child(2) { animation-delay: 30ms; }
+  .monthList li:nth-child(3) { animation-delay: 60ms; }
+  .monthList li:nth-child(4) { animation-delay: 90ms; }
+  .monthList li:nth-child(5) { animation-delay: 120ms; }
+  .monthList li:nth-child(n + 6) { animation-delay: 150ms; }
+  @keyframes now-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px) rotate(-1deg);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .monthMarkSvg path {
+    transition: none;
+  }
+}
+.keys {
+  font-size: 12px;
+  color: var(--text-3);
 }
 .picker,
 .dates {
   display: none;
 }
-.row {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
-  align-items: baseline;
-  gap: 10px;
-  width: 100%;
-  padding: 10px;
-  border: 0;
-  border-radius: 10px;
-  background: none;
-  font: inherit;
-  text-align: left;
-  color: var(--text-2);
-  cursor: pointer;
-  transition: background 0.2s, color 0.2s, transform 0.35s var(--spring);
-}
-.row time {
-  font-size: 11.5px;
-  color: var(--text-3);
-}
-.row:hover {
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-  transform: translateX(3px);
-}
-.rowOn {
-  background: var(--sheet);
-  color: var(--text);
-}
-.rowOn time {
-  color: var(--ink);
-}
-.rowText {
-  overflow: hidden;
-  font-size: 14px;
-  line-height: 1.5;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  word-break: keep-all;
-}
-.rowTitled {
-  font-weight: 700;
-}
-/* 이어 붙인 일기. 달마다 묶고, 왼쪽의 세로줄을 따라 지금 읽는 장에 점이 켜집니다. */
-.feed {
-  display: grid;
-  gap: var(--space-7);
-}
-.month {
-  position: relative;
-  display: grid;
-  gap: 22px;
-  padding-left: 40px;
-}
-.month::before {
-  content: '';
-  position: absolute;
-  top: 58px;
-  bottom: 0;
-  left: 11px;
-  width: 1px;
-  background: linear-gradient(var(--line-strong, var(--line)), color-mix(in srgb, var(--line) 40%, transparent));
-}
-.monthMark {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
-  margin-left: -40px;
-}
-.monthMark .hand {
-  color: var(--ink);
-  font-size: clamp(26px, 2.6vw, 32px);
-  line-height: 1.2;
-}
-.monthCount {
-  font: 400 12.5px/1 var(--font-mono);
-  color: var(--text-3);
-}
-.listMonth {
-  padding: var(--space-4) 10px var(--space-1);
-  font: 400 12px/1.4 var(--font-mono);
-  letter-spacing: 0.04em;
-  color: var(--text-3);
-}
 .progress {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  margin-bottom: var(--space-2);
+  margin-top: 6px;
   font-size: 11.5px;
   color: var(--text-3);
 }
@@ -276,25 +415,130 @@
   transform: scaleX(var(--p, 0));
   transition: transform 0.45s var(--ease);
 }
+
+/* 오른쪽 손글씨 목차. 지금 읽는 자리는 일기장 색으로 칠합니다. */
+.toc {
+  --accent: var(--ink);
+}
+
+/* ───── 이어 붙인 일기. 달마다 묶고, 왼쪽의 연필 점선을 따라 지금 읽는 장에 점이 켜집니다. ───── */
+.feed {
+  display: grid;
+  gap: var(--space-8);
+}
+.month {
+  position: relative;
+  display: grid;
+  gap: clamp(36px, 4vw, 56px);
+  padding-left: 40px;
+}
+.month::before {
+  content: '';
+  position: absolute;
+  top: 64px;
+  bottom: 0;
+  left: 11px;
+  width: 1.5px;
+  background: repeating-linear-gradient(to bottom, var(--line-strong, var(--line)) 0 7px, transparent 7px 13px);
+  filter: url(#pencil);
+}
+.monthMark {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-left: -40px;
+}
+.monthMark .hand {
+  color: var(--ink);
+  font-size: clamp(34px, 3vw, 40px);
+  line-height: 1.1;
+}
+.monthCount {
+  font: 400 12.5px/1 var(--font-mono);
+  color: var(--text-3);
+}
+
+/* 한 장. 줄 공책 위에 적은 하루. 장마다 아주 조금씩 비뚤게 놓이고, 읽는 장은 반듯하게 펴집니다. */
 .sheet {
+  --tilt: 0deg;
   position: relative;
   scroll-margin-top: 104px;
-  padding: clamp(26px, 4vw, 44px) clamp(56px, 6vw, 84px) clamp(30px, 4vw, 44px);
-  border-radius: 6px 16px 16px 6px;
+  padding: clamp(34px, 4.4vw, 50px) clamp(56px, 6vw, 84px) clamp(38px, 4.4vw, 52px) clamp(72px, 7.4vw, 104px);
+  border-radius: 12px;
   background: var(--sheet);
-  box-shadow: 0 0 0 1px var(--line);
+  box-shadow: 0 18px 40px -30px rgba(0, 0, 0, 0.7);
   overflow-wrap: anywhere;
+  transform: rotate(var(--tilt));
+  transition: transform 0.6s var(--spring), box-shadow 0.4s var(--ease);
 }
+.sheet[data-tilt='-1'] {
+  --tilt: -0.45deg;
+}
+.sheet[data-tilt='1'] {
+  --tilt: 0.35deg;
+}
+.sheet[data-current] {
+  transform: none;
+  box-shadow: 0 22px 46px -30px rgba(0, 0, 0, 0.8);
+}
+:global([data-theme='light']) .sheet {
+  box-shadow: 0 16px 34px -28px rgba(60, 48, 30, 0.35);
+}
+/* 테두리는 자로 그은 선 대신 연필로 두른 선. 장마다 흔들림이 조금씩 다르고, 읽는 장은 일기장 색으로 진해집니다. */
+.sheet .sheetFrame {
+  --sketch-ink: color-mix(in srgb, var(--text-3) 55%, transparent);
+  --sketch-width: 1.6;
+  --sketch-draw: 1100ms;
+  inset: -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 4px);
+  transition: opacity 0.4s var(--ease);
+}
+.sheetFrame path {
+  transition: stroke 0.4s var(--ease), stroke-dashoffset var(--sketch-draw) var(--ease);
+}
+.sheet[data-current] .sheetFrame {
+  --sketch-ink: color-mix(in srgb, var(--ink) 70%, transparent);
+}
+/* 다른 해를 고른 뒤 다음 해가 펼쳐질 때까지 본문 자리를 덮는 화면 */
+.leaving {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(6px);
+  animation: leaving-in 300ms var(--ease) 90ms both;
+}
+@keyframes leaving-in {
+  from {
+    opacity: 0;
+  }
+}
+/* 공책 왼쪽의 여백 줄 */
+.sheet::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: clamp(52px, 5.4vw, 76px);
+  width: 1px;
+  background: var(--margin-line);
+  pointer-events: none;
+}
+/* 타임라인 위의 점. 연필로 동그랗게 칠한 점처럼 모양을 조금 찌그러뜨립니다. */
 .sheet::before {
   content: '';
   position: absolute;
-  top: clamp(32px, 4.6vw, 50px);
+  top: clamp(40px, 5vw, 56px);
   left: -34px;
   width: 11px;
   height: 11px;
   border: 1.5px solid var(--line-strong, var(--text-3));
-  border-radius: 50%;
+  border-radius: 52% 46% 55% 44% / 48% 55% 45% 52%;
   background: var(--bg);
+  transform: rotate(calc(-1 * var(--tilt)));
   transition: background 0.3s var(--ease), border-color 0.3s var(--ease), box-shadow 0.4s var(--ease);
 }
 .sheet[data-current]::before {
@@ -302,25 +546,146 @@
   background: var(--ink);
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--ink) 18%, transparent);
 }
-.sheet[data-current] {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 30%, var(--line));
+/* 맨 위에 붙인 마스킹 테이프 한 조각 */
+.tape {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  width: 96px;
+  height: 22px;
+  margin-left: -48px;
+  background: color-mix(in srgb, var(--ink) 20%, transparent);
+  clip-path: polygon(0 8%, 4% 0, 8% 10%, 12% 0, 88% 2%, 92% 10%, 96% 0, 100% 8%, 100% 92%, 96% 100%, 92% 90%, 88% 100%, 12% 98%, 8% 90%, 4% 100%, 0 92%);
+  transform: rotate(-2.5deg);
+  pointer-events: none;
+}
+.sheet[data-tilt='1'] .tape {
+  left: 30%;
+  transform: rotate(3deg);
+}
+.sheet[data-tilt='-1'] .tape {
+  left: 72%;
+  transform: rotate(-4deg);
+}
+.sheetHead {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-bottom: 6px;
+}
+.sheetHead time {
+  color: var(--ink);
+  font-size: clamp(23px, 2.2vw, 27px);
+  line-height: 1.2;
+}
+.when {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.sheetTitle {
+  position: relative;
+  display: inline-block;
+  margin: 2px 0 18px;
+  color: var(--text);
+  font-size: clamp(30px, 3vw, 36px);
+  line-height: 1.2;
+  word-break: keep-all;
+}
+.titleStroke {
+  position: absolute;
+  left: -2%;
+  bottom: -6px;
+  width: 104%;
+  height: 10px;
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 75%, transparent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  overflow: visible;
+  filter: url(#pencil);
+}
+/* 본문은 줄 공책 위에. 줄 간격을 글줄과 맞추고, 문단 사이는 한 줄을 비웁니다. */
+.body {
+  position: relative;
+  z-index: 1;
+  max-width: 62ch;
+  font-size: 16.5px;
+  line-height: 2;
+  color: var(--text-2);
+  word-break: keep-all;
+  background-image: linear-gradient(to bottom, transparent calc(2em - 1px), var(--rule) calc(2em - 1px), var(--rule) 2em);
+  background-size: 100% 2em;
+  background-position: 0 0.18em;
+}
+.body p + p {
+  margin-top: 2em;
+}
+.body h3 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-hand);
+  font-size: 1.5em;
+  font-weight: 400;
+  line-height: calc(2em / 1.5);
+  text-wrap: balance;
+}
+.body > * + h3,
+.body p + p:has(> strong:first-child) {
+  margin-top: 4em;
+}
+.body hr {
+  margin: 2em 0 0;
+  border: 0;
+  height: 0;
+}
+.body strong {
+  color: var(--text);
+}
+/* 하루를 다 적고 끝에 긋는 짧은 연필 줄 */
+.endMark {
+  display: block;
+  width: 54px;
+  height: 9px;
+  margin: 22px 0 0 auto;
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 60%, transparent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  overflow: visible;
+  filter: url(#pencil);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .sheet {
-    transition: box-shadow 0.4s var(--ease);
-  }
-  .feed[data-reveal] .sheet:not([data-shown]) {
+  .feed[data-unfold] .sheet:not([data-shown]) {
     opacity: 0;
-    transform: translateY(22px);
+    transform: translateY(26px) rotate(calc(var(--tilt) * 3));
   }
-  .feed[data-reveal] .sheet[data-shown] {
-    animation: sheet-in 700ms var(--ease) both;
+  .feed[data-unfold] .sheet[data-shown] {
+    animation: sheet-in 820ms var(--ease) both;
   }
   @keyframes sheet-in {
     from {
       opacity: 0;
-      transform: translateY(22px);
+      transform: translateY(26px) rotate(calc(var(--tilt) * 3));
     }
+  }
+  .feed[data-unfold] .sheet[data-shown] .titleStroke path,
+  .feed[data-unfold] .sheet[data-shown] .endMark path {
+    animation: pen 900ms var(--ease) 380ms both;
+  }
+  .feed[data-unfold] .sheet[data-shown] .endMark path {
+    animation-delay: 700ms;
+  }
+  /* 읽고 있는 장에 눈이 머물도록 다른 장의 글씨는 조금 옅게 둡니다. */
+  .feed[data-unfold] .sheet .body {
+    transition: opacity 0.5s var(--ease);
+  }
+  .feed[data-unfold] .sheet:not([data-current]) .body {
+    opacity: 0.74;
   }
   .yearStart > div > *,
   .drawing {
@@ -347,10 +712,18 @@
     }
   }
 }
+@keyframes pen {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
 /* 몇 장에만 곁들인 작은 그림. 본문을 가리지 않게 오른쪽 위 여백에 비스듬히 둡니다. */
 .margin {
   position: absolute;
-  top: clamp(18px, 3vw, 30px);
+  top: clamp(20px, 3vw, 32px);
   right: clamp(60px, 7vw, 96px);
   width: clamp(64px, 8vw, 96px);
   opacity: 0.85;
@@ -362,7 +735,7 @@
   height: auto;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .feed[data-reveal] .sheet[data-shown] .margin {
+  .feed[data-unfold] .sheet[data-shown] .margin {
     animation: margin-in 900ms var(--ease) 260ms both;
   }
   @keyframes margin-in {
@@ -372,64 +745,12 @@
     }
   }
 }
-.sheetHead {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 14px;
-  font-size: 12.5px;
-  color: var(--text-3);
-}
-.sheetHead time {
-  color: var(--ink);
-}
-.sheetTitle {
-  margin-bottom: 14px;
-  font-size: clamp(21px, 2.4vw, 26px);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  word-break: keep-all;
-}
-.body {
-  position: relative;
-  z-index: 1;
-  max-width: 62ch;
-  font-size: 16.5px;
-  line-height: 2;
-  color: var(--text-2);
-  word-break: keep-all;
-}
-.body p + p {
-  margin-top: 1em;
-}
-/* 같은 날 이어 쓴 기록은 한 장에 두고, 주제가 바뀔 때 여백을 넓힙니다. */
-.body h3 {
-  margin: 0 0 .5em;
-  color: var(--ink);
-  font-size: 1.1em;
-  line-height: 1.6;
-  text-wrap: balance;
-}
-.body > * + h3,
-.body p + p:has(> strong:first-child) {
-  margin-top: var(--space-7);
-}
-.body hr {
-  margin: var(--space-7) 0 0;
-  border: 0;
-  height: 0;
-}
-.body strong {
-  color: var(--text);
-}
-/* 넘기는 여백. 본문 글자 밖의 넓은 좌우 여백 어디를 눌러도 앞뒤 장으로 갑니다.
- * 화살표는 장 위에 마우스가 있을 때만 옅게 보이고, 여백에 올리면 또렷해집니다. */
+/* 넘기는 여백. 본문 글자 밖의 넓은 좌우 여백 어디를 눌러도 앞뒤 장으로 갑니다. */
 .edge {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: clamp(56px, 6vw, 84px);
+  width: clamp(48px, 5vw, 70px);
   padding: 0;
   border: 0;
   background: none;
@@ -440,11 +761,11 @@
 }
 .edgePrev {
   left: 0;
-  border-radius: 6px 0 0 6px;
+  border-radius: 4px 0 0 6px;
 }
 .edgeNext {
   right: 0;
-  border-radius: 0 16px 16px 0;
+  border-radius: 0 14px 10px 0;
 }
 .edgeHint {
   position: sticky;
@@ -452,21 +773,22 @@
   display: block;
   width: 28px;
   margin-top: 46px;
-  font-size: 20px;
+  font-family: var(--font-hand);
+  font-size: 26px;
   line-height: 1;
   text-align: center;
   opacity: 0;
   transition: opacity 0.3s, transform 0.5s var(--spring), color 0.2s;
 }
 .edgePrev .edgeHint {
-  margin-left: clamp(14px, 2vw, 28px);
+  margin-left: clamp(10px, 1.4vw, 20px);
 }
 .edgeNext .edgeHint {
   margin-left: auto;
-  margin-right: clamp(14px, 2vw, 28px);
+  margin-right: clamp(10px, 1.4vw, 20px);
 }
 .sheet:hover .edgeHint {
-  opacity: 0.28;
+  opacity: 0.3;
 }
 .edgeNext:hover {
   background: linear-gradient(270deg, color-mix(in srgb, var(--ink) 9%, transparent), transparent);
@@ -484,9 +806,6 @@
 }
 .edgePrev:hover .edgeHint {
   transform: translateX(-4px);
-}
-.edge:active .edgeHint {
-  transition-duration: 0.12s;
 }
 
 /* 맨 위로 */
@@ -536,7 +855,7 @@
 .count {
   margin-left: var(--space-3);
   color: var(--text-2);
-  font-size: 14px;
+  font-size: 23px;
 }
 .yearStart p {
   margin-top: var(--space-3);
@@ -602,13 +921,20 @@
 .endCount {
   font-size: 13px;
 }
-@media (max-width: 899px) {
+@media (max-width: 960px) {
   .page {
     padding-top: var(--space-3);
   }
   .browser {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-5);
+  }
+  .toc,
+  .years,
+  .sideLabel,
+  .now,
+  .edge {
+    display: none;
   }
   .side {
     top: var(--header-h);
@@ -620,7 +946,6 @@
     gap: var(--space-3);
     padding: var(--space-1) 0;
     transition: top var(--t-base) var(--ease);
-    border: 0;
     border-bottom: 1px solid var(--line);
   }
   :global(body:has(header[data-tucked]:not(:focus-within):not(:hover))) .side {
@@ -678,15 +1003,13 @@
     cursor: pointer;
     opacity: 0;
   }
-  .years,
-  .list,
-  .progress,
-  .edge {
-    display: none;
-  }
   .sheet {
+    --tilt: 0deg !important;
     scroll-margin-top: 112px;
-    padding-inline: var(--space-5);
+    padding: var(--space-6) var(--space-5) var(--space-6) calc(var(--space-5) + 18px);
+  }
+  .sheet::after {
+    left: var(--space-4);
   }
   .month {
     padding-left: 0;
@@ -730,7 +1053,10 @@
     margin-top: var(--space-4);
   }
   .sheet {
-    padding-inline: var(--space-4);
+    padding: var(--space-5) var(--space-4) var(--space-5) calc(var(--space-4) + 16px);
+  }
+  .sheet::after {
+    left: var(--space-3);
   }
   .margin {
     right: var(--space-4);
@@ -738,5 +1064,8 @@
   }
   .body {
     font-size: 16px;
+  }
+  .sheetTitle {
+    font-size: 28px;
   }
 }

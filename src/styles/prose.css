@@ -289,6 +289,35 @@
 .prose .img-row[data-count='4'] img {
   flex-basis: 180px;
 }
+/* 여러 줄로 쌓은 사진첩. 줄마다 그림 비율(--ar)대로 너비를 나눠 높이를 맞추고, 모든 줄이 같은 너비로 끝납니다.
+   비율은 그림을 받으면 scripts/images.ts 가 채웁니다. 받기 전에는 정사각형으로 자리를 잡아 둡니다. */
+.prose .img-stack {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  margin-block: 1.6em;
+}
+.prose .img-stack .img-row {
+  flex-wrap: nowrap;
+  gap: 10px;
+  margin: 0;
+}
+.prose .img-stack .img-row img {
+  flex: var(--ar, 1) 1 0;
+  width: 0;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: var(--ar, 1);
+  object-fit: cover;
+  border-radius: 12px;
+}
+@media (max-width: 520px) {
+  .prose .img-stack,
+  .prose .img-stack .img-row {
+    gap: 6px;
+  }
+}
 /* 블로그에서 가져온 그림 가운데 배경이 투명한 것은 어두운 화면에서 글자가 바탕에 묻힙니다.
    그래서 어두운 테마에서는 그림 뒤에만 종이 색을 깝니다. 여백은 두지 않아서,
    바탕이 있는 그림은 테두리 없이 그대로 보이고 투명한 부분에만 종이 색이 비칩니다.
