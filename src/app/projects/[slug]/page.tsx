@@ -13,6 +13,8 @@ import { vars } from '@/lib/css';
 import s from '../project.module.css';
 import LinkIcon, { linkKind } from '@/components/LinkIcon';
 import KnotPortfolio from '../../portfolio/KnotPortfolio';
+import PortfolioSoon from '../../portfolio/PortfolioSoon';
+import { PORTFOLIO_OPEN } from '@/data/site';
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -192,7 +194,17 @@ export default async function ProjectPage({ params }: Params) {
         </section>
       )}
 
-      {project.id === 'knot' && (
+      {/* 포트폴리오를 다시 다듬는 동안 배포한 사이트에는 안내만 두고, 개발 서버에서는 아래 본문을 그대로 봅니다. */}
+      {project.id === 'knot' && !PORTFOLIO_OPEN && (
+        <section id="portfolio" className={s.portfolio} aria-label="포트폴리오">
+          <div className="wrap">
+            <span className={s.label}>포트폴리오</span>
+            <PortfolioSoon />
+          </div>
+        </section>
+      )}
+
+      {project.id === 'knot' && PORTFOLIO_OPEN && (
         <section id="portfolio" className={s.portfolio} aria-labelledby="portfolio-title">
           <div className={clsx('wrap', s.sectionHead, s.portfolioHead)} data-reveal="">
             <span className={s.label}>포트폴리오</span>
