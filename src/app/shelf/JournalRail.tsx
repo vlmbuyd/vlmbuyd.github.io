@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { vars } from '@/lib/css';
+import { underlinePath } from '@/lib/handmark';
 import s from './JournalRail.module.css';
 
 export type RailEntry = {
@@ -29,7 +30,7 @@ const number = (n: number) => String(n).padStart(2, '0');
 /** 포인터가 책등 위를 빠르게 지나갈 때마다 펼치지 않도록 잠깐 머문 책만 엽니다. */
 const HOVER_DELAY = 90;
 /** 연도는 사진이 크게 바뀌므로 조금 더 머문 뒤에 펼칩니다. */
-const YEAR_HOVER_DELAY = 220;
+const YEAR_HOVER_DELAY = 130;
 
 type Props = {
   entries: RailEntry[];
@@ -84,8 +85,11 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
       {years && (
         <div className={s.yearTabs} role="group" aria-label="연도별 미리보기">
           {entries.map((entry, i) => (
-            <button key={entry.id} type="button" disabled={entry.empty} aria-pressed={active === i} onClick={() => open(i)}>
+            <button key={entry.id} type="button" className="hand" disabled={entry.empty} aria-pressed={active === i} onClick={() => open(i)}>
               {entry.number}
+              <svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
+                <path d={underlinePath('diary' + entry.number)} pathLength={1} />
+              </svg>
             </button>
           ))}
         </div>

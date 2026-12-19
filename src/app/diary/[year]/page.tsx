@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { PENCILS } from '@ds/tokens';
 import Doodle from '@/components/Doodle';
 import { getDiaryYears } from '@/lib/diary';
+import { DIARY_MARGIN } from '@/data/diary';
 import { renderMarkdown } from '@/lib/markdown';
 import DiaryBrowser from '../DiaryBrowser';
 import ScrollTop from '../ScrollTop';
@@ -44,6 +45,9 @@ export default async function DiaryYearPage({ params }: Params) {
       title: e.data.title,
       preview: firstLine(e.body),
       html: (await renderMarkdown(e.body, { breaks: true })).html,
+      margin: DIARY_MARGIN[e.id] && (
+        <Doodle name={DIARY_MARGIN[e.id]} ink="var(--text-2)" paper="var(--bg)" tint={PENCILS[cover.pencil]} />
+      ),
     };
   }));
 

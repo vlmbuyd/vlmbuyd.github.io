@@ -334,6 +334,21 @@
   }
 }
 
+/* 연도 서가는 화살표를 연도 제목 바로 옆에 두어 한 묶음으로 보이게 합니다. */
+.shelf[data-kind='year'] .foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.shelf[data-kind='year'] .controls {
+  gap: 0;
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--line);
+}
+.shelf[data-kind='year'] .controls button {
+  width: 40px;
+  height: 40px;
+}
 /* 선택한 해를 펼치고 나머지 해는 책등으로 표시합니다. */
 .yearTabs {
   display: none;
@@ -350,14 +365,13 @@
   @container (min-width: 1010px) {
     .shelf[data-kind='year'] .book {
       transition:
-        flex-grow 1000ms cubic-bezier(0.32, 0.72, 0.24, 1),
+        flex-grow 640ms cubic-bezier(0.32, 0.72, 0.24, 1),
         background-color var(--t-fast) var(--ease);
     }
   }
 }
 .shelf[data-kind='year'] .spine span {
-  font-size: clamp(14px, 1.7cqw, 19px);
-  font-weight: 500;
+  font: 400 clamp(24px, 2.6cqw, 30px)/1.1 var(--font-hand);
 }
 .shelf[data-kind='year'] .spine {
   padding-top: var(--space-4);
@@ -425,12 +439,31 @@
     margin-bottom: var(--space-3);
   }
   .yearTabs button {
+    position: relative;
     flex: 1;
     min-width: 42px;
     min-height: 44px;
-    font: 500 clamp(14px, 4cqw, 17px)/1.4 var(--font-mono);
+    font-size: clamp(28px, 7.6cqw, 32px);
+    line-height: 1.2;
     color: var(--text-2);
-    border-bottom: 2px solid transparent;
+  }
+  .yearTabs svg {
+    position: absolute;
+    bottom: 3px;
+    left: 10%;
+    width: 80%;
+    height: 10px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    filter: url(#pencil);
+    transition: stroke-dashoffset 460ms var(--ease);
+  }
+  .yearTabs button[aria-pressed='true'] svg {
+    stroke-dashoffset: 0;
   }
   .yearTabs button:focus-visible {
     outline-offset: -3px;
@@ -441,7 +474,6 @@
   }
   .yearTabs button[aria-pressed='true'] {
     color: var(--accent);
-    border-color: currentColor;
   }
   .shelf[data-kind='year'] .strip {
     --open: 100cqw;

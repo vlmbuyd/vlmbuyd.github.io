@@ -36,14 +36,14 @@
 @media (prefers-reduced-motion: no-preference) {
   .yearPhoto img.fill {
     transition:
-      filter 700ms var(--ease),
-      transform 1100ms var(--ease);
+      filter 480ms var(--ease),
+      transform 700ms var(--ease);
   }
   .yearPhoto img.whole {
     transform: scale(0.97);
     transition:
-      opacity 520ms var(--ease) 160ms,
-      transform 1100ms var(--ease) 160ms;
+      opacity 380ms var(--ease) 90ms,
+      transform 700ms var(--ease) 90ms;
   }
   :global([data-open='true']) .yearPhoto img.whole {
     transform: none;
@@ -126,22 +126,43 @@
   gap: var(--space-1);
   flex-wrap: wrap;
   margin-block: var(--space-3);
-  border-bottom: 1px solid var(--line);
 }
+/* 서재 탭처럼 손글씨 연도 아래에 연필 밑줄이 그어집니다. */
 .years a {
+  position: relative;
   flex: 1;
-  padding-block: var(--space-3);
-  font-size: clamp(14px, 1.25vw, 16px);
+  padding-block: var(--space-2) var(--space-3);
+  font-size: clamp(26px, 2.4vw, 31px);
+  line-height: 1.1;
   color: var(--text-2);
   text-align: center;
-  transition: color var(--t-fast);
+  transition: color var(--t-fast), transform 0.35s var(--spring);
 }
 .years a[aria-current],
-.years a:hover {
+.years a:hover,
+.years a:focus-visible {
   color: var(--ink);
 }
-.years a[aria-current] {
-  box-shadow: 0 2px var(--ink);
+.years a:hover {
+  transform: rotate(-3deg);
+}
+.yearStroke {
+  position: absolute;
+  bottom: 2px;
+  left: 8%;
+  width: 84%;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  filter: url(#pencil);
+  transition: stroke-dashoffset 460ms var(--ease);
+}
+.years a[aria-current] .yearStroke {
+  stroke-dashoffset: 0;
 }
 .picker,
 .dates {
@@ -257,7 +278,7 @@
 }
 .sheet {
   position: relative;
-  scroll-margin-top: 128px;
+  scroll-margin-top: 104px;
   padding: clamp(26px, 4vw, 44px) clamp(56px, 6vw, 84px) clamp(30px, 4vw, 44px);
   border-radius: 6px 16px 16px 6px;
   background: var(--sheet);
@@ -323,6 +344,31 @@
     from {
       opacity: 0;
       transform: rotate(-6deg) scale(0.9);
+    }
+  }
+}
+/* 몇 장에만 곁들인 작은 그림. 본문을 가리지 않게 오른쪽 위 여백에 비스듬히 둡니다. */
+.margin {
+  position: absolute;
+  top: clamp(18px, 3vw, 30px);
+  right: clamp(60px, 7vw, 96px);
+  width: clamp(64px, 8vw, 96px);
+  opacity: 0.85;
+  transform: rotate(6deg);
+  pointer-events: none;
+}
+.margin svg {
+  width: 100%;
+  height: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .feed[data-reveal] .sheet[data-shown] .margin {
+    animation: margin-in 900ms var(--ease) 260ms both;
+  }
+  @keyframes margin-in {
+    from {
+      opacity: 0;
+      transform: rotate(-4deg) scale(0.85);
     }
   }
 }
@@ -685,6 +731,10 @@
   }
   .sheet {
     padding-inline: var(--space-4);
+  }
+  .margin {
+    right: var(--space-4);
+    width: 56px;
   }
   .body {
     font-size: 16px;

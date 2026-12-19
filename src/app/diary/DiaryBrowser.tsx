@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import clsx from 'clsx';
+import { underlinePath } from '@/lib/handmark';
 import s from './diary.module.css';
 
 type DiaryItem = {
@@ -14,6 +15,8 @@ type DiaryItem = {
   title?: string;
   preview: string;
   html: string;
+  /** 이 장에만 곁들이는 작은 그림 */
+  margin?: ReactNode;
 };
 
 const monthOf = (item: DiaryItem) => Number(item.iso.slice(5, 7));
@@ -140,7 +143,12 @@ export default function DiaryBrowser({ year, years, items, children }: Props) {
         <Link className={s.back} href={`/diary/#${year}`}>← 연도별 기록</Link>
         <nav className={s.years} aria-label="연도별 기록">
           {years.map((y) => (
-            <Link key={y} className="mono" href={`/diary/${y}/`} prefetch={false} aria-current={y === year ? 'page' : undefined}>{y}</Link>
+            <Link key={y} className="hand" href={`/diary/${y}/`} prefetch={false} aria-current={y === year ? 'page' : undefined}>
+              {y}
+              <svg className={s.yearStroke} viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
+                <path d={underlinePath('diary' + y)} pathLength={1} />
+              </svg>
+            </Link>
           ))}
         </nav>
         <select className={s.picker} aria-label="연도 선택" value={year} onChange={(e) => router.push(`/diary/${e.target.value}/`)}>
@@ -242,6 +250,11 @@ function Sheet({
       <h3 id={`h-${item.id}`} className={clsx(s.sheetTitle, !item.title && 'sr-only')}>
         {item.title ?? item.preview}
       </h3>
+      {item.margin && (
+        <div className={s.margin} aria-hidden="true">
+          {item.margin}
+        </div>
+      )}
       <div className={s.body} dangerouslySetInnerHTML={{ __html: item.html }} />
       {newer && (
         <button
