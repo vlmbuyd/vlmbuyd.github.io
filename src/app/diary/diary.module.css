@@ -432,7 +432,7 @@
 
 /* ───── 해 넘김 필름 (filmCut.ts). 양 끝이 살짝 말린 필름이 한 칸 감겨 다음 해 사진에서 멈춘 뒤, 다시 말려 들어가며 걷힙니다. ───── */
 .film {
-  --fw: min(42vw, 500px);
+  --fw: min(44vw, 540px);
   --gap: 18px;
   position: fixed;
   inset: 0;
@@ -566,13 +566,13 @@
 }
 @media (max-width: 900px) {
   .film {
-    --fw: 56vw;
+    --fw: 58vw;
     --gap: 14px;
   }
 }
 @media (max-width: 640px) {
   .film {
-    --fw: 70vw;
+    --fw: 72vw;
     --gap: 12px;
   }
   .filmStrip {
