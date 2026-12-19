@@ -56,11 +56,12 @@ export function toBoard(raw: unknown, origin?: Board['origin']): Board {
 // 화면에 쓰는 여백과 HTML은 파일에 넣지 않습니다. 초안도 이 형식으로만 저장합니다.
 export function toCanvas(board: Board): Canvas {
   return {
-    nodes: board.nodes.map(({ id, type, text, label, x, y, width, height, color }) => ({
+    nodes: board.nodes.map(({ id, type, text, label, file, x, y, width, height, color }) => ({
       id,
       type,
       text,
       label,
+      file,
       x: Math.round(x + board.origin.x),
       y: Math.round(y + board.origin.y),
       width,

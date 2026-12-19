@@ -3,12 +3,14 @@
 // 실행: node skills/concept-map/scripts/map.mjs <명령> ...  (블로그 저장소 뿌리에서, Node 22.18 이상)
 //
 //   guide [--write]                       지침을 보여 줍니다. --write 면 skills/concept-map/guide.md 사본을 다시 만듭니다.
-//   list <글.md>                          글 속 컨셉 맵 목록 (번호, 줄, 제목, 카드 수)
-//   show <글.md> [--index N]              N번째 지도를 고치기 좋은 초안 JSON 으로 (기본 1)
-//   check <초안.json|->                   초안 검사와 배치 결과
+//   list <글.md|지도.canvas>              글 속 컨셉 맵 목록 (번호, 줄, 제목, 카드 수)
+//   show <글.md|지도.canvas> [--index N]  N번째 지도를 고치기 좋은 초안 JSON 으로 (기본 1)
+//   check <초안.json|-> [--series]        초안 검사와 배치 결과 (--series: 시리즈 지도 파일 기준, 카드 80장까지)
 //   build <초안.json|->                   글에 넣을 ```canvas 블록을 찍어 봅니다
 //   put <글.md> <초안.json|-> (--index N | --after "문장 일부" | --before "문장 일부")
 //                                         N번째 지도를 바꾸거나, 그 문장이 든 문단 뒤(앞)에 새 지도를 넣습니다
+//   put <content/maps/이름.canvas> <초안.json|->
+//                                         시리즈 페이지에 붙는 지도 파일을 만들거나 고칩니다 (series 앞머리 maps 에 id 로 적습니다)
 //   request <글.md> [--after "…"] [--index N] [--hint "…"] [--layout flow|mind|keep]
 //                                         다른 AI 에게 줄 요청문 (편집기 AI 작업대와 같은 글)
 import { register } from 'node:module';
@@ -56,7 +58,15 @@ function blocks(text) {
   return out;
 }
 
-function pick(text, index) {
+/** content/maps/*.canvas 처럼 파일 하나가 통째로 지도인 경우. 시리즈 페이지의 지도가 이렇게 저장됩니다. */
+const isCanvasFile = (p) => typeof p === 'string' && p.endsWith('.canvas');
+
+function pick(text, index, file) {
+  if (isCanvasFile(file)) {
+    const r = cm.readConceptMap(text);
+    if (!r.ok) fail(`지도 파일을 읽지 못했습니다: ${r.error}`);
+    return { block: null, map: r.map };
+  }
   const all = blocks(text);
   const n = Number(index ?? 1);
   const b = all[n - 1];
@@ -102,6 +112,11 @@ switch (cmd) {
   }
   case 'list': {
     const file = args[0] ?? fail('글 파일을 주세요.');
+    if (isCanvasFile(file)) {
+      const { map } = pick(read(file), 1, file);
+      console.log(`1. ${cm.mapTitle(map)}  (카드 ${map.nodes.filter((n) => n.type === 'text').length}장)`);
+      break;
+    }
     const all = blocks(read(file));
     if (!all.length) console.log('컨셉 맵이 없습니다.');
     all.forEach((b, i) => {
@@ -113,12 +128,13 @@ switch (cmd) {
   case 'show': {
     const index = flag('index');
     const file = args[0] ?? fail('글 파일을 주세요.');
-    console.log(d.writeDraft(d.mapToDraft(pick(read(file), index).map)));
+    console.log(d.writeDraft(d.mapToDraft(pick(read(file), index, file).map)));
     break;
   }
   case 'check':
   case 'build': {
-    const r = d.parseMapReply(read(args[0] ?? '-'));
+    const series = flag('series') === true;
+    const r = d.parseMapReply(read(args[0] ?? '-'), undefined, { series });
     print(r.issues);
     if (!r.map) break;
     if (cmd === 'build') console.log('```canvas\n' + d.mapSource(r.map) + '\n```');
@@ -134,6 +150,16 @@ switch (cmd) {
     const before = flag('before');
     const [file, draftFile = '-'] = args;
     if (!file) fail('글 파일을 주세요.');
+    if (isCanvasFile(file)) {
+      const exists = fs.existsSync(path.resolve(file));
+      const prev = exists ? pick(read(file), 1, file).map : undefined;
+      const r = d.parseMapReply(read(draftFile), prev, { series: true });
+      print(r.issues);
+      if (!r.map || d.hasErrors(r.issues)) fail('검사를 넘지 못해 지도 파일을 바꾸지 않았습니다.');
+      fs.writeFileSync(path.resolve(file), d.mapSource(r.map) + '\n');
+      console.log(`${exists ? '지도 파일을 고쳤습니다' : '지도 파일을 만들었습니다'}: ${path.relative(ROOT, path.resolve(file))} (카드 ${r.map.nodes.filter((n) => n.type === 'text').length}장)`);
+      break;
+    }
     if (!index && !after && !before) fail('--index N, --after "문장 일부", --before "문장 일부" 가운데 하나를 주세요.');
     const text = read(file);
     const lines = text.split('\n');

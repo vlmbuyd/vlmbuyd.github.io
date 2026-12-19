@@ -77,3 +77,63 @@ test('스킬의 guide.md 는 코드의 지침과 같다', () => {
   const copy = fs.readFileSync('skills/concept-map/guide.md', 'utf8');
   assert.ok(copy.endsWith(d.MAP_GUIDE), 'node skills/concept-map/scripts/map.mjs guide --write 로 다시 만들어 주세요');
 });
+
+test('그림 카드와 예시 코드 카드를 받고, 고칠 때도 그림 카드가 그대로 남는다', () => {
+  const draft = {
+    title: '예시와 그림',
+    layout: 'flow',
+    nodes: [
+      { id: 'url', text: '**URL**\n리소스를 찾아가는 주소', color: '5' },
+      { id: 'ex', text: '**예시 URL**\n```text\nhttps://example.com/products?color=blue\n```' },
+      { id: 'fig', file: '/map-media/http/relative.webp', width: 420, height: 120 },
+    ],
+    edges: [
+      { from: 'url', to: 'ex', plain: true },
+      { from: 'url', to: 'fig', plain: true },
+    ],
+  };
+  const r = d.parseMapReply(JSON.stringify(draft));
+  assert.ok(r.map && !d.hasErrors(r.issues), d.formatIssues(r.issues));
+  const fig = r.map.nodes.find((n) => n.id === 'fig');
+  assert.equal(fig.type, 'file');
+  assert.deepEqual([fig.width, fig.height], [420, 120]);
+  const ex = r.map.nodes.find((n) => n.id === 'ex');
+  assert.ok(ex.width >= d.cardSize('**예시 URL**').width && ex.height > 100, '코드 블록이 든 카드는 코드가 들어갈 만큼 커진다');
+
+  const back = cm.readConceptMap(d.mapSource(r.map));
+  assert.ok(back.ok);
+  const again = d.parseMapReply(d.writeDraft(d.mapToDraft(back.map)), back.map);
+  assert.ok(again.map && !d.hasErrors(again.issues), d.formatIssues(again.issues));
+  assert.equal(again.map.nodes.find((n) => n.id === 'fig').file, '/map-media/http/relative.webp');
+});
+
+test('그림 카드는 블로그 안 그림이나 https 그림 주소만 받는다', () => {
+  for (const file of ['javascript:alert(1).png', '//evil.example/x.png', '/map-media/x.html', 'http://example.com/x.png']) {
+    const r = d.parseMapReply(JSON.stringify({ title: '그림', nodes: [{ id: 'a', text: '가' }, { id: 'b', file }], edges: [{ from: 'a', to: 'b' }] }));
+    assert.ok(d.hasErrors(r.issues), file);
+  }
+});
+
+test('mind 배치의 선은 늘 옆면에서 뻗고, 시리즈 지도는 카드를 더 많이 둘 수 있다', () => {
+  const kids = Array.from({ length: 34 }, (_, i) => ({ id: `k${i}`, text: `키워드 ${i}` }));
+  const draft = {
+    title: '키워드 지도',
+    layout: 'mind',
+    nodes: [{ id: 'root', text: '**HTTP**', color: '5' }, ...kids],
+    edges: kids.map((k) => ({ from: 'root', to: k.id, plain: true })),
+  };
+  assert.ok(d.hasErrors(d.parseMapReply(JSON.stringify(draft)).issues), '글 속 지도는 30장까지');
+  const r = d.parseMapReply(JSON.stringify(draft), undefined, { series: true });
+  assert.ok(r.map && !d.hasErrors(r.issues), d.formatIssues(r.issues));
+  for (const e of r.map.edges) assert.ok(['left', 'right'].includes(e.fromSide) && ['left', 'right'].includes(e.toSide), e.id);
+  // 같은 자리로 다시 배치해도 옛 선의 면을 이어 쓰지 않는다
+  const again = d.parseMapReply(JSON.stringify(draft), r.map, { series: true });
+  for (const e of again.map.edges) assert.ok(['left', 'right'].includes(e.fromSide), e.id);
+});
+
+test('시리즈 지도 파일은 모두 그릴 수 있다', () => {
+  for (const f of fs.readdirSync('content/maps').filter((n) => n.endsWith('.canvas'))) {
+    const r = cm.readConceptMap(fs.readFileSync(`content/maps/${f}`, 'utf8'));
+    assert.ok(r.ok, f);
+  }
+});

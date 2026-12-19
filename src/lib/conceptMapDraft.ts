@@ -15,6 +15,7 @@
 import { z } from 'zod';
 import { checkText, extractJson, formatIssues, hasErrors, type Issue, type Prompt } from '@/lib/visuals';
 import { writeConceptMap, type ConceptMap, type MapEdge, type MapNode } from '@/lib/conceptMap';
+import { MAP_IMAGE } from '@/app/maps/model';
 
 export { hasErrors, formatIssues, type Issue };
 
@@ -24,6 +25,8 @@ export const MAP_RULES = {
   /** 카드 수. 이보다 적거나 많으면 걸립니다. */
   minCards: 2,
   maxCards: 30,
+  /** 시리즈 페이지의 지도(content/maps/*.canvas)는 노트마다 넓혀 가므로 더 많이 둡니다. */
+  maxSeriesCards: 80,
   /** 읽기 좋은 카드 수. 넘으면 알려 줍니다. */
   comfortCards: 16,
   /** 카드 글 전체 글자 수 */
@@ -36,6 +39,12 @@ export const MAP_RULES = {
   maxLabel: 14,
   maxTitle: 30,
   maxGroups: 4,
+  /** 예시 카드의 코드 블록 줄 수와 한 줄 글자 수 */
+  maxCodeLines: 8,
+  maxCodeLine: 48,
+  /** 그림 카드의 기본 크기 */
+  imageW: 360,
+  imageH: 220,
   /** 색을 칠한 카드는 전체의 이 비율까지 */
   colorShare: 0.4,
   maxColors: 3,
@@ -69,7 +78,12 @@ export const draftSchema = z.object({
   nodes: z.array(
     z.object({
       id,
-      text: z.string(),
+      text: z.string().default(''),
+      /** 그림 카드: 블로그 안 그림(/map-media/…)이나 https 그림 주소 */
+      file: z.string().optional(),
+      /** 그림 카드의 크기. 비우면 기본 크기 */
+      width: z.number().positive().optional(),
+      height: z.number().positive().optional(),
       group: z.string().optional(),
       color,
       x: z.number().optional(),
@@ -123,7 +137,23 @@ const lineScale = (line: string) => (/^#\s/.test(line) ? 1.75 : /^##\s/.test(lin
 const snap = (n: number) => Math.ceil(n / GRID) * GRID;
 
 /** 카드 글에 맞는 크기. 블로그 지도는 글자를 카드에 맞춰 줄이므로 넉넉하게 잡습니다. */
-export function cardSize(text: string) {
+/** 카드 속 코드 블록. 예시 카드는 글 몇 줄 아래에 코드 블록 하나를 둡니다. */
+const FENCE = /```[^\n]*\n([\s\S]*?)```/g;
+const codeOf = (text: string) => [...text.matchAll(FENCE)].map((m) => m[1].replace(/\n$/, '').split('\n'));
+const proseOf = (text: string) => text.replace(FENCE, '').replace(/\n{3,}/g, '\n\n').trim();
+/** 고정폭 글꼴의 글자 폭(카드 코드 글자 기준) */
+const monoWidth = (c: string) => (/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/.test(c) ? 16.4 : 8.6);
+const CODE = { line: 21, padX: 28, padY: 22, maxW: 520 };
+
+export function cardSize(text: string): { width: number; height: number } {
+  const code = codeOf(text);
+  if (code.length) {
+    const prose = cardSize(proseOf(text) || ' ');
+    const widest = Math.max(...code.flat().map((l) => [...l].reduce((a, c) => a + monoWidth(c), 0)));
+    const width = Math.min(CODE.maxW, Math.max(prose.width, snap(widest + CODE.padX + CARD.padX)));
+    const codeH = code.reduce((h, lines) => h + lines.length * CODE.line + CODE.padY, 0);
+    return { width, height: snap(prose.height + codeH + 8) };
+  }
   const lines = text.split('\n');
   let widest = 0;
   const measured = lines.map((raw) => {
@@ -146,10 +176,14 @@ export function cardSize(text: string) {
 
 export type DraftCheck = { draft?: MapDraft; map?: ConceptMap; issues: Issue[] };
 
+/** series: 시리즈 페이지의 지도 파일이면 true. 카드 수 한도가 넓어집니다. */
+export type DraftOptions = { series?: boolean };
+
 /** 초안을 검사합니다. 블로그가 그릴 수 없는 것은 error, 읽기 불편한 것은 warn 입니다. */
-export function checkDraft(draft: MapDraft): Issue[] {
+export function checkDraft(draft: MapDraft, opts: DraftOptions = {}): Issue[] {
   const out: Issue[] = [];
   const R = MAP_RULES;
+  const maxCards = opts.series ? R.maxSeriesCards : R.maxCards;
   const groups = draft.groups ?? [];
   const edges = draft.edges ?? [];
   const nodeIds = new Set<string>();
@@ -161,8 +195,8 @@ export function checkDraft(draft: MapDraft): Issue[] {
   draft.nodes.forEach((n) => nodeIds.add(n.id));
 
   if (draft.nodes.length < R.minCards) out.push(err('too-few', `카드가 ${draft.nodes.length}장입니다. ${R.minCards}장 이상이어야 지도가 됩니다.`));
-  if (draft.nodes.length > R.maxCards) out.push(err('too-many', `카드가 ${draft.nodes.length}장입니다. ${R.maxCards}장 이하로 묶거나 덜어 주세요.`));
-  else if (draft.nodes.length > R.comfortCards) out.push(warn('many', `카드가 ${draft.nodes.length}장입니다. 글 속 지도는 ${R.comfortCards}장 안쪽이 한눈에 읽힙니다.`));
+  if (draft.nodes.length > maxCards) out.push(err('too-many', `카드가 ${draft.nodes.length}장입니다. ${maxCards}장 이하로 묶거나 덜어 주세요.`));
+  else if (!opts.series && draft.nodes.length > R.comfortCards) out.push(warn('many', `카드가 ${draft.nodes.length}장입니다. 글 속 지도는 ${R.comfortCards}장 안쪽이 한눈에 읽힙니다.`));
 
   const title = draft.title?.trim() ?? '';
   if (!title) out.push(warn('no-title', '지도 제목(title)이 비어 있습니다. 지도 아래에 붙을 짧은 제목을 적어 주세요.'));
@@ -183,10 +217,21 @@ export function checkDraft(draft: MapDraft): Issue[] {
   let colored = 0;
   for (const n of draft.nodes) {
     const where = `카드 ${n.id}`;
-    const text = n.text.trim();
-    if (!text) out.push(err('empty', `${where} 의 글이 비어 있습니다.`));
-    out.push(...checkText(text, where));
-    if (/!\[|<img|<\/?[a-z][^>]*>/i.test(text)) out.push(err('markup', `${where}: 카드에는 그림이나 HTML 을 넣지 않습니다. 글과 **굵게**, \`코드\` 만 씁니다.`));
+    if (n.file !== undefined) {
+      if (!MAP_IMAGE.test(n.file)) out.push(err('image', `${where}: 그림 카드의 file 은 블로그 안 그림(/map-media/…)이나 https 그림 주소여야 합니다.`));
+      if (n.text.trim()) out.push(warn('image-text', `${where}: 그림 카드의 text 는 화면에 나오지 않습니다. 설명은 옆 카드나 연결 이름에 적어 주세요.`));
+      if (n.group && !groupIds.has(n.group)) out.push(err('group-ref', `${where} 의 group "${n.group}" 가 groups 에 없습니다.`));
+      continue;
+    }
+    const full = n.text.trim();
+    if (!full) out.push(err('empty', `${where} 의 글이 비어 있습니다.`));
+    out.push(...checkText(full, where));
+    codeOf(full).forEach((code) => {
+      if (code.length > R.maxCodeLines) out.push(err('code-lines', `${where} 의 코드 블록이 ${code.length}줄입니다. ${R.maxCodeLines}줄 이하의 짧은 예시만 둡니다.`));
+      if (code.some((l) => [...l].length > R.maxCodeLine)) out.push(warn('code-line', `${where} 의 코드 한 줄이 ${R.maxCodeLine}자를 넘어 카드가 넓어집니다.`));
+    });
+    const text = proseOf(full);
+    if (/!\[|<img|<\/?[a-z][^>]*>/i.test(text)) out.push(err('markup', `${where}: 카드 글에는 그림이나 HTML 을 넣지 않습니다. 그림은 그림 카드(file)로, 예시는 코드 블록으로 넣습니다.`));
     if ([...text].length > R.maxText) out.push(err('long-text', `${where} 의 글이 ${[...text].length}자입니다. ${R.maxText}자 이하로 줄이고, 긴 설명은 본문에 맡겨 주세요.`));
     const lines = text.split('\n').filter((l) => l.trim());
     if (lines.length > R.maxLines) out.push(err('lines', `${where} 이 ${lines.length}줄입니다. ${R.maxLines}줄 이하로 줄여 주세요.`));
@@ -255,10 +300,14 @@ type Box = { x: number; y: number; width: number; height: number };
 type Side = MapEdge['fromSide'];
 const centerOf = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 
-/** 두 카드가 놓인 방향을 보고 선이 붙을 면을 고릅니다. */
-export function sidesFor(a: Box, b: Box): [Side, Side] {
+/**
+ * 두 카드가 놓인 방향을 보고 선이 붙을 면을 고릅니다.
+ * sideways 면 늘 옆면에 붙입니다. mind 배치는 가지가 좌우로 뻗으니, 위아래 면에 붙으면 선이 이웃 카드를 가로지릅니다.
+ */
+export function sidesFor(a: Box, b: Box, sideways = false): [Side, Side] {
   const p = centerOf(a);
   const q = centerOf(b);
+  if (sideways) return q.x >= p.x ? ['right', 'left'] : ['left', 'right'];
   const dx = (q.x - p.x) / ((a.width + b.width) / 2);
   const dy = (q.y - p.y) / ((a.height + b.height) / 2);
   if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? ['right', 'left'] : ['left', 'right'];
@@ -518,6 +567,11 @@ export function layoutDraft(draft: MapDraft, previous?: ConceptMap): ConceptMap 
   const size = new Map(
     draft.nodes.map((n) => {
       const p = prev.get(n.id);
+      if (n.file !== undefined) {
+        if (n.width && n.height) return [n.id, { width: n.width, height: n.height }];
+        if (p?.type === 'file' && p.file === n.file) return [n.id, { width: p.width, height: p.height }];
+        return [n.id, { width: n.width ?? MAP_RULES.imageW, height: n.height ?? MAP_RULES.imageH }];
+      }
       if (layout === 'keep' && p?.type === 'text' && (p.text ?? '').trim() === n.text.trim()) return [n.id, { width: p.width, height: p.height }];
       return [n.id, cardSize(n.text.trim())];
     }),
@@ -540,7 +594,8 @@ export function layoutDraft(draft: MapDraft, previous?: ConceptMap): ConceptMap 
   }
   for (const n of draft.nodes) {
     const b = layout === 'keep' ? placed.get(n.id)! : snapped(placed.get(n.id)!);
-    nodes.push({ id: n.id, type: 'text', text: n.text.trim(), x: b.x, y: b.y, width: b.width, height: b.height, color: n.color });
+    if (n.file !== undefined) nodes.push({ id: n.id, type: 'file', file: n.file, x: b.x, y: b.y, width: b.width, height: b.height, color: n.color });
+    else nodes.push({ id: n.id, type: 'text', text: n.text.trim(), x: b.x, y: b.y, width: b.width, height: b.height, color: n.color });
   }
 
   const box = new Map(nodes.map((n) => [n.id, n as Box]));
@@ -557,7 +612,8 @@ export function layoutDraft(draft: MapDraft, previous?: ConceptMap): ConceptMap 
         const n = box.get(id)!;
         return p && p.x === n.x && p.y === n.y && p.width === n.width && p.height === n.height;
       };
-      const [fromSide, toSide] = old && same(e.from) && same(e.to) ? [old.fromSide, old.toSide] : sidesFor(a, b);
+      const mind = layout === 'mind';
+      const [fromSide, toSide] = !mind && old && same(e.from) && same(e.to) ? [old.fromSide, old.toSide] : sidesFor(a, b, mind);
       let eid = old?.id ?? `${e.from}-${e.to}`.slice(0, 40);
       for (let k = 2; used.has(eid); k++) eid = `${e.from}-${e.to}-${k}`.slice(0, 40);
       used.add(eid);
@@ -579,7 +635,7 @@ export function layoutDraft(draft: MapDraft, previous?: ConceptMap): ConceptMap 
 /** 배치한 뒤에야 보이는 문제: 그룹 상자에 다른 카드가 끼는지, 카드끼리 겹치는지 */
 export function checkLayout(map: ConceptMap): Issue[] {
   const out: Issue[] = [];
-  const cards = map.nodes.filter((n) => n.type === 'text');
+  const cards = map.nodes.filter((n) => n.type !== 'group');
   for (const g of map.nodes.filter((n) => n.type === 'group')) {
     const inside = cards.filter((c) => overlaps(g, c) && !(c.x >= g.x && c.y >= g.y && c.x + c.width <= g.x + g.width && c.y + c.height <= g.y + g.height));
     if (inside.length) out.push(warn('group-overlap', `그룹 ${g.id} 상자가 다른 카드(${inside.map((c) => c.id).join(', ')})에 걸칩니다. flow 배치를 쓰거나 카드의 group 을 확인해 주세요.`));
@@ -593,7 +649,7 @@ export function checkLayout(map: ConceptMap): Issue[] {
 /* ───────────────────────── 읽고 쓰기 ───────────────────────── */
 
 /** 답 글(JSON 하나, 코드 블록이어도 됨)을 읽고 검사한 뒤 배치까지 합니다. */
-export function parseMapReply(text: string, previous?: ConceptMap): DraftCheck {
+export function parseMapReply(text: string, previous?: ConceptMap, opts: DraftOptions = {}): DraftCheck {
   const json = extractJson(text.replace(/```(?:canvas|map)\s*\n/, '```json\n'));
   if (!json) return { issues: [err('json', '답에서 JSON 을 찾지 못했습니다. 초안 JSON 하나만 내 주세요.')] };
   let raw: unknown;
@@ -612,7 +668,7 @@ export function parseMapReply(text: string, previous?: ConceptMap): DraftCheck {
     return { issues: [err('shape', `초안 모양이 다릅니다.\n${lines.join('\n')}`)] };
   }
   const draft = parsed.data;
-  const issues = checkDraft(draft);
+  const issues = checkDraft(draft, opts);
   if (hasErrors(issues)) return { draft, issues };
   const map = layoutDraft(draft, previous);
   return { draft, map, issues: [...issues, ...checkLayout(map)] };
@@ -627,7 +683,13 @@ function fromCanvasJson(raw: Record<string, unknown>): unknown {
     title: raw.title,
     layout: 'keep',
     groups: groups.map((g) => ({ id: g.id, label: g.label ?? '', color: g.color })),
-    nodes: nodes.filter((n) => n.type !== 'group').map((n) => ({ id: n.id, text: n.text ?? '', group: inGroup(n)?.id, color: n.color, x: n.x, y: n.y })),
+    nodes: nodes
+      .filter((n) => n.type !== 'group')
+      .map((n) =>
+        n.type === 'file'
+          ? { id: n.id, file: n.file, width: n.width, height: n.height, group: inGroup(n)?.id, color: n.color, x: n.x, y: n.y }
+          : { id: n.id, text: n.text ?? '', group: inGroup(n)?.id, color: n.color, x: n.x, y: n.y },
+      ),
     edges: ((raw.edges as Record<string, unknown>[]) ?? []).map((e) => ({ from: e.fromNode, to: e.toNode, label: e.label, both: e.fromEnd === 'arrow' || undefined, plain: e.toEnd === 'none' || undefined, color: e.color })),
   };
 }
@@ -645,10 +707,11 @@ export function mapToDraft(map: ConceptMap): MapDraft {
     layout: 'keep',
     groups: groups.map((g) => ({ id: g.id, label: g.label ?? '', ...(g.color ? { color: g.color } : {}) })),
     nodes: map.nodes
-      .filter((n) => n.type === 'text')
+      .filter((n) => n.type !== 'group')
       .map((n) => {
         const group = groupOf(n);
-        return { id: n.id, text: n.text ?? '', ...(group ? { group } : {}), ...(n.color ? { color: n.color } : {}), x: Math.round(n.x), y: Math.round(n.y) };
+        const body = n.type === 'file' ? { file: n.file ?? '', text: '', width: Math.round(n.width), height: Math.round(n.height) } : { text: n.text ?? '' };
+        return { id: n.id, ...body, ...(group ? { group } : {}), ...(n.color ? { color: n.color } : {}), x: Math.round(n.x), y: Math.round(n.y) };
       }),
     edges: map.edges.map((e) => ({
       from: e.fromNode,
@@ -701,12 +764,17 @@ export const MAP_GUIDE = `# 블로그 컨셉 맵 지침
 
 ## 좋은 컨셉 맵
 - 글이 말하는 생각 하나를 구조로 보여 줍니다. 본문을 카드에 옮겨 적는 요약표가 아닙니다.
+- 나중에 다시 봐도 바로 이해되게 그립니다. 낯선 개념 옆에는 그 개념을 떠올리게 하는 예시(주소 한 줄, 메시지 몇 줄) 하나를 붙입니다.
 - 카드는 ${MAP_RULES.comfortCards}장 안쪽(보통 5~12장). 글에 없는 사실이나 용어를 지어내지 않습니다. 글이 쓴 말을 그대로 씁니다.
 - 첫 카드가 지도의 중심(주제)입니다. mind 배치에서는 첫 카드가 가운데에 놓입니다.
 - 카드 글
   - 첫 줄은 카드 이름입니다. ${MAP_RULES.maxName}자 안쪽의 명사구로, 필요하면 **굵게** 씁니다.
   - 둘째 줄부터는 꼭 필요할 때만 한 줄 설명(${MAP_RULES.maxLine}자 안쪽)을 붙입니다. 카드 하나는 ${MAP_RULES.maxLines}줄, ${MAP_RULES.maxText}자 이하입니다.
-  - 줄바꿈은 \\n 으로 적습니다. 쓸 수 있는 꾸밈은 **굵게**, \`코드\`, 중심 카드의 "## " 제목뿐입니다. 그림, 링크, HTML 은 넣지 않습니다.
+  - 줄바꿈은 \\n 으로 적습니다. 쓸 수 있는 꾸밈은 **굵게**, \`코드\`, 중심 카드의 "## " 제목뿐입니다. 카드 글에는 그림, 링크, HTML 을 넣지 않습니다.
+- 예시 카드: 카드 이름 아래에 코드 블록(\`\`\` 로 감싼 줄)을 하나 붙입니다. 코드 블록은 ${MAP_RULES.maxCodeLines}줄, 한 줄 ${MAP_RULES.maxCodeLine}자 안쪽의 짧은 예시만 둡니다. 예시 카드는 노랑("3")으로 칠하고, 설명하는 개념 카드와 "plain": true 로 잇습니다.
+  예: { "id": "url-ex", "text": "**예시 URL**\\n\`\`\`text\\nhttps://example.com/products?color=blue\\n\`\`\`", "color": "3" }
+- 그림 카드: 글로 풀기 어려운 구조는 그림 한 장이 낫습니다. { "id": "msg-figure", "file": "/map-media/http/message.png" } 처럼 file 에 그림 주소를 적습니다.
+  글쓴이가 준 그림이나 저장소의 public/map-media 에 이미 있는 그림만 씁니다. 주소를 지어내지 않습니다. 크기는 "width", "height" 로 정할 수 있습니다.
 - 연결
   - 화살표는 "from 이 to 를 어떻게 하는지" 의 방향입니다(원인에서 결과, 앞 단계에서 다음 단계, 전체에서 부분).
   - 관계가 눈에 바로 보이지 않을 때만 label 을 붙입니다. ${MAP_RULES.maxLabel}자 이하의 짧은 동사구입니다(예: "부른다", "먼저 실행", "바꿔 담는다").

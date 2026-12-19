@@ -59,6 +59,7 @@ export function writeConceptMap(map: ConceptMap): string {
       type: n.type,
       text: n.type === 'text' ? (n.text ?? '') : undefined,
       label: n.type === 'group' ? n.label || undefined : undefined,
+      file: n.type === 'file' ? n.file : undefined,
       x: round(n.x),
       y: round(n.y),
       width: round(n.width),

@@ -16,7 +16,7 @@ import { bestSides, type CanvasData, type CanvasNode } from '@/app/maps/atlas/at
 import '@/app/maps/atlas/atlas-renderer.css';
 import '@/app/maps/atlas/atlas-editor.css';
 import { Mark, toAtlas } from '@/app/maps/canvas';
-import type { Canvas } from '@/app/maps/model';
+import { MAP_ASSETS, MAP_IMAGE, type Canvas } from '@/app/maps/model';
 import { readConceptMap, writeConceptMap, type ConceptMap, type MapEdge, type MapNode } from '@/lib/conceptMap';
 import { MapAISheet } from './MapAI';
 import m from '@/app/maps/map.module.css';
@@ -35,8 +35,8 @@ const COLOR = /^(?:[1-6]|#[a-f0-9]{6})$/i;
 const side = (v: unknown) => (v === 'top' || v === 'right' || v === 'bottom' || v === 'left' ? v : undefined);
 
 /**
- * 편집기의 문서를 블로그가 그릴 수 있는 지도로 바꿉니다. 블로그에는 글 카드와 그룹만 올라가므로,
- * 웹 주소 카드는 주소를 적은 글 카드로 바꾸고, 그림 카드는 뺀 뒤 몇 장을 뺐는지 알려 줍니다.
+ * 편집기의 문서를 블로그가 그릴 수 있는 지도로 바꿉니다. 블로그에는 글 카드, 그룹, 블로그 안 그림(/map-media/)이나 https 그림 카드만 올라가므로,
+ * 웹 주소 카드는 주소를 적은 글 카드로 바꾸고, 나머지 파일 카드는 뺀 뒤 몇 장을 뺐는지 알려 줍니다.
  */
 function fromAtlas(doc: CanvasData, title: string): { map: ConceptMap; dropped: number } {
   const nodes: MapNode[] = [];
@@ -45,6 +45,7 @@ function fromAtlas(doc: CanvasData, title: string): { map: ConceptMap; dropped: 
   for (const n of doc.nodes) {
     if (n.type === 'text') nodes.push({ ...box(n), type: 'text', text: n.text });
     else if (n.type === 'group') nodes.push({ ...box(n), type: 'group', label: n.label });
+    else if (n.type === 'file' && MAP_IMAGE.test(n.file)) nodes.push({ ...box(n), type: 'file', file: n.file });
     else if (n.type === 'link' && /^https?:\/\//.test(n.url)) nodes.push({ ...box(n), type: 'text', text: n.url });
     else dropped++;
   }
@@ -169,14 +170,15 @@ export default function MapSheet({ source, context, postTitle, onChange, onClose
               key={round}
               className={m.frame}
               value={start}
+              assets={MAP_ASSETS}
               fitText
               onChange={(next) => {
                 doc.current = next;
                 schedule();
               }}
-              // 블로그 지도에는 그림 카드를 올릴 수 없어서, 붙여 넣은 그림은 받지 않습니다.
+              // 붙여 넣은 그림은 올릴 곳이 없어서 받지 않습니다. 그림 카드는 /map-media/ 아래 그림 주소로 넣습니다.
               onImage={() => Promise.reject(new Error('no images'))}
-              actions={<span className={s.status}>{dropped ? `그림 카드 ${dropped}장은 블로그에 올라가지 않아요` : '고치는 대로 글에 담겨요'}</span>}
+              actions={<span className={s.status}>{dropped ? `카드 ${dropped}장은 블로그에 올라가지 않아요` : '고치는 대로 글에 담겨요'}</span>}
             />
           ) : (
             <div className={s.broken} role="alert">
