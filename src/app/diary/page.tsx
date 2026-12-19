@@ -46,10 +46,11 @@ export default function DiaryPage() {
       <ShelfHeader active="diary" />
       <section id="panel-diary" role="tabpanel" aria-labelledby="tab-diary">
         {years.length > 0 && (
-          <IntroNote label="머리말" seed="diary" art={<Doodle name="nightdesk" ink="var(--text-2)" paper="var(--surface-2)" tint={PENCILS.blue} accent={PENCILS.blue} draw className="dancer" />}>
+          <IntroNote label="기록 소개" seed="diary" art={<Doodle name="loopencil" ink="var(--text-2)" paper="var(--surface-2)" tint={PENCILS.blue} accent={PENCILS.blue} draw className="dancer" />}>
             <p>{years[0].year}년부터 휴대폰 메모장과 일기장에 그날의 생각을 적어 왔습니다.</p>
             <p>기쁜 날도 있었지만, 마음이 복잡하거나 스스로가 서툴게 느껴지던 날에 적은 글이 더 많습니다.<br />잘 쓰려고 하기보다 떠오르는 대로 적었던 글이라, 다듬지 않은 솔직한 문장을 그대로 옮겨 두었습니다.</p>
-            <p>사람 사이에서 배운 것과 느린 나를 받아들이던 시간이 날짜 순서대로 담겨 있습니다.<br />지금 쓰는 글들의 생각이 어디서 시작됐는지, 이 기록을 따라가면 조금씩 보입니다.</p>
+            <p>존경하던 개발자의 오래된 글과 곁에서 동경하던 동료들의 이야기에서, 불안해하고 좌절하던 날들을 솔직하게 꺼내 놓은 모습을 마주한 적이 있습니다.<br />가장 약한 순간을 숨기지 않은 그 모습이 오히려 가장 사람답게 느껴졌고, 늘 단단해 보이던 사람들도 그런 시간을 지나왔다는 걸 알았을 때 큰 위안과 다시 해 볼 용기를 얻었습니다.</p>
+            <p>그래서 저도 서툴던 날들을 감추지 않고 꺼내 두기로 했습니다.<br />사람 사이에서 배운 것과 느린 나를 받아들이던 시간이 날짜 순서대로 담겨 있습니다.<br />이 기록이 누군가에게, 단 한 사람에게라도 작은 위안과 용기가 된다면 좋겠습니다.</p>
           </IntroNote>
         )}
         <h2 className="sr-only">연도별 기록</h2>

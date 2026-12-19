@@ -10,7 +10,7 @@ import { vars } from '@/lib/css';
 import Shelves from './Shelves';
 import BookList from './BookList';
 import IntroNote from './IntroNote';
-import { PENCILS } from '@ds/tokens';
+import SisyphusArt from './SisyphusArt';
 import JournalRail, { type RailEntry } from './JournalRail';
 import Volume from './Volume';
 import { journalEntry } from './entries';
@@ -95,21 +95,21 @@ export default function ShelfPage() {
       <p>읽다가 마음에 와닿거나 인상적인 문장을 만나면 하나씩 저장해 두는 습관이 있습니다.<br />그 문장들을 이곳에 함께 기록해 두었고, 곁을 떠돌던 소소한 생각들도 붙잡아 조금씩 덧붙여 두었습니다.</p>
     </>
   );
-  // 서평 곁에는 돌을 밀어 올리는 사람, 감상평 곁에는 필름을 뚫고 돋은 날개와 머리띠.
+  // 서평 곁에는 돌을 밀어 올리는 시지프스, 감상평 곁에는 자유의 날개 문장과 나뭇잎 머리띠.
   const recordsIntro = (
-    <IntroNote label="머리말" seed="records" art={<Doodle name="booksisyphus" ink="var(--text-2)" paper="var(--surface-2)" tint={PENCILS.ochre} accent={PENCILS.ochre} draw className="dancer" />}>
+    <IntroNote label="서평 소개" seed="records" art={<SisyphusArt />}>
       {introLines}
     </IntroNote>
   );
   const reviewsIntro = (
     <IntroNote
-      label="머리말"
+      label="감상평 소개"
       seed="reviews"
       art={
         <span className={s.artPair}>
-          <Doodle name="filmwing" ink="var(--text-2)" paper="var(--surface-2)" tint={PENCILS.lavender} accent={PENCILS.lavender} draw className="dancer" />
-          {/* 보내 준 머리띠 사진을 사이트 결에 맞춰 색만 다시 입힌 그림 */}
-          <img className={s.band} src="/photos/review-headband.webp" alt="" width={640} height={230} loading="lazy" decoding="async" />
+          {/* 보내 준 문장 그림과 머리띠 사진에서 배경을 걷어 내고 사이트 연필 색에 맞춰 다시 칠한 그림 */}
+          <img className={s.emblem} src="/photos/review-wings.webp" alt="" width={300} height={387} loading="lazy" decoding="async" />
+          <img className={s.band} src="/photos/review-headband.webp" alt="" width={640} height={228} loading="lazy" decoding="async" />
         </span>
       }
     >

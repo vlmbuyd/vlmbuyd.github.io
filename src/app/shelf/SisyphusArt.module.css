@@ -1,0 +1,92 @@
+.art {
+  display: block;
+}
+.svg {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  overflow: visible;
+}
+.ink {
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.limb {
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tunic {
+  fill: color-mix(in srgb, var(--pencil-clay) 62%, var(--surface-2));
+}
+.head {
+  fill: var(--surface-2);
+}
+.rockFill {
+  fill: color-mix(in srgb, var(--pencil-ochre) 58%, var(--surface-2));
+}
+.climber,
+.rock,
+.body {
+  transform-box: fill-box;
+}
+.rock {
+  transform-origin: 50% 50%;
+}
+/* 몸은 뒷발 끝을 축으로 숙였다 폅니다. */
+.body {
+  transform-origin: 0% 100%;
+}
+.puff {
+  fill: none;
+  stroke: var(--pencil-ochre);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  opacity: 0;
+}
+
+/* 마우스를 올리면: 숙여서 힘을 모으고(영), 밀어 올리고(차), 잠깐 버티기를 세 번. 마지막엔 살짝 미끄러져 처음 자리로. */
+@media (prefers-reduced-motion: no-preference) {
+  :global(.dance-on-hover):hover .climber {
+    animation: climb 4.2s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+  }
+  :global(.dance-on-hover):hover .rock {
+    animation: roll 4.2s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+  }
+  :global(.dance-on-hover):hover .body {
+    animation: heave 4.2s ease-in-out infinite;
+  }
+  :global(.dance-on-hover):hover .puff {
+    animation: puff 4.2s ease-out infinite;
+  }
+}
+/* 비탈 방향(cos 31도, -sin 31도)으로 한 번에 7씩 오릅니다. */
+@keyframes climb {
+  0%, 10% { transform: translate(0, 0); }
+  22%, 34% { transform: translate(6px, -3.6px); }
+  46%, 58% { transform: translate(12px, -7.2px); }
+  70%, 80% { transform: translate(18px, -10.8px); }
+  95%, 100% { transform: translate(0, 0); }
+}
+@keyframes roll {
+  0%, 10% { transform: rotate(0deg); }
+  22%, 34% { transform: rotate(29deg); }
+  46%, 58% { transform: rotate(58deg); }
+  70%, 80% { transform: rotate(87deg); }
+  95%, 100% { transform: rotate(0deg); }
+}
+@keyframes heave {
+  0%, 22%, 34%, 46%, 58%, 70%, 100% { transform: rotate(0deg); }
+  8%, 32%, 56% { transform: rotate(-2.5deg); }
+  15%, 39%, 63% { transform: rotate(4deg); }
+}
+@keyframes puff {
+  0%, 12%, 26%, 36%, 50%, 60%, 74%, 100% { opacity: 0; }
+  16%, 40%, 64% { opacity: 1; }
+}

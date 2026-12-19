@@ -5,7 +5,7 @@ import { Fragment } from 'react';
 import clsx from 'clsx';
 import { notFound } from 'next/navigation';
 import PluckLine from '@/components/PluckLine';
-import OrbitWalk from '@/components/OrbitWalk';
+import CoffeeBreak from '@/components/CoffeeBreak';
 import ProjectCard from '@/components/ProjectCard';
 import ArchiveTile from '@/components/ArchiveTile';
 import TalkFeature from '@/components/TalkFeature';
@@ -91,6 +91,11 @@ export default async function ActivityPage({ params }: Params) {
       ...d.threads.map((t) => 'thread:' + t.file),
       ...d.records.map((g) => 'group:' + g.group),
     ];
+  // 페이지가 기록 묶음으로 끝나면 그 묶음의 끝선 바로 아래에 다음 활동 선을 또 긋지 않습니다.
+  const lastKey = order.findLast((key) =>
+    key === 'talk' ? !!d.talk : key === 'projects' ? !!projectCount : key.startsWith('thread:') ? d.threads.some((t) => 'thread:' + t.file === key) : key.startsWith('part:') || d.records.some((g) => 'group:' + g.group === key),
+  );
+  const endsWithLine = !!lastKey?.startsWith('group:');
   // 발표, 미션, 스터디, 글처럼 묶음이 나뉜 긴 페이지에는 목차를 둬서 바로 옮겨 다닐 수 있게 합니다.
   const toc = d.parts?.length
     ? order.flatMap((key) => {
@@ -138,7 +143,7 @@ export default async function ActivityPage({ params }: Params) {
 
       <div className="wrap">
         {/* 우테코에서는 숫자와 본문 사이의 줄이 궤도가 되고, 행성이들이 그 위를 줄지어 걸어갑니다. */}
-        {activity.id === 'woowacourse' ? <OrbitWalk /> : <PluckLine tone="quiet" />}
+        {activity.id === 'woowacourse' ? <CoffeeBreak /> : <PluckLine tone="quiet" />}
       </div>
 
       <div className="wrap body">
@@ -216,7 +221,7 @@ export default async function ActivityPage({ params }: Params) {
         return (
         <Fragment key={g.group}>
         {topLevel && <PartHeading name={g.group} eyebrow={g.eyebrow} note={g.note} />}
-        <section className={clsx("wrap block in-part", g.art && "has-art")} id={topLevel ? undefined : slugify(g.group)}>
+        <section className={clsx("wrap block in-part", g.art && "has-art", topLevel && "after-part")} id={topLevel ? undefined : slugify(g.group)}>
           {g.art && (
             <div className="block-art" aria-hidden="true" data-reveal="">
               <Doodle name={g.art} ink="var(--graphite)" paper="var(--surface-2)" tint="var(--accent)" weight={4.4} className="dancer" />
@@ -346,7 +351,8 @@ export default async function ActivityPage({ params }: Params) {
               );
               return (
                 <li key={it.title} data-reveal="" style={vars({ '--d': k % 4 })}>
-                  <PluckLine tone="quiet" />
+                  {/* 묶음 제목 바로 아래 첫 줄은 제목의 연필 선이 이미 갈라 주므로 선을 한 번 더 긋지 않습니다. */}
+                  {!(topLevel && k === 0) && <PluckLine tone="quiet" />}
                   <div className={clsx('record', it.photo && 'with-photo')}>
                     <div className="r-text">
                       {it.meta && <span className="r-meta mono">{it.meta}</span>}
@@ -426,7 +432,8 @@ export default async function ActivityPage({ params }: Params) {
       {toc.length > 1 && <TocRail headings={toc} pinned title="이 페이지의 흐름" />}
 
       <nav className="wrap next" aria-label="다음 활동">
-        <PluckLine tone="quiet" />
+        {/* 마지막 묶음이 끝선으로 닫히면 그 선이 구분을 맡습니다. */}
+        {!endsWithLine && <PluckLine tone="quiet" />}
         <Link href={`/activities/${next.id}`} className="next-link">
           <span className="eyebrow">Next</span>
           <span className="next-title">{next.data.title}</span>
