@@ -157,7 +157,7 @@ export default async function SeriesPage({ params }: Params) {
             ) : g.key === 'posts' ? (
               <PostRows posts={g.items} groups={d.postGroups} />
             ) : (
-              <NoteChapters posts={g.items} chapters={d.chapters} color={d.color} talk={talk} group={d.thread?.file} />
+              <NoteChapters posts={g.items} chapters={d.chapters} parts={d.parts} color={d.color} talk={talk} group={d.thread?.file} />
             )}
           </section>
         ))
@@ -173,12 +173,18 @@ export default async function SeriesPage({ params }: Params) {
   );
 }
 
-type Chapter = { title: string; from?: number; to?: number; orders?: number[]; note?: string; art?: string };
+type Chapter = { title: string; from?: number; to?: number; orders?: number[]; note?: string; art?: string; part?: number };
+type Part = { title: string; note?: string; art?: string };
+/** 오른쪽에 놓이는 장 하나. 부로 묶을 때만 씁니다. */
+type Section = { title: string; note?: string; items: Post[]; qa: QAItem[] };
 
 const month = (d: Date) => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
 
-/** 장마다 카드 한 장을 머리로 두고, 그 아래에 노트를 나열합니다. */
-function NoteChapters({ posts, chapters, color, talk, group = 'qa' }: { posts: Post[]; chapters: Chapter[]; color?: string; talk?: QAItem[]; group?: string }) {
+/**
+ * 장마다 카드 한 장을 머리로 두고, 그 아래에 노트를 나열합니다.
+ * parts 가 있으면 카드는 부가 되고, 오른쪽에 그 부의 장을 제목과 함께 차례로 놓습니다.
+ */
+function NoteChapters({ posts, chapters, parts: books = [], color, talk, group = 'qa' }: { posts: Post[]; chapters: Chapter[]; parts?: Part[]; color?: string; talk?: QAItem[]; group?: string }) {
   const inChapter = (c: Chapter) => (p: Post) => {
     const o = p.data.seriesOrder ?? -1;
     if (c.orders) return c.orders.includes(o);
@@ -186,8 +192,14 @@ function NoteChapters({ posts, chapters, color, talk, group = 'qa' }: { posts: P
   };
   const rest = posts.filter((p) => !chapters.some((c) => inChapter(c)(p)));
   const talkOf = (i: number) => (talk ?? []).filter((e) => e.chapter === i).sort(byBookOrder);
-  const parts = [
-    ...chapters.map((c, i) => ({ ...c, items: posts.filter(inChapter(c)), qa: talkOf(i) })),
+  const byChapter = chapters.map((c, i) => ({ ...c, items: posts.filter(inChapter(c)), qa: talkOf(i) }));
+  const inBook = (c: Chapter) => c.part !== undefined && c.part >= 1 && c.part <= books.length;
+  const parts: { title: string; note?: string; art?: string; items: Post[]; qa: QAItem[]; sections?: Section[] }[] = [
+    ...books.map((b, bi) => {
+      const sections = byChapter.filter((c) => c.part === bi + 1 && (c.items.length > 0 || c.qa.length > 0));
+      return { ...b, items: sections.flatMap((c) => c.items), qa: sections.flatMap((c) => c.qa), sections };
+    }),
+    ...byChapter.filter((c) => !inBook(c)),
     { title: chapters.length ? (talk ? '그 밖의 기록' : '그 밖의 노트') : '노트', note: undefined, art: 'openbook', items: rest, qa: talkOf(-1) },
   ].filter((c) => c.items.length > 0 || c.qa.length > 0);
   return (
@@ -213,6 +225,7 @@ function NoteChapters({ posts, chapters, color, talk, group = 'qa' }: { posts: P
                 {c.note && <p className={s.cardNote}>{c.note}</p>}
                 <div className={s.cardFoot}>
                   <span className={s.cardCount}>
+                    {c.sections && <span>장 {c.sections.length}개</span>}
                     {c.items.length > 0 && <span>노트 {c.items.length}편</span>}
                     {c.qa.length > 0 && <span>토론 {c.qa.length}개</span>}
                   </span>
@@ -222,7 +235,27 @@ function NoteChapters({ posts, chapters, color, talk, group = 'qa' }: { posts: P
                 </div>
               </div>
             </header>
-            {talk ? (
+            {c.sections ? (
+              <div className={s.chapterMain}>
+                {c.sections.map((sec) => (
+                  <div key={sec.title} className={s.chapterBlock}>
+                    <div className={s.sectionHead}>
+                      <h4>{sec.title}</h4>
+                      {sec.note && <p className="faint">{sec.note}</p>}
+                    </div>
+                    {sec.items.length > 0 && <ChapterList posts={sec.items} />}
+                    {sec.qa.length > 0 && (
+                      <div className={s.talkBlock}>
+                        <p className={s.blockLabel}>
+                          토론 <span className="mono">{sec.qa.length}</span>
+                        </p>
+                        <QACards items={sec.qa} group={group} section={sec.title} />
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : talk ? (
               <div className={s.chapterMain}>
                 {c.items.length > 0 && (
                   <div className={s.chapterBlock}>

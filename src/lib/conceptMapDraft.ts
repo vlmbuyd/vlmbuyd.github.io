@@ -62,7 +62,7 @@ export const MAP_COLORS: Record<string, string> = {
 
 /** 배치에 쓰는 간격. 블로그 지도 격자(20)에 맞춥니다. */
 const GRID = 20;
-const GAP = { rank: 120, sibling: 40, lane: 80, groupPad: 30, mindRank: 100, mindSibling: 28 };
+const GAP = { rank: 120, sibling: 40, lane: 80, groupPad: 30, mindRank: 150, mindSibling: 40 };
 const CARD = { minW: 140, maxW: 320, minH: 60, padX: 28, padY: 12, font: 16, line: 1.42 };
 
 /* ───────────────────────── 초안 모양 ───────────────────────── */

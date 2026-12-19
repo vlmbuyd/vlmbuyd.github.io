@@ -56,7 +56,10 @@ export const seriesSchema = z.object({
   /** 공부하며 그린 컨셉맵이나 보드. 시리즈 페이지에서 크게 펼쳐 볼 수 있습니다. */
   maps: z.array(z.object({ title: z.string(), note: z.string().optional(), id: z.string().regex(/^[a-z0-9-]+$/) })).default([]),
   // 노트를 장이나 주제로 나눌 때 씁니다. from~to는 노트의 seriesOrder 범위, orders는 그 번호를 직접 고를 때 씁니다.
-  chapters: z.array(z.object({ title: z.string(), from: z.number().optional(), to: z.number().optional(), orders: z.array(z.number()).optional(), note: z.string().optional(), art: z.string().optional() })).default([]),
+  // part 를 적으면 그 장은 parts 의 몇 번째 부(1부터)에 묶입니다. 시리즈 페이지에서 왼쪽 카드가 부, 오른쪽이 그 부의 장들이 됩니다.
+  chapters: z.array(z.object({ title: z.string(), from: z.number().optional(), to: z.number().optional(), orders: z.array(z.number()).optional(), note: z.string().optional(), art: z.string().optional(), part: z.number().int().positive().optional() })).default([]),
+  /** 장을 다시 큰 묶음(책의 부)으로 묶을 때 씁니다. */
+  parts: z.array(z.object({ title: z.string(), note: z.string().optional(), art: z.string().optional() })).default([]),
   /** 스터디를 한 기간. YYYY-MM. to 가 없으면 진행 중입니다. */
   period: z.object({ from: z.string().regex(/^\d{4}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}$/).optional() }).optional(),
   /** 스터디에서 질문과 답변으로 이어 간 토론. src/data/embeds 의 JSON 파일 이름 */
