@@ -4,7 +4,7 @@
  * - 제목에는 목차에서 쓸 id를 붙입니다.
  * - 바깥 링크는 새 탭으로, 이미지는 화면에 들어올 때 불러옵니다.
  */
-import { Marked, type Tokens } from 'marked';
+import { Marked, type RendererObject, type Tokens } from 'marked';
 import GithubSlugger from 'github-slugger';
 import { codeToHtml } from 'shiki';
 import { blogInlineExtensions } from './markdown-inline';
@@ -62,7 +62,14 @@ const CALLOUTS = {
 type CalloutKind = keyof typeof CALLOUTS;
 const CALLOUT_RE = /^\[!(\w+)\]\n?/i;
 
-export async function renderMarkdown(md: string, opts: { resolveLink?: (href: string) => string; headingIds?: boolean; breaks?: boolean } = {}) {
+type MarkdownOptions = {
+  resolveLink?: (href: string) => string;
+  headingIds?: boolean;
+  breaks?: boolean;
+  renderer?: RendererObject;
+};
+
+export async function renderMarkdown(md: string, opts: MarkdownOptions = {}) {
   const slugger = new GithubSlugger();
   const headings: Heading[] = [];
   const marked = new Marked({ gfm: true, breaks: opts.breaks ?? false, async: true });
@@ -119,6 +126,7 @@ export async function renderMarkdown(md: string, opts: { resolveLink?: (href: st
     },
   });
 
+  if (opts.renderer) marked.use({ renderer: opts.renderer });
   const html = ((await marked.parse(md)) as string).replace(/<img (?![^>]*loading=)/g, '<img loading="lazy" decoding="async" ');
   // 그림이 두 장 이상 바로 이어지면 세로로 길게 쌓이지 않도록 한 줄에 나란히 놓습니다.
   // 빈 줄은 줄을 나누는 자리로 봅니다. 빈 줄 없이 이어진 그림만 한 줄로 묶습니다.

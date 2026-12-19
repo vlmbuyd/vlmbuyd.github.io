@@ -742,6 +742,7 @@
   font-size: clamp(30px, 3vw, 36px);
   line-height: 1.2;
   word-break: keep-all;
+  text-wrap: balance;
 }
 .titleStroke {
   position: absolute;
@@ -771,8 +772,20 @@
   background-size: 100% 2em;
   background-position: 0 0.18em;
 }
+.body p,
+.body li {
+  text-wrap: balance;
+}
+.body [data-line] {
+  display: block;
+}
 .body p + p {
-  margin-top: 2em;
+  margin-top: 1lh;
+}
+/* 추신도 공책의 한 줄에 맞춥니다. */
+.body p[data-postscript] {
+  font: 400 1.25em/1.6 var(--font-hand);
+  letter-spacing: 0;
 }
 /* 강조한 어절과 조사를 붙여 쓰고, 줄이 바뀌면 각 줄에 연필선을 그립니다. */
 .body :global(.hand-mark) {
@@ -804,7 +817,7 @@
   text-wrap: balance;
 }
 .body > * + h3,
-.body p + p:has(> strong:first-child) {
+.body p + p:has(> strong:first-child, > [data-line]:first-child > strong:first-child) {
   margin-top: 4em;
 }
 .body hr {
