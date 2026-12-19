@@ -1,0 +1,56 @@
+/**
+ * 페이지 위에 전체 화면으로 덮는 창(컨셉 맵 크게 보기, 컨셉 맵 편집)을 브라우저 기록과 잇습니다.
+ *
+ * 창을 열 때 기록에 한 칸을 더해, 휴대폰의 뒤로 가기나 브라우저의 뒤로 단추가 페이지를 떠나지 않고 창만 닫게 합니다.
+ * 주소는 그대로 두고 Next.js 가 쓰는 기록 정보(history.state)도 그대로 옮겨 적어, 라우터가 이를 페이지 이동으로 여기지 않습니다.
+ * 이 칸에서 생긴 popstate 는 여기서 멈춰, 읽던 위치를 되살리는 ScrollMemory 나 라우터로 번지지 않습니다. (Viewer.tsx 와 같은 방식)
+ *
+ * 연 쪽에서 직접 부르는 함수입니다. 리액트 effect 에서 부르면 개발 모드에서 두 번 돌아 기록이 꼬이니, 누르는 순간에 부릅니다.
+ */
+export type Layer = {
+  /** 화면의 단추로 닫을 때. 더했던 기록 한 칸을 되돌립니다. */
+  close(): void;
+  /** 다른 페이지로 옮겨 가는 등 창이 저절로 사라질 때. 기록은 건드리지 않습니다. */
+  dispose(): void;
+};
+
+export function openLayer(name: string, onBack: () => void): Layer {
+  let state: 'open' | 'closing' | 'done' = 'open';
+  const stop = () => {
+    state = 'done';
+    window.removeEventListener('popstate', onPop, true);
+  };
+  function onPop(e: PopStateEvent) {
+    const wasOpen = state === 'open';
+    e.stopImmediatePropagation();
+    stop();
+    if (wasOpen) onBack();
+  }
+  history.pushState({ ...history.state, layer: name }, '');
+  window.addEventListener('popstate', onPop, true);
+  return {
+    close() {
+      if (state !== 'open') return;
+      state = 'closing';
+      history.back();
+    },
+    dispose() {
+      if (state === 'open') stop();
+    },
+  };
+}
+
+/**
+ * 창이 떠 있는 동안 뒤 페이지가 움직이지 않게 막고, 닫을 때 읽던 자리로 되돌립니다.
+ * 창 뒤에서 높이가 바뀌어(바닥글을 숨기는 등) 스크롤이 밀렸더라도 연 순간의 자리로 돌아옵니다.
+ */
+export function lockPage(cls: string) {
+  const y = window.scrollY;
+  document.documentElement.classList.add(cls);
+  return () => {
+    document.documentElement.classList.remove(cls);
+    requestAnimationFrame(() => {
+      if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: 'instant' });
+    });
+  };
+}

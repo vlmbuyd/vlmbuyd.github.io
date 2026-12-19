@@ -9,6 +9,7 @@ import GithubSlugger from 'github-slugger';
 import { codeToHtml } from 'shiki';
 import { blogInlineExtensions } from './markdown-inline';
 import { sketchBlockHtml } from '@ds/visuals/sketch';
+import { CANVAS_LANG, conceptMapHtml } from './conceptMap';
 
 export type Heading = { depth: number; slug: string; text: string };
 
@@ -75,7 +76,8 @@ export async function renderMarkdown(md: string, opts: { resolveLink?: (href: st
       const code = token as Tokens.Code;
       const lang = code.lang ? code.lang.split(/\s/)[0] : guessLang(code.text);
       // ```sketch 블록은 블로그 톤의 손그림 도표로 그립니다 (src/lib/visuals, skills/blog-visuals).
-      const html = lang === 'sketch' ? sketchBlockHtml(code.text) : await highlight(code.text, lang);
+      // ```canvas 블록은 글 속 컨셉 맵으로 그립니다 (src/lib/conceptMap.ts). 누르면 전체 화면으로 커집니다.
+      const html = lang === 'sketch' ? sketchBlockHtml(code.text) : lang === CANVAS_LANG ? conceptMapHtml(code.text) : await highlight(code.text, lang);
       Object.assign(token, { type: 'html', raw: code.raw, text: html, pre: false, block: true });
     },
     renderer: {

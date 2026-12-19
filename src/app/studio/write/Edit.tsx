@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import clsx from 'clsx';
 import { EditorContent, useEditor } from '@tiptap/react';
 import type { EditorView } from '@tiptap/pm/view';
@@ -33,6 +34,9 @@ import SavedSheet from './editor/SavedSheet';
 import { baseOf, differs, isEmptyDraft, isSaved, savedDrafts } from './lib/drafts';
 import { prefixFor, seriesOf, withSeries, type Place, type PlaceInput, type PlaceProposal } from './lib/place';
 import { SKETCH_EVENT, contextAround, sketchContext, type SketchEventDetail } from './editor/sketchView';
+import { MAP_EVENT, findMapBlock, type MapEventDetail } from './editor/mapView';
+import { CANVAS_LANG, starterMap } from '@/lib/conceptMap';
+import { lockPage, openLayer, type Layer } from '@/lib/historyLayer';
 import { Revision, revisionKey, startRevision, plainOf, type Suggestion } from './editor/revision';
 import { keyLabel, mod } from './editor/keys';
 import { docToMarkdown, looksLikeMarkdown, markdownToDoc } from './lib/markdown';
@@ -45,6 +49,9 @@ import { revise, parseReviseReply, reviseRequestText, readSetting, API_KEY, MODE
 import { likeness, sentences } from './lib/diff';
 import { PLACEHOLDER } from './lib/importNote';
 import s from './write.module.css';
+
+// 컨셉 맵 편집기(atlas)는 무거워서 지도를 열 때만 받습니다.
+const MapSheet = dynamic(() => import('./editor/MapSheet'), { ssr: false });
 
 /** 제목과 설명 칸 사이를 노션처럼 오갑니다. */
 function focusField(id: string, at: 'start' | 'end') {
@@ -306,6 +313,69 @@ export default function Edit({
     flash(sketch.replace ? '그림을 바꿨어요' : '그림을 넣었어요. 그림을 누르면 설계도를 고칠 수 있어요');
   };
 
+  /* ── 컨셉 맵 ── */
+
+  // 열려 있는 지도 블록. pos 는 연 순간의 자리이고, source 는 마지막으로 글에 담은 내용입니다.
+  const [mapEdit, setMapEdit] = useState<{ pos: number; source: string } | null>(null);
+  const mapRef = useRef<{ layer: Layer; unlock: () => void } | null>(null);
+  // 지도를 담을 블록. 창이 닫히며 마지막 손질을 담을 때도 쓰도록 닫은 뒤에도 남겨 둡니다.
+  const mapTarget = useRef<{ pos: number; source: string } | null>(null);
+  /** 지도 블록을 전체 화면 편집기로 엽니다. 기록 한 칸을 더해 뒤로 가기가 글쓰기 화면으로 돌아오게 합니다. */
+  const openMap = useCallback((pos: number) => {
+    const ed = editorRef.current;
+    const found = ed && findMapBlock(ed.state.doc, pos);
+    if (!ed || !found || mapRef.current) return;
+    ed.commands.blur();
+    const layer = openLayer('concept-map-edit', () => closeMapRef.current(true));
+    mapRef.current = { layer, unlock: lockPage('concept-map-locked') };
+    mapTarget.current = { pos: found.pos, source: found.node.textContent };
+    setMapEdit({ pos: found.pos, source: found.node.textContent });
+  }, []);
+  const closeMap = (fromHistory = false) => {
+    const cur = mapRef.current;
+    if (!cur) return;
+    mapRef.current = null;
+    if (!fromHistory) cur.layer.close();
+    cur.unlock();
+    setMapEdit(null);
+  };
+  const closeMapRef = useRef(closeMap);
+  closeMapRef.current = closeMap;
+  /** 편집기에서 고친 지도를 글의 블록에 담습니다. 그 사이 자리가 밀렸으면 마지막 내용으로 블록을 다시 찾습니다. */
+  const writeMap = (text: string) => {
+    const ed = editorRef.current;
+    const cur = mapTarget.current;
+    if (!ed || ed.isDestroyed || !cur) return;
+    const found = findMapBlock(ed.state.doc, cur.pos, cur.source);
+    if (!found) return flash('지도 블록을 찾지 못해 고친 내용을 담지 못했어요.');
+    const { pos, node } = found;
+    ed.view.dispatch(ed.state.tr.replaceWith(pos + 1, pos + node.nodeSize - 1, ed.schema.text(text)));
+    cur.pos = pos;
+    cur.source = text;
+  };
+  /** 슬래시 메뉴의 '컨셉 맵': 커서 자리에 새 지도를 넣고 바로 크게 엽니다. */
+  const insertMap = () => {
+    const ed = editorRef.current;
+    if (!ed) return;
+    const text = starterMap(newId());
+    ed.chain().focus().insertContent({ type: 'codeBlock', attrs: { language: CANVAS_LANG }, content: [{ type: 'text', text }] }).run();
+    const found = findMapBlock(ed.state.doc, -1, text);
+    if (found) openMap(found.pos);
+  };
+  const insertMapRef = useRef(insertMap);
+  insertMapRef.current = insertMap;
+  useEffect(() => {
+    const onOpen = (e: Event) => openMap((e as CustomEvent<MapEventDetail>).detail.pos);
+    window.addEventListener(MAP_EVENT, onOpen);
+    return () => {
+      window.removeEventListener(MAP_EVENT, onOpen);
+      // 글쓰기 화면을 떠나면 창의 기록 처리만 거둡니다.
+      mapRef.current?.layer.dispose();
+      mapRef.current?.unlock();
+      mapRef.current = null;
+    };
+  }, [openMap]);
+
   /* ── 사진 ── */
 
   const insertImages = useCallback(async (files: File[], at?: number) => {
@@ -329,7 +399,7 @@ export default function Edit({
   const editor = useEditor(
     {
       immediatelyRender: false,
-      extensions: [...blogExtensions(), SlashCommand.configure({ onImage: () => fileInput.current?.click(), onSketch: () => openSketchRef.current() }), Revision],
+      extensions: [...blogExtensions(), SlashCommand.configure({ onImage: () => fileInput.current?.click(), onSketch: () => openSketchRef.current(), onMap: () => insertMapRef.current() }), Revision],
       content: initial.doc ?? markdownToDoc(initial.body),
       editorProps: {
         attributes: { class: clsx('prose', s.editor), 'aria-label': '본문', spellcheck: 'false', autocapitalize: 'off' },
@@ -760,6 +830,8 @@ export default function Edit({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // 컨셉 맵 창이 떠 있으면 지도 편집기의 단축키에 맡깁니다. 저장(⌘S)만 그대로 받습니다.
+      if (mapRef.current && !(mod(e) && e.key.toLowerCase() === 's' && !e.shiftKey)) return;
       if (e.key === 'Escape' && panel && panel !== 'revise') return setPanel(null);
       if (!mod(e)) return;
       const k = e.key.toLowerCase();
@@ -1131,6 +1203,7 @@ export default function Edit({
         />
       )}
 
+      {mapEdit && <MapSheet key={mapEdit.pos} source={mapEdit.source} onChange={writeMap} onClose={() => closeMap()} />}
       {panel === 'sketch' && sketch && <SketchSheet target={sketch.target} title={meta.title} onInsert={insertSketch} onClose={() => (setPanel(null), setSketch(null))} />}
 
       {panel === 'history' && (

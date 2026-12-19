@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import clsx from 'clsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { track } from '@/scripts/analytics';
 import { CanvasView, type Camera, type CanvasViewHandle } from './atlas/atlas-renderer';
@@ -16,7 +17,17 @@ import s from './map.module.css';
 const MapEditor = dynamic(() => import('./MapEditor'), { ssr: false, loading: () => <p className={s.loading}>편집기를 여는 중이에요.</p> });
 
 type Node = Canvas['nodes'][number];
-type Props = { canvas: Canvas; id: string; title: string; series: string; book: string; sha?: string };
+type Props = {
+  canvas: Canvas;
+  id: string;
+  title: string;
+  series: string;
+  book: string;
+  sha?: string;
+  /** 글 속 컨셉 맵을 전체 화면으로 열었을 때. 돌아가기는 글로 돌아가고, 저장소의 지도 파일이 아니라서 편집 단추는 두지 않습니다. */
+  embed?: { back: string; onBack: () => void };
+  className?: string;
+};
 type View = { width: number; height: number };
 
 const limit = (x: number, min: number, max: number) => Math.max(min, Math.min(x, max));
@@ -34,9 +45,9 @@ function stepCamera(view: View, n: Node): Camera {
   return { k, x: view.width / 2 - center(n).x * k, y: 14 - (n.y - heading) * k };
 }
 
-export default function ConceptCanvas({ canvas: published, id, title, series, book, sha }: Props) {
+export default function ConceptCanvas({ canvas: published, id, title, series, book, sha, embed, className }: Props) {
   const owner = useOwner();
-  const isOwner = owner.status === 'owner';
+  const isOwner = owner.status === 'owner' && !embed;
   // 주인이 편집을 시작하면 저장소의 최신 파일을 기준으로 삼습니다. 배포를 기다리는 동안에도 마지막 저장본에서 이어 갑니다.
   const [remote, setRemote] = useState(sha ? { canvas: published, sha } : undefined);
   const base = remote?.canvas ?? published;
@@ -193,8 +204,22 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
   }
 
   return (
-    <div className={s.shell} data-editing={editing || undefined} data-canvas={id}>
+    <div className={clsx(s.shell, className)} data-editing={editing || undefined} data-canvas={id}>
       <div className={s.bar}>
+        {embed ? (
+          <a
+            href="#"
+            role="button"
+            onClick={(e) => {
+              e.preventDefault();
+              embed.onBack();
+            }}
+            aria-label={embed.back}
+            data-map-back=""
+          >
+            ← <span>{embed.back}</span>
+          </a>
+        ) : (
         <Link
           href={fromActivity ? '/activities/woowacourse/' : `/shelf/${series}/`}
           onClick={(e) => {
@@ -208,6 +233,7 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
         >
           ← <span>{fromActivity ? '우아한테크코스' : book}</span>
         </Link>
+        )}
         <h1>{title}</h1>
         {!editing && (
           <div className={s.search}>
@@ -253,7 +279,7 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
             )}
           </div>
         )}
-        {(isOwner || practice || editing) && (
+        {!embed && (isOwner || practice || editing) && (
           <button
             className={s.editButton}
             aria-label={editing ? '편집 마치기' : hasDraft ? '이어서 편집' : '편집'}

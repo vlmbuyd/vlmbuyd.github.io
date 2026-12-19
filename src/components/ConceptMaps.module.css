@@ -1,0 +1,47 @@
+/* 글 속 컨셉 맵을 크게 보는 창과, 글 안에 놓이는 움직이지 않는 지도 */
+
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  outline: none;
+  animation: rise var(--t-fast) var(--ease) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .layer {
+    animation: none;
+  }
+}
+/* 지도 화면은 머리글 아래에 맞춘 높이라, 창에서는 화면을 다 쓰게 바꿉니다. */
+.layer .full {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+.loading {
+  margin: auto;
+  color: var(--text-3);
+  font-size: 15px;
+}
+
+/* map.module.css 의 .stage(position: relative)보다 앞서도록 한 단계 세게 적습니다. */
+.inline.inline {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+/* 지도 화면의 바탕색 대신 글 속 칸의 바탕이 비쳐 보이게 합니다. (map.module.css 보다 한 단계 세게) */
+.inline.inline :global(.atlas-root.atlas-viewport) {
+  --atlas-bg: transparent;
+}

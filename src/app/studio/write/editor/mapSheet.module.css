@@ -1,0 +1,66 @@
+/* 글 속 컨셉 맵을 고치는 전체 화면 창. 바와 편집기 모양은 지도 화면(map.module.css)을 그대로 씁니다. */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.layer .shell {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+.title {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.title::placeholder {
+  color: var(--text-3);
+  font-weight: 500;
+}
+.title:hover {
+  border-color: var(--line);
+}
+.title:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--bg-soft);
+}
+.status {
+  align-self: center;
+  padding-inline: 6px;
+  font-size: 12.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.broken {
+  margin: auto;
+  max-width: 420px;
+  padding: 24px;
+  text-align: center;
+  color: var(--text-2);
+}
+.broken p {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+@media (max-width: 610px) {
+  .title {
+    font-size: 16px;
+  }
+  .status {
+    display: none;
+  }
+}

@@ -9,6 +9,7 @@ import type { Editor } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import type { NodeView, ViewMutationRecord } from '@tiptap/pm/view';
 import { sketchBlockHtml } from '@/lib/visuals';
+import { MapCode, isMapBlock } from './mapView';
 
 /** 편집기 밖(Edit.tsx)에서 본문 그림 창을 열 때 쓰는 이벤트 */
 export const SKETCH_EVENT = 'blog-writer:sketch';
@@ -29,7 +30,7 @@ class PlainCode implements NodeView {
     this.contentDOM.className = node.attrs.language ? `language-${node.attrs.language}` : '';
   }
   update(node: PMNode) {
-    if (node.type !== this.node.type || isSketch(node)) return false;
+    if (node.type !== this.node.type || isSketch(node) || isMapBlock(node)) return false;
     this.node = node;
     this.setLang(node);
     return true;
@@ -161,13 +162,18 @@ class SketchCode implements NodeView {
 
 export const BlogCodeBlock = CodeBlock.extend({
   addNodeView() {
-    return ({ node, editor, getPos }) => (isSketch(node) ? new SketchCode(node, editor, getPos as () => number | undefined) : new PlainCode(node));
+    return ({ node, editor, getPos }) =>
+      isSketch(node)
+        ? new SketchCode(node, editor, getPos as () => number | undefined)
+        : isMapBlock(node)
+          ? new MapCode(node, editor, getPos as () => number | undefined)
+          : new PlainCode(node);
   },
 });
 
 /* ── 본문 그림을 넣을 자리와 보낼 문단 ── */
 
-const blockText = (n: PMNode) => (n.type.name === 'codeBlock' ? (isSketch(n) ? '' : '(코드 생략)') : n.textContent.trim());
+const blockText = (n: PMNode) => (n.type.name === 'codeBlock' ? (isSketch(n) || isMapBlock(n) ? '' : '(코드 생략)') : n.textContent.trim());
 
 /** pos 가 든 맨 위 블록과 그 앞뒤 두 블록씩의 글. 고른 글이 있으면 그것을 가운데에 둡니다. */
 export function sketchContext(editor: Editor) {

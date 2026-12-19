@@ -37,6 +37,7 @@ export const BLOCKS: BlockItem[] = [
   { id: 'hr', label: '구분선', hint: '--- 가로줄', icon: '─', keys: 'hr divider line 구분선 가로줄', run: (e) => e.chain().focus().setHorizontalRule().run() },
   { id: 'table', label: '표', hint: '3 x 3 표', icon: '▦', keys: 'table 표', run: (e) => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
   { id: 'sketch', label: '본문 그림', hint: '앞뒤 문단을 읽고 손그림 도표를 그려요', icon: '✎', keys: 'sketch diagram figure 그림 도표 다이어그램 도식 시각화', run: () => {} },
+  { id: 'map', label: '컨셉 맵', hint: '카드와 선으로 개념을 잇는 지도', icon: '◎', keys: 'map concept canvas mindmap 컨셉맵 개념 지도 캔버스 마인드맵 관계도', run: () => {} },
   { id: 'image', label: '사진', hint: '사진을 골라 넣어요. 붙여 넣기와 끌어 놓기도 돼요', icon: '▣', keys: 'image photo picture 사진 그림 이미지', run: () => {} },
   { id: 'html', label: 'HTML 원문', hint: '마크다운으로 쓸 수 없는 것을 그대로', icon: '</>', keys: 'html raw 원문 태그', run: (e) => e.chain().focus().insertRawBlock().run() },
 ];
@@ -60,12 +61,13 @@ function setMenu(next: Partial<MenuState>) {
 const subscribe = (l: () => void) => (listeners.add(l), () => listeners.delete(l));
 const closed: MenuState = { open: false, items: [], index: 0, rect: null };
 
-export const SlashCommand = Extension.create<{ onImage: () => void; onSketch: () => void }>({
+export const SlashCommand = Extension.create<{ onImage: () => void; onSketch: () => void; onMap: () => void }>({
   name: 'slashCommand',
-  addOptions: () => ({ onImage: () => {}, onSketch: () => {} }),
+  addOptions: () => ({ onImage: () => {}, onSketch: () => {}, onMap: () => {} }),
   addProseMirrorPlugins() {
     const onImage = () => this.options.onImage();
     const onSketch = () => this.options.onSketch();
+    const onMap = () => this.options.onMap();
     return [
       Suggestion<BlockItem, BlockItem>({
         editor: this.editor,
@@ -78,6 +80,7 @@ export const SlashCommand = Extension.create<{ onImage: () => void; onSketch: ()
           editor.chain().focus().deleteRange(range).run();
           if (props.id === 'image') onImage();
           else if (props.id === 'sketch') onSketch();
+          else if (props.id === 'map') onMap();
           else props.run(editor);
         },
         render: () => ({

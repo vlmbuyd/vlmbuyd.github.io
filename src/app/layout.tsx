@@ -10,10 +10,12 @@ import '@ds/tokens.css';
 import '@/styles/global.css';
 import '@/styles/prose.css';
 import '@/styles/viewer.css';
+import '@/styles/concept-map.css';
 import PencilDefs from '@/components/PencilDefs';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import Viewer from '@/components/Viewer';
+import ConceptMaps from '@/components/ConceptMaps';
 import SiteEffects from '@/components/SiteEffects';
 import ScrollMemory from '@/components/ScrollMemory';
 import SkyVisitors from '@/components/SkyVisitors';
@@ -54,6 +56,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="main">{children}</main>
         <Footer />
         <Viewer />
+        <ConceptMaps />
         <SiteEffects />
         <ScrollMemory />
         <SkyVisitors />
