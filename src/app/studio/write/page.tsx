@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { desktop } from '@/lib/desktop';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Metadata } from 'next';
@@ -9,7 +11,7 @@ import { CATEGORY_META } from '@/data/site';
 import { CATEGORIES } from '@/lib/schema';
 import type { Place } from './lib/place';
 
-export const metadata: Metadata = { title: '글쓰기', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: desktop ? { absolute: '블로그' } : '글쓰기', robots: { index: false, follow: false } };
 
 /** 고칠 글을 고를 수 있도록 빌드할 때 글 목록을 만들어 둡니다. 본문은 열 때 저장소에서 새로 읽습니다. */
 function postIndex(folder = 'posts'): PostIndex[] {
@@ -20,10 +22,13 @@ function postIndex(folder = 'posts'): PostIndex[] {
       : [];
   return walk(root)
     .map((file) => {
-      const { data } = matter(fs.readFileSync(file, 'utf8'));
+      const source = fs.readFileSync(file);
+      const { data } = matter(source.toString('utf8'));
+      const sha = desktop ? createHash('sha1').update(`blob ${source.length}\0`).update(source).digest('hex') : undefined;
       const date = data.date instanceof Date ? data.date.toISOString() : String(data.date ?? '');
       return {
-        path: path.relative(process.cwd(), file).split(path.sep).join('/'),
+        ...(desktop ? { sha } : {}),
+        path: path.relative(process.cwd(), file).split(path.sep).join('/').normalize('NFC'),
         slug: path.basename(file, '.md').normalize('NFC'),
         title: String(data.title ?? ''),
         category: String(data.category ?? ''),

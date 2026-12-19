@@ -11,6 +11,7 @@
  * 토큰 만들기 주소는 GitHub 공식 문서의 '주소로 토큰 칸 미리 채우기' 규칙을 따릅니다.
  */
 import { useEffect, useRef, useState } from 'react';
+import { desktop } from '@/lib/desktop';
 import Anthropic from '@anthropic-ai/sdk';
 import clsx from 'clsx';
 import { connect, disconnect, useOwner } from '@/app/maps/github';
@@ -84,7 +85,8 @@ export default function Setup({
   useEffect(() => {
     cachedSkill().then((x) => setSkill(x ?? null));
     setHasKey(!!readSetting(API_KEY));
-    setHasToken(!!readSetting(TOKEN_KEY));
+    if (desktop) window.studio.token().then(setHasToken);
+    else setHasToken(!!readSetting(TOKEN_KEY));
     try {
       setClosed(localStorage.getItem(NOTICE_KEY) === '1');
     } catch {}
@@ -104,6 +106,10 @@ export default function Setup({
   }, [always, owner.status, skill, onSkill]);
 
   const readSkill = async () => {
+    if (desktop && skill) {
+      setGh({ kind: 'ok', text: 'GitHub에 연결했어요.' });
+      return;
+    }
     const r = await loadSkillFromGitHub();
     if (typeof r === 'string') {
       setGh({ kind: 'bad', text: `발행은 돼요. 다만 ${r} 토큰을 만들 때 writing-skill 저장소도 골랐는지 확인해 주세요.` });
@@ -209,7 +215,7 @@ export default function Setup({
       {!always && (
         <header>
           <h2>처음 설정</h2>
-          <p className="muted">GitHub 토큰 하나면 돼요. Claude 키는 선택이에요. 넣은 것은 이 브라우저에만 저장되고 어디에도 올라가지 않아요.</p>
+          <p className="muted">{desktop ? '글을 발행하려면 GitHub 토큰을 연결해 주세요. 이 Mac에 암호화해서 저장해요.' : 'GitHub 토큰 하나면 돼요. Claude 키는 선택이에요. 넣은 것은 이 브라우저에만 저장되고 어디에도 올라가지 않아요.'}</p>
         </header>
       )}
 
@@ -230,7 +236,7 @@ export default function Setup({
                     라이팅 스킬 다시 읽기
                   </button>
                 )}
-                <button type="button" onClick={() => (disconnect(), setGh({ kind: 'idle' }))}>
+                <button type="button" onClick={async () => { await disconnect(); setHasToken(false); setGh({ kind: 'idle' }); }}>
                   토큰 바꾸기
                 </button>
               </div>
@@ -241,7 +247,7 @@ export default function Setup({
                 GitHub 에서 토큰 만들기
               </a>
               <p className={s.hint}>
-                이름, 기간, 권한은 채워져 있어요. <b>Repository access</b> 에서 <b>Only select repositories</b> 를 누르고 <b>vlmbuyd.github.io</b> 와 <b>writing-skill</b> 을 고른 뒤 맨 아래 <b>Generate token</b> 을 누르고, 나온 토큰을 복사해 아래에 붙여 넣어 주세요.
+                이름, 기간, 권한은 채워져 있어요. <b>Repository access</b> 에서 <b>Only select repositories</b> 를 누르고 <b>vlmbuyd.github.io</b> {desktop ? '만 선택해도 돼요. GitHub에서 스킬도 읽으려면 writing-skill을 함께 선택해 주세요.' : '와 writing-skill을 골라 주세요.'} 그런 다음 맨 아래 <b>Generate token</b> 을 누르고, 나온 토큰을 복사해 아래에 붙여 넣어 주세요.
               </p>
               <Paste id="setup-github" label="GitHub 토큰" placeholder="github_pat_ 로 시작하는 토큰" onSubmit={linkGitHub} busy={gh.kind === 'busy'} />
               {owner.status === 'error' && gh.kind !== 'busy' && <p className={clsx(s.hint, s.badText)}>{owner.message}</p>}
@@ -251,7 +257,7 @@ export default function Setup({
         </li>
         )}
 
-        <li className={clsx(keyDone && s.stepDone)}>
+        {!desktop && <li className={clsx(keyDone && s.stepDone)}>
           <h3>
             <span className={s.stepNo}>{keyDone ? '✓' : keyOnly ? '1' : '2'}</span> Anthropic API 키 <small className="faint">{keyOnly ? '퇴고와 그림 그리기' : '선택'}</small>
           </h3>
@@ -285,7 +291,7 @@ export default function Setup({
             </>
           )}
           <Status c={key} />
-        </li>
+        </li>}
       </ol>
 
       {!always && allDone && (

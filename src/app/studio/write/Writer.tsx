@@ -6,6 +6,8 @@
  * '공부 대화로 노트 만들기' 에 AI 가 정리한 노트를 붙여 넣으면 새 study 초안이 됩니다.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { desktop } from '@/lib/desktop';
+import DesktopBar from './editor/DesktopBar';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
@@ -37,7 +39,7 @@ function readBack() {
 /** 시리즈의 다음 회차. page.tsx 가 빌드할 때 계산합니다. */
 export type SeriesNext = { seriesOrder: number; slugPrefix?: string; motif?: string; color?: string };
 
-export type PostIndex = { path: string; slug: string; title: string; category: string; date: string };
+export type PostIndex = { sha?: string; path: string; slug: string; title: string; category: string; date: string };
 
 function setQuery(q: Record<string, string> | null) {
   const url = new URL(location.href);
@@ -75,8 +77,8 @@ function blank(p?: URLSearchParams, next: Record<string, SeriesNext> = {}): Draf
 }
 
 export default function Writer({
-  posts,
-  repoDrafts = [],
+  posts: builtPosts,
+  repoDrafts: builtDrafts = [],
   seriesNext = {},
   places = [],
 }: {
@@ -85,6 +87,9 @@ export default function Writer({
   seriesNext?: Record<string, SeriesNext>;
   places?: Place[];
 }) {
+  const [index, setIndex] = useState<PostIndex[] | null>(null);
+  const posts = index ? index.filter(p => p.path.startsWith('content/posts/')) : builtPosts;
+  const repoDrafts = index ? index.filter(p => p.path.startsWith('content/drafts/')) : builtDrafts;
   const [open, setOpen] = useState<Draft | null>(null);
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [query, setQueryText] = useState('');
@@ -95,6 +100,9 @@ export default function Writer({
   // 미리 만든 HTML 이 목록을 잠깐 보여 주고 편집기로 바뀌면서 화면이 깜빡이던 것을 막습니다.
   const [ready, setReady] = useState(false);
   const router = useRouter();
+  useEffect(() => {
+    if (desktop && !open) return window.studio.onClose(async () => true);
+  }, [open]);
 
   // 발행한 글을 고치다 만 내용이 있을 때, 이어 쓸지 발행된 글로 새로 시작할지 묻습니다.
   const [resume, setResume] = useState<Draft | null>(null);
@@ -120,19 +128,17 @@ export default function Writer({
       const mine = (await listDrafts()).filter((d) => d.path === path);
       const kept = mine.find(isSaved);
       if (kept && !fresh) return setResume(kept);
-      // 고친 것 없는 사본이나 새로 시작하기로 한 사본은 지우고, 늘 지금 발행된 글을 엽니다.
-      for (const d of mine) await deleteDraft(d.id);
+      // 최신 글을 받아 저장한 다음에만 이전 사본을 지웁니다.
       setBusy(path);
       try {
-        const { text } = await fetchPost(path);
+        const { text, sha } = await fetchPost(path);
         const { frontMatter, body } = splitPost(text);
         const meta = readMeta(frontMatter);
         const now = Date.now();
-        const { gitBlobSha } = await import('./lib/publish');
         const d: Draft = {
           id: newId(),
           path,
-          sha: await gitBlobSha(text),
+          sha,
           slug: path.split('/').pop()!.replace(/\.md$/, ''),
           frontMatter,
           body,
@@ -144,6 +150,7 @@ export default function Writer({
           published: { frontMatter, body },
         };
         await putDraft(d);
+        for (const old of mine) await deleteDraft(old.id);
         openDraft(d);
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
@@ -233,7 +240,7 @@ export default function Writer({
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = q ? posts.filter((p) => (p.title + p.slug).toLowerCase().includes(q)) : posts;
-    return list.slice(0, q ? 50 : 12);
+    return desktop ? list : list.slice(0, q ? 50 : 12);
   }, [posts, query]);
 
   if (open) {
@@ -291,11 +298,11 @@ export default function Writer({
   return (
     <div className={clsx('wrap', s.home)}>
       <header className={s.homeHead}>
-        <Link href="/studio/" className="eyebrow">
-          작업실
-        </Link>
+        {desktop ? (
+          <DesktopBar posts={builtPosts} drafts={builtDrafts} onIndex={setIndex} />
+        ) : <Link href="/studio/" className="eyebrow">작업실</Link>}
         <h1>글쓰기</h1>
-        <p className="muted">쓰는 글은 이 기기에만 저장되고, 발행을 눌렀을 때 블로그에 올라가요.</p>
+        <p className="muted">{desktop ? '초안은 이 Mac에 자동으로 저장돼요. 발행을 누르면 블로그에 올라가요.' : '쓰는 글은 이 기기에만 저장되고, 발행을 눌렀을 때 블로그에 올라가요.'}</p>
         <button
           type="button"
           className={s.primary}
@@ -309,7 +316,7 @@ export default function Writer({
         </button>
       </header>
 
-      <Setup />
+      {!desktop && <Setup />}
 
       {error && <p className={clsx(s.callout, s.bad)}>{error}</p>}
 

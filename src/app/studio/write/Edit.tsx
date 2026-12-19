@@ -5,6 +5,7 @@
  * 입력할 때마다 이 기기(IndexedDB)에 저장하고, 발행을 눌렀을 때만 저장소로 올립니다.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { desktop } from '@/lib/desktop';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import clsx from 'clsx';
@@ -43,7 +44,7 @@ import { docToMarkdown, looksLikeMarkdown, markdownToDoc } from './lib/markdown'
 import { checkFrontMatter, joinPost, nowISO, readMeta, splitPost, writeMeta, type Meta } from './lib/frontmatter';
 import { addSnapshot, deleteDraft, getDraft, listSnapshots, newId, putDraft, type Draft, type Snapshot } from './lib/store';
 import { draftImageIds, storeImage } from './lib/images';
-import { ConflictError, fetchPost, gitBlobSha, publish, saveRepoDraft, waitForLive } from './lib/publish';
+import { ConflictError, fetchPost, publish, saveRepoDraft, waitForLive } from './lib/publish';
 import { cachedSkill, lint, modeFor, type Finding, type Mode, type Skill } from './lib/skill';
 import { revise, parseReviseReply, reviseRequestText, readSetting, API_KEY, MODEL_KEY, MODELS, ReviseError } from './lib/revise';
 import { likeness, sentences } from './lib/diff';
@@ -200,7 +201,9 @@ export default function Edit({
       setSave({ kind: 'saved', at: Date.now() });
     } catch (e) {
       setSave({ kind: 'error', message: e instanceof Error ? e.message : String(e) });
+      return false;
     }
+    return true;
   }, []);
   const slugRef = useRef(slug);
 
@@ -486,7 +489,8 @@ export default function Edit({
 
   useEffect(() => {
     const hide = () => document.visibilityState === 'hidden' && flush();
-    const leave = () => flush();
+    const leave = () => { void flush(); };
+    const stop = desktop ? window.studio.onClose(async () => (await flush()) !== false) : undefined;
     document.addEventListener('visibilitychange', hide);
     window.addEventListener('pagehide', leave);
     let ch: BroadcastChannel | null = null;
@@ -504,6 +508,7 @@ export default function Edit({
     return () => {
       document.removeEventListener('visibilitychange', hide);
       window.removeEventListener('pagehide', leave);
+      stop?.();
       ch?.close();
       // 나갈 때 마지막까지 저장하고, 아무것도 쓰지 않은 빈 글은 목록에 남기지 않습니다.
       // 빈 새 글과 고친 것 없는 발행 글은 임시 저장에 남기지 않습니다.
@@ -580,7 +585,7 @@ export default function Edit({
     if (t.md.length > 6000) return setRun({ phase: 'error', message: '한 번에 보내기에는 너무 길어요. 몇 문단만 골라 주세요.' });
     setRun({ phase: 'linting' });
     const found = await lint(k, t.md);
-    if (!readSetting(API_KEY)) {
+    if (!desktop && !readSetting(API_KEY)) {
       // 키가 없으면 작업대: 요청문을 보여 주고, 붙여 넣은 답을 API 와 같은 검사로 받습니다.
       const input = { skill: k, mode, target: t.md, before: t.before, after: t.after, keep: keepList(t.md), findings: found, ask: ask.trim() || undefined };
       const apply = (reply: string): WorkbenchResult => {
@@ -608,7 +613,7 @@ export default function Edit({
       const items: Suggestion[] = r.edits.map((e) => ({ id: newId(), ...e, status: 'pending' }));
       startRevision(ed.view, t.from, t.to, items);
       const model = MODELS.find((m) => m.id === r.model)?.label.replace(/ \(.*/, '') ?? r.model;
-      setRun({ phase: 'done', note: r.note, empty: items.length === 0, cost: costOf(r.model, r.usage as Usage), model });
+      setRun({ phase: 'done', note: r.note, empty: items.length === 0, cost: r.usage ? costOf(r.model, r.usage as Usage) : undefined, model });
     } catch (e) {
       if (e instanceof ReviseError) setRun({ phase: 'error', message: e.message, settings: /키|모델/.test(e.message) });
       else setRun({ phase: 'error', message: e instanceof Error ? e.message : String(e) });
@@ -680,11 +685,11 @@ export default function Edit({
     setPub({ phase: 'running', step: '준비하는 중' });
     try {
       const r = await publish(
-        { title: m.title, slug: slugRef.current, category: m.category, path: draft.current.path, sha: draft.current.sha, markdown, imageIds: draftImageIds(markdown), force, removePath: draft.current.repoDraft, doodle: draft.current.doodle && draft.current.doodle.name === m.motif ? draft.current.doodle : undefined },
+        { title: m.title, slug: slugRef.current, category: m.category, path: draft.current.path, sha: draft.current.sha, markdown, imageIds: draftImageIds(markdown), force, removePath: draft.current.repoDraft, removeSha: draft.current.repoSha, doodle: draft.current.doodle && draft.current.doodle.name === m.motif ? draft.current.doodle : undefined },
         (step) => setPub({ phase: 'running', step }),
       );
       const parts = splitPost(r.markdown);
-      const sha = await gitBlobSha(r.markdown);
+      const sha = r.sha;
       metaRef.current = readMeta(parts.frontMatter);
       setMetaState(metaRef.current);
       ed.commands.setContent(markdownToDoc(parts.body), { emitUpdate: false });
@@ -783,6 +788,7 @@ export default function Edit({
     if (!ed) return;
     await flush();
     const text = joinPost(writeMeta(metaRef.current, draft.current.frontMatter), docToMarkdown(ed.getJSON()));
+    if (desktop && !confirm('지금 초안을 공개 GitHub 저장소에 올릴까요? 블로그에 발행하기 전에도 누구나 볼 수 있어요.')) return;
     const path = repoPath();
     setAi('sending');
     try {
@@ -790,7 +796,7 @@ export default function Edit({
       draft.current = { ...draft.current, repoDraft: path, repoSha: sha };
       await putDraft(draft.current);
       setNewer(false);
-      flash(`보냈어요. Claude 에게 "정리해줘" 라고 말하세요. (${path})`);
+      flash(desktop ? '공개 저장소에 초안을 올렸어요.' : `보냈어요. Claude 에게 "정리해줘" 라고 말하세요. (${path})`);
     } catch (e) {
       flash(e instanceof Error ? e.message : String(e));
     } finally {
@@ -900,6 +906,12 @@ export default function Edit({
           <button type="button" id="editor-revise" className={clsx(s.ghost, panel === 'revise' && s.on)} onClick={() => (panel === 'revise' ? setPanel(null) : startReviseOpen())} title={`퇴고 ${keyLabel('⌘J')}`} aria-label="퇴고" aria-pressed={panel === 'revise'}>
             퇴고
           </button>
+          {desktop && (
+            <>
+              <button type="button" id="editor-sketch" className={s.ghost} onClick={openSketch}>본문 그림</button>
+              <button type="button" id="editor-thumbnail" className={s.ghost} onClick={menu('thumb')}>썸네일</button>
+            </>
+          )}
           <button type="button" id="editor-publish" className={s.primary} onClick={() => setPanel('publish')} title={`발행 ${keyLabel('⌘⇧↵')}`} aria-label={draft.current.path ? '다시 발행' : '발행'}>
             {draft.current.path ? '다시 발행' : '발행'}
           </button>
@@ -913,7 +925,7 @@ export default function Edit({
                 <div className={s.moreMenu} role="menu">
                   {!draft.current.path && (
                     <button type="button" role="menuitem" onClick={sendToAI} disabled={!!ai}>
-                      {ai === 'sending' ? 'AI에게 보내는 중' : 'AI에게 보내기 (정리 부탁)'}
+                      {desktop ? '공개 저장소에 초안 올리기' : ai === 'sending' ? 'AI에게 보내는 중' : 'AI에게 보내기 (정리 부탁)'}
                     </button>
                   )}
                   {draft.current.repoDraft && (
@@ -926,12 +938,14 @@ export default function Edit({
                       어디에 올릴까
                     </button>
                   )}
+                  {!desktop && <>
                   <button type="button" id="editor-menu-thumbnail" role="menuitem" onClick={menu('thumb')}>
                     썸네일
                   </button>
                   <button type="button" id="editor-menu-sketch" role="menuitem" onClick={() => (setMenuOpen(false), openSketch())}>
                     본문 그림 넣기
                   </button>
+                  </>}
                   <button type="button" role="menuitem" onClick={menu('history')}>
                     지난 판
                   </button>
@@ -1090,7 +1104,7 @@ export default function Edit({
           setAsk={setAsk}
           findings={findings}
           hasSkill={!!skill}
-          hasKey={!!readSetting(API_KEY)}
+          hasKey={desktop || !!readSetting(API_KEY)}
           onStart={startRevise}
           onStop={() => abort.current?.abort()}
           onLintAll={lintAll}
@@ -1115,6 +1129,9 @@ export default function Edit({
           </dl>
           <p className={s.hint}>저장소 main 에 커밋 하나로 올라가고, 사이트는 몇 분 안에 다시 만들어져요. 사진도 함께 올라가요.</p>
           {draft.current.repoDraft && <p className={s.hint}>저장소의 초안 <span className="mono">{draft.current.repoDraft}</span> 는 같은 커밋에서 지워져요.</p>}
+          {desktop && owner.status !== 'owner' && (
+            <button type="button" className={s.ghost} onClick={() => setPanel('settings')}>GitHub 연결하기</button>
+          )}
           {unplaced && (
             <button type="button" id="publish-place" className={s.placeChip} onClick={openPlace}>
               어디에 올릴까 정하기
