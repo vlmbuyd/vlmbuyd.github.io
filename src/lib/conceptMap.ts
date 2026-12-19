@@ -2,6 +2,7 @@
  * 글 중간에 넣는 컨셉 맵.
  *
  * 마크다운에는 ```canvas 코드 블록으로 들어가고, 블록 안은 JSON Canvas(.canvas) 형식에 제목 하나를 더한 JSON 입니다.
+ * 좌표 없이 카드와 연결만 적은 초안(conceptMapDraft.ts)도 받아서 그 자리에서 배치해 그립니다. AI 가 마크다운만 써도 지도가 됩니다.
  * 글 한 편이 지도까지 품고 있어서 임시 저장, 지난 판, 발행이 글과 함께 움직이고, 블록을 그대로 떼어 .canvas 파일로 써도 열립니다.
  * 카드 하나가 한 줄이 되도록 적어, 저장소에서 지도를 고친 차이가 카드 단위로 보입니다.
  *
@@ -9,6 +10,7 @@
  */
 import { z } from 'zod';
 import { canvasSchema, ink } from '@/app/maps/model';
+import { readDraftMap } from '@/lib/conceptMapDraft';
 
 export const CANVAS_LANG = 'canvas';
 
@@ -33,7 +35,12 @@ export function readConceptMap(source: string): ReadResult {
     return { ok: false, error: 'JSON 형식이 아니에요. 괄호와 쉼표를 확인해 주세요.' };
   }
   const parsed = mapSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false, error: '카드나 연결의 모양이 JSON Canvas 형식과 달라요.' };
+  if (!parsed.success) {
+    // AI 가 적은 좌표 없는 초안이면 그 자리에서 배치합니다. (src/lib/conceptMapDraft.ts)
+    const draft = readDraftMap(raw);
+    if (draft) return draft;
+    return { ok: false, error: '카드나 연결의 모양이 JSON Canvas 형식과 달라요.' };
+  }
   const map = parsed.data;
   const ids = new Set(map.nodes.map((n) => n.id));
   if (ids.size !== map.nodes.length) return { ok: false, error: '같은 id 를 쓰는 카드가 있어요.' };

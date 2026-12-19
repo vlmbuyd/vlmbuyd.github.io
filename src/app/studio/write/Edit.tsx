@@ -35,7 +35,9 @@ import { baseOf, differs, isEmptyDraft, isSaved, savedDrafts } from './lib/draft
 import { prefixFor, seriesOf, withSeries, type Place, type PlaceInput, type PlaceProposal } from './lib/place';
 import { SKETCH_EVENT, contextAround, sketchContext, type SketchEventDetail } from './editor/sketchView';
 import { MAP_EVENT, findMapBlock, type MapEventDetail } from './editor/mapView';
-import { CANVAS_LANG, starterMap } from '@/lib/conceptMap';
+import { CANVAS_LANG, readConceptMap, starterMap, type ConceptMap } from '@/lib/conceptMap';
+import { mapSource } from '@/lib/conceptMapDraft';
+import { MapAISheet, type MapAITarget } from './editor/MapAI';
 import { lockPage, openLayer, type Layer } from '@/lib/historyLayer';
 import { Revision, revisionKey, startRevision, plainOf, type Suggestion } from './editor/revision';
 import { keyLabel, mod } from './editor/keys';
@@ -316,7 +318,7 @@ export default function Edit({
   /* ── 컨셉 맵 ── */
 
   // 열려 있는 지도 블록. pos 는 연 순간의 자리이고, source 는 마지막으로 글에 담은 내용입니다.
-  const [mapEdit, setMapEdit] = useState<{ pos: number; source: string } | null>(null);
+  const [mapEdit, setMapEdit] = useState<{ pos: number; source: string; context: string } | null>(null);
   const mapRef = useRef<{ layer: Layer; unlock: () => void } | null>(null);
   // 지도를 담을 블록. 창이 닫히며 마지막 손질을 담을 때도 쓰도록 닫은 뒤에도 남겨 둡니다.
   const mapTarget = useRef<{ pos: number; source: string } | null>(null);
@@ -329,7 +331,7 @@ export default function Edit({
     const layer = openLayer('concept-map-edit', () => closeMapRef.current(true));
     mapRef.current = { layer, unlock: lockPage('concept-map-locked') };
     mapTarget.current = { pos: found.pos, source: found.node.textContent };
-    setMapEdit({ pos: found.pos, source: found.node.textContent });
+    setMapEdit({ pos: found.pos, source: found.node.textContent, context: contextAround(ed, found.pos) });
   }, []);
   const closeMap = (fromHistory = false) => {
     const cur = mapRef.current;
@@ -364,8 +366,49 @@ export default function Edit({
   };
   const insertMapRef = useRef(insertMap);
   insertMapRef.current = insertMap;
+
+  // AI 컨셉 맵: 커서(고른 부분) 자리에 새로 만들거나, 지도 블록을 고칩니다. 창은 MapAI.tsx, 지침과 배치는 src/lib/conceptMapDraft.ts.
+  const [mapAI, setMapAI] = useState<{ target: MapAITarget; at: number; replace?: { pos: number; source: string } } | null>(null);
+  const openMapAI = () => {
+    const ed = editorRef.current;
+    if (!ed) return;
+    const { selection, doc } = ed.state;
+    const { at } = sketchContext(ed);
+    const picked = selection.empty ? '' : doc.textBetween(selection.from, selection.to, '\n').trim();
+    setMapAI({ target: { context: contextAround(ed, selection.to), picked }, at });
+  };
+  const mapAIOpen = useRef(false);
+  mapAIOpen.current = !!mapAI;
+  const openMapAIRef = useRef(openMapAI);
+  openMapAIRef.current = openMapAI;
+  const insertAIMap = (map: ConceptMap) => {
+    const ed = editorRef.current;
+    const job = mapAI;
+    if (!ed || !job) return;
+    const text = mapSource(map);
+    if (job.replace) {
+      const found = findMapBlock(ed.state.doc, job.replace.pos, job.replace.source);
+      if (!found) return flash('지도 블록을 찾지 못해 바꾸지 못했어요.');
+      ed.view.dispatch(ed.state.tr.replaceWith(found.pos + 1, found.pos + found.node.nodeSize - 1, ed.schema.text(text)));
+    } else {
+      const node = { type: 'codeBlock', attrs: { language: CANVAS_LANG }, content: [{ type: 'text', text }] };
+      ed.chain().focus().insertContentAt(Math.min(job.at, ed.state.doc.content.size), node).run();
+    }
+    setMapAI(null);
+    flash(job.replace ? '지도를 바꿨어요' : '지도를 넣었어요. 지도를 누르면 크게 열어 고칠 수 있어요');
+  };
+
   useEffect(() => {
-    const onOpen = (e: Event) => openMap((e as CustomEvent<MapEventDetail>).detail.pos);
+    const onOpen = (e: Event) => {
+      const { pos, ai } = (e as CustomEvent<MapEventDetail>).detail;
+      if (!ai) return openMap(pos);
+      const ed = editorRef.current;
+      const found = ed && findMapBlock(ed.state.doc, pos);
+      if (!ed || !found) return;
+      const source = found.node.textContent;
+      const read = readConceptMap(source);
+      setMapAI({ target: { context: contextAround(ed, found.pos), current: read.ok ? read.map : undefined }, at: found.pos, replace: { pos: found.pos, source } });
+    };
     window.addEventListener(MAP_EVENT, onOpen);
     return () => {
       window.removeEventListener(MAP_EVENT, onOpen);
@@ -399,7 +442,7 @@ export default function Edit({
   const editor = useEditor(
     {
       immediatelyRender: false,
-      extensions: [...blogExtensions(), SlashCommand.configure({ onImage: () => fileInput.current?.click(), onSketch: () => openSketchRef.current(), onMap: () => insertMapRef.current() }), Revision],
+      extensions: [...blogExtensions(), SlashCommand.configure({ onImage: () => fileInput.current?.click(), onSketch: () => openSketchRef.current(), onMap: () => insertMapRef.current(), onMapAI: () => openMapAIRef.current() }), Revision],
       content: initial.doc ?? markdownToDoc(initial.body),
       editorProps: {
         attributes: { class: clsx('prose', s.editor), 'aria-label': '본문', spellcheck: 'false', autocapitalize: 'off' },
@@ -833,6 +876,7 @@ export default function Edit({
       // 컨셉 맵 창이 떠 있으면 지도 편집기의 단축키에 맡깁니다. 저장(⌘S)만 그대로 받습니다.
       if (mapRef.current && !(mod(e) && e.key.toLowerCase() === 's' && !e.shiftKey)) return;
       if (e.key === 'Escape' && panel && panel !== 'revise') return setPanel(null);
+      if (e.key === 'Escape' && mapAIOpen.current) return setMapAI(null);
       if (!mod(e)) return;
       const k = e.key.toLowerCase();
       if (k === 's' && !e.shiftKey) {
@@ -931,6 +975,9 @@ export default function Edit({
                   </button>
                   <button type="button" id="editor-menu-sketch" role="menuitem" onClick={() => (setMenuOpen(false), openSketch())}>
                     본문 그림 넣기
+                  </button>
+                  <button type="button" id="editor-menu-map" role="menuitem" onClick={() => (setMenuOpen(false), openMapAI())}>
+                    AI 컨셉 맵 넣기
                   </button>
                   <button type="button" role="menuitem" onClick={menu('history')}>
                     지난 판
@@ -1060,7 +1107,7 @@ export default function Edit({
             <div className={clsx(post.main, s.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(slug || 'draft') })} data-editor-area="">
               {editor && <BlockHandle editor={editor} onRevise={startRevise} />}
               <EditorContent editor={editor} />
-              {editor && <BubbleBar editor={editor} onRevise={startRevise} onKeep={keepSelection} onSketch={openSketch} linkOpen={linkOpen} setLinkOpen={setLinkOpen} />}
+              {editor && <BubbleBar editor={editor} onRevise={startRevise} onKeep={keepSelection} onSketch={openSketch} onMap={openMapAI} linkOpen={linkOpen} setLinkOpen={setLinkOpen} />}
             </div>
           </div>
         </article>
@@ -1203,7 +1250,8 @@ export default function Edit({
         />
       )}
 
-      {mapEdit && <MapSheet key={mapEdit.pos} source={mapEdit.source} onChange={writeMap} onClose={() => closeMap()} />}
+      {mapEdit && <MapSheet key={mapEdit.pos} source={mapEdit.source} context={mapEdit.context} postTitle={meta.title} onChange={writeMap} onClose={() => closeMap()} />}
+      {mapAI && <MapAISheet target={mapAI.target} title={meta.title} onInsert={insertAIMap} onClose={() => setMapAI(null)} />}
       {panel === 'sketch' && sketch && <SketchSheet target={sketch.target} title={meta.title} onInsert={insertSketch} onClose={() => (setPanel(null), setSketch(null))} />}
 
       {panel === 'history' && (

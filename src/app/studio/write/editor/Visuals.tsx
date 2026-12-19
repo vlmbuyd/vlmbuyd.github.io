@@ -17,11 +17,11 @@ import type { Meta } from '../lib/frontmatter';
 import Sheet from './Sheet';
 import s from '../write.module.css';
 
-type Phase<T> = { kind: 'idle' } | { kind: 'busy'; try: number } | { kind: 'done'; result: T; issues: Issue[] } | { kind: 'error'; message: string };
+export type Phase<T> = { kind: 'idle' } | { kind: 'busy'; try: number } | { kind: 'done'; result: T; issues: Issue[] } | { kind: 'error'; message: string };
 
 const KIND_SHORT: Record<SketchKind, string> = { flow: '흐름', layers: '층', compare: '비교', cycle: '순환', graph: '관계', bars: '막대' };
 
-function Issues({ issues }: { issues: Issue[] }) {
+export function Issues({ issues }: { issues: Issue[] }) {
   if (!issues.length) return null;
   return (
     <ul className={s.issueList}>
@@ -34,7 +34,7 @@ function Issues({ issues }: { issues: Issue[] }) {
   );
 }
 
-function Busy({ n, what, onStop }: { n: number; what: string; onStop: () => void }) {
+export function Busy({ n, what, onStop }: { n: number; what: string; onStop: () => void }) {
   return (
     <div className={s.row}>
       <span className={s.saved} aria-live="polite">
@@ -48,7 +48,7 @@ function Busy({ n, what, onStop }: { n: number; what: string; onStop: () => void
 }
 
 /** 키가 없을 때는 작업대가 기본이고, 키를 넣으면 버튼 하나로 그리는 길도 열린다는 것을 접어서 알려 줍니다. */
-function KeyOption({ onKey }: { onKey: () => void }) {
+export function KeyOption({ onKey }: { onKey: () => void }) {
   return (
     <details className={s.contextBox}>
       <summary>API 키가 있으면 버튼 하나로 그려요 (선택)</summary>
@@ -57,7 +57,7 @@ function KeyOption({ onKey }: { onKey: () => void }) {
   );
 }
 
-function failText(issues: Issue[]) {
+export function failText(issues: Issue[]) {
   const bad = issues.filter((i) => i.level === 'error').map((i) => i.message);
   return bad.length ? `검사에서 걸렸어요: ${bad.join(' ')}` : '답을 읽지 못했어요.';
 }

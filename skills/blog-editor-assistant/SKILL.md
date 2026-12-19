@@ -1,6 +1,6 @@
 ---
 name: blog-editor-assistant
-description: vlmbuyd 블로그 글쓰기 편집기(vlmbuyd.github.io/studio/write)에서 퇴고, 썸네일 낙서, 본문 그림, 글 올릴 자리 찾기를 대신 해 줄 때 쓴다. "퇴고해줘", "썸네일 그려줘", "그림 넣어줘", "작업대 채워줘", "알맞은 데 넣어줘", "네트워크 시리즈에 추가해줘", "/blog-editor-assistant" 요청이나, 열린 탭이 /studio/write 이고 화면에 "AI 작업대"가 보일 때 적용한다. Claude in Chrome 같은 브라우저 속 AI, Claude 앱, Codex 어디서든 같은 방식으로 쓴다.
+description: vlmbuyd 블로그 글쓰기 편집기(vlmbuyd.github.io/studio/write)에서 퇴고, 썸네일 낙서, 본문 그림, 컨셉 맵, 글 올릴 자리 찾기를 대신 해 줄 때 쓴다. "퇴고해줘", "썸네일 그려줘", "그림 넣어줘", "컨셉 맵 만들어줘", "작업대 채워줘", "알맞은 데 넣어줘", "네트워크 시리즈에 추가해줘", "/blog-editor-assistant" 요청이나, 열린 탭이 /studio/write 이고 화면에 "AI 작업대"가 보일 때 적용한다. Claude in Chrome 같은 브라우저 속 AI, Claude 앱, Codex 어디서든 같은 방식으로 쓴다.
 ---
 
 # blog-editor-assistant
@@ -12,7 +12,7 @@ description: vlmbuyd 블로그 글쓰기 편집기(vlmbuyd.github.io/studio/writ
 
 ## 화면에서 찾을 것
 
-작업대마다 이름이 고정돼 있다. `{id}` 는 `revise`(퇴고), `thumbnail`(썸네일), `sketch`(본문 그림), `place`(어디에 올릴까) 중 하나다.
+작업대마다 이름이 고정돼 있다. `{id}` 는 `revise`(퇴고), `thumbnail`(썸네일), `sketch`(본문 그림), `map`(컨셉 맵), `place`(어디에 올릴까) 중 하나다.
 
 | 무엇 | 찾는 곳 |
 |---|---|
@@ -36,6 +36,14 @@ description: vlmbuyd 블로그 글쓰기 편집기(vlmbuyd.github.io/studio/writ
 4. 결과를 본다.
    - `data-state="done"` 이면 끝. 썸네일은 **이 그림으로 정하기**, 본문 그림은 **본문에 넣기** 단추가 생긴다. 퇴고는 본문에 제안이 표시된다.
    - `data-state="fix"` 이면 검사에서 걸린 것이다. 요청문 자리가 "고쳐 달라는 요청문"으로 바뀌어 있다. 그것을 읽고 걸린 점만 고친 JSON 을 다시 넣고 적용한다. 세 번 해도 안 되면 멈추고 글쓴이에게 걸린 점을 알린다.
+
+## 컨셉 맵
+
+컨셉 맵은 skills/concept-map/SKILL.md 를 따른다. 여는 곳과 이름만 여기 적는다.
+
+- 새 지도: 문단에 커서를 두고 `/ai` 를 친 뒤 **AI 컨셉 맵**, 또는 **⋯** 의 **AI 컨셉 맵 넣기** (`#editor-menu-map`), 또는 문장을 고르고 **지도로**.
+- 있는 지도: 지도 블록 막대의 **AI 로 고치기** (`button[data-map-ai]`), 전체 화면 지도 편집기의 **AI 에게 맡기기** (`#map-sheet-ai`).
+- 창은 `section#map-ai`, 작업대는 `workbench-map`. 답은 좌표 없는 초안 JSON 하나다. 통과하면 `#map-ai-insert` 로 넣는다.
 
 ## 어디에 올릴까 (빈 페이지 글)
 

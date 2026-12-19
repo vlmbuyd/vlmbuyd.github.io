@@ -20,3 +20,4 @@
 
 - 썸네일과 본문 그림은 `skills/blog-visuals` 스킬을 따릅니다. 설계도(JSON)를 쓰고 검사기를 통과시킨 뒤, 블로그 코드가 그리게 합니다.
 - 색, 선 굵기, 질감, 글꼴, 간격은 `design-system/tokens.ts` 에서만 고칩니다. 그림 규칙은 `design-system/rules/illustration.md` 에 있습니다.
+- 글 속 컨셉 맵(```canvas 블록)은 `skills/concept-map` 스킬을 따릅니다. 좌표 없이 초안(JSON)을 쓰고 `node skills/concept-map/scripts/map.mjs` 로 검사해 넣으면, 블로그 코드가 카드 크기와 자리를 정합니다.

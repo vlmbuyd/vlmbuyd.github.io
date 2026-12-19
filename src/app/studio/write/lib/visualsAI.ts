@@ -29,9 +29,15 @@ type Parsed = { issues: Issue[] };
 
 export type VisualRun<T extends Parsed> = T & { tries: number; model: string };
 
-async function ask<T extends Parsed>(prompt: Prompt, parse: (text: string) => T, opts: { signal?: AbortSignal; onTry?: (n: number) => void }): Promise<VisualRun<T>> {
+/** 지침과 부탁을 보내고, 답을 parse 로 검사해 걸리면 고쳐 달라고 다시 부탁합니다. 컨셉 맵(mapAI.ts)도 이 길로 부탁합니다. */
+export async function ask<T extends Parsed>(
+  prompt: Prompt,
+  parse: (text: string) => T,
+  opts: { signal?: AbortSignal; onTry?: (n: number) => void; fix?: (previous: string, issues: Issue[]) => string; what?: string },
+): Promise<VisualRun<T>> {
+  const what = opts.what ?? '그림';
   const apiKey = readSetting(API_KEY);
-  if (!apiKey) throw new ReviseError('그림을 그리려면 설정에서 Anthropic API 키를 넣어 주세요.');
+  if (!apiKey) throw new ReviseError(what === '그림' ? '그림을 그리려면 설정에서 Anthropic API 키를 넣어 주세요.' : `${what}을 만들려면 설정에서 Anthropic API 키를 넣어 주세요.`);
   const model = readSetting(MODEL_KEY) || MODELS[0].id;
   const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 2 });
 
@@ -57,15 +63,15 @@ async function ask<T extends Parsed>(prompt: Prompt, parse: (text: string) => T,
         )
         .finalMessage();
     } catch (e) {
-      explainApiError(e, '그림 그리기');
+      explainApiError(e, what === '그림' ? '그림 그리기' : `${what} 만들기`);
     }
-    if (message.stop_reason === 'refusal') throw new ReviseError('Claude 가 이 그림은 그리지 않겠다고 했어요.');
+    if (message.stop_reason === 'refusal') throw new ReviseError(what === '그림' ? 'Claude 가 이 그림은 그리지 않겠다고 했어요.' : `Claude 가 이 ${what}은 만들지 않겠다고 했어요.`);
     const text = message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n');
     last = parse(text);
     if (!hasErrors(last.issues)) return { ...last, tries: n, model: message.model };
     if (n === MAX_TRIES) break;
     messages.push({ role: 'assistant', content: message.content as Anthropic.Beta.BetaContentBlockParam[] });
-    messages.push({ role: 'user', content: fixPrompt(extractJson(text) ?? text, last.issues) });
+    messages.push({ role: 'user', content: opts.fix ? opts.fix(text, last.issues) : fixPrompt(extractJson(text) ?? text, last.issues) });
   }
   return { ...(last as T), tries: MAX_TRIES, model };
 }

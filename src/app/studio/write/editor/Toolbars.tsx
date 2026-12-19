@@ -38,7 +38,15 @@ export function safeHref(raw: string) {
   return v;
 }
 
-export function BubbleBar({ editor, onRevise, onKeep, onSketch, linkOpen, setLinkOpen }: Omit<Actions, 'onImage'> & { editor: Editor; linkOpen: boolean; setLinkOpen: (v: boolean) => void }) {
+export function BubbleBar({
+  editor,
+  onRevise,
+  onKeep,
+  onSketch,
+  onMap,
+  linkOpen,
+  setLinkOpen,
+}: Omit<Actions, 'onImage'> & { onMap: () => void; editor: Editor; linkOpen: boolean; setLinkOpen: (v: boolean) => void }) {
   const m = useMarks(editor);
   const [href, setHref] = useState('');
   const input = useRef<HTMLInputElement>(null);
@@ -119,6 +127,9 @@ export function BubbleBar({ editor, onRevise, onKeep, onSketch, linkOpen, setLin
           </B>
           <B on={false} label="고른 부분을 본문 그림으로" run={onSketch} className={s.bbText}>
             그림으로
+          </B>
+          <B on={false} label="고른 부분을 컨셉 맵으로" run={onMap} className={s.bbText}>
+            지도로
           </B>
         </>
       )}

@@ -7,7 +7,7 @@
  * 그 요청문대로 답을 만들어 아래 칸에 붙여 넣고 적용을 누르면, API 로 받았을 때와 같은 검사를 거쳐 반영합니다.
  * 검사에서 걸리면 고쳐 달라는 요청문을 새로 보여 줍니다.
  *
- * 브라우저 속 AI 가 헤매지 않도록 이름을 고정해 둡니다. (skills/blog-editor-assistant/SKILL.md 와 맞춰 둘 것)
+ * 브라우저 속 AI 가 헤매지 않도록 이름을 고정해 둡니다. (skills/blog-editor-assistant/SKILL.md, skills/concept-map/SKILL.md 와 맞춰 둘 것)
  *   section#workbench-{id}         [data-workbench={id}] [data-state=waiting|fix|done]
  *   pre#workbench-{id}-request     지금 보낼 요청문 (고쳐 달라는 요청문이 생기면 그것으로 바뀝니다)
  *   textarea#workbench-{id}-reply  답을 붙여 넣는 칸
@@ -18,10 +18,10 @@ import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import s from '../write.module.css';
 
-export type WorkbenchId = 'revise' | 'thumbnail' | 'sketch' | 'place';
+export type WorkbenchId = 'revise' | 'thumbnail' | 'sketch' | 'place' | 'map';
 export type WorkbenchResult = { ok: true; message?: string } | { ok: false; message: string; fix?: string };
 
-const WHAT: Record<WorkbenchId, string> = { revise: '퇴고', thumbnail: '썸네일', sketch: '본문 그림', place: '자리 찾기' };
+const WHAT: Record<WorkbenchId, string> = { revise: '퇴고', thumbnail: '썸네일', sketch: '본문 그림', place: '자리 찾기', map: '컨셉 맵' };
 
 async function copy(text: string) {
   try {

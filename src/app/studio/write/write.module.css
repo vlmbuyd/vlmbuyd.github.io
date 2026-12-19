@@ -1631,6 +1631,9 @@
 .sketchPreview :global(figure.sketch) {
   margin: 0;
 }
+.mapPreview :global(figure.concept-map) {
+  margin: 0;
+}
 
 /* ───────── 편집기 안 본문 그림 블록 ───────── */
 .editor :global(.ed-sketch) {

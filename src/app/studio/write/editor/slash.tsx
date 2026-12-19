@@ -38,6 +38,7 @@ export const BLOCKS: BlockItem[] = [
   { id: 'table', label: '표', hint: '3 x 3 표', icon: '▦', keys: 'table 표', run: (e) => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
   { id: 'sketch', label: '본문 그림', hint: '앞뒤 문단을 읽고 손그림 도표를 그려요', icon: '✎', keys: 'sketch diagram figure 그림 도표 다이어그램 도식 시각화', run: () => {} },
   { id: 'map', label: '컨셉 맵', hint: '카드와 선으로 개념을 잇는 지도', icon: '◎', keys: 'map concept canvas mindmap 컨셉맵 개념 지도 캔버스 마인드맵 관계도', run: () => {} },
+  { id: 'map-ai', label: 'AI 컨셉 맵', hint: '앞뒤 문단을 읽고 AI 가 지도를 만들어요', icon: '◉', keys: 'ai map concept canvas mindmap 컨셉맵 개념 지도 캔버스 마인드맵 관계도 에이아이 자동', run: () => {} },
   { id: 'image', label: '사진', hint: '사진을 골라 넣어요. 붙여 넣기와 끌어 놓기도 돼요', icon: '▣', keys: 'image photo picture 사진 그림 이미지', run: () => {} },
   { id: 'html', label: 'HTML 원문', hint: '마크다운으로 쓸 수 없는 것을 그대로', icon: '</>', keys: 'html raw 원문 태그', run: (e) => e.chain().focus().insertRawBlock().run() },
 ];
@@ -61,13 +62,14 @@ function setMenu(next: Partial<MenuState>) {
 const subscribe = (l: () => void) => (listeners.add(l), () => listeners.delete(l));
 const closed: MenuState = { open: false, items: [], index: 0, rect: null };
 
-export const SlashCommand = Extension.create<{ onImage: () => void; onSketch: () => void; onMap: () => void }>({
+export const SlashCommand = Extension.create<{ onImage: () => void; onSketch: () => void; onMap: () => void; onMapAI: () => void }>({
   name: 'slashCommand',
-  addOptions: () => ({ onImage: () => {}, onSketch: () => {}, onMap: () => {} }),
+  addOptions: () => ({ onImage: () => {}, onSketch: () => {}, onMap: () => {}, onMapAI: () => {} }),
   addProseMirrorPlugins() {
     const onImage = () => this.options.onImage();
     const onSketch = () => this.options.onSketch();
     const onMap = () => this.options.onMap();
+    const onMapAI = () => this.options.onMapAI();
     return [
       Suggestion<BlockItem, BlockItem>({
         editor: this.editor,
@@ -81,6 +83,7 @@ export const SlashCommand = Extension.create<{ onImage: () => void; onSketch: ()
           if (props.id === 'image') onImage();
           else if (props.id === 'sketch') onSketch();
           else if (props.id === 'map') onMap();
+          else if (props.id === 'map-ai') onMapAI();
           else props.run(editor);
         },
         render: () => ({
