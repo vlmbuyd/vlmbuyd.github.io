@@ -430,10 +430,10 @@
   }
 }
 
-/* ───── 해 넘김 필름 (filmCut.ts). 지금 해의 사진이 필름 한 칸이 되고, 한 칸 감겨 다음 해 사진에서 멈춘 뒤 커지며 걷힙니다. ───── */
+/* ───── 해 넘김 필름 (filmCut.ts). 양 끝이 살짝 말린 필름이 한 칸 감겨 다음 해 사진에서 멈춘 뒤, 다시 말려 들어가며 걷힙니다. ───── */
 .film {
-  --fw: min(56vw, 660px);
-  --gap: 22px;
+  --fw: min(42vw, 500px);
+  --gap: 18px;
   position: fixed;
   inset: 0;
   z-index: 80;
@@ -441,7 +441,7 @@
   place-items: center;
   overflow: hidden;
   background: transparent;
-  transition: background 0.32s var(--ease), backdrop-filter 0.32s var(--ease), opacity 0.42s var(--ease);
+  transition: background 0.3s var(--ease), backdrop-filter 0.3s var(--ease), opacity 0.36s var(--ease);
 }
 .film[data-stage='in'],
 .film[data-stage='hold'] {
@@ -451,100 +451,96 @@
 .film[data-stage='out'] {
   opacity: 0;
 }
+/* 칸마다 따로 휘도록 필름 바탕은 칸이 저마다 가집니다. 줄은 칸을 나란히 세우고, 칸이 말릴 때의 원근을 줍니다. */
 .filmStrip {
-  --shift: calc(var(--fw) + var(--gap));
-  position: relative;
   display: flex;
-  gap: var(--gap);
-  padding: 34px var(--gap);
-  border-radius: 6px;
-  background: #11100e;
-  box-shadow: 0 40px 80px -40px rgb(0 0 0 / 0.9);
+  perspective: 1100px;
   opacity: 0;
-  transform: translateX(var(--shift)) scale(1.06);
-  transition:
-    opacity 0.24s var(--ease),
-    transform 0.72s cubic-bezier(0.7, 0, 0.3, 1);
-}
-.film[data-dir='prev'] .filmStrip {
-  --shift: calc(-1 * (var(--fw) + var(--gap)));
+  filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.45));
+  transition: opacity 0.2s var(--ease);
 }
 .film[data-stage] .filmStrip {
   opacity: 1;
 }
-.film[data-stage='in'] .filmStrip,
-.film[data-stage='hold'] .filmStrip {
-  transform: none;
+.filmFrame {
+  position: relative;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 28px calc(var(--gap) / 2);
+  background: #11100e;
+  backface-visibility: hidden;
 }
-/* 걷힐 때는 가운데 사진이 화면 쪽으로 살짝 다가오며 사라집니다. */
-.film[data-stage='out'] .filmStrip {
-  transform: scale(1.18);
-  transition: transform 0.42s cubic-bezier(0.4, 0, 0.2, 1);
+.filmFrame:first-child {
+  transform-origin: right center;
+  border-radius: 6px 0 0 6px;
+}
+.filmFrame:last-child {
+  transform-origin: left center;
+  border-radius: 0 6px 6px 0;
 }
 /* 필름 위아래의 구멍 */
-.filmStrip::before,
-.filmStrip::after {
+.filmFrame::before,
+.filmFrame::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
-  height: 12px;
+  height: 10px;
   background-image: radial-gradient(ellipse closest-side, rgb(236 228 212 / 0.2) 80%, transparent 100%);
-  background-size: 24px 12px;
+  background-size: 20px 10px;
   background-repeat: repeat-x;
 }
-.filmStrip::before {
-  top: 11px;
+.filmFrame::before {
+  top: 9px;
 }
-.filmStrip::after {
-  bottom: 11px;
+.filmFrame::after {
+  bottom: 9px;
 }
-.filmFrame {
+.filmPic {
   position: relative;
-  flex: 0 0 var(--fw);
+  width: var(--fw);
   aspect-ratio: 16 / 10;
-  margin: 0;
   overflow: hidden;
   border-radius: 3px;
   background: #1c1a17;
   opacity: 0.45;
-  transition: opacity 0.5s var(--ease) 0.2s;
+  transition: opacity 0.45s var(--ease) 0.16s;
 }
-.film[data-stage] .filmFrame[data-target] {
+.film[data-stage] .filmFrame[data-target] .filmPic {
   opacity: 1;
 }
-.filmFrame img {
+.filmPic img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   filter: saturate(0.8) sepia(0.12) brightness(0.9);
 }
-.filmFrame::after {
+.filmPic::after {
   content: '';
   position: absolute;
   inset: 0;
-  box-shadow: inset 0 0 70px rgb(0 0 0 / 0.55);
+  box-shadow: inset 0 0 60px rgb(0 0 0 / 0.55);
   background: linear-gradient(to top, rgb(0 0 0 / 0.55), transparent 45%);
   pointer-events: none;
 }
-.filmFrame figcaption {
+.filmPic figcaption {
   position: absolute;
   z-index: 1;
-  left: 22px;
-  bottom: 18px;
+  left: 18px;
+  bottom: 14px;
   display: grid;
-  gap: 4px;
+  gap: 3px;
   color: #f1e8d6;
 }
-.filmFrame b {
+.filmPic b {
   color: #e8c88a;
-  font-size: clamp(34px, 4vw, 48px);
+  font-size: clamp(28px, 3.2vw, 40px);
   font-weight: 400;
   line-height: 1;
 }
-.filmFrame span {
-  font-size: 15px;
+.filmPic span {
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.02em;
 }
@@ -568,13 +564,22 @@
   transform: scaleX(1);
   transition: transform 0.2s var(--ease);
 }
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   .film {
-    --fw: 80vw;
+    --fw: 56vw;
     --gap: 14px;
   }
+}
+@media (max-width: 640px) {
+  .film {
+    --fw: 70vw;
+    --gap: 12px;
+  }
   .filmStrip {
-    padding-block: 28px;
+    perspective: 800px;
+  }
+  .filmFrame {
+    padding-block: 24px;
   }
 }
 
