@@ -71,18 +71,36 @@ const HandCircle = Mark.create({
 
 /* ───────────────────────── 궁금한 점 상자 ───────────────────────── */
 
+/** 블로그 렌더러(src/lib/markdown-shared.ts)의 > [!종류] 상자와 같은 이름표 */
+export const CALLOUT_LABELS: Record<string, string> = {
+  question: '궁금한 점',
+  quote: '책 속 문장',
+  tip: '핵심',
+  warning: '헷갈리기 쉬운 점',
+  note: '덧붙임',
+  conclusion: '정리된 결론',
+  open: '남은 질문',
+};
+
 const QuestionCallout = Node.create({
   name: 'questionCallout',
   group: 'block',
   content: 'block+',
   defining: true,
-  parseHTML: () => [{ tag: 'aside[data-callout="question"]', contentElement: '[data-callout-body]' }],
-  renderHTML: ({ HTMLAttributes }) => [
-    'aside',
-    mergeAttributes(HTMLAttributes, { class: 'study-question', 'data-callout': 'question' }),
-    ['div', { class: 'question-label hand', contenteditable: 'false' }, '궁금한 점'],
-    ['div', { 'data-callout-body': '' }, 0],
+  addAttributes: () => ({ kind: { default: 'question' } }),
+  parseHTML: () => [
+    { tag: 'aside[data-callout]', contentElement: '[data-callout-body]', getAttrs: (el) => ({ kind: (el as HTMLElement).dataset.callout || 'question' }) },
   ],
+  renderHTML: ({ node, HTMLAttributes }) => {
+    const kind = String(node.attrs.kind || 'question');
+    const { kind: _k, ...rest } = HTMLAttributes;
+    return [
+      'aside',
+      mergeAttributes(rest, { class: `study-question callout callout-${kind}`, 'data-callout': kind }),
+      ['div', { class: 'question-label hand', contenteditable: 'false' }, CALLOUT_LABELS[kind] ?? kind],
+      ['div', { 'data-callout-body': '' }, 0],
+    ];
+  },
   addCommands() {
     return {
       toggleQuestion:

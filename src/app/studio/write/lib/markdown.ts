@@ -112,7 +112,8 @@ function paragraph(tokens: Token[] | undefined): JSONContent {
   return content.length ? { type: 'paragraph', content } : { type: 'paragraph' };
 }
 
-const QUESTION = /^\[!question\](?:\n|$)/i;
+// 블로그 렌더러가 상자로 그리는 > [!종류] 표지 (src/lib/markdown-shared.ts 의 CALLOUTS)
+const CALLOUT = /^\[!(question|quote|tip|warning|note|conclusion|open)\]\n?/i;
 
 function blocks(tokens: Token[]): JSONContent[] {
   const out: JSONContent[] = [];
@@ -141,13 +142,14 @@ function blocks(tokens: Token[]): JSONContent[] {
         const kids: Token[] = t.tokens ?? [];
         const first = kids[0];
         const marker = first?.type === 'paragraph' ? first.tokens?.[0] : undefined;
-        if (marker && marker.type === 'text' && QUESTION.test(marker.text)) {
-          const body = marker.text.replace(/^\[!question\]\n?/i, '');
+        const kind = marker && marker.type === 'text' ? CALLOUT.exec(marker.text)?.[1]?.toLowerCase() : undefined;
+        if (marker && kind) {
+          const body = (marker as Tokens.Text).text.replace(CALLOUT, '');
           const rest = (first as Tokens.Paragraph).tokens.slice(1);
           if (body) rest.unshift({ ...marker, raw: body, text: body, tokens: undefined } as Token);
           const inner = blocks(kids.slice(1));
           if (rest.length) inner.unshift(paragraph(rest));
-          out.push({ type: 'questionCallout', content: inner.length ? inner : [{ type: 'paragraph' }] });
+          out.push({ type: 'questionCallout', attrs: { kind }, content: inner.length ? inner : [{ type: 'paragraph' }] });
         } else {
           const inner = blocks(kids);
           out.push({ type: 'blockquote', content: inner.length ? inner : [{ type: 'paragraph' }] });
@@ -436,7 +438,10 @@ function block(node: JSONContent, marker?: string): string | null {
     case 'questionCallout': {
       const inner = children(node.content);
       const quoted = inner ? inner.split('\n').map((l) => (l ? `> ${l}` : '>')).join('\n') : '';
-      if (node.type === 'questionCallout') return quoted ? `> [!question]\n${quoted}` : '> [!question]';
+      if (node.type === 'questionCallout') {
+        const mark = `> [!${node.attrs?.kind ?? 'question'}]`;
+        return quoted ? `${mark}\n${quoted}` : mark;
+      }
       return quoted || '>';
     }
     case 'bulletList':
