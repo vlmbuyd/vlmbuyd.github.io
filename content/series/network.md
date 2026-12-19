@@ -23,19 +23,16 @@ chapters:
   - title: '1장 HTTP 개관'
     part: 1
     from: 1
-    to: 2
+    to: 1
     art: http
-    note: '클라이언트와 리소스, 트랜잭션과 웹 구성 요소를 읽으며 요청 하나가 오가는 길을 따라갔습니다.'
   - title: '2장 URL과 리소스'
+    part: 1
+    from: 2
+    to: 2
+    art: address
+  - title: '3장 HTTP 메시지'
     part: 1
     from: 3
     to: 3
-    art: address
-    note: 'URL을 스킴, 호스트, 경로로 나눠 보고, 상대 경로가 기준 URL에 따라 최종 주소로 풀리는 규칙을 확인했습니다.'
-  - title: '3장 HTTP 메시지'
-    part: 1
-    from: 4
-    to: 4
     art: letter
-    note: '요청과 응답 메시지를 시작줄, 헤더, 빈 줄, 본문으로 나눠 읽고, HTTP/2와 HTTP/3에서 시작줄이 의사 헤더로 바뀐 모습을 비교했습니다.'
 ---

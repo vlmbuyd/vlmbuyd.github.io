@@ -5,7 +5,7 @@ date: 2026-12-19T04:00:00.000Z
 category: study
 tags: ["HTTP", "URL", "상대 경로"]
 series: network
-seriesOrder: 3
+seriesOrder: 2
 keywords: ["URL 구성 요소", "상대 URL"]
 motif: network
 color: sky

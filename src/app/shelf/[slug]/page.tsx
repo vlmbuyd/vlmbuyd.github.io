@@ -175,14 +175,21 @@ export default async function SeriesPage({ params }: Params) {
 
 type Chapter = { title: string; from?: number; to?: number; orders?: number[]; note?: string; art?: string; part?: number };
 type Part = { title: string; note?: string; art?: string };
-/** 오른쪽에 놓이는 장 하나. 부로 묶을 때만 씁니다. */
-type Section = { title: string; note?: string; items: Post[]; qa: QAItem[] };
+/** 부 안의 장 하나. 부로 묶을 때만 씁니다. */
+type Section = { title: string; items: Post[]; qa: QAItem[] };
+
+/** 부로 묶으면 노트 번호 대신 그 노트가 정리한 장("1장")을 적습니다. 한 장에 노트가 여럿이면 첫 노트에만 적습니다. */
+function chapterLabel(sections: Section[], p: Post) {
+  const sec = sections.find((x) => x.items.includes(p));
+  if (!sec || sec.items[0] !== p) return '';
+  return /^\d+\s*장/.exec(sec.title)?.[0].replace(/\s+/g, '') ?? sec.title;
+}
 
 const month = (d: Date) => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
 
 /**
  * 장마다 카드 한 장을 머리로 두고, 그 아래에 노트를 나열합니다.
- * parts 가 있으면 카드는 부가 되고, 오른쪽에 그 부의 장을 제목과 함께 차례로 놓습니다.
+ * parts 가 있으면 카드는 부가 되고, 오른쪽에 그 부의 노트를 장 번호("1장")와 함께 차례로 놓습니다.
  */
 function NoteChapters({ posts, chapters, parts: books = [], color, talk, group = 'qa' }: { posts: Post[]; chapters: Chapter[]; parts?: Part[]; color?: string; talk?: QAItem[]; group?: string }) {
   const inChapter = (c: Chapter) => (p: Post) => {
@@ -237,23 +244,15 @@ function NoteChapters({ posts, chapters, parts: books = [], color, talk, group =
             </header>
             {c.sections ? (
               <div className={s.chapterMain}>
-                {c.sections.map((sec) => (
-                  <div key={sec.title} className={s.chapterBlock}>
-                    <div className={s.sectionHead}>
-                      <h4>{sec.title}</h4>
-                      {sec.note && <p className="faint">{sec.note}</p>}
-                    </div>
-                    {sec.items.length > 0 && <ChapterList posts={sec.items} />}
-                    {sec.qa.length > 0 && (
-                      <div className={s.talkBlock}>
-                        <p className={s.blockLabel}>
-                          토론 <span className="mono">{sec.qa.length}</span>
-                        </p>
-                        <QACards items={sec.qa} group={group} section={sec.title} />
-                      </div>
-                    )}
+                <ChapterList posts={c.items} label={(p) => chapterLabel(c.sections!, p)} />
+                {c.qa.length > 0 && (
+                  <div className={clsx(s.chapterBlock, s.talkBlock)} data-reveal="">
+                    <p className={s.blockLabel}>
+                      토론 <span className="mono">{c.qa.length}</span>
+                    </p>
+                    <QACards items={c.qa} group={group} section={c.title} />
                   </div>
-                ))}
+                )}
               </div>
             ) : talk ? (
               <div className={s.chapterMain}>
@@ -287,13 +286,13 @@ function NoteChapters({ posts, chapters, parts: books = [], color, talk, group =
 /** 새 형식(keywords)을 먼저 보고, 예전 글은 keyword 하나를 씁니다. */
 const keywordsOf = (p: Post) => (p.data.keywords.length ? p.data.keywords : p.data.keyword ? [p.data.keyword] : []);
 
-function ChapterList({ posts }: { posts: Post[] }) {
+function ChapterList({ posts, label }: { posts: Post[]; label?: (p: Post) => string }) {
   return (
     <ol>
       {posts.map((p, i) => (
         <li key={p.id} data-reveal="" style={vars({ '--d': i % 6 })}>
           <Link href={`/posts/${p.id}`} className={s.chapter}>
-            <span className={clsx(s.chNum, 'mono')}>{chapterNumber(p, i)}</span>
+            <span className={clsx(s.chNum, label && s.chLabel, 'mono')}>{label ? label(p) : chapterNumber(p, i)}</span>
             <span className={s.chMain}>
               <span className={s.chTitle}>{p.data.title}</span>
               <HashTags tags={keywordsOf(p)} label="키워드" size="sm" className={s.chKeywords} />

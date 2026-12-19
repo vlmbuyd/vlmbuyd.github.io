@@ -5,7 +5,7 @@ date: 2026-12-19T04:00:00.000Z
 category: study
 tags: ["HTTP", "HTTP 메시지", "상태 코드"]
 series: network
-seriesOrder: 4
+seriesOrder: 3
 keywords: ["시작줄", "의사 헤더"]
 motif: network
 color: sky
