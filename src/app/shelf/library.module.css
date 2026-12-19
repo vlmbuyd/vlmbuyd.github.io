@@ -62,9 +62,11 @@
 .panel {
   padding-bottom: 84px;
 }
+/* 섹션 이름은 연필 황토색으로 칠해, 아래에 놓인 큰 글 제목과 층이 섞이지 않게 합니다. */
 .panel h2 {
   margin: 72px 0 28px;
   gap: 14px;
+  color: color-mix(in srgb, var(--pencil-ochre) 78%, var(--text));
   font-size: clamp(21px, 2vw, 25px);
   letter-spacing: -0.045em;
 }
@@ -476,11 +478,23 @@
   margin-top: 14px;
 }
 .recordsIntro p:first-child {
-  margin-bottom: 6px;
+  margin-bottom: 18px;
   font-size: 19px;
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text);
+}
+
+/* 소개의 첫 문장과 이어지는 문단 사이에 연필로 짧게 그은 줄을 둡니다. */
+.recordsIntro p:first-child::after {
+  content: '';
+  display: block;
+  width: 86px;
+  height: 10px;
+  margin-top: 14px;
+  background: color-mix(in srgb, var(--pencil-ochre) 78%, var(--text));
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 12'%3E%3Cpath d='M2 7C18 3 32 10 50 6.5S82 3.5 98 6.8M95 8.6C70 10.4 42 9 16 10' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
+  filter: url(#pencil);
 }
 
 .allTop {

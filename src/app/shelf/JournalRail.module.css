@@ -397,7 +397,7 @@
 .yearHeading a > span:first-child {
   font-size: clamp(44px, 5.5cqw, 60px);
   line-height: 1;
-  color: var(--text);
+  color: color-mix(in srgb, var(--pencil-ochre) 78%, var(--text));
 }
 .yearHeading a:is(:hover, :focus-visible),
 .yearHeading [aria-hidden] {
