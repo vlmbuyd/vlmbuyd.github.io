@@ -26,8 +26,9 @@ export default function DiaryPage() {
     label: `${year}년`,
     meta: entries.length ? [`기록 ${entries.length}편`] : [],
     excerpt: cover.note,
+    empty: !entries.length,
     cover: !cover.photo,
-    picture: cover.photo ? (
+    picture: !entries.length ? null : cover.photo ? (
       <img src={cover.photo} style={journalPhotoStyle(cover.photo)} decoding="async" alt="" />
     ) : (
       <div className={clsx(lib.volume, s.cover)} style={vars({ '--pencil': PENCILS[cover.pencil] })}>
@@ -41,11 +42,13 @@ export default function DiaryPage() {
     <div className={clsx('wrap', s.archive)}>
       <ShelfHeader active="diary" />
       <section id="panel-diary" role="tabpanel" aria-labelledby="tab-diary">
-        <details className={clsx(lib.recordsIntro, s.intro)}>
-          <summary>{years[0].year}년부터 휴대폰 메모장과 일기장에 그날의 생각을 적어 왔습니다.</summary>
-          <p>기쁜 날도 있었지만, 마음이 복잡하거나 스스로가 서툴게 느껴지던 날에 적은 글이 더 많습니다.<br />잘 쓰려고 하기보다 떠오르는 대로 적었던 글이라, 다듬지 않은 솔직한 문장을 그대로 옮겨 두었습니다.</p>
-          <p>사람 사이에서 배운 것과 느린 나를 받아들이던 시간이 날짜 순서대로 담겨 있습니다.<br />지금 쓰는 글들의 생각이 어디서 시작됐는지, 이 기록을 따라가면 조금씩 보입니다.</p>
-        </details>
+        {years.length > 0 && (
+          <details className={clsx(lib.recordsIntro, s.intro)}>
+            <summary>{years[0].year}년부터 휴대폰 메모장과 일기장에 그날의 생각을 적어 왔습니다.</summary>
+            <p>기쁜 날도 있었지만, 마음이 복잡하거나 스스로가 서툴게 느껴지던 날에 적은 글이 더 많습니다.<br />잘 쓰려고 하기보다 떠오르는 대로 적었던 글이라, 다듬지 않은 솔직한 문장을 그대로 옮겨 두었습니다.</p>
+            <p>사람 사이에서 배운 것과 느린 나를 받아들이던 시간이 날짜 순서대로 담겨 있습니다.<br />지금 쓰는 글들의 생각이 어디서 시작됐는지, 이 기록을 따라가면 조금씩 보입니다.</p>
+          </details>
+        )}
         <h2 className="sr-only">연도별 기록</h2>
         <DiaryShelf albums={albums} />
       </section>

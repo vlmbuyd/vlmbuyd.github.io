@@ -20,6 +20,8 @@ export type RailEntry = {
   picture: ReactNode;
   /** 연도별 기록은 사진을 받기 전까지 일기장 표지를 펼칩니다. */
   cover?: boolean;
+  /** 기록이 없는 해는 책등의 연도만 표시합니다. */
+  empty?: boolean;
 };
 
 const number = (n: number) => String(n).padStart(2, '0');
@@ -38,11 +40,15 @@ type Props = {
 };
 
 export default function JournalRail({ entries, kind = 'journal', noun = '글', track = 'journal_open', initialIndex = 0, onVisit }: Props) {
-  const [active, setActive] = useState(initialIndex);
+  const [selected, setSelected] = useState(initialIndex);
   const years = kind === 'year';
   const strip = useRef<HTMLDivElement>(null);
   const timer = useRef<number | undefined>(undefined);
-  const last = entries.length - 1;
+  const order = entries.flatMap((entry, i) => entry.empty ? [] : [i]);
+  const active = order.includes(selected) ? selected : order[order.length - 1];
+  const position = order.indexOf(active);
+  const previous = order[position - 1];
+  const next = order[position + 1];
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -65,48 +71,55 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
     return () => observer.disconnect();
   }, [active]);
 
-  if (!entries.length) return null;
-  const current = entries[Math.min(active, last)];
+  if (!order.length) return null;
+  const current = entries[active];
   const open = (i: number) => {
     window.clearTimeout(timer.current);
-    setActive(i);
+    setSelected(i);
   };
   return (
     <div className={s.shelf} data-kind={kind}>
       {years && (
         <div className={s.yearTabs} role="group" aria-label="연도별 미리보기">
           {entries.map((entry, i) => (
-            <button key={entry.id} type="button" aria-pressed={active === i} onClick={() => open(i)}>
+            <button key={entry.id} type="button" disabled={entry.empty} aria-pressed={active === i} onClick={() => open(i)}>
               {entry.number}
             </button>
           ))}
         </div>
       )}
       <div className={s.foot}>
-        <div className={s.headlines} aria-live="polite" aria-atomic="true">
-          {/* 가장 긴 제목의 높이만큼 자리를 잡아 사진이 위아래로 움직이지 않게 한다. */}
-          {entries.map((entry) => (
-            <span key={entry.id} aria-hidden="true">
-              {entry.title} ↗
-            </span>
-          ))}
-          <h3 key={current.id}>
-            <Link href={current.href} prefetch={years ? false : undefined} onNavigate={() => onVisit?.(current.id)} data-ph={track} data-ph-index={active}>
-              {current.title} <span aria-hidden="true">↗</span>
+        {years ? (
+          <h3 className={s.yearHeading} aria-live="polite" aria-atomic="true">
+            <Link href={current.href} prefetch={false} onNavigate={() => onVisit?.(current.id)} data-ph={track} data-ph-index={active}>
+              <span className="hand">{current.number}<span className="sr-only">년</span></span>
+              <span>{current.meta?.[0]} 읽기 <span aria-hidden="true">↗</span></span>
             </Link>
           </h3>
-        </div>
-        {entries.length > 1 && (
+        ) : (
+          <div className={s.headlines} aria-live="polite" aria-atomic="true">
+            {/* 가장 긴 제목의 높이만큼 자리를 잡아 사진이 위아래로 움직이지 않게 한다. */}
+            {entries.map((entry) => (
+              <span key={entry.id} aria-hidden="true">
+                {entry.title} ↗
+              </span>
+            ))}
+            <h3 key={current.id}>
+              <Link href={current.href} onNavigate={() => onVisit?.(current.id)} data-ph={track} data-ph-index={active}>
+                {current.title} <span aria-hidden="true">↗</span>
+              </Link>
+            </h3>
+          </div>
+        )}
+        {order.length > 1 && (
           <div className={s.controls}>
-            <button type="button" aria-label={`이전 ${noun} 미리보기`} disabled={active === 0} onClick={() => open(active - 1)}>
+            <button type="button" aria-label={`이전 ${noun} 미리보기`} disabled={previous === undefined} onClick={() => open(previous)}>
               <svg viewBox="0 0 40 20" aria-hidden="true">
                 <path d="M12 2 2 10l11 8M3 10q18-1 34 0" />
               </svg>
             </button>
-            <span>
-              {years ? current.label : `${current.number ?? number(active + 1)} / ${number(entries.length)}`}
-            </span>
-            <button type="button" aria-label={`다음 ${noun} 미리보기`} disabled={active === last} onClick={() => open(active + 1)}>
+            {!years && <span>{current.number ?? number(active + 1)} / {number(entries.length)}</span>}
+            <button type="button" aria-label={`다음 ${noun} 미리보기`} disabled={next === undefined} onClick={() => open(next)}>
               <svg viewBox="0 0 40 20" aria-hidden="true">
                 <path d="M27 2 38 10 27 18M37 10q-16 1-34 0" />
               </svg>
@@ -115,7 +128,11 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
         )}
       </div>
       <div className={s.strip} ref={strip} style={vars({ '--count': entries.length })} onPointerLeave={() => window.clearTimeout(timer.current)}>
-        {entries.map(({ id, href, title, label, excerpt, picture, cover, number: no }, i) => (
+        {entries.map(({ id, href, title, label, excerpt, picture, cover, number: no, empty }, i) => empty ? (
+          <span key={id} className={s.book} data-empty onPointerEnter={() => window.clearTimeout(timer.current)}>
+            <span className={s.spine}><span>{no}<span className="sr-only">년 기록 없음</span></span></span>
+          </span>
+        ) : (
           <Link
             key={id}
             href={href}
@@ -131,18 +148,19 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
               // 키보드로 책을 펼칠 때 정지한 포인터 아래의 책이 다시 열리지 않게 합니다.
               window.clearTimeout(timer.current);
               if (e.pointerType !== 'mouse' || i === active) return;
-              timer.current = window.setTimeout(() => setActive(i), HOVER_DELAY);
+              timer.current = window.setTimeout(() => setSelected(i), HOVER_DELAY);
             }}
             onFocus={(e) => {
               if (e.currentTarget.matches(':focus-visible')) open(i);
             }}
             onKeyDown={(e) => {
-              const next = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: last }[e.key];
-              if (next === undefined || next < 0 || next > last || e.altKey || e.metaKey || e.ctrlKey) return;
+              const pos = order.indexOf(i);
+              const target = { ArrowLeft: order[pos - 1], ArrowRight: order[pos + 1], Home: order[0], End: order.at(-1) }[e.key];
+              if (target === undefined || e.altKey || e.metaKey || e.ctrlKey) return;
               e.preventDefault();
-              const link = strip.current?.querySelectorAll('a')[next];
+              const link = strip.current?.children[target] as HTMLElement | undefined;
               if (years && !link?.offsetWidth) {
-                open(next);
+                open(target);
                 requestAnimationFrame(() => link?.focus({ preventScroll: true }));
               } else {
                 link?.focus({ preventScroll: true });
@@ -159,7 +177,7 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
                 picture
               )}
             </div>
-            {no && !cover && (
+            {no && !cover && !years && (
               <span className={s.openNumber} aria-hidden="true">
                 {no}
               </span>
@@ -172,17 +190,15 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
         ))}
       </div>
       <div className={s.preview} key={current.id}>
-        <div className={s.caption}>
-          {current.label && <span>{current.label}</span>}
-          {current.date && <time dateTime={current.date}>{current.dateLabel}</time>}
-          {years && current.meta?.length ? (
-            <Link href={current.href} prefetch={false} onNavigate={() => onVisit?.(current.id)} data-ph={track} data-ph-index={active}>
-              {current.meta[0]} 읽기 <span aria-hidden="true">↗</span>
-            </Link>
-          ) : (
-            current.meta?.map((m) => <span className={s.meta} key={m}>{m}</span>)
-          )}
-        </div>
+        {years ? (
+          current.title && <p className={s.yearLead}>{current.title}</p>
+        ) : (
+          <div className={s.caption}>
+            {current.label && <span>{current.label}</span>}
+            {current.date && <time dateTime={current.date}>{current.dateLabel}</time>}
+            {current.meta?.map((m) => <span className={s.meta} key={m}>{m}</span>)}
+          </div>
+        )}
         {current.excerpt && <p id={'intro-' + current.id}>{current.excerpt}</p>}
       </div>
     </div>

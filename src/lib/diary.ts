@@ -1,7 +1,7 @@
 import { DIARY_YEARS, type DiaryCover } from '@/data/diary';
 import { getNotebook, type NotebookEntry } from './content';
 
-/** 표지만 있는 해와 아직 표지를 고르지 않은 새해도 서재에 함께 놓습니다. */
+/** 처음과 마지막 기록 사이에 일기를 쓰지 않은 해도 연도만 표시합니다. */
 export function getDiaryYears() {
   const groups = new Map<number, NotebookEntry[]>();
   for (const entry of getNotebook()) {
@@ -9,15 +9,15 @@ export function getDiaryYears() {
     if (!groups.has(year)) groups.set(year, []);
     groups.get(year)!.push(entry);
   }
-  const years = new Set([...Object.keys(DIARY_YEARS).map(Number), ...groups.keys()]);
-  return [...years].sort((a, b) => a - b).map((year) => {
+  if (!groups.size) return [];
+  const first = Math.min(...groups.keys());
+  const last = Math.max(...groups.keys());
+  return Array.from({ length: last - first + 1 }, (_, offset) => {
+    const year = first + offset;
     const entries = groups.get(year) ?? [];
-    const cover: DiaryCover = DIARY_YEARS[year] ?? {
-      title: `${year}년의 기록`, note: '', pencil: 'blue', motif: 'pencil',
-    };
-    if (!entries.length) {
-      return { year, entries, cover: { ...cover, title: '비워 둔 한 장', note: `${year}년에 쓴 기록은 아직 없습니다.` } };
-    }
+    const cover: DiaryCover = entries.length && DIARY_YEARS[year]
+      ? DIARY_YEARS[year]
+      : { title: '', note: '', pencil: 'blue', motif: 'pencil' };
     return { year, entries, cover };
   });
 }

@@ -29,7 +29,8 @@ const firstLine = (md: string) =>
 
 export default async function DiaryYearPage({ params }: Params) {
   const { year } = await params;
-  const albums = getDiaryYears();
+  // 기존 주소로 빈 해에 들어온 경우에도 앞뒤로는 기록이 있는 해만 연결합니다.
+  const albums = getDiaryYears().filter((a) => a.entries.length || String(a.year) === year);
   const index = albums.findIndex((a) => String(a.year) === year);
   const album = albums[index];
   if (!album) notFound();
@@ -52,12 +53,14 @@ export default async function DiaryYearPage({ params }: Params) {
       <DiaryBrowser key={year} items={items} year={album.year} years={albums.map((a) => a.year)}>
         <header className={s.yearStart}>
           <div>
-            <span className={clsx(s.yearBig, 'hand')}>{year}</span>
+            <h1 className={clsx(s.yearBig, 'hand')}>{year}<span className="sr-only">년의 기록</span></h1>
             {items.length > 0 && <span className={s.count}>기록 {items.length}편</span>}
-            <h1>{cover.title}</h1>
+            {cover.title && <p className={s.yearLead}>{cover.title}</p>}
             {cover.note && <p>{cover.note}</p>}
           </div>
-          <Doodle name={cover.motif} ink="var(--text)" paper="var(--bg)" tint={PENCILS[cover.pencil]} className={s.drawing} />
+          {items.length > 0 && (
+            <Doodle name={cover.motif} ink="var(--text)" paper="var(--bg)" tint={PENCILS[cover.pencil]} className={s.drawing} />
+          )}
         </header>
       </DiaryBrowser>
       <nav aria-label="다른 해의 기록" className={s.end}>

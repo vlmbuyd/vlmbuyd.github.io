@@ -122,7 +122,7 @@
 .years a {
   flex: 1;
   padding-block: var(--space-3);
-  font-size: clamp(12px, 1.1vw, 14px);
+  font-size: clamp(14px, 1.25vw, 16px);
   color: var(--text-2);
   text-align: center;
   transition: color var(--t-fast);
@@ -349,21 +349,15 @@
   padding-bottom: var(--space-6);
 }
 .yearBig {
+  display: inline-block;
   color: var(--ink);
-  font-size: clamp(34px, 4vw, 46px);
+  font-size: clamp(46px, 5vw, 64px);
   line-height: 1;
 }
 .count {
   margin-left: var(--space-3);
   color: var(--text-2);
   font-size: 14px;
-}
-.yearStart h1 {
-  margin-top: var(--space-2);
-  font: 600 clamp(28px, 3vw, 38px)/1.35 var(--font-serif);
-  letter-spacing: -0.05em;
-  word-break: keep-all;
-  text-wrap: balance;
 }
 .yearStart p {
   margin-top: var(--space-3);
@@ -372,6 +366,12 @@
   color: var(--text-2);
   word-break: keep-all;
   text-wrap: pretty;
+}
+.yearStart .yearLead {
+  color: var(--text);
+  font: 600 clamp(19px, 2vw, 24px)/1.5 var(--font-sans);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 .drawing {
   width: 100%;
@@ -496,9 +496,8 @@
     top: calc(-1 * var(--space-2));
     width: var(--space-8);
   }
-  .yearStart h1 {
-    margin-top: var(--space-5);
-    font-size: 26px;
+  .yearStart .yearLead {
+    margin-top: var(--space-4);
   }
   .sheet {
     padding-inline: var(--space-4);
