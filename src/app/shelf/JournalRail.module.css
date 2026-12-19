@@ -99,6 +99,20 @@
 .book[data-open='true'] .spine {
   opacity: 0;
 }
+/* 펼친 사진에도 시리즈 차례 번호를 남겨, 목록의 번호와 같은 글임을 알 수 있게 합니다. */
+.openNumber {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  z-index: 1;
+  font: 400 11px/1.4 var(--font-mono);
+  color: #fffaf0;
+  text-shadow: 0 1px 4px #0009;
+  opacity: 0;
+}
+.book[data-open='true'] .openNumber {
+  opacity: 1;
+}
 .foot {
   display: grid;
   grid-template-columns: 1fr auto;

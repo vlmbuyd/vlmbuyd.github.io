@@ -15,6 +15,8 @@ export type RailEntry = {
   dateLabel?: string;
   /** 날짜 옆에 덧붙일 짧은 정보 (저자, 밑줄 수 등) */
   meta?: string[];
+  /** 시리즈 안에서의 차례 번호 (예: 04). 주면 놓인 순서 대신 이 번호를 책등과 펼친 사진에 씁니다. */
+  number?: string;
   picture: ReactNode;
 };
 
@@ -88,7 +90,7 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
               </svg>
             </button>
             <span>
-              {number(active + 1)} / {number(entries.length)}
+              {current.number ?? number(active + 1)} / {number(entries.length)}
             </span>
             <button type="button" aria-label={`다음 ${noun} 미리보기`} disabled={active === last} onClick={() => open(active + 1)}>
               <svg viewBox="0 0 40 20" aria-hidden="true">
@@ -99,7 +101,7 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
         )}
       </div>
       <div className={s.strip} ref={strip} style={vars({ '--count': entries.length })} onPointerLeave={() => window.clearTimeout(timer.current)}>
-        {entries.map(({ id, href, title, label, excerpt, picture }, i) => (
+        {entries.map(({ id, href, title, label, excerpt, picture, number: no }, i) => (
           <Link
             key={id}
             href={href}
@@ -135,8 +137,13 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
                 picture
               )}
             </div>
+            {no && (
+              <span className={s.openNumber} aria-hidden="true">
+                {no}
+              </span>
+            )}
             <span className={s.spine} aria-hidden="true">
-              <span>{number(i + 1)}</span>
+              <span>{no ?? number(i + 1)}</span>
               <strong>{title.replace(/^[\d-]+주차:\s*/, '')}</strong>
             </span>
           </Link>

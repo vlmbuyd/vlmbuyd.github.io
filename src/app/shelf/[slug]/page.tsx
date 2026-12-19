@@ -152,7 +152,7 @@ export default async function SeriesPage({ params }: Params) {
             <PluckLine tone="play" />
             {g.key === 'posts' && d.kind === 'writing' ? (
               <div className={s.postRail}>
-                <JournalRail noun="글" track="series_post_open" entries={newestFirst(g.items).map(journalEntry)} />
+                <JournalRail noun="글" track="series_post_open" entries={newestFirst(g.items).map((p) => ({ ...journalEntry(p), number: chapterNumber(p, series.posts.indexOf(p)) }))} />
               </div>
             ) : g.key === 'posts' ? (
               <div className={s.postCards}>
