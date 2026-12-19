@@ -29,13 +29,14 @@ import Sheet from './editor/Sheet';
 import { SketchSheet, ThumbSheet, type SketchTarget } from './editor/Visuals';
 import Choice from './editor/Choice';
 import PlaceSheet from './editor/PlaceSheet';
+import SavedSheet, { isEmptyDraft } from './editor/SavedSheet';
 import { prefixFor, seriesOf, withSeries, type Place, type PlaceInput, type PlaceProposal } from './lib/place';
 import { SKETCH_EVENT, contextAround, sketchContext, type SketchEventDetail } from './editor/sketchView';
 import { Revision, revisionKey, startRevision, plainOf, type Suggestion } from './editor/revision';
 import { keyLabel, mod } from './editor/keys';
 import { docToMarkdown, looksLikeMarkdown, markdownToDoc } from './lib/markdown';
 import { checkFrontMatter, joinPost, nowISO, readMeta, splitPost, writeMeta, type Meta } from './lib/frontmatter';
-import { addSnapshot, getDraft, listSnapshots, newId, putDraft, type Draft, type Snapshot } from './lib/store';
+import { addSnapshot, deleteDraft, getDraft, listDrafts, listSnapshots, newId, putDraft, type Draft, type Snapshot } from './lib/store';
 import { draftImageIds, storeImage } from './lib/images';
 import { ConflictError, fetchPost, gitBlobSha, publish, saveRepoDraft, waitForLive } from './lib/publish';
 import { cachedSkill, lint, modeFor, type Finding, type Mode, type Skill } from './lib/skill';
@@ -84,7 +85,7 @@ function costOf(model: string, u: Usage) {
 }
 
 type SaveState = { kind: 'saved'; at: number } | { kind: 'saving' } | { kind: 'error'; message: string };
-type Panel = null | 'revise' | 'settings' | 'preview' | 'history' | 'source' | 'publish' | 'help' | 'thumb' | 'sketch' | 'place';
+type Panel = null | 'revise' | 'settings' | 'preview' | 'history' | 'source' | 'publish' | 'help' | 'thumb' | 'sketch' | 'place' | 'saved';
 type PublishState =
   | { phase: 'idle' }
   | { phase: 'running'; step: string }
@@ -94,7 +95,20 @@ type PublishState =
   | { phase: 'live'; url: string }
   | { phase: 'slow'; url: string };
 
-export default function Edit({ initial, onBack, backLabel = '← 글 목록', places = [] }: { initial: Draft; onBack: () => void; backLabel?: string; places?: Place[] }) {
+export default function Edit({
+  initial,
+  onBack,
+  onOpen,
+  backLabel = '← 글 목록',
+  places = [],
+}: {
+  initial: Draft;
+  onBack: () => void;
+  /** 임시 저장 목록에서 다른 글을 불러올 때 */
+  onOpen?: (d: Draft) => void;
+  backLabel?: string;
+  places?: Place[];
+}) {
   const draft = useRef<Draft>(initial);
   const [meta, setMetaState] = useState<Meta>(() => readMeta(initial.frontMatter));
   const metaRef = useRef(meta);
@@ -134,12 +148,18 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록', pl
   /* ── 저장 ── */
 
   const editorRef = useRef<ReturnType<typeof useEditor>>(null);
+  // 마지막 본문. 다른 곳으로 나갈 때는 편집기가 먼저 닫혀서, 닫힌 뒤에도 이것으로 저장합니다.
+  const latestDoc = useRef<{ toJSON(): unknown } | null>(null);
+  // 임시 저장에서 지운 글은 나갈 때 다시 저장하지 않습니다.
+  const removed = useRef(false);
   const flush = useCallback(async (label?: string) => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
+    if (removed.current) return;
     const ed = editorRef.current;
-    if (!ed || ed.isDestroyed) return;
-    const doc = ed.getJSON();
+    const live = ed && !ed.isDestroyed ? ed.state.doc : latestDoc.current;
+    if (!live) return;
+    const doc = live.toJSON() as NonNullable<Draft['doc']>;
     const body = docToMarkdown(doc);
     const m = metaRef.current;
     const frontMatter = writeMeta(m, draft.current.frontMatter);
@@ -357,7 +377,13 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록', pl
           return true;
         },
       },
-      onUpdate: () => schedule(),
+      onCreate: ({ editor: e }) => {
+        latestDoc.current = e.state.doc;
+      },
+      onUpdate: ({ editor: e }) => {
+        latestDoc.current = e.state.doc;
+        schedule();
+      },
       onTransaction: ({ transaction }) => {
         // 받은 제안과 둔 제안을 기억해, 다음 퇴고에서 내 손을 탄 문장을 지킵니다.
         const took = transaction.getMeta('revision:accept') as Suggestion | undefined;
@@ -403,9 +429,31 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록', pl
       document.removeEventListener('visibilitychange', hide);
       window.removeEventListener('pagehide', leave);
       ch?.close();
-      flush();
+      // 나갈 때 마지막까지 저장하고, 아무것도 쓰지 않은 빈 글은 목록에 남기지 않습니다.
+      flush().then(() => {
+        if (!removed.current && isEmptyDraft(draft.current)) deleteDraft(draft.current.id);
+      });
     };
   }, [flush, initial.id]);
+
+  /* ── 임시 저장 ── */
+
+  const [saved, setSaved] = useState<Draft[] | null>(null);
+  const loadSaved = useCallback(() => listDrafts().then(setSaved), []);
+  const savedCount = (saved ?? []).filter((d) => d.id !== initial.id && !isEmptyDraft(d)).length;
+  useEffect(() => {
+    listDrafts().then((list) => {
+      setSaved(list);
+      // 빈 페이지를 열었는데 쓰던 글이 남아 있으면, 어디서 불러오는지 한 번 알려 줍니다.
+      const n = list.filter((d) => d.id !== initial.id && !isEmptyDraft(d) && !(d.path && !d.dirty)).length;
+      if (n && isEmptyDraft(initial)) flash(`임시 저장된 글이 ${n}개 있어요. 위의 임시 저장에서 불러올 수 있어요.`);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initial.id]);
+  const openSaved = () => {
+    loadSaved();
+    setPanel('saved');
+  };
 
   /* ── 퇴고 ── */
 
@@ -760,6 +808,9 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록', pl
         <button type="button" className={s.ghost} onClick={async () => (await flush(), onBack())}>
           {backLabel}
         </button>
+        <button type="button" id="editor-saved" className={clsx(s.ghost, s.savedBtn, panel === 'saved' && s.on)} onClick={openSaved} aria-label={`임시 저장${savedCount ? `, 저장된 글 ${savedCount}개` : ''}`} title={saveText}>
+          임시 저장{savedCount > 0 && <span className={s.savedCount}>{savedCount}</span>}
+        </button>
         <span className={clsx(s.saveState, save.kind === 'error' && s.bad)} title={save.kind === 'error' ? save.message : undefined} aria-live="polite">
           {saveText}
         </span>
@@ -1026,6 +1077,33 @@ export default function Edit({ initial, onBack, backLabel = '← 글 목록', pl
         </Sheet>
       )}
 
+      {panel === 'saved' && (
+        <SavedSheet
+          current={draft.current}
+          drafts={saved}
+          savedAt={save.kind === 'saved' ? save.at : undefined}
+          onSaveNow={() => flush('직접 저장').then(() => (loadSaved(), flash('저장하고 지난 판에도 남겼어요')))}
+          onOpen={async (d) => {
+            await flush();
+            setPanel(null);
+            onOpen?.(d);
+          }}
+          onDelete={async (d) => {
+            if (d.id === draft.current.id) {
+              removed.current = true;
+              if (timer.current) clearTimeout(timer.current);
+              await deleteDraft(d.id);
+              setPanel(null);
+              onBack();
+              return;
+            }
+            await deleteDraft(d.id);
+            await loadSaved();
+            flash('지웠어요');
+          }}
+          onClose={() => setPanel(null)}
+        />
+      )}
       {panel === 'place' && placeInput && (
         <PlaceSheet
           places={places}

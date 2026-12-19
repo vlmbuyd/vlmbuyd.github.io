@@ -1859,3 +1859,89 @@
 .opening {
   min-height: 100vh;
 }
+
+/* ── 임시 저장 ── */
+.savedBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.savedCount {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 11.5px;
+  font-weight: 650;
+  background: var(--accent);
+  color: var(--bg);
+}
+@media (max-width: 600px) {
+  .writer .bar .saveState {
+    display: none;
+  }
+}
+.saved {
+  display: grid;
+  gap: 12px;
+}
+.saved h3 {
+  font-size: 14px;
+  font-weight: 650;
+  margin-top: 6px;
+}
+.savedList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.savedList li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.savedList li[data-current] {
+  border-color: var(--line-strong);
+}
+.savedItem {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.savedItem b {
+  font-size: 15.5px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.savedItem span {
+  font-size: 13px;
+}
+.savedActions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.savedWarn {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  color: var(--text-2);
+}
+@media (max-width: 600px) {
+  .savedList li {
+    grid-template-columns: 1fr;
+  }
+  .savedActions {
+    justify-content: flex-start;
+  }
+}

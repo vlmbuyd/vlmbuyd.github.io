@@ -229,6 +229,7 @@ export default function Writer({
         key={open.id}
         initial={open}
         places={places}
+        onOpen={openDraft}
         backLabel={back ? '← 보던 곳으로' : undefined}
         onBack={() => {
           if (back) {
