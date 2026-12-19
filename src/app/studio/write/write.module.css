@@ -710,6 +710,26 @@
 .handle:hover {
   opacity: 1;
 }
+/* 끌어 놓을 자리. 목록 항목의 하위로 들어갈 때는 선 앞에 작은 점을 찍어 안으로 들어간 것을 보여 줍니다. */
+.dropLine {
+  position: absolute;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.dropLine.dropChild::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: -2.5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: var(--bg);
+}
 .handleBtn {
   display: grid;
   place-items: center;
@@ -946,6 +966,10 @@
   display: none;
 }
 @media (hover: none) and (pointer: coarse) {
+  /* 손가락으로 쓸 때는 단축키 안내를 빼서 블록 메뉴가 화면 밖으로 넘치지 않게 합니다. */
+  .blockMenu kbd {
+    display: none;
+  }
   .mobileBar.show {
     position: fixed;
     left: 0;

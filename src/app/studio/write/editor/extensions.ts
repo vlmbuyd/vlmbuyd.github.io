@@ -16,6 +16,7 @@ import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table
 import { NodeSelection, TextSelection, type EditorState } from '@tiptap/pm/state';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { imageURL } from '../lib/store';
+import { currentUnit, indentUnit, itemOfFirstParagraph, outdentUnit, turnItemTo } from './blocks';
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -243,19 +244,11 @@ const tightAttr = {
   },
 };
 
-/** 블록 하나. 목록 안에서는 목록 항목 하나를 블록으로 봅니다. */
+/**
+ * 블록 하나. 목록 안에서는 목록 항목 하나가, 목록 항목 안의 코드나 인용 같은 하위 블록은 그 블록 하나가 한 칸입니다. (blocks.ts)
+ */
 export function currentBlock(state: EditorState) {
-  const sel = state.selection;
-  if (sel instanceof NodeSelection && sel.node.isBlock) {
-    const $pos = state.doc.resolve(sel.from);
-    return { pos: sel.from, node: sel.node, depth: $pos.depth + 1 };
-  }
-  const { $from } = sel;
-  for (let d = $from.depth; d > 0; d--) {
-    const node = $from.node(d);
-    if (node.type.name === 'listItem' || d === 1) return { pos: $from.before(d), node, depth: d };
-  }
-  return null;
+  return currentUnit(state);
 }
 
 function restoreSelection(state: EditorState, tr: import('@tiptap/pm/state').Transaction, oldPos: number, newPos: number) {
@@ -282,6 +275,8 @@ const BlockCommands = Extension.create({
           const index = $pos.index();
           const target = index + dir;
           if (target < 0 || target >= $pos.parent.childCount) return false;
+          // 목록 항목 안의 하위 블록은 그 항목의 첫 문단 위로 올라가지 않습니다.
+          if ($pos.parent.type.name === 'listItem' && target === 0) return false;
           if (dispatch) {
             const sibling = $pos.parent.child(target);
             const tr = state.tr;
@@ -351,6 +346,73 @@ const BlockCommands = Extension.create({
 });
 
 /* ───────────────────────── 노션처럼 ───────────────────────── */
+
+/**
+ * 노션의 들여쓰기 키. 목록의 Tab 보다 먼저 돕니다. (규칙은 blocks.ts)
+ *   Tab         목록 바로 뒤의 블록은 그 목록 마지막 항목의 하위로. 코드 블록 안에서는 빈칸 두 개.
+ *   Shift-Tab   목록 항목 안의 하위 블록은 한 단계 바깥으로. 맨 바깥 목록 항목은 그대로 둡니다(노션처럼 글로 바뀌지 않음).
+ *   Backspace   목록 항목 맨 앞에서 누르면 같은 들여쓰기의 글로 바뀝니다.
+ */
+const IndentKeys = Extension.create({
+  name: 'indentKeys',
+  priority: 200,
+  addKeyboardShortcuts() {
+    const ed = () => this.editor;
+    const inTable = () => ed().isActive('table');
+    return {
+      Tab: () => {
+        if (inTable() || ed().isActive('rawBlock')) return false;
+        const { state, view } = ed();
+        if (ed().isActive('codeBlock')) return ed().commands.insertContent('  ');
+        const tr = indentUnit(state);
+        if (tr) {
+          view.dispatch(tr.scrollIntoView());
+          return true;
+        }
+        // 목록 항목이면 목록의 Tab(하위로)에 맡기고, 그 밖에서는 화면 밖으로 초점이 빠지지 않게 받아 둡니다.
+        return !ed().isActive('listItem');
+      },
+      'Shift-Tab': () => {
+        if (inTable() || ed().isActive('rawBlock')) return false;
+        const { state, view } = ed();
+        const tr = outdentUnit(state);
+        if (tr) {
+          view.dispatch(tr.scrollIntoView());
+          return true;
+        }
+        const item = itemOfFirstParagraph(state);
+        if (item != null && state.doc.resolve(item).depth === 1) return true;
+        return !ed().isActive('listItem') || ed().isActive('codeBlock');
+      },
+      Backspace: () => {
+        const { state, view } = ed();
+        const sel = state.selection;
+        if (!sel.empty || sel.$from.parentOffset !== 0) return false;
+        const item = itemOfFirstParagraph(state);
+        if (item == null) return false;
+        const tr = turnItemTo(state, item, 'p');
+        if (!tr) return false;
+        view.dispatch(tr.scrollIntoView());
+        return true;
+      },
+    };
+  },
+  addInputRules() {
+    // 목록 항목 첫 줄에서 ``` 를 치면 그 들여쓰기 그대로 코드 블록이 됩니다. (목록 밖은 코드 블록 확장의 규칙이 맡습니다)
+    return [
+      new InputRule({
+        find: /^```([a-z0-9+#-]+)?[\s\n]$/,
+        handler: ({ state, range, match }) => {
+          const item = itemOfFirstParagraph(state);
+          if (item == null) return null;
+          const { tr } = state;
+          tr.delete(range.from, range.to);
+          if (!turnItemTo(tr, item, 'code', match[1] ?? null)) return null;
+        },
+      }),
+    ];
+  },
+});
 
 /**
  * 노션에서 손에 익은 단축키와 입력 규칙. 다른 확장보다 늦게 돌도록 우선순위를 낮춰,
@@ -462,6 +524,7 @@ export function blogExtensions(opts: { placeholder?: string } = {}) {
     TableHeader,
     TableCell,
     BlockCommands,
+    IndentKeys,
     NotionKeys,
   ];
 }
