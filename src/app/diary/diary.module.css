@@ -212,34 +212,222 @@
 .turnBar {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: var(--space-4);
+  align-items: flex-start;
+  gap: var(--space-4);
+  margin: -10px -14px var(--space-4);
 }
+/* 맨 위 앞뒤 해 버튼. 연도를 크게, 그 해의 제목을 작게 붙여 어느 해로 가는지 한눈에 보이게 둡니다. */
 .turnBtn {
   display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 6px 2px;
-  color: var(--text-3);
-  transition: color 0.25s var(--ease);
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 48%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  color: var(--text-2);
+  transition:
+    color 0.25s var(--ease),
+    background-color 0.25s var(--ease);
+}
+.turnNext {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+.turnText {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
 }
 .turnYear {
-  font-size: 22px;
+  font-size: 30px;
   line-height: 1;
 }
+.turnTitle {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--text-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .turnArrow {
-  font-size: 14px;
+  margin-top: 5px;
+  font-size: 19px;
   transition: transform 0.35s var(--spring);
 }
 .turnBtn:hover,
 .turnBtn:focus-visible {
   color: var(--text);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
 }
 .turnBtn:hover .turnArrow {
   transform: translateX(-4px);
 }
 .turnNext:hover .turnArrow {
   transform: translateX(4px);
+}
+
+/* 읽는 중에 넘기는 손잡이. 맨 위 버튼과 맨 아래 카드가 모두 화면 밖일 때만 나타납니다. */
+.edges,
+.pill {
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.35s var(--ease),
+    transform 0.35s var(--ease);
+}
+.edges[data-away],
+.pill[data-away] {
+  opacity: 1;
+  pointer-events: auto;
+}
+.floatArrow {
+  transition: transform 0.35s var(--spring);
+}
+.isPrev:hover .floatArrow {
+  transform: translateX(-4px);
+}
+.isNext:hover .floatArrow {
+  transform: translateX(4px);
+}
+
+/* 넓은 화면: 본문 바깥 양옆 여백 전체가 손잡이입니다. 평소에는 아주 옅게, 올리면 가장자리에서 빛이 번지듯 진해집니다. */
+.edges {
+  display: none;
+}
+.edge {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: clamp(72px, calc((100vw - var(--wrap)) / 2 - 16px), 150px);
+  color: var(--text-3);
+}
+.edge.isPrev {
+  left: 0;
+}
+.edge.isNext {
+  right: 0;
+}
+.edge::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  background: linear-gradient(to right, color-mix(in srgb, var(--text) 7%, transparent), transparent);
+  transition: opacity 0.35s var(--ease);
+}
+.edge.isNext::before {
+  background: linear-gradient(to left, color-mix(in srgb, var(--text) 7%, transparent), transparent);
+}
+/* 연도 위아래로 짧은 연필 선을 그어, 비어 있는 여백이 손잡이라는 걸 옅게 알립니다. */
+.edge::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 92px);
+  height: 184px;
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--text-3) 45%, transparent) 20%,
+    color-mix(in srgb, var(--text-3) 45%, transparent) 34%,
+    transparent 34%,
+    transparent 66%,
+    color-mix(in srgb, var(--text-3) 45%, transparent) 66%,
+    color-mix(in srgb, var(--text-3) 45%, transparent) 80%,
+    transparent
+  );
+  opacity: 0.6;
+}
+.edge .floatYear,
+.edge .floatArrow {
+  opacity: 0.45;
+  transition:
+    opacity 0.35s var(--ease),
+    transform 0.35s var(--spring);
+}
+.edge .floatYear {
+  font-size: 22px;
+  line-height: 1;
+}
+.edge .floatArrow {
+  font-size: 17px;
+}
+.edge:hover,
+.edge:focus-visible {
+  color: var(--text);
+}
+.edge:hover::before,
+.edge:focus-visible::before {
+  opacity: 1;
+}
+.edge:hover .floatYear,
+.edge:hover .floatArrow,
+.edge:focus-visible .floatYear,
+.edge:focus-visible .floatArrow {
+  opacity: 1;
+}
+@media (min-width: 1280px) {
+  .edges {
+    display: block;
+  }
+}
+
+/* 그보다 좁은 화면: 아래 가운데에 작은 넘김 막대. */
+.pill {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
+  transform: translate(-50%, 14px);
+}
+.pill[data-away] {
+  transform: translate(-50%, 0);
+}
+.pillBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  color: var(--text-2);
+}
+.pillBtn .floatYear {
+  font-size: 19px;
+  line-height: 1;
+}
+.pillBtn .floatArrow {
+  font-size: 14px;
+}
+.pillBtn:hover,
+.pillBtn:focus-visible {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.pillRule {
+  width: 1px;
+  height: 18px;
+  background: var(--line-strong);
+}
+@media (min-width: 1280px) {
+  .pill {
+    display: none;
+  }
 }
 
 /* ───── 해 넘김 필름 (filmCut.ts). 지금 해의 사진이 필름 한 칸이 되고, 한 칸 감겨 다음 해 사진에서 멈춘 뒤 커지며 걷힙니다. ───── */

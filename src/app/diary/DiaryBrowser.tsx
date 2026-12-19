@@ -5,6 +5,8 @@
  *   눈은 가운데 일기에 머물도록 목차는 옅은 색으로 둡니다.
  * - 가운데: 줄 공책 같은 장을 달마다 묶어 이어 붙입니다. 스크롤하면 장이 한 장씩 내려앉습니다.
  * - 다른 해로는 맨 위의 앞뒤 해 버튼이나 맨 아래 카드로 넘어갑니다. 누르면 필름이 한 칸 감기며 다음 해의 대표 사진을 보여 준 뒤 열립니다.
+ *   읽다가 맨 위로 올라가지 않아도 넘길 수 있게, 두 곳이 모두 화면 밖에 있을 때는 넓은 화면에서는 양옆 여백에 옅은 손잡이를,
+ *   그보다 좁은 화면에서는 아래 가운데에 작은 넘김 막대를 띄웁니다.
  * - 방향키 ← → 로 한 장씩 오갑니다.
  */
 import Link from 'next/link';
@@ -237,13 +239,43 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
         onClick={turnTo(y.year)}
         aria-label={`${dir === 'prev' ? '이전 해' : '다음 해'} ${y.year}년 일기장으로 넘기기`}
       >
-        {dir === 'prev' && <span className={s.turnArrow} aria-hidden="true">←</span>}
-        <span className={clsx(s.turnYear, 'hand')}>{y.year}</span>
-        {dir === 'next' && <span className={s.turnArrow} aria-hidden="true">→</span>}
+        <span className={s.turnArrow} aria-hidden="true">{dir === 'prev' ? '←' : '→'}</span>
+        <span className={s.turnText}>
+          <span className={clsx(s.turnYear, 'hand')}>{y.year}</span>
+          {y.title && <span className={s.turnTitle}>{y.title}</span>}
+        </span>
       </a>
     ) : (
       <span />
     );
+
+  // 맨 위 버튼과 맨 아래 카드가 모두 화면 밖에 있을 때만 떠 있는 넘김 손잡이를 꺼냅니다.
+  const turnBarRef = useRef<HTMLElement>(null);
+  const endRef = useRef<HTMLElement>(null);
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const seen = new Map<Element, boolean>();
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) seen.set(e.target, e.isIntersecting);
+      setAway(seen.size > 0 && ![...seen.values()].some(Boolean));
+    });
+    for (const el of [turnBarRef.current, endRef.current]) if (el) io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const floating = (y: YearLink | undefined, dir: Turn, cls: string) =>
+    y ? (
+      <a
+        href={`/diary/${y.year}/`}
+        className={clsx(cls, dir === 'next' ? s.isNext : s.isPrev)}
+        rel={dir}
+        onClick={turnTo(y.year)}
+        aria-label={`${dir === 'prev' ? '이전 해' : '다음 해'} ${y.year}년 일기장으로 넘기기`}
+      >
+        <span className={s.floatArrow} aria-hidden="true">{dir === 'prev' ? '←' : '→'}</span>
+        <span className={clsx(s.floatYear, 'hand')}>{y.year}</span>
+      </a>
+    ) : null;
 
   return (
     <div className={s.browser}>
@@ -317,7 +349,7 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
         )}
       </aside>
       <div className={s.main}>
-        <nav className={s.turnBar} aria-label="다른 해의 일기장">
+        <nav ref={turnBarRef} className={s.turnBar} aria-label="다른 해의 일기장">
           {yearButton(prev, 'prev')}
           {yearButton(next, 'next')}
         </nav>
@@ -337,7 +369,7 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
           ))}
         </div>
         {/* 한 해를 다 읽으면 앞뒤 해로 넘어갈 수 있게, 그 해를 부르는 말과 함께 둡니다. */}
-        <nav aria-label="다른 해의 기록" className={s.end}>
+        <nav ref={endRef} aria-label="다른 해의 기록" className={s.end}>
           {[prev, next].map((a) =>
             a ? (
               <a
@@ -356,6 +388,21 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
           )}
         </nav>
       </div>
+      {(prev || next) && (
+        <>
+          {/* 넓은 화면: 양옆 여백에 옅게 둔 손잡이. 마우스를 올리면 진해지고, 누르면 그 해로 넘어갑니다. */}
+          <nav className={s.edges} data-away={away || undefined} inert={!away} aria-label="옆으로 다른 해 넘기기">
+            {floating(prev, 'prev', s.edge)}
+            {floating(next, 'next', s.edge)}
+          </nav>
+          {/* 좁은 화면: 아래 가운데에 작은 넘김 막대. */}
+          <nav className={s.pill} data-away={away || undefined} inert={!away} aria-label="아래에서 다른 해 넘기기">
+            {floating(prev, 'prev', s.pillBtn)}
+            {prev && next && <span className={s.pillRule} aria-hidden="true" />}
+            {floating(next, 'next', s.pillBtn)}
+          </nav>
+        </>
+      )}
     </div>
   );
 }
