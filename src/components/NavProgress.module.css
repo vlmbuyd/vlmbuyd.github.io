@@ -1,0 +1,37 @@
+/* 맨 위에 그어지는 가는 연필 선. 처음엔 빠르게, 끝에 가까울수록 느리게 나아가다 이동이 끝나면 끝까지 그어지고 사라집니다. */
+.bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0;
+  pointer-events: none;
+}
+.bar[data-state='busy'] {
+  opacity: 1;
+  animation: crawl 8s cubic-bezier(0.1, 0.6, 0.2, 1) forwards;
+}
+.bar[data-state='done'] {
+  opacity: 0;
+  transform: scaleX(1);
+  transition:
+    transform 180ms var(--ease),
+    opacity 220ms ease 140ms;
+}
+@keyframes crawl {
+  from {
+    transform: scaleX(0.04);
+  }
+  to {
+    transform: scaleX(0.88);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar[data-state='busy'] {
+    animation: none;
+    transform: scaleX(0.5);
+  }
+}

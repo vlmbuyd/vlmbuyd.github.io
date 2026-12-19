@@ -20,8 +20,10 @@ import SiteEffects from '@/components/SiteEffects';
 import ScrollMemory from '@/components/ScrollMemory';
 import SkyVisitors from '@/components/SkyVisitors';
 import QuickNote from '@/components/QuickNote';
+import NavProgress from '@/components/NavProgress';
 import { DEFAULT_OPEN_GRAPH, SITE } from '@/data/site';
 import { THEMES } from '@ds/tokens';
+import { ASSET_FALLBACK_STYLE, ASSET_RECOVERY_SCRIPT } from '@/lib/asset-recovery';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -46,9 +48,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ko" data-theme="dark" className="no-js" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.remove('no-js')" }} />
+        <style dangerouslySetInnerHTML={{ __html: ASSET_FALLBACK_STYLE }} />
+        <script dangerouslySetInnerHTML={{ __html: ASSET_RECOVERY_SCRIPT }} />
       </head>
       <body>
         <PencilDefs />
+        <NavProgress />
         <a className="skip" href="#main">
           본문으로 건너뛰기
         </a>

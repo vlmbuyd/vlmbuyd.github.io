@@ -12,6 +12,7 @@
 }
 
 html {
+  --css-ready: none; /* CSS를 받았다는 표시. 받지 못했을 때의 최소 모양(src/lib/asset-recovery.ts)을 끕니다. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-padding-top: calc(var(--header-h) + 24px);
@@ -300,15 +301,21 @@ main {
 }
 
 /* ───────────────────────── 페이지 전환 ─────────────────────────
-   새 페이지는 기다리지 않고 바로 그려지고, 아주 짧게 떠오르기만 합니다. */
-@keyframes page-in {
+   새 페이지는 기다리지 않고 바로 그려지고, 아주 짧게 떠오르기만 합니다.
+   투명한 데서 시작하면 바탕이 한 번 비쳐 깜빡이는 듯 보이므로, 이미 꽤 보이는 상태에서 또렷해집니다. */
+@keyframes page-rise {
   from {
-    opacity: 0;
-    transform: translateY(8px);
+    opacity: 0.4;
+    transform: translateY(6px);
   }
 }
 .page-enter {
-  animation: page-in 320ms var(--ease) backwards;
+  animation: page-rise 260ms var(--ease) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter {
+    animation: none;
+  }
 }
 
 /* 마우스를 올리면 낙서가 GIF처럼 떨립니다. (개인적인 공간의 카드에만 씁니다) */
@@ -449,17 +456,11 @@ main {
   height: 100%;
   object-fit: cover;
 }
-::view-transition-old(root) {
-  animation: 220ms ease both page-out;
-}
+/* 화면 전체는 겹쳐 바뀌지 않고 바로 바뀝니다. 옛 화면이 사라지고 새 화면이 나타나는 사이에 둘 다 흐려지면
+   바탕이 비쳐 깜빡이므로, 떠오르는 움직임은 모든 페이지에 똑같이 붙는 .page-enter 하나만 씁니다. */
+::view-transition-old(root),
 ::view-transition-new(root) {
-  animation: 360ms var(--ease) 60ms both page-in;
-}
-@keyframes page-out {
-  to { opacity: 0; }
-}
-@keyframes page-in {
-  from { opacity: 0; transform: translateY(10px); }
+  animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),

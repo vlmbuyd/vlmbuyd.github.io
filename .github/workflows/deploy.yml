@@ -29,6 +29,17 @@ jobs:
           NEXT_PUBLIC_POSTHOG_KEY: ${{ vars.PUBLIC_POSTHOG_KEY }}
           NEXT_PUBLIC_POSTHOG_HOST: ${{ vars.PUBLIC_POSTHOG_HOST }}
       - run: npm run portfolio:pdf
+      # 배포 직전에 열어 둔 페이지가 옛 CSS와 JS를 찾지 못해 스타일 없는 화면이 보이지 않도록, 최근 배포의 정적 파일을 함께 올립니다.
+      - uses: actions/cache/restore@v4
+        with:
+          path: .next-static-history
+          key: next-static-${{ github.run_id }}
+          restore-keys: next-static-
+      - run: node scripts/keep-static.mjs
+      - uses: actions/cache/save@v4
+        with:
+          path: .next-static-history
+          key: next-static-${{ github.run_id }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out
