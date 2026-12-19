@@ -7,6 +7,7 @@ color: lavender
 order: 4
 status: done
 period: { from: '2026-07', to: '2026-09' }
+postsNote: '오브젝트에서 배운 자율성과 협력을 knot의 훅에 대입해 보고, 같은 응집도와 결합도의 눈으로 팀의 폴더 구조까지 다시 짜 본 글입니다.'
 book:
   title: '오브젝트'
   author: '조영호'

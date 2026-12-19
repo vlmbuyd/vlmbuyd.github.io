@@ -39,6 +39,7 @@ thread:
     - { id: scope, title: 타입스크립트가 보장하는 범위 }
     - { id: safety, title: 안전성과 유연성 사이 }
     - { id: design, title: 요구사항을 타입으로 설계하기 }
+postsNote: '타입 검사를 통과한 코드가 런타임에도 정말 안전한지 궁금해서, 타입 체커가 확인해 주는 것과 직접 살펴야 하는 것의 경계를 따라가 봤습니다.'
 book:
   title: '이펙티브 타입스크립트 2판'
   author: '댄 밴더캄'

@@ -69,6 +69,8 @@ export const seriesSchema = z.object({
       topics: z.array(z.object({ id: z.string(), title: z.string() })),
     })
     .optional(),
+  /** 블로그에 올린 글 칸 위에 붙이는 한 줄. 어떤 마음으로 이 글들을 썼는지 적습니다. */
+  postsNote: z.string().optional(),
   /** 스터디에서 함께 읽은 교재 */
   book: z.object({ title: z.string(), author: z.string(), publisher: z.string().optional(), href: z.string().url().optional(), read: z.string().optional() }).optional(),
 });

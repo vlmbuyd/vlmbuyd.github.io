@@ -48,7 +48,7 @@ export default async function SeriesPage({ params }: Params) {
   // 장으로 나눈 스터디는 장마다 정리 노트와 그 장에서 나눈 토론을 한자리에 묶습니다.
   const talk = d.thread && d.chapters.length > 0 ? await loadThread(d.thread.file, d.chapters) : undefined;
   const groups = [
-    { key: 'posts', eyebrow: 'Posts', title: '블로그에 올린 글', hint: d.kind === 'writing' ? '최근에 쓴 글부터 차례로 놓았습니다.' : undefined, items: published },
+    { key: 'posts', eyebrow: 'Posts', title: '블로그에 올린 글', hint: d.postsNote ?? (d.kind === 'writing' ? '최근에 쓴 글부터 차례로 놓았습니다.' : undefined), items: published },
     talk
       ? { key: 'notes', eyebrow: 'Notes & Discussion', title: '정리 노트와 토론', hint: d.thread?.note, items: notes }
       : { key: 'notes', eyebrow: 'Notes', title: '정리 노트', hint: '블로그에 올리지 않고 혼자 정리해 둔 글', items: notes },
