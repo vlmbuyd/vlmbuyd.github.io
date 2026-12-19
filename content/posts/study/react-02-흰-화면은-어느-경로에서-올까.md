@@ -6,7 +6,7 @@ category: study
 tags: ["react", "에러 처리", "렌더링"]
 series: react-async
 seriesOrder: 2
-keywords: ["렌더 경로", "이벤트 경로", "흰 화면"]
+keywords: ["렌더 경로", "이벤트 경로"]
 motif: react
 color: rose
 ---

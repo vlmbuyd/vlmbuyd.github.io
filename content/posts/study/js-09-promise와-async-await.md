@@ -8,7 +8,7 @@ series: javascript
 seriesOrder: 9
 motif: braces
 color: ochre
-keywords: ["Promise 상태 전이", "언래핑", "async/await", "제어권"]
+keywords: ["제어권", "async/await"]
 ---
 ## 책 내용 정리
 

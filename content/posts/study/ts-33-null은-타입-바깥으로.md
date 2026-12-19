@@ -8,7 +8,7 @@ series: typescript
 seriesOrder: 33
 motif: ts
 color: blue
-keywords: ["null 밀어내기", "strictNullChecks", "Suspense", "UserPosts"]
+keywords: ["null 밀어내기"]
 ---
 ## 책 내용 정리
 

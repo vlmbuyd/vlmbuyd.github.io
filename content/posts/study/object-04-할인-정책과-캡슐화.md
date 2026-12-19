@@ -8,7 +8,7 @@ series: object-oriented
 seriesOrder: 4
 motif: pencil
 color: lavender
-keywords: ["캡슐화", "응집도", "결합도", "데이터 중심 설계"]
+keywords: ["캡슐화", "데이터 중심 설계"]
 ---
 ## 책 내용 정리
 

@@ -8,7 +8,7 @@ series: typescript
 seriesOrder: 14
 motif: ts
 color: blue
-keywords: ["readonly", "서브타입", "값의 집합"]
+keywords: ["readonly"]
 ---
 ## 책 내용 정리
 

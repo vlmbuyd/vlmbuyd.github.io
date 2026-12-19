@@ -8,7 +8,7 @@ series: object-oriented
 seriesOrder: 1
 motif: pencil
 color: lavender
-keywords: ["의존성", "결합도", "캡슐화", "자율적인 객체"]
+keywords: ["자율적인 객체", "결합도"]
 ---
 ## 책 내용 정리
 

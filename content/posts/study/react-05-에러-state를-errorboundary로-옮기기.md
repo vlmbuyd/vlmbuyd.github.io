@@ -6,7 +6,7 @@ category: study
 tags: ["react", "에러 처리", "ErrorBoundary"]
 series: react-async
 seriesOrder: 5
-keywords: ["단일 소스", "showBoundary", "Context"]
+keywords: ["단일 소스", "showBoundary"]
 motif: react
 color: rose
 ---

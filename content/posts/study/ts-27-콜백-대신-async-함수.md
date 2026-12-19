@@ -8,7 +8,7 @@ series: typescript
 seriesOrder: 27
 motif: ts
 color: blue
-keywords: ["async/await", "Promise", "콜백"]
+keywords: ["async/await"]
 ---
 ## 책 내용 정리
 

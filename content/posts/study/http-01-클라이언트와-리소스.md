@@ -6,7 +6,7 @@ category: study
 tags: ["HTTP", "URI", "MIME"]
 series: network
 seriesOrder: 1
-keywords: ["리소스", "URL과 URN", "MIME 타입"]
+keywords: ["URL과 URN", "MIME 타입"]
 motif: network
 color: sky
 ---

@@ -6,7 +6,7 @@ category: study
 tags: ["react", "에러 처리", "ErrorBoundary"]
 series: react-async
 seriesOrder: 4
-keywords: ["렌더 파이프라인", "비동기 에러", "재렌더"]
+keywords: ["비동기 에러", "렌더 파이프라인"]
 motif: react
 color: rose
 ---

@@ -8,7 +8,7 @@ series: typescript
 seriesOrder: 5
 motif: ts
 color: blue
-keywords: ["any", "타입 안전성", "언어 서비스"]
+keywords: ["any"]
 ---
 ## 책 내용 정리
 

@@ -8,7 +8,7 @@ series: object-oriented
 seriesOrder: 5
 motif: pencil
 color: lavender
-keywords: ["GRASP", "정보 전문가", "다형성", "변경 보호"]
+keywords: ["GRASP", "다형성"]
 ---
 5장을 읽으며 책임을 나누는 원칙은 이해했는데, 정작 내 코드에서 첫 메시지를 고르는 일이 가장 어렵다는 생각이 들었다. 그래서 knot의 녹음 기능으로 직접 따라가 봤다.
 

@@ -8,7 +8,7 @@ series: object-oriented
 seriesOrder: 2
 motif: pencil
 color: lavender
-keywords: ["다형성", "추상화", "합성", "트레이드오프"]
+keywords: ["다형성"]
 ---
 ## 책 내용 정리
 

@@ -6,7 +6,7 @@ category: study
 tags: ["react", "Suspense", "비동기"]
 series: react-async
 seriesOrder: 6
-keywords: ["Suspense", "Promise 던지기", "모듈 스코프"]
+keywords: ["Suspense", "Promise 던지기"]
 motif: react
 color: rose
 ---

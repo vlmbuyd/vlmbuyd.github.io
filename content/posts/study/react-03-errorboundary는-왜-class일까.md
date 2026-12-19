@@ -6,7 +6,7 @@ category: study
 tags: ["react", "에러 처리", "ErrorBoundary"]
 series: react-async
 seriesOrder: 3
-keywords: ["에러 경계", "클래스 인스턴스", "렌더 단계"]
+keywords: ["에러 경계"]
 motif: react
 color: rose
 ---

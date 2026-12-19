@@ -8,7 +8,7 @@ series: typescript
 seriesOrder: 35
 motif: ts
 color: blue
-keywords: ["리터럴 유니온", "keyof", "pluck", "인덱스 접근 타입"]
+keywords: ["리터럴 유니온", "keyof"]
 ---
 ## 책 내용 정리
 

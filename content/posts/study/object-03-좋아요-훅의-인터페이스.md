@@ -8,7 +8,7 @@ series: object-oriented
 seriesOrder: 3
 motif: pencil
 color: lavender
-keywords: ["책임 주도 설계", "메시지", "역할", "데이터 주도"]
+keywords: ["책임 주도 설계", "메시지"]
 ---
 ## 책 내용 정리
 

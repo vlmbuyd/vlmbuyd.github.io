@@ -6,7 +6,7 @@ category: study
 tags: ["react", "에러 처리", "비동기"]
 series: react-async
 seriesOrder: 1
-keywords: ["콜 스택", "마이크로태스크", "에러 채널"]
+keywords: ["에러 채널", "마이크로태스크"]
 motif: react
 color: rose
 ---

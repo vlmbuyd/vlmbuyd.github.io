@@ -6,7 +6,7 @@ category: study
 tags: ["react", "Suspense", "Suspensive"]
 series: react-async
 seriesOrder: 8
-keywords: ["선언적", "트리 구조", "Suspensive"]
+keywords: ["Suspensive", "선언적"]
 motif: react
 color: rose
 ---

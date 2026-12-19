@@ -8,7 +8,7 @@ series: typescript
 seriesOrder: 32
 motif: ts
 color: blue
-keywords: ["타입 별칭", "null", "NullableUser"]
+keywords: ["타입 별칭", "null"]
 ---
 ## 책 내용 정리
 

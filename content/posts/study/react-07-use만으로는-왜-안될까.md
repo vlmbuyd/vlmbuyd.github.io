@@ -6,7 +6,7 @@ category: study
 tags: ["react", "Suspense", "react-query"]
 series: react-async
 seriesOrder: 7
-keywords: ["use 훅", "queryKey", "캐시 정책"]
+keywords: ["use 훅", "queryKey"]
 motif: react
 color: rose
 ---
