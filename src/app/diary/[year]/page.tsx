@@ -35,7 +35,7 @@ export default async function DiaryYearPage({ params }: Params) {
   const album = albums[index];
   if (!album) notFound();
   const { cover, entries } = album;
-  const years = albums.map((a) => ({ year: a.year, title: a.cover.title, count: a.entries.length }));
+  const years = albums.map((a) => ({ year: a.year, title: a.cover.title, count: a.entries.length, photo: a.cover.photo }));
   const items = await Promise.all(entries.map(async (e) => {
     const iso = e.data.date.toISOString().slice(0, 10);
     return {

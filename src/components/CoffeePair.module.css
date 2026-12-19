@@ -1,17 +1,6 @@
-.wrap {
-  position: relative;
-  margin-block: 34px 0;
-  padding-top: 64px;
-}
-.line {
-  display: block;
-}
-/* 발끝이 줄에 닿도록 그림 아래쪽을 줄에 맞춥니다. */
 .pair {
-  position: absolute;
-  right: 4%;
-  bottom: -4px;
-  width: 118px;
+  position: relative;
+  display: block;
   line-height: 0;
 }
 .pair > span {

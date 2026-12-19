@@ -5,6 +5,7 @@ import clsx from 'clsx';
 import PostCard from './PostCard';
 import Floaters from './Floaters';
 import Polaroid from './Polaroid';
+import CoffeePair from './CoffeePair';
 import Link from 'next/link';
 import { ARTICLE_TOPICS, CATEGORY_META, JOURNAL_TOPICS } from '@/data/site';
 import { track } from '@/scripts/analytics';
@@ -163,7 +164,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
               ];
             })}
           </nav>
-          {/* 개발에서는 노트북과 고양이, 회고에서는 회고 공책과 초승달. 두 장면을 겹쳐 두고 천천히 바꿔 끼웁니다. */}
+          {/* 개발에서는 노트북과 고양이, 회고에서는 종이비행기와 별 병. 두 장면을 겹쳐 두고 천천히 바꿔 끼웁니다. */}
           <div className={s.scenes}>
             <Floaters scene="posts" className={clsx(s.floaters, value !== 'article' && s.sceneOff)} />
             <Floaters scene="journal" className={clsx(s.floaters, value !== 'journal' && s.sceneOff)} />
@@ -211,10 +212,12 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                   <>
                     {journalTopics.map((t) => (
                       <div key={t.key} id={'topic-' + t.key} data-topic={t.key} className={s.topic}>
-                        <header className={s.topicHead}>
+                        <header className={clsx(s.topicHead, t.key === 'woowa' && s.withPair)}>
                           <h3>{t.title}</h3>
                           <span className={clsx(s.topicHint, 'hand')}>{t.hint}</span>
                           <span className={clsx(s.count, 'mono')}>{t.items.length}</span>
+                          {/* 우아한테크코스 회고 머리 줄 끝에는 행성이 둘이 커피를 들고 앉아 있습니다. 마우스를 올리면 김이 납니다. */}
+                          {t.key === 'woowa' && <CoffeePair className={s.headPair} />}
                         </header>
                         <div className={s.board}>
                           {t.items.map((post, i) => (

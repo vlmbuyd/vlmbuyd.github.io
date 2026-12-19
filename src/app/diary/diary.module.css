@@ -242,55 +242,151 @@
   transform: translateX(4px);
 }
 
-/* ───── 책장 넘김. 지금 해는 화면 가운데를 기준으로 접히듯 넘어가고, 다음 해는 반대편에서 펼쳐집니다. ───── */
-@media (prefers-reduced-motion: no-preference) {
-  .main[data-turn] {
-    pointer-events: none;
-    animation: turn-out 460ms cubic-bezier(0.4, 0, 0.6, 0.9) forwards;
-  }
-  .main[data-turn='next'] {
-    transform-origin: 0 var(--turn-y, 50vh);
-    --turn-to: -92deg;
-  }
-  .main[data-turn='prev'] {
-    transform-origin: 100% var(--turn-y, 50vh);
-    --turn-to: 92deg;
-  }
-  .main[data-enter] {
-    animation: turn-in 620ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  }
-  .main[data-enter='next'] {
-    transform-origin: 100% 40vh;
-    --turn-from: 24deg;
-  }
-  .main[data-enter='prev'] {
-    transform-origin: 0 40vh;
-    --turn-from: -24deg;
-  }
-  .browser:has(.main[data-turn]) .toc {
-    opacity: 0;
-    transition: opacity 0.3s var(--ease);
-  }
-  .browser:has(.main[data-enter]) .toc {
-    animation: toc-in 600ms var(--ease) 120ms both;
-  }
+/* ───── 해 넘김 필름 (filmCut.ts). 지금 해의 사진이 필름 한 칸이 되고, 한 칸 감겨 다음 해 사진에서 멈춘 뒤 커지며 걷힙니다. ───── */
+.film {
+  --fw: min(56vw, 660px);
+  --gap: 22px;
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: transparent;
+  transition: background 0.32s var(--ease), backdrop-filter 0.32s var(--ease), opacity 0.42s var(--ease);
 }
-@keyframes turn-out {
-  to {
-    transform: perspective(2200px) rotateY(var(--turn-to));
-    opacity: 0;
-    filter: brightness(0.7);
-  }
+.film[data-stage='in'],
+.film[data-stage='hold'] {
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(6px);
 }
-@keyframes turn-in {
-  from {
-    transform: perspective(2200px) rotateY(var(--turn-from));
-    opacity: 0;
-  }
+.film[data-stage='out'] {
+  opacity: 0;
 }
-@keyframes toc-in {
-  from {
-    opacity: 0;
+.filmStrip {
+  --shift: calc(var(--fw) + var(--gap));
+  position: relative;
+  display: flex;
+  gap: var(--gap);
+  padding: 34px var(--gap);
+  border-radius: 6px;
+  background: #11100e;
+  box-shadow: 0 40px 80px -40px rgb(0 0 0 / 0.9);
+  opacity: 0;
+  transform: translateX(var(--shift)) scale(1.06);
+  transition:
+    opacity 0.24s var(--ease),
+    transform 0.72s cubic-bezier(0.7, 0, 0.3, 1);
+}
+.film[data-dir='prev'] .filmStrip {
+  --shift: calc(-1 * (var(--fw) + var(--gap)));
+}
+.film[data-stage] .filmStrip {
+  opacity: 1;
+}
+.film[data-stage='in'] .filmStrip,
+.film[data-stage='hold'] .filmStrip {
+  transform: none;
+}
+/* 걷힐 때는 가운데 사진이 화면 쪽으로 살짝 다가오며 사라집니다. */
+.film[data-stage='out'] .filmStrip {
+  transform: scale(1.18);
+  transition: transform 0.42s cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* 필름 위아래의 구멍 */
+.filmStrip::before,
+.filmStrip::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background-image: radial-gradient(ellipse closest-side, rgb(236 228 212 / 0.2) 80%, transparent 100%);
+  background-size: 24px 12px;
+  background-repeat: repeat-x;
+}
+.filmStrip::before {
+  top: 11px;
+}
+.filmStrip::after {
+  bottom: 11px;
+}
+.filmFrame {
+  position: relative;
+  flex: 0 0 var(--fw);
+  aspect-ratio: 16 / 10;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #1c1a17;
+  opacity: 0.45;
+  transition: opacity 0.5s var(--ease) 0.2s;
+}
+.film[data-stage] .filmFrame[data-target] {
+  opacity: 1;
+}
+.filmFrame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.8) sepia(0.12) brightness(0.9);
+}
+.filmFrame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 70px rgb(0 0 0 / 0.55);
+  background: linear-gradient(to top, rgb(0 0 0 / 0.55), transparent 45%);
+  pointer-events: none;
+}
+.filmFrame figcaption {
+  position: absolute;
+  z-index: 1;
+  left: 22px;
+  bottom: 18px;
+  display: grid;
+  gap: 4px;
+  color: #f1e8d6;
+}
+.filmFrame b {
+  color: #e8c88a;
+  font-size: clamp(34px, 4vw, 48px);
+  font-weight: 400;
+  line-height: 1;
+}
+.filmFrame span {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+/* 다음 해를 여는 동안 사진 아래에 연필 선이 천천히 그어집니다. */
+.filmLoad {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: #e8c88a;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.film[data-stage='hold'] .filmLoad {
+  transform: scaleX(0.86);
+  transition: transform 1.8s cubic-bezier(0.1, 0.6, 0.3, 1);
+}
+.film[data-stage='out'] .filmLoad {
+  transform: scaleX(1);
+  transition: transform 0.2s var(--ease);
+}
+@media (max-width: 640px) {
+  .film {
+    --fw: 80vw;
+    --gap: 14px;
+  }
+  .filmStrip {
+    padding-block: 28px;
   }
 }
 
@@ -403,22 +499,6 @@
 /* 읽는 장의 테두리는 눈에 띄지 않을 만큼만 따뜻하게 진해집니다. */
 .sheet[data-current] .sheetFrame {
   --sketch-ink: color-mix(in srgb, color-mix(in srgb, var(--ink) 30%, var(--text-3)) 75%, transparent);
-}
-/* 다른 해를 고른 뒤 다음 해가 펼쳐질 때까지 본문 자리를 덮는 화면 */
-.leaving {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: blur(6px);
-  animation: leaving-in 300ms var(--ease) 420ms both;
-}
-@keyframes leaving-in {
-  from {
-    opacity: 0;
-  }
 }
 /* 공책 왼쪽의 여백 줄 */
 .sheet::after {

@@ -532,22 +532,22 @@
 .artPair {
   position: relative;
   display: block;
-  padding-bottom: 27%;
+  padding-bottom: 38%;
 }
 .emblem {
   display: block;
-  width: 52%;
+  width: 50%;
   height: auto;
   margin-left: auto;
-  margin-right: 2%;
+  margin-right: 0;
   transform: rotate(6deg);
   filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
 }
 .band {
   position: absolute;
-  left: -16%;
-  bottom: 2%;
-  width: 90%;
+  left: -22%;
+  bottom: 0;
+  width: 84%;
   height: auto;
   transform: rotate(-9deg);
   filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.35));

@@ -65,19 +65,22 @@ export const FLOAT_SCENES = {
       [172, 140],
     ],
   },
-  /** 회고 쪽으로 넘어가면 같은 자리에 펼친 회고 공책과, 공책에서 떠오른 초승달이 들어섭니다. 하루를 마치고 밤에 적는 회고. */
+  /**
+   * 회고 쪽으로 넘어가면 같은 자리에 회고를 적은 한 장을 접어 날린 종이비행기와, 뚜껑을 열어 둔 별 병이 들어섭니다.
+   * 비행기는 지나온 길을 점선으로 한 바퀴 돌아보고, 그 길이 병 입구로 이어져 하루치 별 하나를 담습니다.
+   */
   journal: {
     width: 184,
     height: 196,
     items: [
-      { name: 'retronote', tint: 'ochre', width: 104, x: 0, y: 100, lift: 2, tilt: -4 },
-      { name: 'nightcrescent', tint: 'lavender', width: 74, x: 102, y: 6, lift: 5, tilt: 8 },
+      { name: 'starjar', tint: 'ochre', width: 104, x: 0, y: 90, lift: 2, tilt: -3 },
+      { name: 'paperplane', tint: 'lavender', width: 96, x: 86, y: 2, lift: 6, tilt: -4 },
     ],
-    tether: 'M92 112 C100 92 118 98 124 76',
+    tether: 'M100 82 C94 100 72 100 54 120',
     stars: [
-      [30, 40],
-      [170, 120],
-      [70, 80],
+      [24, 46],
+      [174, 128],
+      [150, 178],
     ],
   },
 } satisfies Record<string, FloatSceneDef>;

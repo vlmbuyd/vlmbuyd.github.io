@@ -4,16 +4,16 @@
  * - 왼쪽: 그해의 목차 하나만 늘 떠 있습니다. 달 이름 아래 그 달의 장을 적고, 지금 읽는 장만 조금 진하게 짚어 줍니다.
  *   눈은 가운데 일기에 머물도록 목차는 옅은 색으로 둡니다.
  * - 가운데: 줄 공책 같은 장을 달마다 묶어 이어 붙입니다. 스크롤하면 장이 한 장씩 내려앉습니다.
- * - 다른 해로는 맨 위의 앞뒤 해 버튼이나 맨 아래 카드로 넘어갑니다. 누르면 지금 해가 책장처럼 넘어가고 다음 해가 펼쳐집니다.
+ * - 다른 해로는 맨 위의 앞뒤 해 버튼이나 맨 아래 카드로 넘어갑니다. 누르면 필름이 한 칸 감기며 다음 해의 대표 사진을 보여 준 뒤 열립니다.
  * - 방향키 ← → 로 한 장씩 오갑니다.
  */
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import clsx from 'clsx';
-import PlanetLoader from '@/components/PlanetLoader';
 import SketchFrame from '@/components/sketch/SketchFrame';
 import { underlinePath } from '@/lib/handmark';
+import { openFilm } from './filmCut';
 import s from './diary.module.css';
 
 type DiaryItem = {
@@ -28,7 +28,7 @@ type DiaryItem = {
   margin?: ReactNode;
 };
 
-type YearLink = { year: number; title: string; count: number };
+type YearLink = { year: number; title: string; count: number; photo?: string };
 type Turn = 'next' | 'prev';
 
 const monthOf = (item: DiaryItem) => Number(item.iso.slice(5, 7));
@@ -39,10 +39,12 @@ const handDate = (iso: string) => {
   return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 ${WEEK[d.getUTCDay()]}요일`;
 };
 const short = (text: string, n = 18) => (text.length > n ? text.slice(0, n).trimEnd() + '…' : text);
-/** 다른 해로 넘어갈 때 어느 쪽으로 넘겼는지 다음 화면에 알려 줍니다. */
-const TURN_KEY = 'diary:turn';
-/** 책장이 넘어가는 시간. 이만큼 넘긴 뒤 다음 해를 엽니다. */
-const TURN_MS = 460;
+declare global {
+  interface Window {
+    /** 다른 해로 넘기는 필름이 새 해가 자리 잡기를 기다리는 동안 둡니다. */
+    __diaryArrived?: () => void;
+  }
+}
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 type Props = {
@@ -58,7 +60,6 @@ type Props = {
 export default function DiaryBrowser({ year, prev, next, years, items, children }: Props) {
   const [current, setCurrent] = useState(items[0]?.id);
   const feedRef = useRef<HTMLDivElement>(null);
-  const mainRef = useRef<HTMLDivElement>(null);
   const tocRef = useRef<HTMLOListElement>(null);
   const router = useRouter();
   const index = Math.max(0, items.findIndex((item) => item.id === current));
@@ -183,47 +184,49 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
   }, [go, items]);
 
   // ───── 다른 해로 넘기기 ─────
-  // 지금 해가 책장처럼 넘어가는 동안 다음 해를 미리 받아 두고, 다 넘어가면 엽니다.
-  // 다음 해가 늦게 오면 그때만 행성이 화면으로 덮습니다.
-  const [turning, setTurning] = useState<Turn | null>(null);
-  const [waiting, setWaiting] = useState<number | null>(null);
-  const [entering, setEntering] = useState<Turn | null>(null);
+  // 필름 한 줄이 화면 앞을 지나가며 다음 해의 대표 사진에서 잠깐 멈추고, 그 사이에 다음 해를 엽니다. (filmCut.ts)
+  // 앞뒤 해의 화면과 대표 사진은 미리 받아 두어 필름이 머무는 시간 안에 대개 준비가 끝납니다.
   useEffect(() => {
-    if (prev) router.prefetch(`/diary/${prev.year}/`);
-    if (next) router.prefetch(`/diary/${next.year}/`);
-  }, [prev, next, router]);
+    for (const y of [prev, next]) {
+      if (!y) continue;
+      router.prefetch(`/diary/${y.year}/`);
+      if (y.photo) new Image().src = y.photo;
+    }
+    const here = years.find((y) => y.year === year)?.photo;
+    if (here) new Image().src = here;
+  }, [prev, next, router, years, year]);
+  // 새 해가 자리를 잡고 한 번 그려지면, 기다리던 필름에 걷혀도 된다고 알립니다.
   useEffect(() => {
-    const dir = sessionStorage.getItem(TURN_KEY) as Turn | null;
-    sessionStorage.removeItem(TURN_KEY);
-    if (dir !== 'next' && dir !== 'prev') return;
-    setEntering(dir);
-    const t = setTimeout(() => setEntering(null), 700);
-    return () => clearTimeout(t);
-  }, [year]);
-  const turnTo = (to: number) => (e?: MouseEvent) => {
+    const arrived = window.__diaryArrived;
+    if (!arrived) return;
+    window.__diaryArrived = undefined;
+    requestAnimationFrame(() => requestAnimationFrame(() => arrived()));
+  }, []);
+  const turningRef = useRef(false);
+  const turnTo = (to: number) => async (e?: MouseEvent) => {
     if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)) return;
     e?.preventDefault();
-    if (turning || to === year) return;
-    const dir: Turn = to > year ? 'next' : 'prev';
-    sessionStorage.setItem(TURN_KEY, dir);
-    const main = mainRef.current;
-    if (main) {
-      // 책장은 지금 보이는 화면 한가운데를 기준으로 넘어가게 합니다.
-      main.style.setProperty('--turn-y', `${innerHeight / 2 - main.getBoundingClientRect().top}px`);
+    if (turningRef.current || to === year) return;
+    const url = `/diary/${to}/`;
+    const sorted = [...years].sort((a, b) => a.year - b.year);
+    const at = sorted.findIndex((y) => y.year === to);
+    const here = sorted.find((y) => y.year === year);
+    if (reduced() || at < 0 || !here) {
+      router.push(url);
+      return;
     }
-    const open = () => {
-      router.push(`/diary/${to}/`);
-      setWaiting(to);
-    };
-    if (reduced()) return open();
-    setTurning(dir);
-    setTimeout(open, TURN_MS);
+    turningRef.current = true;
+    const film = openFilm(here, sorted[at], sorted[at + (to > year ? 1 : -1)]);
+    const arrived = new Promise<void>((resolve) => {
+      window.__diaryArrived = resolve;
+    });
+    await film.covered;
+    router.push(url);
+    // 오래 걸리면 기다리지 않고 걷습니다. 그때는 불러오는 화면이 대신 보입니다.
+    await Promise.race([arrived, new Promise((resolve) => setTimeout(resolve, 4000))]);
+    film.close();
+    turningRef.current = false;
   };
-  useEffect(() => {
-    if (waiting === null) return;
-    const t = setTimeout(() => setTurning(null), 8000);
-    return () => clearTimeout(t);
-  }, [waiting]);
 
   const yearButton = (y: YearLink | undefined, dir: Turn) =>
     y ? (
@@ -313,7 +316,7 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
           </label>
         )}
       </aside>
-      <div ref={mainRef} className={s.main} data-turn={turning ?? undefined} data-enter={entering ?? undefined}>
+      <div className={s.main}>
         <nav className={s.turnBar} aria-label="다른 해의 일기장">
           {yearButton(prev, 'prev')}
           {yearButton(next, 'next')}
@@ -353,11 +356,6 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
           )}
         </nav>
       </div>
-      {waiting !== null && (
-        <div className={s.leaving}>
-          <PlanetLoader label={`${waiting}년 일기장을 펼치는 중`} />
-        </div>
-      )}
     </div>
   );
 }

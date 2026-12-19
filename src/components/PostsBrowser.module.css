@@ -253,6 +253,17 @@
   font-size: 18px;
   color: #d9b26a;
 }
+/* 커피 든 행성이 둘이 머리 밑줄 위에 앉도록, 오른쪽 끝에 자리를 비워 두고 발끝을 줄에 맞춥니다. */
+.topicHead.withPair {
+  position: relative;
+  padding-right: 112px;
+}
+.headPair {
+  position: absolute;
+  right: 0;
+  bottom: -3px;
+  width: 98px;
+}
 
 /* 떠도는 생각들은 굵은 선 하나로 개발 이야기와 나누고, 안에서는 회고의 종류로 나눕니다. */
 .section.journal {
@@ -359,6 +370,12 @@
   }
   .topic {
     scroll-margin-top: 150px;
+  }
+  .topicHead.withPair {
+    padding-right: 84px;
+  }
+  .headPair {
+    width: 74px;
   }
 }
 

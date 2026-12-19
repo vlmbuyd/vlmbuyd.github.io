@@ -107,9 +107,9 @@ export default function ShelfPage() {
       seed="reviews"
       art={
         <span className={s.artPair}>
-          {/* 보내 준 문장 그림과 머리띠 사진에서 배경을 걷어 내고 사이트 연필 색에 맞춰 다시 칠한 그림 */}
-          <img className={s.emblem} src="/photos/review-wings.webp" alt="" width={300} height={387} loading="lazy" decoding="async" />
-          <img className={s.band} src="/photos/review-headband.webp" alt="" width={640} height={228} loading="lazy" decoding="async" />
+          {/* 보내 준 문장 그림과 머리띠 사진의 윤곽을 따라 블로그 낙서 결(분필 같은 연필 선, 거친 칠)로 다시 그린 그림 */}
+          <img className={s.emblem} src="/photos/review-wings.webp" alt="" width={260} height={332} loading="lazy" decoding="async" />
+          <img className={s.band} src="/photos/review-headband.webp" alt="" width={520} height={188} loading="lazy" decoding="async" />
         </span>
       }
     >
