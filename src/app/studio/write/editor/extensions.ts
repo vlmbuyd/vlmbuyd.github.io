@@ -5,7 +5,7 @@
  * 손 밑줄(==), 손 동그라미((( ))), 궁금한 점 상자(> [!question])처럼 블로그에만 있는 것도 여기서 정합니다.
  * 편집기가 모르는 HTML은 rawBlock 과 inlineHtml 에 원문 그대로 담아 두었다가 그대로 내보냅니다.
  */
-import { Extension, InputRule, Mark, Node, mergeAttributes, markInputRule, wrappingInputRule, type CommandProps, type Editor } from '@tiptap/react';
+import { Extension, InputRule, Mark, Node, mergeAttributes, markInputRule, textInputRule, wrappingInputRule, type CommandProps, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { BlogCodeBlock } from './sketchView';
 import Bold from '@tiptap/extension-bold';
@@ -390,6 +390,11 @@ const NotionKeys = Extension.create({
       }),
       // " 띄어쓰기 → 인용 (노션의 인용 규칙)
       ...(quote ? [wrappingInputRule({ find: /^["“]\s$/, type: quote })] : []),
+      // 노션처럼 -> 를 치는 순간 → 로, <- 는 ← 로 바뀝니다. ← 뒤에 > 를 치면 ↔ 가 됩니다.
+      // 바로 뒤에 지우기를 누르면 친 글자 그대로 돌아갑니다. 코드 블록과 인라인 코드 안에서는 바꾸지 않습니다.
+      textInputRule({ find: /->$/, replace: '→' }),
+      textInputRule({ find: /<-$/, replace: '←' }),
+      textInputRule({ find: /←>$/, replace: '↔' }),
     ];
   },
 });

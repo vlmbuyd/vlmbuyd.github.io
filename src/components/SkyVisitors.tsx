@@ -3,7 +3,8 @@
  * 글을 읽다 보면 가끔 생기는 작은 재미.
  * - 이스터에그 손님: data-visitors 표시가 있는 페이지(글 안, 글 목록)에서 페이지를 열 때마다 확률로 정합니다. 그래서 어떤 글에서 나올지,
  *   언제 어디서 무엇이 나올지 모릅니다. 취향을 담은 오브제 하나가 본문 옆 빈 여백으로 쓱 들어와 몇 초 둥실 떠 있다가,
- *   시간이 지나면 흘러가 사라지고, 스크롤을 내리면 페이지와 함께 밀려 올라가 사라지고, 마우스를 올리거나 누르면 우주로 휙 밀려 나갑니다.
+ *   시간이 지나면 쓱 흘러가 사라지고, 마우스를 올리거나 누르면 우주로 휙 밀려 나갑니다.
+ *   스크롤과는 상관없이 화면의 제자리에 떠 있어서, 글을 넘기는 동안 갑자기 사라지거나 다시 나타나지 않습니다.
  *   한 페이지에 둘까지만, 같은 오브제가 연달아 나오지 않게 최근에 본 것은 건너뜁니다. 여백이 모자란 화면에서는 오른쪽 가장자리에 살짝만 걸칩니다.
  * - 별똥별: 어느 페이지에서나, 글을 읽는 중에도 아주 가끔 한 번 지나갑니다. 드물게 지나가니 자리는 가리지 않고 본문 위로도 지나가며,
  *   색보다 둥근 머리와 은은한 빛, 길게 흐려지는 꼬리로 예쁘게 둡니다.
@@ -208,7 +209,7 @@ export default function SkyVisitors() {
     return () => window.clearTimeout(t);
   }, [path]);
 
-  // 들어와서 떠 있다가, 시간이 지나면 흘러가고, 스크롤하면 페이지와 함께 밀려납니다.
+  // 들어와서 몇 초 떠 있다가 쓱 흘러가 사라집니다. 스크롤해도 화면의 제자리에 그대로 머뭅니다.
   useEffect(() => {
     const outer = outerEl.current;
     const mid = midEl.current;
@@ -232,28 +233,14 @@ export default function SkyVisitors() {
       current = mid.animate(
         [
           { transform: 'none', opacity: 0.85 },
-          { transform: `translate(${guest.side * between(30, 70)}px, -${between(50, 90)}px) rotate(${guest.side * 18}deg)`, opacity: 0 },
+          { transform: `translate(${guest.side * between(24, 48)}px, -${between(28, 48)}px) rotate(${guest.side * 10}deg)`, opacity: 0 },
         ],
-        { duration: 1800, easing: 'ease-in', fill: 'forwards' },
+        { duration: 2200, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' },
       );
       current.onfinish = done;
     }, guest.stay);
-    const y0 = window.scrollY;
-    let raf = 0;
-    const onScroll = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const dy = window.scrollY - y0;
-        outer.style.transform = `translateY(${-dy}px)`;
-        const top = guest.y - dy;
-        if (top < -guest.w * 1.4 || top > window.innerHeight + 20) done();
-      });
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener('scroll', onScroll);
-      cancelAnimationFrame(raf);
       current.cancel();
       enter.cancel();
     };
