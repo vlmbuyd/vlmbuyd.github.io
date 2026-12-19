@@ -586,7 +586,8 @@
   position: absolute;
   left: 0;
   bottom: calc(34% - 8px);
-  width: 100%;
+  /* 오른쪽 끝(본문 폭 끝)에 날개가 닿지 않게 남겨 둡니다. */
+  width: 90%;
 }
 .emblem,
 .band {
@@ -595,12 +596,12 @@
   height: auto;
 }
 .band {
-  flex: 0 0 58%;
+  flex: 0 0 56%;
   rotate: -4deg;
   filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.35));
 }
 .emblem {
-  flex: 0 0 34%;
+  flex: 0 0 36%;
   rotate: 4deg;
   filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
 }
