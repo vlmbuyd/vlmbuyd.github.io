@@ -4,3 +4,7 @@ out/
 .DS_Store
 .env
 *.tsbuildinfo
+
+desktop/dist/
+desktop/ui/
+desktop/build/

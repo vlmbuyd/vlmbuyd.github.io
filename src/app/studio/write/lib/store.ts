@@ -89,7 +89,12 @@ export async function getDraft(id: string) {
   return wrap((await tx('drafts')).get(id) as IDBRequest<Draft | undefined>);
 }
 export async function putDraft(d: Draft) {
-  await wrap((await tx('drafts', 'readwrite')).put(d));
+  const store = await tx('drafts', 'readwrite');
+  await new Promise<void>((resolve, reject) => {
+    store.transaction.oncomplete = () => resolve();
+    store.transaction.onabort = () => reject(store.transaction.error);
+    store.put(d);
+  });
 }
 export async function deleteDraft(id: string) {
   await wrap((await tx('drafts', 'readwrite')).delete(id));

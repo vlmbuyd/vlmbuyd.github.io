@@ -5,8 +5,9 @@
  * 키와 토큰은 이 브라우저(localStorage)에만 두고 어디에도 올리지 않습니다.
  */
 import { useEffect, useRef, useState } from 'react';
+import { desktop } from '@/lib/desktop';
 import { MODEL_KEY, MODELS, readSetting } from '../lib/revise';
-import { loadSkillFromFiles, loadSkillFromGitHub, type Skill } from '../lib/skill';
+import { useLocalSkill, loadSkillFromFiles, loadSkillFromGitHub, type Skill } from '../lib/skill';
 import s from '../write.module.css';
 import Setup from './Setup';
 import Choice from './Choice';
@@ -59,7 +60,12 @@ export default function Settings({ skill, setSkill, onClose }: { skill: Skill | 
             <Setup always onSkill={setSkill} />
           </section>
 
-          <section className={s.group}>
+          {desktop ? (
+            <section className={s.group}>
+              <h3>Claude Code</h3>
+              <p className={s.hint}>이 Mac에 로그인한 Claude 계정으로 Sonnet을 사용해요. 퇴고할 때는 고른 부분과 앞뒤 문단, 글쓰기 지침을 함께 보내요.</p>
+            </section>
+          ) : <section className={s.group}>
             <h3>퇴고와 그림에 쓸 모델</h3>
             <p className={s.hint}>
               요금은 넣은 키의 Anthropic API 계정으로 청구돼요. 고칠 문단과 앞뒤 문단, 라이팅 스킬 지침만 보내고, 지침은 캐시해서 두 번째부터는 싸게 읽혀요.
@@ -78,19 +84,24 @@ export default function Settings({ skill, setSkill, onClose }: { skill: Skill | 
                 }}
               />
             </div>
-          </section>
+          </section>}
 
           <section className={s.group}>
             <h3>라이팅 스킬</h3>
             {skill ? (
               <p>
-                {skill.from === 'github' ? `GitHub 의 writing-skill (${skill.version})` : '고른 폴더의 writing-skill'} 을 {new Date(skill.loadedAt).toLocaleString('ko-KR')} 에 읽어 뒀어요. 지침은 이 기기에만 있어요.
+                {skill.from === 'local' ? 'Mac에 설치한 writing 스킬' : skill.from === 'github' ? `GitHub 의 writing-skill (${skill.version})` : '고른 폴더의 writing-skill'} 을 {new Date(skill.loadedAt).toLocaleString('ko-KR')} 에 읽어 뒀어요. 지침은 이 기기에만 있어요.
               </p>
             ) : (
               <p>아직 읽지 않았어요. 아래 두 방법 중 하나로 읽어 주세요.</p>
             )}
             <p className={s.hint}>위 GitHub 토큰으로 읽어요. 토큰 없이 쓰려면 이 기기에 내려받은 writing-skill 폴더를 골라도 돼요.</p>
             <div className={s.row}>
+              {desktop && <button type="button" onClick={async () => {
+                const next = await useLocalSkill();
+                if (next) setSkill(next);
+                setSkillMsg(next ? 'Mac에 설치한 스킬을 다시 읽었어요.' : 'Mac에서 writing 스킬을 찾지 못했어요.');
+              }}>Mac에서 불러오기</button>}
               <button type="button" onClick={fromGitHub} disabled={loading}>
                 {loading ? '읽는 중' : 'GitHub 에서 불러오기'}
               </button>

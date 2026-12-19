@@ -1973,3 +1973,28 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.desktopBar, .connections {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.desktopBar a { margin-right: auto; }
+.connections {
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--text-2);
+}
+.connections span + span {
+  border-left: 1px solid var(--line-strong);
+  padding-left: 10px;
+}
+.connections span:last-child {
+  border: 0;
+  margin-left: auto;
+  color: var(--text-3);
+}

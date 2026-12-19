@@ -1,0 +1,35 @@
+{
+  "name": "vlmbuyd-blog",
+  "productName": "블로그",
+  "description": "블로그 글쓰기 편집기",
+  "author": "vlmbuyd",
+  "version": "0.1.0",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "prepare:ui": "cd .. && NEXT_PUBLIC_DESKTOP=1 npm run build && node desktop/bundle.cjs",
+    "start": "npm run prepare:ui && electron .",
+    "test": "NEXT_PUBLIC_DESKTOP=1 node --experimental-transform-types --import ../skills/blog-visuals/scripts/register.mjs --test tests/*.test.mjs",
+    "package": "npm run prepare:ui && npm run bundle",
+    "bundle": "node -e \"require('electron')\" && electron-builder --mac dir --arm64",
+    "smoke": "electron tests/smoke.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.4.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.vlmbuyd.studio",
+    "files": [
+      "*.cjs",
+      "!bundle.cjs",
+      "ui/**/*"
+    ],
+    "electronDist": "node_modules/electron/dist",
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "identity": "-"
+    }
+  }
+}
