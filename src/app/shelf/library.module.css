@@ -566,9 +566,9 @@
 .introArt > * {
   width: 100%;
 }
-/* 두 그림을 나란히 둘 때: 머리띠를 땅에 눕히고 그 오른쪽에 날개 문장을 세웁니다. 서로 겹치지 않게 틈을 둡니다.
-   넓은 화면에서는 쪽지에서 빠져나온 연필 줄이 끝나는 땅(줄 칸 높이의 2/3쯤)에 머리띠 왼쪽 끝이 닿도록 칸의 왼쪽 아래에 붙입니다.
-   두 그림이 나란히 들어가도록 이 쪽지만 그림 칸을 조금 넓힙니다. */
+/* 두 그림을 함께 둘 때: 노트 곁에 툭툭 붙여 둔 스티커처럼 높이와 기울기를 엇갈려 둡니다. 서로 겹치지 않습니다.
+   넓은 화면에서는 머리띠를 쪽지에서 빠져나온 연필 줄이 끝나는 땅(줄 칸 높이의 2/3쯤)에 비스듬히 눕히고,
+   날개 문장은 그 오른쪽 위에 반대로 기울여 붙입니다. 두 그림이 들어가도록 이 쪽지만 그림 칸을 조금 넓힙니다. */
 .introRow:has(.artPair) {
   grid-template-columns: minmax(0, 46em) minmax(40px, 1fr) minmax(170px, 212px);
 }
@@ -577,33 +577,68 @@
   max-width: 212px;
 }
 .artPair {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  gap: 8%;
-}
-.introArt > .artPair {
   position: absolute;
-  left: 0;
-  bottom: calc(34% - 8px);
-  /* 오른쪽 끝(본문 폭 끝)에 날개가 닿지 않게 남겨 둡니다. */
-  width: 90%;
+  inset: 0;
+  display: block;
 }
 .emblem,
 .band {
+  position: absolute;
   display: block;
-  min-width: 0;
   height: auto;
+  transition:
+    translate var(--t-slow) var(--ease),
+    scale var(--t-slow) var(--ease);
 }
 .band {
-  flex: 0 0 56%;
-  rotate: -4deg;
+  left: 0;
+  bottom: calc(34% - 12px);
+  width: 56%;
+  rotate: -8deg;
   filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.35));
 }
 .emblem {
-  flex: 0 0 36%;
-  rotate: 4deg;
+  right: 8%;
+  bottom: calc(34% + 64px);
+  width: 36%;
+  rotate: 11deg;
   filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
+}
+
+/* 활동, 프로젝트 머리 그림과 같은 움직임: 늘 천천히 떠다니고(drift) 선이 은은하게 꿈틀거립니다.
+   마우스를 올리면 살짝 떠오르고 선이 pencil-boil 만큼 꿈틀거립니다. */
+@media (prefers-reduced-motion: no-preference) {
+  .band,
+  .emblem {
+    animation: sticker-drift var(--t-drift) var(--ease-in-out) infinite alternate;
+  }
+  .emblem {
+    animation-delay: calc(var(--t-drift) * -0.6);
+  }
+  .band {
+    filter: url(#photo-boil) drop-shadow(0 6px 10px rgb(0 0 0 / 0.35));
+  }
+  .emblem {
+    filter: url(#photo-boil) drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
+  }
+  .artPair:hover .band {
+    translate: 0 -5px;
+    scale: 1.03;
+    filter: url(#photo-boil-strong) drop-shadow(0 8px 12px rgb(0 0 0 / 0.35));
+  }
+  .artPair:hover .emblem {
+    translate: 0 -6px;
+    scale: 1.03;
+    filter: url(#photo-boil-strong) drop-shadow(0 8px 12px rgb(0 0 0 / 0.3));
+  }
+}
+@keyframes sticker-drift {
+  from {
+    transform: translate(0, 0) rotate(-3deg);
+  }
+  to {
+    transform: translate(-6px, 5px) rotate(3deg);
+  }
 }
 @media (max-width: 900px) {
   .introRow {
@@ -627,20 +662,29 @@
   .introRow > .recordsIntro {
     padding-right: clamp(20px, 3vw, 34px);
   }
-  .artPair .band {
-    display: none;
+  /* 좁은 화면: 날개는 쪽지 오른쪽 위 모서리에, 머리띠는 오른쪽 아래 모서리에 걸쳐 붙입니다. 글과 닿지 않게 테두리 바깥쪽으로 내놓습니다. */
+  .introArt:has(> .artPair) {
+    inset: 0;
+    width: auto;
+    max-width: none;
+    pointer-events: none;
   }
-  .artPair {
-    display: block;
+  .artPair img {
+    pointer-events: auto;
   }
   .emblem {
-    width: 56%;
-    margin-left: 34%;
-  }
-  .introArt > .artPair {
-    position: relative;
+    top: -46px;
+    right: 12px;
     bottom: auto;
-    width: 100%;
+    width: 58px;
+    rotate: 10deg;
+  }
+  .band {
+    left: auto;
+    right: 22px;
+    bottom: -30px;
+    width: 112px;
+    rotate: -6deg;
   }
 }
 

@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import OwnerEdit from '@/components/OwnerEdit';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -110,9 +109,9 @@ export default function ShelfPage() {
       art={
         <span className={s.artPair}>
           {/* 보내 준 문장 그림과 머리띠 사진의 윤곽을 따라 블로그 낙서 결(분필 같은 연필 선, 거친 칠)로 다시 그린 그림.
-              마우스를 올리면 활동 목록의 그림처럼 천천히 울렁입니다(global.css 의 dance-on-hover). */}
-          <img className={clsx(s.band, 'dancer')} src="/photos/review-headband.webp" alt="" width={520} height={188} loading="lazy" decoding="async" />
-          <img className={clsx(s.emblem, 'dancer')} src="/photos/review-wings.webp" alt="" width={260} height={334} loading="lazy" decoding="async" />
+              활동, 프로젝트 머리 그림처럼 늘 천천히 떠다니며 선이 꿈틀거리고, 마우스를 올리면 더 살아납니다. */}
+          <img className={s.band} src="/photos/review-headband.webp" alt="" width={520} height={188} loading="lazy" decoding="async" />
+          <img className={s.emblem} src="/photos/review-wings.webp" alt="" width={260} height={334} loading="lazy" decoding="async" />
         </span>
       }
     >

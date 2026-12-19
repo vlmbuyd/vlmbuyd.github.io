@@ -22,15 +22,29 @@ function filter(id: string, g: Grain) {
   );
 }
 
+/** 결 없이 윤곽만 흔드는 필터. 이미 연필 결을 입힌 사진 그림에 씁니다. pencil-boil 과 같은 박자로 seed 를 바꿔 선이 꿈틀거립니다. */
+function photoBoil(id: string, scale: number) {
+  const g = GRAIN.photoBoil;
+  const box = `x="-${g.pad}%" y="-${g.pad}%" width="${100 + 2 * g.pad}%" height="${100 + 2 * g.pad}%"`;
+  return (
+    `<filter id="${id}" ${box} color-interpolation-filters="sRGB">` +
+    `<feTurbulence type="fractalNoise" baseFrequency="${g.warp}" numOctaves="${g.octaves}" seed="${g.seeds[0]}" result="warp">` +
+    `<animate attributeName="seed" values="${g.seeds.join(';')}" dur="${g.dur}" calcMode="discrete" repeatCount="indefinite"/>` +
+    `</feTurbulence>` +
+    `<feDisplacementMap in="SourceGraphic" in2="warp" scale="${scale}" xChannelSelector="R" yChannelSelector="G"/>` +
+    `</filter>`
+  );
+}
+
 const h = GRAIN.hatch;
 const HATCH = `<pattern id="hatch" width="${h.size}" height="${h.size}" patternUnits="userSpaceOnUse" patternTransform="rotate(${h.angle})"><line x1="0" y1="0" x2="0" y2="${h.size}" stroke="${h.color}" stroke-width="${h.width}" stroke-linecap="round"/></pattern>`;
 
 /** 파일 하나로 뽑는 그림에 넣는 기본 연필 결과 빗금 */
 export const PENCIL_FILTERS = filter('pencil', GRAIN.pencil) + HATCH;
 
-/** 사이트 전체가 함께 쓰는 필터 모음: pencil, pencil-mark, pencil-fine, pencil-boil, pencil-wild, hatch */
+/** 사이트 전체가 함께 쓰는 필터 모음: pencil, pencil-mark, pencil-fine, pencil-boil, pencil-wild, photo-boil, photo-boil-strong, hatch */
 export function pencilDefs() {
-  return filter('pencil', GRAIN.pencil) + filter('pencil-mark', GRAIN.mark) + filter('pencil-fine', GRAIN.fine) + filter('pencil-boil', GRAIN.boil) + filter('pencil-wild', GRAIN.wild) + HATCH;
+  return filter('pencil', GRAIN.pencil) + filter('pencil-mark', GRAIN.mark) + filter('pencil-fine', GRAIN.fine) + filter('pencil-boil', GRAIN.boil) + filter('pencil-wild', GRAIN.wild) + photoBoil('photo-boil', GRAIN.photoBoil.soft) + photoBoil('photo-boil-strong', GRAIN.photoBoil.strong) + HATCH;
 }
 
 const p = GRAIN.paperFile;

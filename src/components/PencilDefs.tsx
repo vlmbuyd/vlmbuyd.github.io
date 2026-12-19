@@ -5,6 +5,7 @@
  * - pencil-fine : 작은 아이콘 안쪽의 기호처럼 모양이 먼저 읽혀야 하는 선. 덜 흔들고 결을 옅게 입힙니다.
  * - pencil-boil : 같은 효과를 1초에 일곱 번 정도 바꿔 GIF처럼 선이 떨리게 합니다.
  * - pencil-wild : 마우스를 올렸을 때 쓰는 더 크게 떨리는 버전. 손으로 그린 애니메이션처럼 보이게 합니다.
+ * - photo-boil, photo-boil-strong : 결 없이 윤곽만 꿈틀거리게 하는 버전. 이미 결이 있는 사진 그림에 씁니다(평소, 마우스를 올렸을 때).
  * - hatch       : 색연필로 빗금 친 면
  */
 import { pencilDefs } from '@ds/visuals/pencil';
