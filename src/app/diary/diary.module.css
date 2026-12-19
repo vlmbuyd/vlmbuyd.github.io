@@ -829,6 +829,28 @@
   color: var(--text);
 }
 /* 하루를 다 적고 끝에 긋는 짧은 연필 줄 */
+/* 같은 날 이어 적은 일기. 날짜는 한 번만 적고, 짧은 연필선으로 앞 일기와 나눕니다. */
+.part {
+  position: relative;
+  z-index: 1;
+  margin-top: 1lh;
+  scroll-margin-top: 36px;
+}
+.partRule {
+  display: block;
+  width: 72px;
+  height: 9px;
+  margin: 0 0 22px;
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 45%, transparent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  overflow: visible;
+}
+.part > .when {
+  display: block;
+  margin-bottom: 4px;
+}
 .endMark {
   display: block;
   width: 54px;

@@ -61,8 +61,10 @@ export default async function DiaryYearPage({ params }: Params) {
   const album = albums[index];
   if (!album) notFound();
   const { cover, entries } = album;
-  const years = albums.map((a) => ({ year: a.year, title: a.cover.title, count: a.entries.length, photo: a.cover.photo }));
-  const items = await Promise.all(entries.map(async (e) => {
+  // 같은 날 적은 일기는 한 장에 이어 적습니다. 그래서 '몇 장'은 일기를 적은 날의 수입니다.
+  const days = (list: { data: { date: Date } }[]) => new Set(list.map((e) => e.data.date.toISOString().slice(0, 10))).size;
+  const years = albums.map((a) => ({ year: a.year, title: a.cover.title, count: days(a.entries), photo: a.cover.photo }));
+  const entryItems = await Promise.all(entries.map(async (e) => {
     const iso = e.data.date.toISOString().slice(0, 10);
     const { html } = await renderMarkdown(e.body, { breaks: true, renderer: diaryRenderer });
     return {
@@ -78,6 +80,12 @@ export default async function DiaryYearPage({ params }: Params) {
       ),
     };
   }));
+  const items: (typeof entryItems[number] & { more: Omit<typeof entryItems[number], 'margin' | 'date' | 'iso'>[] })[] = [];
+  for (const item of entryItems) {
+    const day = items.at(-1);
+    if (day?.iso === item.iso) day.more.push({ id: item.id, when: item.when, title: item.title, preview: item.preview, html: item.html });
+    else items.push({ ...item, more: [] });
+  }
 
   return (
     <div className={clsx('wrap', s.page)} style={vars({

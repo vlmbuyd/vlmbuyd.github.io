@@ -19,6 +19,9 @@ import DiaryProgress from './DiaryProgress';
 import { openFilm } from './filmCut';
 import s from './diary.module.css';
 
+/** 같은 날 이어 적은 두 번째 일기부터. 날짜는 앞 일기와 같아서 적지 않습니다. */
+type DiaryPart = { id: string; when?: string; title?: string; preview: string; html: string };
+
 type DiaryItem = {
   id: string;
   date: string;
@@ -29,6 +32,8 @@ type DiaryItem = {
   html: string;
   /** 이 장에만 곁들이는 작은 그림 */
   margin?: ReactNode;
+  /** 같은 날 이어 적은 일기 */
+  more?: DiaryPart[];
 };
 
 type YearLink = { year: number; title: string; count: number; photo?: string };
@@ -42,6 +47,9 @@ const handDate = (iso: string) => {
   return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 ${WEEK[d.getUTCDay()]}요일`;
 };
 const short = (text: string, n = 18) => (text.length > n ? text.slice(0, n).trimEnd() + '…' : text);
+/** 목차와 날짜 고르기에 적는 그날의 이름. 같은 날 여러 편을 적었으면 제목을 이어 적습니다. */
+const dayLabel = (item: DiaryItem, n = 22) =>
+  [item, ...(item.more ?? [])].map((p) => p.title ?? short(p.preview, n)).join(', ');
 declare global {
   interface Window {
     /** 다른 해로 넘기는 필름이 새 해가 자리 잡기를 기다리는 동안 둡니다. */
@@ -125,11 +133,13 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
-    const target = pages.find((page) => page.id === decodeURIComponent(location.hash.slice(1)));
+    // 주소의 # 가 같은 날 이어 적은 일기를 가리키면 그 일기가 든 장을 찾아 그 자리로 갑니다.
+    const anchor = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const target = anchor?.closest<HTMLElement>('[data-entry]');
     let active = true;
-    if (target) {
+    if (anchor && target) {
       document.fonts.ready.then(() => {
-        if (active) target.scrollIntoView({ behavior: 'instant' });
+        if (active) anchor.scrollIntoView({ behavior: 'instant' });
       });
     }
     schedule();
@@ -149,7 +159,7 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
     if (!feed || reduced()) return;
     const pages = Array.from(feed.querySelectorAll<HTMLElement>('[data-entry]'));
     const show = (el: Element) => el.setAttribute('data-shown', '');
-    const target = pages.find((page) => page.id === decodeURIComponent(location.hash.slice(1)));
+    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)))?.closest<HTMLElement>('[data-entry]') ?? undefined;
     if (target) show(target);
     feed.setAttribute('data-unfold', '');
     const observer = new IntersectionObserver(
@@ -316,7 +326,7 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
                             }}
                           >
                             <span className={s.tocDay}>{Number(item.iso.slice(8))}일</span>
-                            <span className={s.tocTitle}>{item.title ?? short(item.preview, 22)}</span>
+                            <span className={s.tocTitle}>{dayLabel(item)}</span>
                           </a>
                         </li>
                       );
@@ -348,7 +358,7 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
             <span aria-hidden="true">{items[index].date.slice(3)}</span>
             <select aria-label="날짜 선택" value={current} onChange={(e) => go(e.target.value)}>
               {items.map((item) => (
-                <option key={item.id} value={item.id}>{item.date.slice(3)} {item.title ?? item.preview}</option>
+                <option key={item.id} value={item.id}>{item.date.slice(3)} {dayLabel(item, 40)}</option>
               ))}
             </select>
           </label>
@@ -446,6 +456,23 @@ function Sheet({ item, tilt, current }: { item: DiaryItem; tilt: -1 | 0 | 1; cur
         </div>
       )}
       <div className={s.body} dangerouslySetInnerHTML={{ __html: item.html }} />
+      {item.more?.map((part) => (
+        <section key={part.id} id={part.id} className={s.part} aria-labelledby={`h-${part.id}`}>
+          <svg className={s.partRule} viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
+            <path d={underlinePath('part' + part.id)} pathLength={1} />
+          </svg>
+          {part.when && <span className={s.when}>{part.when}</span>}
+          <h3 id={`h-${part.id}`} className={clsx(s.sheetTitle, 'hand', !part.title && 'sr-only')}>
+            {part.title ?? part.preview}
+            {part.title && (
+              <svg className={s.titleStroke} viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
+                <path d={underlinePath('t' + part.id)} pathLength={1} />
+              </svg>
+            )}
+          </h3>
+          <div className={s.body} dangerouslySetInnerHTML={{ __html: part.html }} />
+        </section>
+      ))}
       <svg className={s.endMark} viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
         <path d={underlinePath('end' + item.id)} pathLength={1} />
       </svg>
