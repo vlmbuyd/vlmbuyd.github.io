@@ -12,6 +12,7 @@ import BookList from './BookList';
 import IntroNote from './IntroNote';
 import SisyphusArt from './SisyphusArt';
 import JournalRail, { type RailEntry } from './JournalRail';
+import ReviewCards from './ReviewCards';
 import Volume from './Volume';
 import { journalEntry } from './entries';
 import SeriesPreview from './SeriesPreview';
@@ -131,7 +132,14 @@ export default function ShelfPage() {
     <>
       {reviewsIntro}
       {screenReviews.length ? (
-        <JournalRail noun="감상평" entries={screenReviews.map(journalEntry)} />
+        <>
+          <div className={s.shelfHead}>
+            <h2>
+              감상평 <small>{screenReviews.length}편</small>
+            </h2>
+          </div>
+          <ReviewCards posts={[...screenReviews].sort((a, b) => b.data.date.getTime() - a.data.date.getTime())} />
+        </>
       ) : (
         <div className={s.emptyReviews}>
           <Doodle name="clapper" ink="var(--text)" paper="var(--surface-2)" />
