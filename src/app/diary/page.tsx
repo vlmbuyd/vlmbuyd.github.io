@@ -3,6 +3,7 @@ import { lineBreaks } from '@/components/Lines';
 import type { Metadata } from 'next';
 import clsx from 'clsx';
 import { getDiaryYears } from '@/lib/diary';
+import { journalPhotoStyle } from '@/lib/journalPhoto';
 import { PENCILS } from '@ds/tokens';
 import { vars } from '@/lib/css';
 import Doodle from '@/components/Doodle';
@@ -32,7 +33,7 @@ export default function DiaryPage() {
     // 접힌 책등은 사진을 채워 자르고, 펼친 해는 사진 전체를 비율 그대로 보여 줍니다.
     picture: cover.photo ? (
       <span className={s.yearPhoto}>
-        <img className={s.fill} src={cover.photo} decoding="async" alt="" />
+        <img className={s.fill} src={cover.photo} style={journalPhotoStyle(cover.photo)} decoding="async" alt="" />
         <img className={s.whole} src={cover.photo} decoding="async" alt="" />
       </span>
     ) : (

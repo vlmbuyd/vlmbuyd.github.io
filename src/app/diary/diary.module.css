@@ -18,7 +18,6 @@
 }
 .yearPhoto img.fill {
   object-fit: cover;
-  object-position: center;
 }
 .yearPhoto img.whole {
   object-fit: contain;
@@ -36,6 +35,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .yearPhoto img.fill {
     transition:
+      object-position 640ms var(--ease),
       filter 480ms var(--ease),
       transform 700ms var(--ease);
   }
