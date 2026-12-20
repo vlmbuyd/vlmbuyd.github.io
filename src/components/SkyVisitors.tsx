@@ -6,6 +6,8 @@
  *   시간이 지나면 쓱 흘러가 사라지고, 마우스를 올리거나 누르면 우주로 휙 밀려 나갑니다.
  *   스크롤과는 상관없이 화면의 제자리에 떠 있어서, 글을 넘기는 동안 갑자기 사라지거나 다시 나타나지 않습니다.
  *   한 페이지에 둘까지만, 같은 오브제가 연달아 나오지 않게 최근에 본 것은 건너뜁니다. 여백이 모자란 화면에서는 오른쪽 가장자리에 살짝만 걸칩니다.
+ *   스파이더맨 둘은 거미줄에 매달려 들릅니다. 하나는 위에서 줄을 타고 내려와 거꾸로 매달려 있다가 웹스윙으로 휙 사라지고,
+ *   다른 하나는 바깥에서 웹스윙으로 날아 들어와 잠깐 멈췄다가 그대로 이어서 지나갑니다. 줄은 화면 위 바깥까지 곧게 이어집니다.
  * - 별똥별: 어느 페이지에서나, 글을 읽는 중에도 아주 가끔 한 번 지나갑니다. 드물게 지나가니 자리는 가리지 않고 본문 위로도 지나가며,
  *   색보다 둥근 머리와 은은한 빛, 길게 흐려지는 꼬리로 예쁘게 둡니다.
  * - 썸네일 별똥별: 밤하늘 썸네일에 손을 올릴 때마다 몇 개가, 어디서, 어느 각도로, 얼마나 빨리 지나갈지 새로 굴립니다.
@@ -14,6 +16,7 @@
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Doodle from './Doodle';
+import WebGuest, { isWebGuest, WEB_TOP } from './WebGuest';
 import { COSMOS } from '@ds/tokens';
 import { eggsFor } from '@/lib/cosmos';
 import s from './SkyVisitors.module.css';
@@ -79,6 +82,86 @@ function rerollSky(card: HTMLElement) {
   set('--m2-y1', `${(y1 + gap).toFixed(1)}%`);
   set('--m2-k', between(0.45, 0.9).toFixed(2));
   set('--m2-delay', between(0.2, 0.8).toFixed(2));
+}
+
+/** 웹스윙 손님이 가는 쪽. 왼쪽 여백에서는 왼쪽 바깥에서 들어와 오른쪽으로, 오른쪽 여백에서는 그 반대로 지나갑니다. */
+const travel = (g: Guest) => (g.side === -1 ? 1 : -1);
+/** 거미줄 길이: 화면 위 바깥까지 넉넉히 닿게 둡니다. 줄 끝(화면 밖)이 흔들림과 스윙의 축입니다. */
+const webLen = (g: Guest) => Math.max(g.y + 60, 420);
+function webVars(g: Guest) {
+  if (!isWebGuest(g.name)) return {};
+  const top = (g.w * WEB_TOP[g.name]) / 200;
+  return { '--web-len': `${webLen(g)}px`, '--web-top': `${top}px` } as React.CSSProperties;
+}
+
+/** 거미줄 손님의 들어오기, 머물기, 떠나기. 모두 줄 끝(화면 위 바깥)을 축으로 돌아 진자처럼 움직입니다. */
+function swingGuest(g: Guest, mid: HTMLElement, leaving: React.RefObject<boolean>, done: () => void) {
+  const out = g.side === -1 ? 1 : -1; // 바깥쪽(가까운 화면 가장자리)으로 도는 방향. 시계 방향(+)이면 아래 끝이 왼쪽으로 갑니다.
+  const t = travel(g);
+  let enter: Animation;
+  if (g.name === 'spiderhang') {
+    // 화면 위에서 줄을 타고 쭉 내려와, 줄이 늘어났다 줄어들듯 두어 번 출렁이고 멈춥니다.
+    const h = g.y + g.w * 1.1 + 40;
+    enter = mid.animate(
+      [
+        { transform: `translateY(${-h}px)`, opacity: 0.85, easing: 'cubic-bezier(.45,0,.75,.55)' },
+        { transform: 'translateY(12px)', offset: 0.62, easing: 'cubic-bezier(.3,0,.4,1)' },
+        { transform: 'translateY(-5px)', offset: 0.8, easing: 'cubic-bezier(.3,0,.4,1)' },
+        { transform: 'translateY(2px)', offset: 0.92 },
+        { transform: 'none', opacity: 0.85 },
+      ],
+      { duration: 1500, fill: 'forwards' },
+    );
+  } else {
+    // 바깥에서 웹스윙으로 날아 들어와 줄 아래에서 살짝 지나쳤다가 되돌아와 멈춥니다.
+    enter = mid.animate(
+      [
+        { transform: `rotate(${t * 62}deg)`, opacity: 0, easing: 'cubic-bezier(.35,0,.6,1)' },
+        { transform: `rotate(${t * 28}deg)`, opacity: 0.85, offset: 0.3, easing: 'cubic-bezier(.2,.5,.4,1)' },
+        { transform: `rotate(${-t * 8}deg)`, offset: 0.72, easing: 'cubic-bezier(.4,0,.5,1)' },
+        { transform: `rotate(${t * 2.5}deg)`, offset: 0.9 },
+        { transform: 'none', opacity: 0.85 },
+      ],
+      { duration: 1800, fill: 'forwards' },
+    );
+  }
+  let current: Animation = enter;
+  const leave = (fast: boolean) => {
+    if (leaving.current) return;
+    leaving.current = true;
+    const from = getComputedStyle(mid).transform;
+    current.cancel();
+    current =
+      g.name === 'spiderhang'
+        ? // 반대쪽으로 살짝 몸을 젖혔다가, 바깥쪽으로 크게 웹스윙하며 사라집니다.
+          mid.animate(
+            [
+              { transform: from === 'none' ? 'none' : from, opacity: 0.85, easing: 'cubic-bezier(.4,0,.6,1)' },
+              { transform: `rotate(${-out * 7}deg)`, opacity: 0.85, offset: 0.28, easing: 'cubic-bezier(.5,0,.8,.5)' },
+              { transform: `rotate(${out * 62}deg) translateY(-40px)`, opacity: 0 },
+            ],
+            { duration: fast ? 900 : 1400, fill: 'forwards' },
+          )
+        : // 멈췄던 자리에서 가던 쪽으로 이어서 크게 스윙해 빠져나갑니다.
+          mid.animate(
+            [
+              { transform: from === 'none' ? 'none' : from, opacity: 0.85, easing: 'cubic-bezier(.45,0,.75,.6)' },
+              { transform: `rotate(${-t * 48}deg)`, opacity: 0.8, offset: 0.7 },
+              { transform: `rotate(${-t * 72}deg) translateY(-30px)`, opacity: 0 },
+            ],
+            { duration: fast ? 800 : 1200, fill: 'forwards' },
+          );
+    current.onfinish = done;
+  };
+  const timer = window.setTimeout(() => leave(false), 1500 + g.stay);
+  const hurry = () => leave(true);
+  mid.addEventListener('web-leave', hurry);
+  return () => {
+    window.clearTimeout(timer);
+    mid.removeEventListener('web-leave', hurry);
+    current.cancel();
+    enter.cancel();
+  };
 }
 
 export default function SkyVisitors() {
@@ -161,7 +244,8 @@ export default function SkyVisitors() {
       const where = mark.dataset.visitors === 'list' ? 'list' : 'post';
       const { left, right, vw } = room();
       const vh = window.innerHeight;
-      const [name, tint] = pickEgg(where);
+      const forced = process.env.NODE_ENV === 'development' ? new URLSearchParams(location.search).get('egg') : null;
+      const [name, tint] = forced ? [forced, 'sky'] : pickEgg(where);
       const enters: Enter[] = ['side', 'rise', 'drop'];
       let x: number;
       let w: number = V.width;
@@ -191,7 +275,7 @@ export default function SkyVisitors() {
         w,
         side,
         enter: peek ? 'side' : enters[Math.floor(Math.random() * enters.length)],
-        stay: between(V.stayMin, V.stayMax),
+        stay: name === 'spiderhang' ? between(V.hang.stayMin, V.hang.stayMax) : name === 'spiderswing' ? between(V.swing.stayMin, V.swing.stayMax) : between(V.stayMin, V.stayMax),
         key: Date.now(),
       });
       count++;
@@ -204,10 +288,12 @@ export default function SkyVisitors() {
           invite();
           next(false);
         },
-        (first ? between(V.firstMin, V.firstMax) : between(V.gapMin, V.gapMax)) * 1000,
+        (first ? (forcing ? 1 : between(V.firstMin, V.firstMax)) : between(V.gapMin, V.gapMax)) * 1000,
       );
     };
-    if (Math.random() < V.chance) next(true);
+    // 개발 화면에서는 ?egg=이름 으로 손님 하나를 바로 불러 볼 수 있습니다.
+    const forcing = process.env.NODE_ENV === 'development' && new URLSearchParams(location.search).has('egg');
+    if (forcing || Math.random() < V.chance) next(true);
     return () => window.clearTimeout(t);
   }, [path]);
 
@@ -217,6 +303,7 @@ export default function SkyVisitors() {
     const mid = midEl.current;
     if (!guest || !outer || !mid) return;
     leaving.current = false;
+    if (isWebGuest(guest.name)) return swingGuest(guest, mid, leaving, () => setGuest(null));
     const from = {
       side: `translate(${guest.side * 70}px, 0) rotate(${guest.side * 14}deg)`,
       rise: 'translate(0, 46px) rotate(-6deg)',
@@ -274,6 +361,11 @@ export default function SkyVisitors() {
     (e: React.PointerEvent) => {
       const mid = midEl.current;
       if (!guest || !mid || leaving.current) return;
+      // 거미줄 손님은 밀려나는 대신 웹스윙으로 서둘러 떠납니다.
+      if (isWebGuest(guest.name)) {
+        mid.dispatchEvent(new Event('web-leave'));
+        return;
+      }
       leaving.current = true;
       const r = mid.getBoundingClientRect();
       let dx = r.left + r.width / 2 - e.clientX;
@@ -299,11 +391,20 @@ export default function SkyVisitors() {
     <div className={s.layer} aria-hidden="true">
       <span ref={meteorEl} className={s.meteor} />
       {guest && (
-        <span key={guest.key} ref={outerEl} className={s.guest} style={{ left: guest.x, top: guest.y, width: guest.w }}>
+        <span key={guest.key} ref={outerEl} className={s.guest} style={{ left: guest.x, top: guest.y, width: guest.w, ...webVars(guest) }}>
           <span ref={midEl} className={s.mid} onPointerEnter={push} onPointerDown={push}>
-            <span className={`${s.bob} ${SPIN.has(guest.name) ? s.spin : ''}`}>
-              <Doodle name={guest.name} ink="var(--graphite)" paper="var(--paper-raised)" tint={`var(--pencil-${guest.tint})`} accent="var(--accent)" />
-            </span>
+            {isWebGuest(guest.name) ? (
+              <span className={s.sway}>
+                <span className={s.web} />
+                <span className={s.webArt} data-face={travel(guest) < 0 ? 'left' : undefined}>
+                  <WebGuest name={guest.name} ink="var(--graphite)" paper="var(--paper-raised)" />
+                </span>
+              </span>
+            ) : (
+              <span className={`${s.bob} ${SPIN.has(guest.name) ? s.spin : ''}`}>
+                <Doodle name={guest.name} ink="var(--graphite)" paper="var(--paper-raised)" tint={`var(--pencil-${guest.tint})`} accent="var(--accent)" />
+              </span>
+            )}
           </span>
         </span>
       )}

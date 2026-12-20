@@ -46,6 +46,47 @@
   }
 }
 
+/* 거미줄 손님: 줄 끝(화면 위 바깥)을 축으로 진자처럼 흔들립니다. 줄은 그림 위쪽 가운데에서 곧게 위로 이어집니다. */
+.guest {
+  --web-origin: 50% calc(var(--web-top, 0px) - var(--web-len, 0px));
+}
+.guest:has(.sway) .mid {
+  transform-origin: var(--web-origin);
+}
+.sway {
+  display: block;
+  position: relative;
+  transform-origin: var(--web-origin);
+}
+.web {
+  position: absolute;
+  left: calc(50% - 0.6px);
+  top: calc(var(--web-top) - var(--web-len));
+  width: 1.2px;
+  height: var(--web-len);
+  background: linear-gradient(to top, var(--graphite), color-mix(in srgb, var(--graphite) 55%, transparent));
+  opacity: 0.8;
+}
+.webArt {
+  display: block;
+}
+.webArt[data-face='left'] :global(svg) {
+  transform: scaleX(-1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sway {
+    animation: sway calc(var(--t-float) * 0.9) var(--ease-in-out) infinite alternate;
+  }
+}
+@keyframes sway {
+  from {
+    rotate: -1.4deg;
+  }
+  to {
+    rotate: 1.4deg;
+  }
+}
+
 /* 별똥별: 둥근 머리에 은은한 빛이 번지고, 꼬리는 머리 쪽만 밝다가 길게 흐려집니다. 왼쪽 끝이 머리입니다. */
 .meteor {
   position: absolute;

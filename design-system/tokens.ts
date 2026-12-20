@@ -180,6 +180,11 @@ export const COSMOS = {
    * 여백에 띄울 최소 너비, 마우스를 올리면 우주로 밀려 나가는 시간(ms), 스크롤로 화면 밖으로 밀려나면 사라지는 거리(px)
    */
   visitor: {
+    /** 거미줄 타고 내려오는 손님(스파이더맨)의 옷 색. 색연필 빨강과 파랑을 한 톤 눌렀습니다. 거미줄은 그림 선 색을 따릅니다. */
+    suit: { red: '#D2736A', blue: '#7E98E4' },
+    /** 거미줄 손님이 매달려 머무는 시간(ms). 웹스윙 손님은 잠깐만 멈췄다 갑니다. */
+    hang: { stayMin: 4200, stayMax: 6500 },
+    swing: { stayMin: 1500, stayMax: 2400 },
     chance: 0.7,
     firstMin: 6,
     firstMax: 45,
