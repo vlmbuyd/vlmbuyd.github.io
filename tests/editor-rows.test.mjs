@@ -5,7 +5,7 @@ import StarterKit from '@tiptap/starter-kit';
 import { EditorState, NodeSelection } from '@tiptap/pm/state';
 import { history, undo, undoDepth } from '@tiptap/pm/history';
 import { allUnits, moveUnit, photoUnit } from '../src/app/studio/write/editor/blocks.ts';
-import { addPhotos, arrangePhotos, clearDetachedCarousel, isPhotoCarousel, isPhotoRow, photoRowState, placeBeside, removeFromRow } from '../src/app/studio/write/editor/photoRows.ts';
+import { addPhotos, arrangePhotos, clearDetachedCarousel, isPhotoCarousel, isPhotoRow, photoParagraphs, photoRowState, placeBeside, removeFromRow } from '../src/app/studio/write/editor/photoRows.ts';
 import { BlogImage } from '../src/app/studio/write/editor/photoView.ts';
 import { docToMarkdown, markdownToDoc } from '../src/app/studio/write/lib/markdown.ts';
 
@@ -35,6 +35,50 @@ function apply(state, tr, src) {
   assert.equal(tr.selection.node.attrs.src, src);
   return state.apply(tr);
 }
+
+test('사진첩의 첫 한 장과 두 장씩 이어진 두 줄은 저장 전후 같은 묶음으로 표시한다', () => {
+  const source = '![](/camel.webp)\n\n![](/night.webp)\n![](/food.webp)\n\n![](/hill.webp)\n![](/stars.webp)\n';
+  const doc = schema.nodeFromJSON(markdownToDoc(source));
+  const layout = node => photoParagraphs(node).map(row => [row.count, row.stack, row.plain]);
+  assert.deepEqual(layout(doc), [[1, true, true], [2, true, true], [2, true, true]]);
+  const saved = docToMarkdown(doc.toJSON());
+  assert.equal(saved, source);
+  assert.deepEqual(layout(schema.nodeFromJSON(markdownToDoc(saved))), layout(doc));
+});
+
+test('자동으로 높이를 맞춘 사진은 좌우 이동과 같은 줄 안의 드래그 후에도 폭을 고정하지 않는다', () => {
+  const state = article(p(pic('a')), p(pic('b'), line, pic('c')));
+  for (const tr of [arrangePhotos(state, at(state, 'c'), 'left'), placeBeside(state, at(state, 'c'), at(state, 'b'), 'left')]) {
+    const moved = apply(state, tr, 'c');
+    assert.deepEqual(names(moved.doc.lastChild), ['c', 'b']);
+    assert.ok(photoParagraphs(moved.doc).every(row => row.stack && row.plain));
+    assert.doesNotMatch(docToMarkdown(moved.doc.toJSON()), /<!--photo:/);
+  }
+});
+
+test('본문 바로 다음 줄에 이어진 HTML 사진 두 장도 한 행으로 편집하고 개행을 유지한다', () => {
+  const source = '본문입니다.\n<img src="/night.jpg" />\n<img src="/food.jpg" />\n';
+  const doc = schema.nodeFromJSON(markdownToDoc(source));
+  assert.equal(doc.firstChild.textContent, '본문입니다.');
+  assert.deepEqual(photoParagraphs(doc).map(row => row.count), [2]);
+  assert.equal(docToMarkdown(doc.toJSON()), source);
+  assert.equal(docToMarkdown(markdownToDoc('글\n![](/single.jpg)')), '글\n![](/single.jpg)\n');
+});
+
+test('빈 문단, 본문과 인용문의 경계에서는 사진첩을 끊고 각 행의 개별 설정은 유지한다', () => {
+  const pair = p(pic('a'), line, pic('b'));
+  const single = p(pic('c'));
+  const film = p(pic('d', { carousel: true }), line, pic('e', { carousel: true }));
+  const quote = schema.node('blockquote', null, [single, pair]);
+  const { doc } = article(single, p(), pair, quote, single, p(schema.text('글')), film, p(pic('f', { width: 55 })));
+  const rows = photoParagraphs(doc);
+  for (const row of rows) assert.equal(doc.nodeAt(row.pos), row.node);
+  assert.deepEqual(rows.map(r => [r.count, r.stack, r.plain, r.carousel]), [
+    [1, false, true, false], [2, false, true, false],
+    [1, true, true, false], [2, true, true, false],
+    [1, false, true, false], [2, true, false, true], [1, true, false, false],
+  ]);
+});
 
 test('빈 문단을 사이에 둔 행끼리 위아래 어느 쪽에서 합쳐도 사진 순서와 주변 빈 줄을 지킨다', () => {
   const state = article(p(), p(pic('a'), line, pic('b')), p(), p(), p(pic('c'), line, pic('d')), p());

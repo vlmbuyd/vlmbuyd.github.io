@@ -332,6 +332,8 @@
 }
 /* 이어지는 그림은 한 줄에 나란히 놓아 글이 세로로 너무 길어지지 않게 합니다. */
 .prose .img-row {
+  --row-basis: 220px;
+  --row-limit: min(56svh, 440px);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -339,33 +341,55 @@
   gap: 14px;
   margin-block: 1.6em;
 }
-.prose .img-row > img {
-  flex: 1 1 220px;
+.prose .img-row:is([data-count='3'], [data-count='4']) {
+  --row-basis: 180px;
+}
+.prose .img-row > img,
+.prose .img-row[data-plain]:not([data-stack], :has([data-width])) > .photo-frame {
+  flex: 1 1 var(--row-basis);
+  width: auto;
   min-width: 0;
   max-width: min(100%, 520px);
-  max-height: min(56svh, 440px);
+  max-height: var(--row-limit);
   margin: 0;
 }
-.prose .img-row[data-count='3'] > img,
-.prose .img-row[data-count='4'] > img {
-  flex-basis: 180px;
+.prose .img-row[data-plain]:not([data-stack], :has([data-width])) .photo-clip > img {
+  max-height: var(--row-limit);
 }
 /* 여러 줄로 쌓은 사진첩. 줄마다 그림 비율(--ar)대로 너비를 나눠 높이를 맞추고, 모든 줄이 같은 너비로 끝납니다.
    비율은 그림을 받으면 scripts/images.ts 가 채웁니다. 받기 전에는 정사각형으로 자리를 잡아 둡니다. */
+.prose .img-stack,
+.prose .img-row[data-stack] {
+  --stack-gap: 10px;
+}
 .prose .img-stack {
   display: grid;
-  gap: 10px;
+  gap: var(--stack-gap);
   width: 100%;
   margin-block: 1.6em;
 }
-.prose .img-stack .img-row {
+.prose .img-stack .img-row,
+.prose .img-row[data-stack] {
   flex-wrap: nowrap;
-  gap: 10px;
+  gap: var(--stack-gap);
+}
+.prose .img-stack .img-row {
+  margin: 0;
+}
+/* 편집 중에는 각 문단을 그대로 유지해 행 사이에 커서를 놓거나 사진을 옮길 수 있습니다. */
+.prose .img-row[data-stack]:has(+ .img-row[data-stack]) {
+  margin-bottom: 0;
+}
+.prose .img-row[data-stack] + .img-row[data-stack] {
+  margin-top: var(--stack-gap);
+}
+.prose .img-stack .img-row > img,
+.prose :is(.img-stack .img-row, .img-row[data-stack]):not([data-film], :has([data-width], [data-crop], a)) > .photo-frame {
+  flex: var(--ar, 1) 1 0;
+  width: 0;
   margin: 0;
 }
 .prose .img-stack .img-row > img {
-  flex: var(--ar, 1) 1 0;
-  width: 0;
   height: auto;
   max-width: none;
   max-height: none;
@@ -436,7 +460,7 @@
   overflow-wrap: anywhere;
 }
 /* 직접 묶은 행은 화면이 좁아져도 나란히 두고, 간격을 뺀 나머지 너비를 각 사진의 폭에 비례해 나눕니다. */
-.prose .img-row:has(.photo-frame) {
+.prose .img-row:has(.photo-frame):where(:not([data-plain]), :has([data-width])) {
   flex-wrap: nowrap;
   gap: clamp(6px, 1.5vw, 12px);
 }
@@ -465,10 +489,22 @@
 .prose .img-row[data-count='1'] .photo-frame {
   margin-block: 0;
 }
+/* 글에 캡션만 추가해도 사진 본래의 비율을 유지합니다. 직접 정한 폭과 자르기는 우선합니다. */
+.prose :is(.img-stack .img-row, .img-row[data-stack]):not([data-film], :has([data-width], [data-crop], a)) {
+  gap: var(--stack-gap);
+}
+.prose .img-row[data-photo-row]:not([data-film]) > a:has(> .photo-frame) {
+  display: contents;
+}
+.prose .img-row[data-photo-row]:not([data-film], [data-count='1']) > a > .photo-frame {
+  flex: var(--photo-width, 100) 1 0;
+  width: 0;
+  margin: 0;
+}
 @media (max-width: 520px) {
   .prose .img-stack,
-  .prose .img-stack .img-row {
-    gap: 6px;
+  .prose .img-row[data-stack] {
+    --stack-gap: 6px;
   }
 }
 /* 블로그에서 가져온 그림 가운데 배경이 투명한 것은 어두운 화면에서 글자가 바탕에 묻힙니다.

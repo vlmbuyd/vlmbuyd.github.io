@@ -1693,7 +1693,19 @@
   /* 손잡이가 화면 밖으로 나가지 않게 제목과 본문을 같은 만큼 안으로 들입니다. */
   .head,
   .bodyWrap {
-    padding-left: 22px;
+    --handle-space: 22px;
+    padding-left: var(--handle-space);
+  }
+  /* 사진은 손잡이 여백까지 써서 같은 화면의 발행 본문과 폭을 맞춥니다. */
+  .editor {
+    margin-left: calc(-1 * var(--handle-space));
+    padding-left: var(--handle-space);
+  }
+  .editor:global(.prose) > :global(p[data-photo-row]) {
+    --photo-gutter: var(--handle-space);
+    margin-left: calc(-1 * var(--photo-gutter));
+    width: calc(100% + var(--photo-gutter));
+    max-width: none;
   }
 }
 @media (max-width: 600px) {
@@ -2304,9 +2316,12 @@
 }
 
 /* 사진을 나란히 놓은 문단에서는 편집기용 줄바꿈과 커서 자리가 폭을 차지하지 않게 합니다. */
-.editor :global(p.img-row) > :global(img.ProseMirror-separator),
-.editor :global(p.img-row) > :global(.ed-soft),
-.editor :global(p.img-row) > br {
+.editor :global(p[data-photo-row]) {
+  white-space: normal;
+}
+.editor :global(p[data-photo-row] img.ProseMirror-separator),
+.editor :global(p[data-photo-row]) > :global(.ed-soft),
+.editor :global(p[data-photo-row]) > br {
   display: none !important;
 }
 .editor :global(.photo-frame) {
@@ -2314,7 +2329,7 @@
   cursor: grab;
 }
 .editor :global(p:not(.img-row) .photo-frame:not([data-width], [data-crop])) {
-  width: min(100%, 640px, var(--original-width, var(--image-width, 640px)), calc(min(64svh, 520px) * var(--image-aspect, 1.5)));
+  width: min(100%, 640px, var(--image-width, 640px), calc(min(64svh, 520px) * var(--ar, 1.5)));
 }
 .editor :global(p:not(.img-row) .photo-frame:not([data-width], [data-crop]) .photo-clip) > img {
   width: 100%;

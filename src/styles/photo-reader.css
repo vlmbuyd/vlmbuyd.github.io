@@ -1,4 +1,4 @@
-/* 글을 직접 편집하는 화면에는 적용하지 않습니다. */
+/* 캐러셀의 크기와 간격은 편집기에서도 공유합니다. */
 .prose img[aria-haspopup='dialog'] { cursor: zoom-in; }
 .prose img[aria-haspopup='dialog']:focus-visible {
   outline: 3px solid var(--accent);
@@ -15,7 +15,7 @@
   justify-content: flex-start;
   flex-wrap: nowrap;
   gap: var(--space-3);
-  padding-inline: 7%;
+  padding-inline: calc((100% + var(--photo-gutter, 0px)) * 0.07);
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   scroll-snap-type: x mandatory;

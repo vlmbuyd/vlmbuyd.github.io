@@ -208,6 +208,14 @@ function originalImage(raw: string) {
   return { src: attrs.src, alt: attrs.alt ?? '', title: attrs.title ?? null, width: width ? Number(width) : null, originalHtml: raw };
 }
 
+function unchangedImageTag(node: JSONContent) {
+  const attrs = node.attrs;
+  if (typeof attrs?.originalHtml !== 'string' || photoComment(attrs.photo)) return null;
+  const original = originalImage(attrs.originalHtml);
+  return original && original.src === attrs.src && original.alt === attrs.alt && original.title === attrs.title
+    ? original.originalHtml : null;
+}
+
 function imageFromHtml(node: JSONContent, raw: string): JSONContent | null {
   if (!/^\s*<img\b/i.test(raw)) return null;
   const photos: JSONContent[] = [];
@@ -218,6 +226,21 @@ function imageFromHtml(node: JSONContent, raw: string): JSONContent | null {
     photos.push({ type: 'image', attrs, ...(node.marks ? { marks: node.marks } : {}) });
   }
   return node.type === 'rawBlock' ? { type: 'paragraph', content: photos } : photos.length === 1 ? photos[0] : null;
+}
+
+// 예전 글에는 본문 바로 다음 줄에 사진 여러 장이 이어지기도 합니다.
+// 편집할 때만 사진을 한 행으로 분리하고, 저장할 때 원래 개행을 복원합니다.
+function separatePhotoRow(paragraph: JSONContent) {
+  const items = paragraph.content;
+  if (paragraph.type !== 'paragraph' || !items || items.at(-1)?.type !== 'image') return [paragraph];
+  let first = items.length - 1;
+  while (first >= 2 && formattingSpace(items[first - 1]) && items[first - 2].type === 'image') first -= 2;
+  if (first === items.length - 1 || items[first - 1]?.type !== 'softBreak' || items[first - 2]?.type !== 'text') return [paragraph];
+  const photo = items[first];
+  return [
+    { ...paragraph, content: items.slice(0, first - 1) },
+    { type: 'paragraph', content: [{ ...photo, attrs: { ...photo.attrs, afterText: true } }, ...items.slice(first + 1)] },
+  ];
 }
 
 function heading2(node: JSONContent) {
@@ -250,7 +273,7 @@ export function restoreEditorDoc(node: JSONContent): JSONContent {
   }
   if (node.type === 'doc' || content.some((item) => item.type === 'rawBlock')) {
     const grouped = foldBlocks(
-      content,
+      node.type === 'doc' ? content.flatMap(separatePhotoRow) : content,
       (item) => item.type === 'rawBlock' ? htmlSource(item) : '',
       node.type === 'doc' ? heading2 : undefined,
       (attrs, inner) => ({ type: 'accordion', attrs, content: inner.length ? inner : [{ type: 'paragraph' }] }),
@@ -410,14 +433,17 @@ export function inlineToMarkdown(nodes: JSONContent[] | undefined, opts: InlineO
         lineStart = false;
         break;
       }
-      case 'softBreak':
+      case 'softBreak': {
         out = out.replace(/[ \t]+$/, '');
+        // 첫 줄에 HTML 사진이 단독으로 오면 뒤쪽 마크다운 사진까지 HTML 블록으로 읽힙니다.
+        const mixedPhotos = i === 1 && /^\s*<img\s/i.test(out) &&
+          list.some((n) => n.type === 'image' && !unchangedImageTag(n));
         // 빈 줄이 되면 문단이 끊기므로 줄바꿈을 겹쳐 쓰지 않습니다.
-        // 줄 첫머리에 단독 HTML 사진을 남기면 뒤에서 편집한 사진까지 HTML 블록으로 읽힙니다.
-        if (opts.table || (out.startsWith('<img ') && list.some((n) => n.attrs?.photo))) out += ' ';
+        if (opts.table || mixedPhotos) out += ' ';
         else if (out && !out.endsWith('\n')) out += '\n';
         lineStart = !opts.table;
         break;
+      }
       case 'hardBreak':
         // 제목과 표는 한 줄이어야 하고, 문단 맨 끝의 역슬래시는 글자로 보입니다.
         lineStart = !opts.table && !opts.heading && i < list.length - 1;
@@ -425,15 +451,14 @@ export function inlineToMarkdown(nodes: JSONContent[] | undefined, opts: InlineO
         break;
       case 'image': {
         const a = node.attrs ?? {};
-        const metadata = photoComment(a.photo);
-        const original = !metadata && typeof a.originalHtml === 'string' && originalImage(a.originalHtml);
-        if (original && original.src === a.src && original.alt === a.alt && original.title === a.title) {
-          out += original.originalHtml;
+        const original = unchangedImageTag(node);
+        if (original) {
+          out += original;
           lineStart = false;
           break;
         }
         const alt = String(a.alt ?? '').replace(/&(?=#?[a-z0-9]+;)/gi, '&amp;').replace(/\\/g, '&#92;').replace(/[\[\]]/g, '\\$&');
-        out += `![${alt}](${destination(String(a.src ?? ''), a.title)})` + metadata;
+        out += `![${alt}](${destination(String(a.src ?? ''), a.title)})` + photoComment(a.photo);
         lineStart = false;
         break;
       }
@@ -596,7 +621,14 @@ function children(nodes: JSONContent[] = [], topLevel = false) {
       md = '<br/>';
     }
     if (md !== null) {
-      parts.push(md);
+      const first = n.content?.[0];
+      if (n.type === 'paragraph' && first?.type === 'image' && first.attrs?.afterText &&
+          prev?.type === 'paragraph' && prev.content?.at(-1)?.type === 'text' &&
+          n.content?.some((item, index) => index > 0 && item.type === 'image')) {
+        parts[parts.length - 1] += '\n' + md;
+      } else {
+        parts.push(md);
+      }
       prev = n;
     }
   }

@@ -85,6 +85,7 @@ export default function Preview({ meta, body, slug }: { meta: Meta; body: string
   }, [html, slug]);
 
   const date = meta.date ? new Date(meta.date) : new Date();
+  const isReview = meta.category === 'review';
   return (
     <article className={s.preview} aria-label="미리보기">
       <header className={clsx('wrap', post.head)}>
@@ -99,24 +100,26 @@ export default function Preview({ meta, body, slug }: { meta: Meta; body: string
       <div className="wrap">
         <PluckLine tone="quiet" />
       </div>
-      <div className={clsx('wrap', post.body)}>
-        <aside className={post.meta}>
-          <dl>
-            <div>
-              <dt>날짜</dt>
-              <dd>
-                <time dateTime={date.toISOString()}>{formatDate(date)}</time>
-              </dd>
-            </div>
-            <div>
-              <dt>읽는 시간</dt>
-              <dd>{minutesOf(body)}분</dd>
-            </div>
-          </dl>
-          {meta.tags.length > 0 && (
-            <HashTags tags={meta.tags} size="sm" className={post.tags} />
-          )}
-        </aside>
+      <div className={clsx('wrap', post.body, isReview && post.solo)}>
+        {!isReview && (
+          <aside className={post.meta}>
+            <dl>
+              <div>
+                <dt>날짜</dt>
+                <dd>
+                  <time dateTime={date.toISOString()}>{formatDate(date)}</time>
+                </dd>
+              </div>
+              <div>
+                <dt>읽는 시간</dt>
+                <dd>{minutesOf(body)}분</dd>
+              </div>
+            </dl>
+            {meta.tags.length > 0 && (
+              <HashTags tags={meta.tags} size="sm" className={post.tags} />
+            )}
+          </aside>
+        )}
         <div className={clsx(post.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(slug || 'draft') })}>
           {error && <p className={s.error}>미리보기를 그리지 못했어요. {error}</p>}
           {html == null && !error && <p className="faint">그리는 중이에요</p>}

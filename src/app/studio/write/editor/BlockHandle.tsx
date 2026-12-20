@@ -56,7 +56,7 @@ function Handle({ editor, onRevise }: Props) {
       // 긴 문단 안에서도 손으로 고른 사진 바로 옆에 손잡이를 둡니다.
       const photo = coarse.current && dom.querySelector('.photo-frame.ProseMirror-selectednode, .ed-ihtml--img.ProseMirror-selectednode img');
       const mid = photo ? photo.getBoundingClientRect().top + 16 : firstLineBox(editor.view, unit).mid;
-      setTarget({ pos, top: mid - base.top, left: unitLeft(editor.view, unit, box) - base.left, height: box.height });
+      setTarget({ pos, top: mid - base.top, left: Math.max(0, unitLeft(editor.view, unit, box) - base.left), height: box.height });
     },
     [editor],
   );

@@ -75,11 +75,22 @@
   clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 4% 96%, 0 50%);
 }
 
+.body,
+.writingColumn {
+  --meta-width: 190px;
+  --meta-gap: 64px;
+}
 .body {
   display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
-  gap: 64px;
+  grid-template-columns: var(--meta-width) minmax(0, 1fr);
+  gap: var(--meta-gap);
   padding-top: 48px;
+}
+/* 옆 칸이 있는 글은 편집기에서도 발행할 때 본문에 남는 폭을 사용합니다. */
+@media (width > 860px) {
+  .writingColumn {
+    max-width: calc(100% - 40px - var(--meta-width) - var(--meta-gap));
+  }
 }
 /* 감상평과 서평은 옆 칸 없이 본문만 가운데에 둡니다. */
 .solo {
@@ -129,6 +140,7 @@
 }
 .main {
   min-width: 0;
+  width: 100%;
   max-width: var(--wrap-text);
 }
 .source {

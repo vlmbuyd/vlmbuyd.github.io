@@ -40,6 +40,42 @@ export function isPhotoCarousel(node: PMNode): boolean {
   return isCarousel(readRow(node)?.photos ?? []);
 }
 
+type PhotoParagraph = { node: PMNode; pos: number; count: number; stack: boolean; carousel: boolean; plain: boolean };
+
+/** 읽기 화면의 img-stack에 해당하는 문단을 찾되, 문서 구조와 커서 위치는 바꾸지 않습니다. */
+export function photoParagraphs(doc: PMNode) {
+  const rows: PhotoParagraph[] = [];
+  function visit(parent: PMNode, start: number) {
+    let first = rows.length;
+    let hasGroup = false;
+    function finish() {
+      if (hasGroup && rows.length - first > 1) {
+        for (let i = first; i < rows.length; i++) rows[i].stack = true;
+      }
+      hasGroup = false;
+    }
+    parent.forEach((node, offset) => {
+      const pos = start + offset;
+      const photos = readRow(node)?.photos;
+      if (photos) {
+        const plain = !photos.some(photo => photo.attrs.photo);
+        // 설정이 없는 링크 이미지는 읽기 화면에서도 링크를 따로 유지합니다.
+        if (!plain || !photos.some(photo => photo.marks.some(mark => mark.type.name === 'link'))) {
+          hasGroup ||= photos.length > 1;
+          rows.push({ node, pos, count: photos.length, stack: false, carousel: isCarousel(photos), plain });
+          return;
+        }
+      }
+      finish();
+      if (!node.isLeaf && !node.inlineContent) visit(node, pos + 1);
+      first = rows.length;
+    });
+    finish();
+  }
+  visit(doc, 0);
+  return rows;
+}
+
 type Row = { node: PMNode; photos: PMNode[]; start: number; index: number };
 
 function rowAt(state: EditorState, pos: number): Row | null {
@@ -123,14 +159,16 @@ function layout(photo: PMNode, horizontal: boolean, carousel: boolean) {
   return photo.type.create({ ...photo.attrs, photo: Object.keys(next).length ? next : null }, photo.content, photo.marks);
 }
 
-function paragraph(template: PMNode, photos: PMNode[], carousel = false) {
+function paragraph(template: PMNode, photos: PMNode[], carousel = false, reorder = false) {
   const { schema } = template.type;
   const children: PMNode[] = [];
+  // 순서만 바꿀 때는 원본 비율로 나뉜 사진을 같은 폭으로 덮어쓰지 않습니다.
+  const preserve = reorder && photos.every(p => !p.marks.some(mark => mark.type.name === 'link'));
   // 첫 줄이 <img> 태그 하나면 Markdown이 뒤의 사진까지 원시 HTML 블록으로 읽습니다.
   const space = photos[0].type.name === 'inlineHtml';
   for (const photo of photos) {
     if (children.length) children.push(space ? schema.text(' ') : schema.nodes.softBreak?.create() ?? schema.text(' '));
-    children.push(layout(photo, photos.length > 1, carousel && photos.length > 1));
+    children.push(preserve ? photo : layout(photo, photos.length > 1, carousel && photos.length > 1));
   }
   return template.copy(Fragment.from(children));
 }
@@ -185,7 +223,7 @@ export function arrangePhotos(state: EditorState, pos: number, action: PhotoActi
     const next = index + (action === 'left' ? -1 : 1);
     if (!photos[next]) return null;
     [photos[index], photos[next]] = [photos[next], photos[index]];
-    return replace(tr, start, end, [paragraph(node, photos, carousel)], next);
+    return replace(tr, start, end, [paragraph(node, photos, carousel, true)], next);
   }
   const before = action === 'joinPrevious';
   const other = neighbor(state, row, before ? -1 : 1);
@@ -218,7 +256,8 @@ export function placeBeside(state: EditorState, from: number, to: number, side: 
   }
   target.photos.splice(index, 0, photo);
   const start = tr.mapping.map(target.start);
-  return replace(tr, start, start + target.node.nodeSize, [paragraph(target.node, target.photos, carousel)], index);
+  const moved = paragraph(target.node, target.photos, carousel, source.start === target.start);
+  return replace(tr, start, start + target.node.nodeSize, [moved], index);
 }
 
 /** 여러 파일을 골라도 순서를 지키고 통째로 되돌릴 수 있게 한 트랜잭션으로 추가합니다. */

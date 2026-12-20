@@ -5,11 +5,13 @@ import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import { closeHistory } from '@tiptap/pm/history';
 import { applyPhotoLayout, type PhotoOptions } from '@/lib/photoLayout';
 import { imageURL } from '../lib/store';
-import { isPhotoCarousel, isPhotoRow, removeFromRow } from './photoRows';
+import { photoParagraphs, removeFromRow } from './photoRows';
+
+const multiRow = '.img-row:not([data-count="1"])';
 
 export function photoWidth(frame: HTMLElement, photo: PhotoOptions | null) {
   if (photo?.width) return photo.width;
-  if (frame.closest('.img-row')) return 100;
+  if (frame.closest(multiRow)) return 100;
   const space = frame.closest('p')?.clientWidth || frame.clientWidth || 1;
   return Math.max(10, Math.min(100, Math.round(frame.getBoundingClientRect().width * 100 / space)));
 }
@@ -24,7 +26,7 @@ function beginResize(view: EditorView, pos: number, frame: HTMLElement, side: nu
   const initial: PhotoOptions | null = node.attrs.photo;
   const base = photoWidth(frame, initial);
   const width = frame.closest('p')?.clientWidth || frame.clientWidth || 1;
-  const row = frame.closest('.img-row');
+  const row = frame.closest(multiRow);
   const factor = row ? row.querySelectorAll('.photo-frame').length * 2 : !initial?.align || initial.align === 'center' ? 2 : 1;
   const ctl = new AbortController();
   const opts = { signal: ctl.signal };
@@ -72,6 +74,7 @@ export const BlogImage = Image.extend({
       ...this.parent?.(),
       photo: { default: null, rendered: false },
       originalHtml: { default: null, rendered: false },
+      afterText: { default: false, rendered: false },
     };
   },
   addKeyboardShortcuts() {
@@ -92,14 +95,16 @@ export const BlogImage = Image.extend({
       new Plugin({
         props: {
           decorations(state) {
-            const rows: Decoration[] = [];
-            state.doc.descendants((node, pos) => {
-              if (node.type.name !== 'paragraph') return;
-              if (isPhotoRow(node)) {
-                const name = isPhotoCarousel(node) ? 'img-row ed-carousel' : 'img-row';
-                rows.push(Decoration.node(pos, pos + node.nodeSize, { class: name }));
+            const rows = photoParagraphs(state.doc).map(({ node, pos, count, stack, carousel, plain }) => {
+              const attrs: Record<string, string> = { 'data-photo-row': '' };
+              if (stack || count > 1) {
+                attrs.class = carousel ? 'img-row ed-carousel' : 'img-row';
+                attrs['data-count'] = String(count);
+                if (stack) attrs['data-stack'] = '';
+                if (plain) attrs['data-plain'] = '';
+                if (carousel) attrs['data-film'] = '';
               }
-              return false;
+              return Decoration.node(pos, pos + node.nodeSize, attrs);
             });
             return DecorationSet.create(state.doc, rows);
           },
@@ -116,7 +121,7 @@ export const BlogImage = Image.extend({
       const img = document.createElement('img');
       img.addEventListener('load', () => {
         frame.style.setProperty('--image-width', img.naturalWidth + 'px');
-        frame.style.setProperty('--image-aspect', String(img.naturalWidth / img.naturalHeight));
+        frame.style.setProperty('--ar', String(img.naturalWidth / img.naturalHeight));
       });
       clip.append(img);
       frame.append(clip);
@@ -141,10 +146,10 @@ export const BlogImage = Image.extend({
         if (n.attrs.title) img.title = n.attrs.title;
         else img.removeAttribute('title');
         applyPhotoLayout(frame, n.attrs.photo);
-        if (n.attrs.width && !n.attrs.photo) frame.style.setProperty('--original-width', n.attrs.width + 'px');
-        else frame.style.removeProperty('--original-width');
         if (next === src) return;
         src = next;
+        frame.style.removeProperty('--image-width');
+        frame.style.removeProperty('--ar');
         img.classList.remove('is-missing', 'is-draft');
         img.removeAttribute('data-img');
         if (next.startsWith('draft-image:')) {

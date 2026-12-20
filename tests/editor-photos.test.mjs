@@ -84,6 +84,23 @@ test('예전 HTML 사진은 직접 편집한 경우에만 마크다운 사진으
   assert.equal(markdownToDoc('<img src="/a" onerror="bad()" />').content[0].type, 'rawBlock');
 });
 
+test('예전 HTML 사진 행에서 뒤쪽 사진의 대체 텍스트만 바꿔도 발행과 재편집 시 한 행으로 남는다', async () => {
+  const first = '<img width="450px" height="auto" src="/a.jpeg" />';
+  const second = '<img width="450px" height="auto" src="/b.jpeg" />';
+  const source = first + '\n' + second + '\n';
+  const doc = markdownToDoc(source);
+  assert.equal(docToMarkdown(doc), source);
+  doc.content[0].content[2].attrs.alt = '밤하늘';
+  const saved = docToMarkdown(doc);
+  const out = await html(saved);
+  assert.match(out, /class="img-row" data-count="2"/);
+  assert.match(out, /<img src="\/b.jpeg" alt="밤하늘"/);
+  const reopened = markdownToDoc(saved);
+  assert.equal(reopened.content[0].content[0].attrs.originalHtml, first);
+  assert.equal(reopened.content[0].content[2].attrs.alt, '밤하늘');
+  assert.equal(docToMarkdown(reopened), saved);
+});
+
 test('범위를 벗어난 값이나 태그를 넣어도 스타일과 속성으로 실행되지 않는다', async () => {
   for (const width of [-1, 0, 9, 101, Infinity, NaN, '100;background:red']) assert.equal(normalizePhoto({ width }), null);
   assert.equal(normalizePhoto({ align: 'x" autofocus', ratio: -1, caption: false, crop: { x: 60, y: 0, width: 50, height: 100 } }), null);

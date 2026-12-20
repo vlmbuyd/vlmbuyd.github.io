@@ -1035,7 +1035,7 @@ export default function Edit({
         <Preview meta={meta} body={editor ? docToMarkdown(editor.getJSON()) : initial.body} slug={slug} />
       ) : (
         <article className={s.page}>
-          <header className={clsx('wrap-text', s.head)}>
+          <header className={clsx('wrap-text', s.head, meta.category !== 'review' && post.writingColumn)}>
             <div className={s.metaRow}>
 {unplaced ? (
                 <button type="button" id="editor-place" className={s.placeChip} onClick={openPlace} aria-haspopup="dialog">
@@ -1122,7 +1122,7 @@ export default function Edit({
               }}
             />
           </header>
-          <div className={clsx('wrap-text', s.bodyWrap)}>
+          <div className={clsx('wrap-text', s.bodyWrap, meta.category !== 'review' && post.writingColumn)}>
             <button type="button" id="editor-body-hint" className={s.foot} hidden={!!initial.body.trim()} onClick={() => setPanel('help')} aria-haspopup="dialog" title="단축키와 쓰는 법">
               <span><kbd>Enter</kbd> 새 문단</span>
               <span><kbd>Shift + Enter</kbd> 줄바꿈</span>
