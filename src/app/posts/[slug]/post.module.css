@@ -81,6 +81,12 @@
   gap: 64px;
   padding-top: 48px;
 }
+/* 감상평과 서평은 옆 칸 없이 본문만 가운데에 둡니다. */
+.solo {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding-top: 72px;
+}
 .meta {
   position: sticky;
   top: calc(var(--header-h) + 32px);
