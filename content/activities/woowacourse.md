@@ -87,15 +87,6 @@ records:
     display: missions
     note: 바닐라 JavaScript로 미션을 하며 TDD와 페어 프로그래밍을 처음 제대로 해 봤습니다. 도메인과 화면을 나누는 기준을 이때 세웠습니다.
     items:
-      - title: 사용자가 있는 Gemini 웹앱 출시하기
-        meta: '2026.02'
-        note: Gemini Canvas로 레시피 정리 앱을 비롯해 웹앱 네 개를 만들었습니다.
-        wrestled: 긴 영상 스크립트와 블로그 글에서 재료와 조리 순서만 정해진 JSON으로 받아 오는 방법을 고민했습니다.
-        learned: 코드 조각을 묻는 데만 쓰던 AI와 기획부터 출시까지 함께 해 보며, AI를 향한 경계를 조금 허물었습니다.
-        href: 'https://github.com/woowacourse/gemini-canvas-mission/pull/62'
-        extra:
-          - { label: 레시피 앱, href: 'https://gemini.google.com/share/cab17d811ba2' }
-          - { label: 1주차 회고, href: 'https://velog.io/@vlmbuyd/우아한테크코스-8기-레벨1-회고-헤맨-만큼-내-땅이다' }
       - title: 로또
         meta: '2026.03 / 1, 2단계'
         note: 콘솔 로또 게임을 페어와 TDD로 만들고, 2단계에서 도메인을 그대로 둔 채 웹 화면을 붙였습니다.
@@ -106,14 +97,6 @@ records:
           - { label: 2단계 PR, href: 'https://github.com/woowacourse/javascript-lotto/pull/456' }
           - { label: 배포, href: 'https://vlmbuyd.github.io/javascript-lotto/' }
           - { label: 2주차 회고, href: 'https://velog.io/@vlmbuyd/우테코-레벨1-회고-2주차-나를-불안하게-하는-그-일을-하기' }
-      - title: Today I Learn 페이지 만들기
-        meta: '2026.03'
-        note: HTML, CSS, JavaScript만으로 TIL 페이지를 만들어 배포했습니다.
-        wrestled: 이미지를 img 태그로 둘지 CSS 배경으로 둘지 고민했습니다.
-        learned: 의미 있는 이미지는 img로, 꾸미는 이미지는 CSS 배경으로 나누는 기준을 세우고, 사용자 입력을 innerHTML에 그대로 넣으면 XSS가 생길 수 있다는 것도 배웠습니다.
-        href: 'https://github.com/woowacourse/web-today-i-learn/pull/114'
-        extra:
-          - { label: 배포, href: 'https://vlmbuyd.github.io/web-today-i-learn/' }
       - title: TS와 학습법 튜닝하기
         meta: '2026.03'
         note: TypeScript 문제를 풀며 세 문제마다 학습 방법을 돌아보고 고쳤습니다.
