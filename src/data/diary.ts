@@ -28,8 +28,8 @@ export const DIARY_YEARS: Record<number, DiaryCover> = {
     photo: '/photos/diary-2022.webp',
   },
   2023: {
-    title: '전역하고 다시 앉은 강의실',
-    note: '전역하고 처음 맞은 학기였다. 기숙사에서 시험 기간과 축제를 보내며 작은 행복을 자주 적었고, 프론트엔드가 나와 맞을지 확신은 없었지만 가을에는 1~2년쯤 한 가지에 깊이 빠져 보기로 마음먹었다.',
+    title: '겹벚꽃 아래서 고른 길',
+    note: '다시 학교로 돌아와 기숙사에서 시험 기간과 축제를 보내며, 그냥 지나치던 작은 행복들을 자주 적었다. 프론트엔드가 나와 맞을지 확신은 없었지만, 고른 길을 정답으로 만들어 보자며 가을에는 1~2년쯤 한 가지에 깊이 빠져 보기로 마음먹었다.',
     pencil: 'rose',
     motif: 'diarybrowser',
     photo: '/photos/diary-2023.webp',
