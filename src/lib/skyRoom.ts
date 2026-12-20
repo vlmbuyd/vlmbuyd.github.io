@@ -54,11 +54,14 @@ export function measureRoom(skip: Element | null, vw: number, vh: number, reach:
       const el = node as HTMLElement;
       if (el === skip || el.hidden) return R;
       const cs = getComputedStyle(el);
-      if (cs.display === 'none' || parseFloat(cs.opacity) === 0) return R;
+      // 투명도는 보지 않습니다. 페이지가 열리며 서서히 나타나는 중에도 자리는 그대로 차지하기 때문입니다.
+      if (cs.display === 'none') return R;
       if (cs.display === 'contents') return S;
       const r = el.getBoundingClientRect();
       if (cs.position === 'fixed') {
-        if (r.width > 0 && r.height > 0 && cs.visibility !== 'hidden') fixed.push(r);
+        // 화면 전체를 덮는 투명한 층(떠 있는 그림 층 같은 것)은 틀이 아니므로 셈하지 않습니다.
+        const cover = r.width * r.height > vw * vh * 0.5;
+        if (r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !cover) fixed.push(r);
         return R;
       }
       if (cs.visibility === 'hidden' || r.width === 0 || r.height === 0) return S;
@@ -74,7 +77,10 @@ export function measureRoom(skip: Element | null, vw: number, vh: number, reach:
         if (near) solid.push(r);
         return R;
       }
-      if (!wide && near && paints(cs)) solid.push(r);
+      // 링크(카드)는 칠이 없는 빈칸까지 누르는 자리라 통째로 차지한 것으로 봅니다.
+      // 칠이나 테두리는 화면 끝에서 끝까지 깔린 바탕만 빼고 모두 셉니다(휴대폰에서는 카드도 화면 폭의 대부분을 차지합니다).
+      const bleed = wide && r.left < 8 && r.right > vw - 8;
+      if (!bleed && near && (paints(cs) || el.tagName === 'A')) solid.push(r);
       if (near && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())) text.push(el);
       return S;
     },
@@ -101,18 +107,21 @@ export function freeStrips(room: Room, vw: number, pad: number): [number, number
   return out;
 }
 
-/** 지금 화면에 보이는 것들을 줄 단위로. 글자 줄은 실제로 글자가 놓인 길이만큼만 셉니다. */
-export function visibleInk(room: Room, vh: number): Box[] {
-  const out: Box[] = room.solid.filter((b) => b.bottom > 0 && b.top < vh);
+/** top 과 bottom 사이(화면 좌표)에 놓인 것들. 글자 줄은 실제로 글자가 놓인 길이만큼만 셉니다. */
+export function inkIn(room: Room, top: number, bottom: number): Box[] {
+  const out: Box[] = room.solid.filter((b) => b.bottom > top && b.top < bottom);
   const range = document.createRange();
   for (const el of room.text) {
     const r = el.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > vh) continue;
+    if (r.bottom < top || r.top > bottom) continue;
     range.selectNodeContents(el);
     for (const b of range.getClientRects()) if (b.width > 0 && b.height > 0) out.push(b);
   }
   return out;
 }
+
+/** 지금 화면에 보이는 것들을 줄 단위로 */
+export const visibleInk = (room: Room, vh: number) => inkIn(room, 0, vh);
 
 /** 두 상자가 겹친 넓이 */
 export function overlap(a: Box, b: Box) {

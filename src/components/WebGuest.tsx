@@ -13,7 +13,8 @@ type Part = { d: string; fill?: 'red' | 'blue' | 'paper'; w?: number };
 const mirror = (d: string) => d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x, y) => `${200 - Number(x)} ${y}`);
 const pair = (p: Part): Part[] => [p, { ...p, d: mirror(p.d) }];
 
-const HANG: Part[] = [
+/** 거꾸로 매달린 모습을 몸, 두 팔, 머리로 나눠 둡니다. 서재의 감상평 탭에 사는 스파이더맨은 팔만 따로 움직입니다. */
+const HANG_BODY: Part[] = [
   // 양 무릎을 넓게 벌린 다리: 허벅지(파랑) 위에 정강이(빨강)를 겹칩니다
   ...pair({ d: 'M36 46 C40 68 62 84 80 96 L100 86 C90 72 72 58 56 44 Z', fill: 'blue', w: 0.75 }),
   ...pair({ d: 'M90 10 C72 16 52 28 36 40 C35 48 44 51 55 45 C67 36 82 28 95 22 Z', fill: 'red', w: 0.75 }),
@@ -26,13 +27,18 @@ const HANG: Part[] = [
   { d: 'M100 112 L100 124 M94 113 L106 123 M106 113 L94 123', w: 0.6 },
   // 발에서 손까지 이어진 거미줄
   { d: 'M100 24 L100 93', w: 0.45 },
-  // 접어 올려 거미줄을 붙잡은 두 팔
-  ...pair({ d: 'M80 140 C70 132 67 116 73 104 C78 95 88 91 97 91 L98 101 C91 101 85 105 83 111 C81 121 84 130 90 138 Z', fill: 'red', w: 0.75 }),
+];
+// 접어 올려 거미줄을 붙잡은 두 팔. 화면 왼쪽 팔과 오른쪽 팔입니다.
+const [HANG_ARM_L, HANG_ARM_R] = pair({ d: 'M80 140 C70 132 67 116 73 104 C78 95 88 91 97 91 L98 101 C91 101 85 105 83 111 C81 121 84 130 90 138 Z', fill: 'red', w: 0.75 });
+/** 어깨 자리(200 좌표). 팔을 돌리는 축입니다. */
+export const HANG_SHOULDER = { left: [85, 139], right: [115, 139] } as const;
+const HANG_HEAD: Part[] = [
   // 거꾸로 매달린 머리. 커다란 흰 눈이 아래쪽에 놓입니다
   { d: 'M100 146 C116 146 123 158 122 169 C121 182 112 191 100 191 C88 191 79 182 78 169 C77 158 84 146 100 146 Z', fill: 'red', w: 0.85 },
   ...pair({ d: 'M82 170 C86 163 97 165 98 177 C92 184 84 181 82 170 Z', fill: 'paper', w: 0.65 }),
   { d: 'M100 148 L100 162 M86 156 C94 161 106 161 114 156', w: 0.3 },
 ];
+const HANG: Part[] = [...HANG_BODY, HANG_ARM_L, HANG_ARM_R, ...HANG_HEAD];
 
 const SWING: Part[] = [
   // 위로 뻗어 거미줄을 붙잡은 팔
@@ -63,27 +69,75 @@ export const isWebGuest = (name: string): name is WebGuestName => name in WEB_GU
 /** 줄이 그림에 닿는 높이(200 좌표). 화면에서는 그림 너비에 맞춰 줄입니다. */
 export const WEB_TOP: Record<WebGuestName, number> = { spiderhang: 8, spiderswing: 10 };
 
-export default function WebGuest({ name, ink, paper }: { name: WebGuestName; ink: string; paper: string }) {
-  const parts = WEB_GUESTS[name];
+/** 칠은 선에서 살짝 어긋나게 먼저 찍고, 그 위에 연필 선을 긋습니다. */
+function Parts({ parts, ink, paper }: { parts: Part[]; ink: string; paper: string }) {
   const color = { red: COSMOS.visitor.suit.red, blue: COSMOS.visitor.suit.blue, paper };
   const o = STROKE.offset.doodle;
   return (
+    <>
+      <g transform={`translate(${o} ${o * 0.7})`}>{parts.map((p, i) => p.fill && <path key={i} d={p.d} fill={color[p.fill]} />)}</g>
+      {parts.map((p, i) => (
+        <path key={i} d={p.d} fill="none" stroke={ink} strokeWidth={STROKE.doodle * (p.w ?? 1)} strokeLinecap="round" strokeLinejoin="round" />
+      ))}
+    </>
+  );
+}
+
+export default function WebGuest({ name, ink, paper }: { name: WebGuestName; ink: string; paper: string }) {
+  return (
     <svg className="doodle-svg" viewBox="0 0 200 200" aria-hidden="true" overflow="visible">
       <g filter="url(#pencil)">
-        <g transform={`translate(${o} ${o * 0.7})`}>
-          {parts.map((p, i) => p.fill && <path key={i} d={p.d} fill={color[p.fill]} />)}
+        <Parts parts={WEB_GUESTS[name]} ink={ink} paper={paper} />
+      </g>
+    </svg>
+  );
+}
+
+/** 손끝에서 팔이 가리키는 쪽으로 뻗어 나가는 거미줄과, 손에서 튀는 짧은 획 둘. 처음에는 숨겨 둡니다. */
+function Shot({ ref, ink, flip }: { ref: React.Ref<SVGGElement>; ink: string; flip?: boolean }) {
+  const d = (path: string) => (flip ? mirror(path) : path);
+  return (
+    <g ref={ref} opacity={0} fill="none" stroke={ink} strokeLinecap="round">
+      <path data-line d={d('M103 93 C99 76 95 58 90 34')} pathLength={1} strokeDasharray="1" strokeDashoffset="1" strokeWidth={STROKE.doodle * 0.4} />
+      <path d={d('M96 96 L88 92 M99 88 L95 81')} strokeWidth={STROKE.doodle * 0.3} />
+    </g>
+  );
+}
+
+/**
+ * 거꾸로 매달린 스파이더맨을 팔이 따로 움직이게 나눠 그립니다. 오른팔에는 거미줄을 쏘는 선(웹 슈터)을 달아 두고,
+ * 팔을 바깥으로 뻗을 때 그 선을 펜으로 긋듯 그립니다. 움직임은 부르는 쪽이 refs 로 붙입니다.
+ */
+export function HangingSpiderArt({
+  ink,
+  paper,
+  armL,
+  armR,
+  shotL,
+  shotR,
+}: {
+  ink: string;
+  paper: string;
+  armL: React.Ref<SVGGElement>;
+  armR: React.Ref<SVGGElement>;
+  shotL: React.Ref<SVGGElement>;
+  shotR: React.Ref<SVGGElement>;
+}) {
+  const [lx, ly] = HANG_SHOULDER.left;
+  const [rx, ry] = HANG_SHOULDER.right;
+  return (
+    <svg className="doodle-svg" viewBox="0 0 200 200" aria-hidden="true" overflow="visible">
+      <g filter="url(#pencil)">
+        <Parts parts={HANG_BODY} ink={ink} paper={paper} />
+        <g ref={armL} style={{ transformBox: 'view-box', transformOrigin: `${lx}px ${ly}px` }}>
+          <Parts parts={[HANG_ARM_L]} ink={ink} paper={paper} />
+          <Shot ref={shotL} ink={ink} flip />
         </g>
-        {parts.map((p, i) => (
-          <path
-            key={i}
-            d={p.d}
-            fill="none"
-            stroke={ink}
-            strokeWidth={STROKE.doodle * (p.w ?? 1)}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        ))}
+        <g ref={armR} style={{ transformBox: 'view-box', transformOrigin: `${rx}px ${ry}px` }}>
+          <Parts parts={[HANG_ARM_R]} ink={ink} paper={paper} />
+          <Shot ref={shotR} ink={ink} />
+        </g>
+        <Parts parts={HANG_HEAD} ink={ink} paper={paper} />
       </g>
     </svg>
   );

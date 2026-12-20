@@ -10,6 +10,7 @@ import { newestStudyFirst, personalSeries, recentFirst, seriesStatus, SHELF_PREV
 import { vars } from '@/lib/css';
 import Shelves from './Shelves';
 import BookList from './BookList';
+import HangingSpider from './HangingSpider';
 import IntroNote from './IntroNote';
 import SisyphusArt from './SisyphusArt';
 import JournalRail, { type RailEntry } from './JournalRail';
@@ -131,6 +132,7 @@ export default function ShelfPage() {
 
   const reviewsPanel = (
     <>
+      <HangingSpider />
       {reviewsIntro}
       {screenReviews.length ? (
         <>

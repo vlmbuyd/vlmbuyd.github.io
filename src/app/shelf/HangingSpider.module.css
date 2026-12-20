@@ -1,0 +1,59 @@
+/*
+ * 서재 감상평 탭에 사는 스파이더맨. 감상평 칸의 왼쪽 위 모서리에 크기 없는 자리를 두고, 거기서부터 잰 자리에 섭니다.
+ * 줄과 그림은 줄이 붙은 위쪽 끝을 축으로 아주 천천히 흔들립니다.
+ */
+.home {
+  position: relative;
+  height: 0;
+  pointer-events: none;
+}
+.spot {
+  position: absolute;
+  z-index: 2;
+}
+.sway {
+  position: relative;
+  transform-origin: 50% calc(var(--web-top) - var(--len));
+}
+.web {
+  position: absolute;
+  left: calc(50% - 12px);
+  top: calc(var(--web-top) - var(--len));
+  width: 24px;
+  transform-origin: 50% 0;
+}
+.web :global(svg) {
+  display: block;
+}
+.fig {
+  position: relative;
+}
+.turn {
+  pointer-events: auto;
+  cursor: pointer;
+  transform-origin: 50% 0;
+  opacity: 0.92;
+}
+.turn :global(svg) {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sway {
+    animation: sway calc(var(--t-float) * 1.1) var(--ease-in-out) infinite alternate;
+  }
+}
+@keyframes sway {
+  from {
+    transform: rotate(-1.5deg);
+  }
+  to {
+    transform: rotate(1.5deg);
+  }
+}
+@media print {
+  .home {
+    display: none;
+  }
+}
