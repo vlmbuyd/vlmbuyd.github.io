@@ -4,6 +4,7 @@ import { docToMarkdown, markdownToDoc } from '../src/app/studio/write/lib/markdo
 import { draftImageIds } from '../src/app/studio/write/lib/images.ts';
 import { renderMarkdown } from '../src/lib/markdown-shared.ts';
 import { normalizePhoto, photoComment, readPhotoComment } from '../src/lib/photoLayout.ts';
+import { rememberEditPosition, takeEditPosition } from '../src/lib/editPosition.ts';
 
 const attrs = {
   src: 'draft-image:123abc456def',
@@ -109,4 +110,33 @@ test('캐러셀은 명시적으로 선택한 행에만 표시하고 링크와 �
   assert.match(out, /class="img-row" data-count="2" data-film/);
   assert.equal(out.match(/class="photo-frame"[^>]*data-carousel/g)?.length, 2);
   assert.doesNotMatch(await html(body), /data-carousel/);
+});
+
+test('같은 높이의 사진 중 캐러셀에서 보고 있던 장만 편집기로 넘긴다', t => {
+  const track = { getBoundingClientRect: () => ({ left: 100, right: 500 }) };
+  class Photo {
+    tagName = 'IMG';
+    constructor(src, left) { this.src = src; this.left = left; }
+    matches() { return false; }
+    closest(selector) { return selector.includes('[data-film]') ? track : null; }
+    getBoundingClientRect() {
+      return { left: this.left, right: this.left + 360, top: 100, bottom: 400, height: 300 };
+    }
+  }
+  // 앞뒤 장의 가장자리가 함께 보이고 같은 사진이 두 번 나오는 경우입니다.
+  const root = {
+    querySelectorAll: () => [new Photo('/a.jpg', -260), new Photo('/a.jpg', 120), new Photo('/b.jpg', 500)],
+    getBoundingClientRect: () => ({ top: -100, height: 1500 }),
+  };
+  const globals = { HTMLImageElement: Photo, document: { querySelector: () => root }, innerHeight: 800, scrollY: 100 };
+  Object.assign(globalThis, globals);
+  t.after(() => { for (const key of Object.keys(globals)) delete globalThis[key]; });
+  for (const scroll of [100, 0]) {
+    globalThis.scrollY = scroll;
+    rememberEditPosition('post.md');
+    const position = takeEditPosition('post.md');
+    assert.deepEqual(position.visible.map(it => it.key), ['1:IMG:/a.jpg']);
+    assert.equal(position.progress > 0, scroll > 0);
+    assert.equal(takeEditPosition('post.md'), undefined);
+  }
 });
