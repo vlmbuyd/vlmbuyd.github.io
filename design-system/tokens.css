@@ -117,8 +117,8 @@
   --accent-strong: #2a41aa;
   --accent-soft: rgba(53, 80, 200, 0.1);
   --on-accent: #fbf8f1;
-  --quote-bg: rgba(53, 80, 200, 0.06);
-  --quote-glow: rgba(53, 80, 200, 0.1);
+  --quote-bg: rgba(53, 80, 200, 0.085);
+  --quote-glow: rgba(53, 80, 200, 0.145);
   --paper-raised: #fbf8f1;
   --grain-screen: 0.18;
 

@@ -72,6 +72,7 @@
  */
 .prose blockquote {
   --c: var(--accent);
+  --quote-line: var(--c);
   --wash: var(--quote-glow);
   --fade: var(--quote-bg);
   position: relative;
@@ -90,7 +91,7 @@
   inset: 0 auto 0 -2px;
   width: var(--space-1);
   border-radius: 45% 30% 50% 35%;
-  background: var(--c);
+  background: var(--quote-line);
 }
 /*
  * 은은한 빛. 매끈한 상자나 테두리 대신, 왼쪽 연필 선에서 색연필로 옆으로 문질러 번진 듯한 푸른 결을 깝니다.
@@ -106,13 +107,18 @@
   background: radial-gradient(110% 70% at 0% 50%, var(--wash), var(--fade) 55%, transparent 100%);
 }
 /* 파란색 원본과 같은 농도로 색연필의 빛깔만 바꿉니다. */
-.prose blockquote[data-box-color] {
+.prose blockquote[data-box-color]:not([data-box-color='blue']) {
   --wash: color-mix(in srgb, var(--c) 19%, transparent);
   --fade: color-mix(in srgb, var(--c) 8.5%, transparent);
 }
-:root[data-theme='light'] .prose blockquote[data-box-color] {
-  --wash: color-mix(in srgb, var(--c) 10%, transparent);
-  --fade: color-mix(in srgb, var(--c) 6%, transparent);
+/* 밝은 종이에서는 연한 색연필 네 가지가 잉크 파랑보다 쉽게 묻힙니다. */
+:root[data-theme='light'] .prose blockquote {
+  --quote-line: var(--accent-strong);
+}
+:root[data-theme='light'] .prose blockquote[data-box-color]:not([data-box-color='blue']) {
+  --quote-line: color-mix(in srgb, var(--c) 82%, var(--ink));
+  --wash: color-mix(in srgb, var(--c) 22%, transparent);
+  --fade: color-mix(in srgb, var(--c) 12%, transparent);
 }
 .prose blockquote > :first-child {
   margin-top: 0;

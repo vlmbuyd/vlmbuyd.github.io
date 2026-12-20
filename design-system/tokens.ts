@@ -59,8 +59,8 @@ export const THEMES = {
     accentStrong: '#2a41aa',
     accentSoft: 'rgba(53, 80, 200, 0.1)',
     onAccent: '#fbf8f1',
-    quoteBg: 'rgba(53, 80, 200, 0.06)',
-    quoteGlow: 'rgba(53, 80, 200, 0.1)',
+    quoteBg: 'rgba(53, 80, 200, 0.085)',
+    quoteGlow: 'rgba(53, 80, 200, 0.145)',
     paperRaised: '#fbf8f1',
   },
 } as const;
