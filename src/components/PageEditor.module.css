@@ -65,6 +65,25 @@
   box-decoration-break: clone;
   transition: background-color var(--t-fast) var(--ease);
 }
+/* 인라인 조각마다 장식을 복제하면 브라우저가 일기의 text-wrap: balance를 건너뜁니다. */
+:global([data-page-editing] [data-page-entry] [data-page-run]) {
+  -webkit-box-decoration-break: slice;
+  box-decoration-break: slice;
+}
+:global([data-page-lines] > [data-page-run]:only-child),
+:global([data-page-lines] > [data-page-run]:only-child > [contenteditable]) {
+  display: block;
+}
+:global([data-page-lines] > [data-page-run]:has(> [data-page-fragment])) {
+  display: contents;
+}
+:global([data-page-fragment]),
+:global([data-page-run]:has(> [data-page-fragment]) > [contenteditable]) {
+  background: inherit;
+  box-shadow: inherit;
+  outline: inherit;
+  outline-offset: inherit;
+}
 :global([data-page-editing] [data-page-changed]) {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   box-shadow: 0 1px var(--accent);
@@ -104,6 +123,10 @@
   cursor: text;
   user-select: text;
   -webkit-user-select: text;
+}
+:global([data-page-editing] [data-page-entry] [contenteditable="true"]) {
+  white-space: pre-line;
+  overflow-wrap: inherit;
 }
 :global([data-page-editing] [contenteditable]:empty)::before {
   content: '\200b';

@@ -102,7 +102,7 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
   }
 
   async function activate(el: HTMLElement, click?: MouseEvent) {
-    if (status.saving || status.done || el === active?.el) return;
+    if (status.saving || status.done) return;
     finish();
     const source = sourceOf(el);
     if (!source?.path) return;
@@ -122,11 +122,11 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
         return;
       }
       const orig = original(el);
-      const input = startInput(el, value, click);
+      const { input, read } = startInput(el, value, click);
       active = { input, el, value, page, before: value.text };
       input.oninput = () => {
         // Chrome은 맨 끝에서 Enter를 누르면 커서를 놓을 줄바꿈도 한 글자 더 둡니다.
-        let text = input.innerText.replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '');
+        let text = read().replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '');
         if (value.piece && text.trim()) {
           if (/^ /.test(value.original) && !/^\s/.test(text)) text = ' ' + text;
           if (/ $/.test(value.original) && !/\s$/.test(text)) text += ' ';
@@ -171,6 +171,10 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
     }
   }
 
+  // 같은 문구의 다른 줄을 누를 때 blur로 그 줄이 먼저 사라지지 않게 합니다.
+  document.addEventListener('mousedown', e => {
+    if (e.target instanceof HTMLElement && e.target.hasAttribute('data-page-fragment') && active?.el.contains(e.target)) e.preventDefault();
+  }, options);
   document.addEventListener('click', e => {
     const target = e.target;
     if (!(target instanceof Element)) return;
@@ -203,7 +207,7 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
       if (active) {
         const el = active.el;
         finish(true);
-        el.focus({ preventScroll: true });
+        (el.querySelector<HTMLElement>('[data-page-fragment]') ?? el).focus({ preventScroll: true });
       } else cancel();
     } else if (active && e.target === active.input) {
       e.stopPropagation();
@@ -211,10 +215,10 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
         e.preventDefault();
         active.input.blur();
       }
-    } else if (e.key === 'Enter' && e.target instanceof HTMLElement && main.contains(e.target) && e.target.matches(targetSelector)) {
+    } else if (e.key === 'Enter' && e.target instanceof HTMLElement && main.contains(e.target) && e.target.matches(targetSelector + ', [data-page-fragment]')) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      void activate(e.target);
+      void activate(e.target.closest<HTMLElement>(targetSelector)!);
     }
   }, options);
   window.addEventListener('beforeunload', e => {
