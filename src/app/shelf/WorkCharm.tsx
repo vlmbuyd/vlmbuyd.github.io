@@ -3,7 +3,7 @@ import s from './ReviewCards.module.css';
 
 /**
  * 감상평 카드에 마우스를 올리면, 작품 이름 밑줄에 이어 그 작품을 떠올리게 하는 물건 하나가
- * 그림 오른쪽 아래에 연필 낙서로 그려집니다. 작품 이름(review.title)으로 고릅니다.
+ * 그림 오른쪽 아래에 작은 연필 낙서로 그려집니다. 눈에 띄는 주인공이 아니라 살짝 곁들인 표시입니다. 작품 이름(review.title)으로 고릅니다.
  * 획은 그리는 순서대로 적고, tone 은 색연필 색입니다(ink 연필, metal 놋쇠, wood 나무, red 붉은 끈).
  */
 type Stroke = { d: string; tone: 'ink' | 'metal' | 'wood' | 'red'; w?: number; faint?: boolean };
@@ -24,10 +24,6 @@ const CHARMS: Record<string, Charm> = {
       { d: 'M86.6 92.2 L92.8 88.6 L95.8 94.6 L90.4 97.8 Z', tone: 'metal', w: 1.6 },
     ],
     gem: { cx: 29.9, cy: 25.9, r: 4.1 },
-    sparks: [
-      [8, 40],
-      [46, 14],
-    ],
   },
 };
 
