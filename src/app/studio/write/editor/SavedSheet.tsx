@@ -11,7 +11,7 @@
 import { useState } from 'react';
 import { CATEGORY_META } from '@/data/site';
 import type { Draft } from '../lib/store';
-import { readMeta } from '../lib/frontmatter';
+import { readMeta, reviewLabel } from '../lib/frontmatter';
 import { excerptOf } from '../lib/drafts';
 import Sheet from './Sheet';
 import s from '../write.module.css';
@@ -21,6 +21,7 @@ const when = (t: number) => new Date(t).toLocaleString('ko-KR', { month: 'numeri
 function placeOf(d: Draft) {
   if (d.unplaced) return '자리 정하기 전';
   const m = readMeta(d.frontMatter);
+  if (m.category === 'review') return reviewLabel(m.review);
   return CATEGORY_META[m.category]?.label ?? m.category;
 }
 
@@ -49,7 +50,7 @@ export default function SavedSheet({
           <ul className={s.savedList}>
             {drafts.map((d) => {
               const edit = !!d.path;
-              const title = d.title.trim() || excerptOf(d).slice(0, 30) || '제목 없음';
+              const title = d.title.trim() || readMeta(d.frontMatter).review?.title.trim() || excerptOf(d).slice(0, 30) || '제목 없음';
               return (
                 <li key={d.id} data-draft={d.id} data-kind={edit ? 'edit' : 'new'}>
                   <div className={s.savedItem}>

@@ -17,7 +17,7 @@ export function getDiaryYears() {
     .sort((a, b) => a - b)
     .map((year) => {
       const cover: DiaryCover = DIARY_YEARS[year] ?? { title: '', note: '', pencil: 'blue', motif: 'pencil' };
-      const entries = groups.get(year)!.sort((a, b) => a.data.date.valueOf() - b.data.date.valueOf() || a.id.localeCompare(b.id));
+      const entries = groups.get(year)!.sort((a, b) => a.data.date.valueOf() - b.data.date.valueOf() || a.id.localeCompare(b.id, undefined, { numeric: true }));
       return { year, entries, cover };
     });
 }

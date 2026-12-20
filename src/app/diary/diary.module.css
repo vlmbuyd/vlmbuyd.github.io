@@ -69,14 +69,17 @@
 }
 
 /* 각 해의 첫 장과 날짜별 본문. 이 화면은 통째로 일기장 결로 맞춥니다: 손글씨 날짜와 제목, 줄 공책, 연필 표시. */
-.page {
+.page,
+.paper {
   --ink: #d9b26a;
   --sheet: #1e1c18;
   --rule: color-mix(in srgb, var(--text-3) 14%, transparent);
   --margin-line: color-mix(in srgb, var(--pencil-rose, #d98a8a) 34%, transparent);
+}
+.page {
   padding-block: var(--space-7) var(--space-8);
 }
-:global([data-theme='light']) .page {
+:global([data-theme='light']) :is(.page, .paper) {
   --ink: #9a6b1c;
   --sheet: #fcf9f1;
   --rule: color-mix(in srgb, #6d8fb8 20%, transparent);

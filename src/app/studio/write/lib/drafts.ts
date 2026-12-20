@@ -21,6 +21,7 @@ export const excerptOf = (d: Pick<Draft, 'body'>) =>
 export function isEmptyDraft(d: Draft) {
   if (d.path || d.repoDraft) return false;
   const m = readMeta(d.frontMatter);
+  if (m.review?.title.trim() || m.review?.rating != null || m.photo || m.spoiler) return false;
   return !d.title.trim() && !m.description.trim() && !m.tags.length && !excerptOf(d) && !/!\[/.test(d.body);
 }
 

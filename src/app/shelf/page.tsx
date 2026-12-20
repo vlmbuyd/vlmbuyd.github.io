@@ -1,6 +1,5 @@
 import copy from '@/data/page-copy.json';
 import { lineBreaks } from '@/components/Lines';
-import OwnerEdit from '@/components/OwnerEdit';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Doodle from '@/components/Doodle';
@@ -153,7 +152,6 @@ export default function ShelfPage() {
 
   return (
     <div className="wrap">
-      <OwnerEdit write={{ category: 'study', label: '새 학습 노트' }} />
       <Shelves dev={dev} records={records} reviews={reviewsPanel} />
     </div>
   );

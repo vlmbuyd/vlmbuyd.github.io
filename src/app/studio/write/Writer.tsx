@@ -12,7 +12,7 @@ import clsx from 'clsx';
 import { CATEGORY_META } from '@/data/site';
 import { CATEGORIES, type Category } from '@/lib/schema';
 import { askPersist, deleteDraft, getDraft, listDrafts, newId, putDraft, type Draft } from './lib/store';
-import { readMeta, splitPost, writeMeta } from './lib/frontmatter';
+import { readMeta, reviewLabel, reviewPreset, splitPost, writeMeta } from './lib/frontmatter';
 import { fetchPost } from './lib/publish';
 import { markdownToDoc } from './lib/markdown';
 import Edit, { slugify } from './Edit';
@@ -66,7 +66,12 @@ function blank(p?: URLSearchParams, next: Record<string, SeriesNext> = {}): Draf
     unplaced: !(CATEGORIES as readonly string[]).includes(cat) && !series ? true : undefined,
     slug: '',
     slugPrefix: clean(p?.get('slugPrefix')) ?? auto?.slugPrefix,
-    frontMatter: writeMeta({ title: '', description: '', category, tags: [], motif: clean(p?.get('motif')) ?? auto?.motif, color: clean(p?.get('color')) ?? auto?.color, extra }),
+    frontMatter: writeMeta({
+      title: '', description: '', category, tags: [], extra,
+      review: reviewPreset(category, p?.get('reviewKind')),
+      motif: clean(p?.get('motif')) ?? auto?.motif,
+      color: clean(p?.get('color')) ?? auto?.color,
+    }),
     body: '',
     title: '',
     createdAt: now,
@@ -345,12 +350,14 @@ export default function Writer({
           <ul className={s.draftList}>
             {drafts.map((d) => {
               const meta = readMeta(d.frontMatter);
+              const title = d.title || meta.review?.title.trim() || '제목 없음';
+              const label = meta.category === 'review' ? reviewLabel(meta.review) : CATEGORY_META[meta.category].label;
               return (
                 <li key={d.id}>
                   <button type="button" className={s.draftItem} onClick={() => openDraft(d)}>
-                    <b>{d.title || '제목 없음'}</b>
+                    <b>{title}</b>
                     <span className="faint">
-                      {d.path ? '발행한 글의 고친 내용' : `발행 전, ${d.unplaced ? '자리 정하기 전' : (CATEGORY_META[meta.category]?.label ?? meta.category)}`},{' '}
+                      {d.path ? '발행한 글의 고친 내용' : `발행 전, ${d.unplaced ? '자리 정하기 전' : label}`},{' '}
                       {new Date(d.updatedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                     </span>
                     <span className={s.excerpt}>{excerptOf(d).slice(0, 90)}</span>
@@ -358,7 +365,7 @@ export default function Writer({
                   <button
                     type="button"
                     className={s.remove}
-                    aria-label={`${d.title || '제목 없음'} 임시 저장 지우기`}
+                    aria-label={`${title} 임시 저장 지우기`}
                     title="임시 저장 지우기"
                     onClick={async () => {
                       const msg = d.path ? '고친 내용만 지워요. 블로그에 올라간 글은 그대로 남아요.' : '아직 발행하지 않은 글이라 지우면 되돌릴 수 없어요.';

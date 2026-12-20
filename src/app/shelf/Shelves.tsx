@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import OwnerEdit, { type WritePreset } from '@/components/OwnerEdit';
 import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { underlinePath } from '@/lib/handmark';
 import s from './library.module.css';
@@ -15,6 +16,12 @@ const shelves = [
 
 type Shelf = (typeof shelves)[number]['id'];
 type Panel = Exclude<Shelf, 'diary'>;
+
+const writing: Record<Panel, WritePreset> = {
+  dev: { category: 'study', label: '새 학습 노트' },
+  records: { category: 'review', reviewKind: 'book', label: '서평 남기기' },
+  reviews: { category: 'review', reviewKind: 'screen', label: '감상평 남기기' },
+};
 
 // 일기는 날짜별 주소와 검색 제외 설정을 유지하도록 별도 페이지에서 같은 탭을 씁니다.
 export function ShelfHeader({ active, choose }: { active: Shelf; choose?: (id: Panel) => void }) {
@@ -88,6 +95,7 @@ export default function Shelves(panels: Record<Panel, ReactNode>) {
 
   return (
     <>
+      <OwnerEdit write={writing[active]} from={'/shelf/#' + active} />
       <ShelfHeader active={active} choose={choose} />
       {shelves.map(({ id }) => id !== 'diary' && (
         <section key={id} id={'panel-' + id} role="tabpanel" aria-labelledby={'tab-' + id} hidden={active !== id} className={s.panel}>

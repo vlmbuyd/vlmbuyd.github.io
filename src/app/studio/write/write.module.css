@@ -458,19 +458,74 @@
 .slugRow input {
   font: 14px var(--font-mono);
 }
-.photoField {
+.review,
+.reviewOptions {
   display: flex;
-  gap: 12px;
+  gap: var(--space-2) var(--space-3);
   align-items: center;
   flex-wrap: wrap;
-  font-weight: 400;
+}
+.review {
+  padding-block: var(--space-2);
+  border-block: 1px solid var(--line);
+  min-width: 0;
+}
+.work {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.work input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-1) 0;
+  border: 0;
+  color: var(--text);
+  background: transparent;
+  font: 24px/1.35 var(--font-hand);
+}
+.reviewOptions {
+  color: var(--text-2);
+  font-size: 14px;
+}
+.reviewOptions label,
+.photoField,
+.review .photoField button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  cursor: pointer;
+}
+.reviewOptions label {
+  min-height: 36px;
+  accent-color: var(--accent);
+}
+.review .photoField button {
+  min-height: 36px;
+  min-width: 32px;
+  justify-content: center;
+  padding: var(--space-1);
+  border: none;
+  font-weight: 500;
+}
+.review .photoField button:hover {
+  color: var(--accent);
 }
 .photoField img {
-  width: 120px;
+  width: 38px;
   aspect-ratio: 16 / 10;
   object-fit: cover;
-  border-radius: 8px;
-  border: 1px solid var(--line);
+  border-radius: var(--space-1);
+}
+@media (max-width: 600px) {
+  .reviewOptions {
+    gap: var(--space-1) var(--space-2);
+  }
+  .reviewOptions :is(button,label) {
+    min-height: 40px;
+  }
 }
 .rule {
   border: 0;

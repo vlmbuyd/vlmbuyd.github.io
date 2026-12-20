@@ -183,7 +183,7 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
       const el = e.target as HTMLElement | null;
-      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      if (el && (el.isContentEditable || el.closest('dialog') || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
       const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
       if (!step) return;
       const target = items[indexRef.current + step];

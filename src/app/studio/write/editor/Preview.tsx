@@ -6,18 +6,22 @@
  * 이 브라우저에는 토큰과 API 키가 있으니, 그리기 전에 위험한 HTML 은 걸러 냅니다.
  */
 import HashTags from '@/components/HashTags';
+import SpoilerGate from '@/components/SpoilerGate';
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import DOMPurify from 'dompurify';
 import PluckLine from '@/components/PluckLine';
 import { CATEGORY_META } from '@/data/site';
+import { artFor } from '@/lib/art';
 import { underlineImage } from '@/lib/handmark';
 import { formatDate } from '@/lib/format';
 import { vars } from '@/lib/css';
 import { attachPhotoReader } from '@/scripts/photoReader';
 import { imageURL } from '../lib/store';
 import { DRAFT_IMAGE } from '../lib/images';
-import type { Meta } from '../lib/frontmatter';
+import { reviewForPost, reviewLabel, type Meta } from '../lib/frontmatter';
+import ReviewHero from '../../../posts/[slug]/ReviewHero';
+import { useReviewPhoto } from './ReviewFields';
 import post from '../../../posts/[slug]/post.module.css';
 import s from '../write.module.css';
 
@@ -63,7 +67,7 @@ export default function Preview({ meta, body, slug }: { meta: Meta; body: string
   useEffect(() => {
     const el = box.current;
     if (!el || html == null) return;
-    el.innerHTML = html;
+    if (!meta.spoiler) el.innerHTML = html;
     // 실제 글에서는 화면에 들어올 때 선을 긋지만, 미리보기에서는 바로 다 보여 줍니다.
     el.querySelectorAll('[data-draw]').forEach((n) => n.classList.add('is-in'));
     // 아직 올리지 않은 사진은 이 브라우저에 있는 원본으로 보여 줍니다.
@@ -82,21 +86,35 @@ export default function Preview({ meta, body, slug }: { meta: Meta; body: string
       else if (img.dataset.draftImage || src.startsWith(DRAFT_IMAGE)) img.classList.add(s.missing);
     });
     return attachPhotoReader(el);
-  }, [html, slug]);
+  }, [html, slug, meta.spoiler]);
 
   const date = meta.date ? new Date(meta.date) : new Date();
   const isReview = meta.category === 'review';
+  const photo = useReviewPhoto(isReview ? meta.photo : undefined);
   return (
     <article className={s.preview} aria-label="미리보기">
-      <header className={clsx('wrap', post.head)}>
-        <div>
-          <div className={post.kicker}>
-            <span className={clsx('eyebrow', post.back)}>{CATEGORY_META[meta.category as keyof typeof CATEGORY_META]?.label ?? meta.category}</span>
+      {isReview ? (
+        <ReviewHero
+          id={slug || 'draft'}
+          art={artFor({ seed: slug || 'draft', kind: meta.category, look: 'night', motif: meta.motif, color: meta.color, tags: [...meta.tags, meta.title] })}
+          title={meta.title || '제목 없음'}
+          description={meta.description}
+          date={date}
+          review={reviewForPost(meta)}
+          back={{ label: reviewLabel(meta.review) }}
+          photo={photo}
+        />
+      ) : (
+        <header className={clsx('wrap', post.head)}>
+          <div>
+            <div className={post.kicker}>
+              <span className={clsx('eyebrow', post.back)}>{CATEGORY_META[meta.category].label}</span>
+            </div>
+            <h1 className={post.title}>{meta.title || '제목 없음'}</h1>
+            {meta.description && <p className={clsx(post.desc, 'muted')}>{meta.description}</p>}
           </div>
-          <h1 className={post.title}>{meta.title || '제목 없음'}</h1>
-          {meta.description && <p className={clsx(post.desc, 'muted')}>{meta.description}</p>}
-        </div>
-      </header>
+        </header>
+      )}
       <div className="wrap">
         <PluckLine tone="quiet" />
       </div>
@@ -123,7 +141,11 @@ export default function Preview({ meta, body, slug }: { meta: Meta; body: string
         <div className={clsx(post.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(slug || 'draft') })}>
           {error && <p className={s.error}>미리보기를 그리지 못했어요. {error}</p>}
           {html == null && !error && <p className="faint">그리는 중이에요</p>}
-          <div className="prose" ref={box} />
+          {meta.spoiler ? (
+            <div ref={box}>{html != null && <SpoilerGate html={html} />}</div>
+          ) : (
+            <div className="prose" ref={box} />
+          )}
         </div>
       </div>
     </article>

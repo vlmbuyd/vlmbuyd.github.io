@@ -11,6 +11,7 @@ import { OwnerActions, writeHref, type PageActions } from './OwnerEdit';
 import s from './QuickNote.module.css';
 
 const PageEditor = dynamic(() => import('./PageEditor'), { ssr: false });
+const DiaryComposer = dynamic(() => import('@/app/diary/DiaryComposer'), { ssr: false });
 
 export default function QuickNote({ children }: { children: ReactNode }) {
   const owner = useOwner();
@@ -26,17 +27,19 @@ export default function QuickNote({ children }: { children: ReactNode }) {
   );
 }
 
-function FloatingActions({ here, edit, write }: PageActions & { here: string }) {
+function FloatingActions({ here, edit, write, from = here }: PageActions & { here: string }) {
   const router = useRouter();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
-  const blank = writeHref({}, here);
+  const [composing, setComposing] = useState(false);
+  const diary = /^\/diary(?:\/\d{4})?\/?$/.test(here);
+  const blank = writeHref({}, from);
   const canEdit = !edit && isPageEditable(here);
 
   useEffect(() => {
-    if (editing) return;
+    if (editing || composing) return;
     function onKey(e: KeyboardEvent) {
       if (open && e.key === 'Escape') {
         setOpen(false);
@@ -52,7 +55,7 @@ function FloatingActions({ here, edit, write }: PageActions & { here: string }) 
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [blank, editing, open, router]);
+  }, [blank, editing, composing, open, router]);
 
   useEffect(() => {
     if (!open) return;
@@ -78,6 +81,7 @@ function FloatingActions({ here, edit, write }: PageActions & { here: string }) 
 
   const closeEditor = useCallback(() => {
     setEditing(false);
+    setComposing(false);
     requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
   }, []);
 
@@ -91,7 +95,7 @@ function FloatingActions({ here, edit, write }: PageActions & { here: string }) 
       data-map={here.startsWith('/maps/') || undefined}
       onKeyDown={move}
     >
-      {edit || canEdit || write ? (
+      {edit || canEdit || write || diary ? (
         <>
           <button
             ref={trigger}
@@ -111,6 +115,11 @@ function FloatingActions({ here, edit, write }: PageActions & { here: string }) 
           </button>
           {open && (
             <nav id="owner-actions" className={s.menu} aria-label="글쓰기 및 편집" data-owner-edit>
+              {diary && (
+                <button type="button" aria-haspopup="dialog" onClick={() => { setOpen(false); setComposing(true); }}>
+                  <span aria-hidden="true">+</span> 일기 쓰기
+                </button>
+              )}
               {edit && (
                 <Link
                   href={`/studio/write/?${new URLSearchParams({ open: edit, from: here })}`}
@@ -128,7 +137,7 @@ function FloatingActions({ here, edit, write }: PageActions & { here: string }) 
                 </button>
               )}
               {write && (
-                <Link href={writeHref(write, here)} onNavigate={() => setOpen(false)}>
+                <Link href={writeHref(write, from)} onNavigate={() => setOpen(false)}>
                   <span aria-hidden="true">+</span> {write.label ?? '새 글'}
                 </Link>
               )}
@@ -143,6 +152,7 @@ function FloatingActions({ here, edit, write }: PageActions & { here: string }) 
           <Pencil />
         </Link>
       )}
+      {composing && <DiaryComposer onClose={closeEditor} />}
     </div>
   );
 }

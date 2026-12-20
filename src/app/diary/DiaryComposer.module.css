@@ -1,0 +1,164 @@
+.note {
+  --inset: clamp(var(--space-4), 4vw, var(--space-6));
+  width: min(610px, calc(100% - var(--space-6)));
+  max-width: none;
+  max-height: calc(100dvh - var(--space-6));
+  margin: auto;
+  padding: var(--space-4) var(--inset) var(--space-5);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--sheet);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 18px 72px rgb(0 0 0 / .28);
+  font: 400 15px/1.5 var(--font-sans);
+  word-break: keep-all;
+}
+.note::backdrop {
+  background: rgb(0 0 0 / .44);
+}
+:global(html):has(.note[open]) {
+  overflow: hidden;
+}
+.header, .tools, .footer, .date {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.header {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.header h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+}
+.note button {
+  padding: var(--space-2);
+  min-height: 40px;
+  border-radius: var(--space-2);
+  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.note button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+.note button:is(:hover, :focus-visible):not(:disabled) {
+  background-color: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.note .close {
+  font-size: 26px;
+  line-height: 1;
+  margin-right: calc(-1 * var(--space-2));
+  width: 44px;
+  color: var(--text-2);
+}
+.date input, .title, .note .body {
+  background-color: transparent;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  caret-color: var(--accent);
+}
+.date input, .date time {
+  font: 400 25px/1.4 var(--font-hand);
+  color: var(--ink);
+  width: auto;
+  min-height: 38px;
+}
+.date button {
+  font-size: 14px;
+  color: var(--accent-strong);
+}
+.title {
+  font: 400 30px/1.4 var(--font-hand);
+  color: var(--text);
+}
+.title::placeholder, .body::placeholder {
+  color: var(--text-3);
+}
+.note .body {
+  display: block;
+  max-width: none;
+  height: clamp(150px, 34dvh, 330px);
+  overflow: auto;
+  resize: none;
+  margin-top: var(--space-2);
+  font-family: var(--font-sans);
+  letter-spacing: inherit;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  background-attachment: local;
+}
+.note [hidden] { display: none; }
+.body :is(p, ul, ol) { margin-block: 0; }
+.body pre { overflow-x: auto; }
+.note :is(.title, .body):focus {
+  outline: none;
+  box-shadow: inset 0 -1px 0 var(--accent);
+}
+.tools {
+  margin-block: var(--space-2);
+  color: var(--text-2);
+  font-size: 14px;
+  gap: var(--space-1);
+}
+.under { background: var(--diary-underline) center bottom / 100% .4em no-repeat; }
+.circle { background: var(--diary-circle) center / 100% 100% no-repeat; padding: var(--space-1); }
+.tools :global(.hand) { font-size: 22px; line-height: 1; }
+.footer {
+  margin-top: var(--space-3);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  font-size: 14px;
+  font-weight: 600;
+}
+.footer span {
+  flex: 1 1 100px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 400;
+}
+.footer .primary {
+  padding-inline: var(--space-4);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.footer button.primary:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--accent-strong);
+  color: var(--on-accent);
+}
+.error {
+  color: var(--text);
+  margin-block: var(--space-2);
+  font-size: 14px;
+}
+.success { padding-block: var(--space-3); }
+.success a { color: var(--accent-strong); }
+@media (max-width: 600px) {
+  .note {
+    margin-bottom: 0;
+    width: 100%;
+    max-height: calc(100dvh - env(safe-area-inset-top) - var(--space-2));
+    padding-block: var(--space-2) max(var(--space-4), env(safe-area-inset-bottom));
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .note button { min-height: 44px; }
+  .header { margin-bottom: var(--space-1); }
+  .footer { margin-top: var(--space-1); }
+  .note .body { height: clamp(120px, 36dvh, 290px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .note[open] { animation: open var(--t-base) var(--ease); }
+  @keyframes open {
+    from { opacity: 0; transform: translateY(var(--space-4)); }
+  }
+}

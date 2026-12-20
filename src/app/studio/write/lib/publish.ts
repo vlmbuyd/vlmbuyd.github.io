@@ -185,22 +185,6 @@ export async function listRemotePosts() {
   return tree.tree.filter((t) => t.type === 'blob' && /^content\/posts\/.+\.md$/.test(t.path) && !t.path.split('/').pop()!.startsWith('_')).map((t) => ({ path: t.path, sha: t.sha }));
 }
 
-/** 배포가 끝나 새 글이 사이트에 보이는지 확인합니다. 같은 사이트라 따로 권한이 필요 없습니다. */
-export async function waitForLive(url: string, expect: string, signal?: AbortSignal) {
-  const started = Date.now();
-  while (Date.now() - started < 8 * 60_000) {
-    if (signal?.aborted) return false;
-    try {
-      const res = await fetch(`${url}?v=${Date.now()}`, { cache: 'no-store', signal });
-      if (res.ok && (await res.text()).includes(expect)) return true;
-    } catch {
-      /* 아직 없으면 조금 뒤 다시 봅니다. */
-    }
-    await new Promise((r) => setTimeout(r, 10_000));
-  }
-  return false;
-}
-
 /**
  * 쓰는 중인 글을 발행하지 않고 저장소의 초안 자리(content/drafts)에 올립니다.
  * 블로그에 적은 메모를 Claude Code 같은 AI 가 읽고 정리할 수 있게 하는 길입니다. 빌드에는 들어가지 않습니다.

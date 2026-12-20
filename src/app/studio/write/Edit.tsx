@@ -29,6 +29,7 @@ import RevisePanel, { type ReviseRun } from './editor/RevisePanel';
 import type { WorkbenchResult } from './editor/Workbench';
 import Settings from './editor/Settings';
 import Preview from './editor/Preview';
+import ReviewFields from './editor/ReviewFields';
 import Sheet from './editor/Sheet';
 import ShortcutHelp from './editor/ShortcutHelp';
 import { SketchSheet, ThumbSheet, type SketchTarget } from './editor/Visuals';
@@ -46,10 +47,11 @@ import { lockPage, openLayer, type Layer } from '@/lib/historyLayer';
 import { Revision, revisionKey, startRevision, plainOf, type Suggestion } from './editor/revision';
 import { keyLabel, mod } from './editor/keys';
 import { docToMarkdown, looksLikeMarkdown, markdownToDoc, restoreEditorDoc } from './lib/markdown';
-import { checkFrontMatter, joinPost, nowISO, readMeta, splitPost, writeMeta, type Meta } from './lib/frontmatter';
+import { checkFrontMatter, joinPost, nowISO, readMeta, reviewForPost, reviewLabel, splitPost, writeMeta, type Meta } from './lib/frontmatter';
 import { addSnapshot, deleteDraft, getDraft, listSnapshots, newId, putDraft, type Draft, type Snapshot } from './lib/store';
 import { draftImageIds, storeImage } from './lib/images';
-import { ConflictError, fetchPost, gitBlobSha, publish, saveRepoDraft, waitForLive } from './lib/publish';
+import { ConflictError, fetchPost, gitBlobSha, publish, saveRepoDraft } from './lib/publish';
+import { waitForLive } from '@/lib/waitForLive';
 import { cachedSkill, lint, modeFor, type Finding, type Mode, type Skill } from './lib/skill';
 import { revise, parseReviseReply, reviseRequestText, readSetting, API_KEY, MODEL_KEY, MODELS, ReviseError } from './lib/revise';
 import { likeness, sentences } from './lib/diff';
@@ -731,6 +733,7 @@ export default function Edit({
     if (!ed || problems.length) return;
     await flush();
     const m = { ...metaRef.current };
+    m.review = reviewForPost(m);
     const first = !draft.current.publishedAt && !draft.current.path;
     if (first && !m.date) m.date = nowISO();
     if (!first) m.updated = nowISO();
@@ -1037,19 +1040,19 @@ export default function Edit({
         <article className={s.page}>
           <header className={clsx('wrap-text', s.head, meta.category !== 'review' && post.writingColumn)}>
             <div className={s.metaRow}>
-{unplaced ? (
+              {unplaced ? (
                 <button type="button" id="editor-place" className={s.placeChip} onClick={openPlace} aria-haspopup="dialog">
                   어디에 올릴까
                 </button>
               ) : (
                 <>
-                                <Choice
-                id="post-category"
-                label="분류"
-                value={meta.category}
-                options={CATEGORIES.map((c) => ({ value: c, label: CATEGORY_META[c]?.label ?? c }))}
-                onChange={(v) => setMeta({ category: v as Meta['category'] })}
-              />
+                  <Choice
+                    id="post-category"
+                    label="분류"
+                    value={meta.category}
+                    options={CATEGORIES.map((c) => ({ value: c, label: c === 'review' ? reviewLabel(meta.review) : CATEGORY_META[c].label }))}
+                    onChange={(v) => setMeta({ category: v })}
+                  />
                   {here.series && !draft.current.path && (
                     <button type="button" id="editor-place" className={s.placeChip} onClick={openPlace} aria-haspopup="dialog" title="자리 바꾸기">
                       {currentPlace?.label ?? here.series}
@@ -1084,11 +1087,14 @@ export default function Edit({
                 </li>
               </ul>
             </div>
+            {meta.category === 'review' && !unplaced && (
+              <ReviewFields meta={meta} draftId={draft.current.id} onChange={setMeta} onError={flash} onNext={() => focusField('title-input', 'start')} />
+            )}
             <textarea
               className={clsx(post.title, s.titleInput)}
               value={meta.title}
               rows={1}
-              placeholder="제목"
+              placeholder={meta.category === 'review' ? `${reviewLabel(meta.review)} 제목` : '제목'}
               aria-label="제목"
               id="title-input"
               onChange={(e) => setMeta({ title: e.target.value.replace(/\n/g, ' ') })}
@@ -1106,7 +1112,7 @@ export default function Edit({
               className={clsx(post.desc, 'muted', s.descInput)}
               value={meta.description}
               rows={1}
-              placeholder="한 줄 설명 (목록과 검색에 보여요)"
+              placeholder={meta.category === 'review' ? '한 줄 감상' : '한 줄 설명 (목록과 검색에 보여요)'}
               aria-label="설명"
               onChange={(e) => setMeta({ description: e.target.value.replace(/\n/g, ' ') })}
               onKeyDown={(e) => {
@@ -1176,6 +1182,12 @@ export default function Edit({
       {panel === 'publish' && (
         <Sheet title={draft.current.path ? '다시 발행' : '발행'} onClose={() => (liveAbort.current?.abort(), setPub({ phase: 'idle' }), setPanel(null))}>
           <dl className={s.pubFacts}>
+            {meta.category === 'review' && (
+              <div>
+                <dt>{reviewLabel(meta.review)}</dt>
+                <dd>{reviewForPost(meta)?.title || meta.title}{meta.review?.rating != null && ` (${meta.review.rating}점)`}</dd>
+              </div>
+            )}
             <div>
               <dt>파일</dt>
               <dd className="mono">content/posts/{meta.category}/{slug || '…'}.md</dd>
@@ -1336,50 +1348,4 @@ export default function Edit({
       if (!skill) setRun({ phase: 'idle' });
     }
   }
-}
-
-/**
- * 대표 사진(머리말 photo). 고른 사진은 본문 사진처럼 이 기기에 두었다가 발행할 때 함께 올라갑니다.
- * 썸네일을 만들어 주는 기능이 붙으면 onChange 로 같은 자리에 넣으면 됩니다.
- */
-export function PhotoField({ value, draftId, onChange }: { value?: string; draftId: string; onChange: (v: string | undefined) => void }) {
-  const input = useRef<HTMLInputElement>(null);
-  const [url, setUrl] = useState('');
-  useEffect(() => {
-    let alive = true;
-    if (value?.startsWith('draft-image:')) import('./lib/store').then(({ imageURL }) => imageURL(value.slice(12)).then((u) => alive && setUrl(u ?? '')));
-    else setUrl(value ?? '');
-    return () => {
-      alive = false;
-    };
-  }, [value]);
-  return (
-    <span className={s.photoField}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {url && <img src={url} alt="대표 사진 미리보기" />}
-      <span className={s.row}>
-        <button type="button" onClick={() => input.current?.click()}>
-          {value ? '바꾸기' : '사진 고르기'}
-        </button>
-        {value && (
-          <button type="button" onClick={() => onChange(undefined)}>
-            빼기
-          </button>
-        )}
-      </span>
-      <input
-        ref={input}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={async (e) => {
-          const f = e.target.files?.[0];
-          e.target.value = '';
-          if (!f) return;
-          const { src } = await storeImage(f, draftId);
-          onChange(src);
-        }}
-      />
-    </span>
-  );
 }
