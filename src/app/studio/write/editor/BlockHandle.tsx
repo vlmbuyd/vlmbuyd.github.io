@@ -6,7 +6,7 @@
  *   - 손잡이는 그 블록의 첫 줄 가운데, 목록 항목이면 글머리표 바로 앞에 붙습니다. 그래서 들여 쓴 만큼 함께 들어갑니다.
  *   - 끌면 놓일 자리에 파란 선이 그려집니다. 목록 항목 아래에서 오른쪽으로 끌면 선이 안으로 들어가고, 놓으면 하위로 들어갑니다.
  *   - 누르면 옮기기, 복제, 삭제, 바꾸기 메뉴. 목록 항목을 글이나 코드로 바꾸면 같은 들여쓰기에 남습니다.
- * 손가락으로 쓸 때는 커서가 있는 블록 옆에 늘 떠 있어서, 메뉴로 위아래를 옮깁니다.
+ * 휴대폰에서는 손잡이를 누르면 메뉴가 열리고, 끌면 블록을 옮깁니다.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
@@ -14,22 +14,21 @@ import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import clsx from 'clsx';
 import { BLOCKS } from './slash';
 import { currentBlock } from './extensions';
-import { dropAt, firstLineBox, isTurnId, moveUnit, turnItemTo, unitAtPoint, unitLeft, type Drop, type Unit } from './blocks';
+import { bindBlockDrag } from './blockDrag';
+import { firstLineBox, isTurnId, turnItemTo, unitAtPoint, unitLeft } from './blocks';
 import { keyLabel } from './keys';
 import s from '../write.module.css';
 
 type Target = { pos: number; top: number; left: number; height: number };
-type Line = { top: number; left: number; width: number; child: boolean };
 
 const TURN_INTO = ['p', 'h1', 'h2', 'h3', 'h4', 'ul', 'ol', 'task', 'quote', 'question', 'code'];
 
 export default function BlockHandle({ editor, onRevise }: { editor: Editor; onRevise: () => void }) {
   const [target, setTarget] = useState<Target | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [line, setLine] = useState<Line | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const coarse = useRef(false);
-  const dragging = useRef<Unit | null>(null);
+  const dragging = useRef(false);
 
   const locate = useCallback(
     (pos: number | null) => {
@@ -41,8 +40,10 @@ export default function BlockHandle({ editor, onRevise }: { editor: Editor; onRe
       const unit = { pos, node, depth: editor.state.doc.resolve(pos).depth + 1 };
       const box = dom.getBoundingClientRect();
       const base = host.getBoundingClientRect();
-      // 첫 줄 가운데, 목록 항목이면 글머리표 앞에 맞춥니다.
-      setTarget({ pos, top: firstLineBox(editor.view, unit).mid - base.top, left: unitLeft(editor.view, unit, box) - base.left, height: box.height });
+      // 긴 문단 안에서도 손으로 고른 사진 바로 옆에 손잡이를 둡니다.
+      const photo = coarse.current && dom.querySelector('img.ProseMirror-selectednode, .ed-ihtml--img.ProseMirror-selectednode img');
+      const mid = photo ? photo.getBoundingClientRect().top + 16 : firstLineBox(editor.view, unit).mid;
+      setTarget({ pos, top: mid - base.top, left: unitLeft(editor.view, unit, box) - base.left, height: box.height });
     },
     [editor],
   );
@@ -64,7 +65,7 @@ export default function BlockHandle({ editor, onRevise }: { editor: Editor; onRe
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        if (editor.isDestroyed) return;
+        if (editor.isDestroyed || dragging.current) return;
         // 손잡이 위에 있으면 지금 블록을 그대로 둡니다.
         if ((document.elementFromPoint(last.x, last.y) as HTMLElement | null)?.closest('[data-block-handle]')) return;
         const hit = unitAtPoint(editor.view, last.y);
@@ -78,61 +79,12 @@ export default function BlockHandle({ editor, onRevise }: { editor: Editor; onRe
     };
   }, [editor, locate, menuOpen]);
 
-  // 끌어 놓기: 브라우저의 끌기를 받아 놓을 자리에 선을 그리고, 놓으면 blocks.ts 의 규칙대로 옮깁니다.
-  // 편집기 기본 끌어 놓기(글자 사이에 떨어뜨리기)가 끼어들지 않도록 문서에서 먼저 받습니다. 손잡이 자리인 왼쪽 여백에서도 놓을 수 있습니다.
   useEffect(() => {
-    const root = editor.view.dom as HTMLElement;
-    let drop: Drop | null = null;
-    const show = (d: Drop | null) => {
-      drop = d;
-      const host = wrap.current?.offsetParent as HTMLElement | null;
-      if (!d || !host) return setLine(null);
-      const base = host.getBoundingClientRect();
-      setLine({ top: d.top - base.top, left: d.left - base.left, width: d.width, child: d.where === 'child' });
-    };
-    const near = (e: DragEvent) => {
-      const r = root.getBoundingClientRect();
-      return e.clientX >= r.left - 160 && e.clientX <= r.right + 60 && e.clientY >= r.top - 40 && e.clientY <= r.bottom + 120;
-    };
-    const onOver = (e: DragEvent) => {
-      const src = dragging.current;
-      if (!src) return;
-      if (!near(e)) return show(null);
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-      show(dropAt(editor.view, e.clientX, e.clientY, src));
-    };
-    const onDrop = (e: DragEvent) => {
-      const src = dragging.current;
-      if (!src) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const d = near(e) ? (drop ?? dropAt(editor.view, e.clientX, e.clientY, src)) : null;
-      dragging.current = null;
-      show(null);
-      if (!d) return;
-      const tr = moveUnit(editor.state, src, d);
-      if (tr) {
-        editor.view.dispatch(tr);
-        editor.view.focus();
-        requestAnimationFrame(() => {
-          const b = currentBlock(editor.state);
-          locate(b ? b.pos : null);
-        });
-      }
-    };
-    const onLeave = (e: DragEvent) => {
-      if (dragging.current && !e.relatedTarget) show(null);
-    };
-    document.addEventListener('dragover', onOver, true);
-    document.addEventListener('drop', onDrop, true);
-    document.addEventListener('dragleave', onLeave, true);
-    return () => {
-      document.removeEventListener('dragover', onOver, true);
-      document.removeEventListener('drop', onDrop, true);
-      document.removeEventListener('dragleave', onLeave, true);
-    };
+    const area = editor.view.dom.closest<HTMLElement>('[data-editor-area]');
+    if (!area) return;
+    return bindBlockDrag(editor.view, area, held => { dragging.current = held; }, () => {
+      locate(currentBlock(editor.state)?.pos ?? null);
+    });
   }, [editor, locate]);
 
   // 손가락으로 쓸 때와 키보드로 옮길 때는 커서가 있는 블록에 붙습니다.
@@ -190,24 +142,6 @@ export default function BlockHandle({ editor, onRevise }: { editor: Editor; onRe
     });
   };
 
-  const onDragStart = (e: React.DragEvent) => {
-    if (!target) return;
-    const node = editor.state.doc.nodeAt(target.pos);
-    if (!node) return;
-    dragging.current = { pos: target.pos, node, depth: editor.state.doc.resolve(target.pos).depth + 1 };
-    setMenuOpen(false);
-    const dom = editor.view.nodeDOM(target.pos) as HTMLElement | null;
-    if (dom) e.dataTransfer.setDragImage(dom, 12, 14);
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', node.textContent);
-    // 편집기 기본 끌기는 쓰지 않습니다. (놓기는 위의 drop 처리가 맡습니다)
-    editor.view.dragging = null;
-  };
-  const onDragEnd = () => {
-    dragging.current = null;
-    setLine(null);
-  };
-
   const addBelow = () => {
     if (!target) return;
     const node = editor.state.doc.nodeAt(target.pos);
@@ -220,16 +154,13 @@ export default function BlockHandle({ editor, onRevise }: { editor: Editor; onRe
     editor.chain().focus().insertContent('/').run();
   };
 
-  const dropLine = line && <div className={clsx(s.dropLine, line.child && s.dropChild)} style={{ top: line.top, left: line.left, width: line.width }} aria-hidden="true" />;
-  if (!target) return <div ref={wrap} className={s.handleHost}>{dropLine}</div>;
+  if (!target) return <div ref={wrap} className={s.handleHost} />;
   return (
     <div ref={wrap} className={s.handleHost}>
-      {dropLine}
       <div
         className={s.handle}
         style={{ top: target.top, left: target.left }}
-        // 편집기 커서를 지키려고 누름을 막되, 끌기 손잡이는 브라우저가 끌기를 시작할 수 있게 둡니다.
-        onMouseDown={(e) => !(e.target as HTMLElement).closest('[draggable]') && e.preventDefault()}
+        onMouseDown={(e) => e.preventDefault()}
         data-block-handle=""
       >
         <button type="button" className={s.handleBtn} aria-label="아래에 블록 더하기" title="아래에 블록 더하기" onClick={addBelow}>
@@ -238,9 +169,7 @@ export default function BlockHandle({ editor, onRevise }: { editor: Editor; onRe
         <button
           type="button"
           className={s.handleBtn}
-          draggable
-          onDragStart={onDragStart}
-          onDragEnd={onDragEnd}
+          data-drag-pos={target.pos}
           aria-label="블록 메뉴. 끌어서 옮길 수도 있어요"
           title="끌어서 옮기기, 눌러서 메뉴"
           aria-expanded={menuOpen}

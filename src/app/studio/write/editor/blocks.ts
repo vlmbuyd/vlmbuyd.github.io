@@ -169,17 +169,32 @@ function insertBetweenItems(tr: Transaction, boundary: number, node: PMNode): { 
 
 /* ───────────────────────── 끌어 놓기 ───────────────────────── */
 
+/** 속도는 초당 픽셀입니다. 가장자리 쪽으로 갈수록 빨라집니다. */
+export function edgeSpeed(y: number, top: number, bottom: number) {
+  const band = Math.min(96, (bottom - top) / 5);
+  if (band <= 0) return 0;
+  const strength = (distance: number) => Math.max(0, 1 - Math.max(0, distance) / band) ** 2;
+  return 1050 * (strength(bottom - y) - strength(y - top));
+}
+
 export type Drop = { unit: Unit; where: 'before' | 'after' | 'child'; top: number; left: number; width: number };
 
 /** 화면 좌표에 있는 가장 안쪽 블록 칸. 줄의 왼쪽 여백(손잡이 자리)에서도 잡힙니다. */
-export function unitAtPoint(view: EditorView, y: number): { unit: Unit; rect: DOMRect } | null {
+export function unitAtPoint(view: EditorView, y: number, includeGaps = false): { unit: Unit; rect: DOMRect } | null {
   let best: { unit: Unit; rect: DOMRect } | null = null;
+  let distance = Infinity;
   for (const u of allUnits(view.state.doc)) {
     const dom = view.nodeDOM(u.pos);
     if (!(dom instanceof HTMLElement)) continue;
     const rect = dom.getBoundingClientRect();
-    if (y < rect.top || y >= rect.bottom) continue;
-    if (!best || u.depth > best.unit.depth || (u.depth === best.unit.depth && rect.height < best.rect.height)) best = { unit: u, rect };
+    if (!includeGaps && (y < rect.top || y >= rect.bottom)) continue;
+    // 문단 사이의 여백도 가까운 블록에 붙입니다. 겹치는 영역은 안쪽 블록이 우선입니다.
+    const gap = Math.max(rect.top - y, y - rect.bottom, 0);
+    const inner = best && (u.depth > best.unit.depth || (u.depth === best.unit.depth && rect.height < best.rect.height));
+    if (gap < distance || (gap === 0 && inner)) {
+      best = { unit: u, rect };
+      distance = gap;
+    }
   }
   return best;
 }
@@ -205,16 +220,9 @@ export function firstLineBox(view: EditorView, u: Unit) {
  * 목록 항목 뒤에 놓을 때 글머리표보다 한 칸 넘게 오른쪽으로 끌면 그 항목의 하위로 들어갑니다(노션처럼).
  */
 export function dropAt(view: EditorView, x: number, y: number, source: Unit): Drop | null {
-  const hit = unitAtPoint(view, y);
+  const hit = unitAtPoint(view, y, true);
+  if (!hit) return null;
   const root = view.dom.getBoundingClientRect();
-  if (!hit) {
-    // 글 맨 아래 빈자리: 마지막 맨 위 블록 뒤
-    const units = allUnits(view.state.doc).filter((u) => u.depth === 1 || (u.depth === 2 && isItem(u.node)));
-    const last = units[units.length - 1];
-    if (!last || y < root.top) return null;
-    const rect = (view.nodeDOM(last.pos) as HTMLElement).getBoundingClientRect();
-    return { unit: last, where: 'after', top: rect.bottom, left: unitLeft(view, last, rect), width: root.right - unitLeft(view, last, rect) };
-  }
   let { unit, rect } = hit;
   // 목록 항목은 첫 문단 줄을 기준으로 위아래를 가릅니다. 하위 항목 위라면 이미 더 안쪽 칸이 잡혀 있습니다.
   const first = isItem(unit.node) ? (view.nodeDOM(unit.pos) as HTMLElement).firstElementChild?.getBoundingClientRect() ?? rect : rect;
@@ -230,12 +238,26 @@ export function dropAt(view: EditorView, x: number, y: number, source: Unit): Dr
     const text = (view.nodeDOM(unit.pos) as HTMLElement).getBoundingClientRect().left;
     const hasKids = unit.node.childCount > 1;
     // 하위 항목이 있는 항목 아래 = 하위 목록의 맨 앞, 또는 글머리표 오른쪽으로 끌었을 때
-    if ((hasKids || x > text + 24) && unit.pos !== source.pos) {
+    if (y < rect.bottom && (hasKids || x > text + 24) && unit.pos !== source.pos) {
       return { unit, where: 'child', top: first.bottom, left: text, width: root.right - text };
     }
     return { unit, where, top: hasKids ? rect.bottom : first.bottom, left, width: root.right - left };
   }
   return { unit, where, top: where === 'before' ? rect.top : rect.bottom, left, width: root.right - left };
+}
+
+const isPhoto = (n: PMNode | null) => n?.type.name === 'image' || (n?.type.name === 'inlineHtml' && /^\s*<img\b/i.test(n.attrs.html));
+const isBreak = (n: PMNode | null) => n?.type.name === 'softBreak' || n?.type.name === 'hardBreak';
+
+/** 사진만 있는 문단은 통째로 옮기고, 다른 내용이 함께 있으면 사진 한 장만 꺼냅니다. */
+export function photoUnit(state: EditorState, pos: number): Unit | null {
+  if (pos < 0 || pos >= state.doc.content.size) return null;
+  const node = state.doc.nodeAt(pos);
+  if (!node || !isPhoto(node)) return null;
+  const $pos = state.doc.resolve(pos);
+  const unit = unitAt($pos);
+  if (unit?.node === $pos.parent && unit.node.type.name === 'paragraph' && unit.node.childCount === 1) return unit;
+  return { pos, node, depth: $pos.depth + 1 };
 }
 
 /** 놓기: 원래 자리에서 빼고 새 자리에 넣는 한 번의 바꿈 */
@@ -244,7 +266,8 @@ export function moveUnit(state: EditorState, source: Unit, drop: Drop): Transact
   if (unit.pos === source.pos && where !== 'child') return null;
   if (unit.pos > source.pos && unit.pos < source.pos + source.node.nodeSize) return null;
   const tr = state.tr;
-  const node = source.node;
+  const photo = isPhoto(source.node);
+  const node = photo ? state.schema.nodes.paragraph.create(null, source.node) : source.node;
   const srcItem = isItem(node);
 
   // 1. 넣기 (원래 문서의 자리로 계산한 뒤, 빼는 자리를 매핑합니다)
@@ -303,8 +326,15 @@ export function moveUnit(state: EditorState, source: Unit, drop: Drop): Transact
 
   // 2. 빼기. 목록에서 마지막 항목이었으면 빈 목록이 남지 않게 목록째 뺍니다.
   let from = source.pos;
-  let to = source.pos + node.nodeSize;
+  let to = source.pos + source.node.nodeSize;
   const $src = state.doc.resolve(source.pos);
+  if (photo) {
+    // 다른 줄의 글이나 사진은 그대로 두고, 사진 한 장이 차지하던 줄만 정리합니다.
+    const prev = $src.nodeBefore;
+    const next = state.doc.resolve(to).nodeAfter;
+    if (isBreak(next) && (!prev || isBreak(prev))) to++;
+    else if (!next && isBreak(prev)) from--;
+  }
   if (srcItem && $src.parent.childCount === 1) {
     from = $src.before();
     to = $src.after();
@@ -321,8 +351,9 @@ export function moveUnit(state: EditorState, source: Unit, drop: Drop): Transact
   joinLists(tr);
   const final = Math.min(tr.mapping.slice(steps).map(afterDelete), tr.doc.content.size);
   const moved = tr.doc.nodeAt(final);
-  if (moved) tr.setSelection(moved.isTextblock ? TextSelection.create(tr.doc, final + 1) : NodeSelection.create(tr.doc, final));
-  return tr.scrollIntoView();
+  if (moved?.childCount === 1 && isPhoto(moved.firstChild)) tr.setSelection(NodeSelection.create(tr.doc, final + 1));
+  else if (moved) tr.setSelection(moved.isTextblock ? TextSelection.create(tr.doc, final + 1) : NodeSelection.create(tr.doc, final));
+  return tr;
 }
 
 /** 같은 종류 목록 둘이 맞붙어 있으면 하나로 잇습니다. */

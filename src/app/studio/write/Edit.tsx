@@ -425,17 +425,20 @@ export default function Edit({
   const insertImages = useCallback(async (files: File[], at?: number) => {
     const ed = editorRef.current;
     if (!ed) return;
+    const photos = [];
     for (const file of files.filter((f) => f.type.startsWith('image/'))) {
       try {
         const { src } = await storeImage(file, draft.current.id);
         const alt = file.name.replace(/\.[^.]+$/, '').replace(/^image$/i, '');
-        const node = { type: 'paragraph', content: [{ type: 'image', attrs: { src, alt } }] };
-        if (at != null) ed.chain().focus().insertContentAt(at, node).run();
-        else ed.chain().focus().insertContent(node).run();
+        photos.push({ type: 'paragraph', content: [{ type: 'image', attrs: { src, alt } }] });
       } catch {
         flash('사진을 넣지 못했어요. 다른 형식으로 다시 해 보세요.');
       }
     }
+    if (!photos.length || ed.isDestroyed) return;
+    // 한 자리에 한 장씩 넣으면 마지막 사진이 맨 앞에 오므로, 고른 순서대로 한 번에 넣습니다.
+    if (at != null) ed.chain().focus().insertContentAt(Math.min(at, ed.state.doc.content.size), photos).run();
+    else ed.chain().focus().insertContent(photos).run();
   }, []);
 
   /* ── 편집기 ── */
