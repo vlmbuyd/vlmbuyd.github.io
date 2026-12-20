@@ -22,6 +22,7 @@ import post from '../../posts/[slug]/post.module.css';
 import { blogExtensions } from './editor/extensions';
 import { isSlashOpen, SlashCommand, SlashMenu } from './editor/slash';
 import BlockHandle from './editor/BlockHandle';
+import { useDropdown } from './editor/useDropdown';
 import PhotoTools from './editor/PhotoTools';
 import { BubbleBar, MobileBar } from './editor/Toolbars';
 import RevisePanel, { type ReviseRun } from './editor/RevisePanel';
@@ -937,6 +938,7 @@ export default function Edit({
     save.kind === 'saving' ? '저장하는 중' : save.kind === 'error' ? '저장하지 못했어요' : `이 기기에 저장됨 ${new Date(save.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}`;
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const dropdown = useDropdown(menuOpen);
   const menu = (p: Panel) => () => {
     setMenuOpen(false);
     setPanel(p);
@@ -968,10 +970,10 @@ export default function Edit({
             <button type="button" id="editor-more" className={s.ghost} aria-label="더 보기" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
               ⋯
             </button>
-            {menuOpen && (
+            {dropdown.shown && (
               <>
-                <div className={s.scrim} onClick={() => setMenuOpen(false)} />
-                <div className={s.moreMenu} role="menu">
+                {menuOpen && <div className={s.scrim} onClick={() => setMenuOpen(false)} />}
+                <div ref={dropdown.ref} inert={!menuOpen} className={s.moreMenu} role="menu">
                   {!draft.current.path && (
                     <button type="button" role="menuitem" onClick={sendToAI} disabled={!!ai}>
                       {ai === 'sending' ? 'AI에게 보내는 중' : 'AI에게 보내기 (정리 부탁)'}

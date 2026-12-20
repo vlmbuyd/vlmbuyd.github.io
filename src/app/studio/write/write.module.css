@@ -680,129 +680,155 @@
     gap: 8px;
   }
 }
-.boxDialog {
+/* 버튼 쪽에서 살짝 펼쳐지고, 닫을 때는 입력만 먼저 막아 둡니다. */
+.boxMenu,
+.blockMenu,
+.moreMenu {
+  --menu-shift: -5px;
+  transform-origin: top right;
+  transition: opacity 210ms var(--ease), transform 210ms var(--ease);
+}
+.blockMenu {
+  transform-origin: top left;
+}
+.boxMenu[data-side='top'] {
+  --menu-shift: 5px;
+  transform-origin: bottom right;
+}
+@starting-style {
+  .boxMenu,
+  .blockMenu,
+  .moreMenu {
+    opacity: 0;
+    transform: translateY(var(--menu-shift)) scale(0.98);
+  }
+}
+:is(.boxMenu, .blockMenu, .moreMenu)[inert] {
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(var(--menu-shift)) scale(0.98);
+  transition-duration: 140ms;
+  transition-timing-function: var(--ease-in-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .boxMenu,
+  .blockMenu,
+  .moreMenu {
+    transition: none;
+  }
+}
+.editor :global(.ed-box-edit[aria-expanded='true']) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.boxMenu {
   position: fixed;
-  inset: 50% 0 auto;
-  transform: translateY(-50%);
-  margin: 0 auto;
-  width: min(376px, 100% - 24px);
-  padding: 0;
+  z-index: 65;
+  width: 264px;
+  padding: 7px;
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--line-strong);
-  border-radius: 16px;
-  box-shadow: 0 14px 60px rgb(0 0 0 / 0.2);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.16);
+  font: 14px/1.4 var(--font-sans);
 }
-.boxDialog::backdrop {
-  background: rgb(0 0 0 / 0.35);
-}
-.boxDialog form {
-  display: grid;
-  gap: 14px;
-  padding: 12px clamp(12px, 4vw, 20px) 18px;
-  font-size: 14px;
-}
-.boxDialog header,
-.boxDialog footer {
+.boxMenu p,
+.boxLabel {
   display: flex;
+  justify-content: space-between;
+  padding: 6px 8px 4px;
+  font-weight: 600;
+}
+.boxLabel span {
+  font-weight: 400;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.boxMenu button {
+  min-height: 40px;
+  border-radius: 8px;
+  padding: 5px 9px;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.boxMenu button:not(.primary):is(:hover, :focus-visible) {
+  background: var(--surface-2);
+}
+.boxMenu .boxEditText,
+.boxMenu footer {
+  display: flex;
+  width: 100%;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
+}
+.boxEditText span {
+  font-size: 20px;
+  line-height: 1;
+}
+.boxMenu footer {
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.boxMenu footer button:first-child {
+  color: var(--text-2);
+}
+.boxMenu form {
+  display: grid;
   gap: 8px;
 }
-.boxDialog header {
-  font-size: 17px;
-}
-.boxDialog header button,
-.boxDialog footer .danger {
-  color: var(--text-2);
-  background: none;
-  border: 0;
-  padding: 0 8px;
-  min-height: 40px;
-}
-.boxDialog header button {
-  font-size: 24px;
-  min-width: 40px;
-}
-.boxDialog footer {
-  justify-content: flex-end;
-  border-top: 1px dashed var(--line-strong);
-  padding-top: 14px;
-}
-.boxDialog footer .danger:first-child {
-  margin-right: auto;
-}
-.boxDialog form > label,
-.boxDialog legend {
+.boxMenu form label {
+  padding: 2px 6px 0;
   color: var(--text-2);
 }
-.boxDialog input:not([type='radio']),
-.boxDialog select {
+.boxMenu input,
+.boxMenu select {
   display: block;
   width: 100%;
-  min-height: 42px;
+  min-height: 40px;
   font: inherit;
   font-size: 16px;
   color: var(--text);
-  margin-top: 6px;
-  padding: 6px 10px;
+  margin-top: 4px;
+  padding: 6px 8px;
   background: var(--bg-soft);
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
-}
-.boxDialog fieldset {
-  border: 0;
-  min-width: 0;
-  padding: 0;
+  border-radius: 8px;
 }
 .boxColors {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  margin-top: var(--space-2);
 }
-.boxColors label {
-  position: relative;
+.boxColors button {
   display: grid;
   place-items: center;
-  min-height: 64px;
-  font-size: clamp(11px, 3.4vw, 13px);
-  color: var(--text-2);
-  letter-spacing: -0.04em;
-  word-break: keep-all;
-  text-align: center;
-}
-.boxColors input {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
+  position: relative;
+  height: 46px;
+  padding: 0;
 }
 .boxColors span {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--line-strong);
+  width: 25px;
+  height: 25px;
   border-radius: 48% 44% 50% 46%;
-  font-size: 11px;
+  filter: url(#pencil);
+  transition: transform var(--t-fast) var(--ease);
 }
-.boxColors input:checked + span {
-  outline: 2px solid var(--text);
-  outline-offset: 2px;
+.boxColors button:is(:hover, :focus-visible) span {
+  transform: scale(1.09);
 }
-.boxColors label:has(:checked) {
-  color: var(--text);
-  font-weight: 700;
+.boxColors button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  width: 11px;
+  height: 6px;
+  border-left: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  transform: translateY(-1px) rotate(-45deg);
 }
-.boxColors label:has(:focus-visible) {
-  border-radius: 8px;
-  outline: 2px solid var(--accent);
+:global([data-theme='light']) .boxColors button[aria-pressed='true']:first-child::after {
+  border-color: var(--paper);
 }
 /* 표 */
 .editor :global(.ed-table) {

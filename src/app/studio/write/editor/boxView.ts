@@ -70,7 +70,7 @@ export const boxView: NodeViewRenderer = ({ node, editor, getPos }) => {
   button.textContent = '•••';
   button.title = details ? '접기 블록 설정' : node.type.name === 'blockquote' ? '인용문 설정' : '콜아웃 설정';
   button.setAttribute('aria-label', button.title);
-  button.setAttribute('aria-haspopup', 'dialog');
+  button.setAttribute('aria-expanded', 'false');
   button.addEventListener('click', e => {
     e.preventDefault();
     e.stopPropagation();

@@ -15,6 +15,7 @@ import clsx from 'clsx';
 import { BLOCKS } from './slash';
 import { currentBlock } from './extensions';
 import BoxSettings from './boxSettings';
+import { useDropdown } from './useDropdown';
 import { EDIT_BOX, isBox } from './boxView';
 import { bindBlockDrag } from './blockDrag';
 import { firstLineBox, isTurnId, turnItemTo, unitAtPoint, unitLeft } from './blocks';
@@ -37,6 +38,7 @@ export default function BlockHandle(props: Props) {
 function Handle({ editor, onRevise }: Props) {
   const [target, setTarget] = useState<Target | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const dropdown = useDropdown(menuOpen);
   const wrap = useRef<HTMLDivElement>(null);
   const coarse = useRef(false);
   const dragging = useRef(false);
@@ -69,6 +71,7 @@ function Handle({ editor, onRevise }: Props) {
     let last = { x: 0, y: 0 };
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || menuOpen || dragging.current) return;
+      if (e.target instanceof Element && e.target.closest('[data-box-menu]')) return;
       // 글 칸 왼쪽의 손잡이 자리(약 120px)까지는 그 줄의 블록으로 봅니다.
       const r = root.getBoundingClientRect();
       if (e.clientX < r.left - 120 || e.clientX > r.right + 40 || e.clientY < r.top - 8 || e.clientY > r.bottom + 8) return;
@@ -166,7 +169,7 @@ function Handle({ editor, onRevise }: Props) {
   };
 
   if (!target) return <div ref={wrap} className={s.handleHost} />;
-  const menuNode = menuOpen && target.pos < editor.state.doc.content.size ? editor.state.doc.nodeAt(target.pos) : null;
+  const menuNode = dropdown.shown && target.pos < editor.state.doc.content.size ? editor.state.doc.nodeAt(target.pos) : null;
   const box = isBox(menuNode);
   const canTurn = menuNode && !box && menuNode.type.name !== 'table';
   return (
@@ -192,10 +195,10 @@ function Handle({ editor, onRevise }: Props) {
           ⋮⋮
         </button>
       </div>
-      {menuOpen && (
+      {dropdown.shown && (
         <>
-          <div className={s.scrim} onClick={() => setMenuOpen(false)} />
-          <div className={s.blockMenu} style={{ top: target.top + 16, left: Math.max(0, target.left) }} role="menu" onMouseDown={(e) => e.preventDefault()}>
+          {menuOpen && <div className={s.scrim} onClick={() => setMenuOpen(false)} />}
+          <div ref={dropdown.ref} inert={!menuOpen} className={s.blockMenu} style={{ top: target.top + 16, left: Math.max(0, target.left) }} role="menu" onMouseDown={(e) => e.preventDefault()}>
             <div className={s.menuRow}>
               <button type="button" role="menuitem" onClick={() => run(() => editor.commands.moveBlock(-1))}>
                 ↑ 위로 <kbd>{keyLabel('⌘⇧↑')}</kbd>

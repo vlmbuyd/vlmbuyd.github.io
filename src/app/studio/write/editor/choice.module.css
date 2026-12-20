@@ -65,17 +65,26 @@
   background: var(--surface);
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
   outline: none;
-  animation: pop var(--t-fast, 0.15s) var(--ease, ease);
+  transform-origin: top left;
+  transition:
+    opacity 210ms var(--ease),
+    transform 210ms var(--ease);
 }
 .end {
   left: auto;
   right: 0;
+  transform-origin: top right;
 }
-@keyframes pop {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
+/* 닫기 시작하면 입력은 곧바로 막고, 사라지는 동안 다시 열면 그 자리에서 이어집니다. */
+.list[inert] {
+  opacity: 0;
+  transform: translateY(-5px) scale(.98);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 140ms var(--ease-in-out),
+    transform 140ms var(--ease-in-out),
+    visibility 0s linear 140ms;
 }
 .option {
   display: flex;
@@ -110,7 +119,9 @@
   color: var(--accent);
 }
 @media (prefers-reduced-motion: reduce) {
-  .list {
-    animation: none;
+  .list,
+  .list[inert],
+  .chev {
+    transition: none;
   }
 }

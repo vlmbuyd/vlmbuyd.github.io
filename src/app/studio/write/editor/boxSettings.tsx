@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { Editor } from '@tiptap/react';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { closeHistory } from '@tiptap/pm/history';
 import { WRITING_COLORS as colorNames } from '@ds/tokens';
 import { BOX_COLORS, CALLOUTS, type BoxColor, type CalloutKind } from '@/lib/writingBoxes';
 import { boxColor, boxKind, EDIT_BOX, isBox, removeBox } from './boxView';
+import { useDropdown } from './useDropdown';
 import s from '../write.module.css';
 
 // 예전 노트의 종류별 색은 그대로 보여 주고, 설정을 열었다 닫아도 원문은 바꾸지 않습니다.
@@ -14,132 +15,218 @@ const originalColors: Partial<Record<CalloutKind, BoxColor>> = {
   quote: 'ochre', tip: 'ochre', warning: 'clay', note: 'sage', open: 'lavender',
 };
 
-type Target = { pos: number; node: PMNode };
+type Target = { pos: number; node: PMNode; trigger: HTMLButtonElement };
 
 export default function BoxSettings({ editor }: { editor: Editor }) {
-  const [target, setTarget] = useState<Target | null>(null);
+  const [target, setTarget] = useState<(Target & { session: number }) | null>(null);
+  const session = useRef(0);
+  const { ref, shown } = useDropdown(target);
+  const close = useCallback(() => setTarget(null), []);
   useEffect(() => {
     const root = editor.view.dom;
     const open = (event: Event) => {
       const pos = (event as CustomEvent<number>).detail;
       const node = editor.state.doc.nodeAt(pos);
-      if (node && isBox(node)) setTarget({ pos, node });
+      const block = editor.view.nodeDOM(pos);
+      if (!node || !isBox(node) || !(block instanceof HTMLElement)) return;
+      const trigger = block.firstElementChild?.querySelector<HTMLButtonElement>('.ed-box-edit');
+      if (!trigger) return;
+      const next = { pos, node, trigger, session: ++session.current };
+      setTarget(prev => prev?.trigger === trigger ? null : next);
     };
     root.addEventListener(EDIT_BOX, open);
     return () => root.removeEventListener(EDIT_BOX, open);
   }, [editor]);
-  return target && <BoxDialog editor={editor} {...target} close={() => setTarget(null)} />;
+  return shown && <BoxMenu key={shown.session} menu={ref} open={!!target} editor={editor} {...shown} close={close} />;
 }
 
-function BoxDialog({ editor, pos, node, close }: Target & { editor: Editor; close: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+type MenuProps = Target & { editor: Editor; menu: RefObject<HTMLDivElement | null>; open: boolean; close: () => void };
+
+function BoxMenu({ editor, pos, node, trigger, menu, open, close }: MenuProps) {
+  const id = useId();
   const fold = node.type.name === 'accordion';
   const quote = node.type.name === 'blockquote';
   const [kind, setKind] = useState(boxKind(node.attrs.kind));
   const [title, setTitle] = useState<string>((fold ? node.attrs.title : node.attrs.label) ?? '');
   const [tag, setTag] = useState<string>(node.attrs.tag ?? '');
-  const original = boxColor(node.attrs.color) ?? (fold && node.attrs.title === '스터디에서 나눈 이야기' ? 'lavender' : originalColors[boxKind(node.attrs.kind)] ?? 'blue');
-  const [color, setColor] = useState(original);
-  const [deleting, setDeleting] = useState(false);
-  const preset = CALLOUTS[kind];
+  const color = boxColor(node.attrs.color) ?? (fold && node.attrs.title === '스터디에서 나눈 이야기' ? 'lavender' : originalColors[boxKind(node.attrs.kind)] ?? 'blue');
+  const [hint, setHint] = useState<BoxColor | null>(null);
+  const [pane, setPane] = useState<'colors' | 'text' | 'delete'>('colors');
+  const heading = useRef<HTMLInputElement>(null);
   const name = fold ? '접기 블록' : quote ? '인용문' : '콜아웃';
 
   useLayoutEffect(() => {
-    const el = dialog.current!;
+    const el = menu.current;
+    if (!open || !el) return;
+    trigger.setAttribute('aria-expanded', 'true');
+    trigger.setAttribute('aria-controls', id);
+    const writer = el.closest('.' + s.writer);
+    const header = writer?.querySelector('.' + s.bar);
+    const tools = writer?.querySelector('.' + s.mobileBar);
     const vv = window.visualViewport;
+    // 위아래 여백이 좁으면 펼치는 방향을 바꾸고, 휴대폰 키보드도 피합니다.
     const fit = () => {
-      const height = vv?.height ?? innerHeight;
-      el.style.maxHeight = Math.max(120, height - 24) + 'px';
-      el.style.top = (vv?.offsetTop ?? 0) + height / 2 + 'px';
+      const r = trigger.getBoundingClientRect();
+      const top = Math.max(header?.getBoundingClientRect().bottom ?? 0, vv?.offsetTop ?? 0) + 8;
+      const bottom = Math.min(vv ? vv.offsetTop + vv.height : innerHeight, tools?.getBoundingClientRect().top || innerHeight) - 8;
+      if (!trigger.isConnected || (!heading.current && (r.bottom < top || r.top > bottom))) return close();
+      const left = (vv?.offsetLeft ?? 0) + 10;
+      const right = left + (vv?.width ?? document.documentElement.clientWidth) - 20;
+      el.style.maxHeight = Math.max(100, bottom - top) + 'px';
+      el.style.maxWidth = (right - left) + 'px';
+      const up = bottom - r.bottom < el.offsetHeight + 6 && r.top - top > bottom - r.bottom;
+      const y = up ? r.top - el.offsetHeight - 6 : r.bottom + 6;
+      el.dataset.side = up ? 'top' : 'bottom';
+      el.style.top = Math.max(top, Math.min(y, bottom - el.offsetHeight)) + 'px';
+      el.style.left = Math.max(left, Math.min(r.right, right) - el.offsetWidth) + 'px';
+    };
+    const dismiss = (e: Event) => {
+      const outside = !el.contains(e.target as Node) && !trigger.contains(e.target as Node);
+      if (outside) close();
     };
     fit();
-    vv?.addEventListener('resize', fit);
-    vv?.addEventListener('scroll', fit);
-    el.showModal();
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    observer.observe(trigger);
+    const controller = new AbortController();
+    const options = { capture: true, signal: controller.signal };
+    window.addEventListener('resize', fit, options);
+    window.addEventListener('scroll', fit, options);
+    vv?.addEventListener('resize', fit, options);
+    vv?.addEventListener('scroll', fit, options);
+    document.addEventListener('pointerdown', dismiss, options);
+    document.addEventListener('focusin', dismiss, options);
     return () => {
-      vv?.removeEventListener('resize', fit);
-      vv?.removeEventListener('scroll', fit);
-      el.close();
+      controller.abort();
+      observer.disconnect();
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.removeAttribute('aria-controls');
     };
-  }, []);
+  }, [open, trigger, menu, id, close]);
 
-  const finish = (action: 'apply' | 'unwrap' | 'delete') => {
-    dialog.current?.close();
+  useLayoutEffect(() => {
+    if (!open) return;
+    const active = pane === 'text' ? heading.current : menu.current?.querySelector(pane === 'colors' ? 'button[aria-pressed="true"]' : 'button');
+    if (active instanceof HTMLElement) active.focus({ preventScroll: true });
+  }, [menu, open, pane]);
+
+  const finish = (action: 'text' | 'unwrap' | 'delete' | BoxColor) => {
     close();
-    if (editor.isDestroyed || editor.state.doc.nodeAt(pos) !== node) return;
-    if (action === 'apply') {
-      const unchanged = color === original && (fold ? title.trim() === node.attrs.title : kind === node.attrs.kind);
-      const tint = unchanged ? node.attrs.color : color;
-      const attrs = quote ? { color: color === 'blue' ? null : color }
-        : fold ? { title: title.trim(), tag: tag.trim(), color: tint } : { kind, label: title.trim() || null, color: tint };
-      // 열기만 했다 닫은 옛 학습 노트의 원문 형식은 그대로 둡니다.
-      if (!Object.entries(attrs).some(([key, value]) => node.attrs[key] !== value)) return;
-      editor.view.dispatch(closeHistory(editor.state.tr.setNodeMarkup(pos, undefined, attrs)));
-    } else {
+    if (editor.isDestroyed || pos >= editor.state.doc.content.size || editor.state.doc.nodeAt(pos) !== node) return;
+    if (action === 'unwrap' || action === 'delete') {
       const tr = removeBox(editor.state, pos, action === 'unwrap');
       if (tr) editor.view.dispatch(tr);
+      editor.view.focus();
+      return;
     }
+    const attrs = { ...node.attrs };
+    if (action === 'text') {
+      if (fold) {
+        attrs.title = title.trim();
+        attrs.tag = tag.trim();
+        if (attrs.title !== node.attrs.title) attrs.color = color;
+      } else {
+        attrs.kind = kind;
+        attrs.label = title.trim() || null;
+        if (kind !== node.attrs.kind) attrs.color = color;
+      }
+    } else if (action !== color) {
+      attrs.color = quote && action === 'blue' ? null : action;
+    }
+    if (Object.keys(attrs).some(key => node.attrs[key] !== attrs[key])) {
+      editor.view.dispatch(closeHistory(editor.state.tr.setNodeMarkup(pos, undefined, attrs)));
+    }
+    // 본문으로 돌아가면 실행 취소와 다시 실행을 이어서 쓸 수 있습니다.
     editor.view.focus();
   };
 
   return (
-    <dialog
-      className={s.boxDialog}
-      ref={dialog}
+    <div
+      ref={menu}
+      id={id}
+      className={s.boxMenu}
+      data-box-menu=""
+      inert={!open}
+      role="group"
       aria-label={name + ' 설정'}
-      onCancel={close}
-      onClick={e => { if (e.target === e.currentTarget) close(); }}
-      onKeyDown={e => e.stopPropagation()}
+      onKeyDown={e => {
+        e.stopPropagation();
+        if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          close();
+          trigger.focus({ preventScroll: true });
+        }
+      }}
     >
-      <form onSubmit={e => { e.preventDefault(); finish('apply'); }}>
-        <header>
-          <b>{name} 설정</b>
-          <button type="button" aria-label="닫기" onClick={close}>×</button>
-        </header>
-        {!quote && <label>
-          제목
-          <input value={title} placeholder={fold ? '펼쳐 보기' : preset.label} onChange={e => setTitle(e.target.value)} />
-        </label>}
-        {!quote && (fold ? (
-          <label>
-            꼬리표
-            <input value={tag} placeholder="제목 옆에 덧붙일 말 (선택)" onChange={e => setTag(e.target.value)} />
-          </label>
-        ) : (
-          <label>
-            종류
-            <select value={kind} onChange={e => setKind(e.target.value as CalloutKind)}>
-              {Object.entries(CALLOUTS).map(([key, item]) => <option value={key} key={key}>{item.label}</option>)}
-            </select>
-          </label>
-        ))}
-        <fieldset>
-          <legend>색상</legend>
-          <div className={s.boxColors}>
-            {BOX_COLORS.map(c => (
-              <label key={c}>
-                <input type="radio" name="box-color" checked={color === c} onChange={() => setColor(c)} />
+      {pane === 'colors' && (
+        <>
+          <div className={s.boxLabel}>{name} 색상<span>{colorNames[hint ?? color]}</span></div>
+          <div className={s.boxColors} role="group" aria-label="색상" onPointerLeave={() => setHint(null)}>
+            {BOX_COLORS.map((c, i) => (
+              <button
+                key={c}
+                type="button"
+                aria-label={colorNames[c]}
+                aria-pressed={color === c}
+                onPointerEnter={() => setHint(c)}
+                onFocus={() => setHint(c)}
+                onBlur={() => setHint(null)}
+                onKeyDown={e => {
+                  const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+                  if (!step) return;
+                  e.preventDefault();
+                  const next = (i + step + BOX_COLORS.length) % BOX_COLORS.length;
+                  e.currentTarget.parentElement!.querySelectorAll('button')[next].focus({ preventScroll: true });
+                }}
+                onClick={() => finish(c)}
+              >
                 <span aria-hidden="true" style={{ background: 'var(--writing-' + c + ')' }} />
-                {colorNames[c]}
-              </label>
+              </button>
             ))}
           </div>
-        </fieldset>
-        <footer>
-          {deleting ? (
-            <>
-              <button type="button" className={s.ghost} onClick={() => setDeleting(false)}>취소</button>
-              <button type="button" className={s.danger} onClick={() => finish('delete')}>내용까지 삭제</button>
-            </>
+          {!quote && <button type="button" className={s.boxEditText} onClick={() => setPane('text')}>
+            {fold ? '제목과 꼬리표 수정' : '제목과 종류 수정'}<span aria-hidden="true">›</span>
+          </button>}
+          <footer>
+            <button type="button" onClick={() => finish('unwrap')}>내용만 남기기</button>
+            <button type="button" className={s.danger} onClick={() => setPane('delete')}>삭제</button>
+          </footer>
+        </>
+      )}
+      {pane === 'text' && (
+        <form onSubmit={e => { e.preventDefault(); finish('text'); }}>
+          <label>
+            제목
+            <input ref={heading} value={title} placeholder={fold ? '펼쳐 보기' : CALLOUTS[kind].label} onChange={e => setTitle(e.target.value)} />
+          </label>
+          {fold ? (
+            <label>
+              꼬리표
+              <input value={tag} placeholder="제목 옆에 덧붙일 말 (선택)" onChange={e => setTag(e.target.value)} />
+            </label>
           ) : (
-            <>
-              <button type="button" className={s.danger} onClick={() => setDeleting(true)}>삭제</button>
-              <button type="button" className={s.ghost} onClick={() => finish('unwrap')}>내용만 남기기</button>
-              <button type="submit" className={s.primary}>적용</button>
-            </>
+            <label>
+              종류
+              <select value={kind} onChange={e => setKind(e.target.value as CalloutKind)}>
+                {Object.entries(CALLOUTS).map(([key, item]) => <option value={key} key={key}>{item.label}</option>)}
+              </select>
+            </label>
           )}
-        </footer>
-      </form>
-    </dialog>
+          <footer>
+            <button type="button" onClick={() => setPane('colors')}>뒤로</button>
+            <button type="submit" className={s.primary}>적용</button>
+          </footer>
+        </form>
+      )}
+      {pane === 'delete' && (
+        <>
+          <p>블록 안의 내용도 함께 삭제할까요?</p>
+          <footer>
+            <button type="button" onClick={() => setPane('colors')}>취소</button>
+            <button type="button" className={s.danger} onClick={() => finish('delete')}>내용까지 삭제</button>
+          </footer>
+        </>
+      )}
+    </div>
   );
 }
