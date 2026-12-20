@@ -37,6 +37,8 @@ type Guest = { name: string; tint: string; x: number; y: number; w: number; side
 
 const RECENT = 'sky-eggs-recent';
 const SPIN = new Set(['shuriken', 'hoopball']);
+/** 오른쪽을 보고 나는 비행접시. 멀리 왼쪽 위에서 작게 보이다 슝 날아 들어와 살짝 지나쳤다가 제자리에 멈추고, 떠날 때도 슝 빠져나갑니다. */
+const ZIP = new Set(['saucer']);
 
 /** 최근에 나온 오브제는 건너뛰고 하나 고릅니다. */
 function pickEgg(where: 'post' | 'list') {
@@ -220,23 +222,44 @@ export default function SkyVisitors() {
       rise: 'translate(0, 46px) rotate(-6deg)',
       drop: 'translate(0, -46px) rotate(8deg)',
     }[guest.enter];
-    const enter = mid.animate([{ transform: from, opacity: 0 }, { transform: 'none', opacity: 0.85 }], {
-      duration: 1300,
-      easing: 'cubic-bezier(.2,.7,.3,1)',
-      fill: 'forwards',
-    });
+    const zip = ZIP.has(guest.name);
+    const enter = zip
+      ? mid.animate(
+          [
+            { transform: 'translate(-280px, -90px) rotate(-16deg) scale(0.3)', opacity: 0, filter: 'blur(2px)', easing: 'cubic-bezier(.15,.8,.3,1)' },
+            { transform: 'translate(-40px, -12px) rotate(-8deg) scale(0.85)', opacity: 0.85, filter: 'blur(0.6px)', offset: 0.35 },
+            { transform: 'translate(16px, 4px) rotate(7deg) scale(1.03)', opacity: 0.9, filter: 'blur(0)', offset: 0.62, easing: 'cubic-bezier(.3,0,.3,1)' },
+            { transform: 'translate(-4px, -1px) rotate(-3deg)', opacity: 0.88, offset: 0.82 },
+            { transform: 'none', opacity: 0.85 },
+          ],
+          { duration: 1250, fill: 'forwards' },
+        )
+      : mid.animate([{ transform: from, opacity: 0 }, { transform: 'none', opacity: 0.85 }], {
+          duration: 1300,
+          easing: 'cubic-bezier(.2,.7,.3,1)',
+          fill: 'forwards',
+        });
     let current: Animation = enter;
     const done = () => setGuest(null);
     const timer = window.setTimeout(() => {
       if (leaving.current) return;
       leaving.current = true;
-      current = mid.animate(
-        [
-          { transform: 'none', opacity: 0.85 },
-          { transform: `translate(${guest.side * between(24, 48)}px, -${between(28, 48)}px) rotate(${guest.side * 10}deg)`, opacity: 0 },
-        ],
-        { duration: 2200, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' },
-      );
+      current = zip
+        ? mid.animate(
+            [
+              { transform: 'none', opacity: 0.85 },
+              { transform: 'translate(-10px, 3px) rotate(4deg)', opacity: 0.9, offset: 0.3 },
+              { transform: 'translate(320px, -110px) rotate(-14deg) scale(0.35)', opacity: 0, filter: 'blur(2px)' },
+            ],
+            { duration: 900, easing: 'cubic-bezier(.6,0,.85,.4)', fill: 'forwards' },
+          )
+        : mid.animate(
+            [
+              { transform: 'none', opacity: 0.85 },
+              { transform: `translate(${guest.side * between(24, 48)}px, -${between(28, 48)}px) rotate(${guest.side * 10}deg)`, opacity: 0 },
+            ],
+            { duration: 2200, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' },
+          );
       current.onfinish = done;
     }, guest.stay);
     return () => {
