@@ -14,11 +14,10 @@ const TICKET =
 
 /**
  * 연필로 그린 별. 칠한 별은 색연필로 꾹 채우고, 빈 별은 테두리만 남깁니다. 별마다 조금씩 기울어 있습니다.
- * 4.8 처럼 소수점이 있으면 마지막 별은 그만큼만 칠하고, 옆에 점수를 손글씨로 적습니다.
+ * 4.5 처럼 소수점이 있으면 마지막 별은 그만큼만 칠합니다. 별 옆에는 점수를 손글씨로 적습니다.
  */
 function DoodleStars({ rating }: { rating: number }) {
   const fill = (k: number) => Math.min(1, Math.max(0, rating - k));
-  const whole = Number.isInteger(rating);
   const star = (k: number) => {
     const pts: string[] = [];
     for (let i = 0; i < 10; i++) {
@@ -39,11 +38,9 @@ function DoodleStars({ rating }: { rating: number }) {
           </svg>
         );
       })}
-      {!whole && (
-        <span className={clsx('hand', s.score)} aria-hidden="true">
-          {rating}
-        </span>
-      )}
+      <span className={clsx('hand', s.score)} aria-hidden="true">
+        {rating}
+      </span>
     </span>
   );
 }

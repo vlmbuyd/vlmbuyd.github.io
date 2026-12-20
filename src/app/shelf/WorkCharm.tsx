@@ -7,7 +7,8 @@ import s from './ReviewCards.module.css';
  * 획은 그리는 순서대로 적고, tone 은 연필(ink) 이나 구슬을 칠하는 색연필(gem) 입니다. 사이트의 연필 결 필터(#pencil-mark)를 입혀 벡터 선처럼 보이지 않게 합니다.
  */
 type Stroke = { d: string; tone: 'ink' | 'gem'; w?: number; faint?: boolean };
-type Charm = { strokes: Stroke[]; gem?: { cx: number; cy: number; r: number }; sparks?: [number, number][] };
+// pale: 그림 오른쪽 아래가 밝은 종이색이라 연필 선이 묻힐 때, 선 둘레에 옅은 그늘을 둘러 또렷하게 합니다.
+type Charm = { strokes: Stroke[]; gem?: { cx: number; cy: number; r: number }; sparks?: [number, number][]; pale?: boolean };
 
 const CHARMS: Record<string, Charm> = {
   // 프리렌의 지팡이: 초승달 고리 안에 구슬, 끈을 감은 목, 길게 내려오는 자루.
@@ -27,6 +28,28 @@ const CHARMS: Record<string, Charm> = {
       { d: 'M27.2 23.4 L32.4 22.8 M26.2 26 L33.6 25.2 M26.6 28.6 L33.2 27.8 M28 30.6 L31.8 30.2', tone: 'gem', w: 2.2 },
     ],
   },
+  // 스즈메의 문단속의 문: 벽도 집도 없이 혼자 서 있는 낡은 문. 살짝 열려 옆 두께가 보이고, 위로 덩굴이 감기고, 발치엔 물결이 일렁입니다.
+  // 손잡이만 색연필로 칠하고, 문틈 너머로 작은 빛이 반짝입니다.
+  '스즈메의 문단속': {
+    strokes: [
+      { d: 'M28.4 13.2 C39.6 12.4 52.6 13 65.1 12.6 C65.9 38 65.3 64 66.1 89.6 C53.4 90.2 40.1 89.6 27.6 90.4 C28.7 64 27.4 38 28.4 13.2', tone: 'ink', w: 2.6 },
+      { d: 'M30.2 14.6 C40.9 13.6 53.1 14.4 63.5 14 C64 40 63.8 66 64.6 88.2', tone: 'ink', w: 1, faint: true },
+      { d: 'M65.1 12.6 L72.9 16.6 C72.4 40 73.1 64 72.6 86.4 L66.1 89.6', tone: 'ink', w: 1.6 },
+      { d: 'M34.1 19.6 L44.3 19.2 L44.5 35.8 L34.4 36.2 Z M49.2 19 L58.1 18.8 L58.3 35.6 L49.5 36 Z', tone: 'ink', w: 1.6 },
+      { d: 'M34.4 42.6 L44.3 42.4 L44.8 82.4 L34.7 82.8 Z M49.5 42.2 L57.5 42 L58.1 82.2 L49.7 82.6', tone: 'ink', w: 1.6 },
+      { d: 'M37.3 60.4 L41.4 59.6 M52.1 27.6 L55.2 28.2 M38.3 71.8 L40.4 73.4', tone: 'ink', w: 1.1, faint: true },
+      { d: 'M47.9 13 C56.5 9.4 66.1 10 71.6 15.2 C74.7 18.4 75.5 22.6 74.2 27.6', tone: 'ink', w: 1.6 },
+      { d: 'M56 10.8 C53.9 7.8 57.5 6.2 59.4 8.8 M66.6 11.4 C67.2 8 71.3 8.4 70.5 11.6 M74.4 21.4 C78.3 20.4 79.6 23.2 75.7 24', tone: 'ink', w: 1.2 },
+      { d: 'M11 93 C26.6 95.4 44.8 95.8 60.4 94.6 C70.8 93.8 81.2 92.8 90.3 91.2', tone: 'ink', w: 1.2, faint: true },
+      { d: 'M20.1 98 C37 99.6 57.8 99.6 77.3 97.4', tone: 'ink', w: 1, faint: true },
+    ],
+    pale: true,
+    gem: { cx: 61.2, cy: 53, r: 2.2 },
+    sparks: [
+      [84, 24],
+      [88, 40],
+    ],
+  },
 };
 
 export default function WorkCharm({ work }: { work: string }) {
@@ -34,7 +57,7 @@ export default function WorkCharm({ work }: { work: string }) {
   if (!charm) return null;
   const n = charm.strokes.length;
   return (
-    <svg className={s.charm} viewBox="0 0 100 100" aria-hidden="true">
+    <svg className={charm.pale ? `${s.charm} ${s.charmPale}` : s.charm} viewBox="0 0 100 100" aria-hidden="true">
       <g filter="url(#pencil-mark)">
       {charm.strokes.map((st, i) => (
         <path

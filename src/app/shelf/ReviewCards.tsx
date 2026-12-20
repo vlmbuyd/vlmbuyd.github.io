@@ -29,14 +29,14 @@ function scatter(id: string) {
  * 감상평을 썸네일 카드로 놓습니다. 줄을 맞춘 격자가 아니라 책상 위에 사진을 툭툭 올려 둔 것처럼 놓입니다.
  * 규칙은 이렇습니다. 칸은 있지만 카드마다 칸 안에서 크기(--w), 가로 자리(--x), 세로로 내려앉은 정도(--y)가 조금씩 다르고,
  * 기울기(--r)는 하나 건너 하나씩 왼쪽, 오른쪽으로 번갈아 기웁니다. 값은 글 주소로 정해서 새 글이 더해져도 있던 카드의 모양은 그대로입니다.
- * 카드 아래에는 글 제목과 날짜만 두고, 작품 이름은 마우스를 올렸을 때
+ * 카드 아래에는 글 제목과 날짜만 두고(스포일러 알림은 글 안에서만 합니다), 작품 이름은 마우스를 올렸을 때
  * 그림 위에 손글씨로 써지며 밑줄이 그어집니다. 별점은 글 안에서 봅니다.
  */
 export default function ReviewCards({ posts }: { posts: Post[] }) {
   return (
     <ul className={s.grid}>
       {posts.map((post, i) => {
-        const { title, date, photo, review, spoiler } = post.data;
+        const { title, date, photo, review } = post.data;
         const work = review?.title ?? title;
         const rnd = scatter(post.id);
         const w = 82 + rnd() * 16;
@@ -75,7 +75,6 @@ export default function ReviewCards({ posts }: { posts: Post[] }) {
                 <span className={s.meta}>
                   {review && <span className={s.kind}>{KIND[review.kind] ?? '작품'}</span>}
                   <time dateTime={date.toISOString()}>{formatDate(date, 'short')}</time>
-                  {spoiler && <span className={s.spoiler}>스포일러 있음</span>}
                 </span>
               </span>
             </Link>
