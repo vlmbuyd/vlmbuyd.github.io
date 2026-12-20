@@ -15,6 +15,7 @@ const photos: Record<string, { focus: string; strip: string; width?: number }> =
   '/photos/wtc-level3.webp': { focus: '35% 28%', strip: '25% 28%', width: 392 },
   '/photos/mongolia-ponchos.webp': { focus: '50% 70%', strip: '47% 80%' },
   '/photos/review/frieren-cover.webp': { focus: '50% 62%', strip: '45% 62%' },
+  '/photos/review/suzume-cover.webp': { focus: '50% 40%', strip: '54% 40%' },
 };
 
 export function journalPhotoStyle(src: string) {

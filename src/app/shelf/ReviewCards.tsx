@@ -13,8 +13,22 @@ const KIND: Record<string, string> = { movie: '영화', anime: '애니메이션'
 /** 연필로 그은 밑줄. 마우스를 올리면 작품 이름 아래로 그려집니다. */
 const UNDERLINE = 'M4 9 C40 5 78 11 118 7 S186 4 216 9';
 
+/** 글 주소로 정하는 작은 난수. 같은 글은 언제 열어도 같은 자리, 같은 기울기에 놓입니다. */
+function scatter(id: string) {
+  let h = 2166136261;
+  for (const ch of id) h = Math.imul(h ^ ch.codePointAt(0)!, 16777619);
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  };
+}
+
 /**
- * 감상평을 썸네일 카드로 나란히 놓습니다.
+ * 감상평을 썸네일 카드로 놓습니다. 줄을 맞춘 격자가 아니라 책상 위에 사진을 툭툭 올려 둔 것처럼 놓입니다.
+ * 규칙은 이렇습니다. 칸은 있지만 카드마다 칸 안에서 크기(--w), 가로 자리(--x), 세로로 내려앉은 정도(--y)가 조금씩 다르고,
+ * 기울기(--r)는 하나 건너 하나씩 왼쪽, 오른쪽으로 번갈아 기웁니다. 값은 글 주소로 정해서 새 글이 더해져도 있던 카드의 모양은 그대로입니다.
  * 카드 아래에는 글 제목과 날짜만 두고, 작품 이름은 마우스를 올렸을 때
  * 그림 위에 손글씨로 써지며 밑줄이 그어집니다. 별점은 글 안에서 봅니다.
  */
@@ -24,8 +38,20 @@ export default function ReviewCards({ posts }: { posts: Post[] }) {
       {posts.map((post, i) => {
         const { title, date, photo, review, spoiler } = post.data;
         const work = review?.title ?? title;
+        const rnd = scatter(post.id);
+        const w = 82 + rnd() * 16;
+        const place = {
+          '--order': i,
+          '--w': w.toFixed(1),
+          '--x': (rnd() * (100 - w)).toFixed(1),
+          '--y': Math.round(rnd() * 34),
+          '--r': `${((i % 2 ? 1 : -1) * (0.8 + rnd() * 1.4)).toFixed(2)}deg`,
+          '--side': i % 2 ? (0.7 + rnd() * 0.3).toFixed(2) : (rnd() * 0.3).toFixed(2),
+          '--bob': `${(-rnd() * 9).toFixed(1)}s`,
+          '--bob-t': `${(7 + rnd() * 3).toFixed(1)}s`,
+        };
         return (
-          <li key={post.id} style={vars({ '--order': i })}>
+          <li key={post.id} style={vars(place)}>
             <Link className={s.card} href={`/posts/${post.id}`}>
               <span className={s.shot}>
                 <span className={s.paint}>

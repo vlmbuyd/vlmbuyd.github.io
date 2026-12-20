@@ -12,9 +12,13 @@ import s from './review.module.css';
 const TICKET =
   'M10 6 C80 3.6 210 7.4 392 5 C395 22 394.2 34 393.6 40 C384 41 383 58 393.8 60 C394.6 72 395.4 84 391 95 C300 97.2 140 93.6 8 96 C5.6 84 6.8 72 6.2 60 C16 58.6 16.4 41.6 6 40.6 C5.4 30 4.6 18 10 6 Z';
 
-/** 연필로 그린 별. 칠한 별은 색연필로 꾹 채우고, 빈 별은 테두리만 남깁니다. 별마다 조금씩 기울어 있습니다. */
+/**
+ * 연필로 그린 별. 칠한 별은 색연필로 꾹 채우고, 빈 별은 테두리만 남깁니다. 별마다 조금씩 기울어 있습니다.
+ * 4.8 처럼 소수점이 있으면 마지막 별은 그만큼만 칠하고, 옆에 점수를 손글씨로 적습니다.
+ */
 function DoodleStars({ rating }: { rating: number }) {
-  const on = Math.round(rating);
+  const fill = (k: number) => Math.min(1, Math.max(0, rating - k));
+  const whole = Number.isInteger(rating);
   const star = (k: number) => {
     const pts: string[] = [];
     for (let i = 0; i < 10; i++) {
@@ -26,11 +30,20 @@ function DoodleStars({ rating }: { rating: number }) {
   };
   return (
     <span className={s.stars} role="img" aria-label={`별점 5점 만점에 ${rating}점`}>
-      {[0, 1, 2, 3, 4].map((k) => (
-        <svg key={k} viewBox="0 0 24 24" className={k < on ? s.on : undefined} style={{ rotate: `${((k * 11) % 9) - 4}deg` }} aria-hidden="true">
-          <path d={star(k)} />
-        </svg>
-      ))}
+      {[0, 1, 2, 3, 4].map((k) => {
+        const f = fill(k);
+        return (
+          <svg key={k} viewBox="0 0 24 24" className={f === 1 ? s.on : undefined} style={{ rotate: `${((k * 11) % 9) - 4}deg` }} aria-hidden="true">
+            <path d={star(k)} />
+            {f > 0 && f < 1 && <path className={s.part} d={star(k)} style={{ clipPath: `inset(0 ${Math.round((1 - f) * 100)}% 0 0)` }} />}
+          </svg>
+        );
+      })}
+      {!whole && (
+        <span className={clsx('hand', s.score)} aria-hidden="true">
+          {rating}
+        </span>
+      )}
     </span>
   );
 }
