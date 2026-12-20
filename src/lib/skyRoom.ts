@@ -19,6 +19,11 @@ function alpha(c: string) {
   return m[2] ? parseFloat(m[1]) / 100 : parseFloat(m[1]);
 }
 
+/** 아래 테두리가 눈에 보이는지 */
+const underline = (cs: CSSStyleDeclaration) =>
+  parseFloat(cs.borderBottomWidth) > 0 && cs.borderBottomStyle !== 'none' && alpha(cs.borderBottomColor) > 0.04;
+const segment = (r: DOMRect, inset: number): Box => ({ left: r.left + inset, right: r.right - inset, top: r.bottom, bottom: r.bottom });
+
 function paints(cs: CSSStyleDeclaration) {
   if (alpha(cs.backgroundColor) > 0.04 || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none') return true;
   return (['Top', 'Right', 'Bottom', 'Left'] as const).some(
@@ -35,6 +40,11 @@ export type Room = {
   fixed: Box[];
   /** 화면 위쪽을 가로로 덮는 틀(머리글)의 아래 끝 */
   top: number;
+  /**
+   * 무언가를 매달 수 있는 천장: 눈에 보이는 가로 아랫변(구분선, 테두리를 두르거나 칠한 상자, 연필 상자 틀의 아랫변).
+   * 모서리 둥근 곳은 빼고, 높이 없는 가로 선분(top 과 bottom 이 같음)으로 둡니다.
+   */
+  ceilings: Box[];
 };
 
 /**
@@ -45,6 +55,7 @@ export function measureRoom(skip: Element | null, vw: number, vh: number, reach:
   const solid: Box[] = [];
   const text: Element[] = [];
   const fixed: Box[] = [];
+  const ceilings: Box[] = [];
   const lo = -vh * reach.up;
   const hi = vh * reach.down;
   const R = NodeFilter.FILTER_REJECT;
@@ -66,6 +77,8 @@ export function measureRoom(skip: Element | null, vw: number, vh: number, reach:
       }
       if (cs.visibility === 'hidden' || r.width === 0 || r.height === 0) return S;
       const near = r.bottom > lo && r.top < hi;
+      const frame = el.getAttribute('data-ceiling');
+      if (near && frame !== null) ceilings.push(segment(r, (parseFloat(frame) || 0) + 4));
       if (MEDIA.has(el.tagName.toUpperCase())) {
         if (near) solid.push(r);
         return R;
@@ -80,6 +93,9 @@ export function measureRoom(skip: Element | null, vw: number, vh: number, reach:
       // 링크(카드)는 칠이 없는 빈칸까지 누르는 자리라 통째로 차지한 것으로 봅니다.
       // 칠이나 테두리는 화면 끝에서 끝까지 깔린 바탕만 빼고 모두 셉니다(휴대폰에서는 카드도 화면 폭의 대부분을 차지합니다).
       const bleed = wide && r.left < 8 && r.right > vw - 8;
+      // 아래 테두리가 있거나, 화면 끝에서 끝까지 깔린 바탕이 아닌 칠한 상자면 그 아랫변이 천장이 됩니다.
+      if (near && (underline(cs) || (!bleed && alpha(cs.backgroundColor) > 0.04)))
+        ceilings.push(segment(r, Math.max(parseFloat(cs.borderBottomLeftRadius) || 0, parseFloat(cs.borderBottomRightRadius) || 0) + 4));
       if (!bleed && near && (paints(cs) || el.tagName === 'A')) solid.push(r);
       if (near && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())) text.push(el);
       return S;
@@ -87,7 +103,7 @@ export function measureRoom(skip: Element | null, vw: number, vh: number, reach:
   });
   while (walker.nextNode());
   const bars = fixed.filter((b) => b.top <= 2 && b.right - b.left > vw * 0.5);
-  return { solid, text, fixed, top: Math.max(0, ...bars.map((b) => b.bottom)) };
+  return { solid, text, fixed, ceilings, top: Math.max(0, ...bars.map((b) => b.bottom)) };
 }
 
 /** 위아래 범위 안에서 아무것도 지나가지 않는 세로 띠들(가로 구간). pad 만큼 글과 떨어뜨립니다. */

@@ -46,6 +46,7 @@ export default function SketchFrame({ seed, kind = 'box', radius = 14, fill, ope
       viewBox={size ? `0 0 ${w} ${h}` : undefined}
       aria-hidden="true"
       focusable="false"
+      data-ceiling={kind === 'box' ? radius : undefined}
     >
       {size && fill && kind === 'box' && <path className={s.fill} d={boxPath(w, h, seed, radius, true)} />}
       {size && (

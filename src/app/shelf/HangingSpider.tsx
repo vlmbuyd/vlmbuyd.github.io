@@ -3,8 +3,9 @@
  * 서재 감상평 탭에 늘 사는 스파이더맨.
  *
  * 탭을 열 때마다 페이지에서 비어 있는 곳을 새로 재서(skyRoom) 아무 데나 한 자리를 고르고, 그 위에 처음 닿는 것
- * (소개 카드의 아래 끝, 탭 아래 구분선, 아무것도 없으면 페이지 맨 위)에 거미줄을 걸어 쭉 내려와 거꾸로 매달립니다.
- * 자리는 글, 그림, 카드와 겹치지 않고 줄도 그것들을 가로지르지 않는 곳에서만 고르며, 빈자리가 좁으면 그림을 줄입니다.
+ * (소개 카드의 아랫변, 탭 아래 구분선처럼 눈에 보이는 천장)에 거미줄을 걸어 쭉 내려와 거꾸로 매달립니다.
+ * 자리는 글, 그림, 카드와 겹치지 않고 줄도 그것들을 가로지르지 않으며, 바로 위에 매달릴 천장이 있는 곳에서만 고릅니다.
+ * 그림이나 글자 밑, 허공에는 매달리지 않습니다. 빈자리가 좁으면 그림을 줄입니다.
  * 페이지와 함께 스크롤되고, 창 크기가 바뀌어 자리가 맞지 않으면 다시 고릅니다.
  *
  * 매달린 채로 쉬엄쉬엄 몸짓을 합니다. 같은 몸짓을 연달아 하지 않습니다.
@@ -39,17 +40,21 @@ function survey(home: HTMLElement, panel: HTMLElement) {
   const p = panel.getBoundingClientRect();
   const room = measureRoom(home, vw, vh, { up: sy / vh + 0.1, down: Math.max(1, p.bottom / vh + 0.3) });
   const ink = inkIn(room, -sy - 10, p.bottom + 40);
-  const ceiling = -sy; // 위에 아무것도 없으면 페이지 맨 위에 줄을 겁니다.
+  const ceilings = room.ceilings;
   /**
    * 이 자리에 설 수 있으면 줄 길이와 아래 여유를, 아니면 null 을 돌려줍니다.
    * 그림만이 아니라 움직이며 닿는 곳까지 비어 있어야 합니다: 줄 끝을 축으로 흔들리는 폭, 내려오며 출렁이는 길이.
-   * 줄은 위로 처음 닿는 것(소개 카드, 구분선, 그림)에 걸리므로 줄이 글이나 그림을 가로지르는 일도 없습니다.
+   * 줄은 위로 처음 닿는 천장에 걸리므로 줄이 글이나 그림을 가로지르는 일도 없습니다.
    */
   const fit = (x: number, y: number, w: number, gap: number = R.gap): { len: number; below: number } | null => {
     const cx = x + w / 2;
     const top = y + (w * WEB_TOP.spiderhang) / 200;
-    // 줄 위로 처음 닿는 것: 줄과 가로로 겹치고 그림보다 위에 있는 것 가운데 가장 아래 끝.
-    const anchor = Math.max(ceiling, ...ink.filter((b) => b.left < cx + 8 && b.right > cx - 8 && b.bottom <= y).map((b) => b.bottom));
+    // 줄은 위로 처음 닿는 것에 겁니다. 그것이 천장(구분선, 상자의 아랫변)이어야만 이 자리에 섭니다.
+    // 그림이나 글자 밑, 아무것도 없는 허공에는 매달리지 않습니다.
+    const hit = Math.max(-Infinity, ...ink.filter((b) => b.left < cx + 8 && b.right > cx - 8 && b.bottom <= y).map((b) => b.bottom));
+    const roof = Math.max(-Infinity, ...ceilings.filter((c) => c.left <= cx - 10 && c.right >= cx + 10 && c.top <= y).map((c) => c.top));
+    if (roof === -Infinity || roof < hit - 3) return null;
+    const anchor = roof;
     const len = top - anchor;
     if (len < R.minWeb) return null;
     const side = gap + (len + w) * SWAY;
