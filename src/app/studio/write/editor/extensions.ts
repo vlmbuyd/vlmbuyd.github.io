@@ -12,11 +12,10 @@ import Bold from '@tiptap/extension-bold';
 import Code from '@tiptap/extension-code';
 import { BulletList, OrderedList, ListItem } from '@tiptap/extension-list';
 import { Placeholder, CharacterCount } from '@tiptap/extensions';
-import Image from '@tiptap/extension-image';
+import { BlogImage } from './photoView';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import { NodeSelection, Plugin, TextSelection, type EditorState } from '@tiptap/pm/state';
 import type { Node as PMNode } from '@tiptap/pm/model';
-import { imageURL } from '../lib/store';
 import { currentUnit, indentUnit, itemOfFirstParagraph, outdentUnit, turnItemTo, type TurnId } from './blocks';
 import { isMac } from './keys';
 
@@ -199,39 +198,6 @@ const SoftBreak = Node.create({
   renderHTML: () => ['span', { 'data-soft-break': '', class: 'ed-soft' }, ' '],
   renderText: () => '\n',
 });
-
-/* ───────────────────────── 그림 ───────────────────────── */
-
-const BlogImage = Image.extend({
-  addNodeView() {
-    return ({ node }) => {
-      const img = document.createElement('img');
-      const set = (n: PMNode) => {
-        const src: string = n.attrs.src ?? '';
-        img.alt = n.attrs.alt ?? '';
-        if (n.attrs.title) img.title = n.attrs.title;
-        if (src.startsWith('draft-image:')) {
-          img.classList.add('is-draft');
-          imageURL(src.slice('draft-image:'.length)).then((url) => {
-            if (url) img.src = url;
-            else img.classList.add('is-missing');
-          });
-        } else {
-          img.src = src;
-        }
-      };
-      set(node);
-      return {
-        dom: img,
-        update: (n) => {
-          if (n.type !== node.type) return false;
-          set(n);
-          return true;
-        },
-      };
-    };
-  },
-}).configure({ inline: true, allowBase64: false });
 
 /* ───────────────────────── 목록과 표에 붙는 정보 ───────────────────────── */
 

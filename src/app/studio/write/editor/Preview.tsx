@@ -68,7 +68,8 @@ export default function Preview({ meta, body, slug }: { meta: Meta; body: string
     // 아직 올리지 않은 사진은 이 브라우저에 있는 원본으로 보여 줍니다.
     el.querySelectorAll('img').forEach(async (img) => {
       const src = img.getAttribute('src') ?? '';
-      let id = '';
+      // DOMPurify가 미등록 주소 형식인 draft-image: 를 지워도 이 브라우저의 임시 사진을 찾습니다.
+      let id = img.dataset.draftImage ?? '';
       if (src.startsWith(DRAFT_IMAGE)) id = src.slice(DRAFT_IMAGE.length);
       else {
         const m = src.match(new RegExp(`^/images/${slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/([0-9a-f]{12})\\.`));
@@ -77,7 +78,7 @@ export default function Preview({ meta, body, slug }: { meta: Meta; body: string
       if (!id) return;
       const url = await imageURL(id);
       if (url) img.src = url;
-      else if (src.startsWith(DRAFT_IMAGE)) img.classList.add(s.missing);
+      else if (img.dataset.draftImage || src.startsWith(DRAFT_IMAGE)) img.classList.add(s.missing);
     });
   }, [html, slug]);
 

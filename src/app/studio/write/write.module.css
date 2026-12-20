@@ -2099,3 +2099,65 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* 사진을 나란히 놓은 문단에서는 편집기용 줄바꿈과 커서 자리가 폭을 차지하지 않게 합니다. */
+.editor :global(p.img-row) > :global(img.ProseMirror-separator),
+.editor :global(p.img-row) > :global(.ed-soft),
+.editor :global(p.img-row) > br {
+  display: none !important;
+}
+.editor :global(.photo-frame) {
+  position: relative;
+  cursor: grab;
+}
+.editor :global(p:not(.img-row) .photo-frame:not([data-width], [data-crop])) {
+  width: min(100%, 640px, var(--original-width, var(--image-width, 640px)), calc(min(64svh, 520px) * var(--image-aspect, 1.5)));
+}
+.editor :global(p:not(.img-row) .photo-frame:not([data-width], [data-crop]) .photo-clip) > img {
+  width: 100%;
+}
+.editor :global(.photo-frame) [data-photo-grip] {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  transform: translateY(-50%);
+  height: min(76px, 100%);
+  width: 20px;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  cursor: ew-resize;
+  opacity: 0;
+}
+.editor [data-photo-grip='left'] { left: -8px; }
+.editor [data-photo-grip='right'] { right: -8px; }
+.editor [data-photo-grip]::after {
+  content: '';
+  height: 65%;
+  width: 5px;
+  border-radius: 6px;
+  border: 1px solid var(--surface);
+  background: var(--text);
+}
+.editor :global(.photo-frame:is(:hover, .ProseMirror-selectednode, [data-resizing])) [data-photo-grip] {
+  opacity: 1;
+}
+.editor [data-resizing]::after {
+  content: attr(data-resizing);
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  transform: translateX(-50%);
+  padding: 3px 7px;
+  border-radius: 6px;
+  font: 12px var(--font-mono);
+  color: var(--bg);
+  background: var(--text);
+}
+.dragging [data-photo-tools],
+.dragging [data-photo-grip] {
+  display: none !important;
+}
+@media (pointer: coarse) {
+  .editor :global(.photo-frame:not(.ProseMirror-selectednode)) [data-photo-grip] { pointer-events: none; }
+}

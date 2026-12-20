@@ -286,15 +286,15 @@
   gap: 14px;
   margin-block: 1.6em;
 }
-.prose .img-row img {
+.prose .img-row > img {
   flex: 1 1 220px;
   min-width: 0;
   max-width: min(100%, 520px);
   max-height: min(56svh, 440px);
   margin: 0;
 }
-.prose .img-row[data-count='3'] img,
-.prose .img-row[data-count='4'] img {
+.prose .img-row[data-count='3'] > img,
+.prose .img-row[data-count='4'] > img {
   flex-basis: 180px;
 }
 /* 여러 줄로 쌓은 사진첩. 줄마다 그림 비율(--ar)대로 너비를 나눠 높이를 맞추고, 모든 줄이 같은 너비로 끝납니다.
@@ -310,7 +310,7 @@
   gap: 10px;
   margin: 0;
 }
-.prose .img-stack .img-row img {
+.prose .img-stack .img-row > img {
   flex: var(--ar, 1) 1 0;
   width: 0;
   height: auto;
@@ -319,6 +319,98 @@
   aspect-ratio: var(--ar, 1);
   object-fit: cover;
   border-radius: 12px;
+}
+/* 사진 편집기의 미리보기와 공개 글에 같은 자르기 영역을 씁니다. */
+.prose .photo-frame {
+  display: block;
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  margin: 1.4em auto;
+}
+.prose .photo-frame[data-align='left'] {
+  margin-inline-start: 0;
+}
+.prose .photo-frame[data-align='right'] {
+  margin-inline-end: 0;
+}
+.prose .photo-frame:is([data-width], [data-crop]) {
+  width: calc(var(--photo-width, 100) * 1%);
+}
+.prose .photo-clip {
+  display: block;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.prose .photo-clip > img {
+  margin: 0 auto;
+}
+.prose .photo-frame:is([data-width], [data-crop]) .photo-clip > img,
+.prose .img-row .photo-clip > img {
+  width: var(--photo-scale, 100%);
+  max-width: none;
+  max-height: none;
+  height: auto;
+  border-radius: 0;
+}
+.prose .photo-frame[data-crop] > .photo-clip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, var(--photo-height));
+}
+.prose .photo-frame[data-crop] .photo-clip > img {
+  min-height: 0;
+  margin: 0;
+  transform: translate(var(--photo-x), var(--photo-y));
+}
+.prose .photo-frame[data-crop][data-ratio] > .photo-clip {
+  position: relative;
+  aspect-ratio: var(--photo-ratio);
+}
+.prose .photo-frame[data-crop][data-ratio] .photo-clip > img {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+.prose .photo-caption {
+  display: block;
+  margin-top: 0.6em;
+  text-align: center;
+  color: var(--text-3);
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+/* 직접 묶은 행은 화면이 좁아져도 나란히 두고, 간격을 뺀 나머지 너비를 각 사진의 폭에 비례해 나눕니다. */
+.prose .img-row:has(.photo-frame) {
+  flex-wrap: nowrap;
+  gap: clamp(6px, 1.5vw, 12px);
+}
+.prose .img-row:not([data-count]) > a:has(> .photo-frame) {
+  display: contents;
+}
+.prose .img-row[data-count] > a:has(> .photo-frame) {
+  width: 100%;
+  min-width: 0;
+}
+.prose .img-row > a:focus-visible > .photo-frame {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.prose .img-row:not([data-count='1']) > .photo-frame,
+.prose .img-row:not([data-count]) > a > .photo-frame,
+.prose .img-row[data-count]:not([data-count='1']) > a:has(> .photo-frame) {
+  flex: var(--photo-width, 100) 1 0;
+  width: 0;
+  margin: 0;
+}
+.prose .img-row[data-count]:not([data-count='1']) > a > .photo-frame {
+  width: 100%;
+  margin: 0;
+}
+.prose .img-row[data-count='1'] .photo-frame {
+  margin-block: 0;
 }
 @media (max-width: 520px) {
   .prose .img-stack,

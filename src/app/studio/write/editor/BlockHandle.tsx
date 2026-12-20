@@ -41,7 +41,7 @@ export default function BlockHandle({ editor, onRevise }: { editor: Editor; onRe
       const box = dom.getBoundingClientRect();
       const base = host.getBoundingClientRect();
       // 긴 문단 안에서도 손으로 고른 사진 바로 옆에 손잡이를 둡니다.
-      const photo = coarse.current && dom.querySelector('img.ProseMirror-selectednode, .ed-ihtml--img.ProseMirror-selectednode img');
+      const photo = coarse.current && dom.querySelector('.photo-frame.ProseMirror-selectednode, .ed-ihtml--img.ProseMirror-selectednode img');
       const mid = photo ? photo.getBoundingClientRect().top + 16 : firstLineBox(editor.view, unit).mid;
       setTarget({ pos, top: mid - base.top, left: unitLeft(editor.view, unit, box) - base.left, height: box.height });
     },

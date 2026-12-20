@@ -21,6 +21,7 @@ import post from '../../posts/[slug]/post.module.css';
 import { blogExtensions } from './editor/extensions';
 import { isSlashOpen, SlashCommand, SlashMenu } from './editor/slash';
 import BlockHandle from './editor/BlockHandle';
+import PhotoTools from './editor/PhotoTools';
 import { BubbleBar, MobileBar } from './editor/Toolbars';
 import RevisePanel, { type ReviseRun } from './editor/RevisePanel';
 import type { WorkbenchResult } from './editor/Workbench';
@@ -1120,6 +1121,7 @@ export default function Edit({
             <div className={clsx(post.main, s.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(slug || 'draft') })} data-editor-area="">
               {editor && <BlockHandle editor={editor} onRevise={startRevise} />}
               <EditorContent editor={editor} />
+              {editor && !panel && <PhotoTools editor={editor} draftId={draft.current.id} flash={flash} />}
               {editor && <BubbleBar editor={editor} onRevise={startRevise} onKeep={keepSelection} onSketch={openSketch} onMap={openMapAI} linkOpen={linkOpen} setLinkOpen={setLinkOpen} />}
             </div>
           </div>

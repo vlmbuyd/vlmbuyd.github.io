@@ -5,11 +5,17 @@
  * - 바깥 링크는 새 탭으로, 이미지는 화면에 들어올 때 불러옵니다.
  */
 import { Marked, type RendererObject, type Tokens } from 'marked';
+import { escapePhotoText, photoFrameHtml, readPhotoComment } from './photoLayout';
 import GithubSlugger from 'github-slugger';
 import { codeToHtml } from 'shiki';
 import { blogInlineExtensions } from './markdown-inline';
 import { sketchBlockHtml } from '@ds/visuals/sketch';
 import { CANVAS_LANG, conceptMapHtml } from './conceptMap';
+
+function urlAttribute(url: string) {
+  if (/^(?:javascript|vbscript|data):/i.test(url.replace(/[\u0000-\u0020]+/g, ''))) return '';
+  return escapePhotoText(url);
+}
 
 export type Heading = { depth: number; slug: string; text: string };
 
@@ -115,13 +121,16 @@ export async function renderMarkdown(md: string, opts: MarkdownOptions = {}) {
       link({ href, title, tokens }) {
         const text = this.parser.parseInline(tokens);
         const to = opts.resolveLink ? opts.resolveLink(href) : href;
-        const t = title ? ` title="${title}"` : '';
+        const t = title ? ` title="${escapePhotoText(title)}"` : '';
         const external = /^https?:\/\//.test(to);
-        return `<a href="${to}"${t}${external ? ' target="_blank" rel="noopener"' : ''}>${text}</a>`;
+        return `<a href="${urlAttribute(to)}"${t}${external ? ' target="_blank" rel="noopener"' : ''}>${text}</a>`;
       },
       image({ href, title, text }) {
-        const t = title ? ` title="${title}"` : '';
-        return `<img src="${href}" alt="${text}"${t} loading="lazy" decoding="async" />`;
+        const t = title ? ` title="${escapePhotoText(title)}"` : '';
+        const id = /^draft-image:([a-z0-9]+)$/.exec(href)?.[1];
+        const draft = id ? ` data-draft-image="${id}"` : '';
+        const alt = escapePhotoText(text).replace(/&amp;((?:#\d+|#x[\da-f]+|[a-z]+);)/gi, '&$1');
+        return `<img src="${urlAttribute(href)}" alt="${alt}"${t}${draft} loading="lazy" decoding="async" />`;
       },
     },
   });
@@ -130,26 +139,36 @@ export async function renderMarkdown(md: string, opts: MarkdownOptions = {}) {
   const html = ((await marked.parse(md)) as string).replace(/<img (?![^>]*loading=)/g, '<img loading="lazy" decoding="async" ');
   // 그림이 두 장 이상 바로 이어지면 세로로 길게 쌓이지 않도록 한 줄에 나란히 놓습니다.
   // 빈 줄은 줄을 나누는 자리로 봅니다. 빈 줄 없이 이어진 그림만 한 줄로 묶습니다.
-  const rowed = html.replace(/<img\b[^>]*>(?:(?:[ \t]|\n(?![ \t]*\n)|<br\s*\/?>)*<img\b[^>]*>)+/g, (run) => {
-    const imgs = run.match(/<img\b[^>]*>/g) ?? [];
+  // 링크와 설정 주석까지 한 장으로 묶고, 줄을 다 나눈 뒤에만 사진 테두리를 그립니다.
+  const image = /(<img\b[^>]*>)(<!--photo:[\w.%~]+-->)?/g;
+  const item = `(?:<a\\b[^>]*>${image.source}</a>|${image.source})`;
+  const row = `<span class="img-row"[^>]*>(?:${item})+</span>`;
+  const space = /(?:[ \t]|\n(?![ \t]*\n)|<br\s*\/?>)*/;
+  const makeRow = (run: string) => {
+    const imgs = run.match(new RegExp(item, 'g')) ?? [];
     return `<span class="img-row" data-count="${imgs.length}">${imgs.join('')}</span>`;
-  });
-  // 그림 묶음이 빈 줄을 사이에 두고 연달아 오면 여러 줄로 쌓은 사진첩으로 봅니다. 나란히 놓인 줄이 하나라도 있을 때만.
-  // 줄마다 그림 비율대로 너비를 나눠 같은 높이로 맞추고, 모든 줄이 같은 너비로 끝나게 합니다.
-  const unit = /(?:<p>\s*)?(?:<span class="img-row"[^>]*>(?:<img\b[^>]*>)+<\/span>|<img\b[^>]*>)(?:\s*<\/p>)?/;
-  const stack = new RegExp(`${unit.source}(?:\\s*${unit.source})+`, 'g');
+  };
+  const rowed = html.replace(new RegExp(`${item}(?:${space.source}${item})+`, 'g'), (run) =>
+    run.includes('<a ') && !run.includes('<!--photo:') ? run : makeRow(run));
+  // 빈 줄을 사이에 둔 사진들 중 가로로 묶인 줄이 있으면 사진첩으로 그립니다.
+  const unit = `(?:<p>\\s*)?(?:${row}|${item})(?:\\s*</p>)?`;
+  const stack = new RegExp(`${unit}(?:\\s*${unit})+`, 'g');
   const stacked = rowed.replace(stack, (run) => {
     if (!run.includes('class="img-row"')) return run;
-    const rows = run.match(new RegExp(unit.source, 'g')) ?? [];
-    const inner = rows
-      .map((row) => {
-        const imgs = row.match(/<img\b[^>]*>/g) ?? [];
-        return `<span class="img-row" data-count="${imgs.length}">${imgs.join('')}</span>`;
-      })
-      .join('');
-    return `<div class="img-stack">${inner}</div>`;
+    const rows = run.match(new RegExp(unit, 'g')) ?? [];
+    return `<div class="img-stack">${rows.map(makeRow).join('')}</div>`;
   });
-  return foldBookSummary(stacked, headings);
+  const linkedPhoto = new RegExp(`(<a\\b[^>]*>)?${image.source}`, 'g');
+  const framed = stacked.replace(new RegExp(`${row}|${image.source}`, 'g'), (part) => {
+    if (!part.includes('<!--photo:')) return part;
+    return part.replace(linkedPhoto, (_match, link: string | undefined, img: string, comment?: string) => {
+      const photo = comment ? readPhotoComment(comment) : null;
+      // 링크가 있는 사진은 링크 자체가 행의 폭을 차지해야 키보드로도 이동할 수 있습니다.
+      const open = link && photo?.width ? link.slice(0, -1) + ` style="--photo-width:${photo.width}">` : link ?? '';
+      return open + photoFrameHtml(img, photo);
+    });
+  });
+  return foldBookSummary(framed, headings);
 }
 
 /** 학습 노트에서 접어 두는 절. 책 내용 정리는 내가 정리한 책 내용, 스터디에서 나눈 이야기는 함께 논의한 기록입니다. */

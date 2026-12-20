@@ -8,6 +8,7 @@
 import { Marked, type Token, type Tokens } from 'marked';
 import type { JSONContent } from '@tiptap/core';
 import { blogInlineExtensions } from '@/lib/markdown-inline';
+import { photoComment, readPhotoComment } from '@/lib/photoLayout';
 
 type MarkJSON = { type: string; attrs?: Record<string, unknown> };
 
@@ -97,9 +98,13 @@ function inline(tokens: Token[] | undefined, marks: MarkJSON[] = []): JSONConten
       case 'br':
         out.push({ type: 'hardBreak' });
         break;
-      case 'html':
-        out.push(withMarks({ type: 'inlineHtml', attrs: { html: t.text } }, marks));
+      case 'html': {
+        const before = out.at(-1);
+        const photo = before?.type === 'image' && readPhotoComment(t.text);
+        if (before && photo) before.attrs = { ...before.attrs, photo };
+        else out.push(withMarks({ type: 'inlineHtml', attrs: { html: t.text } }, marks));
         break;
+      }
       default:
         if ('raw' in t && t.raw) pushText(out, t.raw, marks);
     }
@@ -195,13 +200,38 @@ function blocks(tokens: Token[]): JSONContent[] {
 // marked는 줄바꿈 태그가 줄을 혼자 차지하면 HTML 블록, 글 사이에 있으면 인라인 HTML로 읽습니다.
 // 다른 태그나 속성이 섞인 HTML과 코드 예시는 원문을 그대로 둡니다.
 const BR = /<br\s*\/?>/gi;
-function breakCount(node?: JSONContent) {
-  const html = node?.type === 'rawBlock' ? node.content?.map((n) => n.text).join('') : node?.type === 'inlineHtml' ? String(node.attrs?.html ?? '') : '';
-  return html && !html.replace(BR, '').trim() ? html.match(BR)?.length ?? 0 : 0;
+function htmlSource(node: JSONContent) {
+  if (node.type === 'rawBlock') return node.content?.map((n) => n.text).join('') ?? '';
+  return node.type === 'inlineHtml' ? String(node.attrs?.html ?? '') : '';
 }
 
 function formattingSpace(node?: JSONContent) {
   return node?.type === 'softBreak' || (node?.type === 'text' && !node.marks?.length && /^[ \t]+$/.test(node.text ?? ''));
+}
+
+/** 옛 글의 단독 이미지 태그만 편집 대상으로 삼고, 수정하지 않은 태그는 그대로 돌려줍니다. */
+function originalImage(raw: string) {
+  if (!/^<img(?:\s+(?:src|alt|title|width|height)\s*=\s*(?:"[^"<>]*"|'[^'<>]*'))+\s*\/?>$/i.test(raw.trim())) return null;
+  const attrs: Record<string, string> = {};
+  for (const [, name, , value] of raw.matchAll(/(\w+)\s*=\s*(["'])(.*?)\2/g)) {
+    if (name.toLowerCase() in attrs) return null;
+    attrs[name.toLowerCase()] = decodeEntities(value);
+  }
+  if (!attrs.src || /[\u0000-\u0020]/.test(attrs.src) || (/^[^/?#]*:/.test(attrs.src) && !/^https?:\/\//i.test(attrs.src))) return null;
+  const width = /^(\d{1,5})\s*(?:px)?$/i.exec(attrs.width)?.[1];
+  return { src: attrs.src, alt: attrs.alt ?? '', title: attrs.title ?? null, width: width ? Number(width) : null, originalHtml: raw };
+}
+
+function imageFromHtml(node: JSONContent, raw: string): JSONContent | null {
+  if (!/^\s*<img\b/i.test(raw)) return null;
+  const photos: JSONContent[] = [];
+  for (const line of raw.split('\n')) {
+    const attrs = originalImage(line);
+    if (!attrs) return null;
+    if (photos.length) photos.push({ type: 'softBreak' });
+    photos.push({ type: 'image', attrs, ...(node.marks ? { marks: node.marks } : {}) });
+  }
+  return node.type === 'rawBlock' ? { type: 'paragraph', content: photos } : photos.length === 1 ? photos[0] : null;
 }
 
 /** 마크다운을 읽을 때와 예전 임시 저장본을 열 때 모두 편집할 수 있는 줄바꿈으로 복원합니다. */
@@ -212,10 +242,11 @@ export function restoreEditorDoc(node: JSONContent): JSONContent {
   for (const child of node.content) {
     // 태그 앞뒤의 마크다운 개행은 별도의 줄이나 들여쓰기를 만들지 않습니다.
     if (afterBreak && formattingSpace(child)) continue;
-    const count = breakCount(child);
+    const html = htmlSource(child);
+    const count = html && !html.replace(BR, '').trim() ? html.match(BR)?.length ?? 0 : 0;
     afterBreak = count > 0 && child.type === 'inlineHtml';
     if (!count) {
-      content.push(restoreEditorDoc(child));
+      content.push(imageFromHtml(child, html) ?? restoreEditorDoc(child));
     } else if (child.type === 'rawBlock' && node.type !== 'listItem') {
       for (let i = 0; i < count; i++) content.push({ type: 'paragraph' });
     } else {
@@ -321,7 +352,7 @@ function codeSpan(text: string, opts: InlineOpts) {
 
 function destination(href: string, title: unknown) {
   const dest = /[\s()<>]/.test(href) ? `<${href.replace(/[<>]/g, encodeURIComponent)}>` : href;
-  return title ? `${dest} "${String(title).replace(/"/g, '\\"')}"` : dest;
+  return title ? `${dest} "${String(title).replace(/[\\"]/g, '\\$&')}"` : dest;
 }
 
 function open(m: MarkJSON) {
@@ -381,7 +412,8 @@ export function inlineToMarkdown(nodes: JSONContent[] | undefined, opts: InlineO
       case 'softBreak':
         out = out.replace(/[ \t]+$/, '');
         // 빈 줄이 되면 문단이 끊기므로 줄바꿈을 겹쳐 쓰지 않습니다.
-        if (opts.table) out += ' ';
+        // 줄 첫머리에 단독 HTML 사진을 남기면 뒤에서 편집한 사진까지 HTML 블록으로 읽힙니다.
+        if (opts.table || (out.startsWith('<img ') && list.some((n) => n.attrs?.photo))) out += ' ';
         else if (out && !out.endsWith('\n')) out += '\n';
         lineStart = !opts.table;
         break;
@@ -392,8 +424,15 @@ export function inlineToMarkdown(nodes: JSONContent[] | undefined, opts: InlineO
         break;
       case 'image': {
         const a = node.attrs ?? {};
-        const alt = String(a.alt ?? '').replace(/[\\[\]]/g, '\\$&');
-        out += `![${alt}](${destination(String(a.src ?? ''), a.title)})`;
+        const metadata = photoComment(a.photo);
+        const original = !metadata && typeof a.originalHtml === 'string' && originalImage(a.originalHtml);
+        if (original && original.src === a.src && original.alt === a.alt && original.title === a.title) {
+          out += original.originalHtml;
+          lineStart = false;
+          break;
+        }
+        const alt = String(a.alt ?? '').replace(/&(?=#?[a-z0-9]+;)/gi, '&amp;').replace(/\\/g, '&#92;').replace(/[\[\]]/g, '\\$&');
+        out += `![${alt}](${destination(String(a.src ?? ''), a.title)})` + metadata;
         lineStart = false;
         break;
       }

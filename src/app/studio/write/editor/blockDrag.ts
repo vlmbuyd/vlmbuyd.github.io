@@ -1,7 +1,13 @@
 import { NodeSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { currentUnit, dropAt, edgeSpeed, moveUnit, photoUnit, type Unit } from './blocks';
+import { photoRowState, placeBeside } from './photoRows';
 import s from '../write.module.css';
+
+function imagePosition(view: EditorView, dom: Element) {
+  const parent = dom.parentNode;
+  return parent ? view.posAtDOM(parent, Array.prototype.indexOf.call(parent.childNodes, dom)) : -1;
+}
 
 function sourceAt(view: EditorView, event: PointerEvent) {
   const el = event.target;
@@ -20,12 +26,24 @@ function sourceAt(view: EditorView, event: PointerEvent) {
   }
   // 휴대폰에서는 사진을 쓸어 스크롤할 수 있게 손잡이만 끌 수 있습니다.
   if (event.pointerType === 'touch' || !(el instanceof HTMLImageElement) || !view.dom.contains(el)) return;
-  const dom = el.closest('.ed-ihtml--img') ?? el;
-  const parent = dom.parentNode;
-  if (!parent) return;
-  const pos = view.posAtDOM(parent, Array.prototype.indexOf.call(parent.childNodes, dom));
+  const pos = imagePosition(view, el.closest('.photo-frame, .ed-ihtml--img') ?? el);
   const unit = photoUnit(view.state, pos);
   if (unit) return { unit, photoPos: pos };
+}
+
+/** 사진 양옆의 좁은 영역만 가로 배치로 봅니다. 위아래 모서리에서는 문단 사이에 놓습니다. */
+function besideAt(view: EditorView, from: number, x: number, y: number) {
+  const target = document.elementFromPoint(x, y)?.closest('.photo-frame');
+  if (!target || !view.dom.contains(target)) return null;
+  const rect = (target.querySelector('.photo-clip') ?? target).getBoundingClientRect();
+  const edge = Math.min(76, rect.width * 0.28);
+  if (y < rect.top + rect.height * 0.15 || y > rect.bottom - rect.height * 0.15) return null;
+  if (x > rect.left + edge && x < rect.right - edge) return null;
+  const to = imagePosition(view, target);
+  if (to === from || to < 0) return null;
+  const side = x < rect.left + edge ? 'left' : 'right';
+  const tr = placeBeside(view.state, from, to, side);
+  return tr && { tr, left: rect[side], top: rect.top, height: rect.height };
 }
 
 function preview(view: EditorView, unit: Unit, photoPos?: number) {
@@ -53,6 +71,8 @@ export function bindBlockDrag(view: EditorView, area: HTMLElement, onHold: (held
     if (!source) return;
     event.preventDefault();
     const { unit, photoPos } = source;
+    const single = photoPos ?? (unit.node.childCount === 1 && unit.node.firstChild?.type.name === 'image' ? unit.pos + 1 : null);
+    const from = single != null && photoRowState(view.state, single).count ? single : null;
     const { pointerId, clientX: startX, clientY: startY } = event;
     const touch = event.pointerType === 'touch';
     const doc = view.state.doc;
@@ -91,13 +111,14 @@ export function bindBlockDrag(view: EditorView, area: HTMLElement, onHold: (held
       const rect = view.dom.getBoundingClientRect();
       const near = x >= rect.left - 160 && x <= rect.right + 60 && x >= 0 && x < innerWidth && y >= 0 && y < innerHeight;
       const targetY = Math.min(bottom - 2, Math.max(top + 2, y));
-      const drop = near && targetY >= rect.top - 40 && targetY <= rect.bottom + 40 ? dropAt(view, x, targetY, unit) : null;
-      return { top, bottom, rect, drop, near };
+      const beside = near && from != null ? besideAt(view, from, x, targetY) : null;
+      const drop = !beside && near && targetY >= rect.top - 40 && targetY <= rect.bottom + 40 ? dropAt(view, x, targetY, unit) : null;
+      return { top, bottom, rect, drop, beside, near };
     };
     const update = (now: number) => {
       frame = 0;
       if (!ghost || view.isDestroyed || view.state.doc !== doc) return stop();
-      const { top, bottom, rect, drop, near } = measure();
+      const { top, bottom, rect, drop, beside, near } = measure();
       const dt = !lastTime || now - lastTime > 100 ? 16 : Math.min(40, now - lastTime);
       lastTime = now;
       const velocity = near ? edgeSpeed(y, top, bottom) : 0;
@@ -119,7 +140,14 @@ export function bindBlockDrag(view: EditorView, area: HTMLElement, onHold: (held
       const preferAbove = touch ? !overlap(above) : overlap(below);
       const ghostTop = above > top && (preferAbove || below + height > bottom) ? above : below;
       ghost.style.transform = 'translate(' + left + 'px,' + ghostTop + 'px)';
-      line.hidden = !drop;
+      line.hidden = !drop && !beside;
+      line.style.height = beside ? beside.height + 'px' : '';
+      if (beside) {
+        line.classList.remove(s.dropChild);
+        line.style.left = (beside.left - 1.5) + 'px';
+        line.style.top = (beside.top - scrolled) + 'px';
+        line.style.width = '3px';
+      }
       if (drop && lineTop != null) {
         line.classList.toggle(s.dropChild, drop.where === 'child');
         line.style.left = drop.left + 'px';
@@ -157,8 +185,8 @@ export function bindBlockDrag(view: EditorView, area: HTMLElement, onHold: (held
       }
       x = e.clientX;
       y = e.clientY;
-      const { drop } = measure();
-      const tr = drop && moveUnit(view.state, unit, drop);
+      const { drop, beside } = measure();
+      const tr = beside?.tr ?? (drop && moveUnit(view.state, unit, drop));
       if (!tr) return;
       view.dispatch(tr);
       view.focus();

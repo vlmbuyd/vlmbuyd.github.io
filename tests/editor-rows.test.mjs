@@ -1,0 +1,161 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { getSchema, Node } from '@tiptap/core';
+import StarterKit from '@tiptap/starter-kit';
+import { EditorState, NodeSelection } from '@tiptap/pm/state';
+import { history, undo, undoDepth } from '@tiptap/pm/history';
+import { arrangePhotos, isPhotoRow, photoRowState, placeBeside } from '../src/app/studio/write/editor/photoRows.ts';
+import { BlogImage } from '../src/app/studio/write/editor/photoView.ts';
+import { docToMarkdown, markdownToDoc } from '../src/app/studio/write/lib/markdown.ts';
+
+const schema = getSchema([
+  StarterKit,
+  BlogImage,
+  Node.create({ name: 'softBreak', group: 'inline', inline: true, atom: true }),
+  Node.create({ name: 'inlineHtml', group: 'inline', inline: true, atom: true, addAttributes: () => ({ html: {} }) }),
+]);
+const pic = (src, photo = null, marks = [], originalHtml = null) =>
+  schema.node('image', { src, alt: '사진 ' + src, title: '제목 ' + src, photo, originalHtml }, null, marks);
+const p = (...children) => schema.node('paragraph', null, children);
+const line = schema.node('softBreak');
+const link = schema.mark('link', { href: '/posts/read/' });
+const article = (...blocks) => EditorState.create({ doc: schema.node('doc', null, blocks), plugins: [history()] });
+const names = row => row.content.content.filter(n => n.type.name === 'image').map(n => n.attrs.src);
+function at(state, src) {
+  let pos;
+  state.doc.descendants((node, offset) => { if (node.attrs.src === src) pos = offset; });
+  assert.ok(pos != null, src);
+  return pos;
+}
+function apply(state, tr, src) {
+  assert.ok(tr);
+  tr.doc.check();
+  assert.ok(tr.selection instanceof NodeSelection);
+  assert.equal(tr.selection.node.attrs.src, src);
+  return state.apply(tr);
+}
+
+test('빈 문단을 사이에 둔 행끼리 위아래 어느 쪽에서 합쳐도 사진 순서와 주변 빈 줄을 지킨다', () => {
+  const state = article(p(), p(pic('a'), line, pic('b')), p(), p(), p(pic('c'), line, pic('d')), p());
+  for (const [src, action] of [['a', 'joinNext'], ['d', 'joinPrevious']]) {
+    const next = apply(state, arrangePhotos(state, at(state, src), action), src);
+    assert.equal(next.doc.childCount, 3);
+    assert.ok(next.doc.firstChild.eq(p()) && next.doc.lastChild.eq(p()));
+    const row = next.doc.child(1);
+    assert.ok(isPhotoRow(row));
+    assert.deepEqual(names(row), ['a', 'b', 'c', 'd']);
+    row.forEach((node, _, i) => {
+      if (i % 2) assert.equal(node.type.name, 'softBreak');
+      else assert.deepEqual(node.attrs.photo, { width: 100 });
+    });
+  }
+});
+
+test('행을 나누면 자동 너비만 지우고 크기, 링크와 원본 HTML을 지킨다', () => {
+  const html = '<img src="a" width="300">';
+  const a = pic('a', { width: 65 }, [link], html);
+  const b = pic('b', { width: 100, align: 'left' });
+  const state = article(p(a, line, b, line, pic('c', { width: 100 })));
+  const next = apply(state, arrangePhotos(state, at(state, 'b'), 'split'), 'b');
+  assert.equal(next.doc.childCount, 3);
+  assert.ok(next.doc.child(0).eq(p(a)));
+  assert.ok(next.doc.child(1).eq(p(pic('b', { align: 'left' }))));
+  assert.ok(next.doc.child(2).eq(p(pic('c'))));
+  assert.equal(isPhotoRow(next.doc.firstChild), false);
+  assert.equal(arrangePhotos(next, at(next, 'c'), 'split'), null);
+});
+
+test('좌우 이동을 연달아 실행해도 각 동작과 선택한 사진을 한 번씩 되돌린다', () => {
+  const first = article(p(pic('a'), schema.node('hardBreak'), pic('b', null, [link]), line, pic('c')));
+  const state = first.apply(first.tr.setSelection(NodeSelection.create(first.doc, at(first, 'b'))));
+  const moved = apply(state, arrangePhotos(state, state.selection.from, 'left'), 'b');
+  assert.deepEqual(names(moved.doc.firstChild), ['b', 'a', 'c']);
+  assert.ok(moved.selection.node.eq(pic('b', { width: 100 }, [link])));
+  assert.equal(arrangePhotos(moved, moved.selection.from, 'left'), null);
+  const back = apply(moved, arrangePhotos(moved, moved.selection.from, 'right'), 'b');
+  assert.deepEqual(names(back.doc.firstChild), ['a', 'b', 'c']);
+  assert.equal(undoDepth(back), 2);
+  let current = back;
+  for (const expected of [moved, state]) {
+    assert.ok(undo(current, tr => { current = current.apply(tr); }));
+    assert.ok(current.doc.eq(expected.doc));
+    assert.ok(current.selection.eq(expected.selection));
+  }
+});
+
+test('한 행에 네 장을 넘기는 합치기와 다른 행에서 끌어 넣기를 막는다', () => {
+  const state = article(p(pic('a')), p(pic('b'), line, pic('c'), line, pic('d'), line, pic('e')));
+  assert.deepEqual(photoRowState(state, at(state, 'b')), {
+    count: 4, canJoinPrevious: false, canJoinNext: false, canSplit: true, canMoveLeft: false, canMoveRight: true,
+  });
+  assert.equal(arrangePhotos(state, at(state, 'a'), 'joinNext'), null);
+  assert.equal(placeBeside(state, at(state, 'a'), at(state, 'd'), 'left'), null);
+  assert.equal(arrangePhotos(state, at(state, 'e'), 'right'), null);
+  const moved = apply(state, placeBeside(state, at(state, 'b'), at(state, 'e'), 'right'), 'b');
+  assert.deepEqual(names(moved.doc.lastChild), ['c', 'd', 'e', 'b']);
+});
+
+test('본문이 섞였거나 커서가 사진에 없을 때는 옆 사진과 합치거나 순서를 바꾸지 않는다', () => {
+  for (const between of [schema.text('설명', [link]), schema.text(' ', [link]), schema.node('inlineHtml', { html: '<em>말</em>' })]) {
+    const mixed = p(pic('a'), between, pic('b'));
+    const state = article(mixed, p(), p(pic('c')));
+    assert.equal(isPhotoRow(mixed), false);
+    assert.equal(photoRowState(state, at(state, 'c')).canJoinPrevious, false);
+    assert.equal(placeBeside(state, at(state, 'c'), at(state, 'a'), 'left'), null);
+    for (const pos of [-1, 0, 1, 2, state.doc.content.size + 1]) {
+      assert.equal(photoRowState(state, pos).count, 0);
+      for (const action of ['left', 'right', 'split', 'joinPrevious', 'joinNext']) {
+        assert.equal(arrangePhotos(state, pos, action), null);
+      }
+    }
+  }
+  assert.equal(isPhotoRow(p(pic('a'), line, line, pic('b'))), false);
+});
+
+test('사진만 담은 예전 HTML 행에서도 태그를 수정하지 않고 옆으로 옮긴다', () => {
+  const inline = schema.node('inlineHtml', { html: '<img alt="예전 사진" width="320" src="/a.jpg" />' });
+  const state = article(p(pic('b'), schema.text('  '), inline));
+  const next = apply(state, arrangePhotos(state, 1, 'right'), 'b');
+  assert.ok(next.doc.firstChild.firstChild.eq(inline));
+  assert.ok(isPhotoRow(next.doc.firstChild));
+});
+
+test('같은 원본을 두 번 써도 선택한 위치를 따라가고 사진 배치는 저장한 뒤에도 유지된다', () => {
+  const same = pic('/a.jpg');
+  const state = article(p(same, line, same), p(pic('/b.jpg', { width: 70, caption: '한 장 더' })));
+  const joined = apply(state, arrangePhotos(state, 3, 'joinNext'), '/a.jpg');
+  assert.equal(joined.selection.from, 3);
+  const moved = apply(joined, arrangePhotos(joined, 3, 'right'), '/a.jpg');
+  assert.equal(moved.selection.from, 5);
+  const saved = docToMarkdown(moved.doc.toJSON());
+  assert.ok(schema.nodeFromJSON(markdownToDoc(saved)).eq(moved.doc));
+  const split = apply(moved, arrangePhotos(moved, 5, 'split'), '/a.jpg');
+  assert.equal(split.selection.from, 7);
+  const vertical = docToMarkdown(split.doc.toJSON());
+  assert.ok(schema.nodeFromJSON(markdownToDoc(vertical)).eq(split.doc));
+});
+
+test('인용문 안에서 합치되 인용문의 경계나 필수 문단을 지우지 않는다', () => {
+  const quote = schema.node('blockquote', null, [p(pic('a')), p(pic('b'))]);
+  const state = article(quote, p(pic('c')));
+  const joined = apply(state, arrangePhotos(state, at(state, 'b'), 'joinPrevious'), 'b');
+  assert.deepEqual(names(joined.doc.firstChild.firstChild), ['a', 'b']);
+  assert.equal(arrangePhotos(joined, at(joined, 'b'), 'joinNext'), null);
+  const single = article(schema.node('blockquote', null, [p(pic('a'))]), p(pic('b')));
+  assert.equal(placeBeside(single, at(single, 'a'), at(single, 'b'), 'right'), null);
+});
+
+test('다른 사진 옆으로 끌어 놓아도 중간 글, 남은 사진과 빈 줄을 보존하고 한 번에 되돌린다', () => {
+  const caption = p(schema.text('사이의 링크', [link]));
+  const state = article(p(pic('a'), line, pic('b')), p(), caption, p(), p(pic('c')), p());
+  for (const [from, to, edge, expected] of [
+    ['a', 'c', 'right', [p(pic('b')), p(), caption, p(), p(pic('c', { width: 100 }), line, pic('a', { width: 100 })), p()]],
+    ['c', 'b', 'left', [p(pic('a', { width: 100 }), line, pic('c', { width: 100 }), line, pic('b', { width: 100 })), p(), caption, p(), p()]],
+  ]) {
+    const next = apply(state, placeBeside(state, at(state, from), at(state, to), edge), from);
+    assert.ok(next.doc.eq(article(...expected).doc));
+    assert.ok(undo(next, tr => assert.ok(tr.doc.eq(state.doc))));
+  }
+  assert.equal(placeBeside(state, at(state, 'a'), at(state, 'b'), 'left'), null);
+  assert.equal(placeBeside(state, at(state, 'a'), at(state, 'a'), 'right'), null);
+});
