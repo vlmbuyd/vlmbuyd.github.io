@@ -13,6 +13,7 @@ const photos: Record<string, { focus: string; strip: string; width?: number }> =
   '/photos/wtc-level2-bridge.webp': { focus: '100% 50%', strip: '98% 50%' },
   '/photos/wtc-level2-scale.webp': { focus: '70% 68%', strip: '87% 68%', width: 438 },
   '/photos/wtc-level3.webp': { focus: '35% 28%', strip: '25% 28%', width: 392 },
+  '/photos/mongolia-camels.webp': { focus: '50% 61%', strip: '72% 58%' },
   '/photos/review/frieren-cover.webp': { focus: '50% 62%', strip: '45% 62%' },
 };
 

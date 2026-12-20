@@ -39,6 +39,11 @@ export const postSchema = z.object({
       rating: z.number().min(0).max(5).optional(),
     })
     .optional(),
+  /**
+   * 한 글을 다른 목록에도 함께 놓을 때. 예: 서재의 감상평을 글 탭의 회고(떠도는 생각들)에도 꽂아 둡니다.
+   * 카드는 같은 글로 이어지고, photo 를 적으면 그 목록에서만 다른 사진을 씁니다.
+   */
+  alsoIn: z.object({ category: z.enum(CATEGORIES), photo: z.string().optional() }).optional(),
   /** 원문 주소 (velog에서 가져온 글) */
   source: z.string().optional(),
   velogThumbnail: z.string().optional(),

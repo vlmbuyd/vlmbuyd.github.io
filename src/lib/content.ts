@@ -223,6 +223,15 @@ export function toSummary(post: Post): PostSummary {
   };
 }
 
+/** 다른 목록에도 함께 놓인 글(alsoIn)을 그 목록의 카드로 한 장 더 만듭니다. 카드를 누르면 원래 글로 갑니다. */
+export function crossListed(posts: Post[]): PostSummary[] {
+  return posts.flatMap((post) => {
+    const also = post.data.alsoIn;
+    if (!also || also.category === post.data.category) return [];
+    return [{ ...toSummary(post), category: also.category, photo: also.photo ?? post.data.photo, review: undefined }];
+  });
+}
+
 export type PartRead = { label: string; href: string; type: 'blog' | 'talk' | 'code'; note?: string };
 export type ProjectPart = { n: number; slug: string; title: string; body: string; teaser: string; kind?: string; reads: PartRead[] };
 
