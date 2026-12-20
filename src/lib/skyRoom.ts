@@ -1,0 +1,122 @@
+/**
+ * 하늘 손님(이스터에그 그림)이 설 빈자리를 재는 도구.
+ *
+ * 손님은 화면에 고정되어 떠 있고 글은 그 아래로 스크롤됩니다. 그래서 지금 보이는 화면만이 아니라 위아래로 조금 더 넓게 훑어,
+ * 글자, 그림, 칠하거나 테두리를 두른 상자가 하나도 지나가지 않는 세로 띠(strip)를 찾습니다. 화면 폭이나 본문 칸 너비를
+ * 가정하지 않고 그 페이지에 실제로 놓인 것을 재므로, 해상도와 페이지 모양이 달라도 같은 규칙으로 빈자리를 찾습니다.
+ * 화면에 붙어 있는 틀(머리글, 목차, 메모 단추처럼 position: fixed 인 것)은 따로 모아 손님이 피하게 합니다.
+ */
+
+export type Box = { left: number; top: number; right: number; bottom: number };
+
+const MEDIA = new Set(['IMG', 'SVG', 'VIDEO', 'CANVAS', 'IFRAME', 'PICTURE', 'HR', 'INPUT', 'TEXTAREA', 'SELECT', 'BUTTON']);
+
+/** 계산된 색의 불투명도. rgba(), color(... / a), oklab(... / a) 모두 읽습니다. */
+function alpha(c: string) {
+  if (!c || c === 'transparent') return 0;
+  const m = c.match(/\/\s*([\d.]+)(%?)\s*\)$/) ?? c.match(/^rgba\(.*,\s*([\d.]+)(%?)\)$/);
+  if (!m) return 1;
+  return m[2] ? parseFloat(m[1]) / 100 : parseFloat(m[1]);
+}
+
+function paints(cs: CSSStyleDeclaration) {
+  if (alpha(cs.backgroundColor) > 0.04 || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none') return true;
+  return (['Top', 'Right', 'Bottom', 'Left'] as const).some(
+    (k) => parseFloat(cs[`border${k}Width`]) > 0 && cs[`border${k}Style`] !== 'none' && alpha(cs[`border${k}Color`]) > 0.04,
+  );
+}
+
+export type Room = {
+  /** 글자 아닌 칠한 것(그림, 상자, 단추)의 자리 */
+  solid: Box[];
+  /** 글자를 직접 담은 요소. 가장자리에 걸칠 때는 줄 단위로 다시 잽니다. */
+  text: Element[];
+  /** 화면에 붙어 있는 틀 */
+  fixed: Box[];
+  /** 화면 위쪽을 가로로 덮는 틀(머리글)의 아래 끝 */
+  top: number;
+};
+
+/**
+ * 페이지를 한 번 훑습니다. 화면 높이(vh)를 기준으로 위로 up, 아래로 down 배만큼 떨어진 것까지 셉니다.
+ * skip 은 손님이 떠 있는 층 자신입니다.
+ */
+export function measureRoom(skip: Element | null, vw: number, vh: number, reach: { up: number; down: number }): Room {
+  const solid: Box[] = [];
+  const text: Element[] = [];
+  const fixed: Box[] = [];
+  const lo = -vh * reach.up;
+  const hi = vh * reach.down;
+  const R = NodeFilter.FILTER_REJECT;
+  const S = NodeFilter.FILTER_SKIP;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT, {
+    acceptNode(node) {
+      const el = node as HTMLElement;
+      if (el === skip || el.hidden) return R;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || parseFloat(cs.opacity) === 0) return R;
+      if (cs.display === 'contents') return S;
+      const r = el.getBoundingClientRect();
+      if (cs.position === 'fixed') {
+        if (r.width > 0 && r.height > 0 && cs.visibility !== 'hidden') fixed.push(r);
+        return R;
+      }
+      if (cs.visibility === 'hidden' || r.width === 0 || r.height === 0) return S;
+      const near = r.bottom > lo && r.top < hi;
+      if (MEDIA.has(el.tagName.toUpperCase())) {
+        if (near) solid.push(r);
+        return R;
+      }
+      // 화면 폭을 거의 다 덮는 바탕(페이지 배경, 넓은 띠)은 빈자리를 막지 않게 건너뛰고 안을 봅니다.
+      const wide = r.width > vw * 0.85;
+      if (!wide && cs.overflowX !== 'visible') {
+        // 넘치는 것을 잘라 내는 상자(가로 넘김 목록, 코드 칸)는 상자 크기만큼만 자리를 차지합니다.
+        if (near) solid.push(r);
+        return R;
+      }
+      if (!wide && near && paints(cs)) solid.push(r);
+      if (near && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())) text.push(el);
+      return S;
+    },
+  });
+  while (walker.nextNode());
+  const bars = fixed.filter((b) => b.top <= 2 && b.right - b.left > vw * 0.5);
+  return { solid, text, fixed, top: Math.max(0, ...bars.map((b) => b.bottom)) };
+}
+
+/** 위아래 범위 안에서 아무것도 지나가지 않는 세로 띠들(가로 구간). pad 만큼 글과 떨어뜨립니다. */
+export function freeStrips(room: Room, vw: number, pad: number): [number, number][] {
+  const boxes = [...room.solid, ...room.text.map((el) => el.getBoundingClientRect())];
+  const spans = boxes
+    .map((b): [number, number] => [Math.max(0, b.left - pad), Math.min(vw, b.right + pad)])
+    .filter(([a, b]) => b > a)
+    .sort((a, b) => a[0] - b[0]);
+  const out: [number, number][] = [];
+  let x = 0;
+  for (const [a, b] of spans) {
+    if (a > x) out.push([x, a]);
+    x = Math.max(x, b);
+  }
+  if (x < vw) out.push([x, vw]);
+  return out;
+}
+
+/** 지금 화면에 보이는 것들을 줄 단위로. 글자 줄은 실제로 글자가 놓인 길이만큼만 셉니다. */
+export function visibleInk(room: Room, vh: number): Box[] {
+  const out: Box[] = room.solid.filter((b) => b.bottom > 0 && b.top < vh);
+  const range = document.createRange();
+  for (const el of room.text) {
+    const r = el.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > vh) continue;
+    range.selectNodeContents(el);
+    for (const b of range.getClientRects()) if (b.width > 0 && b.height > 0) out.push(b);
+  }
+  return out;
+}
+
+/** 두 상자가 겹친 넓이 */
+export function overlap(a: Box, b: Box) {
+  const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+  const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+  return w > 0 && h > 0 ? w * h : 0;
+}

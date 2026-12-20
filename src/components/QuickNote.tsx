@@ -91,7 +91,6 @@ function FloatingActions({ here, edit, write, from = here }: PageActions & { her
     <div
       ref={root}
       className={s.dock}
-      data-sky-avoid
       data-year={/^\/diary\/\d{4}/.test(here) || undefined}
       data-map={here.startsWith('/maps/') || undefined}
       onKeyDown={move}

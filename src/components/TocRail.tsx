@@ -115,7 +115,6 @@ export default function TocRail({ headings, pinned, title = '이 글의 흐름',
     <nav
       ref={navRef}
       className={clsx(s.rail, open && s.open, pinned && s.pinned, hand && s.hand)}
-      data-sky-avoid
       aria-label="목차"
       onMouseLeave={() => setOpen(false)}
       onKeyDown={(e) => {

@@ -4,8 +4,10 @@
  * - 이스터에그 손님: data-visitors 표시가 있는 페이지(글 안, 글 목록)에서 페이지를 열 때마다 확률로 정합니다. 그래서 어떤 글에서 나올지,
  *   언제 어디서 무엇이 나올지 모릅니다. 취향을 담은 오브제 하나가 본문 옆 빈 여백으로 쓱 들어와 몇 초 둥실 떠 있다가,
  *   시간이 지나면 쓱 흘러가 사라지고, 마우스를 올리거나 누르면 우주로 휙 밀려 나갑니다.
- *   스크롤과는 상관없이 화면의 제자리에 떠 있어서, 글을 넘기는 동안 갑자기 사라지거나 다시 나타나지 않습니다.
- *   한 페이지에 둘까지만, 같은 오브제가 연달아 나오지 않게 최근에 본 것은 건너뜁니다. 여백이 모자란 화면에서는 오른쪽 가장자리에 살짝만 걸칩니다.
+ *   자리는 페이지에 실제로 놓인 것을 재서 글, 그림, 상자가 지나가지 않는 빈 띠에서 고르고, 그런 띠가 없는 좁은 화면에서는
+ *   왼쪽이나 오른쪽 가장자리 가운데 글줄이 닿지 않는 높이에 살짝 걸칩니다(placeGuest). 화면의 제자리에 떠 있다가,
+ *   잰 범위보다 멀리 스크롤하면 글을 가리기 전에 비켜 떠납니다.
+ *   한 페이지에 둘까지만, 같은 오브제가 연달아 나오지 않게 최근에 본 것은 건너뜁니다.
  *   스파이더맨 둘은 거미줄에 매달려 들릅니다. 하나는 위에서 줄을 타고 내려와 거꾸로 매달려 있다가 웹스윙으로 휙 사라지고,
  *   다른 하나는 바깥에서 웹스윙으로 날아 들어와 잠깐 멈췄다가 그대로 이어서 지나갑니다. 줄은 화면 위 바깥까지 곧게 이어집니다.
  * - 별똥별: 어느 페이지에서나, 글을 읽는 중에도 아주 가끔 한 번 지나갑니다. 드물게 지나가니 자리는 가리지 않고 본문 위로도 지나가며,
@@ -19,26 +21,13 @@ import Doodle from './Doodle';
 import WebGuest, { isWebGuest, WEB_TOP, WebLine } from './WebGuest';
 import { COSMOS } from '@ds/tokens';
 import { eggsFor } from '@/lib/cosmos';
+import { freeStrips, measureRoom, overlap, visibleInk } from '@/lib/skyRoom';
 import s from './SkyVisitors.module.css';
 
 const V = COSMOS.visitor;
 const W = COSMOS.wander;
 const between = (min: number, max: number) => min + Math.random() * (max - min);
 
-/** 본문 칸 양옆의 빈 여백 너비 */
-function room() {
-  const col = document.querySelector('main .wrap') ?? document.querySelector('main');
-  const r = col?.getBoundingClientRect();
-  const vw = document.documentElement.clientWidth;
-  if (!r) return { left: 0, right: 0, vw };
-  return { left: Math.max(0, r.left), right: Math.max(0, vw - r.right), vw };
-}
-/** 손님이 가리면 안 되는 화면의 틀(목차, 빠른 메모 단추). 접혀 있어도 자리를 비켜 줍니다. */
-function blocked() {
-  return [...document.querySelectorAll<HTMLElement>('[data-sky-avoid]')]
-    .map((el) => el.getBoundingClientRect())
-    .filter((r) => r.width > 0 && r.height > 0);
-}
 const SPOTS = 'sky-eggs-spots';
 type Spot = { x: number; y: number };
 function recentSpots(): Spot[] {
@@ -53,56 +42,78 @@ function rememberSpot(spot: Spot) {
     sessionStorage.setItem(SPOTS, JSON.stringify([spot, ...recentSpots()].slice(0, 4)));
   } catch {}
 }
+
+type Place = { x: number; y: number; w: number; side: 1 | -1; peek: boolean };
+
 /**
- * 손님이 설 자리. 양쪽 여백을 고르게 쓰고, 여백 안에서도 가로세로로 아무 데나 고른 뒤
- * 목차 같은 화면 틀과 겹치거나 최근에 섰던 자리와 가까운 후보는 버립니다. 여러 번 굴려도 마땅치 않으면 가장 나은 후보에 섭니다.
+ * 손님이 설 자리. 페이지에 놓인 것을 직접 재서 빈자리를 찾습니다(skyRoom).
+ * 1. 위아래로 넉넉히 훑어도 아무것도 지나가지 않는 세로 띠가 있으면 그 안에 온전히 섭니다. 띠가 좁으면 그림을 띠에 맞게 줄이고,
+ *    양쪽에 띠가 있으면 왼쪽과 오른쪽을 번갈아 쓰며, 띠 안에서도 가로세로 아무 데나 고릅니다.
+ * 2. 그런 띠가 없는 좁은 화면(휴대폰, 태블릿, 작은 노트북)에서는 왼쪽이나 오른쪽 가장자리에 반쯤 걸쳐 빼꼼 나타나는데,
+ *    지금 화면에서 그 가장자리에 글줄, 그림, 상자가 닿지 않는 높이를 골라 글을 가리지 않습니다.
+ * 어느 쪽이든 화면 틀(머리글, 목차, 메모 단추)과 겹치거나 최근에 섰던 자리와 가까운 후보는 버리고, 여러 번 굴려 가장 나은 자리에 섭니다.
  */
-function placeGuest(name: string, left: number, right: number, vw: number, vh: number) {
-  const sides: (1 | -1)[] = [];
-  if (left >= V.minRoom) sides.push(-1);
-  if (right >= V.minRoom) sides.push(1);
+function placeGuest(name: string, layer: Element | null, vw: number, vh: number): Place {
+  const room = measureRoom(layer, vw, vh, V.reach);
+  const web = isWebGuest(name);
   const recent = recentSpots();
   const last = recent[0];
-  const avoid = blocked();
-  const web = isWebGuest(name);
-  let best: { x: number; y: number; w: number; side: 1 | -1; score: number } | null = null;
-  for (let i = 0; i < 14; i++) {
-    let side: 1 | -1 = sides[0];
-    if (sides.length === 2) {
-      // 지난번과 같은 쪽이 연달아 나오지 않게 조금 기울입니다.
-      const pRight = !last ? V.rightShare : last.x > 0.5 ? V.rightShare - 0.15 : V.rightShare + 0.15;
-      side = Math.random() < pRight ? 1 : -1;
+  const top = room.top + 8;
+  const strips = freeStrips(room, vw, V.gap).filter(([a, b]) => b - a >= V.minRoom);
+  const sides = {
+    [-1]: strips.filter(([a, b]) => (a + b) / 2 < vw / 2),
+    [1]: strips.filter(([a, b]) => (a + b) / 2 >= vw / 2),
+  } as Record<1 | -1, [number, number][]>;
+  const ink = strips.length ? [] : visibleInk(room, vh);
+  // 지난번과 같은 쪽이 연달아 나오지 않게 조금 기울입니다.
+  const pRight = !last ? V.rightShare : last.x > 0.5 ? V.rightShare - 0.15 : V.rightShare + 0.15;
+  let best: (Place & { score: number }) | null = null;
+  for (let i = 0; i < 18; i++) {
+    let side: 1 | -1 = Math.random() < pRight ? 1 : -1;
+    let x: number;
+    let w: number;
+    let peek = false;
+    if (strips.length) {
+      if (!sides[side].length) side = side === 1 ? -1 : 1;
+      const pool = sides[side];
+      const [a, b] = pool[Math.floor(Math.random() * pool.length)];
+      w = Math.min(V.width, b - a - 4);
+      x = between(a + 2, b - w - 2);
+    } else {
+      peek = true;
+      w = V.peek;
+      x = side === 1 ? vw - w * V.peekShow : -w * (1 - V.peekShow);
     }
-    const span = side === -1 ? left : right;
-    const w = Math.min(V.width, span - 20);
-    const a = side === -1 ? 8 : vw - span + 8;
-    const b = side === -1 ? span - w - 8 : vw - w - 8;
-    const x = between(a, Math.max(a, b));
     const [lo, hi] = web ? V.drop[Math.floor(Math.random() * V.drop.length)] : V.band;
-    const y = Math.min(vh * between(lo, hi), vh - w * 1.3 - 16);
-    // 점수가 낮을수록 좋은 자리입니다: 화면 틀과 겹친 넓이, 최근 자리와 가까운 정도.
+    const h = w * 1.25;
+    const y = Math.min(top + (vh - top) * between(lo, hi), vh - h - 12);
+    const box = { left: Math.max(0, x), right: Math.min(vw, x + w), top: y, bottom: y + h };
+    // 점수가 낮을수록 좋은 자리입니다.
     let score = 0;
-    for (const r of avoid) {
-      const ox = Math.min(x + w + 14, r.right) - Math.max(x - 14, r.left);
-      const oy = Math.min(y + w * 1.2 + 14, r.bottom) - Math.max(y - 14, r.top);
-      if (ox > 0 && oy > 0) score += 10 + (ox * oy) / 400;
-      // 거미줄은 화면 위에서 손님 머리까지 이어지니, 줄이 화면 틀을 가로지르는 것도 피합니다.
+    for (const r of room.fixed) {
+      const o = overlap({ left: box.left - 12, right: box.right + 12, top: box.top - 12, bottom: box.bottom + 12 }, r);
+      if (o) score += 10 + o / 400;
+      // 거미줄은 화면 위에서 손님 머리까지 이어지니, 줄이 목차 같은 틀을 가로지르는 것도 피합니다. 머리글 뒤로는 지나가도 됩니다.
       const mid = x + w / 2;
-      if (web && r.top < y && mid > r.left - 10 && mid < r.right + 10) score += 10;
+      if (web && r.top > 2 && r.top < y && mid > r.left - 10 && mid < r.right + 10) score += 10;
+    }
+    for (const r of ink) {
+      const o = overlap(box, r);
+      if (o) score += 6 + o / 60;
     }
     for (const [k, p] of recent.entries()) {
       const d = Math.hypot((x + w / 2) / vw - p.x, (y / vh - p.y) * 0.8);
       if (d < V.apart) score += (V.apart - d) * (8 - k * 1.5);
     }
-    if (!best || score < best.score) best = { x, y, w, side, score };
-    if (score === 0) break;
+    if (!best || score < best.score) best = { x, y, w, side, peek, score };
+    if (score === 0 && i >= 2) break;
   }
   return best!;
 }
 const quiet = () => document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 type Enter = 'side' | 'rise' | 'drop';
-type Guest = { name: string; tint: string; x: number; y: number; w: number; side: 1 | -1; enter: Enter; stay: number; key: number };
+type Guest = { name: string; tint: string; x: number; y: number; w: number; side: 1 | -1; peek: boolean; enter: Enter; stay: number; key: number };
 
 const RECENT = 'sky-eggs-recent';
 const SPIN = new Set(['shuriken', 'hoopball']);
@@ -150,7 +161,7 @@ function rerollSky(card: HTMLElement) {
   set('--m2-delay', between(0.2, 0.8).toFixed(2));
 }
 
-/** 웹스윙 손님이 가는 쪽. 왼쪽 여백에서는 왼쪽 바깥에서 들어와 오른쪽으로, 오른쪽 여백에서는 그 반대로 지나갑니다. */
+/** 웹스윙 손님이 가는 쪽. 왼쪽에 서면 왼쪽 바깥에서 들어와 오른쪽으로, 오른쪽에 서면 그 반대로 지나갑니다. */
 const travel = (g: Guest) => (g.side === -1 ? 1 : -1);
 /** 거미줄 길이: 화면 위 바깥까지 넉넉히 닿게 둡니다. 줄 끝(화면 밖)이 흔들림과 스윙의 축입니다. */
 const webLen = (g: Guest) => Math.max(g.y + 60 + V.slack.max, 420);
@@ -239,11 +250,11 @@ function swingGuest(g: Guest, mid: HTMLElement, leaving: React.RefObject<boolean
   };
   const timer = window.setTimeout(() => leave(false), 1500 + g.stay);
   const hurry = () => leave(true);
-  mid.addEventListener('web-leave', hurry);
+  mid.addEventListener('sky-leave', hurry);
   return () => {
     window.clearTimeout(timer);
     window.clearTimeout(slack);
-    mid.removeEventListener('web-leave', hurry);
+    mid.removeEventListener('sky-leave', hurry);
     current.cancel();
     enter.cancel();
   };
@@ -256,6 +267,7 @@ export default function SkyVisitors() {
   const midEl = useRef<HTMLSpanElement>(null);
   const leaving = useRef(false);
   const meteorEl = useRef<HTMLSpanElement>(null);
+  const layerEl = useRef<HTMLDivElement>(null);
 
   // 별똥별
   const flyMeteor = useCallback(() => {
@@ -327,27 +339,13 @@ export default function SkyVisitors() {
       const mark = document.querySelector<HTMLElement>('[data-visitors]');
       if (!mark || quiet()) return;
       const where = mark.dataset.visitors === 'list' ? 'list' : 'post';
-      const { left, right, vw } = room();
+      const vw = document.documentElement.clientWidth;
       const vh = window.innerHeight;
       const forced = process.env.NODE_ENV === 'development' ? new URLSearchParams(location.search).get('egg') : null;
       const [name, tint] = forced ? [forced, 'sky'] : pickEgg(where);
       const enters: Enter[] = ['side', 'rise', 'drop'];
-      let x: number;
-      let y: number;
-      let w: number = V.width;
-      let peek = false;
-      let side: 1 | -1;
-      if (Math.max(left, right) >= V.minRoom) {
-        ({ x, y, w, side } = placeGuest(name, left, right, vw, vh));
-        rememberSpot({ x: (x + w / 2) / vw, y: y / vh });
-      } else {
-        // 여백이 없으면 오른쪽 가장자리에 반쯤 걸쳐 빼꼼 나타납니다.
-        w = V.peek;
-        peek = true;
-        x = vw - w * 0.62;
-        y = vh * between(V.band[0] + 0.08, V.band[1] - 0.06);
-        side = 1;
-      }
+      const { x, y, w, side, peek } = placeGuest(name, layerEl.current, vw, vh);
+      rememberSpot({ x: (x + w / 2) / vw, y: y / vh });
       setGuest({
         name,
         tint,
@@ -355,6 +353,7 @@ export default function SkyVisitors() {
         y,
         w,
         side,
+        peek,
         enter: peek ? 'side' : enters[Math.floor(Math.random() * enters.length)],
         stay: name === 'spiderhang' ? between(V.hang.stayMin, V.hang.stayMax) : name === 'spiderswing' ? between(V.swing.stayMin, V.swing.stayMax) : between(V.stayMin, V.stayMax),
         key: Date.now(),
@@ -378,7 +377,7 @@ export default function SkyVisitors() {
     return () => window.clearTimeout(t);
   }, [path]);
 
-  // 들어와서 몇 초 떠 있다가 쓱 흘러가 사라집니다. 스크롤해도 화면의 제자리에 그대로 머뭅니다.
+  // 들어와서 몇 초 떠 있다가 쓱 흘러가 사라집니다. 스크롤해도 화면의 제자리에 머물다가, 멀리 스크롤하면 비켜 떠납니다.
   useEffect(() => {
     const outer = outerEl.current;
     const mid = midEl.current;
@@ -409,7 +408,7 @@ export default function SkyVisitors() {
         });
     let current: Animation = enter;
     const done = () => setGuest(null);
-    const timer = window.setTimeout(() => {
+    const leave = () => {
       if (leaving.current) return;
       leaving.current = true;
       current = zip
@@ -429,11 +428,32 @@ export default function SkyVisitors() {
             { duration: 2200, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' },
           );
       current.onfinish = done;
-    }, guest.stay);
+    };
+    const timer = window.setTimeout(leave, guest.stay);
+    mid.addEventListener('sky-leave', leave);
     return () => {
       window.clearTimeout(timer);
+      mid.removeEventListener('sky-leave', leave);
       current.cancel();
       enter.cancel();
+    };
+  }, [guest]);
+
+  // 손님은 화면에 붙어 있고 글은 그 아래로 지나갑니다. 빈자리를 잰 범위보다 멀리 스크롤하거나 창 크기가 바뀌면
+  // 글을 가리기 전에 스스로 자리를 비켜 떠납니다. 가장자리에 걸친 손님은 조금만 스크롤해도 비킵니다.
+  useEffect(() => {
+    if (!guest) return;
+    const from = window.scrollY;
+    const limit = guest.peek ? V.leaveAfter.peek : window.innerHeight * V.leaveAfter.strip;
+    const go = () => midEl.current?.dispatchEvent(new Event('sky-leave'));
+    const onScroll = () => {
+      if (Math.abs(window.scrollY - from) > limit) go();
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', go);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', go);
     };
   }, [guest]);
 
@@ -444,7 +464,7 @@ export default function SkyVisitors() {
       if (!guest || !mid || leaving.current) return;
       // 거미줄 손님은 밀려나는 대신 웹스윙으로 서둘러 떠납니다.
       if (isWebGuest(guest.name)) {
-        mid.dispatchEvent(new Event('web-leave'));
+        mid.dispatchEvent(new Event('sky-leave'));
         return;
       }
       leaving.current = true;
@@ -469,7 +489,7 @@ export default function SkyVisitors() {
   );
 
   return (
-    <div className={s.layer} aria-hidden="true">
+    <div ref={layerEl} className={s.layer} aria-hidden="true">
       <span ref={meteorEl} className={s.meteor} />
       {guest && (
         <span key={guest.key} ref={outerEl} className={s.guest} style={{ left: guest.x, top: guest.y, width: guest.w, ...webVars(guest) }}>
