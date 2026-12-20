@@ -5,6 +5,7 @@ import { postArt, type Post } from '@/lib/content';
 import { formatDate } from '@/lib/format';
 import { journalPhotoStyle } from '@/lib/journalPhoto';
 import { vars } from '@/lib/css';
+import WorkCharm from './WorkCharm';
 import s from './ReviewCards.module.css';
 
 const KIND: Record<string, string> = { movie: '영화', anime: '애니메이션', drama: '드라마', book: '책', etc: '작품' };
@@ -38,6 +39,7 @@ export default function ReviewCards({ posts }: { posts: Post[] }) {
                     <path d={UNDERLINE} pathLength={1} />
                   </svg>
                 </span>
+                <WorkCharm work={work} />
               </span>
               <span className={s.body}>
                 <strong className={s.title}>{title}</strong>

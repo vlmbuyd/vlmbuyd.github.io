@@ -97,7 +97,7 @@ export default async function PostPage({ params }: Params) {
       <OwnerEdit edit={postPath(post)} write={presetFromPost(post)} />
       <article data-article="">
         {isReview ? (
-          <ReviewHead post={post} back={back} minutes={minutes} />
+          <ReviewHead post={post} back={back} />
         ) : (
           <>
             <header className={clsx('wrap', s.head)}>
