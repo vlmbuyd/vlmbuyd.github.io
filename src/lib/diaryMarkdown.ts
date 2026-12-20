@@ -13,6 +13,9 @@ function diaryLines(parser: Parser, tokens: Token[]) {
 
 export const diaryRenderer: RendererObject = {
   paragraph({ text, tokens }) {
+    if (tokens.length === 1 && tokens[0].type === 'image') {
+      return `<p data-diary-photo><span>${this.parser.parseInline(tokens)}</span></p>\n`;
+    }
     const attr = text.startsWith('P.S. ') ? ' data-postscript' : '';
     return `<p${attr}>${diaryLines(this.parser, tokens)}</p>\n`;
   },

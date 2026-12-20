@@ -15,6 +15,8 @@ export type Layer = {
 };
 
 export function openLayer(name: string, onBack: () => void): Layer {
+  const url = location.href;
+  const y = window.scrollY;
   let state: 'open' | 'closing' | 'done' = 'open';
   const stop = () => {
     state = 'done';
@@ -25,6 +27,8 @@ export function openLayer(name: string, onBack: () => void): Layer {
     e.stopImmediatePropagation();
     stop();
     if (wasOpen) onBack();
+    // 닫기 직후 도착한 history.back()이 일기의 #날짜로 다시 스크롤할 수 있습니다.
+    else if (location.hash && location.href === url) restoreScroll(y);
   }
   history.pushState({ ...history.state, layer: name }, '');
   window.addEventListener('popstate', onPop, true);
@@ -40,6 +44,12 @@ export function openLayer(name: string, onBack: () => void): Layer {
   };
 }
 
+function restoreScroll(y: number) {
+  requestAnimationFrame(() => {
+    if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: 'instant' });
+  });
+}
+
 /**
  * 창이 떠 있는 동안 뒤 페이지가 움직이지 않게 막고, 닫을 때 읽던 자리로 되돌립니다.
  * 창 뒤에서 높이가 바뀌어(바닥글을 숨기는 등) 스크롤이 밀렸더라도 연 순간의 자리로 돌아옵니다.
@@ -49,8 +59,6 @@ export function lockPage(cls: string) {
   document.documentElement.classList.add(cls);
   return () => {
     document.documentElement.classList.remove(cls);
-    requestAnimationFrame(() => {
-      if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: 'instant' });
-    });
+    restoreScroll(y);
   };
 }

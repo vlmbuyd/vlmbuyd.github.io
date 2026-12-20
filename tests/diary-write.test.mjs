@@ -5,6 +5,7 @@ import { diaryRenderer } from '../src/lib/diaryMarkdown.ts';
 import { publishDiary } from '../src/lib/diaryWrite.ts';
 import { notebookSchema } from '../src/lib/schema.ts';
 import { pageDocument } from '../src/lib/pageDocument.ts';
+import { pageTexts, patchPage } from '../src/lib/pagePatches.ts';
 import { pageSource } from '../src/lib/pageEdit.ts';
 import { renderMarkdown } from '../src/lib/markdown-shared.ts';
 
@@ -46,6 +47,21 @@ test('제목 없이 날짜와 본문만 발행하고 줄바꿈과 문단을 그�
   assert.match(html, /<span data-line>첫 줄<\/span>\s*<span data-line>둘째 줄<\/span>/);
   assert.match(html, /<p data-postscript>P\.S\. 덧붙인 말<\/p>/);
   assert.equal(pageDocument(text, source).serialize(new Map()), text);
+});
+
+test('일기 사진만 별도 문단으로 표시하고 앞뒤 글을 고쳐도 사진과 개행을 보존한다', async () => {
+  const photo = '![밤거리](/photos/diary/2024-02-29.webp)';
+  const body = `첫 줄\n둘째 줄\n\n${photo}\n\n마지막 줄\n`;
+  const { html } = await renderMarkdown(body, { breaks: true, renderer: diaryRenderer });
+  assert.match(html, /<p data-diary-photo><span><img [^>]*alt="밤거리"[^>]*loading="lazy"[^>]*><\/span><\/p>/);
+  assert.match(html, /<span data-line>첫 줄<\/span>\s*<span data-line>둘째 줄<\/span>/);
+  const header = '---\ndate: 2024-02-29\n---\n\n';
+  const doc = pageDocument(header + body, { path: path + '.md' }, true);
+  const { runs } = pageTexts(doc);
+  assert.equal(runs.has('밤거리'), false);
+  const [last] = runs.get('마지막 줄');
+  last.text = '끝 줄';
+  assert.equal(patchPage(doc, [last]), header + body.replace('마지막 줄', '끝 줄'));
 });
 
 test('같은 날의 다른 글은 이어 쓰고 이미 올린 내용은 다시 발행하지 않는다', async () => {

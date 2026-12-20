@@ -22,7 +22,7 @@ export default function SiteEffects() {
   }, [pathname]);
   useEffect(() => {
     if (pathname.startsWith('/studio/')) return;
-    const stop = Array.from(document.querySelectorAll<HTMLElement>('#main .prose'), attachPhotoReader);
+    const stop = Array.from(document.querySelectorAll<HTMLElement>('#main .prose, #main [data-diary-photo]'), attachPhotoReader);
     return () => stop.forEach(fn => fn());
   }, [pathname]);
   return null;
