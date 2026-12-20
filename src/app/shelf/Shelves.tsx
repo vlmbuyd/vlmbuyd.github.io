@@ -27,6 +27,7 @@ export function ShelfHeader({ active, choose }: { active: Shelf; choose?: (id: P
             key={id}
             id={'tab-' + id}
             href={id === 'diary' ? '/diary/' : '/shelf/#' + id}
+            scroll={false}
             role="tab"
             data-ph="shelf_switch"
             data-ph-shelf={id}
