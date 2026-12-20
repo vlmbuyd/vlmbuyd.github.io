@@ -42,6 +42,13 @@ export const DIARY_YEARS: Record<number, DiaryCover> = {
     motif: 'diarycommits',
     photo: '/photos/diary-2024.webp',
   },
+  2025: {
+    title: copy['/diary']['2025년 제목'],
+    note: copy['/diary']['2025년 소개'],
+    pencil: 'lavender',
+    motif: 'diarywindup',
+    photo: '/photos/diary-2025.webp',
+  },
   2026: {
     title: copy['/diary']['2026년 제목'],
     note: copy['/diary']['2026년 소개'],
