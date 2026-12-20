@@ -69,6 +69,25 @@
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   box-shadow: 0 1px var(--accent);
 }
+:global([data-page-editing] [data-page-deleted]:not([data-page-unbound])) {
+  color: var(--text-3);
+  text-decoration: line-through;
+  cursor: pointer;
+  box-shadow: none;
+}
+:global([data-page-editing] [data-page-deleted] > [contenteditable]) {
+  position: absolute;
+  width: 1px;
+  pointer-events: none;
+}
+:global([data-page-editing] [data-page-deleted])::after {
+  content: '삭제 취소';
+  display: inline-block;
+  margin-inline: var(--space-1);
+  color: var(--accent-strong);
+  font: 600 13px/1.5 var(--font-sans);
+  white-space: nowrap;
+}
 :global([data-page-editing] :is([data-page-field], [data-page-run]):not([data-page-unbound]):is(:hover, :focus-visible, :focus-within)) {
   outline: 1px dashed var(--accent);
   outline-offset: 3px;

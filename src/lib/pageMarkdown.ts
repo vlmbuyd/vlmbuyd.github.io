@@ -3,7 +3,8 @@ import { blogInlineExtensions } from './markdown-inline';
 import { decodeEntities } from '@/app/studio/write/lib/markdown';
 
 type Piece = { start: number; end: number; text: string };
-type Context = { prefix: string; inline: boolean; quote: boolean };
+type Wrapper = { start: number; end: number; from: number; to: number };
+type Context = { prefix: string; inline: boolean; quote: boolean; wrappers: Wrapper[] };
 const contexts = new WeakMap<Piece, Context & { raw: string }>();
 const marked = new Marked({ gfm: true, breaks: true });
 marked.use(blogInlineExtensions());
@@ -68,6 +69,11 @@ export function markdownPieces(value: string): Piece[] {
       }
       if (!('tokens' in token) || !token.tokens?.length) continue;
       const inner = token.tokens;
+      // 안쪽 글을 모두 지울 때만 바깥의 서식 기호와 링크 주소도 함께 걷어 냅니다.
+      const inline = (from: number, to: number) => {
+        const wrapper = { start, end, from, to };
+        walk(inner, from, to, { ...ctx, inline: true, wrappers: [wrapper, ...ctx.wrappers] });
+      };
       switch (token.type) {
         case 'blockquote':
           walk(inner, start + (raw.match(/^ {0,3}>[ \t]?/)?.[0].length ?? 0), end, { ...ctx, quote: true, prefix: ctx.prefix + '> ' });
@@ -87,7 +93,10 @@ export function markdownPieces(value: string): Piece[] {
           break;
         case 'link':
           // 자동 링크와 축약 참조는 글자 자체가 주소나 식별자입니다.
-          if (raw.startsWith('[') && /\](?:\(|\[[^\]]+\])/.test(raw)) walk(inner, start + 1, end, { ...ctx, inline: true });
+          if (raw.startsWith('[') && /\](?:\(|\[[^\]]+\])/.test(raw)) {
+            const label = locate(value, inner.map(t => t.raw).join(''), start + 1, end);
+            if (label && label.start === start + 1) inline(label.start, label.end);
+          }
           break;
         case 'strong':
         case 'cjkStrong':
@@ -98,14 +107,14 @@ export function markdownPieces(value: string): Piece[] {
         case 'handBracket': {
           if (ctx.quote && /^\*\*\d[\dp~\-,]*\*\*$/.test(raw)) break; // 서평의 인용 쪽수
           const length = raw[0] === raw[1] && token.type !== 'em' ? 2 : 1;
-          walk(inner, start + length, end - length, { ...ctx, inline: true });
+          inline(start + length, end - length);
           break;
         }
       }
     }
   }
 
-  walk(marked.lexer(value), 0, value.length, { prefix: '', inline: false, quote: false });
+  walk(marked.lexer(value), 0, value.length, { prefix: '', inline: false, quote: false, wrappers: [] });
   return pieces.filter((piece) => piece.text.trim());
 }
 
@@ -128,4 +137,53 @@ export function replacePiece(piece: Piece, next: string): string {
   const after = /\s$/.test(next) ? '' : piece.text.match(/[ \t]+$/)?.[0] ?? '';
   const newline = ctx?.inline ? '<br>' : '\n' + (ctx?.prefix ?? '');
   return before + next.split(/\r\n?|\n/).map(line => literal(line, !!ctx?.inline)).join(newline) + after;
+}
+
+type Edit = { start: number; end: number; text: string };
+
+// 지운 줄 양옆의 개행만 정리합니다. 다른 문단의 빈 줄이나 코드의 들여쓰기는 유지합니다.
+function removeText(before: string, removed: string, after: string) {
+  const line = before.slice(before.lastIndexOf('\n') + 1);
+  const prefix = /^[ \t]*(?:>[ \t]*)*(?:(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?|#{1,6}[ \t]+)?$/.test(line);
+  const tail = after.match(/^[ \t]*(?:\\?\r?\n|$)/);
+  if (prefix && tail) {
+    let left = before.slice(0, before.length - line.length);
+    let right = after.slice(tail[0].length);
+    if (line.includes('>')) {
+      if (!/^[ \t]*>/.test(right)) left = left.replace(/(^|\n)(?:[ \t]*>[ \t]*\r?\n)+$/, '$1');
+      if (!/(^|\n)[ \t]*>[^\n]*\n$/.test(left)) right = right.replace(/^(?:[ \t]*>[ \t]*\r?\n)+/, '');
+    }
+    if (!right.trim()) return left.replace(/\\\r?\n$/, '').trimEnd();
+    if (!left) return right.replace(/^(?:[ \t]*\r?\n)+/, '');
+    return left + (/\n[ \t]*\r?\n$/.test(left) ? right.replace(/^(?:[ \t]*\r?\n)+/, '') : right);
+  }
+  if (prefix || /[ \t]$/.test(before)) return before + after.replace(/^[ \t]+/, '');
+  if (tail) return before.replace(/[ \t]+$/, '') + after;
+  // 두 서식 사이의 일반 문장을 지워도 앞뒤 단어를 붙이지 않습니다.
+  const gap = /^[ \t]|[ \t]$/.test(removed) && !/^[ \t]/.test(after) ? ' ' : '';
+  return before + gap + after;
+}
+
+export function editMarkdown(value: string, edits: { piece: Piece; text: string }[]) {
+  const wrappers = new Set<Wrapper>();
+  let changes: Edit[] = edits.map(({ piece, text }) => {
+    if (!text.trim()) for (const w of contexts.get(piece)?.wrappers ?? []) wrappers.add(w);
+    return { start: piece.start, end: piece.end, text: text.trim() ? replacePiece(piece, text) : '' };
+  });
+  // 중첩된 표시를 안쪽부터 확인합니다. 글 사이의 사진, 코드 등은 편집 범위에 들어가지 않습니다.
+  for (const w of [...wrappers].sort((a, b) => b.start - a.start)) {
+    const inside = changes.filter(e => e.start >= w.from && e.end <= w.to).sort((a, b) => b.start - a.start);
+    let content = value.slice(w.from, w.to);
+    for (const e of inside) content = content.slice(0, e.start - w.from) + e.text + content.slice(e.end - w.from);
+    changes = changes.filter(e => !inside.includes(e));
+    if (!content.trim()) changes.push({ start: w.start, end: w.end, text: '' });
+    else changes.push({ start: w.from, end: w.to, text: content.trim() });
+  }
+  // 뒤에서부터 바꿔야 아직 편집하지 않은 문구의 원래 위치가 유지됩니다.
+  for (const { start, end, text } of changes.sort((a, b) => b.start - a.start)) {
+    const before = value.slice(0, start);
+    const after = value.slice(end);
+    value = text ? before + text + after : removeText(before, value.slice(start, end), after);
+  }
+  return value;
 }

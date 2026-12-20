@@ -117,6 +117,7 @@ export function prepareTargets(main: HTMLElement) {
       if (el.hasAttribute('data-page-tab')) el.removeAttribute('tabindex');
       delete el.dataset.pageTab;
       delete el.dataset.pageChanged;
+      delete el.dataset.pageDeleted;
       delete el.dataset.pageUnbound;
       if (el.hasAttribute('data-page-run')) el.replaceWith(...el.childNodes);
     }
@@ -136,6 +137,29 @@ export function renderText(el: HTMLElement, text: string) {
     parts.push(document.createTextNode(line));
   }
   el.replaceChildren(...parts, ...el.querySelectorAll(':scope > svg, :scope > [aria-hidden=true]'));
+}
+
+/** 저장에 성공한 뒤에만 삭제 표시를 걷고, 비어 버린 서식과 문단도 화면에서 없앱니다. */
+export function applyDeletions(main: HTMLElement) {
+  for (const el of main.querySelectorAll<HTMLElement>('[data-page-deleted]')) {
+    if (el.hasAttribute('data-page-field')) {
+      delete el.dataset.pageDeleted;
+      renderText(el, '');
+      continue;
+    }
+    let target = el;
+    const block = el.closest('p,li,h1,h2,h3,h4,h5,h6');
+    while (target !== block && target.parentElement) {
+      const parent = target.parentElement;
+      if (!block?.contains(parent) || parent.querySelector('img,video,audio,code,pre,table,ul,ol,button')) break;
+      if (Array.from(parent.childNodes).some(n => n !== target && n.textContent?.trim() &&
+        !(n instanceof Element && n.matches('.hand-mark-char,[aria-hidden=true]')))) break;
+      target = parent;
+    }
+    if (target.nextSibling?.nodeName === 'BR') target.nextSibling.remove();
+    else if (target.previousSibling?.nodeName === 'BR') target.previousSibling.remove();
+    target.remove();
+  }
 }
 
 export function startInput(el: HTMLElement, value: PageText, click?: MouseEvent) {

@@ -5,12 +5,12 @@ import { usePathname } from 'next/navigation';
 import { GitHubError, readFile, writePageFiles } from '@/app/maps/github';
 import { pageSource, type PageSource } from '@/lib/pageEdit';
 import { pageDocument } from '@/lib/pageDocument';
-import { pageTexts, patchPage, type PageText } from '@/lib/pagePatches';
-import { bindBody, matchesField, prepareTargets, renderText, startInput, targetSelector } from './pageTargets';
+import { pageTexts, patchPage, requiresText, type PageText } from '@/lib/pagePatches';
+import { applyDeletions, bindBody, matchesField, prepareTargets, renderText, startInput, targetSelector } from './pageTargets';
 import s from './PageEditor.module.css';
 
-type Status = { count: number; empty: boolean; loading: boolean; saving: boolean; done: boolean; error: string };
-const initial: Status = { count: 0, empty: false, loading: false, saving: false, done: false, error: '' };
+type Status = { count: number; deleted: number; empty: boolean; loading: boolean; saving: boolean; done: boolean; error: string };
+const initial: Status = { count: 0, deleted: 0, empty: false, loading: false, saving: false, done: false, error: '' };
 const describe = (e: unknown) => e instanceof Error ? e.message : '원본을 확인할 수 없어요. 다시 시도해 주세요.';
 
 async function loadPage(source: PageSource, root: HTMLElement) {
@@ -37,7 +37,8 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
 
   function notify(change: Partial<Status> = {}) {
     const edits = [...loaded].flatMap(p => [...p.changes]);
-    status = { ...status, count: edits.length, empty: edits.some(v => !v.text.trim()), ...change };
+    const cleared = edits.filter(v => !v.text.trim());
+    status = { ...status, count: edits.length, empty: cleared.some(requiresText), deleted: cleared.length, ...change };
     if (!abort.signal.aborted) update(status);
   }
 
@@ -54,21 +55,26 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
     notify({ error: '' });
   }
 
+  function display(el: HTMLElement, value: PageText, page: Loaded) {
+    const copies = value.piece ? [el] : main.querySelectorAll<HTMLElement>('[data-page-field]');
+    for (const copy of copies) {
+      if (copy !== el && (copy.dataset.pageField !== value.field.key || sourceOf(copy)?.path !== page.source.path)) continue;
+      const orig = original(copy);
+      const dirty = page.changes.has(value);
+      const deleted = dirty && !value.text.trim() && !requiresText(value);
+      copy.toggleAttribute('data-page-changed', dirty);
+      copy.toggleAttribute('data-page-deleted', deleted);
+      if (dirty && !deleted) renderText(copy, value.text);
+      else copy.replaceChildren(...orig.nodes);
+    }
+  }
+
   function finish(discard = false) {
     if (!active) return;
     const { el, value, page, before, input } = active;
     active = undefined;
     if (discard) change(value, page, before);
-    const copies = value.piece ? [el] : main.querySelectorAll<HTMLElement>('[data-page-field]');
-    for (const copy of copies) {
-      if (copy !== el && (copy.dataset.pageField !== value.field.key || sourceOf(copy)?.path !== page.source.path)) continue;
-      if (copy === el && !el.contains(input)) continue;
-      const orig = original(copy);
-      const dirty = page.changes.has(value);
-      copy.toggleAttribute('data-page-changed', dirty);
-      if (dirty) renderText(copy, value.text);
-      else copy.replaceChildren(...orig.nodes);
-    }
+    if (el.contains(input)) display(el, value, page);
   }
 
   function sourceOf(el: HTMLElement) {
@@ -110,7 +116,12 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
       const value = key ? page.fields.get(key) : page.body.get(el);
       if (!value || (key && !matchesField(el, value))) throw Error('화면과 원본이 달라요. 새로 고침한 뒤 다시 확인해 주세요.');
       notify({ loading: false });
-      original(el);
+      if (el.hasAttribute('data-page-deleted')) {
+        change(value, page, value.original);
+        display(el, value, page);
+        return;
+      }
+      const orig = original(el);
       const input = startInput(el, value, click);
       active = { input, el, value, page, before: value.text };
       input.oninput = () => {
@@ -121,6 +132,13 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
           if (/ $/.test(value.original) && !/\s$/.test(text)) text += ' ';
         }
         change(value, page, value.field.single ? text.replace(/\n/g, ' ') : text);
+        // 다음 문장을 누르는 순간 앞 문장이 다시 펼쳐져 터치 위치가 밀리지 않도록 합니다.
+        const deleted = !text.trim() && !requiresText(value);
+        if (deleted !== el.hasAttribute('data-page-deleted')) {
+          el.toggleAttribute('data-page-deleted', deleted);
+          if (deleted) el.append(...orig.nodes);
+          else for (const node of orig.nodes) if (node.parentNode === el) el.removeChild(node);
+        }
       };
       input.onblur = () => { if (active?.input === input) finish(); };
     } catch (e) {
@@ -143,6 +161,7 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
       }));
       await writePageFiles(batch);
       if (abort.signal.aborted) return;
+      applyDeletions(main);
       originals.clear();
       notify({ done: true, saving: false });
       timeout = window.setTimeout(close, 2100);
@@ -161,7 +180,8 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
     if (el && main.contains(el)) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (!active?.input.contains(target)) void activate(el, e);
+      if (el === active?.el && el.hasAttribute('data-page-deleted')) finish(true);
+      else if (!active?.input.contains(target)) void activate(el, e);
       return;
     }
     const link = target.closest<HTMLAnchorElement>('a[href]');
@@ -222,7 +242,8 @@ export default function PageEditor({ onClose }: { onClose: () => void }) {
     ref.current = session;
     return () => session.dispose();
   }, [here, onClose]);
-  const { count, done, loading, saving, error, empty } = status;
+  const { count, deleted, done, loading, saving, error, empty } = status;
+  const summary = [count > deleted && (count - deleted) + '곳 수정', deleted > 0 && deleted + '곳 삭제'].filter(Boolean).join(', ');
   return (
     <div className={s.dock} data-owner-edit="" data-year={pageSource(here)?.year} role="group" aria-label="페이지 편집">
       {error && <p className={s.error} role="alert">{error}</p>}
@@ -230,7 +251,7 @@ export default function PageEditor({ onClose }: { onClose: () => void }) {
         <span role="status">
           <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" stroke="currentColor" strokeWidth="2" fill="none" strokeLinejoin="round"><path d="m4 16 13-13 4 4-13 13-5 1ZM14 6l4 4" /></svg>
           {done ? '저장했어요. 배포를 시작합니다.' : saving ? '저장 중…' : loading ? '불러오는 중…' :
-            empty ? '빈칸을 채워 주세요' : count ? count + '곳 수정' : '고칠 문구를 누르세요'}
+            empty ? '필수 항목을 채워 주세요' : count ? summary : '고칠 문구를 누르세요'}
         </span>
         {!done && <>
           <button type="button" onClick={() => ref.current?.cancel()} disabled={saving}>취소</button>

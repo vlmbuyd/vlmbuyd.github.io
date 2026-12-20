@@ -1,5 +1,5 @@
 import type { Field, PageDocument } from './pageDocument';
-import { markdownPieces, replacePiece } from './pageMarkdown';
+import { editMarkdown, markdownPieces } from './pageMarkdown';
 
 type Piece = ReturnType<typeof markdownPieces>[number];
 export type PageText = { field: Field; piece?: Piece; original: string; text: string };
@@ -26,15 +26,23 @@ export function pageTexts(doc: PageDocument) {
   return { fields, runs };
 }
 
+/** 본문과 설명 문구는 지울 수 있지만 제목, 기간 등 페이지 구성에 쓰는 값은 남깁니다. */
+export function requiresText({ field, piece }: PageText) {
+  return !piece && (field.single || field.key.endsWith('제목'));
+}
+
 export function patchPage(doc: PageDocument, edits: Iterable<PageText>) {
   const changes = new Map<string, string>();
-  const sorted = Array.from(edits).sort((a, b) => (b.piece?.start ?? 0) - (a.piece?.start ?? 0));
-  for (const { field, piece, original, text } of sorted) {
+  const bodies = new Map<Field, { piece: Piece; text: string }[]>();
+  for (const edit of edits) {
+    const { field, piece, original, text } = edit;
     if (text === original) continue;
-    if (!text.trim()) throw Error('비어 있는 문구를 채워 주세요.');
-    const value = changes.get(field.key) ?? field.value;
-    changes.set(field.key, !piece ? text :
-      value.slice(0, piece.start) + replacePiece(piece, text) + value.slice(piece.end));
+    if (!text.trim() && requiresText(edit)) throw Error(field.label + '을 비워 둘 수 없어요.');
+    if (piece) {
+      if (!bodies.has(field)) bodies.set(field, []);
+      bodies.get(field)!.push({ piece, text });
+    } else changes.set(field.key, text.trim() ? text : '');
   }
+  for (const [field, pieces] of bodies) changes.set(field.key, editMarkdown(field.value, pieces));
   return doc.serialize(changes);
 }
