@@ -145,11 +145,11 @@
   transition: stroke-dashoffset 0.15s var(--ease);
 }
 /* 색은 거의 쓰지 않습니다. 연필 한 자루로 슥 그린 듯 한 색으로 긋고, 구슬에만 작게 색을 둡니다. */
-.tone-ink,
-.tone-metal,
-.tone-wood,
-.tone-red {
+.tone-ink {
   stroke: var(--night-ink);
+}
+.tone-gem {
+  stroke: var(--pencil-ochre);
 }
 .charm .gem {
   fill: var(--pencil-ochre);
