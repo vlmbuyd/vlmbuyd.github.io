@@ -28,11 +28,14 @@ export default function ReviewCards({ posts }: { posts: Post[] }) {
           <li key={post.id} style={vars({ '--order': i })}>
             <Link className={s.card} href={`/posts/${post.id}`}>
               <span className={s.shot}>
-                {photo ? (
-                  <img src={photo} style={journalPhotoStyle(photo)} alt="" loading="lazy" decoding="async" />
-                ) : (
-                  <Thumbnail art={{ ...postArt(post), look: 'paper' }} shape="wide" />
-                )}
+                <span className={s.paint}>
+                  {photo ? (
+                    <img src={photo} style={journalPhotoStyle(photo)} alt="" loading="lazy" decoding="async" />
+                  ) : (
+                    <Thumbnail art={{ ...postArt(post), look: 'paper' }} shape="wide" />
+                  )}
+                  <span className={s.shade} aria-hidden="true" />
+                </span>
                 <span className={s.over} aria-hidden="true">
                   <span className={clsx('hand', s.overWork)}>{work}</span>
                   <svg className={s.overLine} viewBox="0 0 220 14" preserveAspectRatio="none">

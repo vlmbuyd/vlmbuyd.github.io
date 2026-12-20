@@ -1,4 +1,4 @@
-/* 감상평 카드. 썸네일 블로그처럼 그림이 위, 어떤 작품인지와 글 제목, 별점이 아래에 옵니다. */
+/* 감상평 카드. 물감 자국 같은 그림이 위, 글 제목과 종류, 날짜가 아래에 옵니다. 카드 테두리와 바탕은 두지 않습니다. */
 .grid {
   list-style: none;
   margin: 8px 0 0;
@@ -13,38 +13,42 @@
 }
 
 .card {
+  --splash-a: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20300%20200%27%20preserveAspectRatio=%27none%27%3E%3Cfilter%20id=%27w%27%20x=%27-20%25%27%20y=%27-20%25%27%20width=%27140%25%27%20height=%27140%25%27%3E%3CfeTurbulence%20type=%27fractalNoise%27%20baseFrequency=%270.022%27%20numOctaves=%273%27%20seed=%274%27%20result=%27a%27/%3E%3CfeDisplacementMap%20in=%27SourceGraphic%27%20in2=%27a%27%20scale=%2722%27%20xChannelSelector=%27R%27%20yChannelSelector=%27G%27%20result=%27b%27/%3E%3CfeTurbulence%20type=%27fractalNoise%27%20baseFrequency=%270.16%27%20numOctaves=%272%27%20seed=%2711%27%20result=%27c%27/%3E%3CfeDisplacementMap%20in=%27b%27%20in2=%27c%27%20scale=%275%27%20xChannelSelector=%27R%27%20yChannelSelector=%27G%27/%3E%3C/filter%3E%3Cg%20fill=%27%23000%27%20stroke=%27%23000%27%20stroke-linecap=%27round%27%20filter=%27url%28%23w%29%27%3E%3Crect%20x=%2715%27%20y=%2713%27%20width=%27270%27%20height=%27174%27%20rx=%2714%27/%3E%3Cpath%20d=%27M270%2072%20Q282%2072%20294%2070%27%20stroke-width=%275%27/%3E%3Cpath%20d=%27M216%2030%20Q214%2020%20216%209%27%20stroke-width=%276%27/%3E%3Cpath%20d=%27M270%20146%20Q280%20149%20290%20143%27%20stroke-width=%278%27/%3E%3Cpath%20d=%27M216%2030%20Q215%2021%20217%2013%27%20stroke-width=%278%27/%3E%3C/g%3E%3Cg%20fill=%27%23000%27%3E%3Ccircle%20cx=%27284.9%27%20cy=%2714.9%27%20r=%271.0%27/%3E%3Ccircle%20cx=%27256.2%27%20cy=%276.4%27%20r=%271.3%27/%3E%3Ccircle%20cx=%27340.2%27%20cy=%2754.6%27%20r=%270.6%27/%3E%3Ccircle%20cx=%27255.9%27%20cy=%2758.8%27%20r=%270.7%27/%3E%3Ccircle%20cx=%27300.5%27%20cy=%27-0.8%27%20r=%271.3%27/%3E%3Ccircle%20cx=%27247.9%27%20cy=%2733.4%27%20r=%272.0%27/%3E%3Ccircle%20cx=%27331.2%27%20cy=%2737.0%27%20r=%271.7%27/%3E%3Ccircle%20cx=%27228.9%27%20cy=%2719.6%27%20r=%271.4%27/%3E%3Ccircle%20cx=%27282.5%27%20cy=%2745.7%27%20r=%271.6%27/%3E%3Ccircle%20cx=%27264.0%27%20cy=%2758.2%27%20r=%272.5%27/%3E%3Cellipse%20cx=%27249.8%27%20cy=%2720.3%27%20rx=%272.3%27%20ry=%270.9%27%20transform=%27rotate%2841%20249.8%2020.3%29%27/%3E%3Ccircle%20cx=%27274.9%27%20cy=%275.8%27%20r=%270.9%27/%3E%3Ccircle%20cx=%27280.9%27%20cy=%2738.1%27%20r=%271.4%27/%3E%3Ccircle%20cx=%27327.6%27%20cy=%27-2.4%27%20r=%270.9%27/%3E%3Ccircle%20cx=%27305.4%27%20cy=%2728.6%27%20r=%273.4%27/%3E%3Ccircle%20cx=%27221.4%27%20cy=%2747.3%27%20r=%270.9%27/%3E%3Cellipse%20cx=%27265.5%27%20cy=%2741.5%27%20rx=%274.9%27%20ry=%271.8%27%20transform=%27rotate%2869%20265.5%2041.5%29%27/%3E%3Cellipse%20cx=%27283.3%27%20cy=%2724.2%27%20rx=%273.1%27%20ry=%271.1%27%20transform=%27rotate%2831%20283.3%2024.2%29%27/%3E%3Cellipse%20cx=%27278.3%27%20cy=%276.4%27%20rx=%274.1%27%20ry=%271.5%27%20transform=%27rotate%28177%20278.3%206.4%29%27/%3E%3Cellipse%20cx=%27260.8%27%20cy=%2729.9%27%20rx=%273.5%27%20ry=%271.3%27%20transform=%27rotate%2830%20260.8%2029.9%29%27/%3E%3Ccircle%20cx=%27265.1%27%20cy=%2716.7%27%20r=%271.5%27/%3E%3Ccircle%20cx=%27272.2%27%20cy=%2745.3%27%20r=%271.3%27/%3E%3Ccircle%20cx=%27294.5%27%20cy=%2746.0%27%20r=%271.6%27/%3E%3Ccircle%20cx=%27127.9%27%20cy=%27192.0%27%20r=%272.2%27/%3E%3Cellipse%20cx=%27149.6%27%20cy=%27190.3%27%20rx=%272.8%27%20ry=%271.0%27%20transform=%27rotate%2842%20149.6%20190.3%29%27/%3E%3Ccircle%20cx=%273.4%27%20cy=%2719.2%27%20r=%272.0%27/%3E%3Ccircle%20cx=%27287.4%27%20cy=%275.2%27%20r=%272.4%27/%3E%3Cellipse%20cx=%27148.4%27%20cy=%272.7%27%20rx=%271.2%27%20ry=%270.4%27%20transform=%27rotate%28157%20148.4%202.7%29%27/%3E%3Ccircle%20cx=%27104.2%27%20cy=%27195.3%27%20r=%271.7%27/%3E%3Ccircle%20cx=%27193.3%27%20cy=%27195.5%27%20r=%270.5%27/%3E%3Ccircle%20cx=%27297.6%27%20cy=%2723.4%27%20r=%273.4%27/%3E%3Ccircle%20cx=%27120.5%27%20cy=%277.0%27%20r=%270.9%27/%3E%3Ccircle%20cx=%278.7%27%20cy=%2720.9%27%20r=%271.9%27/%3E%3Cellipse%20cx=%27297.3%27%20cy=%2749.3%27%20rx=%275.3%27%20ry=%271.9%27%20transform=%27rotate%28166%20297.3%2049.3%29%27/%3E%3C/g%3E%3C/svg%3E");
+  --splash-b: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20300%20200%27%20preserveAspectRatio=%27none%27%3E%3Cfilter%20id=%27w%27%20x=%27-20%25%27%20y=%27-20%25%27%20width=%27140%25%27%20height=%27140%25%27%3E%3CfeTurbulence%20type=%27fractalNoise%27%20baseFrequency=%270.022%27%20numOctaves=%273%27%20seed=%279%27%20result=%27a%27/%3E%3CfeDisplacementMap%20in=%27SourceGraphic%27%20in2=%27a%27%20scale=%2722%27%20xChannelSelector=%27R%27%20yChannelSelector=%27G%27%20result=%27b%27/%3E%3CfeTurbulence%20type=%27fractalNoise%27%20baseFrequency=%270.16%27%20numOctaves=%272%27%20seed=%2716%27%20result=%27c%27/%3E%3CfeDisplacementMap%20in=%27b%27%20in2=%27c%27%20scale=%275%27%20xChannelSelector=%27R%27%20yChannelSelector=%27G%27/%3E%3C/filter%3E%3Cg%20fill=%27%23000%27%20stroke=%27%23000%27%20stroke-linecap=%27round%27%20filter=%27url%28%23w%29%27%3E%3Crect%20x=%2715%27%20y=%2713%27%20width=%27270%27%20height=%27174%27%20rx=%2714%27/%3E%3Cpath%20d=%27M175%20170%20Q172%20179%20177%20188%27%20stroke-width=%276%27/%3E%3Cpath%20d=%27M238%20170%20Q238%20178%20239%20186%27%20stroke-width=%275%27/%3E%3Cpath%20d=%27M77%20170%20Q81%20181%2076%20192%27%20stroke-width=%276%27/%3E%3Cpath%20d=%27M30%2046%20Q19%2049%208%2046%27%20stroke-width=%279%27/%3E%3C/g%3E%3Cg%20fill=%27%23000%27%3E%3Ccircle%20cx=%2719.0%27%20cy=%27180.2%27%20r=%270.9%27/%3E%3Cellipse%20cx=%2719.0%27%20cy=%27167.0%27%20rx=%271.0%27%20ry=%270.4%27%20transform=%27rotate%2848%2019.0%20167.0%29%27/%3E%3Cellipse%20cx=%2731.7%27%20cy=%27190.7%27%20rx=%276.4%27%20ry=%272.3%27%20transform=%27rotate%28160%2031.7%20190.7%29%27/%3E%3Ccircle%20cx=%2758.6%27%20cy=%27155.5%27%20r=%271.6%27/%3E%3Cellipse%20cx=%27109.7%27%20cy=%27184.3%27%20rx=%274.8%27%20ry=%271.8%27%20transform=%27rotate%28107%20109.7%20184.3%29%27/%3E%3Cellipse%20cx=%2785.3%27%20cy=%27213.7%27%20rx=%271.0%27%20ry=%270.4%27%20transform=%27rotate%281%2085.3%20213.7%29%27/%3E%3Cellipse%20cx=%2739.9%27%20cy=%27181.4%27%20rx=%272.8%27%20ry=%271.0%27%20transform=%27rotate%2889%2039.9%20181.4%29%27/%3E%3Ccircle%20cx=%2764.2%27%20cy=%27162.2%27%20r=%271.7%27/%3E%3Ccircle%20cx=%2751.0%27%20cy=%27187.1%27%20r=%271.0%27/%3E%3Ccircle%20cx=%2779.9%27%20cy=%27166.4%27%20r=%271.7%27/%3E%3Ccircle%20cx=%2739.9%27%20cy=%27188.7%27%20r=%273.4%27/%3E%3Cellipse%20cx=%2751.6%27%20cy=%27192.3%27%20rx=%271.0%27%20ry=%270.4%27%20transform=%27rotate%28110%2051.6%20192.3%29%27/%3E%3Ccircle%20cx=%2772.1%27%20cy=%27184.5%27%20r=%272.3%27/%3E%3Ccircle%20cx=%2732.1%27%20cy=%27149.8%27%20r=%271.7%27/%3E%3Ccircle%20cx=%27-14.3%27%20cy=%27160.3%27%20r=%271.6%27/%3E%3Ccircle%20cx=%27-44.0%27%20cy=%27152.4%27%20r=%271.5%27/%3E%3Ccircle%20cx=%279.0%27%20cy=%27181.0%27%20r=%272.2%27/%3E%3Ccircle%20cx=%2744.2%27%20cy=%27183.6%27%20r=%271.0%27/%3E%3Ccircle%20cx=%2748.3%27%20cy=%27178.4%27%20r=%270.5%27/%3E%3Ccircle%20cx=%2723.6%27%20cy=%27169.7%27%20r=%272.8%27/%3E%3Ccircle%20cx=%2731.7%27%20cy=%27207.4%27%20r=%271.1%27/%3E%3Cellipse%20cx=%2756.9%27%20cy=%27151.1%27%20rx=%275.0%27%20ry=%271.8%27%20transform=%27rotate%28152%2056.9%20151.1%29%27/%3E%3Cellipse%20cx=%272.3%27%20cy=%27179.1%27%20rx=%273.4%27%20ry=%271.2%27%20transform=%27rotate%2822%202.3%20179.1%29%27/%3E%3Cellipse%20cx=%2713.3%27%20cy=%27190.5%27%20rx=%271.4%27%20ry=%270.5%27%20transform=%27rotate%2870%2013.3%20190.5%29%27/%3E%3Cellipse%20cx=%27280.6%27%20cy=%274.8%27%20rx=%274.5%27%20ry=%271.6%27%20transform=%27rotate%2816%20280.6%204.8%29%27/%3E%3Ccircle%20cx=%279.0%27%20cy=%2721.8%27%20r=%272.2%27/%3E%3Ccircle%20cx=%27293.9%27%20cy=%27154.5%27%20r=%270.9%27/%3E%3Ccircle%20cx=%27291.5%27%20cy=%27176.2%27%20r=%270.7%27/%3E%3Cellipse%20cx=%2758.5%27%20cy=%27195.0%27%20rx=%275.8%27%20ry=%272.1%27%20transform=%27rotate%282%2058.5%20195.0%29%27/%3E%3Ccircle%20cx=%27142.6%27%20cy=%27194.7%27%20r=%272.1%27/%3E%3Ccircle%20cx=%2758.5%27%20cy=%275.9%27%20r=%272.4%27/%3E%3Ccircle%20cx=%27172.7%27%20cy=%276.7%27%20r=%270.9%27/%3E%3Ccircle%20cx=%277.2%27%20cy=%27106.7%27%20r=%271.6%27/%3E%3Cellipse%20cx=%272.6%27%20cy=%2750.4%27%20rx=%272.5%27%20ry=%270.9%27%20transform=%27rotate%2818%202.6%2050.4%29%27/%3E%3C/g%3E%3C/svg%3E");
   display: grid;
-  gap: 14px;
+  gap: 16px;
   height: 100%;
-  padding: 10px 10px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
   color: inherit;
   text-decoration: none;
-  transition:
-    transform var(--t-base) var(--ease),
-    border-color var(--t-base) var(--ease),
-    box-shadow var(--t-base) var(--ease);
+  transition: transform var(--t-base) var(--ease);
 }
 .card:hover,
 .card:focus-visible {
   transform: translateY(-3px);
-  border-color: var(--line-strong);
-  box-shadow: 0 14px 30px -20px rgb(0 0 0 / 0.55);
 }
 
-/* 그림 자리. 마우스를 올리면 아래쪽이 살짝 어두워지고 작품 이름이 손글씨로 써집니다. */
+/*
+ * 그림 자리. 액자나 테두리 없이, 그림이 종이에 물감을 촥 뿌린 자국 모양으로 끝납니다.
+ * 가장자리는 물결처럼 고르지 않고, 바깥으로 작은 물방울이 튀어 있습니다. 카드마다 자국 모양이 번갈아 바뀝니다.
+ */
 .shot {
   position: relative;
   display: block;
   aspect-ratio: 3 / 2;
-  overflow: hidden;
-  border-radius: calc(var(--radius-lg) - 4px);
-  background: var(--surface-2);
 }
-.shot > img,
-.shot > :global(.thumb) {
+.paint {
+  position: absolute;
+  inset: 0;
+  display: block;
+  -webkit-mask: var(--splash-a) center / 100% 100% no-repeat;
+  mask: var(--splash-a) center / 100% 100% no-repeat;
+}
+.grid > li:nth-child(even) .paint {
+  -webkit-mask-image: var(--splash-b);
+  mask-image: var(--splash-b);
+}
+.paint > img,
+.paint > :global(.thumb) {
   display: block;
   width: 100%;
   height: 100%;
@@ -52,8 +56,20 @@
   object-position: var(--photo-focus, center);
   transition: transform var(--t-slow) var(--ease);
 }
-.card:hover .shot > img {
+.card:hover .paint > img {
   transform: scale(1.035);
+}
+/* 마우스를 올리면 아래쪽이 살짝 어두워져 손글씨가 잘 보입니다. 이 어둠도 물감 자국 안에만 깔립니다. */
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(20 19 17 / 0.62), rgb(20 19 17 / 0) 60%);
+  opacity: 0;
+  transition: opacity var(--t-base) var(--ease);
+}
+.card:hover .shade,
+.card:focus-visible .shade {
+  opacity: 1;
 }
 .over {
   position: absolute;
@@ -62,7 +78,6 @@
   display: grid;
   justify-items: start;
   gap: 2px;
-  background: linear-gradient(to top, rgb(20 19 17 / 0.62), rgb(20 19 17 / 0));
   opacity: 0;
   transition: opacity var(--t-base) var(--ease);
   pointer-events: none;
@@ -169,7 +184,7 @@
 .body {
   display: grid;
   gap: 6px;
-  padding-inline: 6px;
+  padding-inline: 4px;
 }
 .kind {
   font-family: var(--font-sans);
@@ -209,7 +224,8 @@
 }
 @media (hover: none) {
   /* 손가락으로 보는 화면에서는 마우스를 올릴 수 없으니 작품 이름을 처음부터 써 둡니다. */
-  .over {
+  .over,
+  .shade {
     opacity: 1;
   }
   .overWork {
@@ -230,7 +246,7 @@
     animation: none;
   }
   .card,
-  .shot > img,
+  .paint > img,
   .overWork,
   .overLine path,
   .card .charm :is(path, .gem, .spark) {
