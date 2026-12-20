@@ -1,4 +1,5 @@
 'use client';
+import { lineBreaks } from '@/components/Lines';
 /**
  * 발표 영상을 이 페이지에서 바로 재생합니다.
  * 처음에는 썸네일만 두고, 누르면 그 자리에서 영상으로 바뀝니다.
@@ -55,11 +56,11 @@ export default function TalkFeature({ title, event, youtube, description, points
       <div className="side">
         <span className="eyebrow">{event}</span>
         <h3>{title}</h3>
-        <p className="desc">{description}</p>
+        <p className="desc">{lineBreaks(description)}</p>
         {points.length > 0 && (
           <ul className="points">
             {points.map((p) => (
-              <li key={p}>{p}</li>
+              <li key={p}>{lineBreaks(p)}</li>
             ))}
           </ul>
         )}

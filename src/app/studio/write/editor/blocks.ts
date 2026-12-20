@@ -354,8 +354,8 @@ function joinLists(tr: Transaction) {
 
 /* ───────────────────────── 바꾸기 메뉴 ───────────────────────── */
 
-export type TurnId = 'p' | 'h2' | 'h3' | 'h4' | 'quote' | 'question' | 'code';
-const TURN_IDS: readonly string[] = ['p', 'h2', 'h3', 'h4', 'quote', 'question', 'code'];
+export type TurnId = 'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'quote' | 'question' | 'code';
+const TURN_IDS: readonly string[] = ['p', 'h1', 'h2', 'h3', 'h4', 'quote', 'question', 'code'];
 export const isTurnId = (id: string): id is TurnId => TURN_IDS.includes(id);
 
 /** 목록 항목을 노션처럼 같은 들여쓰기의 글, 제목, 인용, 궁금한 점, 코드로 바꿉니다. */
@@ -370,6 +370,7 @@ export function turnItemTo(state: EditorState | Transaction, itemPos: number, id
       switch (id) {
         case 'p':
           return first;
+        case 'h1':
         case 'h2':
         case 'h3':
         case 'h4':

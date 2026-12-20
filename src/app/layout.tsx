@@ -58,14 +58,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           본문으로 건너뛰기
         </a>
         <Header />
-        <main id="main">{children}</main>
+        <QuickNote>
+          <main id="main">{children}</main>
+        </QuickNote>
         <Footer />
         <Viewer />
         <ConceptMaps />
         <SiteEffects />
         <ScrollMemory />
         <SkyVisitors />
-        <QuickNote />
       </body>
     </html>
   );

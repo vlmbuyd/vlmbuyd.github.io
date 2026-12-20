@@ -1,5 +1,6 @@
 'use client';
 
+import { lineBreaks } from '@/components/Lines';
 import { useRef, useState, type ReactNode } from 'react';
 import { track } from '@/scripts/analytics';
 import s from './Presentation.module.css';
@@ -111,7 +112,7 @@ export default function Presentation({ deck, title, note, children }: Props) {
       <button className="r-title" type="button" aria-haspopup="dialog" onClick={() => open('slides')}>
         {title}
       </button>
-      {note && <p className="r-note">{note}</p>}
+      {note && <p className="r-note">{lineBreaks(note)}</p>}
       <div className="r-actions">
         <button className={s.link} aria-haspopup="dialog" type="button" onClick={() => open('slides')}>
           <svg viewBox="0 0 24 24" aria-hidden="true">

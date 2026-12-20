@@ -1,3 +1,4 @@
+import copy from '@/data/page-copy.json';
 /**
  * 사이트 전반의 기본 정보.
  * 이름이나 링크를 바꾸고 싶다면 이 파일만 고치면 됩니다.
@@ -10,7 +11,7 @@ export const SITE = {
   /** 직함. 첫 화면, 바닥글, 포트폴리오에 함께 쓰입니다. */
   role: '프로덕트 엔지니어',
   /** 직함 아래에 작게 덧붙이는 말 */
-  focus: '그중에서도 프론트엔드에 집중하고 있습니다.',
+  focus: copy['/']['집중하는 분야'],
   handle: 'vlmbuyd',
   title: '김예안',
   description:
@@ -66,33 +67,33 @@ export const SITEMAP = [
 
 /** 개발 이야기를 주제로 나눕니다. 위에서부터 태그가 하나라도 맞는 첫 주제에 들어갑니다. */
 export const ARTICLE_TOPICS = [
-  { key: 'design', title: '설계', hint: '코드를 어디에 두고 어떻게 나눌지', tags: ['아키텍처', '객체지향', '커스텀 훅', '관심사 분리', '함수형 프로그래밍', 'FSD'] },
-  { key: 'product', title: '제품과 팀', hint: 'knot를 만들며 사용자와 팀에게서 배운 것', tags: ['knot', '팀 협업', '서비스 기획', 'AI 워크플로우'] },
-  { key: 'basics', title: '원리와 구현', hint: '동작 원리를 끝까지 따라가 본 기록', tags: [] as string[] },
+  { key: 'design', title: '설계', hint: copy['/posts']['설계'], tags: ['아키텍처', '객체지향', '커스텀 훅', '관심사 분리', '함수형 프로그래밍', 'FSD'] },
+  { key: 'product', title: '제품과 팀', hint: copy['/posts']['제품과 팀'], tags: ['knot', '팀 협업', '서비스 기획', 'AI 워크플로우'] },
+  { key: 'basics', title: '원리와 구현', hint: copy['/posts']['원리와 구현'], tags: [] as string[] },
 ] as const;
 
 /** 회고는 우아한테크코스에서 쓴 회고와, 그 밖에 떠도는 생각들로 나눕니다. */
 export const JOURNAL_TOPICS = [
-  { key: 'woowa', title: '우아한테크코스', hint: '레벨과 원정대를 하나씩 마칠 때마다 돌아본 기록', tags: ['우아한테크코스'] },
-  { key: 'else', title: '떠도는 생각들', hint: '개발 밖에서 오래 곱씹은 생각', tags: [] as string[] },
+  { key: 'woowa', title: '우아한테크코스', hint: copy['/posts']['우아한테크코스'], tags: ['우아한테크코스'] },
+  { key: 'else', title: '떠도는 생각들', hint: copy['/posts']['떠도는 생각들'], tags: [] as string[] },
 ] as const;
 
 export const CATEGORY_META = {
   article: {
     label: '개발',
-    hint: '만들다 부딪히고, 끝까지 파고들며 알게 된 것들',
+    hint: copy['/posts']['개발'],
   },
   study: {
     label: '학습 노트',
-    hint: '책 한 권이나 주제 하나를 정해 두고 차례로 공부하며 정리한 글',
+    hint: copy['/posts']['학습 노트'],
   },
   journal: {
     label: '회고',
-    hint: '한 시기를 마칠 때마다, 그리고 오래 남은 생각을 정리한 글',
+    hint: copy['/posts']['회고'],
   },
   review: {
     label: '보고 난 뒤',
-    hint: '영화, 애니메이션, 책을 보고 난 뒤의 마음',
+    hint: copy['/posts']['감상평'],
   },
 } as const;
 

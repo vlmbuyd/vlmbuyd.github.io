@@ -1,3 +1,5 @@
+import copy from '@/data/page-copy.json';
+import { lineBreaks } from '@/components/Lines';
 import type { Metadata } from 'next';
 import CosmosBackdrop from '@/components/CosmosBackdrop';
 import ProjectCard from '@/components/ProjectCard';
@@ -27,8 +29,7 @@ export default function ProjectsPage() {
           <span className="ko">프로젝트</span>
         </h1>
         <p className="muted lead" data-reveal="" style={vars({ '--d': 2 })}>
-          팀 프로젝트와 개인 프로젝트를 모았습니다.<br />
-          knot를 만들며 풀어 온 문제와 해결 과정은 knot&nbsp;페이지에 포트폴리오로 정리했습니다.
+          {lineBreaks(copy['/projects']['소개'])}
         </p>
       </header>
 
@@ -55,13 +56,7 @@ export default function ProjectsPage() {
           eyebrow="Archive"
           title="화면으로 보는 아카이브"
           count={archive.length}
-          note={
-            <>
-              사례로 풀어 쓰지 않은 작업까지 실제 화면으로 짧게 모았습니다.
-              <br />
-              마우스를 올리면 영상이 재생됩니다.
-            </>
-          }
+          note={lineBreaks(copy['/projects']['아카이브 소개'])}
         />
         <div className="grid grid--archive">
           {archive.map((p, i) => (

@@ -1,4 +1,4 @@
-import Lines from '@/components/Lines';
+import Lines, { lineBreaks } from '@/components/Lines';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -74,8 +74,8 @@ export default async function ProjectPage({ params }: Params) {
   const activity = activityOf(project);
   const { intro, parts } = projectParts(project);
   const shots = d.shots.length > 0 ? d.shots : d.cover ? [{ src: d.cover, alt: `${d.title} 화면`, caption: undefined }] : [];
-  const body = parts.length === 0 && intro.trim() ? (await renderMarkdown(intro)).html : '';
-  const introHtml = parts.length > 0 && intro.trim() ? (await renderMarkdown(intro)).html : '';
+  const body = parts.length === 0 && intro.trim() ? (await renderMarkdown(intro, { breaks: true })).html : '';
+  const introHtml = parts.length > 0 && intro.trim() ? (await renderMarkdown(intro, { breaks: true })).html : '';
 
   return (
     <article>
@@ -89,7 +89,7 @@ export default async function ProjectPage({ params }: Params) {
             {d.title}
           </h1>
           <p className={s.tagline} data-reveal="" style={vars({ '--d': 2 })}>
-            {d.tagline}
+            {lineBreaks(d.tagline)}
           </p>
           {d.links.length > 0 && (
             <div className={s.cta} data-reveal="" style={vars({ '--d': 3 })}>
@@ -134,7 +134,7 @@ export default async function ProjectPage({ params }: Params) {
             {d.role && (
               <div>
                 <dt>맡은 일</dt>
-                <dd>{d.role}</dd>
+                <dd>{lineBreaks(d.role)}</dd>
               </div>
             )}
             <div>
@@ -144,7 +144,7 @@ export default async function ProjectPage({ params }: Params) {
             {d.team && (
               <div>
                 <dt>함께한 사람</dt>
-                <dd>{d.team}</dd>
+                <dd>{lineBreaks(d.team)}</dd>
               </div>
             )}
             {activity && (
@@ -180,7 +180,7 @@ export default async function ProjectPage({ params }: Params) {
             <li key={f.title} className={s.feature} data-reveal="" style={vars({ '--d': k })}>
               <span className={s.featureNo}>{k + 1}</span>
               <h3>{f.title}</h3>
-              <p>{f.body}</p>
+              <p>{lineBreaks(f.body)}</p>
             </li>
           ))}
         </ul>
@@ -194,19 +194,19 @@ export default async function ProjectPage({ params }: Params) {
               <div className={s.pointText}>
                 <span className={s.label}>{project.id === 'knot' ? '이 프로젝트에서 가장 보여 드리고 싶은 것' : '한눈에 보기'}</span>
                 <h2 className={s.pointTitle}>{d.point.title}</h2>
-                <p className={s.pointBody}>{d.point.body}</p>
+                <p className={s.pointBody}>{lineBreaks(d.point.body)}</p>
               </div>
             )}
             {d.point?.photo && (
               <figure className={s.pointPhoto}>
                 <img src={d.point.photo.src} alt={d.point.photo.alt} loading="lazy" decoding="async" />
-                {d.point.photo.caption && <figcaption>{d.point.photo.caption}</figcaption>}
+                {d.point.photo.caption && <figcaption>{lineBreaks(d.point.photo.caption)}</figcaption>}
               </figure>
             )}
             {d.highlights.length > 0 && (
               <ul className={s.highlights}>
                 {d.highlights.map((h) => (
-                  <li key={h}>{h}</li>
+                  <li key={h}>{lineBreaks(h)}</li>
                 ))}
               </ul>
             )}
@@ -266,7 +266,7 @@ export default async function ProjectPage({ params }: Params) {
                     <Link href={`/projects/${project.id}/${p.slug}`} className={s.caseTitle} data-ph="project_dive" data-ph-project={project.id} data-ph-part={p.slug}>
                       {p.title} <span aria-hidden="true">→</span>
                     </Link>
-                    {p.teaser && <p className={s.caseLead}>{p.teaser}</p>}
+                    {p.teaser && <p className={s.caseLead}>{lineBreaks(p.teaser)}</p>}
                   </div>
                   {cards.length > 0 && (
                     <ul className={s.readCards} aria-label={`${p.title}: 글과 발표`}>
@@ -309,7 +309,7 @@ export default async function ProjectPage({ params }: Params) {
                   <span>
                     {p.kind && <span className={s.diveKind}>{p.kind}</span>}
                     <span className={s.diveTitle}>{p.title}</span>
-                    <p className={s.diveTeaser}>{p.teaser}</p>
+                    <p className={s.diveTeaser}>{lineBreaks(p.teaser)}</p>
                     {p.reads.length > 0 && (
                       <span className={s.diveReads}>
                         {Array.from(new Set(p.reads.map((r) => r.type))).map((t) => (

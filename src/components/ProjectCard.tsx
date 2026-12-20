@@ -1,3 +1,4 @@
+import { lineBreaks } from '@/components/Lines';
 /**
  * 프로젝트 카드. 실제 화면 위에 연필로 다시 그린 로고를 스티커처럼 붙였습니다.
  * 마우스를 올리면 화면 영상이 재생되고 로고가 들썩입니다.
@@ -39,8 +40,8 @@ export default function ProjectCard({ project, index = 0, size = 'normal' }: { p
           {title}
           {status && <span className={clsx(s.badge, 'hand')}>{status}</span>}
         </h3>
-        <p className={s.tagline}>{tagline}</p>
-        {size === 'large' && <p className={s.summary}>{summary}</p>}
+        <p className={s.tagline}>{lineBreaks(tagline)}</p>
+        {size === 'large' && <p className={s.summary}>{lineBreaks(summary)}</p>}
         {point ? (
           <p className={s.point}>
             <span className={clsx(s.pointLabel, 'hand')}>주요 경험</span>
@@ -50,7 +51,7 @@ export default function ProjectCard({ project, index = 0, size = 'normal' }: { p
           highlights.length > 0 && (
             <ul className={s.highlights}>
               {highlights.slice(0, 2).map((h) => (
-                <li key={h}>{h}</li>
+                <li key={h}>{lineBreaks(h)}</li>
               ))}
             </ul>
           )

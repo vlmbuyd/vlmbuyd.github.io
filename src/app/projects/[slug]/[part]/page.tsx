@@ -1,3 +1,4 @@
+import { lineBreaks } from '@/components/Lines';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -32,7 +33,7 @@ export default async function ProjectPartPage({ params }: Params) {
   const cur = parts[i];
   const prev = parts[i - 1];
   const next = parts[i + 1];
-  const { html } = await renderMarkdown(cur.body);
+  const { html } = await renderMarkdown(cur.body, { breaks: true });
 
   return (
     <article>
@@ -51,7 +52,7 @@ export default async function ProjectPartPage({ params }: Params) {
         </h1>
         {cur.kind && (
           <p className={s.partLead} data-reveal="">
-            {cur.teaser}
+            {lineBreaks(cur.teaser)}
           </p>
         )}
         {cur.reads.length > 0 && (

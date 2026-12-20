@@ -1,3 +1,5 @@
+import copy from '@/data/page-copy.json';
+import { lineBreaks } from '@/components/Lines';
 import OwnerEdit from '@/components/OwnerEdit';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -52,7 +54,7 @@ export default function ShelfPage() {
         <h2>
           학습 노트 <small>{study.length}권</small>
         </h2>
-        <p>책 한 권이나 주제 하나를 정해 두고 공부하며 정리한 기록입니다.</p>
+        <p>{lineBreaks(copy['/shelf']['학습 노트'])}</p>
       </div>
       <div className={s.volumes}>
         {newestStudyFirst(study)
@@ -73,7 +75,7 @@ export default function ShelfPage() {
           <h2>
             시리즈 <small>{writing.length}개</small>
           </h2>
-          <p>하나의 이야기를 여러 편에 나눠 썼습니다.</p>
+          <p>{lineBreaks(copy['/shelf']['시리즈'])}</p>
         </div>
       )}
       <div className={s.series}>
@@ -91,10 +93,10 @@ export default function ShelfPage() {
 
   const introLines = (
     <>
-      <p>평소에 책과 영화, 애니메이션과 드라마를 즐겨 봅니다.</p>
-      <p>보는 데서 그치지 않고 작품이 건네는 이야기를 한동안 곱씹어 보는 편입니다.<br />그렇게 오래 남은 생각들을 이곳에 하나씩 적어 두었습니다.</p>
-      <p>작품 속 메시지를 따라 제 삶의 가치관을 다시 세워 보기도 하고,<br />마음에 남은 말 한 줄을 오래 품은 채 살아가기도 합니다.<br />그러다 보면 세상을 바라보는 시선도 어느새 조금씩 달라져 있습니다.</p>
-      <p>그렇게 시선을 바꿔 준 문장은 쉽게 흘려보내지 못합니다.<br />읽다가 마음에 와닿거나 인상적인 문장을 만나면 하나씩 저장해 두는 습관이 있습니다.<br />그 문장들을 이곳에 함께 기록해 두었고, 곁을 떠돌던 소소한 생각들도 붙잡아 조금씩 덧붙여 두었습니다.</p>
+      <p>{lineBreaks(copy['/shelf']['서평과 감상평 1'])}</p>
+      <p>{lineBreaks(copy['/shelf']['서평과 감상평 2'])}</p>
+      <p>{lineBreaks(copy['/shelf']['서평과 감상평 3'])}</p>
+      <p>{lineBreaks(copy['/shelf']['서평과 감상평 4'])}</p>
     </>
   );
   // 서평 곁에는 돌을 밀어 올리는 시지프스, 감상평 곁에는 자유의 날개 문장과 나뭇잎 머리띠.
@@ -143,7 +145,7 @@ export default function ShelfPage() {
       ) : (
         <div className={s.emptyReviews}>
           <Doodle name="clapper" ink="var(--text)" paper="var(--surface-2)" />
-          <p>아직 올린 감상평이 없습니다.</p>
+          <p>{lineBreaks(copy['/shelf']['감상평이 없을 때'])}</p>
         </div>
       )}
     </>

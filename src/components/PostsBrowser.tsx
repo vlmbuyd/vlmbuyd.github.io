@@ -1,5 +1,6 @@
 'use client';
 
+import { lineBreaks } from '@/components/Lines';
 import { useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import PostCard from './PostCard';
@@ -121,7 +122,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
           {/* 분류가 바뀌면 제목과 한 줄 소개가 살짝 떠오르며 바뀝니다. */}
           <div key={value} className={s.heading} aria-live="polite">
             <h1 className={s.title}>{CATEGORY_META[value].label}</h1>
-            <p className={clsx(s.hint, 'hand')}>{CATEGORY_META[value].hint}</p>
+            <p className={clsx(s.hint, 'hand')}>{lineBreaks(CATEGORY_META[value].hint)}</p>
           </div>
           <nav className={s.index} aria-label="글 분류">
             {sections.map(
@@ -188,7 +189,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                   <header className={s.bookHead}>
                     <span className={clsx(s.bookKicker, 'mono')}>Journal / {groups.journal.length}</span>
                     <h2 className="hand">{CATEGORY_META.journal.label}</h2>
-                    <p className="faint">{CATEGORY_META.journal.hint}</p>
+                    <p className="faint">{lineBreaks(CATEGORY_META.journal.hint)}</p>
                   </header>
                 ) : (
                   <h2 className="sr-only">{CATEGORY_META[category].label}</h2>
@@ -198,7 +199,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                     <div key={t.key} id={'topic-' + t.key} data-topic={t.key} className={s.topic}>
                       <header className={s.topicHead}>
                         <h3>{t.title}</h3>
-                        <span className={clsx(s.topicHint, 'hand')}>{t.hint}</span>
+                        <span className={clsx(s.topicHint, 'hand')}>{lineBreaks(t.hint)}</span>
                         <span className={clsx(s.count, 'mono')}>{t.items.length}</span>
                       </header>
                       <div className={s.columns}>
@@ -214,7 +215,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                       <div key={t.key} id={'topic-' + t.key} data-topic={t.key} className={s.topic}>
                         <header className={clsx(s.topicHead, t.key === 'woowa' && s.withPair)}>
                           <h3>{t.title}</h3>
-                          <span className={clsx(s.topicHint, 'hand')}>{t.hint}</span>
+                          <span className={clsx(s.topicHint, 'hand')}>{lineBreaks(t.hint)}</span>
                           <span className={clsx(s.count, 'mono')}>{t.items.length}</span>
                           {/* 우아한테크코스 회고 머리 줄 끝에는 행성이 둘이 커피를 들고 앉아 있습니다. 마우스를 올리면 김이 납니다. */}
                           {t.key === 'woowa' && <CoffeePair className={s.headPair} />}

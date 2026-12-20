@@ -1,5 +1,6 @@
 'use client';
 
+import { lineBreaks } from '@/components/Lines';
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { vars } from '@/lib/css';
@@ -112,7 +113,7 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
             ))}
             <h3 key={current.id}>
               <Link href={current.href} onNavigate={() => onVisit?.(current.id)} data-ph={track} data-ph-index={active}>
-                {current.title} <span aria-hidden="true">↗</span>
+                {lineBreaks(current.title)} <span aria-hidden="true">↗</span>
               </Link>
             </h3>
           </div>
@@ -136,8 +137,8 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
       {years && (
         // 연도 바로 아래에 그 해를 한 줄로 부르는 말과 짧은 소개를 둡니다.
         <div className={s.preview} key={current.id}>
-          {current.title && <p className={s.yearLead}>{current.title}</p>}
-          {current.excerpt && <p id={'intro-' + current.id}>{current.excerpt}</p>}
+          {current.title && <p className={s.yearLead}>{lineBreaks(current.title)}</p>}
+          {current.excerpt && <p id={'intro-' + current.id}>{lineBreaks(current.excerpt)}</p>}
         </div>
       )}
       <div className={s.strip} ref={strip} style={vars({ '--count': entries.length })} onPointerLeave={() => window.clearTimeout(timer.current)}>
@@ -209,7 +210,7 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
             {current.date && <time dateTime={current.date}>{current.dateLabel}</time>}
             {current.meta?.map((m) => <span className={s.meta} key={m}>{m}</span>)}
           </div>
-          {current.excerpt && <p id={'intro-' + current.id}>{current.excerpt}</p>}
+          {current.excerpt && <p id={'intro-' + current.id}>{lineBreaks(current.excerpt)}</p>}
         </div>
       )}
     </div>

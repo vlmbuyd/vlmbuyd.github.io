@@ -1,3 +1,4 @@
+import copy from '@/data/page-copy.json';
 import OwnerEdit from '@/components/OwnerEdit';
 import type { Metadata } from 'next';
 import { getSeries } from '@/lib/content';
@@ -16,7 +17,7 @@ export default function SeriesListPage() {
   return (
     <>
       <OwnerEdit write={{ category: 'journal', label: '새 시리즈 글' }} />
-      <ShelfAll title="시리즈" count={`${writing.length}개`} intro="최근에 이어 쓴 시리즈부터 놓았습니다.">
+      <ShelfAll title="시리즈" count={`${writing.length}개`} intro={copy['/shelf/series'].소개}>
         <div className={s.series}>
           {recentFirst(writing).map((v) => <SeriesPreview key={v.id} series={v} />)}
         </div>

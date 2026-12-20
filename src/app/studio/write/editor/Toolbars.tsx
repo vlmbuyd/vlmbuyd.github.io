@@ -92,7 +92,13 @@ export function BubbleBar({
             setLink();
           }}
         >
-          <input ref={input} value={href} onChange={(e) => setHref(e.target.value)} placeholder="주소를 붙여 넣으세요" aria-label="링크 주소" onKeyDown={(e) => e.key === 'Escape' && setLinkOpen(false)} />
+          <input ref={input} value={href} onChange={(e) => setHref(e.target.value)} placeholder="주소를 붙여 넣으세요" aria-label="링크 주소" onKeyDown={(e) => {
+            if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              setLinkOpen(false);
+              editor.commands.focus();
+            }
+          }} />
           <button type="submit">{href ? '넣기' : '빼기'}</button>
         </form>
       ) : (
@@ -160,8 +166,17 @@ export function MobileBar({ editor, onRevise, onImage }: Pick<Actions, 'onRevise
   };
   return (
     <div className={clsx(s.mobileBar, focused && s.show)} style={{ bottom }} onMouseDown={(e) => e.preventDefault()} role="toolbar" aria-label="글쓰기 도구">
-      <button type="button" onClick={run(() => editor.chain().focus().insertContent('/').run())} aria-label="블록 고르기">
+      <button type="button" onClick={run(() => {
+        const { $to } = editor.state.selection;
+        // 선택한 글을 덮어쓰지 않도록 문단 끝에 명령을 추가합니다.
+        const pos = $to.end();
+        const prefix = $to.parent.textContent && !/\s$/.test($to.parent.textContent) ? ' ' : '';
+        editor.chain().focus().setTextSelection(pos).unsetMark('link').unsetMark('code').insertContent(prefix + '/').run();
+      })} aria-label="블록 고르기">
         ＋
+      </button>
+      <button type="button" onClick={run(() => editor.chain().focus().setHardBreak().run())} aria-label="같은 문단에서 줄바꿈">
+        ↵
       </button>
       <button type="button" className={clsx(m.bold && s.on)} onClick={run(() => editor.chain().focus().toggleBold().run())} aria-label="굵게">
         <b>B</b>

@@ -192,13 +192,50 @@ function blocks(tokens: Token[]): JSONContent[] {
   return out;
 }
 
+// marked는 줄바꿈 태그가 줄을 혼자 차지하면 HTML 블록, 글 사이에 있으면 인라인 HTML로 읽습니다.
+// 다른 태그나 속성이 섞인 HTML과 코드 예시는 원문을 그대로 둡니다.
+const BR = /<br\s*\/?>/gi;
+function breakCount(node?: JSONContent) {
+  const html = node?.type === 'rawBlock' ? node.content?.map((n) => n.text).join('') : node?.type === 'inlineHtml' ? String(node.attrs?.html ?? '') : '';
+  return html && !html.replace(BR, '').trim() ? html.match(BR)?.length ?? 0 : 0;
+}
+
+function formattingSpace(node?: JSONContent) {
+  return node?.type === 'softBreak' || (node?.type === 'text' && !node.marks?.length && /^[ \t]+$/.test(node.text ?? ''));
+}
+
+/** 마크다운을 읽을 때와 예전 임시 저장본을 열 때 모두 편집할 수 있는 줄바꿈으로 복원합니다. */
+export function restoreEditorDoc(node: JSONContent): JSONContent {
+  if (!node.content || node.type === 'rawBlock' || node.type === 'codeBlock') return node;
+  const content: JSONContent[] = [];
+  let afterBreak = false;
+  for (const child of node.content) {
+    // 태그 앞뒤의 마크다운 개행은 별도의 줄이나 들여쓰기를 만들지 않습니다.
+    if (afterBreak && formattingSpace(child)) continue;
+    const count = breakCount(child);
+    afterBreak = count > 0 && child.type === 'inlineHtml';
+    if (!count) {
+      content.push(restoreEditorDoc(child));
+    } else if (child.type === 'rawBlock' && node.type !== 'listItem') {
+      for (let i = 0; i < count; i++) content.push({ type: 'paragraph' });
+    } else {
+      while (formattingSpace(content.at(-1))) content.pop();
+      const breaks = Array.from({ length: count }, () => ({ type: 'hardBreak' }));
+      if (child.type === 'rawBlock') content.push({ type: 'paragraph', content: breaks });
+      else content.push(...breaks);
+    }
+  }
+  return { ...node, content };
+}
+
 export function markdownToDoc(md: string): JSONContent {
   const content = blocks(lex(md.replace(/\r\n?/g, '\n')));
-  return { type: 'doc', content: content.length ? content : [{ type: 'paragraph' }] };
+  return restoreEditorDoc({ type: 'doc', content: content.length ? content : [{ type: 'paragraph' }] });
 }
 
 /** 붙여 넣은 글이 마크다운처럼 보이는지 대강 봅니다. */
 export function looksLikeMarkdown(text: string) {
+  if (/(?:\\| {2,})\r?\n|<br\s*\/?>/i.test(text)) return true;
   return /^(#{1,6}\s|>\s|[-*+]\s|\d+[.)]\s|```|\|.*\|\s*$)|\*\*[^*\n]+\*\*|==[^=\n]+==|\[[^\]\n]+\]\([^)\s]+\)|!\[[^\]\n]*\]\(/m.test(text);
 }
 
@@ -253,7 +290,7 @@ function normalize(nodes: JSONContent[]) {
   return out;
 }
 
-type InlineOpts = { table?: boolean };
+type InlineOpts = { table?: boolean; heading?: boolean };
 
 function escapeText(s: string, lineStart: boolean, opts: InlineOpts) {
   let out = s
@@ -316,8 +353,7 @@ function close(m: MarkJSON) {
 
 export function inlineToMarkdown(nodes: JSONContent[] | undefined, opts: InlineOpts = {}) {
   const list = normalize(nodes ?? []);
-  // 문단 끝의 줄바꿈은 블로그에서 아무 일도 하지 않으니 버립니다.
-  while (list.length && (list[list.length - 1].type === 'hardBreak' || list[list.length - 1].type === 'softBreak')) list.pop();
+  while (list.at(-1)?.type === 'softBreak') list.pop();
   let out = '';
   let lineStart = true;
   const active: MarkJSON[] = [];
@@ -350,8 +386,9 @@ export function inlineToMarkdown(nodes: JSONContent[] | undefined, opts: InlineO
         lineStart = !opts.table;
         break;
       case 'hardBreak':
-        out += opts.table ? '<br>' : '\\\n';
-        lineStart = !opts.table;
+        // 제목과 표는 한 줄이어야 하고, 문단 맨 끝의 역슬래시는 글자로 보입니다.
+        lineStart = !opts.table && !opts.heading && i < list.length - 1;
+        out += lineStart ? '\\\n' : '<br>';
         break;
       case 'image': {
         const a = node.attrs ?? {};
@@ -423,7 +460,7 @@ function block(node: JSONContent, marker?: string): string | null {
       return text.trim() ? text : null;
     }
     case 'heading': {
-      const text = inlineToMarkdown(node.content).replace(/\n/g, ' ');
+      const text = inlineToMarkdown(node.content, { heading: true }).replace(/\n/g, ' ');
       return text.trim() ? `${'#'.repeat(Number(node.attrs?.level ?? 2))} ${text}` : null;
     }
     case 'codeBlock': {
@@ -461,18 +498,24 @@ function block(node: JSONContent, marker?: string): string | null {
   }
 }
 
-function children(nodes: JSONContent[] | undefined) {
+function children(nodes: JSONContent[] = [], topLevel = false) {
   const parts: string[] = [];
   let prev: JSONContent | undefined;
   let alt = false;
-  for (const n of nodes ?? []) {
+  for (const [i, n] of nodes.entries()) {
     // 같은 종류의 목록이 바로 이어지면 마크다운에서는 하나로 합쳐지므로, 표시 기호를 번갈아 써서 따로 둡니다.
     let marker: string | undefined;
     if ((n.type === 'bulletList' || n.type === 'orderedList') && prev?.type === n.type) alt = !alt;
     else alt = false;
     if (n.type === 'bulletList') marker = alt ? '*' : '-';
     if (n.type === 'orderedList') marker = alt ? ')' : '.';
-    const md = block(n, marker);
+    let md = block(n, marker);
+    // 마크다운은 빈 줄이 여러 개여도 하나로 합칩니다. 엔터로 추가한 빈 문단은 발행할 때도 한 줄씩 남깁니다.
+    // 비어 있는 문서와 Tiptap이 마지막 블록 뒤에 자동으로 붙이는 입력용 문단은 제외합니다.
+    if (n.type === 'paragraph' && !n.content?.length && nodes.length > 1) {
+      if (topLevel && i === nodes.length - 1 && prev?.type !== 'paragraph') continue;
+      md = '<br/>';
+    }
     if (md !== null) {
       parts.push(md);
       prev = n;
@@ -482,6 +525,6 @@ function children(nodes: JSONContent[] | undefined) {
 }
 
 export function docToMarkdown(doc: JSONContent) {
-  const body = children(doc.content);
+  const body = children(doc.content, true);
   return body ? body + '\n' : '';
 }

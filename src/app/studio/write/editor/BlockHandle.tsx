@@ -21,7 +21,7 @@ import s from '../write.module.css';
 type Target = { pos: number; top: number; left: number; height: number };
 type Line = { top: number; left: number; width: number; child: boolean };
 
-const TURN_INTO = ['p', 'h2', 'h3', 'h4', 'ul', 'ol', 'task', 'quote', 'question', 'code'];
+const TURN_INTO = ['p', 'h1', 'h2', 'h3', 'h4', 'ul', 'ol', 'task', 'quote', 'question', 'code'];
 
 export default function BlockHandle({ editor, onRevise }: { editor: Editor; onRevise: () => void }) {
   const [target, setTarget] = useState<Target | null>(null);

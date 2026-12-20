@@ -22,7 +22,7 @@ import { vars } from '@/lib/css';
 import Doodle from '@/components/Doodle';
 import LinkIcon from '@/components/LinkIcon';
 import { studyLinks } from '@/lib/activity';
-import Lines from '@/components/Lines';
+import Lines, { lineBreaks } from '@/components/Lines';
 import s from '../shelf.module.css';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -55,7 +55,7 @@ export default async function SeriesPage({ params }: Params) {
   ].filter((g) => g.items.length > 0 || (g.key === 'notes' && talk));
   const status = seriesStatus(series);
   const study = d.kind === 'study' ? studyLinks(series.id) : undefined;
-  const intro = series.body.trim() ? (await renderMarkdown(series.body)).html : '';
+  const intro = series.body.trim() ? (await renderMarkdown(series.body, { breaks: true })).html : '';
   return (
     <div>
       <OwnerEdit write={seriesPreset(series)} />
@@ -136,7 +136,7 @@ export default async function SeriesPage({ params }: Params) {
                 <div>
                   <p className="eyebrow">{g.eyebrow}</p>
                   <h2 className={s.groupTitle}>{g.title}</h2>
-                  {g.hint && <p className={clsx(s.groupHint, 'faint')}>{g.hint}</p>}
+                  {g.hint && <p className={clsx(s.groupHint, 'faint')}>{lineBreaks(g.hint)}</p>}
                 </div>
                 <QACount notes={g.items.length} asked={talk.filter((e) => e.kind === 'asked').length} answered={talk.filter((e) => e.kind === 'answered').length} />
               </div>
@@ -146,7 +146,7 @@ export default async function SeriesPage({ params }: Params) {
                 <h2 className={s.groupTitle}>
                   {g.title} <span className={clsx(s.groupCount, 'mono')}>{g.items.length}</span>
                 </h2>
-                {g.hint && <p className={clsx(s.groupHint, 'faint')}>{g.hint}</p>}
+                {g.hint && <p className={clsx(s.groupHint, 'faint')}>{lineBreaks(g.hint)}</p>}
               </>
             )}
             <PluckLine tone="play" />
@@ -229,7 +229,7 @@ function NoteChapters({ posts, chapters, parts: books = [], color, talk, group =
               </p>
               <div className={s.cardBody}>
                 <h3>{c.title}</h3>
-                {c.note && <p className={s.cardNote}>{c.note}</p>}
+                {c.note && <p className={s.cardNote}>{lineBreaks(c.note)}</p>}
                 <div className={s.cardFoot}>
                   <span className={s.cardCount}>
                     {c.sections && <span>장 {c.sections.length}개</span>}
@@ -332,7 +332,7 @@ function PostRows({ posts, groups }: { posts: Post[]; groups: { posts: string[];
             </div>
             <div className={s.postRowNote} data-reveal="">
               {r.label && <p className={s.postRowLabel}>{r.label}</p>}
-              <p className={s.postRowText}>{r.note}</p>
+              <p className={s.postRowText}>{lineBreaks(r.note)}</p>
             </div>
           </div>
         );

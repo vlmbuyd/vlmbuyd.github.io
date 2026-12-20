@@ -1,3 +1,4 @@
+import { lineBreaks } from '@/components/Lines';
 import Link from 'next/link';
 import { readMap } from './read';
 import { ink } from './model';
@@ -40,7 +41,7 @@ export default function MapPreview({ id, title, note }: { id: string; title: str
         <span className={s.mapTitle}>
           {title} <span aria-hidden="true">↗</span>
         </span>
-        {note && <span className="muted">{note}</span>}
+        {note && <span className="muted">{lineBreaks(note)}</span>}
       </span>
     </Link>
   );

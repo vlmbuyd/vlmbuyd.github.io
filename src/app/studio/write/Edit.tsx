@@ -19,7 +19,7 @@ import { vars } from '@/lib/css';
 import { useOwner } from '@/app/maps/github';
 import post from '../../posts/[slug]/post.module.css';
 import { blogExtensions } from './editor/extensions';
-import { SlashCommand, SlashMenu } from './editor/slash';
+import { isSlashOpen, SlashCommand, SlashMenu } from './editor/slash';
 import BlockHandle from './editor/BlockHandle';
 import { BubbleBar, MobileBar } from './editor/Toolbars';
 import RevisePanel, { type ReviseRun } from './editor/RevisePanel';
@@ -27,6 +27,7 @@ import type { WorkbenchResult } from './editor/Workbench';
 import Settings from './editor/Settings';
 import Preview from './editor/Preview';
 import Sheet from './editor/Sheet';
+import ShortcutHelp from './editor/ShortcutHelp';
 import { SketchSheet, ThumbSheet, type SketchTarget } from './editor/Visuals';
 import Choice from './editor/Choice';
 import PlaceSheet from './editor/PlaceSheet';
@@ -41,7 +42,7 @@ import { MapAISheet, type MapAITarget } from './editor/MapAI';
 import { lockPage, openLayer, type Layer } from '@/lib/historyLayer';
 import { Revision, revisionKey, startRevision, plainOf, type Suggestion } from './editor/revision';
 import { keyLabel, mod } from './editor/keys';
-import { docToMarkdown, looksLikeMarkdown, markdownToDoc } from './lib/markdown';
+import { docToMarkdown, looksLikeMarkdown, markdownToDoc, restoreEditorDoc } from './lib/markdown';
 import { checkFrontMatter, joinPost, nowISO, readMeta, splitPost, writeMeta, type Meta } from './lib/frontmatter';
 import { addSnapshot, deleteDraft, getDraft, listSnapshots, newId, putDraft, type Draft, type Snapshot } from './lib/store';
 import { draftImageIds, storeImage } from './lib/images';
@@ -439,13 +440,16 @@ export default function Edit({
 
   /* ── 편집기 ── */
 
+  const [initialDoc] = useState(() => initial.doc ? restoreEditorDoc(initial.doc) : markdownToDoc(initial.body));
   const editor = useEditor(
     {
       immediatelyRender: false,
-      extensions: [...blogExtensions(), SlashCommand.configure({ onImage: () => fileInput.current?.click(), onSketch: () => openSketchRef.current(), onMap: () => insertMapRef.current(), onMapAI: () => openMapAIRef.current() }), Revision],
-      content: initial.doc ?? markdownToDoc(initial.body),
+      extensions: [...blogExtensions(), SlashCommand.configure({ onImage: () => fileInput.current?.click(), onSketch: () => openSketchRef.current(), onMap: () => insertMapRef.current(), onMapAI: () => openMapAIRef.current(), onHelp: () => setPanel('help') }), Revision],
+      content: initialDoc,
       editorProps: {
-        attributes: { class: clsx('prose', s.editor), 'aria-label': '본문', spellcheck: 'false', autocapitalize: 'off' },
+        attributes: { class: clsx('prose', s.editor), role: 'textbox', 'aria-label': '본문', 'aria-multiline': 'true', 'aria-describedby': 'editor-body-hint', spellcheck: 'false', autocapitalize: 'off' },
+        // 한글 입력기의 확정 키는 브라우저에 맡기고 편집기 단축키로 다시 처리하지 않습니다.
+        handleDOMEvents: { keydown: (_view, event) => event.isComposing || event.keyCode === 229 },
         handlePaste: (view: EditorView, event: ClipboardEvent, _slice: Slice) => {
           const files = Array.from(event.clipboardData?.files ?? []).filter((f) => f.type.startsWith('image/'));
           if (files.length) {
@@ -466,7 +470,7 @@ export default function Edit({
         handleKeyDown: (view: EditorView, event: KeyboardEvent) => {
           // 노션처럼 본문 첫 줄에서 위로 가거나, 비어 있는 첫 블록에서 지우면 설명 칸으로 올라갑니다.
           const sel = view.state.selection;
-          if (!sel.empty || event.isComposing || sel.$from.index(0) !== 0) return false;
+          if (!sel.empty || view.composing || event.isComposing || event.keyCode === 229 || isSlashOpen() || event.metaKey || event.ctrlKey || event.altKey || sel.$from.index(0) !== 0) return false;
           if (event.key === 'ArrowUp' && !event.shiftKey && view.endOfTextblock('up')) {
             event.preventDefault();
             focusField('desc-input', 'end');
@@ -873,11 +877,12 @@ export default function Edit({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.altKey) return;
       // 컨셉 맵 창이 떠 있으면 지도 편집기의 단축키에 맡깁니다. 저장(⌘S)만 그대로 받습니다.
       if (mapRef.current && !(mod(e) && e.key.toLowerCase() === 's' && !e.shiftKey)) return;
       if (e.key === 'Escape' && panel && panel !== 'revise') return setPanel(null);
       if (e.key === 'Escape' && mapAIOpen.current) return setMapAI(null);
-      if (!mod(e)) return;
+      if (!mod(e) || (panel === 'help' && e.key !== '/')) return;
       const k = e.key.toLowerCase();
       if (k === 's' && !e.shiftKey) {
         e.preventDefault();
@@ -928,8 +933,8 @@ export default function Edit({
   return (
     <div className={clsx(s.writer, panel === 'revise' && s.withPanel)}>
       <header className={s.bar}>
-        <button type="button" className={s.ghost} onClick={async () => (await flush(), onBack())}>
-          {backLabel}
+        <button type="button" className={clsx(s.ghost, s.backBtn)} aria-label={backLabel} onClick={async () => (await flush(), onBack())}>
+          ←<span className={s.fullLabel}> {backLabel.replace(/^←\s*/, '')}</span>
         </button>
         <button type="button" id="editor-saved" className={clsx(s.ghost, s.savedBtn, panel === 'saved' && s.on)} onClick={openSaved} aria-label={`임시 저장${savedCount ? `, 저장된 글 ${savedCount}개` : ''}`} title={saveText}>
           임시 저장{savedCount > 0 && <span className={s.savedCount}>{savedCount}</span>}
@@ -945,7 +950,7 @@ export default function Edit({
             퇴고
           </button>
           <button type="button" id="editor-publish" className={s.primary} onClick={() => setPanel('publish')} title={`발행 ${keyLabel('⌘⇧↵')}`} aria-label={draft.current.path ? '다시 발행' : '발행'}>
-            {draft.current.path ? '다시 발행' : '발행'}
+            {draft.current.path && <span className={s.fullLabel}>다시 </span>}발행
           </button>
           <div className={s.more}>
             <button type="button" id="editor-more" className={s.ghost} aria-label="더 보기" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
@@ -1053,7 +1058,7 @@ export default function Edit({
                     value={tagInput}
                     onChange={(e) => (e.target.value.endsWith(',') ? addTag(e.target.value) : setTagInput(e.target.value))}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                      if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229 && !mod(e)) {
                         e.preventDefault();
                         addTag(tagInput);
                       } else if (e.key === 'Backspace' && !tagInput && meta.tags.length) setMeta({ tags: meta.tags.slice(0, -1) });
@@ -1074,7 +1079,7 @@ export default function Edit({
               id="title-input"
               onChange={(e) => setMeta({ title: e.target.value.replace(/\n/g, ' ') })}
               onKeyDown={(e) => {
-                if (e.nativeEvent.isComposing) return;
+                if (e.nativeEvent.isComposing || e.keyCode === 229 || mod(e)) return;
                 const el = e.currentTarget;
                 if (e.key === 'Enter' || (e.key === 'ArrowDown' && atLastLine(el))) {
                   e.preventDefault();
@@ -1091,7 +1096,7 @@ export default function Edit({
               aria-label="설명"
               onChange={(e) => setMeta({ description: e.target.value.replace(/\n/g, ' ') })}
               onKeyDown={(e) => {
-                if (e.nativeEvent.isComposing) return;
+                if (e.nativeEvent.isComposing || e.keyCode === 229 || mod(e)) return;
                 const el = e.currentTarget;
                 if (e.key === 'Enter' || (e.key === 'ArrowDown' && atLastLine(el))) {
                   e.preventDefault();
@@ -1104,6 +1109,11 @@ export default function Edit({
             />
           </header>
           <div className={clsx('wrap-text', s.bodyWrap)}>
+            <button type="button" id="editor-body-hint" className={s.foot} hidden={!!initial.body.trim()} onClick={() => setPanel('help')} aria-haspopup="dialog" title="단축키와 쓰는 법">
+              <span><kbd>Enter</kbd> 새 문단</span>
+              <span><kbd>Shift + Enter</kbd> 줄바꿈</span>
+              <span><kbd>/</kbd> 블록</span>
+            </button>
             <div className={clsx(post.main, s.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(slug || 'draft') })} data-editor-area="">
               {editor && <BlockHandle editor={editor} onRevise={startRevise} />}
               <EditorContent editor={editor} />
@@ -1290,7 +1300,7 @@ export default function Edit({
 
       {panel === 'help' && (
         <Sheet title="단축키와 쓰는 법" onClose={() => setPanel(null)}>
-          <Help />
+          <ShortcutHelp />
         </Sheet>
       )}
 
@@ -1356,84 +1366,5 @@ export function PhotoField({ value, draftId, onChange }: { value?: string; draft
         }}
       />
     </span>
-  );
-}
-
-
-
-const HELP: [string, string][] = [
-  ['/', '블록 고르기'],
-  ['⌘B / ⌘I / ⌘U', '굵게, 기울임, 손 밑줄'],
-  ['⌘E / ⌘⇧S', '글 속 코드, 취소선'],
-  ['⌘K', '링크'],
-  ['⌘⇧H / ⌘⇧O', '손 밑줄, 동그라미'],
-  ['⌘⌥0', '본문으로'],
-  ['⌘⌥1 / 2 / 3', '제목 1, 2, 3'],
-  ['⌘⌥4', '할 일 목록'],
-  ['⌘⌥5 / ⌘⇧8', '글머리 목록'],
-  ['⌘⌥6 / ⌘⇧7', '번호 목록'],
-  ['⌘⌥8', '코드 블록'],
-  ['⌘⇧B / ⌘⇧Q', '인용, 궁금한 점 상자'],
-  ['Tab / ⇧Tab', '목록 들여쓰기, 내어쓰기'],
-  ['⌘D', '블록 복제'],
-  ['⌘⇧↑ / ⌘⇧↓', '블록 위아래로 옮기기'],
-  ['Esc', '지금 블록 고르기 (고른 뒤 ⌘C, ⌘D, 지우기)'],
-  ['⌘↵', '할 일 체크 켜고 끄기'],
-  ['⌘S', '저장하고 지난 판에 남기기'],
-  ['⌘P', '미리보기'],
-  ['⌘J', '지금 문단이나 고른 부분 퇴고'],
-  ['⌘⇧↵', '발행'],
-  ['⌘Z / ⌘⇧Z', '되돌리기, 다시 하기'],
-];
-
-const MD: [string, string][] = [
-  ['# / ## / ### 띄어쓰기', '제목 1, 2, 3'],
-  ['- 또는 * 띄어쓰기', '글머리 목록'],
-  ['1. 띄어쓰기', '번호 목록'],
-  ['[] 띄어쓰기', '할 일 목록'],
-  ['> 또는 " 띄어쓰기', '인용'],
-  ['?? 띄어쓰기', '궁금한 점 상자'],
-  ['```', '코드 블록'],
-  ['---', '구분선'],
-  ['**굵게** / *기울임*', '굵게, 기울임'],
-  ['~~취소~~', '취소선'],
-  ['==밑줄==', '손으로 그은 밑줄'],
-  ['((동그라미))', '손으로 두른 동그라미'],
-  ['`코드`', '글 속 코드'],
-];
-
-function Help() {
-  return (
-    <div className={s.help}>
-      <h3>단축키</h3>
-      <dl>
-        {HELP.map(([k, v]) => (
-          <div key={k}>
-            <dt>
-              <kbd>{keyLabel(k)}</kbd>
-            </dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-      </dl>
-      <h3>마크다운처럼 치면 바로 바뀌어요</h3>
-      <dl>
-        {MD.map(([k, v]) => (
-          <div key={k}>
-            <dt>
-              <code>{k}</code>
-            </dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-      </dl>
-      <h3>알아 두면 좋은 것</h3>
-      <ul>
-        <li>쓰는 글은 이 기기의 브라우저에만 저장돼요. 다른 기기에서 이어 쓰려면 발행하거나 .md 로 내보내 주세요.</li>
-        <li>Safari 는 오래 열지 않은 사이트의 저장 공간을 비울 수 있어요. 오래 둘 글은 발행하거나 내보내 두세요.</li>
-        <li>사진은 붙여 넣거나 끌어 놓으면 들어가요. 긴 변을 1600px 로 줄여 두었다가 발행할 때 함께 올려요.</li>
-        <li>왼쪽 ⋮⋮ 손잡이를 끌면 블록을 옮길 수 있고, 누르면 옮기기, 복제, 바꾸기 메뉴가 열려요.</li>
-      </ul>
-    </div>
   );
 }

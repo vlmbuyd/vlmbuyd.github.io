@@ -1,4 +1,5 @@
-import Lines from '@/components/Lines';
+import copy from '@/data/page-copy.json';
+import Lines, { lineBreaks } from '@/components/Lines';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import CosmosBackdrop from '@/components/CosmosBackdrop';
@@ -27,7 +28,7 @@ export default function ActivitiesPage() {
           <span className="ko">활동</span>
         </h1>
         <p className="muted lead" data-reveal="" style={vars({ '--d': 2 })}>
-          활동마다 맡은 역할과 그곳에서 한 일을 짧게 모았습니다.
+          {lineBreaks(copy['/activities']['소개'])}
         </p>
       </header>
 
@@ -42,7 +43,7 @@ export default function ActivitiesPage() {
               <span className="text">
                 <span className="kind">{KIND_LABEL[a.data.kind]}</span>
                 <span className="title">{a.data.title}</span>
-                <span className="role">{a.data.role}</span>
+                <span className="role">{lineBreaks(a.data.role)}</span>
                 <span className="summary"><Lines text={a.data.summary} /></span>
               </span>
               <span className="arrow" aria-hidden="true">

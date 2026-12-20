@@ -1,3 +1,5 @@
+import copy from '@/data/page-copy.json';
+import { lineBreaks } from '@/components/Lines';
 import type { Metadata } from 'next';
 import clsx from 'clsx';
 import { getDiaryYears } from '@/lib/diary';
@@ -47,12 +49,12 @@ export default function DiaryPage() {
       <section id="panel-diary" role="tabpanel" aria-labelledby="tab-diary">
         {years.length > 0 && (
           <IntroNote label="생각들 소개" seed="diary" art={<Doodle name="loopencil" ink="var(--text-2)" paper="var(--surface-2)" tint={PENCILS.blue} accent={PENCILS.blue} draw className="dancer" />}>
-            <p>오래전부터 휴대폰 메모장과 일기장에 그날의 생각을 적어 왔습니다.</p>
-            <p>기쁜 날도 있었지만, 마음이 복잡하거나 스스로가 서툴게 느껴지던 날에 적은 글이 더 많습니다.<br />잘 쓰려고 하기보다 떠오르는 대로 적었던 글이라, 다듬지 않은 솔직한 문장을 그대로 옮겨 두었습니다.</p>
-            <p>다른 사람들이 블로그에 남긴 글을 몰래 엿보곤 했습니다.<br />글에 담긴 생각과 속마음을 알고 나면 그 사람이 더 궁금해지고 매력적으로 보여서,<br />한번 이야기를 나눠 보고 싶어지곤 했습니다.</p>
-            <p>존경하던 개발자의 오래된 글과 곁에서 동경하던 동료들의 이야기에서, 불안해하고 좌절하던 날들을 솔직하게 꺼내 놓은 모습을 마주한 적이 있습니다.<br />가장 약한 순간을 숨기지 않은 그 모습이 오히려 더 가깝고 따뜻하게 다가왔고,<br />늘 단단해 보이던 사람들도 그런 시간을 지나왔다는 걸 알았을 때 큰 위안과 다시 해 볼 용기를 얻었습니다.</p>
-            <p>이곳에는 사람 사이에서 배운 것과 느린 나를 받아들이던 시간이 하루하루 쌓인 그대로 담겨 있습니다.<br />나만 보려고 적은 일기라 이렇게 꺼내 놓으니 조금 쑥스럽고 민망하기도 합니다.</p>
-            <p>이 기록이 누군가에게는 그저 재미나 호기심이어도 괜찮습니다.<br />그래도 그중 누군가에게는 작은 위안이나 용기가 된다면 좋겠습니다.</p>
+            <p>{lineBreaks(copy['/diary']['소개 1'])}</p>
+            <p>{lineBreaks(copy['/diary']['소개 2'])}</p>
+            <p>{lineBreaks(copy['/diary']['소개 3'])}</p>
+            <p>{lineBreaks(copy['/diary']['소개 4'])}</p>
+            <p>{lineBreaks(copy['/diary']['소개 5'])}</p>
+            <p>{lineBreaks(copy['/diary']['소개 6'])}</p>
           </IntroNote>
         )}
         <h2 className="sr-only">연도별 기록</h2>

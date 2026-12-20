@@ -1,3 +1,4 @@
+import { lineBreaks } from '@/components/Lines';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -143,7 +144,7 @@ export default async function BookPage({ params }: Params) {
               </span>
             )}
           </p>
-          {b.line && <p className={s.line}>{b.line}</p>}
+          {b.line && <p className={s.line}>{lineBreaks(b.line)}</p>}
           <dl className={s.stats}>
             <div>
               <dt>{reading ? '읽기 시작' : b.started && b.finished ? '읽은 기간' : '완독일'}</dt>

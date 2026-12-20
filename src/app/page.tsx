@@ -1,3 +1,5 @@
+import copy from '@/data/page-copy.json';
+import { lineBreaks } from '@/components/Lines';
 import Link from 'next/link';
 import HeroStory from '@/components/HeroStory';
 import WritingBento, { type BentoItem } from '@/components/WritingBento';
@@ -54,7 +56,7 @@ export default function Home() {
           <div className="section-head" data-reveal="">
             <div>
               <span className="eyebrow">Project</span>
-              <h2>지금 만드는 프로젝트</h2>
+              <h2>{lineBreaks(copy['/']['프로젝트 제목'])}</h2>
             </div>
             <Link href="/projects" className="arrow-link">
               모든 프로젝트 <span className="arrow">→</span>
@@ -68,7 +70,7 @@ export default function Home() {
           <div>
             <span className="eyebrow">Writing</span>
             <h2>글</h2>
-            <p className="selection hand">벨로그에서 반응이 좋았던 글과 최근에 올린 글입니다.</p>
+            <p className="selection hand">{lineBreaks(copy['/']['글 소개'])}</p>
           </div>
           <Link href="/posts" className="arrow-link">
             모든 글 <span className="arrow">→</span>

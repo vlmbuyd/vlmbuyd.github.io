@@ -9,14 +9,16 @@ import { Extension, InputRule, Mark, Node, mergeAttributes, markInputRule, textI
 import StarterKit from '@tiptap/starter-kit';
 import { BlogCodeBlock } from './sketchView';
 import Bold from '@tiptap/extension-bold';
+import Code from '@tiptap/extension-code';
 import { BulletList, OrderedList, ListItem } from '@tiptap/extension-list';
 import { Placeholder, CharacterCount } from '@tiptap/extensions';
 import Image from '@tiptap/extension-image';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
-import { NodeSelection, TextSelection, type EditorState } from '@tiptap/pm/state';
+import { NodeSelection, Plugin, TextSelection, type EditorState } from '@tiptap/pm/state';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { imageURL } from '../lib/store';
-import { currentUnit, indentUnit, itemOfFirstParagraph, outdentUnit, turnItemTo } from './blocks';
+import { currentUnit, indentUnit, itemOfFirstParagraph, outdentUnit, turnItemTo, type TurnId } from './blocks';
+import { isMac } from './keys';
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -28,7 +30,7 @@ declare module '@tiptap/core' {
       moveBlock: (dir: -1 | 1) => ReturnType;
       duplicateBlock: () => ReturnType;
       deleteBlock: () => ReturnType;
-      toggleTaskItem: () => ReturnType;
+      toggleTaskItem: (mode?: 'format' | 'check') => ReturnType;
     };
   }
 }
@@ -168,10 +170,7 @@ const InlineHtml = Node.create({
       dom.className = 'ed-ihtml';
       dom.setAttribute('data-inline-html', node.attrs.html);
       const html: string = node.attrs.html;
-      if (/^<br\s*\/?>$/i.test(html.trim())) {
-        dom.classList.add('ed-ihtml--br');
-        dom.append(document.createElement('br'));
-      } else if (/^<img\b/i.test(html.trim())) {
+      if (/^<img\b/i.test(html.trim())) {
         // 그림 태그는 안전한 속성만 옮겨 실제 그림으로 보여 줍니다.
         const parsed = new DOMParser().parseFromString(html, 'text/html').querySelector('img');
         const img = document.createElement('img');
@@ -264,6 +263,7 @@ function restoreSelection(state: EditorState, tr: import('@tiptap/pm/state').Tra
 
 const BlockCommands = Extension.create({
   name: 'blockCommands',
+  priority: 250,
   addCommands() {
     return {
       moveBlock:
@@ -316,14 +316,15 @@ const BlockCommands = Extension.create({
           return true;
         },
       toggleTaskItem:
-        () =>
+        (mode = 'format') =>
         ({ state, dispatch, chain }: CommandProps) => {
           const { $from } = state.selection;
           for (let d = $from.depth; d > 0; d--) {
             const node = $from.node(d);
             if (node.type.name !== 'listItem') continue;
             if (dispatch) {
-              const next = node.attrs.checked == null ? false : node.attrs.checked === false ? true : null;
+              // 체크를 풀어도 할 일로 남겨 두고, 서식 명령을 다시 누를 때만 일반 목록으로 돌립니다.
+              const next = node.attrs.checked == null ? false : mode === 'check' ? !node.attrs.checked : null;
               dispatch(state.tr.setNodeMarkup($from.before(d), undefined, { ...node.attrs, checked: next }));
             }
             return true;
@@ -340,7 +341,7 @@ const BlockCommands = Extension.create({
       'Alt-ArrowUp': () => this.editor.commands.moveBlock(-1),
       'Alt-ArrowDown': () => this.editor.commands.moveBlock(1),
       'Mod-d': () => this.editor.commands.duplicateBlock(),
-      'Mod-Enter': () => (this.editor.isActive('listItem') ? this.editor.commands.toggleTaskItem() : false),
+      'Mod-Enter': () => (this.editor.isActive('listItem') && !this.editor.isActive('codeBlock') ? this.editor.commands.toggleTaskItem('check') : false),
     };
   },
 });
@@ -390,6 +391,7 @@ const IndentKeys = Extension.create({
         if (!sel.empty || sel.$from.parentOffset !== 0) return false;
         const item = itemOfFirstParagraph(state);
         if (item == null) return false;
+        if (ed().can().undoInputRule()) return ed().commands.undoInputRule();
         const tr = turnItemTo(state, item, 'p');
         if (!tr) return false;
         view.dispatch(tr.scrollIntoView());
@@ -414,21 +416,70 @@ const IndentKeys = Extension.create({
   },
 });
 
-/**
- * 노션에서 손에 익은 단축키와 입력 규칙. 다른 확장보다 늦게 돌도록 우선순위를 낮춰,
- * '/' 메뉴나 목록의 Tab 처럼 먼저 처리할 것들을 가로채지 않습니다.
- */
+const turnByDigit: Partial<Record<string, TurnId>> = { 0: 'p', 1: 'h1', 2: 'h2', 3: 'h3', 8: 'code' };
+
+/** 번호 키는 제목 확장보다 먼저 처리합니다. ⌘⌥4가 제목 4와 겹칩니다. */
 const NotionKeys = Extension.create({
   name: 'notionKeys',
-  priority: 10,
+  priority: 1110,
+  addProseMirrorPlugins() {
+    const editor = this.editor;
+    return [new Plugin({
+      props: {
+        handleKeyDown(view, event) {
+          if (event.isComposing || view.composing || event.keyCode === 229) return false;
+          const alt = event.altKey && !event.shiftKey && (isMac() ? event.metaKey : event.ctrlKey);
+          const shift = !isMac() && event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey;
+          if (!alt && !shift) return false;
+          // 한글 키보드나 Shift와 조합했을 때 event.key가 기호여도 같은 숫자 키를 씁니다.
+          const digit = /^Digit([0-68])$/.exec(event.code)?.[1];
+          if (digit == null || editor.isActive('rawBlock')) return false;
+          const { state } = view;
+          const item = itemOfFirstParagraph(state);
+          const turn = turnByDigit[digit];
+          if (turn && item != null && state.selection.$from.sameParent(state.selection.$to)) {
+            const tr = turnItemTo(state, item, turn);
+            if (tr) view.dispatch(tr.scrollIntoView());
+            return !!tr;
+          }
+          switch (digit) {
+            case '0': return editor.commands.setParagraph();
+            case '1':
+            case '2':
+            case '3': return editor.commands.toggleHeading({ level: Number(digit) as 1 | 2 | 3 });
+            case '4': return editor.commands.toggleTaskItem();
+            case '5': return editor.commands.toggleBulletList();
+            case '6': return editor.commands.toggleOrderedList();
+            case '8': return editor.commands.toggleCodeBlock();
+            default: return false;
+          }
+        },
+        handleClickOn(view, _pos, node, pos, event) {
+          if (node.type.name !== 'listItem' || node.attrs.checked == null) return false;
+          const li = view.nodeDOM(pos);
+          if (!(li instanceof HTMLElement) || event.target !== li) return false;
+          // ::before는 목록 본문 왼쪽 여백에 그립니다. 글자나 하위 목록 클릭은 건드리지 않습니다.
+          const rect = li.getBoundingClientRect();
+          const em = parseFloat(getComputedStyle(li).fontSize);
+          if (event.clientX >= rect.left || event.clientX < rect.left - 1.8 * em || event.clientY > rect.top + 1.9 * em) return false;
+          view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, checked: !node.attrs.checked }));
+          return true;
+        },
+      },
+    })];
+  },
   addKeyboardShortcuts() {
     const ed = () => this.editor;
     return {
       'Mod-u': () => ed().commands.toggleHandUnder(),
-      'Mod-Alt-4': () => ed().commands.toggleTaskItem(),
-      'Mod-Alt-5': () => ed().commands.toggleBulletList(),
-      'Mod-Alt-6': () => ed().commands.toggleOrderedList(),
-      'Mod-Alt-8': () => ed().commands.toggleCodeBlock(),
+      'Mod-a': () => {
+        const { state, view } = ed();
+        const { $from, $to } = state.selection;
+        if (!$from.parent.isTextblock || !$from.sameParent($to) || ed().isActive('table')) return false;
+        if ($from.pos === $from.start() && $to.pos === $to.end()) return false;
+        view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, $from.start(), $to.end())));
+        return true;
+      },
       // Esc: 지금 블록을 통째로 고릅니다. 고른 뒤 ⌘C, ⌘D, 지우기, ⌘⇧↑↓ 가 블록 단위로 움직여요.
       Escape: () => {
         const { state, view } = ed();
@@ -445,11 +496,20 @@ const NotionKeys = Extension.create({
     return [
       // [] 띄어쓰기 → 할 일 목록 ([x] 는 체크된 채로)
       new InputRule({
-        find: /^\[( |x)?\]\s$/,
-        handler: ({ range, match, chain }) => {
-          chain().deleteRange(range).toggleBulletList().updateAttributes('listItem', { checked: match[1] === 'x' }).run();
+        find: /^\[( |x)?\]\s$/i,
+        handler: ({ state, range, match, chain }) => {
+          const checked = match[1]?.toLowerCase() === 'x';
+          const item = itemOfFirstParagraph(state);
+          if (item != null) {
+            const node = state.doc.nodeAt(item)!;
+            state.tr.delete(range.from, range.to).setNodeMarkup(item, undefined, { ...node.attrs, checked });
+          } else {
+            chain().deleteRange(range).toggleBulletList().updateAttributes('listItem', { checked }).run();
+          }
         },
       }),
+      wrappingInputRule({ find: /^[ai]\.\s$/, type: this.editor.schema.nodes.orderedList }),
+      markInputRule({ find: /(?:^|\s)~(?![~\s])([^~\n]+?)(?<!\s)~$/, type: this.editor.schema.marks.strike }),
       // " 띄어쓰기 → 인용 (노션의 인용 규칙)
       ...(quote ? [wrappingInputRule({ find: /^["“]\s$/, type: quote })] : []),
       // 노션처럼 -> 를 치는 순간 → 로, <- 는 ← 로 바뀝니다. ← 뒤에 > 를 치면 ↔ 가 됩니다.
@@ -472,12 +532,15 @@ export function blogExtensions(opts: { placeholder?: string } = {}) {
       link: { openOnClick: false, autolink: true, linkOnPaste: true, defaultProtocol: 'https', HTMLAttributes: { rel: null, target: null } },
       dropcursor: { color: 'var(--accent)', width: 2 },
       bold: false,
+      code: false,
       bulletList: false,
       orderedList: false,
       listItem: false,
       codeBlock: false,
     }),
     BlogCodeBlock,
+    // 기존 글의 굵은 글자나 손 밑줄 안에 있는 인라인 코드도 서식을 보존합니다.
+    Code.extend({ excludes: '' }),
     // 한국어 바로 옆에서도 **굵게** 가 되도록 앞에 빈칸이 없어도 받는 규칙을 더합니다.
     Bold.extend({
       addInputRules() {
@@ -491,6 +554,16 @@ export function blogExtensions(opts: { placeholder?: string } = {}) {
       },
     }),
     ListItem.extend({
+      addKeyboardShortcuts() {
+        return {
+          ...this.parent?.(),
+          Enter: () => {
+            const { $from } = this.editor.state.selection;
+            const task = $from.depth > 1 && $from.node(-1).attrs.checked != null;
+            return this.editor.commands.splitListItem(this.name, task ? { checked: false } : {});
+          },
+        };
+      },
       addAttributes: () => ({
         checked: {
           default: null,

@@ -1,3 +1,4 @@
+import { lineBreaks } from '@/components/Lines';
 import type { Metadata } from 'next';
 import clsx from 'clsx';
 import type { Parser, RendererObject, Token } from 'marked';
@@ -104,8 +105,8 @@ export default async function DiaryYearPage({ params }: Params) {
           <div>
             <h1 className={clsx(s.yearBig, 'hand')}>{year}<span className="sr-only">년의 기록</span></h1>
             {items.length > 0 && <span className={clsx(s.count, 'hand')}>{items.length}장의 일기</span>}
-            {cover.title && <p className={s.yearLead}>{cover.title}</p>}
-            {cover.note && <p>{cover.note}</p>}
+            {cover.title && <p className={s.yearLead}>{lineBreaks(cover.title)}</p>}
+            {cover.note && <p>{lineBreaks(cover.note)}</p>}
           </div>
           {items.length > 0 && (
             <CoverArt cover={cover} ink="var(--text)" paper="var(--bg)" className={s.drawing} />

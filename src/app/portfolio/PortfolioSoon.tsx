@@ -1,3 +1,5 @@
+import copy from '@/data/page-copy.json';
+import { lineBreaks } from '@/components/Lines';
 /**
  * 포트폴리오를 다시 다듬는 동안 배포한 사이트에서 대신 보여 주는 안내.
  * 꼬리표 단 끈이 첫 고리까지만 묶여 있고, 남은 길은 점선으로 남은 낙서와 함께 짧게 알립니다.
@@ -12,10 +14,9 @@ export default function PortfolioSoon({ className }: { className?: string }) {
     <div className={clsx(s.soon, className)} data-draw="" data-reveal="">
       <Doodle name="knotdraft" ink="var(--text-2)" paper="var(--surface-2)" tint={PENCILS.blue} accent={PENCILS.blue} draw className={s.art} />
       <div className={s.text}>
-        <p className={clsx(s.title, 'hand')}>매듭을 다시 단단하게 묶는 중이에요</p>
+        <p className={clsx(s.title, 'hand')}>{lineBreaks(copy['/portfolio']['제목'])}</p>
         <p className={s.body}>
-          knot를 만들며 풀어 온 문제들을 더 읽기 쉽게 다시 정리하고 있습니다.<br />
-          다 묶이면 이 자리에서 차근차근 보여 드리겠습니다.
+          {lineBreaks(copy['/portfolio']['안내'])}
         </p>
       </div>
     </div>

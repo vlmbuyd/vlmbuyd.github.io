@@ -1,4 +1,4 @@
-import Lines from '@/components/Lines';
+import Lines, { lineBreaks } from '@/components/Lines';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Fragment } from 'react';
@@ -56,7 +56,7 @@ export default async function ActivityPage({ params }: Params) {
   const next = rows[(i + 1) % rows.length].activity;
   const d = activity.data;
   const resolve = makeLinkResolver();
-  const body = activity.body?.trim() ? (await renderMarkdown(activity.body, { resolveLink: (h) => resolve(h).href ?? h })).html : '';
+  const body = activity.body?.trim() ? (await renderMarkdown(activity.body, { breaks: true, resolveLink: (h) => resolve(h).href ?? h })).html : '';
 
   const talkRelated = (d.talk?.related ?? []).map((l) => {
     const r = resolve(l.href);
@@ -118,7 +118,7 @@ export default async function ActivityPage({ params }: Params) {
             {d.title}
           </h1>
           <p className="role" data-reveal="" style={vars({ '--d': 2 })}>
-            {d.role}
+            {lineBreaks(d.role)}
           </p>
         </div>
         <div className="head-art dance-on-hover" data-draw="" data-reveal="" style={vars({ '--d': 2 })} aria-hidden="true">
@@ -153,7 +153,7 @@ export default async function ActivityPage({ params }: Params) {
             </div>
             <div>
               <dt>역할</dt>
-              <dd>{d.role}</dd>
+              <dd>{lineBreaks(d.role)}</dd>
             </div>
           </dl>
           {d.links.length > 0 && (
@@ -253,7 +253,7 @@ export default async function ActivityPage({ params }: Params) {
                     </span>
                     <span className="mono faint study-card-num">{String(k + 1).padStart(2, '0')}</span>
                     <strong className="study-card-title">{it.title}</strong>
-                    {it.note && <span className="study-card-note">{it.note}</span>}
+                    {it.note && <span className="study-card-note">{lineBreaks(it.note)}</span>}
                   </a>
                   {it.extra.length > 0 && (
                     <div className="study-card-links">
@@ -283,19 +283,19 @@ export default async function ActivityPage({ params }: Params) {
                       )}
                       {it.meta && <span className="r-meta mono">{it.meta}</span>}
                     </div>
-                    {it.note && <p className="r-note">{it.note}</p>}
+                    {it.note && <p className="r-note">{lineBreaks(it.note)}</p>}
                     {(it.wrestled || it.learned) && (
                       <dl className="mission-notes">
                         {it.wrestled && (
                           <div>
                             <dt>고민한 것</dt>
-                            <dd>{it.wrestled}</dd>
+                            <dd>{lineBreaks(it.wrestled)}</dd>
                           </div>
                         )}
                         {it.learned && (
                           <div>
                             <dt>배운 것</dt>
-                            <dd>{it.learned}</dd>
+                            <dd>{lineBreaks(it.learned)}</dd>
                           </div>
                         )}
                       </dl>
@@ -380,7 +380,7 @@ export default async function ActivityPage({ params }: Params) {
                           ) : (
                             <p className="r-title">{it.title}</p>
                           )}
-                          {it.note && <p className="r-note">{it.note}</p>}
+                          {it.note && <p className="r-note">{lineBreaks(it.note)}</p>}
                           {(it.extra.length > 0 || it.view) && (
                             <div className="r-actions">
                               {it.view && (
@@ -456,14 +456,14 @@ function RetroLevels({ lessons, items }: { lessons: Lesson[]; items: LevelItem[]
           {lessons.map((l, i) => (
             <article key={l.label} className="lesson" data-reveal="" style={vars({ '--d': i })}>
               <p className="lesson-label">{l.label}</p>
-              <p className="lesson-found">{l.found}</p>
+              <p className="lesson-found">{lineBreaks(l.found)}</p>
               <p className="lesson-action">
-                <span className="lesson-chip">액션 아이템</span> {l.action}
+                <span className="lesson-chip">액션 아이템</span> {lineBreaks(l.action)}
               </p>
               <span className="lesson-arrow hand" aria-hidden="true">
                 ↓
               </span>
-              <p className="lesson-result">{l.result}</p>
+              <p className="lesson-result">{lineBreaks(l.result)}</p>
               <div className="lesson-links">
                 {l.links.map((x) =>
                   x.href ? (
@@ -493,7 +493,7 @@ function RetroLevels({ lessons, items }: { lessons: Lesson[]; items: LevelItem[]
                     <strong>
                       {it.title} <span aria-hidden="true">{it.main.internal ? '→' : '↗'}</span>
                     </strong>
-                    {it.note && <span className="muted">{it.note}</span>}
+                    {it.note && <span className="muted">{lineBreaks(it.note)}</span>}
                   </a>
                 ))}
               </div>
