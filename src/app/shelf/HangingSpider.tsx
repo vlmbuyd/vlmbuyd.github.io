@@ -3,9 +3,9 @@
  * 서재 감상평 탭에 늘 사는 스파이더맨.
  *
  * 탭을 열 때마다 페이지에서 비어 있는 곳을 새로 재서(skyRoom) 아무 데나 한 자리를 고르고, 그 위에 처음 닿는 것
- * (소개 카드의 아랫변, 탭 아래 구분선처럼 눈에 보이는 천장)에 거미줄을 걸어 쭉 내려와 거꾸로 매달립니다.
- * 자리는 글, 그림, 카드와 겹치지 않고 줄도 그것들을 가로지르지 않으며, 바로 위에 매달릴 천장이 있는 곳에서만 고릅니다.
- * 그림이나 글자 밑, 허공에는 매달리지 않습니다. 빈자리가 좁으면 그림을 줄입니다.
+ * (소개 카드의 아랫변, 탭 아래 구분선 같은 천장, 위에 아무것도 없으면 페이지 맨 위)에 거미줄을 걸어 쭉 내려와 거꾸로 매달립니다.
+ * 자리는 글, 그림, 카드와 겹치지 않고 줄도 그것들을 가로지르지 않는 곳에서 고릅니다. 그림이나 글자 바로 밑 허공에는 매달리지 않고,
+ * 줄은 화면 높이의 65% 보다 길게 늘어뜨리지 않습니다. 빈자리가 좁으면 그림을 줄입니다.
  * 페이지와 함께 스크롤되고, 창 크기가 바뀌어 자리가 맞지 않으면 다시 고릅니다.
  *
  * 매달린 채로 쉬엄쉬엄 몸짓을 합니다. 같은 몸짓을 연달아 하지 않습니다.
@@ -41,29 +41,35 @@ function survey(home: HTMLElement, panel: HTMLElement) {
   const room = measureRoom(home, vw, vh, { up: sy / vh + 0.1, down: Math.max(1, p.bottom / vh + 0.3) });
   const ink = inkIn(room, -sy - 10, p.bottom + 40);
   const ceilings = room.ceilings;
+  const longest = vh * R.maxWeb;
   /**
    * 이 자리에 설 수 있으면 줄 길이와 아래 여유를, 아니면 null 을 돌려줍니다.
    * 그림만이 아니라 움직이며 닿는 곳까지 비어 있어야 합니다: 줄 끝을 축으로 흔들리는 폭, 내려오며 출렁이는 길이.
    * 줄은 위로 처음 닿는 천장에 걸리므로 줄이 글이나 그림을 가로지르는 일도 없습니다.
    */
-  const fit = (x: number, y: number, w: number, gap: number = R.gap): { len: number; below: number } | null => {
+  const fit = (x: number, y: number, w: number, gap: number = R.gap): { len: number; below: number; hook: string } | null => {
     const cx = x + w / 2;
     const top = y + (w * WEB_TOP.spiderhang) / 200;
-    // 줄은 위로 처음 닿는 것에 겁니다. 그것이 천장(구분선, 상자의 아랫변)이어야만 이 자리에 섭니다.
-    // 그림이나 글자 밑, 아무것도 없는 허공에는 매달리지 않습니다.
+    // 줄은 위로 처음 닿는 것에 겁니다. 위에 아무것도 없으면 페이지 맨 위(화면 위 가장자리)에서 내려오고,
+    // 무언가 있으면 그것이 천장(구분선, 상자의 아랫변)일 때만 겁니다. 그림이나 글자 밑 허공에 매달리지 않습니다.
     const hit = Math.max(-Infinity, ...ink.filter((b) => b.left < cx + 8 && b.right > cx - 8 && b.bottom <= y).map((b) => b.bottom));
     const roof = Math.max(-Infinity, ...ceilings.filter((c) => c.left <= cx - 10 && c.right >= cx + 10 && c.top <= y).map((c) => c.top));
-    if (roof === -Infinity || roof < hit - 3) return null;
-    const anchor = roof;
+    let anchor: number;
+    if (hit === -Infinity) anchor = -sy;
+    else if (roof >= hit - 3) anchor = roof;
+    else return null;
     const len = top - anchor;
-    if (len < R.minWeb) return null;
+    // 줄은 너무 길게 늘어뜨리지 않습니다(화면 높이의 maxWeb 까지).
+    if (len < R.minWeb || len > longest) return null;
     const side = gap + (len + w) * SWAY;
     if (x - side < 2 || x + w + side > vw - 2) return null;
     const pad: Box = { left: x - side, right: x + w + side, top: y - gap, bottom: y + w + gap + OVERSHOOT };
     if (ink.some((b) => overlap(pad, b))) return null;
     // 아래로 처음 닿는 것까지의 여유. 줄 풀기 몸짓이 이만큼만 내려갑니다.
     const floor = Math.min(...ink.filter((b) => b.left < pad.right && b.right > pad.left && b.top >= pad.bottom).map((b) => b.top), pad.bottom + 200);
-    return { len, below: Math.min(90, floor - (y + w) - gap) };
+    // 줄을 건 곳의 이름: 페이지 맨 위(왼쪽, 오른쪽)인지, 어느 높이의 천장인지
+    const hook = hit === -Infinity ? `top:${cx < vw / 2 ? 'L' : 'R'}` : `roof:${Math.round(anchor / 8)}`;
+    return { len, below: Math.min(90, floor - (y + w) - gap), hook };
   };
   return { vw, vh, p, fit, top: room.top };
 }
@@ -79,23 +85,32 @@ function findSpot(home: HTMLElement, panel: HTMLElement): Spot | null {
     { bottom: p.bottom, min: R.min - 10, gap: R.gap / 2 },
   ];
   for (const { bottom, min, gap } of passes) {
+    type Found = { x: number; y: number; w: number; len: number; below: number; hook: string };
+    const groups = new Map<string, Found[]>();
+    // 좁은 틈도 놓치지 않게 칸 전체를 크기별로 촘촘히 훑습니다.
     for (let w = R.width; w >= min; w -= 10) {
-      const found: { x: number; y: number; len: number; below: number }[] = [];
-      // 좁은 틈도 놓치지 않게 칸 전체를 촘촘히 훑고, 맞는 자리 가운데 하나를 무작위로 고릅니다.
       const step = 10;
       const ox = Math.random() * step;
       const oy = Math.random() * step;
       for (let y = lo + oy; y <= bottom - w - 12; y += step) {
         for (let x = 6 + ox; x <= vw - w - 6; x += step) {
           const ok = fit(x, y, w, gap);
-          if (ok) found.push({ x, y, ...ok });
+          if (!ok) continue;
+          const list = groups.get(ok.hook) ?? [];
+          list.push({ x, y, w, ...ok });
+          groups.set(ok.hook, list);
         }
       }
-      if (found.length) {
-        const pick = found[Math.floor(Math.random() * found.length)];
-        return { x: pick.x - h.left, y: pick.y - h.top, w, len: pick.len, below: pick.below, right: pick.x + w / 2 > vw / 2, key: Date.now() };
-      }
     }
+    if (!groups.size) continue;
+    // 줄을 걸 곳(화면 위 왼쪽, 오른쪽, 구분선, 소개 카드 아랫변...)을 고르게 하나 고른 뒤, 그 안에서 가장 크게 설 수 있는 자리 가운데 하나를 고릅니다.
+    // 넓은 빈칸만 늘 뽑히지 않고 양옆 여백에서도 내려옵니다.
+    const all = [...groups.values()];
+    const group = all[Math.floor(Math.random() * all.length)];
+    const big = Math.max(...group.map((f) => f.w));
+    const best = group.filter((f) => f.w === big);
+    const pick = best[Math.floor(Math.random() * best.length)];
+    return { x: pick.x - h.left, y: pick.y - h.top, w: pick.w, len: pick.len, below: pick.below, right: pick.x + pick.w / 2 > vw / 2, key: Date.now() };
   }
   return null;
 }
