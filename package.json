@@ -9,7 +9,7 @@
     "portfolio:pdf": "node scripts/portfolio-pdf.mjs",
     "start": "npx serve out",
     "lint": "tsc --noEmit",
-    "test": "node --import ./skills/blog-visuals/scripts/register.mjs --test tests/visuals.test.mjs tests/concept-map.test.mjs tests/editor-breaks.test.mjs tests/editor-drag.test.mjs tests/editor-rows.test.mjs tests/editor-photos.test.mjs tests/page-edit.test.mjs tests/page-markdown.test.mjs tests/editor-boxes.test.mjs tests/diary-write.test.mjs tests/editor-reviews.test.mjs",
+    "test": "node --import ./skills/blog-visuals/scripts/register.mjs --test tests/visuals.test.mjs tests/concept-map.test.mjs tests/editor-breaks.test.mjs tests/editor-drag.test.mjs tests/editor-rows.test.mjs tests/editor-photos.test.mjs tests/page-edit.test.mjs tests/page-markdown.test.mjs tests/editor-boxes.test.mjs tests/diary-write.test.mjs tests/editor-reviews.test.mjs tests/hand-bracket.test.mjs",
     "tokens": "node design-system/scripts/tokens.mjs",
     "check:design": "node --import ./design-system/scripts/register.mjs design-system/scripts/check.mjs && node scripts/check-css.mjs",
     "import:velog": "node scripts/import-velog.mjs",

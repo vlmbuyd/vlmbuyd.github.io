@@ -386,7 +386,7 @@ main {
   top: 12px;
 }
 
-/* ── 손으로 그은 밑줄과 동그라미 (글에서 ==밑줄==, ((동그라미)) 로 씁니다) ── */
+/* ── 손으로 그은 밑줄, 동그라미, 꺾쇠 (글에서 ==밑줄==, ((동그라미)), <<낫표>> 로 씁니다) ── */
 .hand-mark {
   position: relative;
   display: inline-block;
@@ -428,6 +428,44 @@ main {
   width: calc(112% + 0.76em);
   height: calc(100% + 0.68em);
   stroke-width: 2.2;
+}
+/* 낫표는 글자처럼 자리를 차지하고 글자 양옆에 섭니다. 포인트 색 대신 연필 회색으로, 여는 쪽을 먼저 긋고 조금 뒤에 닫는 쪽을 긋습니다. */
+.hand-mark--bracket {
+  white-space: nowrap;
+}
+.hand-mark--bracket .hand-mark-text {
+  white-space: normal;
+}
+/* 진짜 낫표 글자는 보이지 않게 크기만 0으로 두어, 복사하거나 소리로 읽을 때 함께 갑니다. */
+.hand-mark-char {
+  font-size: 0;
+}
+.hand-mark-corner {
+  display: inline-block;
+  max-width: none;
+  width: 0.44em;
+  height: 1.22em;
+  vertical-align: -0.24em;
+  overflow: visible;
+  fill: none;
+  stroke: var(--hand-mark-bracket, color-mix(in srgb, var(--text-2) 62%, var(--text-3)));
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil);
+  pointer-events: none;
+}
+.hand-mark-corner--open {
+  margin-right: 0.14em;
+}
+.hand-mark-corner--close {
+  margin-left: 0.14em;
+}
+.hand-mark.hand-mark--bracket .draw {
+  --t-draw: 520ms;
+}
+.hand-mark--bracket:hover .hand-mark-corner {
+  filter: url(#pencil-boil);
 }
 .hand-mark .draw {
   --t-draw: 900ms;

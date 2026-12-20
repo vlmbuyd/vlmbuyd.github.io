@@ -94,7 +94,8 @@ export function markdownPieces(value: string): Piece[] {
         case 'em':
         case 'del':
         case 'handUnder':
-        case 'handCircle': {
+        case 'handCircle':
+        case 'handBracket': {
           if (ctx.quote && /^\*\*\d[\dp~\-,]*\*\*$/.test(raw)) break; // 서평의 인용 쪽수
           const length = raw[0] === raw[1] && token.type !== 'em' ? 2 : 1;
           walk(inner, start + length, end - length, { ...ctx, inline: true });

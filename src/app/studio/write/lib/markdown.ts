@@ -83,6 +83,9 @@ function inline(tokens: Token[] | undefined, marks: MarkJSON[] = []): JSONConten
       case 'handCircle':
         out.push(...inline(t.tokens, [...marks, { type: 'handCircle' }]));
         break;
+      case 'handBracket':
+        out.push(...inline(t.tokens, [...marks, { type: 'handBracket' }]));
+        break;
       case 'codespan':
         if (t.text) out.push({ type: 'text', text: t.text, marks: [...marks, { type: 'code' }] });
         break;
@@ -296,8 +299,8 @@ export function looksLikeMarkdown(text: string) {
 
 /* ───────────────────────── 문서 → 마크다운 ───────────────────────── */
 
-const ORDER = ['link', 'bold', 'italic', 'strike', 'handUnder', 'handCircle'];
-const DELIMITER = new Set(['handUnder', 'handCircle', 'bold', 'italic', 'strike']);
+const ORDER = ['link', 'bold', 'italic', 'strike', 'handUnder', 'handCircle', 'handBracket'];
+const DELIMITER = new Set(['handUnder', 'handCircle', 'handBracket', 'bold', 'italic', 'strike']);
 
 function sameMark(a: MarkJSON, b: MarkJSON) {
   if (a.type !== b.type) return false;
@@ -354,7 +357,8 @@ function escapeText(s: string, lineStart: boolean, opts: InlineOpts) {
     .replace(/<(?=[A-Za-z/!?])/g, '\\<')
     .replace(/&(?=#?[A-Za-z0-9]+;)/g, '&amp;')
     .replace(/=/g, (eq, i: number, str: string) => (str[i - 1] === '=' || str[i + 1] === '=' ? '\\=' : eq))
-    .replace(/\((?=\()/g, '\\(');
+    .replace(/\((?=\()/g, '\\(')
+    .replace(/<(?=<)/g, '\\<');
   if (opts.table) out = out.replace(/\|/g, '\\|');
   if (lineStart) {
     out = out
@@ -391,6 +395,8 @@ function open(m: MarkJSON) {
       return '==';
     case 'handCircle':
       return '((';
+    case 'handBracket':
+      return '<<';
     case 'link':
       return '[';
   }
@@ -400,6 +406,8 @@ function close(m: MarkJSON) {
   switch (m.type) {
     case 'handCircle':
       return '))';
+    case 'handBracket':
+      return '>>';
     case 'link':
       return `](${destination(String(m.attrs?.href ?? ''), m.attrs?.title)})`;
   }

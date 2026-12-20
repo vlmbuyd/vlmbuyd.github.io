@@ -23,6 +23,7 @@ function useMarks(editor: Editor) {
       link: e.isActive('link'),
       under: e.isActive('handUnder'),
       circle: e.isActive('handCircle'),
+      bracket: e.isActive('handBracket'),
       href: (e.getAttributes('link').href as string | undefined) ?? '',
     }),
   });
@@ -123,6 +124,9 @@ export function BubbleBar({
           </B>
           <B on={m.circle} label="동그라미" keys="⌘⇧O" run={() => editor.chain().focus().toggleHandCircle().run()} className={s.bbHand}>
             <span className={s.bbCircle}>○</span>
+          </B>
+          <B on={m.bracket} label="낫표 (작품 이름)" run={() => editor.chain().focus().toggleHandBracket().run()} className={s.bbHand}>
+            <span className={s.bbBracket} aria-hidden="true" />
           </B>
           <span className={s.bbSep} />
           <B on={false} label="여기만 퇴고" keys="⌘J" run={onRevise} className={s.bbText}>

@@ -26,6 +26,7 @@ declare module '@tiptap/core' {
     blog: {
       toggleHandUnder: () => ReturnType;
       toggleHandCircle: () => ReturnType;
+      toggleHandBracket: () => ReturnType;
       toggleQuestion: () => ReturnType;
       insertRawBlock: () => ReturnType;
       moveBlock: (dir: -1 | 1) => ReturnType;
@@ -70,6 +71,21 @@ const HandCircle = Mark.create({
   },
   addInputRules() {
     return [markInputRule({ find: /(?<![(\\])\(\((?![\s(])([^()\n]{1,24}?)(?<!\s)\)\)$/, type: this.type })];
+  },
+});
+
+/** <<작품 이름>> 을 감싸는 연필 낫표(「 」). 영화, 책, 애니 같은 작품 이름에 씁니다. */
+const HandBracket = Mark.create({
+  name: 'handBracket',
+  priority: 1080,
+  inclusive: false,
+  parseHTML: () => [{ tag: 'span[data-hand="bracket"]' }, { tag: 'span.hand-mark--bracket', contentElement: '.hand-mark-text' }],
+  renderHTML: ({ HTMLAttributes }) => ['span', mergeAttributes(HTMLAttributes, { 'data-hand': 'bracket', class: 'ed-hand ed-hand--bracket' }), 0],
+  addCommands() {
+    return { toggleHandBracket: () => ({ commands }) => commands.toggleMark(this.name) };
+  },
+  addInputRules() {
+    return [markInputRule({ find: /(?<![<\\])<<(?![\s<])([^<>\n]{1,40}?)(?<!\s)>>$/, type: this.type })];
   },
 });
 
@@ -564,6 +580,7 @@ export function blogExtensions(opts: { placeholder?: string } = {}) {
     CharacterCount,
     HandUnder,
     HandCircle,
+    HandBracket,
     QuestionCallout,
     Accordion,
     RawBlock,

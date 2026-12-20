@@ -249,7 +249,7 @@ export function projectParts(project: Project): { intro: string; parts: ProjectP
     const body = rest.join('\n').trim();
     const title = head.replace(/^\d+\.\s*/, '').trim();
     const first = body.split(/\n\s*\n/)[0] ?? '';
-    const teaser = first.replace(/\*\*[^*]+?\.\*\*\s*/, '').replace(/[*=()]{2}/g, '').trim();
+    const teaser = first.replace(/\*\*[^*]+?\.\*\*\s*/, '').replace(/[*=()<>]{2}/g, '').trim();
     const meta = project.data.parts[i];
     return {
       n: i + 1,

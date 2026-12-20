@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 /** 목차에 보일 첫 문장에서 마크다운과 손글씨 기호를 걷어 냅니다. */
 const firstLine = (md: string) =>
   (md.trim().split('\n').find((l) => l.trim()) ?? '')
-    .replace(/==|\(\(|\)\)|\*\*|^#+\s*|^>\s*|^[-*]\s+/g, '')
+    .replace(/==|\(\(|\)\)|<<|>>|\*\*|^#+\s*|^>\s*|^[-*]\s+/g, '')
     .trim();
 
 export default async function DiaryYearPage({ params }: Params) {

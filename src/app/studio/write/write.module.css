@@ -601,6 +601,17 @@
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
+/* 낫표: 편집하는 동안에는 글자 낫표로 흉내만 냅니다. */
+.editor :global(.ed-hand--bracket)::before {
+  content: '「';
+  color: var(--text-3);
+  margin-right: 0.08em;
+}
+.editor :global(.ed-hand--bracket)::after {
+  content: '」';
+  color: var(--text-3);
+  margin-left: 0.08em;
+}
 /* 마크다운 원문에서 줄이 바뀐 자리. 블로그에서는 띄어쓰기로 보입니다. */
 .editor :global(.ed-soft) {
   position: relative;
@@ -1234,6 +1245,18 @@
 .bbUnder {
   background: linear-gradient(transparent 78%, var(--accent) 78%, var(--accent) 92%, transparent 92%);
   font-size: 12.5px;
+}
+.bbBracket {
+  display: inline-block;
+  width: 20px;
+  height: 18px;
+  /* 「 」: 왼쪽 위와 오른쪽 아래 모서리만 긋습니다. 블로그의 낫표처럼 포인트 색이 아닌 연필 회색입니다. */
+  background:
+    linear-gradient(currentColor, currentColor) left top / 7px 1.6px no-repeat,
+    linear-gradient(currentColor, currentColor) left top / 1.6px 13px no-repeat,
+    linear-gradient(currentColor, currentColor) right bottom / 7px 1.6px no-repeat,
+    linear-gradient(currentColor, currentColor) right bottom / 1.6px 13px no-repeat;
+  color: var(--text-2);
 }
 .bbCircle {
   display: inline-grid;
