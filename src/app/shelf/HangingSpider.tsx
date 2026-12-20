@@ -16,7 +16,7 @@
  * - 오르기: 두 손을 번갈아 줄을 당기며 조금 올라갔다가 다시 미끄러져 내려옵니다.
  * 마우스를 올리면 손을 흔들고, 누르면 빙글 돈 뒤 거미줄을 쏩니다. 움직임 줄이기 설정이면 가만히 매달려만 있습니다.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { COSMOS } from '@ds/tokens';
 import { HangingSpiderArt, WEB_TOP, WebLine } from '@/components/WebGuest';
 import { inkIn, measureRoom, overlap, type Box } from '@/lib/skyRoom';
@@ -159,7 +159,14 @@ export default function HangingSpider() {
       raf = requestAnimationFrame(() => place(fresh));
     };
     later(true);
-    const shown = new MutationObserver(() => later(true));
+    // 다른 탭으로 가면 지금 자리를 바로 비웁니다. 다시 돌아왔을 때 지난 자리가 한순간 비쳤다 사라지지 않고,
+    // 새로 고른 자리에서만 처음부터 내려옵니다.
+    const shown = new MutationObserver(() => {
+      if (!panel.hidden) return later(true);
+      cancelAnimationFrame(raf);
+      current.current = null;
+      setSpot(null);
+    });
     shown.observe(panel, { attributes: true, attributeFilter: ['hidden'] });
     const sized = new ResizeObserver(() => later(false));
     sized.observe(panel);
@@ -173,8 +180,8 @@ export default function HangingSpider() {
     };
   }, []);
 
-  // 내려오기와 몸짓
-  useEffect(() => {
+  // 내려오기와 몸짓. 화면에 그려지기 전에 내려오기를 시작해, 새 자리에 다 내려온 모습이 한순간 먼저 비치지 않게 합니다.
+  useLayoutEffect(() => {
     if (!spot) return;
     const w = web.current;
     const f = fig.current;
