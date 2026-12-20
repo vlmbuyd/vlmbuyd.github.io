@@ -88,6 +88,27 @@ export const PENCILS = {
 
 export type PencilName = keyof typeof PENCILS;
 
+/** 인용문, 콜아웃, 접기에서 고르는 순서입니다. 키는 이미 저장한 글에도 쓰입니다. */
+export const WRITING_COLORS = {
+  blue: '파랑',
+  lavender: '연보라',
+  sage: '세이지 초록',
+  ochre: '황토색',
+  clay: '벽돌색',
+} as const satisfies Partial<Record<PencilName, string>>;
+export type WritingColor = keyof typeof WRITING_COLORS;
+export const WRITING_KEYS = Object.keys(WRITING_COLORS) as readonly WritingColor[];
+
+export function writingColor(theme: ThemeName, key: WritingColor) {
+  return key === 'blue' ? THEMES[theme].accent : PENCILS[key];
+}
+
+/** 색연필을 섞는 비율입니다. 기본 파랑 인용문은 위의 테마별 잉크와 번짐을 그대로 씁니다. */
+export const WRITING_MIX = {
+  dark:  { quoteLine: 1,    quoteGlow: 0.19, quoteBg: 0.085, calloutLabel: 1,   foldTag: 1 },
+  light: { quoteLine: 0.82, quoteGlow: 0.22, quoteBg: 0.12,  calloutLabel: 0.4, foldTag: 0.6 },
+} as const;
+
 /** 글 종류마다 고르는 색연필 후보 */
 export const CATEGORY_PENCIL: Record<string, PencilName[]> = {
   article: ['blue', 'sky', 'lavender'],

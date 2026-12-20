@@ -4,13 +4,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { closeHistory } from '@tiptap/pm/history';
+import { WRITING_COLORS as colorNames } from '@ds/tokens';
 import { BOX_COLORS, CALLOUTS, type BoxColor, type CalloutKind } from '@/lib/writingBoxes';
 import { boxColor, boxKind, EDIT_BOX, isBox, removeBox } from './boxView';
 import s from '../write.module.css';
-
-const colorNames: Record<BoxColor, string> = {
-  blue: '파랑', lavender: '연보라', clay: '벽돌색', sage: '세이지 초록', ochre: '황토색',
-};
 
 // 예전 노트의 종류별 색은 그대로 보여 주고, 설정을 열었다 닫아도 원문은 바꾸지 않습니다.
 const originalColors: Partial<Record<CalloutKind, BoxColor>> = {
@@ -122,7 +119,7 @@ function BoxDialog({ editor, pos, node, close }: Target & { editor: Editor; clos
             {BOX_COLORS.map(c => (
               <label key={c}>
                 <input type="radio" name="box-color" checked={color === c} onChange={() => setColor(c)} />
-                <span aria-hidden="true" style={{ background: c === 'blue' ? 'var(--accent)' : 'var(--pencil-' + c + ')' }} />
+                <span aria-hidden="true" style={{ background: 'var(--writing-' + c + ')' }} />
                 {colorNames[c]}
               </label>
             ))}

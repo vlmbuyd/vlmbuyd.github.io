@@ -2,7 +2,7 @@
  * 디자인 토큰 CSS 변수. design-system/tokens.ts 에서 만들어집니다. 이 파일은 손으로 고치지 않습니다.
  * 고칠 때: tokens.ts 를 고치고 node design-system/scripts/tokens.mjs
  */
-:root {
+:root, [data-writing-theme='dark'] {
   /* 화면: 어두운 스케치북 */
   --bg: #121110;
   --bg-soft: #181715;
@@ -97,11 +97,23 @@
   --wrap: 1120px;
   --wrap-text: 720px;
   --header-h: 68px;
+  /* 인용문, 콜아웃, 접기 */
+  --writing-blue: var(--accent);
+  --writing-lavender: var(--pencil-lavender);
+  --writing-sage: var(--pencil-sage);
+  --writing-ochre: var(--pencil-ochre);
+  --writing-clay: var(--pencil-clay);
+  --writing-blue-line: var(--accent);
+  --writing-quote-line: 100%;
+  --writing-quote-glow: 19%;
+  --writing-quote-bg: 8.5%;
+  --writing-callout-label: 100%;
+  --writing-fold-tag: 100%;
 
   color-scheme: dark;
 }
 
-:root[data-theme='light'] {
+:root[data-theme='light'], [data-writing-theme='light'] {
   /* 화면: 밝은 종이 */
   --bg: #f6f2e9;
   --bg-soft: #efe9dc;
@@ -121,6 +133,18 @@
   --quote-glow: rgba(53, 80, 200, 0.145);
   --paper-raised: #fbf8f1;
   --grain-screen: 0.18;
+  /* 인용문, 콜아웃, 접기 */
+  --writing-blue: var(--accent);
+  --writing-lavender: var(--pencil-lavender);
+  --writing-sage: var(--pencil-sage);
+  --writing-ochre: var(--pencil-ochre);
+  --writing-clay: var(--pencil-clay);
+  --writing-blue-line: var(--accent-strong);
+  --writing-quote-line: 82%;
+  --writing-quote-glow: 22%;
+  --writing-quote-bg: 12%;
+  --writing-callout-label: 40%;
+  --writing-fold-tag: 60%;
 
   color-scheme: light;
 }

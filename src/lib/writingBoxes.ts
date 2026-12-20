@@ -1,4 +1,5 @@
 import type { Token } from 'marked';
+import { WRITING_KEYS } from '@ds/tokens';
 
 /**
  * 학습 노트의 콜아웃. 인용 블록 첫 줄에 `[!question]` 처럼 표지를 두면 손글씨 이름표가 달린 상자로 그립니다.
@@ -14,7 +15,7 @@ export const CALLOUTS = {
   open: { label: '남은 질문', icon: 'M5 17c1-1 2 0 1.5 1M15 17c1-1 2 0 1.5 1M25 17c1-1 2 0 1.5 1' },
 } as const;
 export type CalloutKind = keyof typeof CALLOUTS;
-export const BOX_COLORS = ['blue', 'lavender', 'sage', 'ochre', 'clay'] as const;
+export const BOX_COLORS = WRITING_KEYS;
 export type BoxColor = typeof BOX_COLORS[number];
 export type Fold = { title: string; tag: string; color: BoxColor | null; legacy: boolean; marker: boolean };
 

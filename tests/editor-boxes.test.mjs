@@ -5,6 +5,19 @@ import { markdownToDoc, docToMarkdown, restoreEditorDoc } from '../src/app/studi
 import { splitPost } from '../src/app/studio/write/lib/frontmatter.ts';
 import { renderMarkdown } from '../src/lib/markdown-shared.ts';
 import { BOX_COLORS, CALLOUTS, foldMarker } from '../src/lib/writingBoxes.ts';
+import { PENCILS, THEMES, WRITING_COLORS } from '../design-system/tokens.ts';
+
+test('편집기와 디자인 시스템의 글 블록 색상 순서, 이름, 두 모드의 기본색이 같다', () => {
+  const { color } = JSON.parse(readFileSync('design-system/tokens.json', 'utf8'));
+  for (const theme of ['dark', 'light']) {
+    const palette = color.writing[theme];
+    assert.deepEqual(Object.keys(palette), BOX_COLORS);
+    for (const key of BOX_COLORS) {
+      assert.equal(palette[key].$description, WRITING_COLORS[key]);
+      assert.equal(palette[key].$value, key === 'blue' ? THEMES[theme].accent : PENCILS[key]);
+    }
+  }
+});
 
 const doc = (...content) => ({ type: 'doc', content });
 const paragraph = text => ({ type: 'paragraph', content: [{ type: 'text', text }] });
