@@ -13,7 +13,9 @@
     "tokens": "node design-system/scripts/tokens.mjs",
     "check:design": "node --import ./design-system/scripts/register.mjs design-system/scripts/check.mjs && node scripts/check-css.mjs",
     "import:velog": "node scripts/import-velog.mjs",
-    "maps": "node scripts/export-maps.mjs"
+    "maps": "node scripts/export-maps.mjs",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "check:commits": "node scripts/check-commit-msg.mjs --range origin/main..HEAD"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",

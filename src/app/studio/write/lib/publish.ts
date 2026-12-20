@@ -146,7 +146,8 @@ export async function publish(input: PublishInput, onStep?: (msg: string) => voi
     if (input.removePath && input.removePath !== path && files.has(input.removePath)) entries.push({ path: input.removePath, mode: '100644', type: 'blob', sha: null });
 
     const nextTree = await gh<{ sha: string }>('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: head.tree.sha, tree: entries }) });
-    const message = `${input.path ? '글 고치기' : '글 올리기'}: ${input.title}`;
+    // 커밋 메시지는 영어로만 씁니다(scripts/check-commit-msg.mjs). 한글 제목은 넣지 않고 파일 자리만 적습니다.
+    const message = `${input.path ? 'Update post' : 'Publish post'} ${asciiPath(path)}`;
     const commit = await gh<{ sha: string }>('/git/commits', {
       method: 'POST',
       body: JSON.stringify({ message, tree: nextTree.sha, parents: [ref.object.sha], author: SIGNATURE, committer: SIGNATURE }),
@@ -161,6 +162,13 @@ export async function publish(input: PublishInput, onStep?: (msg: string) => voi
     return { path, sha: md.sha, commit: commit.sha, markdown, url: `/posts/${encodeURIComponent(input.slug)}/` };
   }
   throw new GitHubError('저장소가 계속 바뀌고 있어서 올리지 못했어요. 잠시 뒤 다시 눌러 주세요.', 409);
+}
+
+/** 커밋 메시지에 넣을 파일 자리. 한글 파일 이름은 영어 커밋 규칙에 맞게 글자 대신 자리만 남깁니다. */
+function asciiPath(path: string) {
+  const dir = path.split('/').slice(0, -1).join('/');
+  const name = path.split('/').pop() ?? '';
+  return /^[\x20-\x7e]+$/.test(name) ? path : `in ${dir}`;
 }
 
 /** 이미 올라간 글 하나를 저장소에서 바로 읽어 옵니다. */
@@ -203,7 +211,7 @@ export async function saveRepoDraft(path: string, text: string, title: string, s
     const res = await gh<{ content: { sha: string } }>(`/contents/${path.split('/').map(encodeURIComponent).join('/')}`, {
       method: 'PUT',
       body: JSON.stringify({
-        message: `초안 보내기: ${title || '제목 없음'}`,
+        message: `Send draft ${asciiPath(path)}`,
         content: b64(new TextEncoder().encode(text)),
         branch: BRANCH,
         ...(sha ? { sha } : {}),

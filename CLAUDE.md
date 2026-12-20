@@ -20,6 +20,7 @@
 ## 커밋할 때
 
 - 커밋 작성자와 커미터는 모두 `vlmbuyd <vlmbuyd@users.noreply.github.com>` 하나뿐입니다. 공동 작업자나 생성 도구를 밝히는 줄은 넣지 않습니다.
+- 커밋 메시지는 어떤 AI 도구로 커밋하든 무조건 영어로 씁니다. 한글 제목이나 파일 이름도 메시지에 넣지 않습니다. `.githooks/commit-msg` 훅(`npm install` 이 켭니다)과 GitHub의 Commit messages in English 검사가 한글이 든 메시지를 잡습니다.
 - 전화번호, 인터뷰 참여자 닉네임, 테스트 계정은 올리지 않습니다.
 
 ## 그림을 만들 때
