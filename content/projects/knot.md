@@ -6,7 +6,7 @@ period: '2026.07 ~ 진행 중'
 start: 2026-07-01
 type: team
 team: 우아한테크코스 팀 프로젝트 (FE 3명, BE 2명)
-role: 기획과 디자인 전담, 탐색(SSE) 기능 개발, 오류 경험 설계, 팀 AI 워크플로우, QA, 팀 운영
+role: "팀 운영, 기획 및 디자인 전담, 탐색 기능 개발, 팀 AI 워크플로우 구축, QA"
 stack: [React, TypeScript, TanStack Query, Zustand, Vitest, Playwright]
 highlights:
   - 첫 사용 퍼널을 분석해 첫 문서까지 연 사용자 9% → 26%
