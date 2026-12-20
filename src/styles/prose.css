@@ -242,11 +242,14 @@
 .prose .book-summary-body > h3:first-child {
   margin-top: 1.1em;
 }
+/* 대목을 끊는 짧은 선. 끝까지 긋지 않고 가운데에 작게 둡니다. 앞뒤로 숨 돌릴 여백을 넉넉히 줍니다. */
 .prose hr {
   border: 0;
-  height: 1px;
+  width: min(88px, 24%);
+  height: 1.5px;
+  border-radius: 2px;
   background: var(--line-strong);
-  margin: 3em 0;
+  margin: 4.5em auto;
 }
 .prose img,
 .prose video {

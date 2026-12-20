@@ -199,7 +199,7 @@ export function ThumbSheet({
             </details>
           </>
         )}
-        {meta.category === 'journal' && meta.photo && <p className={s.hint}>일기 글은 대표 사진이 있으면 목록에서 사진이 먼저 보여요.</p>}
+        {(meta.category === 'journal' || meta.category === 'review') && meta.photo && <p className={s.hint}>일기와 감상 글은 대표 사진이 있으면 목록에서 사진이 먼저 보여요.</p>}
       </div>
     </Sheet>
   );

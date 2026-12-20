@@ -36,8 +36,8 @@ export function journalEntry(post: Post): RailEntry {
     excerpt: post.data.motif === 'boostcamp' ? post.data.description : excerpt(post),
     date: date.toISOString(),
     dateLabel: formatDate(date, 'short'),
-    // 사진이 먼저인 건 회고 글뿐입니다. 개발 글은 본문 머리와 같은 낙서를 씁니다.
-    picture: category === 'journal' && photo ? (
+    // 사진이 먼저인 건 회고와 감상 글뿐입니다. 개발 글은 본문 머리와 같은 낙서를 씁니다.
+    picture: (category === 'journal' || category === 'review') && photo ? (
       <img src={photo} style={journalPhotoStyle(photo)} loading="lazy" decoding="async" alt="" />
     ) : (
       <Thumbnail art={{ ...art, look: 'paper' }} shape="square" />

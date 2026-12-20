@@ -60,7 +60,7 @@ export default async function PostPage({ params }: Params) {
   const firstLine = post.body.split('\n').find((l) => l.trim()) ?? '';
   const opensWithImage = /^(>\s*)?(!\[|<img|<p[^>]*>\s*<img)/.test(firstLine.trim());
   // 머리에는 목록 카드와 같은 그림을 바탕 없이 둡니다. 사진은 목록에서도 사진을 쓰는 회고에만 붙입니다.
-  const headPhoto = category === 'journal' ? photo : undefined;
+  const headPhoto = category === 'journal' || category === 'review' ? photo : undefined;
   const cover = velogThumbnail && !opensWithImage && velogThumbnail !== headPhoto ? velogThumbnail : undefined;
 
   const all = getPosts();

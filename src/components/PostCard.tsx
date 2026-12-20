@@ -21,7 +21,7 @@ export default function PostCard({ post, index = 0, showDescription = true }: { 
       style={vars({ '--d': index % 4, ...sky.style })}
     >
       <SharedThumb id={post.id}>
-        {post.category === 'journal' && post.photo ? (
+        {(post.category === 'journal' || post.category === 'review') && post.photo ? (
           <div className={s.print}>
             <img src={post.photo} style={journalPhotoStyle(post.photo)} alt="" loading="lazy" decoding="async" />
           </div>
