@@ -6,6 +6,7 @@
  * 거미줄이 붙는 자리는 두 그림 모두 위쪽 가운데(x 100)라, 줄을 곧게 위로 이으면 그대로 매달린 모양이 됩니다.
  */
 import { COSMOS, STROKE } from '@ds/tokens';
+import { rng } from '@ds/visuals/hash';
 
 type Part = { d: string; fill?: 'red' | 'blue' | 'paper'; w?: number };
 
@@ -83,6 +84,47 @@ export default function WebGuest({ name, ink, paper }: { name: WebGuestName; ink
             strokeLinejoin="round"
           />
         ))}
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * 거미줄. 자로 그은 곧은 선이 아니라 연필로 위에서 아래로 쭉 내리그은 줄입니다.
+ * 마디마다 손이 떨린 만큼 살짝 휘고, 가는 줄을 한 번 더 덧그어 군데군데 어긋나게 겹치며,
+ * 손발이 붙잡은 아래 끝에는 줄을 감은 짧은 자국을 남깁니다. 다른 손님 낙서와 같은 연필 필터를 씌웁니다.
+ * 좌표는 화면 px 이고, 아래 끝(x 12, y len)이 그림에 닿는 자리입니다.
+ */
+export function WebLine({ len, seed, ink }: { len: number; seed: string; ink: string }) {
+  const W = COSMOS.visitor.web;
+  const r = rng('web:' + seed);
+  const strand = (shift: number, wobble: number) => {
+    const n = Math.max(3, Math.round(len / W.step));
+    let d = `M${12 + shift} ${len}`;
+    for (let i = 1; i <= n; i++) {
+      const y = len - (len * i) / n;
+      const x = 12 + shift + (i === n ? 0 : (r() - 0.5) * 2 * wobble);
+      const cx = 12 + shift + (r() - 0.5) * 2 * wobble;
+      d += ` Q${cx.toFixed(1)} ${(y + len / n / 2).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    }
+    return d;
+  };
+  const main = strand(0, W.wobble);
+  const retrace = strand(0.9, W.wobble * 1.4);
+  // 덧그은 줄은 처음부터 끝까지 잇지 않고 길게 끊어, 손으로 두 번 그은 자리만 겹쳐 보이게 합니다.
+  const dash = `${Math.round(60 + r() * 80)} ${Math.round(24 + r() * 40)} ${Math.round(110 + r() * 90)} ${Math.round(30 + r() * 30)}`;
+  const wrap = Array.from({ length: W.wrap }, (_, i) => {
+    const y = len - 6 - i * 4.2;
+    return `M${(9.2 + r()).toFixed(1)} ${(y + 1.6).toFixed(1)} L${(14.6 + r()).toFixed(1)} ${(y - 1.2).toFixed(1)}`;
+  }).join(' ');
+  return (
+    <svg width="24" height={len} viewBox={`0 0 24 ${len}`} overflow="visible" aria-hidden="true">
+      <g filter="url(#pencil-mark)" fill="none" stroke={ink} strokeLinecap="round" strokeLinejoin="round">
+        {/* 필터가 가는 선 둘레에서 잘리지 않도록 너비를 잡아 주는 빈 칸 */}
+        <rect width="24" height={len} fill="transparent" stroke="none" />
+        <path d={main} strokeWidth={W.width} />
+        <path d={retrace} strokeWidth={W.retrace} strokeDasharray={dash} opacity={0.6} />
+        <path d={wrap} strokeWidth={W.retrace} />
       </g>
     </svg>
   );

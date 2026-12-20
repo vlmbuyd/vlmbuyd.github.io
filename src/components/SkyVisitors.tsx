@@ -16,7 +16,7 @@
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Doodle from './Doodle';
-import WebGuest, { isWebGuest, WEB_TOP } from './WebGuest';
+import WebGuest, { isWebGuest, WEB_TOP, WebLine } from './WebGuest';
 import { COSMOS } from '@ds/tokens';
 import { eggsFor } from '@/lib/cosmos';
 import s from './SkyVisitors.module.css';
@@ -395,7 +395,9 @@ export default function SkyVisitors() {
           <span ref={midEl} className={s.mid} onPointerEnter={push} onPointerDown={push}>
             {isWebGuest(guest.name) ? (
               <span className={s.sway}>
-                <span className={s.web} />
+                <span className={s.web}>
+                  <WebLine len={webLen(guest)} seed={String(guest.key)} ink="var(--graphite)" />
+                </span>
                 <span className={s.webArt} data-face={travel(guest) < 0 ? 'left' : undefined}>
                   <WebGuest name={guest.name} ink="var(--graphite)" paper="var(--paper-raised)" />
                 </span>

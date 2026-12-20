@@ -60,12 +60,16 @@
 }
 .web {
   position: absolute;
-  left: calc(50% - 0.6px);
+  left: calc(50% - 12px);
   top: calc(var(--web-top) - var(--web-len));
-  width: 1.2px;
+  width: 24px;
   height: var(--web-len);
-  background: linear-gradient(to top, var(--graphite), color-mix(in srgb, var(--graphite) 55%, transparent));
-  opacity: 0.8;
+  opacity: 0.9;
+}
+.guest .web :global(svg) {
+  display: block;
+  width: 24px;
+  height: var(--web-len);
 }
 .webArt {
   display: block;
