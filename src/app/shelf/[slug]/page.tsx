@@ -67,10 +67,10 @@ export default async function SeriesPage({ params }: Params) {
           <Link href={personalSeries(series) ? '/shelf/#records' : '/shelf/#dev'} className={clsx('eyebrow', s.back)} data-reveal="">
             ← 서재
           </Link>
-          <h1 className={s.title} data-reveal="" style={vars({ '--d': 1 })}>
+          <h1 data-page-field="title" className={s.title} data-reveal="" style={vars({ '--d': 1 })}>
             {d.title}
           </h1>
-          <p className={clsx(s.desc, 'muted')} data-reveal="" style={vars({ '--d': 2 })}>
+          <p data-page-field="description" className={clsx(s.desc, 'muted')} data-reveal="" style={vars({ '--d': 2 })}>
             <Lines text={d.description} />
           </p>
           <p className={clsx(s.meta, 'mono')} data-reveal="" style={vars({ '--d': 3 })}>
@@ -107,7 +107,7 @@ export default async function SeriesPage({ params }: Params) {
               {d.book.read && <span className={clsx(s.textbookRead, 'mono')}>{d.book.read}</span>}
             </p>
           )}
-          {intro && <div className={clsx('prose', s.intro)} data-reveal="" dangerouslySetInnerHTML={{ __html: intro }} />}
+          {intro && <div data-page-body="" className={clsx('prose', s.intro)} data-reveal="" dangerouslySetInnerHTML={{ __html: intro }} />}
         </div>
       </header>
 
@@ -117,7 +117,7 @@ export default async function SeriesPage({ params }: Params) {
           <h2 className={s.groupTitle}>컨셉맵</h2>
           <p className={clsx(s.groupHint, 'faint')}>카드를 움직이고 화살표를 따라가며 개념 사이의 관계를 살펴보세요.</p>
           <div className={s.maps}>
-            {d.maps.map(m=><MapPreview key={m.id} {...m}/>)}
+            {d.maps.map((m, i) => <MapPreview key={m.id} {...m} field={'maps.' + i} />)}
           </div>
         </section>
       )}
@@ -136,7 +136,7 @@ export default async function SeriesPage({ params }: Params) {
                 <div>
                   <p className="eyebrow">{g.eyebrow}</p>
                   <h2 className={s.groupTitle}>{g.title}</h2>
-                  {g.hint && <p className={clsx(s.groupHint, 'faint')}>{lineBreaks(g.hint)}</p>}
+                  {g.hint && <p data-page-field="thread.note" className={clsx(s.groupHint, 'faint')}>{lineBreaks(g.hint)}</p>}
                 </div>
                 <QACount notes={g.items.length} asked={talk.filter((e) => e.kind === 'asked').length} answered={talk.filter((e) => e.kind === 'answered').length} />
               </div>
@@ -166,7 +166,7 @@ export default async function SeriesPage({ params }: Params) {
       {d.thread && !talk && (
         <section className={clsx('wrap', s.chapters)}>
           <p className="eyebrow">Discussion</p>
-          <QABoard {...d.thread} chapters={d.chapters} id="discussion" />
+          <QABoard {...d.thread} field="thread" chapters={d.chapters} id="discussion" />
         </section>
       )}
     </div>
@@ -199,12 +199,12 @@ function NoteChapters({ posts, chapters, parts: books = [], color, talk, group =
   };
   const rest = posts.filter((p) => !chapters.some((c) => inChapter(c)(p)));
   const talkOf = (i: number) => (talk ?? []).filter((e) => e.chapter === i).sort(byBookOrder);
-  const byChapter = chapters.map((c, i) => ({ ...c, items: posts.filter(inChapter(c)), qa: talkOf(i) }));
+  const byChapter = chapters.map((c, i) => ({ ...c, field: 'chapters.' + i, items: posts.filter(inChapter(c)), qa: talkOf(i) }));
   const inBook = (c: Chapter) => c.part !== undefined && c.part >= 1 && c.part <= books.length;
-  const parts: { title: string; note?: string; art?: string; items: Post[]; qa: QAItem[]; sections?: Section[] }[] = [
+  const parts: { field?: string; title: string; note?: string; art?: string; items: Post[]; qa: QAItem[]; sections?: Section[] }[] = [
     ...books.map((b, bi) => {
       const sections = byChapter.filter((c) => c.part === bi + 1 && (c.items.length > 0 || c.qa.length > 0));
-      return { ...b, items: sections.flatMap((c) => c.items), qa: sections.flatMap((c) => c.qa), sections };
+      return { ...b, field: 'parts.' + bi, items: sections.flatMap((c) => c.items), qa: sections.flatMap((c) => c.qa), sections };
     }),
     ...byChapter.filter((c) => !inBook(c)),
     { title: chapters.length ? (talk ? '그 밖의 기록' : '그 밖의 노트') : '노트', note: undefined, art: 'openbook', items: rest, qa: talkOf(-1) },
@@ -228,8 +228,8 @@ function NoteChapters({ posts, chapters, parts: books = [], color, talk, group =
                 <span className="mono">{first === last ? first : `${first} ~ ${last}`}</span>
               </p>
               <div className={s.cardBody}>
-                <h3>{c.title}</h3>
-                {c.note && <p className={s.cardNote}>{lineBreaks(c.note)}</p>}
+                <h3 data-page-field={c.field && c.field + '.title'}>{c.title}</h3>
+                {c.note && <p className={s.cardNote} data-page-field={c.field && c.field + '.note'}>{lineBreaks(c.note)}</p>}
                 <div className={s.cardFoot}>
                   <span className={s.cardCount}>
                     {c.sections && <span>장 {c.sections.length}개</span>}
@@ -314,7 +314,7 @@ function ChapterList({ posts, label }: { posts: Post[]; label?: (p: Post) => str
 function PostRows({ posts, groups }: { posts: Post[]; groups: { posts: string[]; label?: string; note: string }[] }) {
   const byId = new Map(posts.map((p) => [p.id, p]));
   const rows = groups
-    .map((g) => ({ ...g, items: g.posts.map((id) => byId.get(id)).filter((p): p is Post => Boolean(p)) }))
+    .map((g, i) => ({ ...g, field: 'postGroups.' + i, items: g.posts.map((id) => byId.get(id)).filter((p): p is Post => Boolean(p)) }))
     .filter((g) => g.items.length > 0);
   const grouped = new Set(rows.flatMap((r) => r.items.map((p) => p.id)));
   const rest = posts.filter((p) => !grouped.has(p.id));
@@ -332,7 +332,7 @@ function PostRows({ posts, groups }: { posts: Post[]; groups: { posts: string[];
             </div>
             <div className={s.postRowNote} data-reveal="">
               {r.label && <p className={s.postRowLabel}>{r.label}</p>}
-              <p className={s.postRowText}>{lineBreaks(r.note)}</p>
+              <p className={s.postRowText} data-page-field={r.field + '.note'}>{lineBreaks(r.note)}</p>
             </div>
           </div>
         );

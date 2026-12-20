@@ -11,8 +11,8 @@ color: ochre
 order: 20
 cover: /archive/watchface/watch-3.mp4
 frame: bare
-caseStudy: false
-archiveHref: /posts/processing-watch-face-디자인
+links:
+  - { label: 제작 과정 읽기, href: '/posts/processing-watch-face-디자인/' }
 point:
   title: 시간이라는 개념을 화면으로 옮기기
   body: 시간의 정의보다 되돌릴 수 없이 흘러간다는 특성에 주목해, 공룡이 멈추지 않고 달리고 배경이 하루의 흐름에 따라 바뀌도록 그렸습니다.

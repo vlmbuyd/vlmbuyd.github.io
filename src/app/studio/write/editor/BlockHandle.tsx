@@ -14,6 +14,8 @@ import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import clsx from 'clsx';
 import { BLOCKS } from './slash';
 import { currentBlock } from './extensions';
+import BoxSettings from './boxSettings';
+import { EDIT_BOX, isBox } from './boxView';
 import { bindBlockDrag } from './blockDrag';
 import { firstLineBox, isTurnId, turnItemTo, unitAtPoint, unitLeft } from './blocks';
 import { keyLabel } from './keys';
@@ -21,9 +23,18 @@ import s from '../write.module.css';
 
 type Target = { pos: number; top: number; left: number; height: number };
 
-const TURN_INTO = ['p', 'h1', 'h2', 'h3', 'h4', 'ul', 'ol', 'task', 'quote', 'question', 'code'];
+const TURN_INTO = ['p', 'h1', 'h2', 'h3', 'h4', 'ul', 'ol', 'task', 'quote', 'question', 'accordion', 'code'];
 
-export default function BlockHandle({ editor, onRevise }: { editor: Editor; onRevise: () => void }) {
+type Props = { editor: Editor; onRevise: () => void };
+
+export default function BlockHandle(props: Props) {
+  return <>
+    <Handle {...props} />
+    <BoxSettings editor={props.editor} />
+  </>;
+}
+
+function Handle({ editor, onRevise }: Props) {
   const [target, setTarget] = useState<Target | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -109,7 +120,7 @@ export default function BlockHandle({ editor, onRevise }: { editor: Editor; onRe
     const node = editor.state.doc.nodeAt(target.pos);
     if (!node) return false;
     const inside = node.isTextblock ? target.pos + 1 : target.pos + 2;
-    const tr = editor.state.tr.setSelection(node.isAtom ? NodeSelection.create(editor.state.doc, target.pos) : TextSelection.near(editor.state.doc.resolve(Math.min(inside, editor.state.doc.content.size))));
+    const tr = editor.state.tr.setSelection(node.isAtom || isBox(node) ? NodeSelection.create(editor.state.doc, target.pos) : TextSelection.near(editor.state.doc.resolve(Math.min(inside, editor.state.doc.content.size))));
     editor.view.dispatch(tr);
     return true;
   };
@@ -155,6 +166,9 @@ export default function BlockHandle({ editor, onRevise }: { editor: Editor; onRe
   };
 
   if (!target) return <div ref={wrap} className={s.handleHost} />;
+  const menuNode = menuOpen && target.pos < editor.state.doc.content.size ? editor.state.doc.nodeAt(target.pos) : null;
+  const box = isBox(menuNode);
+  const canTurn = menuNode && !box && menuNode.type.name !== 'table';
   return (
     <div ref={wrap} className={s.handleHost}>
       <div
@@ -193,21 +207,32 @@ export default function BlockHandle({ editor, onRevise }: { editor: Editor; onRe
             <button type="button" role="menuitem" onClick={() => run(() => editor.commands.duplicateBlock())}>
               복제 <kbd>{keyLabel('⌘D')}</kbd>
             </button>
-            <button type="button" role="menuitem" onClick={() => run(onRevise)}>
-              이 블록 퇴고 <kbd>{keyLabel('⌘J')}</kbd>
-            </button>
+            {box ? (
+              <button type="button" role="menuitem" onClick={() => {
+                setMenuOpen(false);
+                editor.view.dom.dispatchEvent(new CustomEvent(EDIT_BOX, { detail: target.pos }));
+              }}>{menuNode?.type.name === 'blockquote' ? '인용문 색상 바꾸기' : '제목과 색상 바꾸기'}</button>
+            ) : (
+              <button type="button" role="menuitem" onClick={() => run(onRevise)}>
+                이 블록 퇴고 <kbd>{keyLabel('⌘J')}</kbd>
+              </button>
+            )}
             <button type="button" role="menuitem" className={s.danger} onClick={() => run(() => editor.commands.deleteBlock())}>
               삭제
             </button>
-            <p className={s.menuLabel}>바꾸기</p>
-            <div className={s.turnGrid}>
-              {BLOCKS.filter((b) => TURN_INTO.includes(b.id)).map((b) => (
-                <button key={b.id} type="button" role="menuitem" className={clsx(s.turn)} title={b.label} onClick={() => turn(b)}>
-                  <span>{b.icon}</span>
-                  {b.label}
-                </button>
-              ))}
-            </div>
+            {canTurn && (
+              <>
+                <p className={s.menuLabel}>바꾸기</p>
+                <div className={s.turnGrid}>
+                  {BLOCKS.filter((b) => TURN_INTO.includes(b.id)).map((b) => (
+                    <button key={b.id} type="button" role="menuitem" className={clsx(s.turn)} title={b.label} onClick={() => turn(b)}>
+                      <span>{b.icon}</span>
+                      {b.label}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </>
       )}

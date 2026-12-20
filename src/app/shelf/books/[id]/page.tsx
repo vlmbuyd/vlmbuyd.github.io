@@ -107,7 +107,7 @@ export default async function BookPage({ params }: Params) {
             ← 서평
           </Link>
           <div className={s.bookTitle}>
-            <h1 className={s.title}>{b.title}</h1>
+            <h1 className={s.title} data-page-field="title">{b.title}</h1>
             <a
               className={s.buyBtn}
               href={b.buy}
@@ -135,7 +135,7 @@ export default async function BookPage({ params }: Params) {
           </div>
           <p className={s.meta}>
             {reading && <span className="accent">읽는 중</span>}
-            <span>{b.author}</span>
+            <span data-page-field="author">{b.author}</span>
             <span>{[...b.categories, b.format].filter(Boolean).join(' / ')}</span>
             {b.stars > 0 && (
               <span className={s.stars} aria-label={`별 ${b.stars}개`}>
@@ -144,11 +144,11 @@ export default async function BookPage({ params }: Params) {
               </span>
             )}
           </p>
-          {b.line && <p className={s.line}>{lineBreaks(b.line)}</p>}
+          {b.line && <p className={s.line} data-page-field="line">{lineBreaks(b.line)}</p>}
           <dl className={s.stats}>
             <div>
               <dt>{reading ? '읽기 시작' : b.started && b.finished ? '읽은 기간' : '완독일'}</dt>
-              <dd>{reading ? dateLabel(b.started) : period}</dd>
+              <dd data-page-field={!reading && !b.finished && b.when ? 'when' : undefined}>{reading ? dateLabel(b.started) : period}</dd>
             </div>
             {reading && b.lastMarkedPage > 0 && (
               <div>
@@ -184,7 +184,7 @@ export default async function BookPage({ params }: Params) {
 
       <ReadingFlow>
         {visible.map((sec, si) => (
-          <div key={sec.id ?? `top-${si}`} className={s.flowSec}>
+          <div key={sec.id ?? `top-${si}`} className={s.flowSec} data-page-body="">
             {sec.title && (
               <h2 id={sec.id} className={s.flowHead} data-reveal="">
                 {sec.title}

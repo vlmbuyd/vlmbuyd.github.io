@@ -46,7 +46,7 @@ function copyDocument(text: string, page: string): PageDocument {
 type Slice = Field & { start: number; end: number; suffix?: string };
 
 /** 원본의 값 위치만 기록합니다. YAML 전체를 다시 쓰면 링크, 주석, 날짜 표기까지 바뀝니다. */
-export function pageDocument(text: string, source: Pick<PageSource, 'path' | 'part' | 'copy'>): PageDocument {
+export function pageDocument(text: string, source: Pick<PageSource, 'path' | 'part' | 'copy'>, keepSource = false): PageDocument {
   if (source.copy) return copyDocument(text, source.copy);
   const head = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
   if (!head) throw Error('파일의 머리말을 찾지 못했어요.');
@@ -102,7 +102,7 @@ export function pageDocument(text: string, source: Pick<PageSource, 'path' | 'pa
       const raw = block[0].trim();
       if (!raw) continue;
       const at = bodyStart + start + block.index + block[0].indexOf(raw);
-      const value = raw.replace(/\\\r?\n/g, '\n').replace(/\r\n/g, '\n');
+      const value = keepSource ? raw : raw.replace(/\\\r?\n/g, '\n').replace(/\r\n/g, '\n');
       fields.push({ key: 'body.' + at, section, label: '본문', markdown: true, value, start: at, end: at + raw.length });
     }
   }

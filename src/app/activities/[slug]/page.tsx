@@ -35,12 +35,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return row ? { title: row.activity.data.title, description: row.activity.data.summary } : {};
 }
 
-function PartHeading({ name, eyebrow = 'PART', note }: { name: string; eyebrow?: string; note?: string }) {
+function PartHeading({ name, eyebrow = 'PART', note, noteField }: { name: string; eyebrow?: string; note?: string; noteField?: string }) {
   return (
     <header className="wrap part-head" id={slugify(name)} data-reveal="">
       <span className="eyebrow">{eyebrow}</span>
       <h2>{name}</h2>
-      {note && <p className="muted"><Lines text={note} /></p>}
+      {note && <p className="muted" data-page-field={noteField}><Lines text={note} /></p>}
       <hr className="pencil-divider" />
     </header>
   );
@@ -64,17 +64,18 @@ export default async function ActivityPage({ params }: Params) {
   });
 
   const records = await Promise.all(
-    d.records.map(async (g) => ({
+    d.records.map(async (g, index) => ({
       ...g,
+      field: `records.${index}`,
       items: await Promise.all(
-        g.items.map(async (it) => {
+        g.items.map(async (it, k) => {
           const main = resolve(it.href);
           const extra = it.extra.map((l) => {
             const r = resolve(l.href);
             return { label: l.label, href: r.href!, internal: r.internal, embed: l.embed };
           });
           const html = it.view?.type === 'doc' ? await docHtml(it.view.file, it.view.lang) : undefined;
-          return { ...it, main, extra, html };
+          return { ...it, main, extra, html, field: `records.${index}.items.${k}` };
         }),
       ),
     })),
@@ -105,7 +106,9 @@ export default async function ActivityPage({ params }: Params) {
         return g ? [{ depth: g.part ? 3 : 2, slug: slugify(g.group), text: g.group }] : [];
       })
     : [];
-  const partNote: Record<string, { eyebrow: string; note?: string }> = Object.fromEntries((d.parts ?? []).map((p) => [p.name, { eyebrow: p.eyebrow, note: p.note }]));
+  const partNote = Object.fromEntries((d.parts ?? []).map((p, index) => [p.name, {
+    eyebrow: p.eyebrow, note: p.note, noteField: `parts.${index}.note`,
+  }]));
 
   return (
     <div className="activity">
@@ -114,10 +117,10 @@ export default async function ActivityPage({ params }: Params) {
           <Link href="/activities" className="eyebrow back" data-reveal="">
             {KIND_LABEL[d.kind]}
           </Link>
-          <h1 data-reveal="" style={vars({ '--d': 1 })}>
+          <h1 data-page-field="title" data-reveal="" style={vars({ '--d': 1 })}>
             {d.title}
           </h1>
-          <p className="role" data-reveal="" style={vars({ '--d': 2 })}>
+          <p className="role" data-page-field="role" data-reveal="" style={vars({ '--d': 2 })}>
             {lineBreaks(d.role)}
           </p>
         </div>
@@ -149,11 +152,11 @@ export default async function ActivityPage({ params }: Params) {
           <dl>
             <div>
               <dt>기간</dt>
-              <dd>{d.period}</dd>
+              <dd data-page-field="period">{d.period}</dd>
             </div>
             <div>
               <dt>역할</dt>
-              <dd>{lineBreaks(d.role)}</dd>
+              <dd data-page-field="role">{lineBreaks(d.role)}</dd>
             </div>
           </dl>
           {d.links.length > 0 && (
@@ -172,8 +175,8 @@ export default async function ActivityPage({ params }: Params) {
           )}
         </aside>
         <div className="main-col" data-reveal="" style={vars({ '--d': 1 })}>
-          <p className="summary"><Lines text={d.summary} /></p>
-          {body && <div className="prose" dangerouslySetInnerHTML={{ __html: body }} />}
+          <p className="summary" data-page-field="summary"><Lines text={d.summary} /></p>
+          {body && <div className="prose" data-page-body="" dangerouslySetInnerHTML={{ __html: body }} />}
         </div>
       </div>
 
@@ -218,7 +221,7 @@ export default async function ActivityPage({ params }: Params) {
         const topLevel = !g.part;
         return (
         <Fragment key={g.group}>
-        {topLevel && <PartHeading name={g.group} eyebrow={g.eyebrow} note={g.note} />}
+        {topLevel && <PartHeading name={g.group} eyebrow={g.eyebrow} note={g.note} noteField={g.field + '.note'} />}
         <section className={clsx("wrap block in-part", g.art && "has-art", topLevel && "after-part")} id={topLevel ? undefined : slugify(g.group)}>
           {g.art && (
             <div className="block-art" aria-hidden="true" data-reveal="">
@@ -234,7 +237,7 @@ export default async function ActivityPage({ params }: Params) {
                 <span className="mono faint">{String(g.items.length).padStart(2, '0')}</span>
               </div>
               {g.note && (
-                <p className="muted group-note" data-reveal="">
+                <p className="muted group-note" data-page-field={g.field + '.note'} data-reveal="">
                   <Lines text={g.note} />
                 </p>
               )}
@@ -242,7 +245,7 @@ export default async function ActivityPage({ params }: Params) {
           )}
           {g.feature === 'talk' && d.talk && <TalkFeature {...d.talk} related={talkRelated} />}
           {g.display === 'levels' ? (
-            <RetroLevels lessons={g.lessons.map((l) => ({ ...l, links: l.links.map((x) => ({ ...x, ...resolve(x.href) })) }))} items={g.items} />
+            <RetroLevels field={g.field} lessons={g.lessons.map((l) => ({ ...l, links: l.links.map((x) => ({ ...x, ...resolve(x.href) })) }))} items={g.items} />
           ) : g.display === 'studies' ? (
             <ul className="study-cards">
               {g.items.map((it, k) => (
@@ -252,8 +255,8 @@ export default async function ActivityPage({ params }: Params) {
                       <Doodle name={it.art ?? 'books'} ink="var(--graphite)" paper="var(--surface-2)" tint="var(--accent)" weight={4.6} className="dancer" />
                     </span>
                     <span className="mono faint study-card-num">{String(k + 1).padStart(2, '0')}</span>
-                    <strong className="study-card-title">{it.title}</strong>
-                    {it.note && <span className="study-card-note">{lineBreaks(it.note)}</span>}
+                    <strong className="study-card-title" data-page-field={it.field + '.title'}>{it.title}</strong>
+                    {it.note && <span className="study-card-note" data-page-field={it.field + '.note'}>{lineBreaks(it.note)}</span>}
                   </a>
                   {it.extra.length > 0 && (
                     <div className="study-card-links">
@@ -276,26 +279,26 @@ export default async function ActivityPage({ params }: Params) {
                     <div className="mission-head">
                       {it.main.href ? (
                         <a className="mission-title" href={it.main.href} {...(it.main.internal ? {} : { target: '_blank', rel: 'noopener' })}>
-                          {it.title} <span className="r-arrow" aria-hidden="true">{it.main.internal ? '→' : '↗'}</span>
+                          <span data-page-field={it.field + '.title'}>{it.title}</span> <span className="r-arrow" aria-hidden="true">{it.main.internal ? '→' : '↗'}</span>
                         </a>
                       ) : (
-                        <h3 className="mission-title">{it.title}</h3>
+                        <h3 className="mission-title" data-page-field={it.field + '.title'}>{it.title}</h3>
                       )}
-                      {it.meta && <span className="r-meta mono">{it.meta}</span>}
+                      {it.meta && <span className="r-meta mono" data-page-field={it.field + '.meta'}>{it.meta}</span>}
                     </div>
-                    {it.note && <p className="r-note">{lineBreaks(it.note)}</p>}
+                    {it.note && <p className="r-note" data-page-field={it.field + '.note'}>{lineBreaks(it.note)}</p>}
                     {(it.wrestled || it.learned) && (
                       <dl className="mission-notes">
                         {it.wrestled && (
                           <div>
                             <dt>고민한 것</dt>
-                            <dd>{lineBreaks(it.wrestled)}</dd>
+                            <dd data-page-field={it.field + '.wrestled'}>{lineBreaks(it.wrestled)}</dd>
                           </div>
                         )}
                         {it.learned && (
                           <div>
                             <dt>배운 것</dt>
-                            <dd>{lineBreaks(it.learned)}</dd>
+                            <dd data-page-field={it.field + '.learned'}>{lineBreaks(it.learned)}</dd>
                           </div>
                         )}
                       </dl>
@@ -321,8 +324,8 @@ export default async function ActivityPage({ params }: Params) {
                   <PostCard key={it.title} post={toSummary(post)} index={k} showDescription={false} />
                 ) : (
                   <a key={it.title} className="post-card-fallback" href={it.main.href} target="_blank" rel="noopener">
-                    <span className="mono faint">{it.meta}</span>
-                    <strong>{it.title} ↗</strong>
+                    <span className="mono faint" data-page-field={it.meta ? it.field + '.meta' : undefined}>{it.meta}</span>
+                    <strong><span data-page-field={it.field + '.title'}>{it.title}</span> ↗</strong>
                   </a>
                 );
               })}
@@ -353,15 +356,15 @@ export default async function ActivityPage({ params }: Params) {
                   {!(topLevel && k === 0) && <PluckLine tone="quiet" />}
                   <div className={clsx('record', it.photo && 'with-photo')}>
                     <div className="r-text">
-                      {it.meta && <span className="r-meta mono">{it.meta}</span>}
+                      {it.meta && <span className="r-meta mono" data-page-field={it.field + '.meta'}>{it.meta}</span>}
                       {it.presentation ? (
-                        <Presentation deck={it.presentation} title={it.title} note={it.note}>
+                        <Presentation field={it.field} deck={it.presentation} title={it.title} note={it.note}>
                           {links}
                         </Presentation>
                       ) : (
                         <>
                           {it.view ? (
-                            <button type="button" className="r-title" aria-haspopup="dialog" data-view-open={'view-' + uid}>
+                            <button type="button" className="r-title" data-page-field={it.field + '.title'} aria-haspopup="dialog" data-view-open={'view-' + uid}>
                               {it.title}
                             </button>
                           ) : it.main.href ? (
@@ -372,15 +375,15 @@ export default async function ActivityPage({ params }: Params) {
                               href={it.main.href}
                               {...(it.main.internal ? {} : { target: '_blank', rel: 'noopener' })}
                             >
-                              {it.title}{' '}
+                              <span data-page-field={it.field + '.title'}>{it.title}</span>{' '}
                               <span className="r-arrow" aria-hidden="true">
                                 {it.main.internal ? '→' : '↗'}
                               </span>
                             </a>
                           ) : (
-                            <p className="r-title">{it.title}</p>
+                            <p className="r-title" data-page-field={it.field + '.title'}>{it.title}</p>
                           )}
-                          {it.note && <p className="r-note">{lineBreaks(it.note)}</p>}
+                          {it.note && <p className="r-note" data-page-field={it.field + '.note'}>{lineBreaks(it.note)}</p>}
                           {(it.extra.length > 0 || it.view) && (
                             <div className="r-actions">
                               {it.view && (
@@ -442,11 +445,11 @@ export default async function ActivityPage({ params }: Params) {
   );
 }
 
-type LevelItem = { title: string; meta?: string; note?: string; level?: string; main: { href?: string; internal?: boolean } };
+type LevelItem = { field: string; title: string; meta?: string; note?: string; level?: string; main: { href?: string; internal?: boolean } };
 type Lesson = { label: string; found: string; action: string; result: string; links: { label: string; href?: string; internal?: boolean }[] };
 
 /** 회고를 레벨마다 한 줄로 나누고, 회고에서 찾은 문제와 액션 아이템을 위에 둡니다. */
-function RetroLevels({ lessons, items }: { lessons: Lesson[]; items: LevelItem[] }) {
+function RetroLevels({ field, lessons, items }: { field: string; lessons: Lesson[]; items: LevelItem[] }) {
   const levels = [...new Set(items.map((it) => it.level ?? '그 밖의 회고'))];
   const ext = (internal?: boolean) => (internal ? {} : { target: '_blank', rel: 'noopener' });
   return (
@@ -456,14 +459,14 @@ function RetroLevels({ lessons, items }: { lessons: Lesson[]; items: LevelItem[]
           {lessons.map((l, i) => (
             <article key={l.label} className="lesson" data-reveal="" style={vars({ '--d': i })}>
               <p className="lesson-label">{l.label}</p>
-              <p className="lesson-found">{lineBreaks(l.found)}</p>
+              <p className="lesson-found" data-page-field={`${field}.lessons.${i}.found`}>{lineBreaks(l.found)}</p>
               <p className="lesson-action">
-                <span className="lesson-chip">액션 아이템</span> {lineBreaks(l.action)}
+                <span className="lesson-chip">액션 아이템</span> <span data-page-field={`${field}.lessons.${i}.action`}>{lineBreaks(l.action)}</span>
               </p>
               <span className="lesson-arrow hand" aria-hidden="true">
                 ↓
               </span>
-              <p className="lesson-result">{lineBreaks(l.result)}</p>
+              <p className="lesson-result" data-page-field={`${field}.lessons.${i}.result`}>{lineBreaks(l.result)}</p>
               <div className="lesson-links">
                 {l.links.map((x) =>
                   x.href ? (
@@ -489,11 +492,11 @@ function RetroLevels({ lessons, items }: { lessons: Lesson[]; items: LevelItem[]
               <div className="level-items">
                 {list.map((it) => (
                   <a key={it.title} className="level-card" href={it.main.href} {...ext(it.main.internal)}>
-                    <span className="mono faint">{it.meta}</span>
+                    <span className="mono faint" data-page-field={it.meta ? it.field + '.meta' : undefined}>{it.meta}</span>
                     <strong>
-                      {it.title} <span aria-hidden="true">{it.main.internal ? '→' : '↗'}</span>
+                      <span data-page-field={it.field + '.title'}>{it.title}</span> <span aria-hidden="true">{it.main.internal ? '→' : '↗'}</span>
                     </strong>
-                    {it.note && <span className="muted">{lineBreaks(it.note)}</span>}
+                    {it.note && <span className="muted" data-page-field={it.field + '.note'}>{lineBreaks(it.note)}</span>}
                   </a>
                 ))}
               </div>

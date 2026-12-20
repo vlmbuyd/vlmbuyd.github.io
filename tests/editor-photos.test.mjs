@@ -94,3 +94,19 @@ test('범위를 벗어난 값이나 태그를 넣어도 스타일과 속성으�
   assert.doesNotMatch(out, /javascript:| onerror="|color:red/);
   assert.match(out, /&lt;\/span&gt;&lt;img onerror=&quot;bad\(\)&quot;&gt;/);
 });
+
+test('캐러셀은 명시적으로 선택한 행에만 표시하고 링크와 임시 이미지 주소를 유지한다', async () => {
+  for (const carousel of [false, 1, 'true', null, {}]) assert.equal(normalizePhoto({ carousel }), null);
+  const photo = { ...attrs.photo, carousel: true };
+  assert.deepEqual(readPhotoComment(photoComment(photo)), photo);
+  const first = { ...image, attrs: { ...attrs, photo } };
+  const second = { type: 'image', attrs: { src: '/두번째.jpg', alt: '둘', title: null, photo: { carousel: true } } };
+  const content = [first, { type: 'softBreak' }, second];
+  const md = docToMarkdown({ type: 'doc', content: [{ type: 'paragraph', content }] });
+  assert.deepEqual(draftImageIds(md), ['123abc456def']);
+  assert.deepEqual(markdownToDoc(md).content[0].content, content);
+  const out = await html(md);
+  assert.match(out, /class="img-row" data-count="2" data-film/);
+  assert.equal(out.match(/class="photo-frame"[^>]*data-carousel/g)?.length, 2);
+  assert.doesNotMatch(await html(body), /data-carousel/);
+});

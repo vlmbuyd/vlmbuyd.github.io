@@ -1,7 +1,7 @@
 import { NodeSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { currentUnit, dropAt, edgeSpeed, moveUnit, photoUnit, type Unit } from './blocks';
-import { photoRowState, placeBeside } from './photoRows';
+import { clearDetachedCarousel, photoRowState, placeBeside } from './photoRows';
 import s from '../write.module.css';
 
 function imagePosition(view: EditorView, dom: Element) {
@@ -188,6 +188,7 @@ export function bindBlockDrag(view: EditorView, area: HTMLElement, onHold: (held
       const { drop, beside } = measure();
       const tr = beside?.tr ?? (drop && moveUnit(view.state, unit, drop));
       if (!tr) return;
+      if (!beside && from != null) clearDetachedCarousel(tr, from);
       view.dispatch(tr);
       view.focus();
       onMove();

@@ -54,7 +54,7 @@ export default function ShelfPage() {
         <h2>
           학습 노트 <small>{study.length}권</small>
         </h2>
-        <p>{lineBreaks(copy['/shelf']['학습 노트'])}</p>
+        <p data-page-field="학습 노트">{lineBreaks(copy['/shelf']['학습 노트'])}</p>
       </div>
       <div className={s.volumes}>
         {newestStudyFirst(study)
@@ -75,7 +75,7 @@ export default function ShelfPage() {
           <h2>
             시리즈 <small>{writing.length}개</small>
           </h2>
-          <p>{lineBreaks(copy['/shelf']['시리즈'])}</p>
+          <p data-page-field="시리즈">{lineBreaks(copy['/shelf']['시리즈'])}</p>
         </div>
       )}
       <div className={s.series}>
@@ -93,10 +93,10 @@ export default function ShelfPage() {
 
   const introLines = (
     <>
-      <p>{lineBreaks(copy['/shelf']['서평과 감상평 1'])}</p>
-      <p>{lineBreaks(copy['/shelf']['서평과 감상평 2'])}</p>
-      <p>{lineBreaks(copy['/shelf']['서평과 감상평 3'])}</p>
-      <p>{lineBreaks(copy['/shelf']['서평과 감상평 4'])}</p>
+      <p data-page-field="서평과 감상평 1">{lineBreaks(copy['/shelf']['서평과 감상평 1'])}</p>
+      <p data-page-field="서평과 감상평 2">{lineBreaks(copy['/shelf']['서평과 감상평 2'])}</p>
+      <p data-page-field="서평과 감상평 3">{lineBreaks(copy['/shelf']['서평과 감상평 3'])}</p>
+      <p data-page-field="서평과 감상평 4">{lineBreaks(copy['/shelf']['서평과 감상평 4'])}</p>
     </>
   );
   // 서평 곁에는 돌을 밀어 올리는 시지프스, 감상평 곁에는 자유의 날개 문장과 나뭇잎 머리띠.
@@ -145,7 +145,7 @@ export default function ShelfPage() {
       ) : (
         <div className={s.emptyReviews}>
           <Doodle name="clapper" ink="var(--text)" paper="var(--surface-2)" />
-          <p>{lineBreaks(copy['/shelf']['감상평이 없을 때'])}</p>
+          <p data-page-field="감상평이 없을 때">{lineBreaks(copy['/shelf']['감상평이 없을 때'])}</p>
         </div>
       )}
     </>

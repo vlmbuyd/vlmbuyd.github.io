@@ -429,6 +429,7 @@ function Sheet({ item, tilt, current }: { item: DiaryItem; tilt: -1 | 0 | 1; cur
     <article
       className={s.sheet}
       data-entry={item.id}
+      data-page-entry={item.id}
       data-current={current || undefined}
       data-tilt={tilt}
       id={item.id}
@@ -440,9 +441,9 @@ function Sheet({ item, tilt, current }: { item: DiaryItem; tilt: -1 | 0 | 1; cur
         <time className="hand" dateTime={item.iso}>
           {handDate(item.iso)}
         </time>
-        {item.when && <span className={s.when}>{item.when}</span>}
+        {item.when && <span className={s.when} data-page-field="when">{item.when}</span>}
       </header>
-      <h3 id={`h-${item.id}`} className={clsx(s.sheetTitle, 'hand', !item.title && 'sr-only')}>
+      <h3 id={`h-${item.id}`} className={clsx(s.sheetTitle, 'hand', !item.title && 'sr-only')} data-page-field={item.title ? 'title' : undefined}>
         {item.title ?? item.preview}
         {item.title && (
           <svg className={s.titleStroke} viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
@@ -455,14 +456,14 @@ function Sheet({ item, tilt, current }: { item: DiaryItem; tilt: -1 | 0 | 1; cur
           {item.margin}
         </div>
       )}
-      <div className={s.body} dangerouslySetInnerHTML={{ __html: item.html }} />
+      <div className={s.body} data-page-body="" dangerouslySetInnerHTML={{ __html: item.html }} />
       {item.more?.map((part) => (
-        <section key={part.id} id={part.id} className={s.part} aria-labelledby={`h-${part.id}`}>
+        <section key={part.id} id={part.id} data-page-entry={part.id} className={s.part} aria-labelledby={`h-${part.id}`}>
           <svg className={s.partRule} viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
             <path d={underlinePath('part' + part.id)} pathLength={1} />
           </svg>
-          {part.when && <span className={s.when}>{part.when}</span>}
-          <h3 id={`h-${part.id}`} className={clsx(s.sheetTitle, 'hand', !part.title && 'sr-only')}>
+          {part.when && <span className={s.when} data-page-field="when">{part.when}</span>}
+          <h3 id={`h-${part.id}`} className={clsx(s.sheetTitle, 'hand', !part.title && 'sr-only')} data-page-field={part.title ? 'title' : undefined}>
             {part.title ?? part.preview}
             {part.title && (
               <svg className={s.titleStroke} viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
@@ -470,7 +471,7 @@ function Sheet({ item, tilt, current }: { item: DiaryItem; tilt: -1 | 0 | 1; cur
               </svg>
             )}
           </h3>
-          <div className={s.body} dangerouslySetInnerHTML={{ __html: part.html }} />
+          <div className={s.body} data-page-body="" dangerouslySetInnerHTML={{ __html: part.html }} />
         </section>
       ))}
       <svg className={s.endMark} viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">

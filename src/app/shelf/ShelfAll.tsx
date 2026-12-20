@@ -15,7 +15,7 @@ export default function ShelfAll({ title, intro, count, children }: { title: str
         <h1>
           {title} <small>{count}</small>
         </h1>
-        <p>{lineBreaks(intro)}</p>
+        <p data-page-field="소개">{lineBreaks(intro)}</p>
       </header>
       {children}
     </div>

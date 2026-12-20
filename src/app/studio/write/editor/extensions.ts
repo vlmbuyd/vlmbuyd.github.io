@@ -7,6 +7,7 @@
  */
 import { Extension, InputRule, Mark, Node, mergeAttributes, markInputRule, textInputRule, wrappingInputRule, type CommandProps, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import Blockquote from '@tiptap/extension-blockquote';
 import { BlogCodeBlock } from './sketchView';
 import Bold from '@tiptap/extension-bold';
 import Code from '@tiptap/extension-code';
@@ -18,6 +19,7 @@ import { NodeSelection, Plugin, TextSelection, type EditorState } from '@tiptap/
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { currentUnit, indentUnit, itemOfFirstParagraph, outdentUnit, turnItemTo, type TurnId } from './blocks';
 import { isMac } from './keys';
+import { boxColor, boxKind, boxSpec, boxView } from './boxView';
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -73,50 +75,55 @@ const HandCircle = Mark.create({
 
 /* ───────────────────────── 궁금한 점 상자 ───────────────────────── */
 
-/** 블로그 렌더러(src/lib/markdown-shared.ts)의 > [!종류] 상자와 같은 이름표 */
-export const CALLOUT_LABELS: Record<string, string> = {
-  question: '궁금한 점',
-  quote: '책 속 문장',
-  tip: '핵심',
-  warning: '헷갈리기 쉬운 점',
-  note: '덧붙임',
-  conclusion: '정리된 결론',
-  open: '남은 질문',
-};
-
 const QuestionCallout = Node.create({
   name: 'questionCallout',
   group: 'block',
   content: 'block+',
   defining: true,
-  addAttributes: () => ({ kind: { default: 'question' } }),
-  parseHTML: () => [
-    { tag: 'aside[data-callout]', contentElement: '[data-callout-body]', getAttrs: (el) => ({ kind: (el as HTMLElement).dataset.callout || 'question' }) },
-  ],
-  renderHTML: ({ node, HTMLAttributes }) => {
-    const kind = String(node.attrs.kind || 'question');
-    const { kind: _k, ...rest } = HTMLAttributes;
-    return [
-      'aside',
-      mergeAttributes(rest, { class: `study-question callout callout-${kind}`, 'data-callout': kind }),
-      ['div', { class: 'question-label hand', contenteditable: 'false' }, CALLOUT_LABELS[kind] ?? kind],
-      ['div', { 'data-callout-body': '' }, 0],
-    ];
-  },
+  addAttributes: () => ({
+    kind: { default: 'question', parseHTML: el => boxKind(el.dataset.callout ?? '') },
+    label: { default: null, parseHTML: el => el.dataset.boxLabel || null },
+    color: { default: null, parseHTML: el => boxColor(el.dataset.boxColor) },
+  }),
+  parseHTML: () => [{ tag: 'aside[data-callout]', contentElement: '[data-callout-body]' }],
+  renderHTML: ({ node }) => boxSpec(node),
+  addNodeView: () => boxView,
   addCommands() {
     return {
       toggleQuestion:
         () =>
         ({ commands, editor }) =>
-          editor.isActive(this.name) ? commands.lift(this.name) : commands.wrapIn(this.name),
+          !editor.isActive('table') && (editor.isActive(this.name) ? commands.lift(this.name) : commands.wrapIn(this.name)),
     };
   },
   addKeyboardShortcuts() {
     return { 'Mod-Shift-q': () => this.editor.commands.toggleQuestion() };
   },
   addInputRules() {
-    return [wrappingInputRule({ find: /^\?\?\s$/, type: this.type })];
+    return [wrappingInputRule({
+      find: text => /^\?\?\s$/.test(text) && !this.editor.isActive('table') ? { text, index: 0 } : null,
+      type: this.type,
+      joinPredicate: () => false,
+    })];
   },
+});
+
+const Accordion = Node.create({
+  name: 'accordion',
+  group: 'block',
+  content: 'block+',
+  defining: true,
+  addAttributes: () => ({
+    title: { default: '', parseHTML: el => el.dataset.boxTitle ?? el.querySelector('.book-summary-title')?.textContent ?? '' },
+    tag: { default: '', parseHTML: el => el.dataset.boxTag ?? el.querySelector('.book-summary-tag')?.textContent ?? '' },
+    color: { default: 'blue', parseHTML: el => boxColor(el.dataset.boxColor) },
+    // 붙여 넣은 토글은 새 글의 다른 문단을 흡수하지 않도록 시작과 끝을 둘 다 명시합니다.
+    legacy: { default: false, rendered: false },
+    marker: { default: false, rendered: false },
+  }),
+  parseHTML: () => [{ tag: 'details.book-summary', contentElement: '.book-summary-body' }],
+  renderHTML: ({ node }) => boxSpec(node),
+  addNodeView: () => boxView,
 });
 
 /* ───────────────────────── 원문 그대로 두는 HTML ───────────────────────── */
@@ -492,6 +499,7 @@ const NotionKeys = Extension.create({
 export function blogExtensions(opts: { placeholder?: string } = {}) {
   return [
     StarterKit.configure({
+      blockquote: false,
       underline: false,
       trailingNode: {},
       heading: { levels: [1, 2, 3, 4, 5, 6] },
@@ -503,6 +511,13 @@ export function blogExtensions(opts: { placeholder?: string } = {}) {
       orderedList: false,
       listItem: false,
       codeBlock: false,
+    }),
+    Blockquote.extend({
+      addAttributes: () => ({
+        color: { default: null, parseHTML: el => boxColor(el.dataset.boxColor) },
+      }),
+      renderHTML: ({ node }) => boxSpec(node),
+      addNodeView: () => boxView,
     }),
     BlogCodeBlock,
     // 기존 글의 굵은 글자나 손 밑줄 안에 있는 인라인 코드도 서식을 보존합니다.
@@ -550,6 +565,7 @@ export function blogExtensions(opts: { placeholder?: string } = {}) {
     HandUnder,
     HandCircle,
     QuestionCallout,
+    Accordion,
     RawBlock,
     InlineHtml,
     SoftBreak,

@@ -47,11 +47,11 @@ export default async function ProjectPartPage({ params }: Params) {
             {cur.slug} / {String(parts.length).padStart(2, '0')}
           </small>
         </span>
-        <h1 className={s.partTitle} data-reveal="">
+        <h1 className={s.partTitle} data-page-field={`part.${i}`} data-reveal="">
           {cur.title}
         </h1>
         {cur.kind && (
-          <p className={s.partLead} data-reveal="">
+          <p className={s.partLead} data-page-field={project.data.parts[i]?.lead != null ? `parts.${i}.lead` : undefined} data-reveal="">
             {lineBreaks(cur.teaser)}
           </p>
         )}
@@ -64,7 +64,7 @@ export default async function ProjectPartPage({ params }: Params) {
       <div className="wrap">
         <div className={s.partBody}>
           <PluckLine tone="quiet" />
-          <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />
+          <div className="prose" data-page-body="" dangerouslySetInnerHTML={{ __html: html }} />
         </div>
         {cur.reads.length > 0 && (
           <section id="more" className={s.partMore} aria-labelledby="more-title">

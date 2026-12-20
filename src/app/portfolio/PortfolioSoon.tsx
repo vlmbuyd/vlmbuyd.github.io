@@ -13,9 +13,9 @@ export default function PortfolioSoon({ className }: { className?: string }) {
   return (
     <div className={clsx(s.soon, className)} data-draw="" data-reveal="">
       <Doodle name="knotdraft" ink="var(--text-2)" paper="var(--surface-2)" tint={PENCILS.blue} accent={PENCILS.blue} draw className={s.art} />
-      <div className={s.text}>
-        <p className={clsx(s.title, 'hand')}>{lineBreaks(copy['/portfolio']['제목'])}</p>
-        <p className={s.body}>
+      <div className={s.text} data-page-copy="/portfolio">
+        <p className={clsx(s.title, 'hand')} data-page-field="제목">{lineBreaks(copy['/portfolio']['제목'])}</p>
+        <p className={s.body} data-page-field="안내">
           {lineBreaks(copy['/portfolio']['안내'])}
         </p>
       </div>

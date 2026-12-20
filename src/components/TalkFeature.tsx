@@ -55,12 +55,12 @@ export default function TalkFeature({ title, event, youtube, description, points
       </div>
       <div className="side">
         <span className="eyebrow">{event}</span>
-        <h3>{title}</h3>
-        <p className="desc">{lineBreaks(description)}</p>
+        <h3 data-page-field="talk.title">{title}</h3>
+        <p className="desc" data-page-field="talk.description">{lineBreaks(description)}</p>
         {points.length > 0 && (
           <ul className="points">
-            {points.map((p) => (
-              <li key={p}>{lineBreaks(p)}</li>
+            {points.map((p, i) => (
+              <li key={p} data-page-field={`talk.points.${i}`}>{lineBreaks(p)}</li>
             ))}
           </ul>
         )}

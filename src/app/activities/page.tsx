@@ -27,7 +27,7 @@ export default function ActivitiesPage() {
           </span>
           <span className="ko">활동</span>
         </h1>
-        <p className="muted lead" data-reveal="" style={vars({ '--d': 2 })}>
+        <p className="muted lead" data-reveal="" style={vars({ '--d': 2 })} data-page-field="소개">
           {lineBreaks(copy['/activities']['소개'])}
         </p>
       </header>

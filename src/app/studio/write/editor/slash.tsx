@@ -34,7 +34,8 @@ export const BLOCKS: BlockItem[] = [
   { id: 'ol', label: '번호 목록', hint: '줄 앞에 1. 입력 후 띄어쓰기', icon: '1.', keys: 'ol ordered number list 번호 목록 숫자', shortcut: '⌘⌥6', run: (e) => e.chain().focus().toggleOrderedList().run() },
   { id: 'task', label: '할 일 목록', hint: '줄 앞에 [] 입력 후 띄어쓰기', icon: '☐', keys: 'todo task check 할일 체크', shortcut: '⌘⌥4', run: (e) => e.chain().focus().toggleTaskItem().run() },
   { id: 'quote', label: '인용', hint: '> 로 시작하는 인용', icon: '❝', keys: 'quote blockquote 인용', shortcut: '⌘⇧B', run: (e) => e.chain().focus().toggleBlockquote().run() },
-  { id: 'question', label: '궁금한 점', hint: '학습 노트의 질문 상자 (?? 띄어쓰기)', icon: '?', keys: 'question callout 질문 궁금 상자', shortcut: '⌘⇧Q', run: (e) => e.chain().focus().toggleQuestion().run() },
+  { id: 'accordion', label: '접기 블록', hint: '제목을 눌러 내용을 접고 펼쳐요', icon: '▸', keys: 'accordion toggle details 접기 펼치기 접었다 토글 아코디언 아코디온 요약 책내용정리 스터디', run: (e) => e.chain().focus().wrapIn('accordion').run() },
+  { id: 'question', label: '콜아웃', hint: '궁금한 점, 핵심 등 종류와 색을 골라요', icon: '?', keys: 'question callout tip warning note conclusion open 질문 궁금 상자 핵심 덧붙임 경고 팁 책속문장 정리된결론 남은질문', shortcut: '⌘⇧Q', run: (e) => e.chain().focus().wrapIn('questionCallout').run() },
   { id: 'code', label: '코드', hint: '``` 코드 블록', icon: '{}', keys: 'code codeblock 코드 코드블록', shortcut: '⌘⌥8', run: (e) => e.chain().focus().toggleCodeBlock().run() },
   { id: 'hr', label: '구분선', hint: '--- 가로줄', icon: '─', keys: 'hr divider line 구분선 가로줄', run: (e) => e.chain().focus().setHorizontalRule().run() },
   { id: 'table', label: '표', hint: '3 x 3 표', icon: '▦', keys: 'table 표', run: (e) => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
@@ -70,7 +71,9 @@ function setMenu(next: Partial<MenuState>) {
 const subscribe = (l: () => void) => (listeners.add(l), () => listeners.delete(l));
 function updateMenu(props: MenuProps) {
   if (props.query === menu.props?.query && menu.props.range.from === props.range.from) return;
-  setMenu({ props, items: findBlocks(props.query), index: 0 });
+  // 마크다운의 표 안에는 여러 문단을 품은 상자를 넣을 수 없습니다.
+  const choices = props.editor.isActive('table') ? BLOCKS.filter(b => b.id !== 'question' && b.id !== 'accordion') : BLOCKS;
+  setMenu({ props, items: findBlocks(props.query, choices), index: 0 });
 }
 
 export const SlashCommand = Extension.create<{ onImage: () => void; onSketch: () => void; onMap: () => void; onMapAI: () => void; onHelp: () => void }>({

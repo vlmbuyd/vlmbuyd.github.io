@@ -72,7 +72,7 @@ export default function ShotDeck({ shots, frame = 'browser', name }: { shots: Sh
                 <Screen src={still(sh.src)} alt="" frame={frame} />
               )}
               {!isTop && (
-                <button type="button" className={s.peek} tabIndex={-1} onClick={() => bringToTop(i, 'peek')} aria-label={`${lineBreaks(sh.caption ?? sh.alt)} 보기`} />
+                <button type="button" className={s.peek} tabIndex={-1} onClick={() => bringToTop(i, 'peek')} aria-label={`${sh.caption ?? sh.alt} 보기`} />
               )}
             </div>
           );
@@ -83,7 +83,7 @@ export default function ShotDeck({ shots, frame = 'browser', name }: { shots: Sh
         <p className={clsx(s.count, 'mono')}>
           {String(order[0] + 1).padStart(2, '0')} / {String(shots.length).padStart(2, '0')}
         </p>
-        <p className={clsx(s.caption, 'hand')} aria-live="polite">
+        <p className={clsx(s.caption, 'hand')} aria-live="polite" data-page-field={current.caption != null ? `shots.${top}.caption` : undefined}>
           {lineBreaks(current.caption ?? current.alt)}
         </p>
         <ol className={s.index}>
@@ -91,7 +91,7 @@ export default function ShotDeck({ shots, frame = 'browser', name }: { shots: Sh
             <li key={sh.src}>
               <button type="button" className={clsx(s.indexItem, i === top && s.on)} onClick={() => bringToTop(i, 'index')} aria-current={i === top}>
                 <span className="mono">{String(i + 1).padStart(2, '0')}</span>
-                {lineBreaks(sh.caption ?? sh.alt)}
+                <span data-page-field={sh.caption != null ? `shots.${i}.caption` : undefined}>{lineBreaks(sh.caption ?? sh.alt)}</span>
               </button>
             </li>
           ))}

@@ -5,7 +5,7 @@ import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import { closeHistory } from '@tiptap/pm/history';
 import { applyPhotoLayout, type PhotoOptions } from '@/lib/photoLayout';
 import { imageURL } from '../lib/store';
-import { isPhotoRow } from './photoRows';
+import { isPhotoCarousel, isPhotoRow, removeFromRow } from './photoRows';
 
 export function photoWidth(frame: HTMLElement, photo: PhotoOptions | null) {
   if (photo?.width) return photo.width;
@@ -74,6 +74,18 @@ export const BlogImage = Image.extend({
       originalHtml: { default: null, rendered: false },
     };
   },
+  addKeyboardShortcuts() {
+    const remove = () => {
+      const { state, view } = this.editor;
+      const sel = state.selection;
+      if (!(sel instanceof NodeSelection) || sel.node.type.name !== 'image') return false;
+      const tr = removeFromRow(state, sel.from);
+      if (!tr) return false;
+      view.dispatch(tr);
+      return true;
+    };
+    return { ...this.parent?.(), Backspace: remove, Delete: remove };
+  },
   addProseMirrorPlugins() {
     return [
       ...(this.parent?.() ?? []),
@@ -83,7 +95,10 @@ export const BlogImage = Image.extend({
             const rows: Decoration[] = [];
             state.doc.descendants((node, pos) => {
               if (node.type.name !== 'paragraph') return;
-              if (isPhotoRow(node)) rows.push(Decoration.node(pos, pos + node.nodeSize, { class: 'img-row' }));
+              if (isPhotoRow(node)) {
+                const name = isPhotoCarousel(node) ? 'img-row ed-carousel' : 'img-row';
+                rows.push(Decoration.node(pos, pos + node.nodeSize, { class: name }));
+              }
               return false;
             });
             return DecorationSet.create(state.doc, rows);

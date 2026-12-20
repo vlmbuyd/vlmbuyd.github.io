@@ -9,6 +9,7 @@ import { Marked, type Token, type Tokens } from 'marked';
 import type { JSONContent } from '@tiptap/core';
 import { blogInlineExtensions } from '@/lib/markdown-inline';
 import { photoComment, readPhotoComment } from '@/lib/photoLayout';
+import { calloutMarker, foldBlocks, foldMarker, legacyTag, quoteColor, readCallout, readQuote } from '@/lib/writingBoxes';
 
 type MarkJSON = { type: string; attrs?: Record<string, unknown> };
 
@@ -117,9 +118,6 @@ function paragraph(tokens: Token[] | undefined): JSONContent {
   return content.length ? { type: 'paragraph', content } : { type: 'paragraph' };
 }
 
-// 블로그 렌더러가 상자로 그리는 > [!종류] 표지 (src/lib/markdown-shared.ts 의 CALLOUTS)
-const CALLOUT = /^\[!(question|quote|tip|warning|note|conclusion|open)\]\n?/i;
-
 function blocks(tokens: Token[]): JSONContent[] {
   const out: JSONContent[] = [];
   for (const t of tokens) {
@@ -143,22 +141,10 @@ function blocks(tokens: Token[]): JSONContent[] {
         out.push({ type: 'horizontalRule' });
         break;
       case 'blockquote': {
-        // 블로그 렌더러와 같은 방식으로 첫 줄의 [!question] 표지를 알아봅니다.
-        const kids: Token[] = t.tokens ?? [];
-        const first = kids[0];
-        const marker = first?.type === 'paragraph' ? first.tokens?.[0] : undefined;
-        const kind = marker && marker.type === 'text' ? CALLOUT.exec(marker.text)?.[1]?.toLowerCase() : undefined;
-        if (marker && kind) {
-          const body = (marker as Tokens.Text).text.replace(CALLOUT, '');
-          const rest = (first as Tokens.Paragraph).tokens.slice(1);
-          if (body) rest.unshift({ ...marker, raw: body, text: body, tokens: undefined } as Token);
-          const inner = blocks(kids.slice(1));
-          if (rest.length) inner.unshift(paragraph(rest));
-          out.push({ type: 'questionCallout', attrs: { kind }, content: inner.length ? inner : [{ type: 'paragraph' }] });
-        } else {
-          const inner = blocks(kids);
-          out.push({ type: 'blockquote', content: inner.length ? inner : [{ type: 'paragraph' }] });
-        }
+        const quote = readCallout(t.tokens ?? []) ?? readQuote(t.tokens ?? []);
+        const inner = blocks(quote.blocks);
+        const content = inner.length ? inner : [{ type: 'paragraph' }];
+        out.push('attrs' in quote ? { type: 'questionCallout', attrs: quote.attrs, content } : { type: 'blockquote', attrs: { color: quote.color }, content });
         break;
       }
       case 'list': {
@@ -234,7 +220,13 @@ function imageFromHtml(node: JSONContent, raw: string): JSONContent | null {
   return node.type === 'rawBlock' ? { type: 'paragraph', content: photos } : photos.length === 1 ? photos[0] : null;
 }
 
-/** 마크다운을 읽을 때와 예전 임시 저장본을 열 때 모두 편집할 수 있는 줄바꿈으로 복원합니다. */
+function heading2(node: JSONContent) {
+  if (node.type !== 'heading' || node.attrs?.level !== 2) return;
+  const first = node.content?.[0];
+  return node.content?.length === 1 && !first?.marks?.length ? first?.text ?? '' : '';
+}
+
+/** 원문과 예전 임시 저장본 모두 사진, 줄바꿈, 접힌 절을 편집 가능한 블록으로 복원합니다. */
 export function restoreEditorDoc(node: JSONContent): JSONContent {
   if (!node.content || node.type === 'rawBlock' || node.type === 'codeBlock') return node;
   const content: JSONContent[] = [];
@@ -256,6 +248,15 @@ export function restoreEditorDoc(node: JSONContent): JSONContent {
       else content.push(...breaks);
     }
   }
+  if (node.type === 'doc' || content.some((item) => item.type === 'rawBlock')) {
+    const grouped = foldBlocks(
+      content,
+      (item) => item.type === 'rawBlock' ? htmlSource(item) : '',
+      node.type === 'doc' ? heading2 : undefined,
+      (attrs, inner) => ({ type: 'accordion', attrs, content: inner.length ? inner : [{ type: 'paragraph' }] }),
+    );
+    return { ...node, content: grouped };
+  }
   return { ...node, content };
 }
 
@@ -266,7 +267,7 @@ export function markdownToDoc(md: string): JSONContent {
 
 /** 붙여 넣은 글이 마크다운처럼 보이는지 대강 봅니다. */
 export function looksLikeMarkdown(text: string) {
-  if (/(?:\\| {2,})\r?\n|<br\s*\/?>/i.test(text)) return true;
+  if (/(?:\\| {2,})\r?\n|<br\s*\/?>|^<!--fold:/im.test(text)) return true;
   return /^(#{1,6}\s|>\s|[-*+]\s|\d+[.)]\s|```|\|.*\|\s*$)|\*\*[^*\n]+\*\*|==[^=\n]+==|\[[^\]\n]+\]\([^)\s]+\)|!\[[^\]\n]*\]\(/m.test(text);
 }
 
@@ -453,7 +454,11 @@ export function inlineToMarkdown(nodes: JSONContent[] | undefined, opts: InlineO
 const indent = (text: string, pad: string) => text.replace(/\n(?!\n|$)/g, '\n' + pad);
 
 function list(node: JSONContent, marker: string) {
-  const tight = node.attrs?.tight !== false;
+  // 목록 안의 인용은 다음 문단도 자신의 일부로 읽습니다. 상자가 있으면 블록 사이를 한 줄씩 띄웁니다.
+  const hasBox = node.content?.some(item => item.content?.some((child, i, siblings) =>
+    child.type === 'questionCallout' || child.type === 'accordion' ||
+    (child.type === 'blockquote' && i < siblings.length - 1)));
+  const tight = node.attrs?.tight !== false && !hasBox;
   const ordered = node.type === 'orderedList';
   const start = Number(node.attrs?.start ?? 1);
   const items = (node.content ?? []).map((item, i) => {
@@ -470,12 +475,22 @@ function list(node: JSONContent, marker: string) {
   return items.join(tight ? '\n' : '\n\n');
 }
 
+// 마크다운 표의 한 칸에는 블록을 넣을 수 없어 붙여 넣은 접기와 콜아웃은 제목과 본문을 차례로 남깁니다.
+function tableBlock(node: JSONContent): string {
+  if (['accordion', 'questionCallout', 'blockquote', 'bulletList', 'orderedList', 'listItem'].includes(node.type ?? '')) {
+    const labels = node.type === 'accordion' ? [node.attrs?.title, node.attrs?.tag] : [node.attrs?.label];
+    const title = labels.filter(Boolean).map(s => escapeText(String(s).replace(/\r?\n/g, ' '), false, { table: true }));
+    return [...title, ...(node.content ?? []).map(tableBlock)].filter(Boolean).join('<br>');
+  }
+  return inlineToMarkdown(node.content, { table: true }).replace(/\r?\n/g, '<br>');
+}
+
 function table(node: JSONContent) {
   const rows = node.content ?? [];
   if (!rows.length) return null;
   const cell = (c: JSONContent) =>
     (c.content ?? [])
-      .map((p) => inlineToMarkdown(p.content, { table: true }))
+      .map(tableBlock)
       .filter(Boolean)
       .join('<br>') || ' ';
   const cols = Math.max(...rows.map((r) => r.content?.length ?? 0));
@@ -492,7 +507,14 @@ function table(node: JSONContent) {
   return [line(rows[0]), `| ${sep.join(' | ')} |`, ...rows.slice(1).map(line)].join('\n');
 }
 
-function block(node: JSONContent, marker?: string): string | null {
+function legacyFold(node: JSONContent) {
+  const attrs = node.attrs;
+  return node.type === 'accordion' && attrs?.legacy && !attrs.color &&
+    typeof attrs.title === 'string' && legacyTag(attrs.title) === (attrs.tag ?? '') &&
+    !node.content?.some((item) => heading2(item) !== undefined);
+}
+
+function block(node: JSONContent, marker?: string, topLevel = false, next?: JSONContent): string | null {
   switch (node.type) {
     case 'paragraph': {
       const text = inlineToMarkdown(node.content);
@@ -510,14 +532,32 @@ function block(node: JSONContent, marker?: string): string | null {
     }
     case 'horizontalRule':
       return '---';
+    case 'accordion': {
+      const inner = children(node.content);
+      let open = foldMarker(node.attrs);
+      let close = '<!--/fold-->';
+      if (topLevel && legacyFold(node)) {
+        // 예전 절을 옮겨서 뒤에 본문이 오면 그 문단까지 함께 접히지 않게 경계를 남깁니다.
+        const { title, marker } = node.attrs!;
+        open = '## ' + title;
+        const needsEnd = next && !heading2(next)?.trim() && !legacyFold(next);
+        close = marker || needsEnd ? `<!-- /${title} -->` : '';
+      }
+      return [open, inner, close].filter(Boolean).join('\n\n');
+    }
     case 'blockquote':
     case 'questionCallout': {
       const inner = children(node.content);
       const quoted = inner ? inner.split('\n').map((l) => (l ? `> ${l}` : '>')).join('\n') : '';
       if (node.type === 'questionCallout') {
-        const mark = `> [!${node.attrs?.kind ?? 'question'}]`;
-        return quoted ? `${mark}\n${quoted}` : mark;
+        const mark = '> ' + calloutMarker(node.attrs);
+        // 첫 블록이 가로선이나 빈 문단이면 이름표와 한 문단으로 읽히지 않게 분리합니다.
+        const first = node.content?.[0];
+        const gap = first?.type === 'horizontalRule' || (first?.type === 'paragraph' && !first.content?.length) ? '>\n' : '';
+        return quoted ? `${mark}\n${gap}${quoted}` : mark;
       }
+      const color = quoteColor(node.attrs?.color);
+      if (color) return `> <!--quote:${color}-->` + (quoted ? '\n' + quoted : '');
       return quoted || '>';
     }
     case 'bulletList':
@@ -548,7 +588,7 @@ function children(nodes: JSONContent[] = [], topLevel = false) {
     else alt = false;
     if (n.type === 'bulletList') marker = alt ? '*' : '-';
     if (n.type === 'orderedList') marker = alt ? ')' : '.';
-    let md = block(n, marker);
+    let md = block(n, marker, topLevel, nodes[i + 1]);
     // 마크다운은 빈 줄이 여러 개여도 하나로 합칩니다. 엔터로 추가한 빈 문단은 발행할 때도 한 줄씩 남깁니다.
     // 비어 있는 문서와 Tiptap이 마지막 블록 뒤에 자동으로 붙이는 입력용 문단은 제외합니다.
     if (n.type === 'paragraph' && !n.content?.length && nodes.length > 1) {

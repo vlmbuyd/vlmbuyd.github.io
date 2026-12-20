@@ -1,0 +1,164 @@
+/* 글을 직접 편집하는 화면에는 적용하지 않습니다. */
+.prose img[aria-haspopup='dialog'] { cursor: zoom-in; }
+.prose img[aria-haspopup='dialog']:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+.prose .img-stack:has([data-film]) { grid-template-columns: minmax(0, 1fr); }
+.prose .img-row[data-film] {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+  padding-inline: 7%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+  margin-block: var(--space-2) 1.6em;
+}
+.prose .img-row[data-film][data-count]:not([data-expanded]) > :is(.photo-frame,a) {
+  flex: 0 0 100%;
+  width: 100%;
+  scroll-snap-align: center;
+}
+.prose .img-row[data-film] .photo-frame > .photo-clip {
+  max-width: min(100%, calc(var(--photo-ratio, 5) * 62svh));
+  margin-inline: auto;
+}
+.prose .img-row[data-film] .photo-frame:not([data-crop]) .photo-clip img {
+  max-height: 62svh;
+}
+.prose .img-row[data-film][data-expanded] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  padding-inline: 0;
+  align-items: start;
+}
+.prose .img-row[data-film][data-expanded] > :is(.photo-frame,a) { width: 100%; }
+.prose .film-nav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-1);
+  margin-block: var(--space-4) 0;
+}
+.film-nav button,
+.reader-controls button {
+  min-width: 44px;
+  height: 44px;
+  color: inherit;
+  font: 400 30px/1 var(--font-sans);
+  border-radius: 50%;
+  transition: background-color var(--t-fast) var(--ease);
+}
+.film-nav button[aria-expanded] {
+  font: 600 14px/1.4 var(--font-sans);
+  margin-left: auto;
+  color: var(--accent-strong);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius);
+}
+.film-nav:has([aria-expanded=true]) > :not([aria-expanded]) { display: none; }
+:is(.reader-controls,.film-nav) button:not(:disabled):hover { background: var(--accent-soft); }
+:is(.reader-controls,.film-nav) button:disabled { opacity: .32; cursor: default; }
+.photo-count {
+  min-width: 5em;
+  font-size: 13px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+html.reading-photo { overflow: hidden; scrollbar-gutter: stable; overscroll-behavior: none; }
+dialog.photo-reader {
+  --fit: min(76dvh, calc(100dvh - 118px));
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  color: var(--night-ink);
+  background: color-mix(in srgb, var(--night-bg) 94%, transparent);
+  overscroll-behavior: contain;
+}
+.photo-reader::backdrop { background: transparent; }
+.photo-reader[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0,1fr) auto auto;
+  padding-block: max(env(safe-area-inset-top), var(--space-3)) max(env(safe-area-inset-bottom), var(--space-4));
+  justify-items: center;
+  gap: var(--space-2);
+}
+.reader-stage {
+  display: flex;
+  width: 100%;
+  min-height: 0;
+  container-type: size;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+}
+.reader-clip {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  width: min(94vw,calc(var(--fit) * var(--ratio,1.5)));
+  aspect-ratio: var(--ratio,1.5);
+  flex: none;
+  margin: auto;
+  border-radius: 10px;
+}
+/* 가로로 돌린 휴대폰에서도 캡션과 도구 막대를 뺀 실제 공간에 맞춥니다. */
+@supports (height: 1cqh) {
+  .reader-clip { --fit: min(76dvh, 98cqh); }
+}
+.reader-clip img {
+  display: block;
+  max-width: none;
+  width: var(--photo-scale,100%);
+  height: auto;
+  transform: translate(var(--photo-x,0%),var(--photo-y,0%));
+  cursor: zoom-in;
+  user-select: none;
+}
+.reader-stage[data-large] { touch-action: auto; }
+.reader-stage[data-large] .reader-clip {
+  width: min(210vw,calc(var(--fit) * var(--ratio,1.5) * 2.3));
+}
+.reader-stage[data-large] img { cursor: grab; }
+.reader-stage[data-large] img:active { cursor: grabbing; }
+.reader-controls {
+  display: flex;
+  align-items: center;
+  padding: var(--space-1);
+  background: var(--night-paper);
+  border-radius: 30px;
+  border: 1px solid color-mix(in srgb,var(--night-ink) 20%,transparent);
+}
+.reader-controls button:last-child { color: var(--night-accent); }
+.reader-caption {
+  text-align: center;
+  max-width: min(88vw, 680px);
+  max-height: 10dvh;
+  overflow: auto;
+  font: 400 15px/1.55 var(--font-sans);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .photo-reader[open] { animation: photo-in var(--t-fast) var(--ease); }
+  @keyframes photo-in { from { opacity: 0; } }
+}

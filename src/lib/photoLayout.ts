@@ -6,6 +6,7 @@ export type PhotoOptions = {
   crop?: PhotoCrop;
   caption?: string;
   ratio?: number;
+  carousel?: boolean;
 };
 
 function inRange(value: unknown, min: number, max: number): value is number {
@@ -15,7 +16,7 @@ function inRange(value: unknown, min: number, max: number): value is number {
 /** 붙여넣기, 저장한 문서, 마크다운 원문에서 온 값도 같은 기준으로 확인합니다. */
 export function normalizePhoto(value: unknown): PhotoOptions | null {
   if (!value || typeof value !== 'object') return null;
-  const { width, align, crop, caption, ratio } = value as PhotoOptions;
+  const { width, align, crop, caption, ratio, carousel } = value as PhotoOptions;
   const photo: PhotoOptions = {};
   if (inRange(width, 10, 100)) photo.width = width;
   if (align === 'left' || align === 'center' || align === 'right') photo.align = align;
@@ -26,6 +27,7 @@ export function normalizePhoto(value: unknown): PhotoOptions | null {
   }
   if (typeof caption === 'string' && caption.trim()) photo.caption = caption;
   if (inRange(ratio, 0.001, 1000)) photo.ratio = ratio;
+  if (carousel === true) photo.carousel = true;
   return Object.keys(photo).length ? photo : null;
 }
 
@@ -72,6 +74,7 @@ export function photoFrameHtml(image: string, options: PhotoOptions | null) {
     photo?.crop && 'data-crop',
     photo?.ratio && 'data-ratio',
     photo?.width && 'data-width',
+    photo?.carousel && 'data-carousel',
     style && `style="${style}"`,
   ].filter(Boolean).join(' ');
   const caption = photo?.caption ? `<span class="photo-caption">${escapePhotoText(photo.caption)}</span>` : '';
@@ -86,6 +89,7 @@ export function applyPhotoLayout(frame: HTMLElement, options: PhotoOptions | nul
   frame.toggleAttribute('data-crop', !!photo?.crop);
   frame.toggleAttribute('data-ratio', !!photo?.ratio);
   frame.toggleAttribute('data-width', !!photo?.width);
+  frame.toggleAttribute('data-carousel', !!photo?.carousel);
   for (const [key, value] of Object.entries(layout(photo))) {
     if (value == null) frame.style.removeProperty(key);
     else frame.style.setProperty(key, String(value));

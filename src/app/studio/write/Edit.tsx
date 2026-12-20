@@ -4,7 +4,7 @@
  * 글 하나를 쓰는 화면.
  * 입력할 때마다 이 기기(IndexedDB)에 저장하고, 발행을 눌렀을 때만 저장소로 올립니다.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import clsx from 'clsx';
@@ -16,6 +16,7 @@ import { CATEGORY_META } from '@/data/site';
 import { CATEGORIES } from '@/lib/schema';
 import { underlineImage } from '@/lib/handmark';
 import { vars } from '@/lib/css';
+import { alignEditPosition, takeEditPosition } from '@/lib/editPosition';
 import { useOwner } from '@/app/maps/github';
 import post from '../../posts/[slug]/post.module.css';
 import { blogExtensions } from './editor/extensions';
@@ -532,6 +533,13 @@ export default function Edit({
     [],
   );
   editorRef.current = editor;
+
+  const reading = useRef<ReturnType<typeof takeEditPosition>>(undefined);
+  useLayoutEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    reading.current ??= takeEditPosition(initial.path);
+    if (reading.current) return alignEditPosition(editor.view.dom, reading.current);
+  }, [editor, initial.path]);
 
   /* ── 페이지를 떠날 때와 다른 탭 ── */
 

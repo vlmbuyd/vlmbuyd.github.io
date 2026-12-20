@@ -2,219 +2,242 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { GitHubError, readFile, writeFile } from '@/app/maps/github';
-import { lockPage } from '@/lib/historyLayer';
+import { GitHubError, readFile, writePageFiles } from '@/app/maps/github';
 import { pageSource, type PageSource } from '@/lib/pageEdit';
-import { pageDocument, type PageDocument } from '@/lib/pageDocument';
+import { pageDocument } from '@/lib/pageDocument';
+import { pageTexts, patchPage, type PageText } from '@/lib/pagePatches';
+import { bindBody, matchesField, prepareTargets, renderText, startInput, targetSelector } from './pageTargets';
 import s from './PageEditor.module.css';
 
-function diaryChoices() {
-  return Array.from(document.querySelectorAll<HTMLElement>('#main [data-entry], #main [data-entry] section[id]'), el => ({
-    id: el.id,
-    title: el.querySelector('h3')?.textContent?.slice(0, 38),
-    current: el.hasAttribute('data-current'),
-    subentry: !el.hasAttribute('data-entry'),
-    visible: el.getBoundingClientRect().top <= innerHeight / 2 && el.getBoundingClientRect().bottom > innerHeight / 2,
-  }));
+type Status = { count: number; empty: boolean; loading: boolean; saving: boolean; done: boolean; error: string };
+const initial: Status = { count: 0, empty: false, loading: false, saving: false, done: false, error: '' };
+const describe = (e: unknown) => e instanceof Error ? e.message : '원본을 확인할 수 없어요. 다시 시도해 주세요.';
+
+async function loadPage(source: PageSource, root: HTMLElement) {
+  const file = await readFile(source.path);
+  if (!file) throw Error('저장소에서 원본을 찾지 못했어요.');
+  const doc = pageDocument(file.text, source, true);
+  const { fields, runs } = pageTexts(doc);
+  const body = source.copy ? new Map<HTMLElement, PageText>() : bindBody(root, { fields, runs });
+  return { source, doc, sha: file.sha, fields, body, changes: new Set<PageText>() };
 }
+type Loaded = Awaited<ReturnType<typeof loadPage>>;
 
-const describe = (error: unknown) => error instanceof Error ? error.message : '파일을 읽지 못했어요.';
+function editPage(main: HTMLElement, here: string, update: (status: Status) => void, close: () => void) {
+  const cleanup = prepareTargets(main);
+  const files = new Map<string, Promise<Loaded>>();
+  const loaded = new Set<Loaded>();
+  const originals = new Map<HTMLElement, { key?: string; nodes: Node[] }>();
+  const abort = new AbortController();
+  const options = { signal: abort.signal, capture: true };
+  let active: { input: HTMLElement; el: HTMLElement; value: PageText; page: Loaded; before: string } | undefined;
+  let status = initial;
+  let request = 0;
+  let timeout: number | undefined;
 
-export default function PageEditor({ onClose }: { onClose: () => void }) {
-  const here = usePathname();
-  const [days] = useState(() => pageSource(here)?.year ? diaryChoices() : []);
-  const [entry, setEntry] = useState(() => (days.find(d => d.visible && d.subentry) ?? days.find(d => d.current) ?? days[0])?.id);
-  const source = pageSource(here, entry);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [busy, setBusy] = useState(false);
-  const [dirty, setDirty] = useState(false);
-
-  useEffect(() => {
-    const panel = dialog.current!;
-    const unlock = lockPage(s.locked);
-    panel.showModal();
-    return () => { panel.close(); unlock(); };
-  }, []);
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = true; };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
-
-  const mayLeave = () => !busy && (!dirty || confirm('아직 저장하지 않은 수정 내용을 버릴까요?'));
-  const close = () => { if (mayLeave()) onClose(); };
-
-  return (
-    <dialog ref={dialog} aria-labelledby="page-edit-title" className={s.panel}
-      onCancel={e => { e.preventDefault(); close(); }}
-      onKeyDown={e => e.stopPropagation()}>
-      <header className={s.header}>
-        <div>
-          <span className="hand">{source?.title}</span>
-          <h2 id="page-edit-title">이 페이지 고치기</h2>
-        </div>
-        <button className={s.close} aria-label="닫기" disabled={busy} onClick={close}>×</button>
-      </header>
-      {days.length > 0 && (
-        <select className={s.picker} aria-label="고칠 일기" disabled={busy} value={entry} onChange={e => {
-          if (!mayLeave()) return;
-          setDirty(false);
-          setEntry(e.target.value);
-        }}>
-          {days.map(d => <option key={d.id} value={d.id}>{d.id.slice(5, 10).replace('-', '.')}　{d.title}</option>)}
-        </select>
-      )}
-      {source?.path ? (
-        <PageForm key={source.path} source={source} onDirty={setDirty} busy={busy} setBusy={setBusy} onClose={onClose} />
-      ) : <p role="alert">고칠 글을 찾지 못했어요.</p>}
-    </dialog>
-  );
-}
-
-type FormProps = {
-  source: PageSource;
-  onDirty: (dirty: boolean) => void;
-  busy: boolean;
-  setBusy: (busy: boolean) => void;
-  onClose: () => void;
-};
-
-function PageForm({ source, onDirty, busy, setBusy, onClose }: FormProps) {
-  const [doc, setDoc] = useState<PageDocument & { sha: string }>();
-  const [error, setError] = useState('');
-  const [retry, setRetry] = useState(0);
-  const [changes, setChanges] = useState(new Map<string, string>());
-  const [filter, setFilter] = useState('');
-  const [review, setReview] = useState(false);
-  const [done, setDone] = useState(false);
-  const list = useRef<HTMLDivElement>(null);
-  const position = useRef(0);
-  const search = useRef<HTMLInputElement>(null);
-  const { path, part, copy } = source;
-
-  useEffect(() => {
-    let cancelled = false;
-    setError('');
-    readFile(path).then(file => {
-      if (cancelled) return;
-      if (!file) throw Error('저장소에서 이 페이지의 원본을 찾지 못했어요.');
-      const parsed = pageDocument(file.text, { path, part, copy });
-      if (!parsed.fields.length) throw Error('이 페이지에서 고칠 문장을 찾지 못했어요.');
-      setDoc({ ...parsed, sha: file.sha });
-    }).catch(e => { if (!cancelled) setError(describe(e)); });
-    return () => { cancelled = true; };
-  }, [path, part, copy, retry]);
-
-  function change(key: string, before: string, after: string) {
-    const next = new Map(changes);
-    if (before === after) next.delete(key);
-    else next.set(key, after);
-    setChanges(next);
-    onDirty(next.size > 0);
-    setError('');
+  function notify(change: Partial<Status> = {}) {
+    const edits = [...loaded].flatMap(p => [...p.changes]);
+    status = { ...status, count: edits.length, empty: edits.some(v => !v.text.trim()), ...change };
+    if (!abort.signal.aborted) update(status);
   }
-  function toggleReview() {
-    if (busy || !changes.size) return;
-    if (!review) position.current = list.current?.scrollTop ?? 0;
-    setReview(!review);
-    requestAnimationFrame(() => {
-      if (list.current) list.current.scrollTop = review ? position.current : 0;
-    });
+
+  function original(el: HTMLElement) {
+    if (!originals.has(el) || originals.get(el)?.key !== el.dataset.pageField)
+      originals.set(el, { key: el.dataset.pageField, nodes: Array.from(el.childNodes) });
+    return originals.get(el)!;
   }
-  async function save() {
-    if (!doc || busy || !review || !changes.size) return;
-    setBusy(true);
-    setError('');
-    try {
-      const updated = doc.serialize(changes);
-      await writeFile(path, updated, 'Update page text from the blog editor', doc.sha);
-      onDirty(false);
-      setDone(true);
-    } catch (e) {
-      setError(e instanceof GitHubError && [409, 422].includes(e.status)
-        ? '다른 곳에서 먼저 수정했어요. 고친 내용을 복사해 둔 뒤 다시 열어 주세요.'
-        : describe(e));
-    } finally {
-      setBusy(false);
+
+  function change(value: PageText, page: Loaded, next: string) {
+    value.text = next;
+    if (value.original === next) page.changes.delete(value);
+    else page.changes.add(value);
+    notify({ error: '' });
+  }
+
+  function finish(discard = false) {
+    if (!active) return;
+    const { el, value, page, before, input } = active;
+    active = undefined;
+    if (discard) change(value, page, before);
+    const copies = value.piece ? [el] : main.querySelectorAll<HTMLElement>('[data-page-field]');
+    for (const copy of copies) {
+      if (copy !== el && (copy.dataset.pageField !== value.field.key || sourceOf(copy)?.path !== page.source.path)) continue;
+      if (copy === el && !el.contains(input)) continue;
+      const orig = original(copy);
+      const dirty = page.changes.has(value);
+      copy.toggleAttribute('data-page-changed', dirty);
+      if (dirty) renderText(copy, value.text);
+      else copy.replaceChildren(...orig.nodes);
     }
   }
 
-  if (done) return (
-    <div role="status" className={s.notice}>
-      <h3>수정한 내용을 저장했어요.</h3>
-      <p>배포가 끝나면 새로 고침해서 확인할 수 있어요.</p>
-      <button className={s.primary} onClick={onClose}>닫기</button>
-    </div>
-  );
-  if (!doc) return (
-    <div role="status" className={s.notice}>
-      <p>{error || '최신 글을 불러오고 있어요.'}</p>
-      {error && <button onClick={() => setRetry(n => n + 1)}>다시 시도</button>}
-    </div>
-  );
+  function sourceOf(el: HTMLElement) {
+    const entry = el.closest<HTMLElement>('[data-page-entry]')?.dataset.pageEntry;
+    if (here.replace(/\/$/, '') === '/projects/knot' && el.closest('[data-page-copy="/portfolio"]')) return pageSource('/portfolio');
+    if (el.dataset.pageCopy === '/diary' && pageSource(here)?.year) return pageSource('/diary');
+    return pageSource(here, entry);
+  }
 
-  const query = filter.trim().toLowerCase();
-  const fields = doc.fields.filter(f => review ? changes.has(f.key) :
-    [f.section, f.label, f.value].some(v => v.toLowerCase().includes(query)));
-  const empty = [...changes.values()].some(v => !v.trim());
-  return (
-    <div className={s.form} onKeyDown={e => {
-      if (e.nativeEvent.isComposing || !(e.metaKey || e.ctrlKey)) return;
-      if (e.key.toLowerCase() === 's') {
+  // 일기 전체를 내려받지 않고 누른 날의 원본만 읽습니다. 같은 날 쓴 두 번째 글도 파일이 다릅니다.
+  function open(source: PageSource, root: HTMLElement) {
+    if (!files.has(source.path)) {
+      files.set(source.path, loadPage(source, root).then(page => {
+        loaded.add(page);
+        return page;
+      }).catch(e => { files.delete(source.path); throw e; }));
+    }
+    return files.get(source.path)!;
+  }
+  const source = pageSource(here);
+  if (source?.path) {
+    notify({ loading: true });
+    open(source, main).then(() => { if (!request) notify({ loading: false }); })
+      .catch(e => { if (!request) notify({ loading: false, error: describe(e) }); });
+  }
+
+  async function activate(el: HTMLElement, click?: MouseEvent) {
+    if (status.saving || status.done || el === active?.el) return;
+    finish();
+    const source = sourceOf(el);
+    if (!source?.path) return;
+    const id = ++request;
+    notify({ loading: true, error: '' });
+    try {
+      const page = await open(source, el.closest<HTMLElement>('[data-page-entry]') ?? main);
+      if (id !== request || abort.signal.aborted) return;
+      if (!el.isConnected) return notify({ loading: false });
+      const key = el.dataset.pageField;
+      const value = key ? page.fields.get(key) : page.body.get(el);
+      if (!value || (key && !matchesField(el, value))) throw Error('화면과 원본이 달라요. 새로 고침한 뒤 다시 확인해 주세요.');
+      notify({ loading: false });
+      original(el);
+      const input = startInput(el, value, click);
+      active = { input, el, value, page, before: value.text };
+      input.oninput = () => {
+        // Chrome은 맨 끝에서 Enter를 누르면 커서를 놓을 줄바꿈도 한 글자 더 둡니다.
+        let text = input.innerText.replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '');
+        if (value.piece && text.trim()) {
+          if (/^ /.test(value.original) && !/^\s/.test(text)) text = ' ' + text;
+          if (/ $/.test(value.original) && !/\s$/.test(text)) text += ' ';
+        }
+        change(value, page, value.field.single ? text.replace(/\n/g, ' ') : text);
+      };
+      input.onblur = () => { if (active?.input === input) finish(); };
+    } catch (e) {
+      if (id === request) notify({ loading: false, error: describe(e) });
+    }
+  }
+
+  function cancel() {
+    if (status.saving) return;
+    if (status.done || !status.count || confirm('저장하지 않은 수정 내용을 버릴까요?')) close();
+  }
+
+  async function save() {
+    if (status.loading || status.saving || !status.count || status.empty || status.done) return;
+    finish();
+    notify({ saving: true, error: '' });
+    try {
+      const batch = [...loaded].filter(p => p.changes.size).map(p => ({
+        path: p.source.path, sha: p.sha, text: patchPage(p.doc, p.changes),
+      }));
+      await writePageFiles(batch);
+      if (abort.signal.aborted) return;
+      originals.clear();
+      notify({ done: true, saving: false });
+      timeout = window.setTimeout(close, 2100);
+    } catch (e) {
+      notify({ saving: false, error: e instanceof GitHubError && [409, 422].includes(e.status)
+        ? '다른 곳에서 먼저 수정했어요. 고친 문구를 복사해 두고 새로 고침해 주세요.' : describe(e) });
+    }
+  }
+
+  document.addEventListener('click', e => {
+    const target = e.target;
+    if (!(target instanceof Element)) return;
+    const el = target.closest<HTMLElement>(targetSelector) ??
+      (target.matches('[data-page-body] :is(p,h1,h2,h3,h4,h5,h6,li,strong,em)')
+        ? target.querySelector<HTMLElement>(':scope > [data-page-run]:not([data-page-unbound])') : null);
+    if (el && main.contains(el)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!active?.input.contains(target)) void activate(el, e);
+      return;
+    }
+    const link = target.closest<HTMLAnchorElement>('a[href]');
+    if (link && link.target !== '_blank' && !status.done &&
+      (status.saving || (status.count && link.href.split('#')[0] !== location.href.split('#')[0] && !confirm('저장하지 않은 수정을 버리고 이동할까요?')))) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }, options);
+  document.addEventListener('keydown', e => {
+    if (e.isComposing || e.keyCode === 229) return;
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      void save();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (active) {
+        const el = active.el;
+        finish(true);
+        el.focus({ preventScroll: true });
+      } else cancel();
+    } else if (active && e.target === active.input) {
+      e.stopPropagation();
+      if (e.key === 'Enter' && (active.value.field.single || e.metaKey || e.ctrlKey)) {
         e.preventDefault();
-        if (!review) toggleReview();
-      } else if (!review && e.key.toLowerCase() === 'f' && search.current) {
-        e.preventDefault();
-        search.current.select();
+        active.input.blur();
       }
-    }}>
-      {review ? <p className={s.help}>아래 내용을 저장하면 바로 배포가 시작됩니다.</p> :
-        doc.fields.length > 5 && (
-          <input ref={search} className={s.search} type="search" placeholder="제목이나 문장으로 찾기" aria-label="문구 찾기"
-            value={filter} onChange={e => { setFilter(e.target.value); list.current?.scrollTo(0, 0); }} />
-        )}
-      <div ref={list} className={s.list}>
-        {!fields.length && <p>일치하는 문구가 없어요.</p>}
-        {fields.map((field, index) => {
-          const { key, value, section, label, markdown } = field;
-          const current = changes.get(key) ?? value;
-          const props = {
-            value: current, id: 'field-' + key, 'aria-invalid': !current.trim(),
-            onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => change(key, value, e.target.value),
-          };
-          return (
-            <div key={key} className={s.field} data-changed={changes.has(key) || undefined}>
-              {section !== fields[index - 1]?.section && section !== label && <h3>{section}</h3>}
-              <div className={s.label}>
-                <label htmlFor={review ? undefined : props.id}>{label}{markdown && <small>Markdown</small>}</label>
-                {!review && changes.has(key) && <button onClick={() => change(key, value, value)}>되돌리기</button>}
-              </div>
-              {review ? (
-                <>
-                  <div className={s.before}><span>수정 전</span>{value}</div>
-                  <div className={s.after}><span>수정 후</span>{current}</div>
-                </>
-              ) : field.single ? <input {...props} /> :
-                <textarea {...props} rows={Math.min(markdown ? 16 : 7, Math.max(2, value.split('\n').length + Math.floor(value.length / 44)))} />}
-            </div>
-          );
-        })}
-      </div>
+    } else if (e.key === 'Enter' && e.target instanceof HTMLElement && main.contains(e.target) && e.target.matches(targetSelector)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      void activate(e.target);
+    }
+  }, options);
+  window.addEventListener('beforeunload', e => {
+    if (status.count && !status.done) { e.preventDefault(); e.returnValue = true; }
+  }, options);
+  return { save, cancel, dispose() {
+    abort.abort();
+    window.clearTimeout(timeout);
+    active = undefined;
+    for (const [el, orig] of originals) {
+      if (el.dataset.pageField === orig.key) el.replaceChildren(...orig.nodes);
+    }
+    cleanup();
+  } };
+}
+
+export default function PageEditor({ onClose }: { onClose: () => void }) {
+  const here = usePathname();
+  const ref = useRef<ReturnType<typeof editPage> | null>(null);
+  const [status, setStatus] = useState(initial);
+  useEffect(() => {
+    const main = document.getElementById('main');
+    if (!main) return;
+    const session = editPage(main, here, setStatus, onClose);
+    ref.current = session;
+    return () => session.dispose();
+  }, [here, onClose]);
+  const { count, done, loading, saving, error, empty } = status;
+  return (
+    <div className={s.dock} data-owner-edit="" data-year={pageSource(here)?.year} role="group" aria-label="페이지 편집">
       {error && <p className={s.error} role="alert">{error}</p>}
-      <footer className={s.foot}>
-        {review ? (
-          <>
-            <button disabled={busy} onClick={toggleReview}>계속 고치기</button>
-            <button className={s.primary} disabled={busy || empty} onClick={save}>{busy ? '저장 중…' : '저장하고 배포'}</button>
-          </>
-        ) : (
-          <>
-            <span aria-live="polite">{empty ? '빈칸을 채워 주세요.' : changes.size ? changes.size + '곳 수정' : 'Enter로 줄을 바꿀 수 있어요.'}</span>
-            <button className={s.primary} disabled={!changes.size || empty} onClick={toggleReview}>수정 내용 확인</button>
-          </>
-        )}
-      </footer>
+      <div className={s.bar}>
+        <span role="status">
+          <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" stroke="currentColor" strokeWidth="2" fill="none" strokeLinejoin="round"><path d="m4 16 13-13 4 4-13 13-5 1ZM14 6l4 4" /></svg>
+          {done ? '저장했어요. 배포를 시작합니다.' : saving ? '저장 중…' : loading ? '불러오는 중…' :
+            empty ? '빈칸을 채워 주세요' : count ? count + '곳 수정' : '고칠 문구를 누르세요'}
+        </span>
+        {!done && <>
+          <button type="button" onClick={() => ref.current?.cancel()} disabled={saving}>취소</button>
+          <button type="button" className={s.primary} onClick={() => ref.current?.save()} aria-keyshortcuts="Control+s Meta+s"
+            disabled={!count || saving || loading || empty}>수정 완료</button>
+        </>}
+      </div>
     </div>
   );
 }

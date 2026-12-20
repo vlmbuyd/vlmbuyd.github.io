@@ -72,10 +72,10 @@ const chapters = {
   ],
 };
 
-type Props = { deck: keyof typeof chapters; title: string; note?: string; children?: ReactNode };
+type Props = { deck: keyof typeof chapters; title: string; note?: string; field: string; children?: ReactNode };
 type Mode = 'slides' | 'video';
 
-export default function Presentation({ deck, title, note, children }: Props) {
+export default function Presentation({ deck, title, note, field, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const position = useRef(0);
@@ -109,10 +109,10 @@ export default function Presentation({ deck, title, note, children }: Props) {
 
   return (
     <>
-      <button className="r-title" type="button" aria-haspopup="dialog" onClick={() => open('slides')}>
+      <button className="r-title" data-page-field={field + '.title'} type="button" aria-haspopup="dialog" onClick={() => open('slides')}>
         {title}
       </button>
-      {note && <p className="r-note">{lineBreaks(note)}</p>}
+      {note && <p className="r-note" data-page-field={field + '.note'}>{lineBreaks(note)}</p>}
       <div className="r-actions">
         <button className={s.link} aria-haspopup="dialog" type="button" onClick={() => open('slides')}>
           <svg viewBox="0 0 24 24" aria-hidden="true">

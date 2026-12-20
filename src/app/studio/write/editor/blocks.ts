@@ -87,7 +87,11 @@ export function turnItemInto(tr: Transaction, itemPos: number, make: (first: PMN
   tr.replaceWith(listPos, listPos + list.nodeSize, Fragment.from(parts));
   const blockPos = listPos + (before.length ? parts[0].nodeSize : 0);
   const inside = Math.min(blockPos + 1 + (caret ?? 0), blockPos + block.nodeSize - 1);
-  tr.setSelection(block.isTextblock ? TextSelection.create(tr.doc, inside) : NodeSelection.create(tr.doc, blockPos));
+  if (block.type.name === 'accordion' || block.type.name === 'questionCallout') {
+    tr.setSelection(TextSelection.near(tr.doc.resolve(inside + 1)));
+  } else {
+    tr.setSelection(block.isTextblock ? TextSelection.create(tr.doc, inside) : NodeSelection.create(tr.doc, blockPos));
+  }
   return tr;
 }
 
@@ -385,8 +389,8 @@ function joinLists(tr: Transaction) {
 
 /* ───────────────────────── 바꾸기 메뉴 ───────────────────────── */
 
-export type TurnId = 'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'quote' | 'question' | 'code';
-const TURN_IDS: readonly string[] = ['p', 'h1', 'h2', 'h3', 'h4', 'quote', 'question', 'code'];
+export type TurnId = 'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'quote' | 'question' | 'accordion' | 'code';
+const TURN_IDS: readonly string[] = ['p', 'h1', 'h2', 'h3', 'h4', 'quote', 'question', 'accordion', 'code'];
 export const isTurnId = (id: string): id is TurnId => TURN_IDS.includes(id);
 
 /** 목록 항목을 노션처럼 같은 들여쓰기의 글, 제목, 인용, 궁금한 점, 코드로 바꿉니다. */
@@ -408,6 +412,8 @@ export function turnItemTo(state: EditorState | Transaction, itemPos: number, id
           return n.heading.create({ level: Number(id[1]) }, first.content);
         case 'quote':
           return n.blockquote.create(null, first);
+        case 'accordion':
+          return n.accordion.create(null, first);
         case 'question':
           return n.questionCallout.create(null, first);
         case 'code':

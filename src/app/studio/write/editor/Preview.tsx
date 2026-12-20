@@ -14,6 +14,7 @@ import { CATEGORY_META } from '@/data/site';
 import { underlineImage } from '@/lib/handmark';
 import { formatDate } from '@/lib/format';
 import { vars } from '@/lib/css';
+import { attachPhotoReader } from '@/scripts/photoReader';
 import { imageURL } from '../lib/store';
 import { DRAFT_IMAGE } from '../lib/images';
 import type { Meta } from '../lib/frontmatter';
@@ -80,6 +81,7 @@ export default function Preview({ meta, body, slug }: { meta: Meta; body: string
       if (url) img.src = url;
       else if (img.dataset.draftImage || src.startsWith(DRAFT_IMAGE)) img.classList.add(s.missing);
     });
+    return attachPhotoReader(el);
   }, [html, slug]);
 
   const date = meta.date ? new Date(meta.date) : new Date();

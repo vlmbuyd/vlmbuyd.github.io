@@ -105,8 +105,8 @@ export default async function DiaryYearPage({ params }: Params) {
           <div>
             <h1 className={clsx(s.yearBig, 'hand')}>{year}<span className="sr-only">년의 기록</span></h1>
             {items.length > 0 && <span className={clsx(s.count, 'hand')}>{items.length}장의 일기</span>}
-            {cover.title && <p className={s.yearLead}>{lineBreaks(cover.title)}</p>}
-            {cover.note && <p>{lineBreaks(cover.note)}</p>}
+            {cover.title && <p className={s.yearLead} data-page-copy="/diary" data-page-field={year + '년 제목'}>{lineBreaks(cover.title)}</p>}
+            {cover.note && <p data-page-copy="/diary" data-page-field={year + '년 소개'}>{lineBreaks(cover.note)}</p>}
           </div>
           {items.length > 0 && (
             <CoverArt cover={cover} ink="var(--text)" paper="var(--bg)" className={s.drawing} />

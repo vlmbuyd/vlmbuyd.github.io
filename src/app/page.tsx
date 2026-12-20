@@ -56,7 +56,7 @@ export default function Home() {
           <div className="section-head" data-reveal="">
             <div>
               <span className="eyebrow">Project</span>
-              <h2>{lineBreaks(copy['/']['프로젝트 제목'])}</h2>
+              <h2 data-page-field="프로젝트 제목">{lineBreaks(copy['/']['프로젝트 제목'])}</h2>
             </div>
             <Link href="/projects" className="arrow-link">
               모든 프로젝트 <span className="arrow">→</span>
@@ -70,7 +70,7 @@ export default function Home() {
           <div>
             <span className="eyebrow">Writing</span>
             <h2>글</h2>
-            <p className="selection hand">{lineBreaks(copy['/']['글 소개'])}</p>
+            <p className="selection hand" data-page-field="글 소개">{lineBreaks(copy['/']['글 소개'])}</p>
           </div>
           <Link href="/posts" className="arrow-link">
             모든 글 <span className="arrow">→</span>

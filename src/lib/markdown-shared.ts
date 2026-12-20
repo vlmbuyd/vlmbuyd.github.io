@@ -4,10 +4,11 @@
  * - 제목에는 목차에서 쓸 id를 붙입니다.
  * - 바깥 링크는 새 탭으로, 이미지는 화면에 들어올 때 불러옵니다.
  */
-import { Marked, type RendererObject, type Tokens } from 'marked';
+import { Marked, type RendererObject, type Token, type Tokens } from 'marked';
 import { escapePhotoText, photoFrameHtml, readPhotoComment } from './photoLayout';
 import GithubSlugger from 'github-slugger';
 import { codeToHtml } from 'shiki';
+import { CALLOUTS, foldBlocks, readCallout, readQuote, type Fold } from './writingBoxes';
 import { blogInlineExtensions } from './markdown-inline';
 import { sketchBlockHtml } from '@ds/visuals/sketch';
 import { CANVAS_LANG, conceptMapHtml } from './conceptMap';
@@ -52,22 +53,6 @@ const stripTags = (html: string) =>
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'");
 
-/**
- * 학습 노트의 콜아웃. 인용 블록 첫 줄에 `[!question]` 처럼 표지를 두면 손글씨 이름표가 달린 상자로 그립니다.
- * note 는 글쓴이가 아니라 정리하며 덧붙인 설명에만 씁니다.
- */
-const CALLOUTS = {
-  question: { label: '궁금한 점', icon: 'M20 3C1-2-4 28 15 29S34 4 18 3M11 12C10 5 24 7 19 14Q15 17 15 19M15 23v.7' },
-  quote: { label: '책 속 문장', icon: 'M5 22c-1-6 2-11 8-13M5 22a3 3 0 1 0 6 0a3 3 0 1 0-6 0M17 22c-1-6 2-11 8-13M17 22a3 3 0 1 0 6 0a3 3 0 1 0-6 0' },
-  tip: { label: '핵심', icon: 'M16 3l2.8 8.6 9 .4-7.1 5.6 2.5 8.7L16 21.2l-7.4 5.1 2.6-8.7-7.1-5.6 9.1-.4z' },
-  warning: { label: '헷갈리기 쉬운 점', icon: 'M16 4C12 11 7 19 3.5 27c8 1 17 1 25 0C25 19 20 11 16 4M16 12.5v7.5M16 24v.6' },
-  note: { label: '덧붙임', icon: 'M5 27l2.5-8.5L22 4l6 6-14.5 14.5zM18.5 7.5l6 6M7.5 18.5l6 6' },
-  conclusion: { label: '정리된 결론', icon: 'M4 17c3 2 6 5 8 8C16 17 21 10 28 5' },
-  open: { label: '남은 질문', icon: 'M5 17c1-1 2 0 1.5 1M15 17c1-1 2 0 1.5 1M25 17c1-1 2 0 1.5 1' },
-} as const;
-type CalloutKind = keyof typeof CALLOUTS;
-const CALLOUT_RE = /^\[!(\w+)\]\n?/i;
-
 type MarkdownOptions = {
   resolveLink?: (href: string) => string;
   headingIds?: boolean;
@@ -75,15 +60,51 @@ type MarkdownOptions = {
   renderer?: RendererObject;
 };
 
+function foldTokens(tokens: Token[], root = false): Token[] {
+  for (const token of tokens) {
+    if (token.type === 'blockquote') token.tokens = foldTokens(token.tokens ?? []);
+    if (token.type === 'list') {
+      for (const item of token.items) item.tokens = foldTokens(item.tokens);
+    }
+  }
+  return foldBlocks(
+    tokens,
+    (t) => t.type === 'html' ? t.raw : '',
+    root ? (t) => t.type === 'heading' && t.depth === 2 ? t.text : undefined : undefined,
+    (attrs, inner) => ({ type: 'accordion', raw: '', attrs, tokens: inner }),
+  );
+}
+
+function boxTint(color: Fold['color']) {
+  return color ? ` data-box-color="${color}"` : '';
+}
+
 export async function renderMarkdown(md: string, opts: MarkdownOptions = {}) {
   const slugger = new GithubSlugger();
   const headings: Heading[] = [];
+  let foldDepth = 0;
   const marked = new Marked({ gfm: true, breaks: opts.breaks ?? false, async: true });
 
   marked.use(blogInlineExtensions());
 
   marked.use({
     async: true,
+    hooks: { processAllTokens: (tokens) => foldTokens(tokens, true) },
+    extensions: [{
+      name: 'accordion',
+      renderer(token) {
+        const attrs = token.attrs as Fold;
+        const title = escapePhotoText(attrs.title.trim() ? attrs.title : '펼쳐 보기');
+        const tag = attrs.tag ? `<span class="book-summary-tag hand">${escapePhotoText(attrs.tag)}</span>` : '';
+        const cls = attrs.title === '스터디에서 나눈 이야기' ? 'book-summary study-talk' : 'book-summary';
+        foldDepth++;
+        const inner = this.parser.parse(token.tokens ?? []);
+        foldDepth--;
+        return `<details class="${cls}"${boxTint(attrs.color)} data-box-title="${escapePhotoText(attrs.title)}" data-box-tag="${escapePhotoText(attrs.tag)}"><summary><span class="book-summary-title">${title}</span>${tag}` +
+          '<span class="book-summary-hint hand" aria-hidden="true">눌러서 펼치기</span></summary>' +
+          `<div class="book-summary-body">${inner}</div></details>\n`;
+      },
+    }],
     async walkTokens(token) {
       if (token.type !== 'code') return;
       const code = token as Tokens.Code;
@@ -95,27 +116,23 @@ export async function renderMarkdown(md: string, opts: MarkdownOptions = {}) {
     },
     renderer: {
       blockquote({ tokens }) {
-        // 첫 줄의 표지만 걷어 내고, 인라인 코드와 강조 표시는 본문과 같은 방식으로 그린다.
-        const first = tokens[0];
-        const marker = first?.type === 'paragraph' && first.tokens?.[0];
-        const kind = marker && marker.type === 'text' ? CALLOUT_RE.exec(marker.text)?.[1]?.toLowerCase() : undefined;
-        if (first?.type === 'paragraph' && marker && marker.type === 'text' && kind && kind in CALLOUTS) {
-          const body = marker.text.replace(CALLOUT_RE, '');
-          const rest = first.tokens?.slice(1) ?? [];
-          if (body) rest.unshift({ ...marker, text: body });
-          const blocks = tokens.slice(1);
-          if (rest.length) blocks.unshift({ ...first, tokens: rest });
-          const c = CALLOUTS[kind as CalloutKind];
-          return `<aside class="study-question callout callout-${kind}" aria-label="${c.label}"><div class="question-label hand"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" filter="url(#pencil)"><path d="${c.icon}"/></svg>${c.label}</div>${this.parser.parse(blocks)}</aside>\n`;
+        const callout = readCallout(tokens);
+        if (callout) {
+          const { kind, label, color } = callout.attrs;
+          const title = escapePhotoText(label ?? CALLOUTS[kind].label);
+          return `<aside class="study-question callout callout-${kind}"${boxTint(color)} aria-label="${title}" data-callout="${kind}" data-box-label="${escapePhotoText(label ?? '')}">` +
+            `<div class="question-label hand"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" filter="url(#pencil)"><path d="${CALLOUTS[kind].icon}"/></svg>${title}</div>` +
+            `<div data-callout-body="">${this.parser.parse(callout.blocks)}</div></aside>\n`;
         }
-        return `<blockquote>\n${this.parser.parse(tokens)}</blockquote>\n`;
+        const quote = readQuote(tokens);
+        return `<blockquote${boxTint(quote.color)}>\n${this.parser.parse(quote.blocks)}</blockquote>\n`;
       },
       heading({ tokens, depth }) {
         const inner = this.parser.parseInline(tokens);
         if (opts.headingIds === false) return `<h${depth}>${inner}</h${depth}>\n`;
         const text = stripTags(inner).trim();
         const slug = slugger.slug(text);
-        headings.push({ depth, slug, text });
+        if (foldDepth === 0) headings.push({ depth, slug, text });
         return `<h${depth} id="${slug}">${inner}</h${depth}>\n`;
       },
       link({ href, title, tokens }) {
@@ -146,7 +163,11 @@ export async function renderMarkdown(md: string, opts: MarkdownOptions = {}) {
   const space = /(?:[ \t]|\n(?![ \t]*\n)|<br\s*\/?>)*/;
   const makeRow = (run: string) => {
     const imgs = run.match(new RegExp(item, 'g')) ?? [];
-    return `<span class="img-row" data-count="${imgs.length}">${imgs.join('')}</span>`;
+    const carousel = imgs.length > 1 && imgs.every(item => {
+      const comment = item.match(/<!--photo:[\w.%~]+-->/)?.[0];
+      return comment && readPhotoComment(comment)?.carousel;
+    });
+    return `<span class="img-row" data-count="${imgs.length}"${carousel ? ' data-film' : ''}>${imgs.join('')}</span>`;
   };
   const rowed = html.replace(new RegExp(`${item}(?:${space.source}${item})+`, 'g'), (run) =>
     run.includes('<a ') && !run.includes('<!--photo:') ? run : makeRow(run));
@@ -168,41 +189,7 @@ export async function renderMarkdown(md: string, opts: MarkdownOptions = {}) {
       return open + photoFrameHtml(img, photo);
     });
   });
-  return foldBookSummary(framed, headings);
-}
-
-/** 학습 노트에서 접어 두는 절. 책 내용 정리는 내가 정리한 책 내용, 스터디에서 나눈 이야기는 함께 논의한 기록입니다. */
-const FOLDS = [
-  { title: '책 내용 정리', cls: 'book-summary', tag: '' },
-  { title: '스터디에서 나눈 이야기', cls: 'book-summary study-talk', tag: '함께 논의한 내용' },
-] as const;
-
-/**
- * 학습 노트의 ‘책 내용 정리’와 ‘스터디에서 나눈 이야기’ 절은 접어 둡니다. 노트를 열면 내가 남긴 질문과 생각이 먼저 보이고,
- * 책이 말한 내용과 스터디 논의는 필요할 때 펼쳐 봅니다. 접힌 곳의 제목은 목차에서도 뺍니다.
- */
-function foldBookSummary(html: string, headings: Heading[]) {
-  let out = html;
-  let hs = headings;
-  for (const f of FOLDS) {
-    const start = out.search(new RegExp(`<h2 id="[^"]*">${f.title}</h2>`));
-    if (start < 0) continue;
-    const open = out.indexOf('</h2>', start) + '</h2>'.length;
-    // 접는 절 뒤에 제목 없이 본문이 이어지는 노트는 <!-- /절 이름 --> 으로 접을 범위를 끝냅니다.
-    const marker = `<!-- /${f.title} -->`;
-    const stop = [out.indexOf(marker, open), out.indexOf('<h2', open), out.indexOf('<details class="book-summary', open)].filter((i) => i >= 0);
-    const end = stop.length ? Math.min(...stop) : out.length;
-    const inner = out.slice(open, end);
-    const hidden = new Set([...inner.matchAll(/<h[1-6] id="([^"]+)"/g)].map((m) => m[1]));
-    const tag = f.tag ? `<span class="book-summary-tag hand">${f.tag}</span>` : '';
-    const folded =
-      `<details class="${f.cls}"><summary><span class="book-summary-title">${f.title}</span>${tag}` +
-      `<span class="book-summary-hint hand" aria-hidden="true">눌러서 펼치기</span></summary>` +
-      `<div class="book-summary-body">${inner}</div></details>\n`;
-    out = out.slice(0, start) + folded + out.slice(end).replace(marker, '');
-    hs = hs.filter((h) => !hidden.has(h.slug) && h.text !== f.title);
-  }
-  return { html: out, headings: hs };
+  return { html: framed, headings };
 }
 
 /**

@@ -85,10 +85,10 @@ export default async function ProjectPage({ params }: Params) {
             {team ? 'Team project' : 'Personal project'}
             {d.status && <span className={clsx(s.status, 'hand')}>{d.status}</span>}
           </Link>
-          <h1 className={s.title} data-reveal="" style={vars({ '--d': 1 })}>
+          <h1 data-page-field="title" className={s.title} data-reveal="" style={vars({ '--d': 1 })}>
             {d.title}
           </h1>
-          <p className={s.tagline} data-reveal="" style={vars({ '--d': 2 })}>
+          <p data-page-field="tagline" className={s.tagline} data-reveal="" style={vars({ '--d': 2 })}>
             {lineBreaks(d.tagline)}
           </p>
           {d.links.length > 0 && (
@@ -127,24 +127,24 @@ export default async function ProjectPage({ params }: Params) {
       <section className={clsx('wrap', s.glance)} aria-label="한눈에 보기">
         <div data-reveal="">
           <span className={s.label}>이런 서비스입니다</span>
-          <p className={s.summary}><Lines text={d.summary} /></p>
+          <p data-page-field="summary" className={s.summary}><Lines text={d.summary} /></p>
         </div>
         <aside className={s.facts} data-reveal="" style={vars({ '--d': 1 })}>
           <dl>
             {d.role && (
               <div>
                 <dt>맡은 일</dt>
-                <dd>{lineBreaks(d.role)}</dd>
+                <dd data-page-field="role">{lineBreaks(d.role)}</dd>
               </div>
             )}
             <div>
               <dt>기간</dt>
-              <dd>{d.period}</dd>
+              <dd data-page-field="period">{d.period}</dd>
             </div>
             {d.team && (
               <div>
                 <dt>함께한 사람</dt>
-                <dd>{lineBreaks(d.team)}</dd>
+                <dd data-page-field="team">{lineBreaks(d.team)}</dd>
               </div>
             )}
             {activity && (
@@ -179,8 +179,8 @@ export default async function ProjectPage({ params }: Params) {
           {d.features.map((f, k) => (
             <li key={f.title} className={s.feature} data-reveal="" style={vars({ '--d': k })}>
               <span className={s.featureNo}>{k + 1}</span>
-              <h3>{f.title}</h3>
-              <p>{lineBreaks(f.body)}</p>
+              <h3 data-page-field={`features.${k}.title`}>{f.title}</h3>
+              <p data-page-field={`features.${k}.body`}>{lineBreaks(f.body)}</p>
             </li>
           ))}
         </ul>
@@ -193,20 +193,20 @@ export default async function ProjectPage({ params }: Params) {
             {d.point && (
               <div className={s.pointText}>
                 <span className={s.label}>{project.id === 'knot' ? '이 프로젝트에서 가장 보여 드리고 싶은 것' : '한눈에 보기'}</span>
-                <h2 className={s.pointTitle}>{d.point.title}</h2>
-                <p className={s.pointBody}>{lineBreaks(d.point.body)}</p>
+                <h2 data-page-field="point.title" className={s.pointTitle}>{d.point.title}</h2>
+                <p data-page-field="point.body" className={s.pointBody}>{lineBreaks(d.point.body)}</p>
               </div>
             )}
             {d.point?.photo && (
               <figure className={s.pointPhoto}>
                 <img src={d.point.photo.src} alt={d.point.photo.alt} loading="lazy" decoding="async" />
-                {d.point.photo.caption && <figcaption>{lineBreaks(d.point.photo.caption)}</figcaption>}
+                {d.point.photo.caption && <figcaption data-page-field="point.photo.caption">{lineBreaks(d.point.photo.caption)}</figcaption>}
               </figure>
             )}
             {d.highlights.length > 0 && (
               <ul className={s.highlights}>
-                {d.highlights.map((h) => (
-                  <li key={h}>{lineBreaks(h)}</li>
+                {d.highlights.map((h, k) => (
+                  <li key={h} data-page-field={`highlights.${k}`}>{lineBreaks(h)}</li>
                 ))}
               </ul>
             )}
@@ -264,9 +264,9 @@ export default async function ProjectPage({ params }: Params) {
                       {p.kind && <span className={s.caseKind}>{p.kind}</span>}
                     </p>
                     <Link href={`/projects/${project.id}/${p.slug}`} className={s.caseTitle} data-ph="project_dive" data-ph-project={project.id} data-ph-part={p.slug}>
-                      {p.title} <span aria-hidden="true">→</span>
+                      <span data-page-field={`part.${k}`}>{p.title}</span> <span aria-hidden="true">→</span>
                     </Link>
-                    {p.teaser && <p className={s.caseLead}>{lineBreaks(p.teaser)}</p>}
+                    {p.teaser && <p className={s.caseLead} data-page-field={d.parts[k]?.lead != null ? `parts.${k}.lead` : undefined}>{lineBreaks(p.teaser)}</p>}
                   </div>
                   {cards.length > 0 && (
                     <ul className={s.readCards} aria-label={`${p.title}: 글과 발표`}>
@@ -300,7 +300,7 @@ export default async function ProjectPage({ params }: Params) {
       {project.id !== 'knot' && parts.length > 0 && (
         <section className={clsx('wrap', s.section)} aria-labelledby="dives-title">
           <SectionHead id="dives-title" eyebrow="What I did" title="이 프로젝트에서 한 일" note="기획과 설계, 문제 해결, 팀 운영까지 한 편씩 따로 읽을 수 있습니다." className={s.blockHead} />
-          {introHtml && <div className="prose" dangerouslySetInnerHTML={{ __html: introHtml }} />}
+          {introHtml && <div className="prose" data-page-body="" dangerouslySetInnerHTML={{ __html: introHtml }} />}
           <ol className={s.dives}>
             {parts.map((p, k) => (
               <li key={p.slug} data-reveal="" style={vars({ '--d': k % 4 })}>
@@ -308,8 +308,8 @@ export default async function ProjectPage({ params }: Params) {
                   <span className={s.diveNo}>{p.slug}</span>
                   <span>
                     {p.kind && <span className={s.diveKind}>{p.kind}</span>}
-                    <span className={s.diveTitle}>{p.title}</span>
-                    <p className={s.diveTeaser}>{lineBreaks(p.teaser)}</p>
+                    <span className={s.diveTitle} data-page-field={`part.${k}`}>{p.title}</span>
+                    <p className={s.diveTeaser} data-page-field={d.parts[k]?.lead != null ? `parts.${k}.lead` : undefined}>{lineBreaks(p.teaser)}</p>
                     {p.reads.length > 0 && (
                       <span className={s.diveReads}>
                         {Array.from(new Set(p.reads.map((r) => r.type))).map((t) => (
@@ -331,7 +331,7 @@ export default async function ProjectPage({ params }: Params) {
       {body && (
         <section className={clsx('wrap', s.section)}>
           <SectionHead eyebrow="Details" title="더 자세히" className={s.blockHead} />
-          <div className="prose" dangerouslySetInnerHTML={{ __html: body }} />
+          <div className="prose" data-page-body="" dangerouslySetInnerHTML={{ __html: body }} />
         </section>
       )}
 

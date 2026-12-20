@@ -4,7 +4,7 @@ import { readMap } from './read';
 import { ink } from './model';
 import s from '../shelf/shelf.module.css';
 
-export default function MapPreview({ id, title, note }: { id: string; title: string; note?: string }) {
+export default function MapPreview({ id, title, note, field }: { field: string; id: string; title: string; note?: string }) {
   const map = readMap(id);
   const points = new Map(map.nodes.map((n) => [n.id, { x: n.x + n.width / 2, y: n.y + n.height / 2 }]));
   const scale = Math.max(map.width / 360, map.height / 210);
@@ -38,10 +38,10 @@ export default function MapPreview({ id, title, note }: { id: string; title: str
         ))}
       </svg>
       <span className={s.mapMeta}>
-        <span className={s.mapTitle}>
+        <span className={s.mapTitle} data-page-field={field + '.title'}>
           {title} <span aria-hidden="true">↗</span>
         </span>
-        {note && <span className="muted">{lineBreaks(note)}</span>}
+        {note && <span className="muted" data-page-field={field + '.note'}>{lineBreaks(note)}</span>}
       </span>
     </Link>
   );

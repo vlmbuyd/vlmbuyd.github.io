@@ -137,8 +137,8 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
       {years && (
         // 연도 바로 아래에 그 해를 한 줄로 부르는 말과 짧은 소개를 둡니다.
         <div className={s.preview} key={current.id}>
-          {current.title && <p className={s.yearLead}>{lineBreaks(current.title)}</p>}
-          {current.excerpt && <p id={'intro-' + current.id}>{lineBreaks(current.excerpt)}</p>}
+          {current.title && <p className={s.yearLead} data-page-field={current.id + '년 제목'}>{lineBreaks(current.title)}</p>}
+          {current.excerpt && <p id={'intro-' + current.id} data-page-field={current.id + '년 소개'}>{lineBreaks(current.excerpt)}</p>}
         </div>
       )}
       <div className={s.strip} ref={strip} style={vars({ '--count': entries.length })} onPointerLeave={() => window.clearTimeout(timer.current)}>

@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useOwner } from '@/app/maps/github';
 import { isPageEditable } from '@/lib/pageEdit';
+import { rememberEditPosition } from '@/lib/editPosition';
 import { OwnerActions, writeHref, type PageActions } from './OwnerEdit';
 import s from './QuickNote.module.css';
 
@@ -75,10 +76,10 @@ function FloatingActions({ here, edit, write }: PageActions & { here: string }) 
     items[(next + items.length) % items.length]?.focus();
   }
 
-  function closeEditor() {
+  const closeEditor = useCallback(() => {
     setEditing(false);
     requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
-  }
+  }, []);
 
   if (editing) return <PageEditor onClose={closeEditor} />;
 
@@ -111,7 +112,13 @@ function FloatingActions({ here, edit, write }: PageActions & { here: string }) 
           {open && (
             <nav id="owner-actions" className={s.menu} aria-label="글쓰기 및 편집" data-owner-edit>
               {edit && (
-                <Link href={`/studio/write/?${new URLSearchParams({ open: edit, from: here })}`} onNavigate={() => setOpen(false)}>
+                <Link
+                  href={`/studio/write/?${new URLSearchParams({ open: edit, from: here })}`}
+                  onNavigate={() => {
+                    rememberEditPosition(edit);
+                    setOpen(false);
+                  }}
+                >
                   <Pencil /> 이 글 고치기
                 </Link>
               )}

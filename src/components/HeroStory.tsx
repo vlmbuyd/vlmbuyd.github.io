@@ -20,14 +20,14 @@ function Intro() {
         <img width="960" height="1200" alt="창가에서 삼색 고양이와 나란히 앉은 김예안" src="/photos/yean-and-cat.webp" />
       </figure>
       <div className={s.hello}>
-        <p className={s.hi}>{lineBreaks(copy['/']['인사'])}</p>
+        <p className={s.hi} data-page-field="인사">{lineBreaks(copy['/']['인사'])}</p>
         <h1 id="intro-title">
-          {lineBreaks(copy['/']['자기소개'])}
+          <span data-page-field="자기소개">{lineBreaks(copy['/']['자기소개'])}</span>
           <br />
           {SITE.name}입니다.
         </h1>
-        <p className={s.focus}>{lineBreaks(SITE.focus)}</p>
-        <p className={s.line}>{lineBreaks(copy['/']['소개 문장'])}</p>
+        <p className={s.focus} data-page-field="집중하는 분야">{lineBreaks(SITE.focus)}</p>
+        <p className={s.line} data-page-field="소개 문장">{lineBreaks(copy['/']['소개 문장'])}</p>
         <SocialLinks ids={['github', 'velog', 'email']} size={38} className={s.quick} />
       </div>
       <Libra />
@@ -44,7 +44,7 @@ export default function HeroStory() {
       <hr className="pencil-divider" />
       <section className={s.hero} aria-labelledby="story-title">
         <div className={s.copy}>
-          <p className={s.eyebrow} id="story-title">
+          <p className={s.eyebrow} id="story-title" data-page-field="이야기 제목">
             {lineBreaks(copy['/']['이야기 제목'])}
           </p>
           <div aria-live="polite" aria-atomic="true">
@@ -60,7 +60,7 @@ export default function HeroStory() {
                 <br />
                 {title[2]}
               </h2>
-              <p>{lineBreaks(text)}</p>
+              <p data-page-field={'만드는 사람이 되기까지 ' + (index + 1)}>{lineBreaks(text)}</p>
               {link && (
                 <Link className={s.more} href={link.href}>
                   {link.label} <span aria-hidden="true">→</span>

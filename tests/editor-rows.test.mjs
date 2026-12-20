@@ -4,7 +4,8 @@ import { getSchema, Node } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { EditorState, NodeSelection } from '@tiptap/pm/state';
 import { history, undo, undoDepth } from '@tiptap/pm/history';
-import { arrangePhotos, isPhotoRow, photoRowState, placeBeside } from '../src/app/studio/write/editor/photoRows.ts';
+import { allUnits, moveUnit, photoUnit } from '../src/app/studio/write/editor/blocks.ts';
+import { addPhotos, arrangePhotos, clearDetachedCarousel, isPhotoCarousel, isPhotoRow, photoRowState, placeBeside, removeFromRow } from '../src/app/studio/write/editor/photoRows.ts';
 import { BlogImage } from '../src/app/studio/write/editor/photoView.ts';
 import { docToMarkdown, markdownToDoc } from '../src/app/studio/write/lib/markdown.ts';
 
@@ -86,7 +87,7 @@ test('좌우 이동을 연달아 실행해도 각 동작과 선택한 사진을 
 test('한 행에 네 장을 넘기는 합치기와 다른 행에서 끌어 넣기를 막는다', () => {
   const state = article(p(pic('a')), p(pic('b'), line, pic('c'), line, pic('d'), line, pic('e')));
   assert.deepEqual(photoRowState(state, at(state, 'b')), {
-    count: 4, canJoinPrevious: false, canJoinNext: false, canSplit: true, canMoveLeft: false, canMoveRight: true,
+    count: 4, carousel: false, adjacentCount: 5, canJoinPrevious: false, canJoinNext: false, canSplit: true, canMoveLeft: false, canMoveRight: true,
   });
   assert.equal(arrangePhotos(state, at(state, 'a'), 'joinNext'), null);
   assert.equal(placeBeside(state, at(state, 'a'), at(state, 'd'), 'left'), null);
@@ -158,4 +159,96 @@ test('다른 사진 옆으로 끌어 놓아도 중간 글, 남은 사진과 빈 
   }
   assert.equal(placeBeside(state, at(state, 'a'), at(state, 'b'), 'left'), null);
   assert.equal(placeBeside(state, at(state, 'a'), at(state, 'a'), 'right'), null);
+});
+
+test('가로와 세로로 섞인 사진 9장을 한 번에 모아도 순서와 서식, 선택 위치를 저장한다', () => {
+  const meta = { caption: '여름 산책', width: 57, align: 'right', crop: { x: 1, y: 2, width: 40, height: 55 }, ratio: 1.5 };
+  const middle = pic('g', meta, [link]);
+  const before = p(schema.text('여행을 시작하며'));
+  const after = p(schema.text('돌아오는 길'));
+  const state = article(p(pic('이전')), before, p(), p(pic('a'), line, pic('b')), p(pic('c')), p(),
+    p(pic('d'), line, pic('e'), line, pic('f')), p(middle), p(pic('h')), p(pic('i')), p(), after, p(pic('다음')));
+  assert.equal(photoRowState(state, at(state, 'g')).adjacentCount, 9);
+  const next = apply(state, arrangePhotos(state, at(state, 'g'), 'carousel'), 'g');
+  assert.equal(next.doc.childCount, 7);
+  const row = next.doc.child(3);
+  assert.ok(isPhotoCarousel(row));
+  assert.deepEqual(names(row), [...'abcdefghi']);
+  assert.deepEqual(next.selection.node.attrs.photo, { ...meta, carousel: true });
+  assert.ok(next.selection.node.marks[0].eq(link));
+  assert.ok(next.doc.child(1).eq(before) && next.doc.child(5).eq(after));
+  assert.ok(next.doc.child(2).eq(p()) && next.doc.child(4).eq(p()));
+  const saved = docToMarkdown(next.doc.toJSON());
+  const reopened = schema.nodeFromJSON(markdownToDoc(saved));
+  assert.ok(reopened.child(3).eq(row));
+  assert.equal(undoDepth(next), 1);
+  assert.ok(undo(next, tr => assert.ok(tr.doc.eq(state.doc))));
+  const rows = apply(next, arrangePhotos(next, at(next, 'g'), 'rows'), 'g');
+  assert.deepEqual([3, 4, 5].map(i => names(rows.doc.child(i))), [[...'abc'], [...'def'], [...'ghi']]);
+  assert.ok(rows.selection.node.eq(middle));
+  assert.ok(!isPhotoCarousel(rows.doc.child(4)));
+  const vertical = apply(next, arrangePhotos(next, at(next, 'g'), 'split'), 'g');
+  assert.ok(vertical.selection.node.eq(middle));
+  assert.deepEqual([...Array(9).keys()].map(i => names(vertical.doc.child(i + 3))[0]), [...'abcdefghi']);
+  assert.doesNotMatch(docToMarkdown(vertical.doc.toJSON()), /carousel/);
+});
+
+test('선택한 행만 캐러셀로 묶고 여러 장을 이어 넣거나, 한 장을 옆으로 끌어넣고 꺼낸다', () => {
+  const state = article(p(pic('a')), p(pic('b'), line, pic('c')), p(pic('d')));
+  const grouped = apply(state, arrangePhotos(state, at(state, 'b'), 'carouselRow'), 'b');
+  assert.deepEqual(names(grouped.doc.child(1)), ['b', 'c']);
+  assert.equal(photoRowState(grouped, 1).adjacentCount, 1);
+  const next = apply(grouped, addPhotos(grouped, at(grouped, 'b'), ['x', 'y', 'z'], true), 'z');
+  assert.deepEqual(names(next.doc.child(1)), [...'bxyzc']);
+  assert.equal(addPhotos(grouped, at(grouped, 'b'), ['x', 'y', 'z'], false), null);
+  const joined = apply(next, arrangePhotos(next, at(next, 'c'), 'joinNext'), 'c');
+  assert.ok(isPhotoCarousel(joined.doc.lastChild));
+  const dropped = apply(joined, placeBeside(joined, at(joined, 'a'), at(joined, 'd'), 'left'), 'a');
+  assert.ok(isPhotoCarousel(dropped.doc.firstChild));
+  assert.deepEqual(names(dropped.doc.firstChild), [...'bxyzcad']);
+  const moved = apply(dropped, arrangePhotos(dropped, at(dropped, 'a'), 'right'), 'a');
+  assert.ok(isPhotoCarousel(moved.doc.firstChild));
+  assert.deepEqual(names(moved.doc.firstChild), [...'bxyzcda']);
+  const out = apply(next, placeBeside(next, at(next, 'z'), at(next, 'a'), 'right'), 'z');
+  assert.equal(out.selection.node.attrs.photo.carousel, undefined);
+  assert.ok(isPhotoCarousel(out.doc.child(1)));
+  assert.deepEqual(names(out.doc.child(1)), [...'bxyc']);
+});
+
+test('한 장에서 캐러셀을 만들고 다시 한 장만 남으면 캐러셀 표시가 사라진다', () => {
+  const one = article(p(pic('a', { width: 100, caption: '첫 장' })));
+  assert.equal(arrangePhotos(one, 1, 'carousel'), null);
+  const next = apply(one, addPhotos(one, 1, ['draft-image:new'], true), 'draft-image:new');
+  assert.ok(isPhotoCarousel(next.doc.firstChild));
+  const remaining = apply(next, removeFromRow(next, next.selection.from), 'a');
+  assert.ok(remaining.doc.eq(one.doc));
+  assert.equal(removeFromRow(remaining, 1), null);
+});
+
+test('캐러셀은 본문이나 임의의 HTML을 넘지 않으며, 인용문 안쪽과 바깥쪽을 나눈다', () => {
+  const inline = schema.node('inlineHtml', { html: '<img src="/a.jpg">' });
+  const quote = schema.node('blockquote', null, [p(pic('a')), p(pic('b'))]);
+  const state = article(quote, p(pic('c')), p(inline), p(pic('d')), p(schema.text('설명')), p(pic('e')));
+  for (const src of ['c', 'd', 'e']) assert.equal(arrangePhotos(state, at(state, src), 'carousel'), null);
+  const next = apply(state, arrangePhotos(state, at(state, 'b'), 'carousel'), 'b');
+  assert.ok(isPhotoCarousel(next.doc.firstChild.firstChild));
+  assert.equal(next.doc.childCount, state.doc.childCount);
+});
+
+test('캐러셀에서 사진을 위나 아래로 끌어내면 혼자 남은 사진도 일반 사진으로 바뀐다', () => {
+  for (const count of [2, 3]) {
+    const blocks = [...'abc'].slice(0, count).map(src => p(pic(src, { width: 72, caption: src })));
+    const original = article(p(schema.text('앞')), ...blocks, p(schema.text('뒤')));
+    const state = original.apply(arrangePhotos(original, at(original, 'a'), 'carousel'));
+    const [first, , last] = allUnits(state.doc);
+    const pos = at(state, 'b');
+    for (const [unit, where] of [[first, 'before'], [last, 'after']]) {
+      const tr = moveUnit(state, photoUnit(state, pos), { unit, where });
+      clearDetachedCarousel(tr, pos);
+      const next = apply(state, tr, 'b');
+      assert.deepEqual(next.selection.node.attrs.photo, { width: 72, caption: 'b' });
+      const other = next.doc.nodeAt(at(next, 'a'));
+      assert.equal(!!other.attrs.photo.carousel, count === 3);
+    }
+  }
 });

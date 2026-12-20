@@ -49,12 +49,12 @@ export default function DiaryPage() {
       <section id="panel-diary" role="tabpanel" aria-labelledby="tab-diary">
         {years.length > 0 && (
           <IntroNote label="생각들 소개" seed="diary" art={<Doodle name="loopencil" ink="var(--text-2)" paper="var(--surface-2)" tint={PENCILS.blue} accent={PENCILS.blue} draw className="dancer" />}>
-            <p>{lineBreaks(copy['/diary']['소개 1'])}</p>
-            <p>{lineBreaks(copy['/diary']['소개 2'])}</p>
-            <p>{lineBreaks(copy['/diary']['소개 3'])}</p>
-            <p>{lineBreaks(copy['/diary']['소개 4'])}</p>
-            <p>{lineBreaks(copy['/diary']['소개 5'])}</p>
-            <p>{lineBreaks(copy['/diary']['소개 6'])}</p>
+            <p data-page-field="소개 1">{lineBreaks(copy['/diary']['소개 1'])}</p>
+            <p data-page-field="소개 2">{lineBreaks(copy['/diary']['소개 2'])}</p>
+            <p data-page-field="소개 3">{lineBreaks(copy['/diary']['소개 3'])}</p>
+            <p data-page-field="소개 4">{lineBreaks(copy['/diary']['소개 4'])}</p>
+            <p data-page-field="소개 5">{lineBreaks(copy['/diary']['소개 5'])}</p>
+            <p data-page-field="소개 6">{lineBreaks(copy['/diary']['소개 6'])}</p>
           </IntroNote>
         )}
         <h2 className="sr-only">연도별 기록</h2>

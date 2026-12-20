@@ -151,3 +151,42 @@ export async function writeFile(path: string, text: string, message: string, sha
   const body = (await res.json()) as { content: { sha: string } };
   return body.content.sha;
 }
+
+async function gitData<T>(path: string, body?: object, method = body ? 'POST' : 'GET'): Promise<T> {
+  const res = await call(`/repos/${OWNER}/${REPO}/git/${path}`, { method, body: body && JSON.stringify(body) });
+  if (!res.ok) throw new GitHubError(explain(res.status, !!body), res.status);
+  return res.json();
+}
+
+/** 여러 일기 중 일부만 먼저 발행되지 않도록 한 번의 커밋으로 저장합니다. */
+export async function writePageFiles(files: { path: string; text: string; sha: string }[]): Promise<void> {
+  if (!files.length) return;
+  const conflict = () => new GitHubError('편집하는 동안 원본이 바뀌었어요. 수정한 내용을 복사한 뒤 새로고침해 주세요.', 409);
+  if (files.some(f => !f.sha || !f.path) || new Set(files.map(f => f.path)).size !== files.length) throw conflict();
+  if (files.length === 1) {
+    const { path, text, sha } = files[0];
+    await writeFile(path, text, 'Update page text from the blog editor', sha);
+    return;
+  }
+  const current = async () => (await gitData<{ object: { sha: string } }>(`ref/heads/${BRANCH}`)).object.sha;
+  const parent = await current();
+  if (!parent) throw conflict();
+  const head = await gitData<{ sha: string; tree: { sha: string } }>(`commits/${parent}`);
+  if (head.sha !== parent || !head.tree.sha) throw conflict();
+  type Entry = { path: string; sha: string; type: string; mode: string };
+  const base = await gitData<{ sha: string; tree: Entry[]; truncated: boolean }>(`trees/${head.tree.sha}?recursive=1`);
+  if (base.truncated || base.sha !== head.tree.sha) throw conflict();
+  const blobs = new Map(base.tree.filter(item => item.type === 'blob').map(item => [item.path, item]));
+  const tree = files.map(({ path, sha, text }) => {
+    const blob = blobs.get(path);
+    if (blob?.sha !== sha) throw conflict();
+    return { path, mode: blob.mode, type: 'blob', content: text };
+  });
+  const next = await gitData<{ sha: string }>('trees', { base_tree: base.sha, tree });
+  const commit = await gitData<{ sha: string }>('commits', {
+    message: 'Update page text from the blog editor', tree: next.sha, parents: [parent],
+    author: SIGNATURE, committer: SIGNATURE,
+  });
+  if (await current() !== parent) throw conflict();
+  await gitData(`refs/heads/${BRANCH}`, { sha: commit.sha, force: false }, 'PATCH');
+}
