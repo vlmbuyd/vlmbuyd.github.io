@@ -242,7 +242,8 @@ export const activitySchema = z.object({
         part: z.string().optional(),
         items: z.array(
           z.object({
-            title: z.string(),
+            /** 블로그 글로 이어진 항목은 비워 두면 글 제목을 그대로 씁니다. 일부러 줄여 부를 때만 적습니다. */
+            title: z.string().optional(),
             href: z.string().optional(),
             note: z.string().optional(),
             meta: z.coerce.string().optional(),

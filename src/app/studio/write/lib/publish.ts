@@ -7,6 +7,7 @@ import { GitHubError, OWNER, REPO } from '@/app/maps/github';
 import { getImage } from './store';
 import { extOf } from './images';
 import { upsertDoodle, type DoodleEntry } from '@/lib/visuals';
+import { frontTitle, loadRefIndex, postRefEdits } from '@/lib/postRefs';
 
 const BRANCH = 'main';
 const TOKEN_KEY = 'site-editor:github-token';
@@ -95,6 +96,8 @@ export type PublishResult = { path: string; sha: string; commit: string; markdow
 export async function publish(input: PublishInput, onStep?: (msg: string) => void): Promise<PublishResult> {
   const path = `content/posts/${input.category}/${input.slug}.md`;
   let markdown = input.markdown;
+  // 이미 올라간 글을 고칠 때만, 이 글을 가리키는 다른 파일 목록(빌드 때 만든 것)을 받아 둡니다.
+  const refIndex = input.path ? await loadRefIndex() : {};
 
   for (let attempt = 0; attempt < 3; attempt++) {
     onStep?.('저장소의 최신 상태를 확인하는 중');
@@ -136,6 +139,30 @@ export async function publish(input: PublishInput, onStep?: (msg: string) => voi
       if (after !== before) {
         const blob = await gh<{ sha: string }>('/git/blobs', { method: 'POST', body: JSON.stringify({ content: after, encoding: 'utf-8' }) });
         entries.push({ path: DOODLES_FILE, mode: '100644', type: 'blob', sha: blob.sha });
+      }
+    }
+
+    if (input.path) {
+      // 글 주소나 제목이 바뀌면 시리즈 목록, 처음 화면, 다른 글의 링크처럼 이 글을 가리키는 자리를 같은 커밋에서 고칩니다.
+      const real = (p: string) => (files.has(p) ? p : [...files.keys()].find((k) => k.normalize('NFC') === p.normalize('NFC')));
+      const text = async (p: string) => {
+        const at = real(p);
+        const sha = at && files.get(at);
+        return sha ? decode((await gh<{ content: string }>(`/git/blobs/${sha}`)).content) : undefined;
+      };
+      const before = await text(input.path);
+      const change = {
+        fromSlug: (input.path.split('/').pop() ?? '').replace(/\.md$/, '').normalize('NFC'),
+        toSlug: input.slug.normalize('NFC'),
+        fromTitle: before && frontTitle(before),
+        toTitle: frontTitle(markdown) ?? input.title,
+      };
+      const skip = [path, input.path, input.removePath ?? '', DOODLES_FILE].map((p) => p.normalize('NFC'));
+      const edits = await postRefEdits(change, text, skip, refIndex);
+      if (edits.length) onStep?.(`이 글을 가리키는 다른 파일 ${edits.length}곳도 함께 고치는 중`);
+      for (const edit of edits) {
+        const blob = await gh<{ sha: string }>('/git/blobs', { method: 'POST', body: JSON.stringify({ content: edit.text, encoding: 'utf-8' }) });
+        entries.push({ path: real(edit.path) ?? edit.path, mode: '100644', type: 'blob', sha: blob.sha });
       }
     }
 

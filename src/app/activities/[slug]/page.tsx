@@ -25,6 +25,14 @@ import TocRail from '@/components/TocRail';
 
 type Params = { params: Promise<{ slug: string }> };
 
+/**
+ * 항목 제목을 편집할 자리. 블로그 글에서 빌려 온 제목은 활동 파일이 아니라 그 글의 머리말을 고쳐,
+ * 글 제목이 보이는 모든 페이지가 한 번에 바뀌게 합니다.
+ */
+function titleEdit(it: { field: string; post?: string }) {
+  return it.post ? { 'data-page-field': 'title', 'data-page-post': it.post } : { 'data-page-field': it.field + '.title' };
+}
+
 export function generateStaticParams() {
   return getActivitiesWithProjects().map((r) => ({ slug: r.activity.id }));
 }
@@ -255,7 +263,7 @@ export default async function ActivityPage({ params }: Params) {
                       <Doodle name={it.art ?? 'books'} ink="var(--graphite)" paper="var(--surface-2)" tint="var(--accent)" weight={4.6} className="dancer" />
                     </span>
                     <span className="mono faint study-card-num">{String(k + 1).padStart(2, '0')}</span>
-                    <strong className="study-card-title" data-page-field={it.field + '.title'}>{it.title}</strong>
+                    <strong className="study-card-title" {...titleEdit(it)}>{it.title}</strong>
                     {it.note && <span className="study-card-note" data-page-field={it.field + '.note'}>{lineBreaks(it.note)}</span>}
                   </a>
                   {it.extra.length > 0 && (
@@ -279,10 +287,10 @@ export default async function ActivityPage({ params }: Params) {
                     <div className="mission-head">
                       {it.main.href ? (
                         <a className="mission-title" href={it.main.href} {...(it.main.internal ? {} : { target: '_blank', rel: 'noopener' })}>
-                          <span data-page-field={it.field + '.title'}>{it.title}</span> <span className="r-arrow" aria-hidden="true">{it.main.internal ? '→' : '↗'}</span>
+                          <span {...titleEdit(it)}>{it.title}</span> <span className="r-arrow" aria-hidden="true">{it.main.internal ? '→' : '↗'}</span>
                         </a>
                       ) : (
-                        <h3 className="mission-title" data-page-field={it.field + '.title'}>{it.title}</h3>
+                        <h3 className="mission-title" {...titleEdit(it)}>{it.title}</h3>
                       )}
                       {it.meta && <span className="r-meta mono" data-page-field={it.field + '.meta'}>{it.meta}</span>}
                     </div>
@@ -325,7 +333,7 @@ export default async function ActivityPage({ params }: Params) {
                 ) : (
                   <a key={it.title} className="post-card-fallback" href={it.main.href} target="_blank" rel="noopener">
                     <span className="mono faint" data-page-field={it.meta ? it.field + '.meta' : undefined}>{it.meta}</span>
-                    <strong><span data-page-field={it.field + '.title'}>{it.title}</span> ↗</strong>
+                    <strong><span {...titleEdit(it)}>{it.title}</span> ↗</strong>
                   </a>
                 );
               })}
@@ -364,7 +372,7 @@ export default async function ActivityPage({ params }: Params) {
                       ) : (
                         <>
                           {it.view ? (
-                            <button type="button" className="r-title" data-page-field={it.field + '.title'} aria-haspopup="dialog" data-view-open={'view-' + uid}>
+                            <button type="button" className="r-title" {...titleEdit(it)} aria-haspopup="dialog" data-view-open={'view-' + uid}>
                               {it.title}
                             </button>
                           ) : it.main.href ? (
@@ -375,13 +383,13 @@ export default async function ActivityPage({ params }: Params) {
                               href={it.main.href}
                               {...(it.main.internal ? {} : { target: '_blank', rel: 'noopener' })}
                             >
-                              <span data-page-field={it.field + '.title'}>{it.title}</span>{' '}
+                              <span {...titleEdit(it)}>{it.title}</span>{' '}
                               <span className="r-arrow" aria-hidden="true">
                                 {it.main.internal ? '→' : '↗'}
                               </span>
                             </a>
                           ) : (
-                            <p className="r-title" data-page-field={it.field + '.title'}>{it.title}</p>
+                            <p className="r-title" {...titleEdit(it)}>{it.title}</p>
                           )}
                           {it.note && <p className="r-note" data-page-field={it.field + '.note'}>{lineBreaks(it.note)}</p>}
                           {(it.extra.length > 0 || it.view) && (
@@ -494,7 +502,7 @@ function RetroLevels({ field, lessons, items }: { field: string; lessons: Lesson
                   <a key={it.title} className="level-card" href={it.main.href} {...ext(it.main.internal)}>
                     <span className="mono faint" data-page-field={it.meta ? it.field + '.meta' : undefined}>{it.meta}</span>
                     <strong>
-                      <span data-page-field={it.field + '.title'}>{it.title}</span> <span aria-hidden="true">{it.main.internal ? '→' : '↗'}</span>
+                      <span {...titleEdit(it)}>{it.title}</span> <span aria-hidden="true">{it.main.internal ? '→' : '↗'}</span>
                     </strong>
                     {it.note && <span className="muted" data-page-field={it.field + '.note'}>{lineBreaks(it.note)}</span>}
                   </a>

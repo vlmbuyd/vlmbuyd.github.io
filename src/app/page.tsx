@@ -12,11 +12,12 @@ import { PENCILS, type PencilName } from '@ds/tokens';
 import '@/styles/home.css';
 
 // 한 묶음에 다섯 편만 둡니다. 벨로그에서 반응이 좋았고 일하는 방식을 잘 보여 주는 글 세 편과 최근에 올린 글 두 편입니다. 홍보 성격의 글은 넣지 않습니다.
-// 회고는 기본 그림이 비슷해지므로 그림과 색을 글마다 따로 고릅니다.
+// 썸네일은 글 머리말의 낙서와 색을 그대로 써서, 글을 고치면 이 카드도 같이 바뀝니다.
+// 사진만 있고 낙서가 없는 회고에만 여기서 낙서와 색을 빌려 줍니다.
 const picks: { id: string; motif?: string; color?: PencilName }[] = [
   { id: '사용자의-84는-어디서-떠났을까' },
   { id: '아무도-대신-치러줄-수-없는-시험', motif: 'stopwatch', color: 'rose' },
-  { id: '디자이너도-기획자도-믿지-않는-아키텍처', color: 'blue' },
+  { id: '디자이너도-기획자도-믿지-않는-아키텍처' },
 ];
 /*
  * 최근에 올린 글 두 칸은 손으로 고르지 않고, 새 글이 올라오면 빌드할 때마다 저절로 바뀝니다.
@@ -74,7 +75,8 @@ export default function Home() {
       .filter((p) => p.id === id)
       .map((p) => {
         const post = toSummary(p);
-        const art = { ...post.art, ...(motif && { motif }), ...(color && { bg: PENCILS[color] }) };
+        const own = !!p.data.motif;
+        const art = { ...post.art, ...(!own && motif && { motif }), ...(!own && !p.data.color && color && { bg: PENCILS[color] }) };
         return { post: { ...post, art }, badge: '인기 글', group: 'popular' as const };
       }),
   );

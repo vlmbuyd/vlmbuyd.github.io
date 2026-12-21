@@ -11,7 +11,17 @@ export type PageSource = {
   copy?: string;
   part?: number;
   year?: string;
+  /** 다른 페이지에 빌려 보여 준 글 제목처럼, 글 파일의 머리말만 고칩니다. */
+  post?: boolean;
 };
+
+const POST_FILE = /^content\/posts\/(article|journal|review|study)\/[0-9A-Za-z가-힣_-][0-9A-Za-z가-힣._-]*\.md$/;
+
+/** 화면에 data-page-post 로 적힌 글 파일. 정해 둔 글 폴더 밖의 경로는 받지 않습니다. */
+export function postSource(path: string | undefined): PageSource | undefined {
+  const file = path?.normalize('NFC');
+  return file && POST_FILE.test(file) ? { path: file, title: '글', post: true } : undefined;
+}
 
 export function pageSource(pathname: string, entry?: string): PageSource | undefined {
   let url: string;

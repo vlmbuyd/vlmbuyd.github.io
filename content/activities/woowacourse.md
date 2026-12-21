@@ -202,8 +202,7 @@ records:
         meta: 개념 지도
         note: tsc가 타입을 추론하고, 넓히고, 좁히는 과정을 단계별로 그렸습니다.
         href: /maps/type-inference/
-      - title: 타입 검사를 통과한 코드가 런타임에 터졌다
-        meta: 블로그 글
+      - meta: 블로그 글
         note: 스터디에서 나눈 질문을 knot에서 겪은 오류와 이어 정리했습니다.
         href: 'https://velog.io/@vlmbuyd/타입-검사를-통과한-코드가-런타임에-터졌다'
       - title: 질문과 답변으로 이어 간 토론
@@ -251,8 +250,7 @@ records:
         note: 스터디 저장소에 올린 정리 글입니다.
         href: 'https://github.com/woowacourse-study/2026-object-oriented-design/blob/main/01.%EA%B0%9D%EC%B2%B4,%20%EC%84%A4%EA%B3%84/%EB%B6%88%ED%95%84%EC%9A%94%ED%95%9C%20%EC%84%B8%EB%B6%80%20%EA%B5%AC%ED%98%84%EC%9D%84%20%EC%BA%A1%EC%8A%90%ED%99%94%ED%95%98%EC%97%AC%20%EA%B2%B0%ED%95%A9%EB%8F%84%20%EB%82%AE%EC%B6%94%EA%B8%B0_%EC%9C%A0%EC%9B%94.md'
         view: { type: doc, file: ood-encapsulation.md }
-      - title: 스스로 일하고, 함께 일하는 훅
-        meta: 블로그 글
+      - meta: 블로그 글
         note: 책임과 협력의 관점으로 녹음 바 훅을 나눈 과정을 정리했습니다.
         href: 'https://velog.io/@vlmbuyd/스스로-일하고-함께-일하는-훅'
       - title: 장마다 정리한 노트
@@ -285,14 +283,14 @@ records:
     part: 글
     display: cards
     items:
-      - { title: 타입 검사를 통과한 코드가 런타임에 터졌다, meta: TypeScript, href: 'https://velog.io/@vlmbuyd/타입-검사를-통과한-코드가-런타임에-터졌다' }
-      - { title: '관심사 분리를 해도 왜 여전히 찜찜할까? (feat. 함수형 프로그래밍)', meta: 함수형, href: 'https://velog.io/@vlmbuyd/좋은-함수란-무엇인가-관심사-분리와-함수형-프로그래밍-그-어딘가' }
-      - { title: '스스로 일하고, 함께 일하는 훅', meta: 객체지향, href: 'https://velog.io/@vlmbuyd/스스로-일하고-함께-일하는-훅' }
-      - { title: 디자이너도 기획자도 믿지 않는 아키텍처, meta: 아키텍처, href: 'https://velog.io/@vlmbuyd/디자이너도-기획자도-믿지-않는-아키텍처' }
-      - { title: 한 곳에서만 쓰는 훅은 어디에 둘까, meta: 아키텍처, href: 'https://velog.io/@vlmbuyd/한-곳에서만-쓰는-훅은-어디에-둘까' }
-      - { title: 망한 회의 100번 하고 만든 서비스, meta: 제품, href: 'https://velog.io/@vlmbuyd/knot-망한-회의-100번-하고-만든-서비스' }
-      - { title: '팀 AI 워크플로우를 만들고, 결정권을 나누기로 했습니다', meta: AI, href: 'https://velog.io/@vlmbuyd/팀-AI-워크플로우를-만들고-결정권을-나누기까지' }
-      - { title: 사용자의 84%는 어디서 떠났을까, meta: 제품, href: 'https://velog.io/@vlmbuyd/사용자의-84는-어디서-떠났을까' }
+      - { meta: TypeScript, href: 'https://velog.io/@vlmbuyd/타입-검사를-통과한-코드가-런타임에-터졌다' }
+      - { meta: 함수형, href: 'https://velog.io/@vlmbuyd/좋은-함수란-무엇인가-관심사-분리와-함수형-프로그래밍-그-어딘가' }
+      - { meta: 객체지향, href: 'https://velog.io/@vlmbuyd/스스로-일하고-함께-일하는-훅' }
+      - { meta: 아키텍처, href: 'https://velog.io/@vlmbuyd/디자이너도-기획자도-믿지-않는-아키텍처' }
+      - { meta: 아키텍처, href: 'https://velog.io/@vlmbuyd/한-곳에서만-쓰는-훅은-어디에-둘까' }
+      - { meta: 제품, href: 'https://velog.io/@vlmbuyd/knot-망한-회의-100번-하고-만든-서비스' }
+      - { meta: AI, href: 'https://velog.io/@vlmbuyd/팀-AI-워크플로우를-만들고-결정권을-나누기까지' }
+      - { meta: 제품, href: 'https://velog.io/@vlmbuyd/사용자의-84는-어디서-떠났을까' }
   - group: 회고
     part: 글
     display: levels
@@ -322,10 +320,10 @@ records:
       - { level: 레벨2, title: '레벨2 전체: 저울을 내려놓고', meta: '2026.09.18', note: '토론장이 무서워진 이유와 다시 이야기하고 싶은 사람', href: 'https://velog.io/@vlmbuyd/우테코-레벨2-회고-함께-얘기하고-싶은-사람' }
       - { level: 레벨3, title: '레벨3 전체: 부족함을 드러내기', meta: '2026.10.06', note: '질문을 삼키지 않기, 우리만의 대화법', href: 'https://velog.io/@vlmbuyd/우테코-레벨3-회고-부족함을-드러내기' }
       - { level: 프로젝트, title: 'knot EP.1 모두의 일을 각자의 책임으로 나누기까지', meta: '2026.10.11', note: '모두의 일은 누구의 일도 아니었다', href: 'https://velog.io/@vlmbuyd/knot-EP.-1-모두의-일을-각자의-책임으로-나누기까지' }
-      - { level: 클로드 원정대, title: 'AI 시대, 이렇게 죽을 순 없어', meta: '2026.04.23', note: '클로드 원정대를 마치며', href: 'https://velog.io/@vlmbuyd/AI-시대에-이렇게-죽을-순-없어' }
-      - { level: 그 밖의 회고, title: '오늘은 일단 글을 쓰고, 내일 다시 코드를 짜야겠다', meta: '2026.09.24', note: '개발자로 살 수 있을지에 대한 불안', href: 'https://velog.io/@vlmbuyd/우리의-미래는-불확실하기에-더-아름답다' }
-      - { level: 그 밖의 회고, title: '이 정도는 누구나 하는 거지', meta: '2026.10.27', note: '쌓아 온 시간이 당연해지지 않도록', href: 'https://velog.io/@vlmbuyd/이-정도는-다-하는-거지' }
-      - { level: 그 밖의 회고, title: '아무도 대신 치러줄 수 없는 시험', meta: '2026.11.20', note: '수능 날 생각한 시험과 공부', href: 'https://velog.io/@vlmbuyd/아무도-대신-치러줄-수-없는-시험' }
+      - { level: 클로드 원정대, meta: '2026.04.23', note: '클로드 원정대를 마치며', href: 'https://velog.io/@vlmbuyd/AI-시대에-이렇게-죽을-순-없어' }
+      - { level: 그 밖의 회고, meta: '2026.09.24', note: '개발자로 살 수 있을지에 대한 불안', href: 'https://velog.io/@vlmbuyd/우리의-미래는-불확실하기에-더-아름답다' }
+      - { level: 그 밖의 회고, meta: '2026.10.27', note: '쌓아 온 시간이 당연해지지 않도록', href: 'https://velog.io/@vlmbuyd/이-정도는-다-하는-거지' }
+      - { level: 그 밖의 회고, meta: '2026.11.20', note: '수능 날 생각한 시험과 공부', href: 'https://velog.io/@vlmbuyd/아무도-대신-치러줄-수-없는-시험' }
 ---
 
 ## 한 일

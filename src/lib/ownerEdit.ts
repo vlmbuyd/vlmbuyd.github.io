@@ -4,9 +4,9 @@
  */
 import 'server-only';
 import type { WritePreset } from '@/components/OwnerEdit';
-import { getSeries, isNote, type Post, type Series } from './content';
+import { getSeries, isNote, postFile, type Post, type Series } from './content';
 
-export const postPath = (post: Post) => `content/posts/${post.data.category}/${post.id}.md`;
+export const postPath = postFile;
 
 /** 시리즈의 다음 노트. 앞 노트들의 파일 이름이 ts-04-... 처럼 생겼으면 같은 모양으로 이어 갑니다. */
 export function seriesPreset(series: Series): WritePreset {

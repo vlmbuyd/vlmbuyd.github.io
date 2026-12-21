@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import clsx from 'clsx';
 import PluckLine from '@/components/PluckLine';
-import { getProjects, projectParts } from '@/lib/content';
+import { getProjects, makePostFinder, projectParts } from '@/lib/content';
 import { renderMarkdown } from '@/lib/markdown';
 import s from '../../project.module.css';
 
@@ -31,6 +31,7 @@ export default async function ProjectPartPage({ params }: Params) {
   const i = parts.findIndex((x) => x.slug === part);
   if (i < 0) notFound();
   const cur = parts[i];
+  const postOf = makePostFinder();
   const prev = parts[i - 1];
   const next = parts[i + 1];
   const { html } = await renderMarkdown(cur.body, { breaks: true });
@@ -72,10 +73,12 @@ export default async function ProjectPartPage({ params }: Params) {
             <ul>
               {cur.reads.map((r) => {
                 const external = /^https?:/.test(r.href);
+                // 블로그 글이면 적어 둔 이름 대신 글의 지금 제목을 보여 줍니다.
+                const post = r.type === 'blog' ? postOf(r.href) : undefined;
                 const inner = (
                   <>
                     <small>{READ_KIND[r.type]}</small>
-                    <strong>{r.label}</strong>
+                    <strong>{post?.data.title ?? r.label}</strong>
                     {r.note && <span>{r.note}</span>}
                   </>
                 );

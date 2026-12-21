@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { GitHubError, readFile, writePageFiles } from '@/app/maps/github';
-import { pageSource, type PageSource } from '@/lib/pageEdit';
+import { pageSource, postSource, type PageSource } from '@/lib/pageEdit';
 import { pageDocument } from '@/lib/pageDocument';
 import { pageTexts, patchPage, requiresText, type PageText } from '@/lib/pagePatches';
+import { frontTitle, postRefEdits } from '@/lib/postRefs';
 import { applyDeletions, bindBody, matchesField, prepareTargets, renderText, startInput, targetSelector } from './pageTargets';
 import s from './PageEditor.module.css';
 
@@ -18,8 +19,9 @@ async function loadPage(source: PageSource, root: HTMLElement) {
   if (!file) throw Error('저장소에서 원본을 찾지 못했어요.');
   const doc = pageDocument(file.text, source, true);
   const { fields, runs } = pageTexts(doc);
-  const body = source.copy ? new Map<HTMLElement, PageText>() : bindBody(root, { fields, runs });
-  return { source, doc, sha: file.sha, fields, body, changes: new Set<PageText>() };
+  // 글 파일은 머리말(제목)만 고칩니다. 이 페이지의 본문을 글 본문과 이어 붙이지 않습니다.
+  const body = source.copy || source.post ? new Map<HTMLElement, PageText>() : bindBody(root, { fields, runs });
+  return { source, doc, sha: file.sha, text: file.text, fields, body, changes: new Set<PageText>() };
 }
 type Loaded = Awaited<ReturnType<typeof loadPage>>;
 
@@ -78,6 +80,8 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
   }
 
   function sourceOf(el: HTMLElement) {
+    const post = el.closest<HTMLElement>('[data-page-post]');
+    if (post) return postSource(post.dataset.pagePost);
     const entry = el.closest<HTMLElement>('[data-page-entry]')?.dataset.pageEntry;
     if (here.replace(/\/$/, '') === '/projects/knot' && el.closest('[data-page-copy="/portfolio"]')) return pageSource('/portfolio');
     if (el.dataset.pageCopy === '/diary' && pageSource(here)?.year) return pageSource('/diary');
@@ -159,6 +163,18 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
       const batch = [...loaded].filter(p => p.changes.size).map(p => ({
         path: p.source.path, sha: p.sha, text: patchPage(p.doc, p.changes),
       }));
+      // 글 제목을 고쳤으면 다른 글에 그 제목을 그대로 적은 링크도 같은 커밋에서 새 제목으로 바꿉니다.
+      for (const page of [...loaded].filter(p => p.source.post && p.changes.size)) {
+        const slug = page.source.path.split('/').pop()!.replace(/\.md$/, '');
+        const after = batch.find(f => f.path === page.source.path)!.text;
+        const shas = new Map<string, string>();
+        const edits = await postRefEdits(
+          { fromSlug: slug, toSlug: slug, fromTitle: frontTitle(page.text), toTitle: frontTitle(after) },
+          async path => { const file = await readFile(path); if (file) shas.set(path, file.sha); return file?.text; },
+          batch.map(f => f.path),
+        );
+        for (const edit of edits) batch.push({ path: edit.path, sha: shas.get(edit.path)!, text: edit.text });
+      }
       await writePageFiles(batch);
       if (abort.signal.aborted) return;
       applyDeletions(main);
