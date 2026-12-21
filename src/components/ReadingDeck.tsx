@@ -44,10 +44,11 @@ export default function ReadingDeck({ deck, className }: { deck: Deck; className
       <Thumbnail art={cur.art} logo={cur.logo} shape="card" solid className={s.thumb} />
       <span className={s.label}>
         {cur.label}
-        {cur.current && <span className={s.now}>지금 읽는 글</span>}
       </span>
       <span className={s.title}>{cur.title}</span>
-      {!cur.current && (
+      {cur.current ? (
+        <span className={clsx(s.more, s.reading)}>읽는 중</span>
+      ) : (
         <span className={s.more}>
           <SketchFrame seed={`${cur.id}:more`} radius={13} className={s.moreFrame} />
           <span>더 읽기</span>

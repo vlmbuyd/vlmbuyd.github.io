@@ -84,7 +84,8 @@ export default async function PostPage({ params }: Params) {
     older = idx < same.length - 1 ? same[idx + 1] : undefined;
   }
   // 오른쪽 읽을거리 카드: 시리즈 글이면 시리즈를, 아니면 골라 둔 비슷한 글을 놓습니다.
-  const deck = readingDeck(post, all, series);
+  // 감상평은 극장 화면 머리가 길어 옆 칸이 없으므로 카드도 두지 않습니다.
+  const deck = category === 'review' ? undefined : readingDeck(post, all, series);
   // 글 끝의 이어서 읽기도 같은 비슷한 글을 먼저 씁니다. 시리즈 글은 시리즈 상자가 따로 있으니 예전처럼 태그와 종류로 고릅니다.
   const picks = deck?.kind === 'related' && !note ? relatedPosts(post, all) : [];
   const related = picks.length

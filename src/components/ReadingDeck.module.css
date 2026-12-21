@@ -132,17 +132,13 @@
   letter-spacing: 0.04em;
   color: var(--text-3);
 }
-.now {
-  font-family: var(--font-hand);
-  font-size: 16px;
-  letter-spacing: 0;
-  color: var(--accent);
-}
 .title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
+  /* 제목 길이와 상관없이 카드 높이를 맞춰, 넘길 때 아래 단추가 들썩이지 않게 합니다. */
+  min-height: calc(1.45em * 3);
   font-size: 14px;
   font-weight: 600;
   line-height: 1.45;
@@ -165,6 +161,14 @@
   font-size: 12.5px;
   color: var(--text-2);
   transition: color var(--t-fast) var(--ease);
+}
+/* 지금 읽는 글의 카드에는 단추 대신 손글씨 표시를 같은 자리에 둡니다. */
+.reading {
+  padding-left: 2px;
+  font-family: var(--font-hand);
+  font-size: 18px;
+  line-height: 1;
+  color: var(--accent);
 }
 .moreFrame {
   --sketch-draw: 480ms;
