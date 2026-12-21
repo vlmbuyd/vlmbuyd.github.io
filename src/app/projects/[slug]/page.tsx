@@ -107,14 +107,14 @@ export default async function ProjectPage({ params }: Params) {
             </div>
           )}
         </div>
-        <div className={clsx(s.art, 'dance-on-hover')} data-reveal="" style={vars({ '--d': 1 })}>
+        <div className={clsx(s.art, !team && s.bareArt, 'dance-on-hover')} data-reveal="" style={vars({ '--d': 1 })}>
           {project.id === 'teammanager' ? (
             <TeamManagerArt />
           ) : (
             <Thumbnail
               art={art}
               logo={d.logo}
-              bare={team}
+              bare
               shape={team ? 'square' : 'wide'}
               className={clsx(team && d.logo === 'knot' && 'knot-mark')}
               boil="none"

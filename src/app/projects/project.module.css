@@ -45,6 +45,19 @@
 .art {
   position: relative;
 }
+/* 개인 프로젝트의 손그림도 글 상세처럼 바탕 없이 제목 옆에 가볍게 놓습니다. */
+.bareArt {
+  width: min(100%, 460px);
+  justify-self: center;
+}
+@media (max-width: 960px) {
+  .bareArt {
+    order: -1;
+    width: min(62%, 260px);
+    justify-self: start;
+    margin: -8px 0 -18px -10px;
+  }
+}
 
 /* 팀 프로젝트의 로고와 손그림은 제목 옆에 배경 없이 놓습니다. */
 .head.teamHead {
