@@ -122,6 +122,16 @@
   margin-top: 8px;
   font-size: 14.5px;
 }
+/* 발표 구역 끝에서 활동 페이지의 발표 모음으로 건너가는 작은 길 */
+.talkMore {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 13.5px;
+  transition: color var(--t-fast) var(--ease);
+}
+.talkMore:is(:hover, :focus-visible) {
+  color: var(--text);
+}
 /* 노트 묶음은 종이 쪽지처럼 손글씨 번호로 구분합니다. */
 .noteGroup .chNum {
   font-family: var(--font-hand);

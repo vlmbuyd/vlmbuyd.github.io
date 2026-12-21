@@ -21,7 +21,10 @@ import { renderMarkdown } from '@/lib/markdown';
 import { vars } from '@/lib/css';
 import Doodle from '@/components/Doodle';
 import LinkIcon from '@/components/LinkIcon';
-import { studyLinks } from '@/lib/activity';
+import { seriesTalks, studyLinks } from '@/lib/activity';
+import Presentation from '@/components/Presentation';
+import ViewTrigger from '@/components/ViewTrigger';
+import '@/styles/activity.css';
 import Lines, { lineBreaks } from '@/components/Lines';
 import s from '../shelf.module.css';
 
@@ -55,6 +58,7 @@ export default async function SeriesPage({ params }: Params) {
   ].filter((g) => g.items.length > 0 || (g.key === 'notes' && talk));
   const status = seriesStatus(series);
   const study = d.kind === 'study' ? studyLinks(series.id) : undefined;
+  const talks = seriesTalks(d.talks);
   const intro = series.body.trim() ? (await renderMarkdown(series.body, { breaks: true })).html : '';
   return (
     <div>
@@ -122,6 +126,8 @@ export default async function SeriesPage({ params }: Params) {
         </section>
       )}
 
+      {talks.length > 0 && <Talks talks={talks} />}
+
       {series.posts.length === 0 && !(d.status === 'planned' && intro) ? (
         <section className={clsx('wrap', s.chapters)}>
           <p className="eyebrow">Contents</p>
@@ -170,6 +176,66 @@ export default async function SeriesPage({ params }: Params) {
         </section>
       )}
     </div>
+  );
+}
+
+/**
+ * 이 공부를 주제로 한 발표. 활동 페이지의 발표 기록과 같은 줄(이름표, 제목, 슬라이드와 영상, 코드랩, 사진)을 그대로 씁니다.
+ * activity.css 의 기록 줄 모양을 쓰려고 구역에 activity 를 붙입니다.
+ */
+function Talks({ talks }: { talks: ReturnType<typeof seriesTalks> }) {
+  return (
+    <section id="talks" className={clsx('wrap', s.chapters, 'activity')}>
+      <p className="eyebrow">Talk</p>
+      <h2 className={s.groupTitle}>
+        함께 나눈 발표 <span className={clsx(s.groupCount, 'mono')}>{talks.length}</span>
+      </h2>
+      <p className={clsx(s.groupHint, 'faint')}>같은 주제로 크루들 앞에서 발표했습니다.</p>
+      <PluckLine tone="play" />
+      <ul className="records">
+        {talks.map((it, k) => {
+          const links = it.extra.map((l) =>
+            l.embed ? (
+              <ViewTrigger key={l.href} uid={it.uid + '-lab'} title={l.label} label={l.label} view={{ type: 'iframe' }} href={l.href} wide />
+            ) : (
+              <a key={l.href} className="r-extra" href={l.href} {...(l.internal ? {} : { target: '_blank', rel: 'noopener' })}>
+                {!l.internal && <LinkIcon href={l.href} />} {l.label} {l.internal ? '→' : '↗'}
+              </a>
+            ),
+          );
+          return (
+            <li key={it.title} data-reveal="" style={vars({ '--d': k % 4 })}>
+              {k > 0 && <PluckLine tone="quiet" />}
+              <div className={clsx('record', it.photo && 'with-photo')}>
+                <div className="r-text">
+                  {it.meta && <span className="r-meta mono">{it.meta}</span>}
+                  {it.presentation ? (
+                    <Presentation deck={it.presentation} title={it.title} note={it.note}>
+                      {links}
+                    </Presentation>
+                  ) : (
+                    <>
+                      <p className="r-title">{it.title}</p>
+                      {it.note && <p className="r-note">{lineBreaks(it.note)}</p>}
+                      {links.length > 0 && <div className="r-actions">{links}</div>}
+                    </>
+                  )}
+                </div>
+                {it.photo && (
+                  <ViewTrigger uid={it.uid + '-photo'} className="r-photo" view={{ type: 'image', ...it.photo }} eyebrow={it.meta} title={it.title}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={it.photo.src} width={720} height={540} loading="lazy" decoding="async" alt={it.photo.alt} />
+                  </ViewTrigger>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <Link href={talks[0].from.href} className={clsx(s.talkMore, 'faint')}>
+        {talks[0].from.label} <span aria-hidden="true">→</span>
+      </Link>
+    </section>
   );
 }
 

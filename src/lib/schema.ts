@@ -83,6 +83,11 @@ export const seriesSchema = z.object({
    * 묶음에 들지 않은 글은 맨 뒤에 카드만 놓습니다.
    */
   postGroups: z.array(z.object({ posts: z.array(z.string()).min(1), label: z.string().optional(), note: z.string() })).default([]),
+  /**
+   * 이 공부를 주제로 한 발표. 활동 페이지의 발표 기록(activity 는 활동 파일 이름, title 은 발표 제목)을 그대로 가져와
+   * 시리즈 페이지에도 같은 모양으로 보여 줍니다. 슬라이드, 영상, 사진은 활동 쪽 한 곳에서만 고칩니다.
+   */
+  talks: z.array(z.object({ activity: z.string(), title: z.string() })).default([]),
   /** 스터디에서 함께 읽은 교재 */
   book: z.object({ title: z.string(), author: z.string(), publisher: z.string().optional(), href: z.string().url().optional(), read: z.string().optional() }).optional(),
 });
