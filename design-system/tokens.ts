@@ -243,6 +243,8 @@ export const MIX = {
   /** 글 머리 그림(bare): 칠 = 색연필 62% + 바탕, 강조 선 = 색연필 78% + 글자색 */
   bareTint: 0.62,
   bareAccent: 0.78,
+  /** 단색 카드(solid): 바탕 = 색연필 84% + 먹. 파스텔 그대로면 어두운 화면에서 튀어서 한 톤 눌러 둡니다. */
+  solidBg: 0.84,
   /** 본문 그림: 사이트 칠 40%, 파일로 뽑을 때 어두운 화면 36%, 밝은 화면 45%, 강조 선 78% */
   sketchTint: 0.4,
   sketchTintDark: 0.36,
@@ -393,6 +395,8 @@ export const COMPOSITION = {
     marks: 3,
   },
   bare: { scale: 0.86, logo: 0.84, tilt: 8 },
+  /** 단색 카드: 색연필 한 색만 칠한 바탕 가운데에 낙서를 작게. 읽을거리 카드처럼 작은 자리에 씁니다. */
+  solid: { scale: 0.6, logo: 0.58, tilt: 6 },
 } as const;
 
 /** 썸네일 낙서 규칙 (200 x 200 좌표) */

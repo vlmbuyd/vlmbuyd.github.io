@@ -9,7 +9,7 @@ import clsx from 'clsx';
 import Doodle from './Doodle';
 import { ProjectLogoGroup, isLogo } from './ProjectLogo';
 import { COMPOSITION, INK, STROKE, THUMB_SIZES } from '@ds/tokens';
-import { NIGHT_PAINT, bareLayout, barePaint, markPath, nightLayout, paperLayout, paperPaint } from '@ds/visuals/thumbnail';
+import { NIGHT_PAINT, bareLayout, barePaint, markPath, nightLayout, paperLayout, paperPaint, solidBg, solidLayout } from '@ds/visuals/thumbnail';
 import { vars } from '@/lib/css';
 import type { Art } from '@/lib/art';
 import s from './Thumbnail.module.css';
@@ -23,6 +23,8 @@ type Props = {
   draw?: boolean;
   /** 글 상세 머리처럼 바탕 없이 그림만 둡니다. 선 색은 화면 테마를 따릅니다. */
   bare?: boolean;
+  /** 같은 그림을 색연필 한 색만 칠한 바탕 위에 둡니다. 읽을거리 카드처럼 작은 자리에 씁니다. */
+  solid?: boolean;
   className?: string;
 };
 
@@ -124,13 +126,38 @@ function BareThumb({ art, logo, shape = 'wide', boil = 'hover', draw = false, cl
   );
 }
 
+/** 색연필 한 색만 칠한 바탕. 빛 번짐이나 빗금 없이 낙서만 가운데에 작게 놓습니다. */
+function SolidThumb({ art, logo, shape = 'card', boil = 'hover', draw = false, className }: Props) {
+  const L = solidLayout(art.seed, shape);
+  const useLogo = isLogo(logo);
+  const paint = paperPaint(art);
+  const bg = solidBg(art);
+
+  return (
+    <div className={clsx(s.thumb, s.solid, s[shape], 'thumb', className)} style={vars({ '--thumb-bg': bg })} aria-hidden="true">
+      <svg viewBox={`0 0 ${L.W} ${L.H}`} preserveAspectRatio="xMidYMid slice">
+        <rect width={L.W} height={L.H} fill={bg} />
+        <g className="dancer">
+          {useLogo ? (
+            <ProjectLogoGroup id={logo} transform={L.logoTransform} className={clsx(boil === 'hover' && 'boil-target')} />
+          ) : (
+            <Doodle name={art.motif} asGroup transform={L.transform} {...paint} boil={boil} draw={draw} />
+          )}
+        </g>
+      </svg>
+    </div>
+  );
+}
+
 /**
  * 글의 성격에 맞춰 두 가지 분위기를 나눠 씁니다.
  * - night: 어두운 바탕에 번지는 색과 아이보리 연필선. 개발 글과 프로젝트
  * - paper: 색연필 종이와 빗금. 공부 노트와 일상 기록
+ * 바탕 없이 그림만 두는 bare, 한 색만 칠한 바탕 위의 solid 는 자리에 따라 고릅니다.
  */
 export default function Thumbnail(props: Props) {
   if (props.bare) return <BareThumb {...props} />;
+  if (props.solid && props.art.motif !== 'boostcamp') return <SolidThumb {...props} />;
   if (props.art.motif === 'boostcamp') {
     return (
       <div className={clsx(s.thumb, s[props.shape ?? 'card'], s.paper, 'thumb', props.className)} style={vars({ '--thumb-bg': '#e5eff7' })} aria-hidden="true">

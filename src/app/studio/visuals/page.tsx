@@ -48,6 +48,8 @@ export default async function VisualsPage() {
           <div className={s.svg} dangerouslySetInnerHTML={{ __html: thumbnailSvg({ strokes: DOODLES[sample], seed: 'react-render-commit', category: 'article', color: 'lavender', shape: 'card' }) }} />
           <Thumbnail art={paperArt} shape="card" boil="none" />
           <div className={s.svg} dangerouslySetInnerHTML={{ __html: thumbnailSvg({ strokes: DOODLES[sample], seed: 'react-render-commit', category: 'study', color: 'sage', look: 'paper', shape: 'card' }) }} />
+          <Thumbnail art={paperArt} shape="card" boil="none" solid />
+          <div className={s.svg} dangerouslySetInnerHTML={{ __html: thumbnailSvg({ strokes: DOODLES[sample], seed: 'react-render-commit', category: 'study', color: 'sage', look: 'paper', shape: 'card', solid: true }) }} />
         </div>
       </section>
 

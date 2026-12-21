@@ -55,3 +55,9 @@
   border-radius: 0;
   overflow: visible;
 }
+
+/* 단색 카드: 색연필 한 색만 칠한 바탕. 결이나 빛 번짐 없이 매끈하게 둡니다. */
+.solid {
+  background: var(--thumb-bg);
+  box-shadow: none;
+}

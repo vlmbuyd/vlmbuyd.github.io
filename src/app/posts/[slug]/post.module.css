@@ -114,6 +114,48 @@
     pointer-events: none;
   }
 }
+/*
+ * 오른쪽 읽을거리 카드. 본문 오른쪽 여백이 카드와 목차 획을 겹치지 않고 함께 들일 만큼 넓을 때(1440px 이상)만 놓습니다.
+ * 왼쪽 정보 칸과 같은 높이에 붙어 있다가, 아래로 읽어 내려가면 함께 비켜 사라집니다.
+ */
+.deck {
+  display: none;
+}
+@media (min-width: 1440px) {
+  .body:has(.deck) .main {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .body.solo:has(.deck) .main {
+    grid-column: 1;
+  }
+  .deck {
+    display: block;
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: start;
+    align-self: start;
+    position: sticky;
+    top: calc(var(--header-h) + 32px);
+    width: 180px;
+    margin-left: calc(var(--wrap-text) + 44px);
+    transition: opacity 240ms ease, transform 260ms var(--ease);
+  }
+  /* 감상평처럼 본문만 가운데 둔 글은 본문 오른쪽 끝에서 띄웁니다. */
+  .solo .deck {
+    grid-column: 1;
+    margin-left: calc(50% + var(--wrap-text) / 2 + 44px);
+  }
+  /* 카드가 시리즈를 보여 주면 왼쪽 칸의 시리즈 줄은 뺍니다. */
+  .seriesRow {
+    display: none;
+  }
+  :global(body:has(header[data-tucked])) .deck:not(:focus-within) {
+    opacity: 0;
+    transform: translateY(-10px);
+    pointer-events: none;
+  }
+}
 .meta dl {
   margin: 0;
   display: grid;

@@ -13,6 +13,8 @@ import PluckLine from '@/components/PluckLine';
 import PostCard from '@/components/PostCard';
 
 import TocRail from '@/components/TocRail';
+import ReadingDeck from '@/components/ReadingDeck';
+import { readingDeck, relatedPosts } from '@/lib/related';
 import SpoilerGate from '@/components/SpoilerGate';
 import { CATEGORY_META, DEFAULT_OPEN_GRAPH, REVIEW_KIND_LABEL } from '@/data/site';
 import { getPost, getPosts, getSeries, isNote, makeLinkResolver, postArt, readingMinutes, toSummary } from '@/lib/content';
@@ -81,7 +83,15 @@ export default async function PostPage({ params }: Params) {
     newer = idx > 0 ? same[idx - 1] : undefined;
     older = idx < same.length - 1 ? same[idx + 1] : undefined;
   }
-  const related = note ? [] : realm.filter((p) => p.id !== post.id && (p.data.tags.some((t) => tags.includes(t)) || p.data.category === category)).slice(0, 2);
+  // 오른쪽 읽을거리 카드: 시리즈 글이면 시리즈를, 아니면 골라 둔 비슷한 글을 놓습니다.
+  const deck = readingDeck(post, all, series);
+  // 글 끝의 이어서 읽기도 같은 비슷한 글을 먼저 씁니다. 시리즈 글은 시리즈 상자가 따로 있으니 예전처럼 태그와 종류로 고릅니다.
+  const picks = deck?.kind === 'related' && !note ? relatedPosts(post, all) : [];
+  const related = picks.length
+    ? picks.slice(0, 2)
+    : note
+      ? []
+      : realm.filter((p) => p.id !== post.id && (p.data.tags.some((t) => tags.includes(t)) || p.data.category === category)).slice(0, 2);
   // 감상평과 서평은 개발 글과 다른 머리(극장 화면과 관람권)를 쓰고, 옆 칸 없이 본문만 가운데에 둡니다.
   const isReview = category === 'review';
   const back = category === 'review'
@@ -172,7 +182,7 @@ export default async function PostPage({ params }: Params) {
                   </div>
                 )}
                 {series && (
-                  <div>
+                  <div className={clsx(deck?.kind === 'series' && s.seriesRow)}>
                     <dt>시리즈</dt>
                     <dd>
                       <Link className="link-line" href={`/shelf/${series.id}`}>
@@ -249,6 +259,8 @@ export default async function PostPage({ params }: Params) {
               )}
             </nav>
           </div>
+
+          {deck && <ReadingDeck key={post.id} deck={deck} className={s.deck} />}
         </div>
         <TocRail headings={toc} />
       </article>
