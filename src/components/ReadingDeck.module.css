@@ -157,7 +157,7 @@
     z-index: 6;
   }
   42% {
-    transform: translate(-46%, 6px) rotate(-9deg) scale(0.97);
+    transform: translate(-36%, 8px) rotate(-8deg) scale(0.97);
     opacity: 1;
     z-index: 6;
   }
@@ -177,7 +177,7 @@
     z-index: 6;
   }
   42% {
-    transform: translate(-46%, 6px) rotate(-9deg) scale(0.97);
+    transform: translate(-36%, 8px) rotate(-8deg) scale(0.97);
     opacity: 1;
     z-index: 6;
   }
@@ -197,7 +197,7 @@
     z-index: 0;
   }
   45% {
-    transform: translate(-46%, 6px) rotate(-9deg) scale(0.97);
+    transform: translate(-36%, 8px) rotate(-8deg) scale(0.97);
     opacity: 1;
     z-index: 0;
   }
@@ -217,7 +217,7 @@
     z-index: 0;
   }
   45% {
-    transform: translate(-46%, 6px) rotate(-9deg) scale(0.97);
+    transform: translate(-36%, 8px) rotate(-8deg) scale(0.97);
     opacity: 1;
     z-index: 0;
   }
