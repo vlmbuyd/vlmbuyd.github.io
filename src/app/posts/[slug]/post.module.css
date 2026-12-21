@@ -108,7 +108,11 @@
   .meta {
     transition: opacity 240ms ease, transform 260ms var(--ease);
   }
-  :global(body:has(header[data-tucked])) .meta:not(:focus-within) {
+  /*
+   * 왼쪽 정보 칸과 오른쪽 읽을거리 카드는 늘 같은 규칙으로 함께 숨고 함께 나타납니다.
+   * 단추를 마우스로 눌러 초점이 남아 있어도 숨깁니다. 키보드로 들어가 있을 때(:focus-visible)만 남겨 둡니다.
+   */
+  :global(body:has(header[data-tucked])) .meta:not(:has(:focus-visible)) {
     opacity: 0;
     transform: translateY(-10px);
     pointer-events: none;
@@ -142,7 +146,7 @@
   .seriesRow {
     display: none;
   }
-  :global(body:has(header[data-tucked])) .deck:not(:focus-within) {
+  :global(body:has(header[data-tucked])) .deck:not(:has(:focus-visible)) {
     opacity: 0;
     transform: translateY(-10px);
     pointer-events: none;

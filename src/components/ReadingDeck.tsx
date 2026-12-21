@@ -10,7 +10,7 @@
  * 화살표나 방향키로 한 장씩 넘기고, 맨 끝에서 넘기면 처음으로 돌아갑니다.
  * 보이는 자리와 스크롤할 때 숨는 움직임은 글 페이지(post.module.css)가 정합니다.
  */
-import { useState, type KeyboardEvent } from 'react';
+import { useState, type KeyboardEvent, type MouseEvent } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
 import Thumbnail from './Thumbnail';
@@ -55,6 +55,11 @@ export default function ReadingDeck({ deck, className }: { deck: Deck; className
     const moving = step > 0 ? items[at] : items[(at - 1 + n) % n];
     setToss((t) => ({ id: moving.id, dir: step > 0 ? 'next' : 'prev', tick: (t?.tick ?? 0) + 1 }));
     setAt((i) => (i + step + n) % n);
+  };
+  // 마우스나 손가락으로 누른 단추에는 초점을 남기지 않습니다. 그래야 스크롤할 때 왼쪽 칸과 함께 숨습니다.
+  const press = (e: MouseEvent<HTMLButtonElement>, step: 1 | -1) => {
+    if (e.detail > 0) e.currentTarget.blur();
+    go(step);
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'ArrowRight') {
@@ -119,7 +124,7 @@ export default function ReadingDeck({ deck, className }: { deck: Deck; className
 
       {n > 1 && (
         <div className={s.controls}>
-          <button type="button" className={s.arrow} onClick={() => go(-1)} aria-label="앞 카드">
+          <button type="button" className={s.arrow} onClick={(e) => press(e, -1)} aria-label="앞 카드">
             <SketchFrame seed={`${items[0].id}:prev`} radius={18} />
             <span aria-hidden="true">←</span>
           </button>
@@ -134,7 +139,7 @@ export default function ReadingDeck({ deck, className }: { deck: Deck; className
               {at + 1} / {n}
             </span>
           )}
-          <button type="button" className={s.arrow} onClick={() => go(1)} aria-label="다음 카드">
+          <button type="button" className={s.arrow} onClick={(e) => press(e, 1)} aria-label="다음 카드">
             <SketchFrame seed={`${items[0].id}:next`} radius={18} />
             <span aria-hidden="true">→</span>
           </button>
