@@ -144,7 +144,7 @@ function Spotlight({ sets, copy }: { sets: { key: string; title: string; items: 
   const go = (i: number) => move(which, (i + items.length) % items.length);
 
   // 책등 사이사이와 양 끝에 얇은 줄을 끼워 책꽂이처럼 보이게 합니다. 묶음마다 폭이 정해져 있어 카드 너비를 셈할 수 있습니다.
-  const lines = (key: string, n: number, kind: 'start' | 'between' | 'end') => (
+  const lines = (key: string, n: number, kind: 'linesStart' | 'linesBetween' | 'linesEnd') => (
     <span key={key} className={clsx(s.lines, s[kind])} aria-hidden="true">
       {Array.from({ length: n }, (_, i) => (
         <span key={i} className={s.line} style={vars({ '--lean': `${(((i + key.length) * 7) % 5) - 2}deg` })} />
@@ -207,9 +207,9 @@ function Spotlight({ sets, copy }: { sets: { key: string; title: string; items: 
         data-fresh={fresh || undefined}
         style={vars({ '--slots': items.length, '--dir': dir })}
       >
-        {lines('start', 3, 'start')}
-        {items.flatMap((_, i) => (i === 0 ? [slot(i)] : [lines('b' + i, 2, 'between'), slot(i)]))}
-        {lines('end', 5, 'end')}
+        {lines('start', 3, 'linesStart')}
+        {items.flatMap((_, i) => (i === 0 ? [slot(i)] : [lines('b' + i, 2, 'linesBetween'), slot(i)]))}
+        {lines('end', 5, 'linesEnd')}
       </div>
       <div className={s.spotNav}>
         <button type="button" className={s.navBtn} onClick={() => go(at - 1)} aria-label="이전 글">

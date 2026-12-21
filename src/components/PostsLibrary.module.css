@@ -256,13 +256,13 @@
   align-items: stretch;
   justify-content: space-between;
 }
-.start {
+.linesStart {
   width: var(--start-w);
 }
-.between {
+.linesBetween {
   width: var(--between-w);
 }
-.end {
+.linesEnd {
   width: var(--end-w);
 }
 .line {
@@ -1087,7 +1087,7 @@
     --between-w: 6px;
     --end-w: 26px;
   }
-  .between .line:nth-child(n + 2) {
+  .linesBetween .line:nth-child(n + 2) {
     display: none;
   }
   .spot {
