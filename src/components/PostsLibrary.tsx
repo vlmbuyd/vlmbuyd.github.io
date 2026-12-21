@@ -124,7 +124,7 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
   // 지금 읽고 있는 묶음을 위쪽 막대에 표시합니다.
   useEffect(() => {
     function sync() {
-      const line = (bar.current?.getBoundingClientRect().bottom ?? 0) + 80;
+      const line = (bar.current?.getBoundingClientRect().bottom ?? 0) + 140;
       let at = '';
       root.current?.querySelectorAll<HTMLElement>('[data-shelf]').forEach((el) => {
         if (el.getBoundingClientRect().top <= line) at = el.dataset.shelf!;
