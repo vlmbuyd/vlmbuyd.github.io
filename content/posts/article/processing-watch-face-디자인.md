@@ -1,8 +1,8 @@
 ---
-title: "[Processing] Watch Face"
+title: "Watch Face"
 description: "Processing을 이용한 다이노 Watch Face 디자인"
 date: 2023-11-08T13:27:46.657Z
-updated: 2026-12-10T04:25:05.484Z
+updated: 2026-12-21T07:08:06.429Z
 category: article
 tags: ["Processing", "인터랙션", "Watch Face"]
 source: "https://velog.io/@vlmbuyd/Processing-Watch-Face-디자인"
@@ -12,17 +12,17 @@ color: oat
 ---
 모바일앱개발 수업을 들으며
 `Processing`을 이용하여 `WatchFace`를 디자인하고 구현하는
-프로젝트를 하게 되었다. 
+프로젝트를 하게 되었다.
 
+## 1\. 기획
 
-## 1. 기획
 먼저, 어떤 Watch Face 디자인을 할 것인지에 앞서
 시간에 대해 정의할 필요가 있다.
 
-
-
 ### 시간의 시각화
+
 > 시간
+
 1. 어떤 시각에서 어떤 시각과의 사이
 2. 어떤 행동을 할 틈
 
@@ -31,10 +31,9 @@ color: oat
 그래서 나는 시간의 정의 그 자체보다
 ((시간의 특성))에 초점을 맞추기로 했다.
 
-
-내가 주목한 시간의 특성은 
+내가 주목한 시간의 특성은
 시간은 `한 방향`으로만 흐르고
-한 번 흘러간 시간은 `되돌릴 수 없다`는 
+한 번 흘러간 시간은 `되돌릴 수 없다`는
 시간의 `불가역성` 이다.
 
 ![](https://velog.velcdn.com/images/vlmbuyd/post/1dbc50a2-fdc7-43dd-9b33-64236c55bd24/image.jpg)
@@ -51,8 +50,8 @@ color: oat
 시간 위를 `달리는` 듯한 모습으로
 시간을 시각화하는 것을 기획하였다.
 
+## 2\. 디자인
 
-## 2. 디자인
 앞서 생각한 기획의도에 적합하다고 떠올린 것은
 모두 한 번쯤은 해봤을 크롬의 `다이노 게임`이다.![](https://velog.velcdn.com/images/vlmbuyd/post/6caab235-6525-4ba8-adf3-496e41a523fe/image.png)
 
@@ -68,7 +67,7 @@ color: oat
 사용자가 워치페이스를 차면서
 ==같은 화면을 보게 될 확률==은 어떻게 줄일 수 있을까?
 
-## 3. 기능
+## 3\. 기능
 
 ![](https://velog.velcdn.com/images/vlmbuyd/post/121b9e1c-2f84-4239-9fb5-02a123c406d7/image.gif)
 
@@ -76,6 +75,7 @@ color: oat
 ArrayList<Line> lines = new ArrayList<Line>();
 int lineCount = 7;
 ```
+
 ```java
 void setup(){
  for (int i = 0; i < lineCount; i++) {
@@ -123,14 +123,15 @@ void drawLine() {
 ```
 
 ### 시간의 불가역성의 시각적 재해석
+
 ==랜덤한 위치, 길이, 속도==로 선을 생성하여 이동시키면
 사용자가 워치페이스에서 `같은 화면을 다시 보게 될` 확률은 현저히 줄어든다
 
 또한 `한 방향`으로 흐르는 선들은
 (한 방향으로만 흐르는) 시간의 흐름을 나타내며
 하염없이 한 방향을 향해 가는 공룡 애니메이션은
-마치 한 방향으로 흐르는 시간 위를 
-`달리는` (실제로 달리지는 않지만) 이미지를 연상케 한다. 
+마치 한 방향으로 흐르는 시간 위를
+`달리는` (실제로 달리지는 않지만) 이미지를 연상케 한다.
 
 ```java
 void fakeTiming2() {
@@ -146,16 +147,19 @@ void fakeTiming2() {
   String time2 = nf(fhour * 60 + fmin, 4);
 
 ```
+
 ### '분'으로 환산
+
 또한 공룡 게임과 같이
 우측 상단에
 지금까지 흐른 시간이 `분으로 환산`되어
 매 분마다 갱신된다.
-이를 통해 사용자는 하루 1,440분 중 
+이를 통해 사용자는 하루 1,440분 중
 지금까지 흘러 간 시간과
 앞으로 남은 시간을 직관적으로 확인 할 수 있다.
 
 ### 배터리 잔량 확인
+
 ![](https://velog.velcdn.com/images/vlmbuyd/post/76bacdf6-7179-4189-b722-f3d8cc229fb8/image.gif)
 
 이 외에도 사용자는 좌측 상단의
@@ -209,13 +213,15 @@ void fakeTiming2() {
 ```
 
 ### 공룡 모션 구현
-기본적으로 공룡 이미지는 
-구글링하여 가져온 이미지의 
+
+기본적으로 공룡 이미지는
+구글링하여 가져온 이미지의
 누끼를 따서 사용하였고,
 이 외에 공룡의 자연스러운 걸음 걸이, 앉아서 숨을 고르는 듯한
 애니메이션 효과를 주기 위해
 필요한 프레임은 직접 포토샵을 이용하여
 공룡 이미지를 그려 넣었다.
+
 ```java
 String[] imgs = {"dino.png", "dino2.png",  "dino3.png", "dino4.png", "dino5.png"};
 PImage[] img = new PImage[imgs.length];
@@ -236,20 +242,22 @@ void draw() {
     }
 }
 ```
+
 `PImage[] img = new PImage[imgs.length];`를 통해 imgs 배열의 길이와 같은 크기로 초기화한 후
 `for`문을 통해 `imgs` 배열에 저장된 이미지 파일들을 불러와 `img` 배열에 저장한다.
 
 그 후 `draw()` 함수를 통해 이미지 애니메이션을 제어하는데,
-`if(i == 0 || i == img.length - 1)` 
-`i`가 이미지 배열의 시작 또는 끝에 도달했을 때 
+`if(i == 0 || i == img.length - 1)`
+`i`가 이미지 배열의 시작 또는 끝에 도달했을 때
 `dir *= -1;` 부호를 반전시켜
-`i`가 이미지 배열의 시작 또는 끝에 도달하면 
+`i`가 이미지 배열의 시작 또는 끝에 도달하면
 방향을 반대로 바꾸어 애니메이션이 반복되도록 하는 로직을 구현하였다.
 
 배터리가 30% 이하로 떨어졌을 때의 애니메이션 역시
 동일한 로직을 통해 구현하였다.
 
 ### 시간의 변화에 따른 배경 변화
+
 ![](https://velog.velcdn.com/images/vlmbuyd/post/55748dc5-75de-4a19-9962-fc1e217ea689/image.gif)
 시간의 변화에 따라 해, 달, 별등의 이미지나
 배경 색과 그에 맞는 폰트 색의 변화를 주었다.
@@ -347,6 +355,7 @@ class Star {
 ```
 
 ### 날씨의 변화에 따른 효과![](https://velog.velcdn.com/images/vlmbuyd/post/6518cb10-873b-46e0-b7ae-cb454158830e/image.gif)
+
 날씨 이모티콘과 그에 맞는 옷차림을 입혀
 귀여운 애니메이션을 연출하였다.
 
@@ -375,13 +384,15 @@ void mouseClicked() {
 }
 
 ```
+
 날씨 case에 따라 아이콘과 옷차림에 변화를 주기 위해
 `switch-case`문을 사용하였다.
 
 날씨 데이터는 fake data를 사용하였기에
 마우스 클릭을 통해 효과를 줄 수 있도록 구현하였다.
 
-### Fake Data 
+### Fake Data
+
 ```java
 void fakeTiming() {
   // 시간을 가짜 데이터로 초기화
@@ -413,7 +424,8 @@ void fakeBattery() {
  }
 }
 ```
+
 `Processing` 자체적으로 시간 데이터를 가져올 수 있는 함수가 있긴 하지만
- 배터리나 날씨 등의 real data를 가져오기 위해
+배터리나 날씨 등의 real data를 가져오기 위해
 해당 데이터에 맞는 API를 이용할 수 있는 기능은 없다.
 따라서 관련 데이터들은 자체적으로 `fake data`를 만들어 사용하였다.
