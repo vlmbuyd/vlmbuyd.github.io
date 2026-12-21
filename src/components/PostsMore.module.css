@@ -1,0 +1,145 @@
+/* 묶음 끝의 더 보기. 점선 테두리의 빈 카드에 펼쳐지는 카드 낙서를 올려, 카드 사이에 놓여도 글 카드와 헷갈리지 않게 합니다. */
+.more {
+  --more-line: color-mix(in srgb, var(--text-3) 55%, transparent);
+  position: relative;
+  display: grid;
+  align-items: center;
+  gap: 14px;
+  border-radius: 18px;
+  background:
+    radial-gradient(80% 90% at 100% 100%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%),
+    color-mix(in srgb, var(--surface) 55%, transparent);
+  outline: 1.5px dashed var(--more-line);
+  outline-offset: -1.5px;
+  color: var(--text);
+  transition:
+    transform var(--t-spring) var(--spring),
+    outline-color 240ms var(--ease),
+    background-color 240ms var(--ease);
+}
+.more:is(:hover, :focus-visible) {
+  --more-line: var(--accent);
+  transform: translateY(-4px) rotate(-0.4deg);
+}
+.more:active {
+  transform: translateY(-1px) scale(0.985);
+  transition-duration: 160ms;
+}
+.art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.art {
+  transition: transform 700ms cubic-bezier(0.34, 1.7, 0.64, 1);
+}
+.more:is(:hover, :focus-visible) .art {
+  transform: translate(4px, -4px) rotate(4deg) scale(1.06);
+}
+.text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.note {
+  color: #d9b26a;
+  font-size: 17px;
+  line-height: 1.3;
+}
+.title {
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+  transition: color 240ms var(--ease);
+}
+.more:is(:hover, :focus-visible) .title {
+  color: var(--accent);
+}
+.go {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  transition:
+    background-color 240ms var(--ease),
+    box-shadow 240ms var(--ease);
+}
+.go svg {
+  width: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.more:is(:hover, :focus-visible) .go {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* 빈 칸을 채우는 카드 한 장: 낙서가 가운데, 글은 아래 */
+.tile {
+  grid-template-rows: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 280px;
+  padding: 26px 24px 24px;
+}
+.tile .art {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(62%, 190px);
+}
+.tile .text {
+  align-self: end;
+}
+
+/* 묶음 아래 한 줄: 낙서, 글, 화살표 */
+.row {
+  grid-template-columns: 86px minmax(0, 1fr) auto;
+  margin-top: clamp(18px, 2.2vw, 28px);
+  padding: 12px 22px 12px 14px;
+}
+.row .art {
+  width: 86px;
+}
+
+@media (max-width: 600px) {
+  .tile {
+    min-height: 0;
+    grid-template-columns: 84px minmax(0, 1fr) auto;
+    grid-template-rows: auto;
+    padding: 12px 18px 12px 12px;
+  }
+  .tile .art {
+    grid-column: auto;
+    width: 84px;
+  }
+  .tile .text {
+    align-self: center;
+  }
+  .row {
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+  }
+  .row .art {
+    width: 72px;
+  }
+  .go {
+    width: 38px;
+    height: 38px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .more,
+  .art {
+    transition: none;
+  }
+  .more:is(:hover, :focus-visible),
+  .more:is(:hover, :focus-visible) .art {
+    transform: none;
+  }
+}

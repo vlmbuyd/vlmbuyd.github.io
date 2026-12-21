@@ -47,11 +47,14 @@ test('다른 파일이 가리키는 글 주소는 모두 실제 글이다', () =
     // 이 블로그 안의 링크로 쓰인 자리만 봅니다: 마크다운 링크, 따옴표 속 주소, 머리말의 href.
     for (const m of text.matchAll(/(?:\]\(|['"`]|href:[ \t]*)\/posts\/([^/'"`)\s\]}#?<>,]+)/g)) {
       if (/^[$[{]/.test(m[1])) continue;
+      // /posts/all 은 글이 아니라 글 서랍 페이지입니다.
+      if (m[1] === 'all') continue;
       let id = m[1];
       try { id = decodeURIComponent(id); } catch {}
       if (!posts.has(id.normalize('NFC'))) missing.push(`${file}: /posts/${m[1]}`);
     }
   }
+  assert.equal(posts.has('all'), false, "글 주소 all 은 글 서랍(/posts/all) 자리라 쓸 수 없습니다.");
   for (const file of walk('content/series')) {
     const lists = [];
     const visit = (v, key) => {

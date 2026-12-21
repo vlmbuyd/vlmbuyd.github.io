@@ -72,6 +72,12 @@ export const ARTICLE_TOPICS = [
   { key: 'basics', title: '원리와 구현', hint: copy['/posts']['원리와 구현'], tags: [] as string[] },
 ] as const;
 
+/**
+ * 반응이 좋았던 글. 처음 화면의 "반응이 좋았던 글"과 글 전체 페이지의 "많이 읽힌 글"이 함께 씁니다.
+ * 앞에 둘수록 먼저 보입니다. 글 아이디(파일 이름)로 적습니다.
+ */
+export const POPULAR_POSTS = ['사용자의-84는-어디서-떠났을까', '아무도-대신-치러줄-수-없는-시험', '디자이너도-기획자도-믿지-않는-아키텍처'];
+
 /** 회고는 우아한테크코스에서 쓴 회고와, 그 밖에 떠도는 생각들로 나눕니다. */
 export const JOURNAL_TOPICS = [
   { key: 'woowa', title: '우아한테크코스', hint: copy['/posts']['우아한테크코스'], tags: ['우아한테크코스'] },

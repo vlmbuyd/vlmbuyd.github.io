@@ -8,10 +8,12 @@ import Floaters from './Floaters';
 import Polaroid from './Polaroid';
 import CoffeePair from './CoffeePair';
 import Link from 'next/link';
-import { ARTICLE_TOPICS, CATEGORY_META, JOURNAL_TOPICS } from '@/data/site';
+import { CATEGORY_META } from '@/data/site';
 import { track } from '@/scripts/analytics';
 import type { PostSummary } from '@/lib/content';
 import OwnerEdit from './OwnerEdit';
+import PostsMore from './PostsMore';
+import { groupPosts, PREVIEW_COUNT, type PostTopic } from '@/lib/postGroups';
 import s from './PostsBrowser.module.css';
 
 const sections = ['article', 'journal'] as const;
@@ -26,19 +28,14 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
     journal: posts.filter((post) => post.category === 'journal'),
   };
 
-  const topicOf = (post: PostSummary) =>
-    ARTICLE_TOPICS.find((t) => t.tags.length === 0 || t.tags.some((tag) => post.tags.includes(tag)))!.key;
-  /** 모든 묶음을 최근 글부터 놓습니다. 연재 글(knot 연재 4편, 3편 …)도 마지막 편부터 거꾸로 놓고, 편 번호는 제목에 남겨 둡니다. */
-  const byEpisode = (a: PostSummary, b: PostSummary) =>
-    a.order != null && b.order != null ? b.order - a.order : b.date.localeCompare(a.date);
-  const topics = ARTICLE_TOPICS.map((t) => ({ ...t, items: groups.article.filter((post) => topicOf(post) === t.key).sort(byEpisode) })).filter(
-    (t) => t.items.length > 0,
-  );
-  const journalOf = (post: PostSummary) =>
-    JOURNAL_TOPICS.find((t) => t.tags.length === 0 || t.tags.some((tag) => post.tags.includes(tag)))!.key;
-  const journalTopics = JOURNAL_TOPICS.map((t) => ({ ...t, items: groups.journal.filter((post) => journalOf(post) === t.key).sort(byEpisode) })).filter(
-    (t) => t.items.length > 0,
-  );
+  // 묶음 규칙은 글 전체 페이지와 함께 씁니다. 여기서는 묶음마다 앞의 몇 편만 보여 주고, 나머지는 더 보기로 넘깁니다.
+  const { article: topics, journal: journalTopics } = groupPosts(posts);
+  /** 묶음 끝의 더 보기. 마지막 줄에 빈 칸이 남으면(cols 로 나눠 떨어지지 않으면) 그 칸에, 아니면 격자 아래 한 줄로 놓습니다. */
+  const more = (section: 'article' | 'journal', t: PostTopic, cols: number, variant: 'tile' | 'row') => {
+    const shown = Math.min(t.items.length, PREVIEW_COUNT[section]);
+    if ((shown % cols !== 0) !== (variant === 'tile')) return null;
+    return <PostsMore section={section} topic={t.key} title={t.title} total={t.items.length} shown={shown} variant={variant} />;
+  };
 
   useLayoutEffect(() => {
     const target = journal.current;
@@ -203,10 +200,13 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                         <span className={clsx(s.count, 'mono')}>{t.items.length}</span>
                       </header>
                       <div className={s.columns}>
-                        {t.items.map((post, i) => (
+                        {t.items.slice(0, PREVIEW_COUNT.article).map((post, i) => (
                           <PostCard key={post.id} post={post} index={i} />
                         ))}
+                        {/* 두 줄 격자에 빈 칸이 남으면 그 칸을 더 보기가 채우고, 꽉 차면 묶음 아래 한 줄로 둡니다. */}
+                        {more('article', t, 2, 'tile')}
                       </div>
+                      {more('article', t, 2, 'row')}
                     </div>
                   ))
                 ) : (
@@ -221,10 +221,12 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                           {t.key === 'woowa' && <CoffeePair className={s.headPair} />}
                         </header>
                         <div className={s.board}>
-                          {t.items.map((post, i) => (
+                          {t.items.slice(0, PREVIEW_COUNT.journal).map((post, i) => (
                             <Polaroid key={post.id} post={post} index={i} />
                           ))}
+                          {more('journal', t, 3, 'tile')}
                         </div>
+                        {more('journal', t, 3, 'row')}
                       </div>
                     ))}
                   </>
