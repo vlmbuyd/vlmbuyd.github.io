@@ -9,9 +9,31 @@ const FALLBACK = '/img-fallback.svg';
 
 /** 사진첩(.img-stack) 속 그림은 받은 뒤 실제 비율을 적어 두어, 줄마다 같은 높이로 나란히 맞춥니다. */
 function ratio(img: HTMLImageElement) {
-  if (!img.naturalWidth || !img.closest('.img-stack')) return;
-  const item = img.closest<HTMLElement>('.photo-frame') ?? img;
-  item.style.setProperty('--ar', String(img.naturalWidth / img.naturalHeight));
+  if (!img.naturalWidth || img.dataset.img === 'broken') return;
+  if (img.closest('.img-stack')) {
+    const item = img.closest<HTMLElement>('.photo-frame') ?? img;
+    item.style.setProperty('--ar', String(img.naturalWidth / img.naturalHeight));
+    return;
+  }
+  fitRow(img);
+}
+
+/**
+ * 나란히 놓은 사진(.img-row)도 칸을 사진 비율에 맞춥니다. 칸이 사진보다 넓으면 어두운 화면에서
+ * 그림 뒤에 깐 종이색이 양옆에 테두리처럼 드러나기 때문입니다. 한 줄의 사진을 모두 받으면
+ * 비율의 합(--ar-sum)을 적어, 같은 높이로 줄을 꽉 채우고 줄의 폭은 높이 한도에 맞춰 줄입니다.
+ */
+function fitRow(img: HTMLImageElement) {
+  const row = img.parentElement;
+  if (!row?.matches('.img-row:not([data-stack], [data-film])')) return;
+  img.style.setProperty('--ar', String(img.naturalWidth / img.naturalHeight));
+  const imgs = Array.from(row.children).filter((el): el is HTMLImageElement => el instanceof HTMLImageElement);
+  if (imgs.length < 2 || imgs.length !== row.children.length) return;
+  if (imgs.some((el) => !el.complete || !el.naturalWidth || el.dataset.img === 'broken')) return;
+  const sum = imgs.reduce((total, el) => total + el.naturalWidth / el.naturalHeight, 0);
+  row.style.setProperty('--ar-sum', String(sum));
+  row.style.setProperty('--ar-gaps', String(imgs.length - 1));
+  row.dataset.fit = '';
 }
 
 function mark(img: HTMLImageElement) {
