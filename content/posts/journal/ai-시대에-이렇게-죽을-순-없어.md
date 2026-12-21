@@ -8,6 +8,8 @@ tags: ["우아한테크코스", "클로드 원정대", "AI", "에세이"]
 source: "https://velog.io/@vlmbuyd/AI-시대에-이렇게-죽을-순-없어"
 velogThumbnail: /velog/6b132bf4-844.webp
 photo: /velog/6b132bf4-844.webp
+motif: crackbloom
+color: sage
 ---
 ## 들어가며
 
