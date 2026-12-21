@@ -786,6 +786,18 @@
 .body p + p {
   margin-top: 1lh;
 }
+/* 일기 속 링크. 본문과 같은 색이면 눌러지는 줄 모르고 지나치기 쉬워, 글 본문의 링크처럼 포인트 색과 밑줄로 드러냅니다. */
+.body a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  transition: text-decoration-color var(--t-fast) var(--ease);
+}
+.body a:is(:hover, :focus-visible) {
+  text-decoration-color: var(--accent);
+}
 /* 사진이 로드되기 전부터 공책 줄 수에 맞춰 자리를 비워 둡니다. */
 .body [data-diary-photo] {
   --print-height: 10lh;
