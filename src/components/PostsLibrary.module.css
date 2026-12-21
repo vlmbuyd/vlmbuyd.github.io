@@ -228,60 +228,42 @@
   color: #d9b26a;
   font-size: 17px;
 }
+/*
+ * 책꽂이 한 줄. 글마다 책등 한 칸(.slot)을 차례대로 꽂고, 고른 칸 하나만 남은 자리를 모두 차지하며 카드로 펼칩니다.
+ * 넘길 때는 새 칸이 넓어지고 보던 칸이 좁아지는 두 움직임이 같은 곡선을 타서, 줄 길이는 그대로인 채 책을 바꿔 꺼내는 것처럼 보입니다.
+ * 카드는 늘 펼친 너비(--card-w)로 두고 칸이 가려 주므로, 펼치는 동안 글자가 다시 흐르지 않습니다.
+ * --card-w 는 줄 너비에서 책등, 줄 묶음, 사이 간격을 뺀 값입니다. 아래 폭 변수를 바꾸면 셈도 함께 맞춰집니다.
+ */
 .shelfRow {
+  --t-book: 640ms;
+  --spine-w: 58px;
+  --gap: 9px;
+  --start-w: 30px;
+  --between-w: 14px;
+  --end-w: 64px;
+  --card-w: calc(
+    100cqw - (var(--slots, 5) - 1) * (var(--spine-w) + var(--between-w)) - var(--start-w) - var(--end-w) - 2 * var(--slots, 5) * var(--gap)
+  );
+  container-type: inline-size;
   display: flex;
   align-items: stretch;
-  gap: 10px;
+  gap: var(--gap);
   min-height: 340px;
 }
-.spinesBefore,
-.spinesAfter {
+.lines {
   display: flex;
+  flex: none;
   align-items: stretch;
-  gap: 9px;
+  justify-content: space-between;
 }
-.spinesAfter {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
+.start {
+  width: var(--start-w);
 }
-.spotCard {
-  position: relative;
-  display: grid;
-  flex: 0 1 820px;
-  min-width: 0;
+.between {
+  width: var(--between-w);
 }
-/* 꺼낸 카드는 넘긴 쪽에서 밀려 들어오고, 내려놓는 카드는 반대쪽으로 흐려지며 빠집니다. */
-.spotIn,
-.spotOut {
-  grid-area: 1 / 1;
-  display: flex;
-  min-width: 0;
-}
-.spotIn {
-  animation: spotIn 560ms var(--ease) backwards;
-}
-.spotOut {
-  z-index: 1;
-  pointer-events: none;
-  animation: spotOut 380ms var(--ease) forwards;
-}
-@keyframes spotIn {
-  from {
-    opacity: 0;
-    transform: translateX(calc(var(--dir, 1) * 36px)) scale(0.985);
-  }
-}
-@keyframes spotOut {
-  to {
-    opacity: 0;
-    transform: translateX(calc(var(--dir, 1) * -28px)) scale(0.97);
-    filter: blur(2px);
-  }
-}
-.spotIn > a,
-.spotOut > a {
-  width: 100%;
+.end {
+  width: var(--end-w);
 }
 .line {
   flex: none;
@@ -294,18 +276,86 @@
   width: 6px;
   opacity: 0.7;
 }
-.spine {
+.slot {
   position: relative;
-  flex: none;
-  width: 58px;
+  display: flex;
+  flex: 0 0 var(--spine-w);
+  min-width: 0;
   overflow: hidden;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--spine) 30%, var(--surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
-  cursor: pointer;
   transition:
-    transform 420ms var(--spring),
-    box-shadow 260ms var(--ease);
+    flex-grow var(--t-book) var(--ease-in-out),
+    border-radius var(--t-book) var(--ease-in-out),
+    transform 420ms var(--spring);
+}
+.slot[data-active] {
+  flex-grow: 1;
+  border-radius: 18px;
+}
+/* 칸의 테두리. 카드가 펼쳐지는 동안에도 가장자리가 끊기지 않게 칸에 긋습니다. */
+.slot::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  content: '';
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
+  pointer-events: none;
+  transition: box-shadow 320ms var(--ease);
+}
+.slot[data-active]::after {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.slot[data-active]:has(.feature:is(:hover, :focus-visible))::after {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.slotCard {
+  display: flex;
+  flex: none;
+  width: var(--card-w);
+  opacity: 0;
+  /* 접히는 카드는 칸이 거의 좁아진 뒤에 흐려집니다. */
+  transition: opacity 200ms var(--ease) calc(var(--t-book) * 0.55);
+}
+.slot[data-active] .slotCard {
+  opacity: 1;
+  /* 펼치는 카드는 칸이 넓어지기 시작하면 곧 드러납니다. */
+  transition: opacity 340ms var(--ease) calc(var(--t-book) * 0.22);
+}
+.slotCard > a {
+  width: 100%;
+}
+.slot .feature {
+  border-radius: 0;
+  box-shadow: none;
+}
+.slot .feature:is(:hover, :focus-visible) {
+  transform: none;
+  box-shadow: none;
+}
+/* 펼친 카드에 손을 올리면 칸째로 살짝 들립니다. */
+.slot[data-active]:has(.feature:is(:hover, :focus-visible)) {
+  transform: translateY(-4px) rotate(-0.25deg);
+}
+/* 책등 면. 칸이 펼쳐지면 곧 걷히고, 다시 접힐 때는 카드가 사라진 뒤에 덮입니다. */
+.spine {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--spine) 30%, var(--surface));
+  cursor: pointer;
+  transition: opacity 220ms var(--ease) calc(var(--t-book) * 0.6);
+}
+.slot[data-active] .spine {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms var(--ease);
+}
+.spine:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: inherit;
 }
 /* 책등 안에 글의 그림을 세로로 좁게 비춥니다. 평소에는 흐리게, 손을 올리면 제 색으로 밝아집니다. */
 .spineArt {
@@ -339,20 +389,15 @@
   text-align: center;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
 }
-.spine:hover,
-.spine:focus-visible {
-  transform: translateY(-12px);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--text) 16%, transparent),
-    0 18px 26px -16px rgba(0, 0, 0, 0.75);
+.slot:not([data-active]):has(.spine:is(:hover, :focus-visible)) {
+  transform: translateY(-10px);
 }
-.spine:hover .spineArt,
-.spine:focus-visible .spineArt {
+.spine:is(:hover, :focus-visible) .spineArt {
   filter: none;
   transform: scale(1.04);
 }
 /* 처음 보일 때 책등이 차례로 한 번 들썩입니다. */
-.shelfRow[data-woke] .spine {
+.shelfRow[data-woke] .slot:not([data-active]) {
   animation: nudge 900ms var(--ease) calc(var(--n, 0) * 90ms) 1 backwards;
 }
 @keyframes nudge {
@@ -366,6 +411,13 @@
   60% {
     transform: translateY(-3px);
   }
+}
+/* 다른 묶음으로 바꾸면 줄을 새로 꽂듯 칸마다 조금씩 늦게 떠오릅니다. */
+.shelfRow[data-fresh] > * {
+  animation: rise 560ms var(--ease) backwards;
+}
+.shelfRow[data-fresh] > .slot {
+  animation-delay: calc(60ms + var(--n, 0) * 45ms);
 }
 .spineHint {
   display: inline-flex;
@@ -406,19 +458,21 @@
   justify-content: space-between;
   margin-top: 20px;
 }
+/* 넘김 단추는 연필로 두른 테두리. 글 오른쪽 읽을거리 카드의 단추와 같은 결입니다. */
 .navBtn {
+  position: relative;
   display: grid;
   place-items: center;
   width: 46px;
   height: 46px;
   border-radius: 14px;
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  --sketch-ink: var(--line-strong);
   color: var(--text-2);
   transition:
     background-color 200ms var(--ease),
     color 200ms var(--ease);
 }
-.navBtn svg {
+.navBtn > svg:last-child {
   width: 20px;
   fill: none;
   stroke: currentColor;
@@ -427,8 +481,12 @@
   stroke-linejoin: round;
 }
 .navBtn:hover {
+  --sketch-ink: var(--text-3);
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--text);
+}
+.navBtn:active > svg:last-child {
+  transform: scale(0.9);
 }
 .dots {
   display: flex;
@@ -709,22 +767,26 @@
   }
 }
 
-/* 독: 넓은 화면에서는 왼쪽에 붙어 따라 내려오는 세로 판 */
+/*
+ * 독: 넓은 화면에서는 왼쪽에 붙어 따라 내려오는 세로 판.
+ * 매끈한 판과 알약 대신 연필로 두른 종이 쪽지처럼 둡니다. 테두리는 SketchFrame 이 긋고 안쪽을 칠합니다.
+ * 개발과 회고는 위쪽 책꽂이 탭과 같은 형광펜 밑줄로, 지금 읽는 묶음은 그 밑줄이 묶음 사이를 미끄러져 가리킵니다.
+ */
 .dock {
   position: sticky;
   top: calc(var(--header-h, 64px) + 32px);
   z-index: 5;
   display: grid;
-  gap: 10px;
-  padding: 8px;
-  border-radius: 22px;
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    0 18px 40px -26px rgba(0, 0, 0, 0.6);
+  gap: 6px;
+  padding: 12px 10px 10px;
+  --sketch-ink: color-mix(in srgb, var(--text-3) 70%, transparent);
   animation: dockIn 700ms var(--ease) 120ms backwards;
+}
+.dockFrame {
+  z-index: -1;
+}
+.dockFrameNarrow {
+  display: none;
 }
 @keyframes dockIn {
   from {
@@ -734,59 +796,86 @@
 }
 .switch {
   position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 3px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--text) 6%, transparent);
+  isolation: isolate;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 2px 6px 12px;
 }
-.switchPill {
+/* 개발과 회고 사이를 연필로 쓱 그은 짧은 빗금으로 나눕니다. */
+.switchItem + .switchItem::before {
   position: absolute;
-  inset: 3px auto 3px 3px;
-  width: calc(50% - 3px);
-  border-radius: 13px;
-  background: var(--text);
-  transition: transform 520ms var(--spring);
+  left: -9px;
+  top: 50%;
+  width: 1.5px;
+  height: 15px;
+  content: '';
+  border-radius: 2px;
+  background: var(--line-strong);
+  transform: translateY(-50%) rotate(16deg);
 }
-.switch[data-at='1'] .switchPill {
-  transform: translateX(100%);
+/* 아래 묶음 목록과는 연필 선 한 줄로 나눕니다. */
+.switch::after {
+  position: absolute;
+  inset: auto 4px 0;
+  height: 2px;
+  content: '';
+  border-radius: 40% 60% 55% 45%;
+  background: color-mix(in srgb, var(--text-3) 38%, transparent);
+  transform: rotate(-0.6deg);
 }
 .switchItem {
   position: relative;
-  padding: 8px 0;
-  border-radius: 13px;
+  padding: 4px 1px;
   color: var(--text-3);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
   transition: color 320ms var(--ease);
 }
-.switchItem:hover {
+.switchItem:hover,
+.switchItem[aria-selected='true'] {
   color: var(--text);
 }
-.switchItem[aria-selected='true'] {
-  color: var(--bg);
+.switchItem::after {
+  position: absolute;
+  inset: auto -4px 3px;
+  height: 9px;
+  content: '';
+  border-radius: 65% 28% 40% 28%;
+  background: var(--accent);
+  opacity: 0.32;
+  transform: scaleX(0) rotate(-1.5deg);
+  transform-origin: left;
+  transition: transform 290ms var(--ease);
+  z-index: -1;
+}
+.switchItem[aria-selected='true']::after {
+  transform: scaleX(1) rotate(-1.5deg);
+  transition-duration: 420ms;
 }
 .chips {
   position: relative;
+  isolation: isolate;
   display: grid;
-  gap: 2px;
+  gap: 0;
   min-width: 0;
 }
-/* 지금 읽는 묶음을 가리키는 둥근 바탕. 버튼 사이를 미끄러져 옮겨 갑니다. */
+/* 지금 읽는 묶음 이름 밑에 긋는 형광펜. 묶음 사이를 미끄러져 옮겨 갑니다. */
 .chipPill {
   position: absolute;
   left: 0;
   top: 0;
-  width: var(--pill-w, 0);
-  height: var(--pill-h, 0);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--accent) 15%, transparent);
-  opacity: var(--pill-o, 0);
-  transform: translate(var(--pill-x, 0), var(--pill-y, 0));
+  z-index: -1;
+  width: calc(var(--pill-w, 0px) + 8px);
+  height: 9px;
+  border-radius: 65% 28% 40% 28%;
+  background: var(--accent);
+  opacity: calc(var(--pill-o, 0) * 0.32);
+  transform: translate(calc(var(--pill-x, 0px) - 4px), calc(var(--pill-y, 0px) + var(--pill-h, 0px) - 10px)) rotate(-1.2deg);
   transition:
     transform 520ms var(--spring),
     width 420ms var(--ease),
-    height 420ms var(--ease),
     opacity 300ms var(--ease);
   pointer-events: none;
 }
@@ -795,8 +884,7 @@
   display: flex;
   align-items: baseline;
   gap: 9px;
-  padding: 9px 12px;
-  border-radius: 12px;
+  padding: 8px 8px;
   color: var(--text-3);
   font-size: 14.5px;
   text-align: left;
@@ -804,6 +892,9 @@
   transition:
     color 260ms var(--ease),
     transform 320ms var(--spring);
+}
+.chipLabel {
+  position: relative;
 }
 .chips[data-phase='in'] .chip {
   animation: chipIn 520ms var(--ease) backwards;
@@ -825,11 +916,13 @@
 }
 .chip[aria-current] {
   color: var(--text);
+  font-weight: 600;
 }
 .chipNo {
   color: var(--text-3);
-  font-size: 11px;
-  opacity: 0.7;
+  font-family: var(--font-sign);
+  font-size: 15px;
+  opacity: 0.75;
 }
 
 /* 좁은 화면: 독을 아래 가운데에 띄웁니다. 묶음이 화면에 들어온 뒤에만 보입니다. */
@@ -845,14 +938,9 @@
     z-index: 40;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     max-width: calc(100% - 24px);
-    padding: 5px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--surface) 82%, transparent);
-    box-shadow:
-      inset 0 0 0 1px var(--line-strong),
-      0 16px 40px -18px rgba(0, 0, 0, 0.6);
+    padding: 6px 10px 6px 16px;
     animation: none;
     opacity: 0;
     pointer-events: none;
@@ -866,36 +954,42 @@
     pointer-events: auto;
     transform: translate(-50%, 0);
   }
+  .dockFrameWide {
+    display: none;
+  }
+  .dockFrameNarrow {
+    display: block;
+  }
   .switch {
     flex: none;
-    border-radius: 999px;
+    gap: 12px;
+    padding: 0 4px;
   }
-  .switchPill,
-  .switchItem {
-    border-radius: 999px;
+  /* 개발, 회고와 묶음 목록 사이도 연필 빗금 하나로 나눕니다. */
+  .switch::after {
+    inset: 50% -8px auto auto;
+    width: 1.5px;
+    height: 18px;
+    border-radius: 2px;
+    background: var(--line-strong);
+    transform: translateY(-50%) rotate(14deg);
   }
   .switchItem {
-    padding: 7px 14px;
+    font-size: 14.5px;
   }
   .chips {
     display: flex;
     margin-left: 2px;
-    padding-left: 8px;
-    border-left: 1px solid var(--line-strong);
+    padding-left: 10px;
     overflow-x: auto;
     scrollbar-width: none;
   }
   .chips::-webkit-scrollbar {
     display: none;
   }
-  .chipPill {
-    left: 8px;
-    border-radius: 999px;
-  }
   .chip {
     flex: none;
-    padding: 8px 12px;
-    border-radius: 999px;
+    padding: 8px 10px;
   }
   .chip:hover {
     transform: none;
@@ -921,15 +1015,19 @@
   .page {
     padding-top: 24px;
   }
+  /* 휴대폰에서는 책등 없이 카드 한 장만 두고, 넘길 때 넘긴 쪽에서 밀려 들어옵니다. */
   .shelfRow {
     min-height: 0;
   }
-  .spinesBefore,
-  .spinesAfter {
+  .lines,
+  .slot:not([data-active]) {
     display: none;
   }
-  .spotCard {
-    flex: 1;
+  .slotCard {
+    width: 100%;
+  }
+  .shelfRow[data-moved] .slot[data-active] .slotCard {
+    animation: cardSwap 460ms var(--ease) backwards;
   }
   .featureBody,
   .spot .featureBody {
@@ -964,32 +1062,58 @@
     order: 3;
   }
   .switchItem {
-    padding: 7px 12px;
     font-size: 13.5px;
   }
   .chip {
-    padding: 7px 10px;
+    padding: 7px 8px;
     font-size: 13.5px;
   }
   .spineHint {
     display: none;
   }
 }
+@keyframes cardSwap {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--dir, 1) * 28px));
+  }
+}
+/* 태블릿처럼 줄이 짧으면 책등과 줄 묶음을 가늘게 해 카드 자리를 넉넉히 둡니다. */
+@media (max-width: 1100px) and (min-width: 721px) {
+  .shelfRow {
+    --spine-w: 40px;
+    --gap: 7px;
+    --start-w: 16px;
+    --between-w: 6px;
+    --end-w: 26px;
+  }
+  .between .line:nth-child(n + 2) {
+    display: none;
+  }
+  .spot {
+    --feature-media: 40%;
+  }
+  .spineNo {
+    font-size: 11px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .spotIn,
-  .spotOut,
   .spotHint,
   .dock,
   .chips .chip,
   .shelves *,
-  .shelfRow .spine {
+  .shelfRow > *,
+  .shelfRow .slotCard {
     animation: none !important;
   }
+  .slot,
+  .slotCard,
   .spine,
+  .spineArt,
   .back svg,
   .shelves,
-  .switchPill,
+  .switchItem::after,
   .chipPill {
-    transition: none;
+    transition: none !important;
   }
 }

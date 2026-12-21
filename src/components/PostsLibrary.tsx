@@ -14,6 +14,7 @@ import Thumbnail from './Thumbnail';
 import HashTags from './HashTags';
 import { BentoCard, titleOf, type BentoTone } from './WritingBento';
 import { lineBreaks } from './Lines';
+import SketchFrame from './sketch/SketchFrame';
 import { CATEGORY_META } from '@/data/site';
 import { formatDate } from '@/lib/format';
 import { journalPhotoStyle } from '@/lib/journalPhoto';
@@ -94,28 +95,24 @@ function FeatureCard({ post, label, size = 'lead' }: { post: PostSummary; label:
 
 /** 움직임을 줄여 달라고 한 화면에서는 전환 애니메이션을 모두 건너뜁니다. */
 const still = () => typeof window === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches;
-const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 /**
- * 최근에 올린 글과 많이 읽힌 글. 한 편을 카드로 꺼내 두고, 나머지는 옆에 책등처럼 꽂아 둡니다.
- * 책등에는 글 제목을 세로로 적고, 처음 보일 때 한 번 들썩여 눌러 볼 수 있다는 걸 알립니다.
- * 책등을 누르거나 화살표로 넘기면 책등들이 자리를 옮기며 미끄러지고(FLIP), 카드는 넘긴 쪽에서 밀려 들어옵니다.
+ * 최근에 올린 글과 많이 읽힌 글. 글마다 책등 한 칸을 차례대로 꽂아 두고, 고른 칸 하나만 카드로 펼칩니다.
+ * 책등에는 그 글의 그림을 세로로 좁게 비추고, 처음 보일 때 한 번 들썩여 눌러 볼 수 있다는 걸 알립니다.
+ * 넘길 때는 고른 책등이 제자리에서 넓어지며 카드가 되고, 보던 카드는 같은 박자로 접혀 책등으로 돌아갑니다.
+ * 두 칸이 같은 곡선으로 함께 움직여 줄 전체 길이는 그대로입니다. 카드 너비는 늘 펼친 크기로 두고 칸이 가려 주므로
+ * 펼치는 동안 글자가 다시 흐르지 않습니다(--card-w).
  */
 function Spotlight({ sets, copy }: { sets: { key: string; title: string; items: PostSummary[] }[]; copy: Copy }) {
   const [which, setWhich] = useState(0);
   const [at, setAt] = useState(0);
   const [dir, setDir] = useState(1);
-  const [leaving, setLeaving] = useState<{
-    post: PostSummary;
-    label: string;
-  }>();
+  const [moved, setMoved] = useState(false);
+  const [fresh, setFresh] = useState(false);
   const [touched, setTouched] = useState(false);
   const [woke, setWoke] = useState(false);
   const row = useRef<HTMLDivElement>(null);
-  const before = useRef<Map<string, number>>(undefined);
-  const timer = useRef<number>(undefined);
   const items = sets[which].items;
-  const post = items[at];
   const label = (i: number, set = which) => (sets[set].key === 'popular' ? `많이 읽힌 글 ${i + 1}위` : i === 0 ? '가장 최근에 올린 글' : sectionLabel(sets[set].items[i]) + ' 글');
 
   // 처음 화면에 들어올 때 책등을 한 번 들썩여, 눌러서 꺼낼 수 있다는 걸 넌지시 알립니다.
@@ -133,79 +130,54 @@ function Spotlight({ sets, copy }: { sets: { key: string; title: string; items: 
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-
-  // 바뀌기 전 책등 자리를 기억해 두었다가, 새 자리에서 그만큼 거슬러 올라간 곳부터 미끄러져 오게 합니다.
-  useLayoutEffect(() => {
-    const prev = before.current;
-    before.current = undefined;
-    if (!prev || !row.current) return;
-    let fresh = 0;
-    row.current.querySelectorAll<HTMLElement>('[data-flip]').forEach((el) => {
-      const old = prev.get(el.dataset.flip!);
-      const now = el.getBoundingClientRect().left;
-      if (old === undefined) {
-        el.animate(
-          [
-            { opacity: 0, transform: 'translateY(22px)' },
-            { opacity: 1, transform: 'none' },
-          ],
-          {
-            duration: 560,
-            delay: 90 + 35 * fresh++,
-            easing: EASE,
-            fill: 'backwards',
-          },
-        );
-      } else if (Math.abs(old - now) > 0.5) {
-        el.animate([{ transform: `translateX(${old - now}px)` }, { transform: 'none' }], { duration: 620, easing: EASE });
-      }
-    });
-  }, [at, which]);
 
   const move = (nextSet: number, nextAt: number) => {
     if (nextSet === which && nextAt === at) return;
     setTouched(true);
-    if (!still() && row.current) {
-      const map = new Map<string, number>();
-      // 다른 묶음으로 넘어가면 책등이 모두 새로 꽂히도록 자리를 기억하지 않습니다.
-      if (nextSet === which) row.current.querySelectorAll<HTMLElement>('[data-flip]').forEach((el) => map.set(el.dataset.flip!, el.getBoundingClientRect().left));
-      before.current = map;
-      setLeaving({ post, label: label(at) });
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setLeaving(undefined), 460);
-    }
+    setMoved(true);
+    // 다른 묶음으로 넘어가면 줄을 새로 꽂고, 칸마다 조금씩 늦게 떠오르게 합니다.
+    setFresh(nextSet !== which);
     setDir(nextSet !== which ? 1 : nextAt > at ? 1 : -1);
     setWhich(nextSet);
     setAt(nextAt);
   };
   const go = (i: number) => move(which, (i + items.length) % items.length);
 
-  // 책등 사이사이에 얇은 줄을 끼워 책꽂이처럼 보이게 합니다.
-  const filler = (key: string, n: number) =>
-    Array.from({ length: n }, (_, i) => <span key={key + i} data-flip={key + i} className={s.line} style={vars({ '--lean': `${((i * 7) % 5) - 2}deg` })} aria-hidden="true" />);
-  // 책등에는 그 글의 일러스트나 사진을 세로로 좁게 잘라 비춥니다. 무엇이 꽂혀 있는지 궁금해서 눌러 보게 하는 넛지입니다.
-  const spine = (i: number, order: number) => {
+  // 책등 사이사이와 양 끝에 얇은 줄을 끼워 책꽂이처럼 보이게 합니다. 묶음마다 폭이 정해져 있어 카드 너비를 셈할 수 있습니다.
+  const lines = (key: string, n: number, kind: 'start' | 'between' | 'end') => (
+    <span key={key} className={clsx(s.lines, s[kind])} aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => (
+        <span key={i} className={s.line} style={vars({ '--lean': `${(((i + key.length) * 7) % 5) - 2}deg` })} />
+      ))}
+    </span>
+  );
+  const slot = (i: number) => {
     const item = items[i];
+    const on = i === at;
     const photo = (item.category === 'journal' || item.category === 'review') && item.photo;
     return (
-      <button
-        key={item.id}
-        data-flip={item.id}
-        type="button"
-        className={s.spine}
-        style={vars({ '--spine': item.art.bg, '--n': order })}
-        aria-label={`${titleOf(item)} 꺼내 보기`}
-        title={titleOf(item)}
-        onClick={() => go(i)}
-      >
-        <span className={s.spineArt} aria-hidden="true">
-          {photo ? <img src={photo} alt="" loading="lazy" decoding="async" style={journalPhotoStyle(photo)} /> : <Thumbnail art={item.art} logo={item.logo} shape="card" />}
-        </span>
-        <span className={clsx(s.spineNo, 'mono')} aria-hidden="true">
-          {String(i + 1).padStart(2, '0')}
-        </span>
-      </button>
+      <div key={item.id} className={s.slot} data-active={on || undefined} style={vars({ '--spine': item.art.bg, '--n': i })}>
+        <div className={s.slotCard} inert={!on} aria-hidden={!on || undefined}>
+          <FeatureCard post={item} label={label(i)} size="spot" />
+        </div>
+        {/* 책등에는 그 글의 일러스트나 사진을 세로로 좁게 잘라 비춥니다. 무엇이 꽂혀 있는지 궁금해서 눌러 보게 하는 넛지입니다. */}
+        <button
+          type="button"
+          className={s.spine}
+          tabIndex={on ? -1 : undefined}
+          aria-hidden={on || undefined}
+          aria-label={`${titleOf(item)} 꺼내 보기`}
+          title={on ? undefined : titleOf(item)}
+          onClick={() => go(i)}
+        >
+          <span className={s.spineArt} aria-hidden="true">
+            {photo ? <img src={photo} alt="" loading="lazy" decoding="async" style={journalPhotoStyle(photo)} /> : <Thumbnail art={item.art} logo={item.logo} shape="card" />}
+          </span>
+          <span className={clsx(s.spineNo, 'mono')} aria-hidden="true">
+            {String(i + 1).padStart(2, '0')}
+          </span>
+        </button>
+      </div>
     );
   };
   return (
@@ -226,28 +198,22 @@ function Spotlight({ sets, copy }: { sets: { key: string; title: string; items: 
           </svg>
         </span>
       </div>
-      <div ref={row} className={s.shelfRow} data-woke={woke || undefined}>
-        <div className={s.spinesBefore}>
-          {filler('a', 3)}
-          {items.slice(0, at).map((_, i) => spine(i, i))}
-        </div>
-        <div className={s.spotCard}>
-          {leaving && (
-            <div key={'out' + leaving.post.id} className={s.spotOut} style={vars({ '--dir': dir })} aria-hidden="true" inert>
-              <FeatureCard post={leaving.post} label={leaving.label} size="spot" />
-            </div>
-          )}
-          <div key={sets[which].key + post.id} className={s.spotIn} style={vars({ '--dir': dir })}>
-            <FeatureCard post={post} label={label(at)} size="spot" />
-          </div>
-        </div>
-        <div className={s.spinesAfter}>
-          {items.slice(at + 1).flatMap((_, k) => [spine(at + 1 + k, k), ...filler('b' + k, 2)])}
-          {filler('c', 6)}
-        </div>
+      <div
+        ref={row}
+        key={sets[which].key}
+        className={s.shelfRow}
+        data-woke={(woke && !moved) || undefined}
+        data-moved={moved || undefined}
+        data-fresh={fresh || undefined}
+        style={vars({ '--slots': items.length, '--dir': dir })}
+      >
+        {lines('start', 3, 'start')}
+        {items.flatMap((_, i) => (i === 0 ? [slot(i)] : [lines('b' + i, 2, 'between'), slot(i)]))}
+        {lines('end', 5, 'end')}
       </div>
       <div className={s.spotNav}>
         <button type="button" className={s.navBtn} onClick={() => go(at - 1)} aria-label="이전 글">
+          <SketchFrame seed="spot:prev" radius={14} />
           <svg viewBox="0 0 24 14" aria-hidden="true">
             <path d="M22 7.4C17 6.6 11.5 7.6 3.5 6.9M8.8 2.6C6.6 4.6 4.8 6 2.8 7.1C5 8.4 6.8 9.8 8.4 11.6" />
           </svg>
@@ -258,11 +224,15 @@ function Spotlight({ sets, copy }: { sets: { key: string; title: string; items: 
           ))}
         </div>
         <button type="button" className={s.navBtn} onClick={() => go(at + 1)} aria-label="다음 글">
+          <SketchFrame seed="spot:next" radius={14} />
           <svg viewBox="0 0 24 14" aria-hidden="true">
             <path d="M2 7.4C7 6.6 12.5 7.6 20.5 6.9M15.2 2.6C17.4 4.6 19.2 6 21.2 7.1C19 8.4 17.2 9.8 15.6 11.6" />
           </svg>
         </button>
       </div>
+      <p className="sr-only" aria-live="polite">
+        {`${sets[which].title} ${items.length}편 가운데 ${at + 1}번째: ${titleOf(items[at])}`}
+      </p>
     </section>
   );
 }
@@ -377,10 +347,14 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
       const on = box.querySelector<HTMLElement>('[aria-current]');
       box.style.setProperty('--pill-o', on ? '1' : '0');
       if (!on) return;
-      box.style.setProperty('--pill-x', on.offsetLeft + 'px');
-      box.style.setProperty('--pill-y', on.offsetTop + 'px');
-      box.style.setProperty('--pill-w', on.offsetWidth + 'px');
-      box.style.setProperty('--pill-h', on.offsetHeight + 'px');
+      // 형광펜은 묶음 이름 글자 밑에만 긋습니다. 번호는 빼고 이름의 자리와 너비를 잽니다.
+      const word = on.querySelector<HTMLElement>('[data-word]') ?? on;
+      const x = on.offsetLeft + (word === on ? 0 : word.offsetLeft);
+      const y = on.offsetTop + (word === on ? 0 : word.offsetTop);
+      box.style.setProperty('--pill-x', x + 'px');
+      box.style.setProperty('--pill-y', y + 'px');
+      box.style.setProperty('--pill-w', word.offsetWidth + 'px');
+      box.style.setProperty('--pill-h', word.offsetHeight + 'px');
       if (box.scrollWidth > box.clientWidth)
         box.scrollTo({
           left: on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2,
@@ -473,10 +447,11 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
 
       <div className={s.drawer}>
         {/* 독: 넓은 화면에서는 묶음 왼쪽에 붙어 따라 내려오고, 좁은 화면에서는 아래 가운데에 뜹니다.
-          개발과 회고를 바꾸고, 묶음으로 바로 갑니다. 지금 자리는 둥근 바탕이 미끄러져 가리킵니다. */}
+          개발과 회고를 바꾸고, 묶음으로 바로 갑니다. 연필로 두른 쪽지에 담고, 지금 자리는 형광펜 밑줄이 미끄러져 가리킵니다. */}
         <nav className={s.dock} data-shown={docked || undefined} aria-label="글 서랍 바로 가기">
-          <div className={s.switch} role="tablist" aria-label="글 종류" data-at={VIEWS.indexOf(view)}>
-            <span className={s.switchPill} aria-hidden="true" />
+          <SketchFrame seed="posts-dock" radius={20} fill className={clsx(s.dockFrame, s.dockFrameWide)} />
+          <SketchFrame seed="posts-dock:pill" radius={999} fill className={clsx(s.dockFrame, s.dockFrameNarrow)} />
+          <div className={s.switch} role="tablist" aria-label="글 종류">
             {VIEWS.map((v) => (
               <button key={v} type="button" role="tab" aria-selected={v === view} className={s.switchItem} onClick={() => choose(v)}>
                 {CATEGORY_META[v].label}
@@ -494,10 +469,12 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
                 aria-current={!tag && current === t.key ? 'location' : undefined}
                 onClick={() => jump(t.key)}
               >
-                <span className={clsx(s.chipNo, 'mono')} aria-hidden="true">
+                <span className={s.chipNo} aria-hidden="true">
                   {String(i + 1).padStart(2, '0')}
                 </span>
-                {t.title}
+                <span className={s.chipLabel} data-word>
+                  {t.title}
+                </span>
               </button>
             ))}
           </div>
