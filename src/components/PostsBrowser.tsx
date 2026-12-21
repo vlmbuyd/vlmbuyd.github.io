@@ -30,9 +30,11 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
 
   // 묶음 규칙은 글 전체 페이지와 함께 씁니다. 여기서는 묶음마다 앞의 몇 편만 보여 주고, 나머지는 더 보기로 넘깁니다.
   const { article: topics, journal: journalTopics } = groupPosts(posts);
-  /** 묶음 끝의 더 보기. 마지막 줄에 빈 칸이 남으면(cols 로 나눠 떨어지지 않으면) 그 칸에, 아니면 격자 아래 한 줄로 놓습니다. */
+  /** 묶음 끝의 더 보기. 글 탭에 다 보이지 않는 묶음에만 두고, 마지막 줄에 빈 칸이 남으면 그 칸에, 아니면 격자 아래 한 줄로 놓습니다. */
   const more = (section: 'article' | 'journal', t: PostTopic, cols: number, variant: 'tile' | 'row') => {
     const shown = Math.min(t.items.length, PREVIEW_COUNT[section]);
+    // 숨은 글이 있을 때만 둡니다. 편 수와 문구는 빌드할 때 글 수로 정해지므로, 글을 더하면 저절로 바뀝니다.
+    if (t.items.length <= shown) return null;
     if ((shown % cols !== 0) !== (variant === 'tile')) return null;
     return <PostsMore section={section} topic={t.key} title={t.title} total={t.items.length} shown={shown} variant={variant} />;
   };

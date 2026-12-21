@@ -40,6 +40,8 @@ type CardProps = {
   date?: string;
   meta?: string;
   art: BentoArt;
+  /** 사진이 있는 회고처럼 낙서 대신 작은 사진을 붙입니다. */
+  photo?: string;
   size: BentoSize;
   tone: BentoTone;
   className?: string;
@@ -47,7 +49,7 @@ type CardProps = {
 };
 
 /** 카드 한 장. 처음 화면의 글 묶음과 프로젝트 페이지의 더 읽기가 함께 씁니다. */
-export function BentoCard({ href, external, title, desc, kind, badge, date, meta, art, size, tone, className, ph }: CardProps) {
+export function BentoCard({ href, external, title, desc, kind, badge, date, meta, art, photo, size, tone, className, ph }: CardProps) {
   const inner = (
     <>
       <p className={s.top}>
@@ -61,23 +63,29 @@ export function BentoCard({ href, external, title, desc, kind, badge, date, meta
         <h3 className={s.title}>{title}</h3>
         {desc && <p className={s.desc}>{desc}</p>}
       </div>
-      <span className={s.art} aria-hidden="true">
-        <svg viewBox="-8 -8 216 216" className={s.svg}>
-          <g className="dancer">
-            <Doodle
-              name={art.motif}
-              asGroup
-              ink="var(--bento-ink)"
-              paper="var(--bento-paper)"
-              tint={art.bg}
-              accent={art.bg}
-              weight={size === 'hero' ? 3.6 : 4.4}
-              offset={3}
-              boil="hover"
-            />
-          </g>
-        </svg>
-      </span>
+      {photo ? (
+        <span className={s.photo} aria-hidden="true">
+          <img src={photo} alt="" loading="lazy" decoding="async" />
+        </span>
+      ) : (
+        <span className={s.art} aria-hidden="true">
+          <svg viewBox="-8 -8 216 216" className={s.svg}>
+            <g className="dancer">
+              <Doodle
+                name={art.motif}
+                asGroup
+                ink="var(--bento-ink)"
+                paper="var(--bento-paper)"
+                tint={art.bg}
+                accent={art.bg}
+                weight={size === 'hero' ? 3.6 : 4.4}
+                offset={3}
+                boil="hover"
+              />
+            </g>
+          </svg>
+        </span>
+      )}
     </>
   );
   const cls = clsx(s.card, s[tone], s[size], 'boil-on-hover dance-on-hover', className);
