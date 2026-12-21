@@ -206,6 +206,21 @@
   .section {
     scroll-margin-top: 138px;
   }
+  /* 좁은 화면: 글 서랍 열기를 제목 줄 오른쪽 끝에 작게 둡니다. */
+  .drawerLink {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    min-height: 38px;
+    margin: 0;
+    padding-block: 0;
+  }
+  .drawerLink > span:first-child {
+    display: none;
+  }
+  .drawerLink :global(.hand) {
+    display: none;
+  }
 }
 @media (max-width: 600px) {
   .columns,
@@ -380,9 +395,12 @@
 }
 
 /* 분류 목록 아래 빈 여백에 노트북에서 떠오른 헬멧 쓴 고양이 장면. 하위 분류 목록과 같은 안쪽 선에 맞춥니다. */
+.drawerLink {
+  margin-top: 14px;
+}
 .scenes {
   display: grid;
-  margin: 44px 0 0 18px;
+  margin: 30px 0 0 18px;
 }
 .scenes > * {
   grid-area: 1 / 1;

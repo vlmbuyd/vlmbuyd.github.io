@@ -8,6 +8,7 @@ import clsx from 'clsx';
 import Doodle from './Doodle';
 import { formatDate } from '@/lib/format';
 import { vars } from '@/lib/css';
+import { journalPhotoStyle } from '@/lib/journalPhoto';
 import type { PostSummary } from '@/lib/content';
 import s from './WritingBento.module.css';
 
@@ -64,7 +65,7 @@ export function BentoCard({ href, external, title, desc, kind, badge, date, meta
         {desc && <p className={s.desc}>{desc}</p>}
       </div>
       {photo ? (
-        <span className={s.photo} aria-hidden="true">
+        <span className={clsx(s.photo, 'torn-print')} style={journalPhotoStyle(photo)} aria-hidden="true">
           <img src={photo} alt="" loading="lazy" decoding="async" />
         </span>
       ) : (

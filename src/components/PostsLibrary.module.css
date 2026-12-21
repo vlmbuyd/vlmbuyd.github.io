@@ -1,6 +1,6 @@
 /* 글 서랍. 글 탭보다 조금 넓게 펼치되, 카드는 내용만큼만 키워 화면을 억지로 채우지 않습니다. */
 .page {
-  width: min(100% - 40px, 1200px);
+  width: min(100% - 40px, 1320px);
   margin-inline: auto;
   padding: 40px 0 150px;
 }
@@ -93,15 +93,14 @@
 .featureBody {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--feature-media);
-  align-items: center;
-  gap: 22px;
-  padding: 22px 22px 22px 24px;
+  min-height: 0;
 }
 .featureText {
   display: grid;
-  align-content: start;
+  align-content: center;
   gap: 10px;
   min-width: 0;
+  padding: 22px 8px 22px 24px;
 }
 .featureEpisode {
   margin: 0;
@@ -137,23 +136,19 @@
 .media {
   position: relative;
   display: block;
-  aspect-ratio: 16 / 11;
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--night-bg);
+  min-height: 0;
 }
-.media > :global(.thumb) {
+/* 그림 칸은 카드 오른쪽을 위아래로 꽉 채우고, 안쪽에 여백을 조금 둡니다. */
+.media > :global(.thumb),
+.media > :global(.torn-print) {
   position: absolute;
-  inset: 0;
+  inset: 14px 14px 14px 0;
   aspect-ratio: auto;
+  border-radius: 12px;
 }
-.media img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: var(--photo-focus, center);
+.mediaPhoto > :global(.torn-print) {
+  border-radius: 0;
+  transform: rotate(0.8deg);
 }
 .media :global(.thumb svg) {
   transition: transform var(--t-slow) var(--ease);
@@ -170,8 +165,13 @@
   padding: 16px 28px;
 }
 .spot .featureBody {
-  gap: 32px;
-  padding: 30px 30px 30px 34px;
+  min-height: 300px;
+}
+.spot .featureText {
+  padding: 30px 24px 30px 34px;
+}
+.spot .media > :global(:is(.thumb, .torn-print)) {
+  inset: 20px 20px 20px 0;
 }
 .spot .featureTitle {
   font-family: var(--font-serif);
@@ -246,15 +246,42 @@
   overflow: hidden;
 }
 .spotCard {
+  position: relative;
+  display: grid;
   flex: 0 1 820px;
   min-width: 0;
-  animation: pull 420ms var(--ease) both;
 }
-@keyframes pull {
+/* 꺼낸 카드는 넘긴 쪽에서 밀려 들어오고, 내려놓는 카드는 반대쪽으로 흐려지며 빠집니다. */
+.spotIn,
+.spotOut {
+  grid-area: 1 / 1;
+  display: flex;
+  min-width: 0;
+}
+.spotIn {
+  animation: spotIn 560ms var(--ease) backwards;
+}
+.spotOut {
+  z-index: 1;
+  pointer-events: none;
+  animation: spotOut 380ms var(--ease) forwards;
+}
+@keyframes spotIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateX(calc(var(--dir, 1) * 36px)) scale(0.985);
   }
+}
+@keyframes spotOut {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--dir, 1) * -28px)) scale(0.97);
+    filter: blur(2px);
+  }
+}
+.spotIn > a,
+.spotOut > a {
+  width: 100%;
 }
 .line {
   flex: none;
@@ -268,20 +295,110 @@
   opacity: 0.7;
 }
 .spine {
+  position: relative;
   flex: none;
-  width: 26px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--spine) 78%, var(--surface));
-  box-shadow: inset -3px 0 0 color-mix(in srgb, #000 14%, transparent);
+  width: 58px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--spine) 30%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
   cursor: pointer;
   transition:
-    transform 320ms var(--spring),
-    filter 200ms var(--ease);
+    transform 420ms var(--spring),
+    box-shadow 260ms var(--ease);
+}
+/* 책등 안에 글의 그림을 세로로 좁게 비춥니다. 평소에는 흐리게, 손을 올리면 제 색으로 밝아집니다. */
+.spineArt {
+  position: absolute;
+  inset: 0;
+  filter: grayscale(0.85) brightness(0.62) contrast(1.05);
+  transition:
+    filter 420ms var(--ease),
+    transform 620ms var(--ease);
+}
+.spineArt > :global(.thumb),
+.spineArt > img {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 170px);
+  width: 340px;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--strip-focus, var(--photo-focus, center));
+}
+.spineArt > img {
+  left: 0;
+  width: 100%;
+}
+.spineNo {
+  position: absolute;
+  inset: 14px 0 auto;
+  color: color-mix(in srgb, #fff 88%, transparent);
+  font-size: 12.5px;
+  text-align: center;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
 }
 .spine:hover,
 .spine:focus-visible {
-  transform: translateY(-10px);
-  filter: brightness(1.08);
+  transform: translateY(-12px);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--text) 16%, transparent),
+    0 18px 26px -16px rgba(0, 0, 0, 0.75);
+}
+.spine:hover .spineArt,
+.spine:focus-visible .spineArt {
+  filter: none;
+  transform: scale(1.04);
+}
+/* 처음 보일 때 책등이 차례로 한 번 들썩입니다. */
+.shelfRow[data-woke] .spine {
+  animation: nudge 900ms var(--ease) calc(var(--n, 0) * 90ms) 1 backwards;
+}
+@keyframes nudge {
+  0%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: translateY(-14px);
+  }
+  60% {
+    transform: translateY(-3px);
+  }
+}
+.spineHint {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: 17px;
+  transition:
+    opacity 400ms var(--ease),
+    transform 400ms var(--ease);
+}
+.spineHint svg {
+  width: 30px;
+  margin-bottom: -14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.spineHint[data-gone] {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+.spotHint {
+  animation: fadeIn 420ms var(--ease) backwards;
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 .spotNav {
   display: flex;
@@ -327,17 +444,18 @@
   content: '';
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: 999px;
   background: var(--text-3);
   opacity: 0.5;
   transition:
-    opacity 200ms var(--ease),
-    transform 200ms var(--ease);
+    width 460ms var(--spring),
+    opacity 260ms var(--ease),
+    background-color 260ms var(--ease);
 }
 .dots button[aria-current]::before {
+  width: 18px;
   background: var(--text);
   opacity: 1;
-  transform: scale(1.2);
 }
 
 /* 개발, 회고 머리와 태그 */
@@ -490,12 +608,14 @@
   color: var(--text);
 }
 
-/* 4칸 격자. 대표 글이 2칸을 차지하고, 카드 높이는 내용만큼만. 홀수 번째 묶음은 대표 글을 오른쪽에 둡니다. */
+/* 3칸 격자. 줄 높이를 하나로 맞춰 카드 윗선과 아랫선이 가지런하게 떨어지게 합니다.
+   대표 글은 2칸(남은 글이 3의 배수면 3칸)을 쓰고, 홀수 번째 묶음은 대표 글을 오른쪽에 둡니다. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 320px;
   grid-auto-flow: row dense;
-  gap: 14px;
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -504,8 +624,26 @@
   display: flex;
   grid-column: 1 / span 2;
 }
+.lead .feature {
+  --feature-media: 50%;
+}
 .flip .lead {
-  grid-column: 3 / span 2;
+  grid-column: 2 / span 2;
+}
+.lead.leadWide {
+  grid-column: 1 / -1;
+}
+.leadWide .feature {
+  --feature-media: 46%;
+}
+/* 글 수가 3의 배수인 묶음: 대표 글 다음 한 편을 2칸짜리 가로 카드로 둡니다. */
+.wide {
+  display: flex;
+  grid-column: 1 / span 2;
+  min-width: 0;
+}
+.flip .wide {
+  grid-column: 2 / span 2;
 }
 .cell {
   display: flex;
@@ -513,56 +651,6 @@
 }
 .cell > a {
   width: 100%;
-}
-
-/* 카드 다음에 남은 글: 조용한 목록 */
-.more {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 32px;
-  margin: 18px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.moreRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'kind time'
-    'title title'
-    'desc desc';
-  gap: 4px 12px;
-  padding: 16px 4px;
-  border-bottom: 1px solid var(--line);
-}
-.moreKind {
-  grid-area: kind;
-  color: var(--text-3);
-  font-size: 12px;
-}
-.moreRow time {
-  grid-area: time;
-  color: var(--text-3);
-  font-size: 11.5px;
-}
-.moreTitle {
-  grid-area: title;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  word-break: keep-all;
-  transition: color var(--t-fast);
-}
-.moreDesc {
-  grid-area: desc;
-  color: var(--text-3);
-  font-size: 13.5px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.moreRow:hover .moreTitle {
-  color: var(--accent);
 }
 
 .end {
@@ -579,87 +667,242 @@
   margin-left: 0;
 }
 
-/* 화면 아래 가운데의 독 */
+/* 묶음 영역: 왼쪽에 독, 오른쪽에 글 */
+.drawer {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  gap: clamp(28px, 3.4vw, 48px);
+  align-items: start;
+}
+.main {
+  min-width: 0;
+}
+
+/* 보기를 바꿀 때: 지금 화면은 살짝 흐리며 내려가고, 새 화면은 카드마다 조금씩 늦게 떠오릅니다. */
+.shelves {
+  transition:
+    opacity 190ms var(--ease),
+    transform 190ms var(--ease),
+    filter 190ms var(--ease);
+}
+.shelves[data-phase='out'] {
+  opacity: 0;
+  transform: translateY(10px);
+  filter: blur(3px);
+}
+.shelves[data-phase='in'] .viewHead,
+.shelves[data-phase='in'] .tags,
+.shelves[data-phase='in'] .shelfHead {
+  animation: rise 560ms var(--ease) backwards;
+}
+.shelves[data-phase='in'] .tags {
+  animation-delay: 60ms;
+}
+.shelves[data-phase='in'] :is(.lead, .wide, .cell) {
+  animation: rise 680ms var(--ease) backwards;
+  animation-delay: calc(90ms + var(--i, 4) * 55ms);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+/* 독: 넓은 화면에서는 왼쪽에 붙어 따라 내려오는 세로 판 */
 .dock {
-  position: fixed;
-  left: 50%;
-  bottom: max(20px, env(safe-area-inset-bottom));
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  max-width: calc(100% - 24px);
-  padding: 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  position: sticky;
+  top: calc(var(--header-h, 64px) + 32px);
+  z-index: 5;
+  display: grid;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
   backdrop-filter: blur(14px) saturate(1.2);
   -webkit-backdrop-filter: blur(14px) saturate(1.2);
   box-shadow:
-    inset 0 0 0 1px var(--line-strong),
-    0 16px 40px -18px rgba(0, 0, 0, 0.6);
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(-50%, 16px);
-  transition:
-    opacity 260ms var(--ease),
-    transform 360ms var(--ease);
+    inset 0 0 0 1px var(--line),
+    0 18px 40px -26px rgba(0, 0, 0, 0.6);
+  animation: dockIn 700ms var(--ease) 120ms backwards;
 }
-.dock[data-shown] {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translate(-50%, 0);
+@keyframes dockIn {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
 }
 .switch {
-  display: inline-flex;
-  flex: none;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.switchPill {
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc(50% - 3px);
+  border-radius: 13px;
+  background: var(--text);
+  transition: transform 520ms var(--spring);
+}
+.switch[data-at='1'] .switchPill {
+  transform: translateX(100%);
 }
 .switchItem {
-  padding: 8px 15px;
-  border-radius: 999px;
+  position: relative;
+  padding: 8px 0;
+  border-radius: 13px;
   color: var(--text-3);
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
-  transition:
-    background-color 240ms var(--ease),
-    color 240ms var(--ease);
+  transition: color 320ms var(--ease);
 }
 .switchItem:hover {
   color: var(--text);
 }
 .switchItem[aria-selected='true'] {
-  background: var(--text);
   color: var(--bg);
 }
 .chips {
-  display: flex;
+  position: relative;
+  display: grid;
   gap: 2px;
-  margin-left: 4px;
-  padding-left: 8px;
-  border-left: 1px solid var(--line-strong);
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
-.chips::-webkit-scrollbar {
-  display: none;
+/* 지금 읽는 묶음을 가리키는 둥근 바탕. 버튼 사이를 미끄러져 옮겨 갑니다. */
+.chipPill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--pill-w, 0);
+  height: var(--pill-h, 0);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  opacity: var(--pill-o, 0);
+  transform: translate(var(--pill-x, 0), var(--pill-y, 0));
+  transition:
+    transform 520ms var(--spring),
+    width 420ms var(--ease),
+    height 420ms var(--ease),
+    opacity 300ms var(--ease);
+  pointer-events: none;
 }
 .chip {
-  flex: none;
-  padding: 8px 12px;
-  border-radius: 999px;
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 9px 12px;
+  border-radius: 12px;
   color: var(--text-3);
-  font-size: 14px;
+  font-size: 14.5px;
+  text-align: left;
   white-space: nowrap;
   transition:
-    background-color 200ms var(--ease),
-    color 200ms var(--ease);
+    color 260ms var(--ease),
+    transform 320ms var(--spring);
+}
+.chips[data-phase='in'] .chip {
+  animation: chipIn 520ms var(--ease) backwards;
+  animation-delay: calc(80ms + var(--i, 0) * 60ms);
+}
+@keyframes chipIn {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+.chips[data-phase='out'] .chip {
+  opacity: 0.35;
+  transition: opacity 180ms var(--ease);
 }
 .chip:hover {
   color: var(--text);
+  transform: translateX(2px);
 }
 .chip[aria-current] {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: var(--text);
+}
+.chipNo {
+  color: var(--text-3);
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+/* 좁은 화면: 독을 아래 가운데에 띄웁니다. 묶음이 화면에 들어온 뒤에만 보입니다. */
+@media (max-width: 1100px) {
+  .drawer {
+    display: block;
+  }
+  .dock {
+    position: fixed;
+    top: auto;
+    left: 50%;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100% - 24px);
+    padding: 5px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 82%, transparent);
+    box-shadow:
+      inset 0 0 0 1px var(--line-strong),
+      0 16px 40px -18px rgba(0, 0, 0, 0.6);
+    animation: none;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 24px) scale(0.96);
+    transition:
+      opacity 320ms var(--ease),
+      transform 560ms var(--spring);
+  }
+  .dock[data-shown] {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, 0);
+  }
+  .switch {
+    flex: none;
+    border-radius: 999px;
+  }
+  .switchPill,
+  .switchItem {
+    border-radius: 999px;
+  }
+  .switchItem {
+    padding: 7px 14px;
+  }
+  .chips {
+    display: flex;
+    margin-left: 2px;
+    padding-left: 8px;
+    border-left: 1px solid var(--line-strong);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar {
+    display: none;
+  }
+  .chipPill {
+    left: 8px;
+    border-radius: 999px;
+  }
+  .chip {
+    flex: none;
+    padding: 8px 12px;
+    border-radius: 999px;
+  }
+  .chip:hover {
+    transform: none;
+  }
+  .chipNo {
+    display: none;
+  }
 }
 
 @media (max-width: 1000px) {
@@ -667,12 +910,11 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .lead,
-  .flip .lead {
+  .flip .lead,
+  .wide,
+  .flip .wide,
+  .tailFull {
     grid-column: 1 / -1;
-  }
-  .spot .featureBody {
-    gap: 22px;
-    padding: 24px;
   }
 }
 @media (max-width: 720px) {
@@ -692,16 +934,30 @@
   .featureBody,
   .spot .featureBody {
     grid-template-columns: minmax(0, 1fr);
-    padding: 18px;
+    min-height: 0;
+  }
+  .featureText,
+  .spot .featureText {
+    padding: 4px 20px 22px;
   }
   .featureMedia {
     order: -1;
+    aspect-ratio: 16 / 10;
+  }
+  .media > :global(:is(.thumb, .torn-print)),
+  .spot .media > :global(:is(.thumb, .torn-print)) {
+    inset: 14px;
   }
   .grid {
     grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
   }
-  .more {
-    grid-template-columns: minmax(0, 1fr);
+  .wide,
+  .flip .wide {
+    grid-column: auto;
+  }
+  .cell > a {
+    min-height: 260px;
   }
   .shelfHint {
     flex-basis: 100%;
@@ -715,13 +971,25 @@
     padding: 7px 10px;
     font-size: 13.5px;
   }
+  .spineHint {
+    display: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .spotCard {
-    animation: none;
+  .spotIn,
+  .spotOut,
+  .spotHint,
+  .dock,
+  .chips .chip,
+  .shelves *,
+  .shelfRow .spine {
+    animation: none !important;
   }
   .spine,
-  .back svg {
+  .back svg,
+  .shelves,
+  .switchPill,
+  .chipPill {
     transition: none;
   }
 }

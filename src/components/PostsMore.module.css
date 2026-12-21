@@ -105,3 +105,25 @@
     transition: none;
   }
 }
+
+/* 글 탭 왼쪽의 글 서랍 열기: 목차 아래에 낙서와 두 줄로 둡니다. */
+.open {
+  padding: 10px 14px 10px 10px;
+  margin-left: -10px;
+  border-radius: 16px;
+  transition:
+    color 240ms var(--ease),
+    background-color 260ms var(--ease);
+}
+.open:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.open .art {
+  width: 40px;
+}
+.open .note {
+  font-size: 14.5px;
+}
+.open .title {
+  font-size: 14.5px;
+}

@@ -12,7 +12,7 @@ import { CATEGORY_META } from '@/data/site';
 import { track } from '@/scripts/analytics';
 import type { PostSummary } from '@/lib/content';
 import OwnerEdit from './OwnerEdit';
-import PostsMore from './PostsMore';
+import PostsMore, { PostsDrawerLink } from './PostsMore';
 import { groupPosts, PREVIEW_COUNT, type PostTopic } from '@/lib/postGroups';
 import s from './PostsBrowser.module.css';
 
@@ -164,6 +164,8 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
               ];
             })}
           </nav>
+          {/* 글 서랍 맨 위부터 차례로 보는 입구. 묶음 끝의 더 보기는 그 묶음 자리로 바로 갑니다. */}
+          <PostsDrawerLink total={groups.article.length + groups.journal.length} className={s.drawerLink} />
           {/* 개발에서는 노트북과 고양이, 회고에서는 종이비행기와 별 병. 두 장면을 겹쳐 두고 천천히 바꿔 끼웁니다. */}
           <div className={s.scenes}>
             <Floaters scene="posts" className={clsx(s.floaters, value !== 'article' && s.sceneOff)} />

@@ -599,3 +599,22 @@ img[data-img='broken'] {
   gap: 0 11px;
   font-size: 17px;
 }
+
+/* 회고 사진을 오려 낸 인화지처럼: 가위로 몇 번 길게 쭉 자른 듯 가장자리를 살짝 비스듬하게 두고, 얇은 종이 테두리와 바랜 색을 얹습니다.
+   잘게 톱니진 가장자리는 지저분해 보이므로 쓰지 않습니다. 글 서랍의 카드처럼 사진을 붙이는 자리에서 씁니다. */
+.torn-print {
+  position: relative;
+  display: block;
+  padding: max(4px, 1.6%);
+  background: #e7e0d1;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0.10 0.75 L23.31 0.39 L51.83 0.85 L73.63 1.15 L99.52 0.43 L98.94 34.69 L98.76 64.09 L99.61 99.55 L76.58 99.82 L51.47 99.24 L28.38 98.77 L0.17 99.54 L1.39 68.55 L1.00 34.11 Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0.10 0.75 L23.31 0.39 L51.83 0.85 L73.63 1.15 L99.52 0.43 L98.94 34.69 L98.76 64.09 L99.61 99.55 L76.58 99.82 L51.47 99.24 L28.38 98.77 L0.17 99.54 L1.39 68.55 L1.00 34.11 Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.torn-print img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--photo-focus, center);
+  filter: saturate(0.8) sepia(0.12) contrast(0.97) brightness(0.98);
+}
