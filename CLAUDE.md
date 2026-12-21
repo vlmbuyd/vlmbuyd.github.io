@@ -29,3 +29,9 @@
 - 썸네일과 본문 그림은 `skills/blog-visuals` 스킬을 따릅니다. 설계도(JSON)를 쓰고 검사기를 통과시킨 뒤, 블로그 코드가 그리게 합니다.
 - 색, 선 굵기, 질감, 글꼴, 간격은 `design-system/tokens.ts` 에서만 고칩니다. 그림 규칙은 `design-system/rules/illustration.md` 에 있습니다.
 - 글 속 컨셉 맵(```canvas 블록)은 `skills/concept-map` 스킬을 따릅니다. 좌표 없이 초안(JSON)을 쓰고 `node skills/concept-map/scripts/map.mjs` 로 검사해 넣으면, 블로그 코드가 카드 크기와 자리를 정합니다.
+
+## 처음 화면의 최근 글
+
+- 처음 화면의 "최근에 올린 글"은 따로 고치지 않아도 빌드할 때마다 저절로 바뀝니다. 개발 글(article), 회고(journal), 서재 감상평(review), 서재의 새 책 기록이 대상이고, 공부 노트(study)와 책 안의 작은 수정은 올라오지 않습니다.
+- 순서는 글 머리말의 `date`, 책은 `finished`(없으면 `started`) 날짜로 정합니다. 오래전에 본 작품의 감상평은 본 날짜로 적으면 최근 글에 오르지 않습니다.
+- 개발 글이 중심입니다. 회고, 감상평, 서평은 "반응이 좋았던 글"까지 합쳐 다섯 장 가운데 두 장까지만 놓습니다. 규칙은 `src/app/page.tsx` 의 `recentCandidates` 에 있습니다.

@@ -12,10 +12,12 @@ import type { PostSummary } from '@/lib/content';
 import s from './WritingBento.module.css';
 
 export type BentoTone = 'plain' | 'tint' | 'glow';
-export type BentoItem = { post: PostSummary; size: 'hero' | 'wide' | 'small' | 'half' | 'third'; tone: BentoTone; badge?: string; group?: 'popular' | 'recent' };
+/** href 와 kind 는 글이 아닌 카드(서평처럼 서재의 독서 기록)일 때 주소와 분류 이름을 바꿔 적습니다. */
+export type BentoItem = { post: PostSummary; size: 'hero' | 'wide' | 'small' | 'half' | 'third'; tone: BentoTone; badge?: string; group?: 'popular' | 'recent'; href?: string; kind?: string };
 
 export function kindOf(post: PostSummary) {
   if (post.episode) return post.episode;
+  if (post.category === 'review') return '감상평';
   return post.category === 'journal' ? '회고' : '개발 글';
 }
 
@@ -100,13 +102,13 @@ export default function WritingBento({ items, label, heads }: { items: BentoItem
           <span>{head}</span>
         </li>
       ))}
-      {items.map(({ post, size, tone, badge, group }, i) => (
+      {items.map(({ post, size, tone, badge, group, href, kind }, i) => (
         <li key={post.id} className={clsx(s.cell, s[size], group === 'recent' && s.recent)} data-reveal="" style={vars({ '--d': i % 4 })}>
           <BentoCard
-            href={`/posts/${post.id}`}
+            href={href ?? `/posts/${post.id}`}
             title={titleOf(post)}
             desc={post.description}
-            kind={kindOf(post)}
+            kind={kind ?? kindOf(post)}
             badge={badge}
             date={post.date}
             art={post.art}
