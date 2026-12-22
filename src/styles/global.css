@@ -242,10 +242,14 @@ main {
   stroke-dashoffset: 1;
   filter: url(#pencil);
   pointer-events: none;
-  transition: stroke-dashoffset 480ms var(--ease);
+  /* 둥근 선 끝이 점 하나로 남지 않게, 긋기 전에는 아예 숨깁니다. */
+  opacity: 0;
+  transition: stroke-dashoffset 480ms var(--ease), opacity 0s 480ms;
 }
 :is(a, button):is(:hover, :focus-visible, [aria-expanded='true']) .pencil-underline-line {
   stroke-dashoffset: 0;
+  opacity: 1;
+  transition: stroke-dashoffset 480ms var(--ease);
 }
 @media (prefers-reduced-motion: reduce) {
   .pencil-underline-line {
