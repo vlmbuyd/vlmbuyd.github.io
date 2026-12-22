@@ -99,7 +99,6 @@
 }
 .puff,
 .figure,
-.fire,
 .star,
 .birdBox {
   position: absolute;
@@ -120,54 +119,11 @@
   stroke-width: 3;
   stroke-linecap: round;
 }
-/* 불길은 복면 앞, 입 자리에서 뻗어 나옵니다. */
-.fire,
-.emberDot {
-  left: 66%;
-  top: 37%;
-}
-.fire {
-  width: 214%;
-  height: 0;
-  transform-origin: 0 50%;
-}
-.flame {
-  position: absolute;
-  left: 0;
-  top: 0;
-  translate: 0 -50%;
-  transform-origin: 0 50%;
-}
-.flameOut {
-  fill: color-mix(in oklab, var(--ninja-red) 58%, var(--pencil-clay));
-}
-.flameMid {
-  fill: color-mix(in oklab, var(--ninja-red) 26%, var(--pencil-ochre));
-}
-.flameIn {
-  fill: color-mix(in oklab, var(--pencil-ochre) 46%, var(--photo-paper));
-}
-.glow {
-  position: absolute;
-  left: -8%;
-  top: 0;
-  width: 122%;
-  aspect-ratio: 1.7;
-  translate: 0 -50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--pencil-ochre) 34%, transparent), color-mix(in srgb, var(--pencil-clay) 16%, transparent) 55%, transparent);
-}
-.emberDot,
 .trail,
 .hit,
 .feather {
   position: absolute;
   opacity: 0;
-}
-.emberDot {
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--pencil-ochre);
-  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--pencil-clay) 80%, transparent);
 }
 .star,
 .hit {
@@ -231,7 +187,7 @@
 .flap {
   transform-origin: 2px -1px;
 }
-/* 놀러 온 동안에만 날갯짓하고, 끈과 목도리가 나부끼고, 불길이 일렁입니다. */
+/* 놀러 온 동안에만 날갯짓하고, 끈과 목도리가 나부낍니다. */
 [data-on] .flap {
   animation: flap 170ms ease-in-out infinite alternate;
   animation-delay: inherit;
@@ -241,17 +197,6 @@
 }
 [data-on] .tail {
   animation: flutter 780ms ease-in-out -200ms infinite alternate;
-}
-[data-on] .flame {
-  animation: lick 230ms ease-in-out infinite alternate;
-}
-[data-on] .flameMid {
-  animation-duration: 180ms;
-  animation-delay: -90ms;
-}
-[data-on] .flameIn {
-  animation-duration: 140ms;
-  animation-delay: -50ms;
 }
 @keyframes flutter {
   from {
@@ -267,13 +212,5 @@
   }
   to {
     transform: scaleY(-0.55);
-  }
-}
-@keyframes lick {
-  from {
-    transform: scale(0.96, 0.88) skewY(-2.4deg);
-  }
-  to {
-    transform: scale(1.03, 1.12) skewY(2.4deg);
   }
 }

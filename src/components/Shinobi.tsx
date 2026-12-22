@@ -9,7 +9,6 @@ import s from './Shinobi.module.css';
 
 export const BIRDS = 20;
 export const STARS = 4;
-export const EMBERS = 12;
 export const FEATHERS = 6;
 /** 그림의 가로세로(viewBox). ShelfPlay 가 높이를 잴 때 씁니다. */
 export const SHINOBI_BOX = { w: 100, h: 120 } as const;
@@ -61,12 +60,6 @@ function Star() {
   );
 }
 
-const FLAMES = [
-  { cls: 'flameOut', d: 'M0 0C22 -6 40 -20 64 -19C78 -20 84 -32 108 -31C101 -24 104 -20 112 -19C130 -20 146 -28 172 -27C158 -21 154 -15 160 -11C176 -11 190 -8 208 -1C190 3 176 3 162 8C158 13 164 19 178 25C152 26 136 18 114 19C106 21 104 26 110 32C86 32 78 20 62 19C40 19 22 6 0 0Z' },
-  { cls: 'flameMid', d: 'M6 0C28 -5 48 -15 70 -14C84 -14 94 -23 114 -23C107 -16 112 -12 122 -12C140 -13 150 -17 168 -16C160 -10 166 -6 186 0C164 3 158 7 150 9C146 13 150 16 156 19C136 18 126 13 112 13C104 15 104 20 108 24C88 22 80 14 66 14C44 13 26 5 6 0Z' },
-  { cls: 'flameIn', d: 'M12 0C36 -4 52 -9 74 -8C88 -9 96 -13 110 -13C106 -8 112 -6 120 -5C134 -5 144 -3 158 0C142 3 130 4 118 5C110 7 108 10 112 13C96 13 86 8 72 7C52 7 34 3 12 0Z' },
-];
-
 export default function Shinobi() {
   return (
     <>
@@ -76,17 +69,6 @@ export default function Shinobi() {
           <path key={r} transform={`rotate(${r})`} d="M-10 -26C-4 -36 10 -36 14 -26C22 -28 28 -20 24 -13" />
         ))}
       </svg>
-      <div data-p="fire" className={s.fire}>
-        <span className={s.glow} />
-        {FLAMES.map(({ cls, d }) => (
-          <svg key={cls} viewBox="0 -34 210 68" className={`${s.svg} ${s.flame} ${s[cls]}`}>
-            <path d={d} filter="url(#pencil-fine)" />
-          </svg>
-        ))}
-      </div>
-      {Array.from({ length: EMBERS }, (_, i) => (
-        <span key={'e' + i} data-p="ember" className={s.emberDot} style={{ width: 2.5 + (i % 3) * 1.3 }} />
-      ))}
       <div data-p="figure" className={s.figure}>
         <svg viewBox={`0 0 ${SHINOBI_BOX.w} ${SHINOBI_BOX.h}`} className={s.svg}>
           <defs>

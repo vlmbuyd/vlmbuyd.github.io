@@ -4,7 +4,8 @@
  * - 그네(swing): 펼친 카드 뒤에서 거미줄을 타고 나와 책등 앞을 크게 가로지른 뒤, 그대로 돌아가 카드 뒤로 숨습니다.
  * - 매달리기(hang): 책과 책 사이로 줄을 타고 내려와 흔들흔들하다가 휙 올라갑니다.
  * - 징검다리(hop): 헬멧 쓴 고양이가 책 뒤에서 머리를 내밀고, 책 위를 폴짝폴짝 건너가 다시 숨습니다. 밟힌 책은 살짝 눌립니다.
- * - 닌자(ninja): 연기와 함께 확 나타나, 가끔 표창을 던지거나 불을 뿜고, 눈이 씩 붉어진 뒤 까마귀 떼를 터뜨리며 그 속으로 사라집니다.
+ * - 닌자(ninja): 연기와 함께 확 나타나, 가끔 표창을 던지고, 눈이 씩 붉어진 뒤 까마귀 떼를 터뜨리며 그 속으로 사라집니다.
+ *   주소 끝에 #ninja 를 붙이면 닌자만 옵니다.
  * 책이 넘어가면(turn) 하던 놀이를 멈추고 비켜 줍니다. 화면 밖이거나, 탭이 가려졌거나, 움직임 줄이기 설정이거나, 책등이 없는 좁은 화면이면 오지 않습니다.
  */
 import { useEffect, useRef, type RefObject } from 'react';
@@ -25,8 +26,8 @@ const NIGHT_H = (NIGHT_W * SHINOBI_BOX.h) / SHINOBI_BOX.w;
 /** 처음 들어왔을 때 첫 손님이 오기까지, 그리고 책이 다 넘어간 뒤 다음 손님이 오기까지 기다리는 시간(ms) */
 const FIRST = 120;
 const AFTER_TURN = 1300;
-/** 나타났다 사라지기만 하는 날과, 그 사이에 표창이나 불을 쓰는 날을 번갈아 둡니다. */
-const TRICKS = ['none', 'stars', 'none', 'fire'] as const;
+/** 나타났다 사라지기만 하는 날과, 그 사이에 표창을 던지는 날을 번갈아 둡니다. */
+const TRICKS = ['none', 'stars'] as const;
 /** 책 위로 비워 둔 놀이터 높이(px). CSS 의 --yard 와 같습니다. */
 const YARD = 60;
 
@@ -47,6 +48,7 @@ export default function ShelfPlay({ row, turn, seen, onVisit }: { row: RefObject
   useEffect(() => {
     if (!seen || matchMedia('(prefers-reduced-motion: reduce)').matches || matchMedia('(max-width: 720px)').matches) return;
     let gone = false;
+    const only = location.hash === '#ninja';
     const running = new Set<Animation>();
     const timers = new Set<number>();
     const wait = (ms: number) => new Promise<void>((done) => timers.add(window.setTimeout(done, ms)));
@@ -197,31 +199,6 @@ export default function ShelfPlay({ row, turn, seen, onVisit }: { row: RefObject
             }),
           );
           await wait(240);
-        } else if (what === 'fire' && room > NIGHT_W * 2) {
-          const reach = Math.min(1.25, (room - NIGHT_W * 0.7) / (NIGHT_W * 2.2));
-          const embers = all('ember');
-          // 손을 복면 앞에 대고 숨을 들이켜는 동안 불티가 모이고, 한 번에 길게 내뿜습니다.
-          void play(arm, [{ transform: 'rotate(0)' }, { transform: 'rotate(-64deg)' }], { duration: 420, easing: 'cubic-bezier(.4,0,.3,1)' });
-          embers.slice(0, 6).forEach((e, i) => void play(e, [{ opacity: 0, transform: `translate(${30 + (i % 3) * 12}px, ${(i - 2.5) * 9}px)` }, { opacity: 1, offset: 0.4 }, { opacity: 0, transform: 'translate(3px, 0) scale(.4)' }], { duration: 520, delay: i * 40, easing: 'ease-in' }));
-          await play(body, [{ transform: 'none' }, { transform: 'rotate(-7deg) scale(1.05)' }], { duration: 680, easing: 'cubic-bezier(.45,0,.4,1)' });
-          void play(body, [{ transform: 'rotate(-7deg) scale(1.05)' }, { transform: 'rotate(5deg)' }], { duration: 240, easing: 'ease-out' });
-          embers.forEach((e, i) => {
-            const x = NIGHT_W * reach * (1 + ((i * 7) % 10) / 9);
-            const up = 18 + ((i * 37) % 54);
-            void play(e, trace(10, (t) => ({ opacity: Math.min(1, t * 6, (1 - t) * 2.2), transform: `translate(${x * (1 - (1 - t) ** 2)}px, ${(i % 4 ? -1 : 0.35) * up * t * t + Math.sin(t * 9 + i) * 5}px) scale(${1.15 - t * 0.7})` })), { duration: 1000 + (i % 4) * 150, delay: 150 + i * 80 });
-          });
-          await play(
-            p('fire'),
-            trace(24, (t) => {
-              const grow = 1 - (1 - Math.min(1, t / 0.3)) ** 3;
-              const fade = Math.max(0, (t - 0.72) / 0.28);
-              return { opacity: Math.min(1, t * 9) * (1 - smooth(fade)), transform: `translateX(${fade * 40 * reach}px) scale(${reach * (0.06 + grow * 0.94 + Math.sin(t * 20) * 0.02)}, ${(0.16 + grow * 0.94 + Math.sin(t * 15) * 0.06) * (1 - fade * 0.5)})` };
-            }),
-            { duration: 2100 },
-          );
-          void play(arm, [{ transform: 'rotate(-64deg)' }, { transform: 'rotate(0)' }], { duration: 380, easing: 'ease-in-out' });
-          await play(body, [{ transform: 'rotate(5deg)' }, { transform: 'none' }], { duration: 380, easing: 'ease-in-out' });
-          await wait(260);
         }
         if (gone) return;
 
@@ -272,7 +249,7 @@ export default function ShelfPlay({ row, turn, seen, onVisit }: { row: RefObject
         const where = side();
         if (where && !document.hidden && (visits.current === 0 || Math.random() < 0.7)) {
           const first = visits.current++ === 0;
-          const names = (['swing', 'hop', 'hang', 'ninja'] as const).filter((n) => n !== last.current && (n === 'hang' || n === 'ninja' || where.books.length > 1) && (n !== 'ninja' || where.right - where.left > NIGHT_W * 1.5));
+          const names = (['swing', 'hop', 'hang', 'ninja'] as const).filter((n) => !only || n === 'ninja').filter((n) => (only || n !== last.current) && (n === 'hang' || n === 'ninja' || where.books.length > 1) && (n !== 'ninja' || where.right - where.left > NIGHT_W * 1.5));
           const name = names[Math.floor(Math.random() * names.length)] ?? 'hang';
           last.current = name;
           // 안내 글이 옅어진 자리로 줄이 지나갑니다. 첫 손님은 기다리지 않고, 안내 글이 옅어지는 동안 함께 나옵니다.
