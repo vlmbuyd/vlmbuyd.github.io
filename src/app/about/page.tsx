@@ -13,6 +13,7 @@ import copy from '@/data/page-copy.json';
 import { SKILLS } from '@/data/resume';
 import { SITE } from '@/data/site';
 import { getArchive } from '@/lib/content';
+import { sheetUrl } from './puppet/sheets';
 import Cover from './Cover';
 import LikesStage from './LikesStage';
 import NightHill from './NightHill';
@@ -180,7 +181,7 @@ const TOLD = ['knot', 'hanjari', 'ouch'];
 
 export default function AboutPage() {
   preload('/about/still-cover.webp', { as: 'image', fetchPriority: 'high' });
-  for (const name of ['people', 'things']) preload(`/about/ink-${name}.webp`, { as: 'image' });
+  for (const name of ['people', 'things'] as const) preload(sheetUrl(name), { as: 'image' });
   return (
     <div className={s.about}>
       {/* 스크롤하면 나타나는 머리말도 표지와 같은 찢은 종이로 덮습니다. */}

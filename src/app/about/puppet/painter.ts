@@ -6,6 +6,7 @@
  * 좌표는 바닥글의 작은 사람(Sitter)과 같은 낙서 칸이고, 위쪽이 음수입니다.
  */
 import atlas from './atlas.json';
+import { sheetUrl } from './sheets';
 
 type Piece = { uv: number[]; box?: number[]; core?: number; on?: number }; // on 이 1이면 물건 장
 export type Name = keyof typeof atlas;
@@ -160,7 +161,7 @@ export class Painter {
     const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false, alpha: true });
     if (!gl) return null;
     try {
-      const images = await Promise.all(SHEETS.map((s) => image(`/about/ink-${s}.webp`)));
+      const images = await Promise.all(SHEETS.map((s) => image(sheetUrl(s))));
       const prog = link(gl, VERT, FRAG);
       const p = new Painter(gl, prog, link(gl, FULL, PASTE), paper, ring, fall);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);

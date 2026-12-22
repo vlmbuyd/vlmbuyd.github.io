@@ -6,6 +6,7 @@
  */
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { sheetUrl } from '@/app/about/puppet/sheets';
 import s from './NavProgress.module.css';
 
 /** 이보다 빨리 끝나는 이동에는 표시를 띄우지 않습니다. */
@@ -19,7 +20,7 @@ const settle = (on: boolean) => document.documentElement.toggleAttribute('data-s
 /** 소개 페이지의 첫 그림. 어느 화면에서든 한가할 때 받아 두어, 소개 탭을 누르면 사람과 고양이가 처음부터 보입니다. */
 const COVER = '/about/still-cover.webp';
 /** 움직이는 그림의 조각. 소개로 가는 링크에 손이 닿으면 그때 받습니다. */
-const PUPPETS = ['/about/ink-people.webp', '/about/ink-things.webp'];
+const PUPPETS = [sheetUrl('people'), sheetUrl('things')];
 const warmed = new Map<string, HTMLImageElement>();
 function warm(...list: string[]) {
   for (const src of list) {
