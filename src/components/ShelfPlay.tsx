@@ -20,8 +20,8 @@ const ROPE = 300;
 const SWING_W = 58;
 const HANG_W = 54;
 const CAT_W = 54;
-/** 마법사는 지팡이까지 쳐도 다른 손님만큼 작게 둡니다. */
-const MAGE_W = 96;
+/** 마법사는 지팡이까지 쳐도 책등 몇 권 너비만큼, 다른 손님만큼 작게 둡니다. */
+const MAGE_W = 74;
 /** 처음 들어왔을 때 첫 손님이 오기까지, 그리고 책이 다 넘어간 뒤 다음 손님이 오기까지 기다리는 시간(ms) */
 const FIRST = 120;
 const AFTER_TURN = 1300;
@@ -234,7 +234,7 @@ export default function ShelfPlay({ row, turn, seen, onVisit }: { row: RefObject
         );
         void play(p('flare'), [{ opacity: 0, transform: at(0, 0, ' scale(.2) rotate(0deg)') }, { opacity: 1, transform: at(0, 0, ' scale(1.35) rotate(45deg)'), offset: 0.35 }, { opacity: 0, transform: at(0, 0, ' scale(.3) rotate(120deg)') }], { duration: 700, easing: 'ease-out' });
         const bits = all('bit');
-        const reach = Math.min(110, room * 0.4);
+        const reach = Math.min(86, room * 0.36);
         bits.forEach((b, i) => {
           const a = (i / bits.length) * Math.PI * 2 + (i % 2) * 0.2;
           const r = reach * (i % 2 ? 0.5 : 0.9) * (0.8 + ((i * 37) % 10) / 40);

@@ -67,10 +67,10 @@
   stroke-width: 1.6;
 }
 .comet {
-  width: 16px;
+  width: 13px;
 }
 .flare {
-  width: 46px;
+  width: 36px;
 }
 /* 빛 덩이의 꼬리: 같은 색연필로 끊어 그은 물결 */
 .streak {
@@ -84,7 +84,7 @@
 }
 /* 번지는 낙서 고리 */
 .ring {
-  width: 50px;
+  width: 38px;
   stroke: var(--c);
   stroke-width: 2.2;
 }

@@ -39,7 +39,7 @@ export default function Wizard() {
   return (
     <>
       {Array.from({ length: SPARKS }, (_, i) => (
-        <svg key={'s' + i} data-p="spark" className={clsx(s.svg, s.spark)} style={{ ...tint(i), width: 10 + ((i * 5) % 7) }} viewBox="-13 -13 26 26">
+        <svg key={'s' + i} data-p="spark" className={clsx(s.svg, s.spark)} style={{ ...tint(i), width: 8 + ((i * 5) % 5) }} viewBox="-13 -13 26 26">
           <g filter="url(#pencil)">
             <path className={s.fillC} d={i % 3 ? sparkle(0, 0, 10) : STAR} />
           </g>
@@ -74,7 +74,7 @@ export default function Wizard() {
         </g>
       </svg>
       {Array.from({ length: BITS }, (_, i) => (
-        <svg key={'b' + i} data-p="bit" className={clsx(s.svg, s.bit, i % 4 === 0 && s.bitFill)} style={{ ...tint(i), width: 9 + (i % 3) * 3 }} viewBox="-10 -10 20 20">
+        <svg key={'b' + i} data-p="bit" className={clsx(s.svg, s.bit, i % 4 === 0 && s.bitFill)} style={{ ...tint(i), width: 7 + (i % 3) * 2 }} viewBox="-10 -10 20 20">
           <g filter="url(#pencil)">
             <path d={BIT_SHAPES[i % BIT_SHAPES.length]} />
           </g>
