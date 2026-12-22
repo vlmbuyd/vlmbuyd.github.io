@@ -5,26 +5,78 @@ type Art = (typeof STORY_PAGES)[number]['art'];
 const blue = 'var(--accent)';
 const paper = 'var(--paper-raised)';
 const wash = 'var(--sketch-wash)';
+const skin = 'var(--sketch-skin)';
 
-/** 종이 한 장. 연필로 그은 사다리 게임과 그 위를 따라 내려간 한 갈래, 옆에 놓인 연필 */
+/** 게임판의 길. 왼쪽 아래에서 출발해 구불구불 올라갑니다. 굵은 선 위에 조금 가는 선을 덮어 길의 양쪽 테두리를 만듭니다. */
+const ROAD = 'M52 214H262Q300 214 300 181T262 148H92Q56 148 56 115T92 82H236';
+/** 길을 칸으로 나누는 짧은 선 */
+const TILES = 'M92 196v36M132 195v37M172 196v36M212 195v37M252 196v36M283 181h34M252 130v36M212 129v37M172 130v36M132 129v37M96 130v36M39 115h34M100 64v36M140 63v37M180 64v36M220 63v37';
+
+/**
+ * 종이 한 장에 그린 게임판. 그리는 손은 아직 마지막 칸을 긋고 있고, 맞은편 친구는 벌써 말을 옮기며 웃습니다.
+ * 말이 폴짝폴짝 뛰어 사다리를 타고 올라온 길이 포인트 색으로 그려집니다.
+ */
 function Paper() {
   return (
     <>
-      <path d="M140 352l324-20-6-250" strokeWidth="13" opacity=".15" />
-      <path d="M112 86q172-16 334-8l8 246q-166 14-332 12Z" fill={paper} />
-      <path d="M172 112h36m24 0h36m24 0h36m24 0h36" strokeWidth="3" opacity=".4" />
-      <path d="M190 128v170M250 128v170M310 128v170M370 128v170" opacity=".55" />
-      <path d="M190 160h60m-60 86h60m0-46h60m0-28h60m-60 90h60" opacity=".55" />
-      <path className={s.draw} pathLength={1} d="M190 128v32h60v40h60v62h60v36" stroke={blue} strokeWidth="5" />
-      <circle cx="370" cy="312" r="7" fill={blue} stroke={blue} />
-      <g transform="translate(26 10) rotate(-34 420 300)">
-        <path d="M400 291h112v18H400Z" fill={paper} />
-        <path d="M400 291l-28 9 28 9Z" fill={wash} />
-        <path d="M380 297.4l-8 2.6 8 2.6Z" fill="currentColor" />
-        <path d="M494 291v18" />
-        <path d="M494 291h18v18h-18Z" fill={blue} opacity=".85" />
+      <path d="M92 386l326-24-13-200" strokeWidth="13" opacity=".15" />
+      <g transform="translate(62 128) rotate(-4.5) scale(.93)">
+        <path d="M2 4L20 0l9 5 16-5 19 4 22-4 18 5 20-4 21 3 18-4 24 5 20-4 19 3 22-4 24 4 20-3 18 4 26-4 6 3 3 262q-60 4-120 1T118 270 4 268Z" fill={paper} />
+        <path d={ROAD} strokeWidth="42" strokeLinecap="butt" />
+        <path d={ROAD + 'h3'} stroke={paper} strokeWidth="35" strokeLinecap="butt" />
+        <path d="M52 193v42" />
+        <path d="M133 197h38v34h-38ZM213 131h38v34h-38ZM101 65h38v34h-38Z" fill={wash} stroke="none" />
+        <path d={TILES} strokeWidth="3" opacity=".6" />
+        <path d="M240 64h34m-34 36h30" strokeWidth="3" strokeDasharray="7 8" opacity=".55" />
+        <path d="M198 224L164 76M220 219L186 71" strokeWidth="4" />
+        <path d="M195 207l21-5M190 185l21-5M185 163l21-5M180 141l21-5M175 119l21-5M170 97l21-5" strokeWidth="3.5" />
+        <path className={s.draw} pathLength={1} d="M72 220q18-34 40 0 20-34 40 0 20-36 44-4L164 80" stroke={blue} strokeWidth="5" />
       </g>
+      <Pawn at="translate(324 262) rotate(9)" fill={paper} />
+      <Pawn at="translate(207 178)" fill={blue} />
+      <FriendHand />
+      <DrawingHand />
+      <g transform="translate(66 372) rotate(-12)">
+        <path d="M0 0l28-14 27 13-1 31-27 14-26-14Z" fill={paper} />
+        <path d="M0 0l27 14 28-15M27 14v30" />
+        <path d="M27-1v1M9 15v1m9 13v1m23-8v1" strokeWidth="6" />
+      </g>
+      <path className={s.laugh} d="M112 84q13-3 18-2 1 13-4 26m-13-13 14-2M80 74q10-3 15-2 1 11-4 22m-10-11 12-2M52 58q8-2 12-1 1 9-3 17m-8-8 9-2" stroke={blue} strokeWidth="4" />
     </>
+  );
+}
+/** 게임 말 하나. (0, 0)이 바닥 가운데입니다. */
+function Pawn({ at, fill }: { at: string; fill: string }) {
+  return <path transform={at} d="M-15 0q-2-20 8-31-9-4-8-14 1-12 13-12t13 12q0 9-7 14 11 10 11 30-15 4-30 1Z" fill={fill} />;
+}
+/** 연필을 쥐고 마지막 칸을 긋는 손. (0, 0)이 연필심 끝입니다. */
+function DrawingHand() {
+  return (
+    <g transform="translate(330 176)">
+      <g className={s.scribble}>
+        <path d="M0 0l7-19L84-104l16 14L20-7Z" fill={paper} />
+        <path d="M0 0l7-19q9 3 13 12Z" fill={wash} />
+        <path d="M84-104l7-7q8-4 14 2t2 13l-7 6Z" fill={blue} />
+        <path d="M75-94l16 14" />
+        <path d="M17-20q-5-10 5-18L46-64q10-9 24-5 24 6 42 22l36 26-28 62q-20 0-34-9-12 8-24 0-12 3-17-9-12 1-15-10Z" fill={skin} />
+        <path d="M62-41q-10 0-18 7L30-21" />
+        <path d="M84 8Q66 4 52-8 36-20 22-15q-9 6-1 14Q40 4 54 18" fill={skin} />
+        <path d="M45 23q10 0 16-6M62 32q9 0 15-7" strokeWidth="3" />
+        <path d="M142-34l56 36q5 38-20 68l-64-24Z" fill={blue} />
+        <path d="M156-25l-29 76" strokeWidth="3" opacity=".6" />
+      </g>
+    </g>
+  );
+}
+/** 맞은편에서 말을 집어 옮기는 친구 손 */
+function FriendHand() {
+  return (
+    <g transform="translate(-24 16)">
+      <path d="M254 62l9 32q5 8 12 3 4-6 1-16l-3-12 6 17q6 5 11-1 3-10-3-30Z" fill={skin} />
+      <path d="M208 14q-8 20-6 40 2 24 12 48 5 9 12 4 4-6 0-16l-4-20 12 34q5 8 12 3 4-6 2-16l-5-17q22 10 44-8 6-16-6-32l-9-24Z" fill={skin} />
+      <path d="M243 74q-2-10-10-16" />
+      <path d="M201-6q36 2 72-8l7 32q-38 10-76 8Z" fill={wash} />
+    </g>
   );
 }
 

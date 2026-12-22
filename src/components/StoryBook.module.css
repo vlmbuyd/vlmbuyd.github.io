@@ -1,5 +1,6 @@
 .top {
   --sketch-wash: color-mix(in srgb, var(--accent) 38%, var(--bg));
+  --sketch-skin: color-mix(in srgb, var(--text) 16%, var(--paper-raised));
   padding-block: clamp(var(--space-6), 4vw, var(--space-7)) var(--space-5);
 }
 .intro {
@@ -171,6 +172,27 @@
 @media (prefers-reduced-motion: no-preference) {
   .draw {
     animation: drawline 1.3s 0.2s var(--ease) both;
+  }
+  /* 첫 장: 손은 몇 번 사각사각 긋다 멈추고, 말이 사다리를 다 오를 즈음 웃음소리가 떠오릅니다. */
+  .scribble {
+    animation: scribble 0.42s 0.5s var(--ease-in-out) 5;
+  }
+  .laugh {
+    animation: laugh 0.6s 1.2s var(--spring) backwards;
+  }
+}
+@keyframes scribble {
+  30% {
+    transform: translate(3px, -4px) rotate(-1deg);
+  }
+  70% {
+    transform: translate(-3px, 3px) rotate(1deg);
+  }
+}
+@keyframes laugh {
+  from {
+    opacity: 0;
+    transform: translate(8px, 14px);
   }
 }
 @keyframes drawline {
