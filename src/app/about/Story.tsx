@@ -526,7 +526,7 @@ export default function Story() {
         </button>
         <span className={s.stars}>
           {CHAPTERS.map((c, i) => (
-            <button key={c.bg} type="button" onClick={() => enter(FIRST[i])} aria-label={`${i + 1}번째 이야기`} aria-current={ch === i + 1 ? 'step' : undefined} data-past={ch >= i + 1 || undefined}>
+            <button key={c.cut} type="button" onClick={() => enter(FIRST[i])} aria-label={`${i + 1}번째 이야기`} aria-current={ch === i + 1 ? 'step' : undefined} data-past={ch >= i + 1 || undefined}>
               <svg viewBox="0 0 40 40" aria-hidden="true">
                 <path d={STAR} />
               </svg>

@@ -1,7 +1,7 @@
 /**
  * 소개 페이지와 첫 화면의 멈춘 그림을 뽑습니다. 움직임 줄이기 설정, WebGL 이 없는 기기, 스크립트가 없을 때, 그리고 첫 화면이 뜨는 순간에 보이는 그림입니다.
  * 인형(src/app/about/puppet), 첫 화면의 방(src/components/room)이나 장면을 고친 뒤 사이트를 띄워 두고 다시 뽑습니다.
- * 쓰는 법: node scripts/ink/stills.mjs [주소, 기본 http://localhost:3000]
+ * 쓰는 법: node scripts/ink/stills.mjs [주소, 기본 http://localhost:3000]     첫 화면의 그림책만 뽑으려면 두 번째에 book 을 적습니다.
  */
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -11,8 +11,8 @@ const base = process.argv[2] ?? 'http://localhost:3000';
 /** 이야기의 몇 칸만 확인할 때. 예: OUT=/tmp node scripts/ink/stills.mjs http://localhost:3000 subway@0.7@9,bus */
 const only = process.argv[3]?.split(',');
 const out = new URL('../../public/about/', import.meta.url);
-/** 장면마다 이야기가 가장 잘 보이는 순간(초) */
-const AT = [11.6, 4, 4.4, 5, 8.6, 9.9, 10.6, 4];
+/** 첫 화면의 그림책(StoryTaster)에 실리는 칸. 차례는 src/data/about.ts 의 CHAPTERS 와 같습니다. */
+const BOOK = ['classroom', 'laundry', 'watch', 'festival', 'leading', 'script', 'puzzle', 'bridge'];
 /** 좋아하는 일 다섯 칸의 순간(초) */
 const LIKES = [1.6, 3.5, 8, 5.5, 4.8];
 
@@ -23,6 +23,32 @@ const TOON = {
   festival: [0.62, 5], phone: [0.8, 4], lights: [0.58, 4], learning: [0.5, 1], leading: [0.5, 2.6], script: [0.5, 2], share: [0.5, 4],
   subway: [0.62, 8], route: [0.7, 5.6], bus: [0.4, 4.7], screen: [0.4, 4.9], puzzle: [0.5, 17], talk: [0.5, 1.7], bridge: [0.5, 5], twice: [0.6, 6],
 };
+/** 칸 하나를 정한 만큼 흘려보낸 뒤 webp 로 돌려받습니다. */
+const drawn = (p, name, u, seconds) =>
+  p.locator(`[data-panel="${name}"] canvas`).evaluate(
+    (canvas, detail) =>
+      new Promise((ok) => {
+        const done = (url) => {
+          const im = new Image();
+          im.onload = () => {
+            const to = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height });
+            to.getContext('2d').drawImage(im, 0, 0);
+            ok(to.toDataURL('image/webp', 0.76).split(',')[1]);
+          };
+          im.src = url;
+        };
+        canvas.dispatchEvent(new CustomEvent('ink-still', { detail: { ...detail, done } }));
+      }),
+    { u, seconds },
+  );
+const book = async () => {
+  const p = await browser.newPage({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1.75 });
+  await p.goto(`${base}/`, { waitUntil: 'load' });
+  await p.evaluate(() => document.getElementById('story').scrollIntoView());
+  await p.waitForSelector('#story[data-drawn="true"]', { timeout: 60000 });
+  for (const [i, name] of BOOK.entries()) writeFileSync(new URL(`still-${i + 1}.webp`, out), Buffer.from(await drawn(p, name, ...TOON[name]), 'base64'));
+  await p.close();
+};
 const toons = async (width, height, tail) => {
   const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: tail ? 2 : 1.25 });
   await p.goto(`${base}/about/#story-1`, { waitUntil: 'load' });
@@ -31,27 +57,16 @@ const toons = async (width, height, tail) => {
   for (const asked of only ?? Object.keys(TOON)) {
     const [name, ...at] = asked.split('@');
     const [u, seconds] = at.length ? at.map(Number) : TOON[name];
-    const data = await p.locator(`[data-panel="${name}"] canvas`).evaluate(
-      (canvas, detail) =>
-        new Promise((ok) => {
-          const done = (url) => {
-            const im = new Image();
-            im.onload = () => {
-              const to = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height });
-              to.getContext('2d').drawImage(im, 0, 0);
-              ok(to.toDataURL('image/webp', 0.76).split(',')[1]);
-            };
-            im.src = url;
-          };
-          canvas.dispatchEvent(new CustomEvent('ink-still', { detail: { ...detail, done } }));
-        }),
-      { u, seconds },
-    );
+    const data = await drawn(p, name, u, seconds);
     writeFileSync(only ? `${process.env.OUT ?? '.'}/${asked}${tail}.webp` : new URL(`toon/still-${name}${tail}.webp`, out), Buffer.from(data, 'base64'));
   }
   await p.close();
 };
-await Promise.all([toons(1280, 860, ''), toons(390, 844, '-s')]);
+if (only?.[0] === 'book') {
+  await book();
+  process.exit(await browser.close());
+}
+await Promise.all([toons(1280, 860, ''), toons(390, 844, '-s'), only || book()]);
 if (only) process.exit(await browser.close());
 
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
@@ -82,17 +97,11 @@ const save = (name, data) => writeFileSync(new URL(`still-${name}.webp`, out), B
 await page.waitForSelector('[data-live]');
 save('cover', await shot('header > canvas', 0.2, { x: -21, y: -880 / 6, w: 195, h: 920 / 6 }, [1170, 920]));
 
-// 첫 화면: 작업실의 사람과 책상을 뽑고, 이야기 맛보기 여덟 장을 이어서 뽑습니다.
+// 첫 화면: 작업실의 사람과 책상을 뽑습니다.
 await page.goto(`${base}/`, { waitUntil: 'networkidle' });
 await page.waitForSelector('[data-live] canvas');
 const room = await shot('[data-mood] canvas', 0.6, { x: (640 - 1150) / 4.2, y: (30 - 1200) / 4.2, w: 1760 / 4.2, h: 1260 / 4.2 }, [1760, 1260]);
 writeFileSync(new URL('../../public/home/room-still.webp', import.meta.url), Buffer.from(room, 'base64'));
-await page.evaluate(() => document.querySelector('[data-awake]').scrollIntoView());
-for (const [i, seconds] of AT.entries()) {
-  await page.locator('[data-awake] nav span button').nth(i).click();
-  await page.waitForTimeout(1700);
-  save(i + 1, await shot('[data-awake] > canvas', seconds, { x: 0, y: 0, w: 520, h: 420 }, [1040, 840]));
-}
 
 await page.goto(`${base}/about/`, { waitUntil: 'networkidle' });
 const likes = page.locator('[data-cell]');
