@@ -670,12 +670,13 @@
   color: var(--text-3);
   margin-left: 0.08em;
 }
-/* 마크다운 원문에서 줄이 바뀐 자리. 블로그에서는 띄어쓰기로 보입니다. */
+/* 마크다운 원문에서 줄이 바뀐 자리. 블로그 글에서도 벨로그처럼 줄바꿈으로 보이므로 여기서도 줄을 바꿉니다. */
 .editor :global(.ed-soft) {
   position: relative;
 }
 .editor :global(.ed-soft)::after {
-  content: '↩';
+  content: '↩\A';
+  white-space: pre;
   font-size: 0.7em;
   color: var(--text-3);
   opacity: 0.35;

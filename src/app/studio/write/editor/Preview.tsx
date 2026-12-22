@@ -44,7 +44,7 @@ export default function Preview({ meta, body, slug }: { meta: Meta; body: string
     const t = setTimeout(async () => {
       try {
         const { renderMarkdown } = await import('@/lib/markdown-shared');
-        const out = await renderMarkdown(body);
+        const out = await renderMarkdown(body, { breaks: true });
         if (!alive) return;
         setHtml(
           DOMPurify.sanitize(out.html, {

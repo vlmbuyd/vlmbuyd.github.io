@@ -210,7 +210,7 @@ const InlineHtml = Node.create({
   },
 });
 
-/** marked 가 글자 사이의 줄바꿈으로 남긴 자리. 화면에서는 띄어쓰기와 같지만 원문을 지키려고 들고 다닙니다. */
+/** marked 가 글자 사이의 줄바꿈으로 남긴 자리. 블로그 글은 벨로그처럼 이 자리에서 줄을 바꾸므로 편집기에서도 줄을 바꿔 보여 줍니다. */
 const SoftBreak = Node.create({
   name: 'softBreak',
   group: 'inline',

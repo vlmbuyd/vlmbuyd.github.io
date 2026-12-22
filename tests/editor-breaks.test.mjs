@@ -96,3 +96,13 @@ test('원문 HTML, 코드 예시와 이스케이프한 태그는 줄바꿈으로
   assert.doesNotMatch(JSON.stringify(doc), /hardBreak/);
   assert.equal(docToMarkdown(doc).trim(), source);
 });
+
+test('블로그 글과 편집기 미리보기는 벨로그처럼 엔터 한 번을 줄바꿈으로 보여 준다', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const file of ['src/app/posts/[slug]/page.tsx', 'src/app/studio/write/editor/Preview.tsx']) {
+    assert.match(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), /renderMarkdown\([^)]*breaks: true/, file);
+  }
+  const shown = (await renderMarkdown('첫째 줄\n둘째 줄\n\n> 인용 첫 줄\n> 인용 둘째 줄', { breaks: true })).html.replace(/<br\s*\/?>/gi, '<br>');
+  assert.match(shown, /<p>첫째 줄<br>\s*둘째 줄<\/p>/);
+  assert.match(shown, /인용 첫 줄<br>\s*인용 둘째 줄/);
+});

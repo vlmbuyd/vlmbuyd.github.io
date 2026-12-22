@@ -61,7 +61,8 @@ export default async function PostPage({ params }: Params) {
   if (!post) notFound();
   const { title, description, date, category, tags, review, spoiler, source, photo, velogThumbnail, logo } = post.data;
   const resolve = makeLinkResolver();
-  const { html, headings } = await renderMarkdown(post.body, { resolveLink: (href) => resolve(href).href ?? href });
+  // 벨로그처럼 문단 안의 한 줄 개행도 줄바꿈으로 보여 줍니다. 글쓴이가 엔터 한 번으로 나눈 줄이 한 줄로 붙지 않게 하려는 것입니다.
+  const { html, headings } = await renderMarkdown(post.body, { breaks: true, resolveLink: (href) => resolve(href).href ?? href });
   const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
   const minutes = readingMinutes(post.body);
   // 머리 그림은 바깥 카드와 같은 그림으로 두고, velog 썸네일은 본문 첫머리로 옮깁니다.
