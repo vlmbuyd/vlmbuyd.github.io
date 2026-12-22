@@ -20,6 +20,7 @@
   },
   "build": {
     "appId": "io.github.vlmbuyd.studio",
+    "productName": "Blog",
     "files": [
       "*.cjs",
       "!bundle.cjs",

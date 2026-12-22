@@ -74,9 +74,9 @@ jobs:
       # 서명이 깨지거나 파일이 빠진 앱이 올라가지 않도록, 만든 앱을 실제로 켜 봅니다.
       - if: steps.version.outputs.new == 'yes'
         run: |
-          app="desktop/dist/mac-arm64/블로그.app"
+          app="desktop/dist/mac-arm64/Blog.app"
           codesign --verify --deep --strict "$app"
-          "$app/Contents/MacOS/블로그" > app.log 2>&1 &
+          ELECTRON_ENABLE_LOGGING=1 "$app/Contents/MacOS/Blog" > app.log 2>&1 &
           pid=$!
           sleep 15
           if ! kill -0 "$pid"; then cat app.log; exit 1; fi

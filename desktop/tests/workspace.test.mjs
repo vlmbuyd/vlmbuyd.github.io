@@ -110,3 +110,8 @@ test('앱의 버전마다 바뀐 점이 적혀 있다', () => {
   assert.equal(JSON.parse(read('package-lock.json')).version, version);
   assert.match(read('CHANGELOG.md'), new RegExp(`^## ${version.replaceAll('.', '\\.')}$`, 'm'));
 });
+
+test('Mac 앱의 파일 이름은 영어다. 한글이면 켜지자마자 꺼진다', () => {
+  const { build } = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.match(build.productName, /^[A-Za-z ]+$/);
+});
