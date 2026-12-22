@@ -155,8 +155,6 @@ export const COSMOS = {
   star: LOOKS.night.ink,
   /** 우주선이 화면을 한 번 가로지르는 시간, 별똥별이 지나가는 시간, 위성이 궤도를 한 바퀴 도는 시간 */
   shipDur: '2.8s',
-  /** 그림을 기다리는 동안 은하수 같은 빛이 그림 자리를 한 번 지나가는 시간 */
-  waitDur: '2.6s',
   meteorDur: '900ms',
   orbitDur: '3.2s',
   /** 우주선 낙서의 너비(그림 칸 짧은 변에 대한 비율, 최소와 최대 px) */

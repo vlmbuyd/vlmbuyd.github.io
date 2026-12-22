@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <!-- 그림을 기다리는 동안 흐린 사진 위에 놓는 우주 포인트. 가운데 별 하나를 작은 위성이 꼬리를 끌며 돕니다. -->
+  <g transform="rotate(-16 80 50)">
+    <path d="M14 50C14 38 43.5 30 80 30S146 38 146 50S116.5 70 80 70S14 62 14 50Z" stroke="#f4eddd" stroke-width="1.1" opacity=".34"/>
+    <path d="M14 50C14 38 43.5 30 80 30S146 38 146 50S116.5 70 80 70S14 62 14 50Z" pathLength="100" stroke="#f4eddd" stroke-width="1.7" stroke-dasharray="9 91" opacity=".5"><animate attributeName="stroke-dashoffset" values="18;-82" dur="3.2s" begin="-0s" repeatCount="indefinite"/></path>
+    <path d="M14 50C14 38 43.5 30 80 30S146 38 146 50S116.5 70 80 70S14 62 14 50Z" pathLength="100" stroke="#f4eddd" stroke-width="2.2" stroke-dasharray="9 91" opacity=".9"><animate attributeName="stroke-dashoffset" values="9;-91" dur="3.2s" begin="-0s" repeatCount="indefinite"/></path>
+    <circle r="4.4" fill="#ddb877"><animateMotion path="M14 50C14 38 43.5 30 80 30S146 38 146 50S116.5 70 80 70S14 62 14 50Z" dur="3.2s" begin="-0s" repeatCount="indefinite"/><animate attributeName="r" values="4.4;3.3;4.4;5.4;4.4" dur="3.2s" begin="-0s" repeatCount="indefinite"/></circle>
+  </g>
+  <path d="M80 37C81.4 46 84 48.6 93 50C84 51.4 81.4 54 80 63C78.6 54 76 51.4 67 50C76 48.6 78.6 46 80 37Z" fill="#f4eddd"><animate attributeName="opacity" values="1;.55;1" dur="2.4s" repeatCount="indefinite"/></path>
+</svg>

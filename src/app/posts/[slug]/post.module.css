@@ -111,9 +111,9 @@
   /*
    * 왼쪽 정보 칸은 읽기 시작하면 비켜 사라져 본문만 남깁니다.
    * 글 첫머리를 지나 내려가면 숨고, 읽다가 위로 조금 올려도 다시 뜨지 않습니다. 첫머리 근처로 돌아와야 다시 나타납니다.
-   * 단추를 마우스로 눌러 초점이 남아 있어도 숨깁니다. 키보드로 들어가 있을 때(:focus-visible)만 남겨 둡니다.
+   * 단추를 마우스로 눌러 초점이 남아 있어도 숨깁니다. 키보드로 들어가 있을 때(:focus-visible)와 시리즈 카드를 펼쳐 둔 동안([data-peek])만 남겨 둡니다.
    */
-  :global(body:has(header[data-past])) .meta:not(:has(:focus-visible)) {
+  :global(body:has(header[data-past])) .meta:not(:has(:focus-visible, [data-peek])) {
     opacity: 0;
     transform: translateY(-10px);
     pointer-events: none;

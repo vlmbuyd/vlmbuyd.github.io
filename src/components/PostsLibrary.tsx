@@ -424,7 +424,7 @@ function TopicCover({ topic, section, phase, top }: { topic: PostTopic; section:
       </div>
       <div className={clsx(s.coverArt, 'is-in')} data-draw aria-hidden="true">
         {topic.planet ? (
-          <Planet id={topic.planet} width="100%" ink="var(--text)" sketch className={s.coverPlanet} />
+          <Planet id={topic.planet} width="100%" ink="var(--text)" sketch paint className={s.coverPlanet} />
         ) : (
           <Doodle name={topic.motif} draw delay={620} weight={3.6} ink="var(--text)" paper="var(--paper-raised)" tint="color-mix(in oklab, var(--topic) 72%, var(--ink))" accent="var(--topic)" />
         )}

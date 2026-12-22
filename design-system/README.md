@@ -40,7 +40,7 @@ design-system/
 | `src/components/Doodle.tsx`, `ActivityMark.tsx`, `ChapterArt.tsx` | 선 굵기, 점선 간격, 칠 어긋남, 활동 그림 칠 |
 | `src/lib/art.ts` | 썸네일 색 고르기(`artColors`) |
 | `src/components/ThemeToggle.tsx`, `Header.tsx`, `ToTop.tsx` | 우주 낙서 포인트(고리 행성과 궤도 달, 로고 한 획 그리기, 궤적 별)와 움직임 토큰 |
-| `src/styles/global.css`, `public/cosmos/` | 그림을 불러오는 동안의 흐린 미리보기와 지나가는 빛(`COSMOS`), 우주선과 먼지 별 그림 |
+| `src/styles/global.css`, `public/cosmos/` | 그림을 불러오는 동안의 흐린 미리보기 위에 얹는 별과 궤도, 우주선과 먼지 별 그림 |
 | `scripts/check-css.mjs` | 블로그 CSS 가 토큰 값을 그대로 베끼지 않았는지 검사 |
 | `src/lib/visuals` | 그림 엔진 전체를 다시 내보냄. 편집기와 마크다운이 씀 |
 | `skills/blog-visuals` | AI가 따르는 스킬. 이 폴더의 규칙, 틀, 검사기를 씀 |

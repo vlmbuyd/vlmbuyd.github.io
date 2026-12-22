@@ -34,6 +34,13 @@ const RATIO: Record<PlanetId, number> = {
   coffeepair: 240 / 436,
 };
 
+/**
+ * 칸마다 다른 색으로 칠할 수 있는 행성. `{id}-paint.png` 한 장에 몸, 고리, 노트북, 별의 자리를 나란히 담아 둡니다.
+ * 그림을 비스듬히 잘라 색을 넣지 않고, 선으로 둘러싸인 칸을 통째로 칠하기 위해서입니다.
+ */
+const PARTS = ['body', 'ring', 'thing', 'star'] as const;
+const PAINTED: ReadonlySet<PlanetId> = new Set(['laptop']);
+
 type Props = {
   id: PlanetId;
   width?: number | string;
@@ -44,9 +51,11 @@ type Props = {
   className?: string;
   /** 연필로 다시 그린 것처럼: 선은 흔들리고, 몸통은 빗금으로 칠합니다. */
   sketch?: boolean;
+  /** 칸마다 색을 나눠 칠합니다. 색은 --paint-body, --paint-ring, --paint-thing, --paint-star 로 받습니다. */
+  paint?: boolean;
 };
 
-export default function Planet({ id, width = 120, ink = 'var(--ink)', fill = 'var(--paper)', className, sketch = false }: Props) {
+export default function Planet({ id, width = 120, ink = 'var(--ink)', fill = 'var(--paper)', className, sketch = false, paint = false }: Props) {
   return (
     <span
       className={clsx(s.planet, sketch && s.sketch, className)}
@@ -62,6 +71,11 @@ export default function Planet({ id, width = 120, ink = 'var(--ink)', fill = 'va
       aria-label="우아한테크코스 행성"
     >
       <span className={s.fill} />
+      {paint &&
+        PAINTED.has(id) &&
+        PARTS.map((part, i) => (
+          <span key={part} className={s.part} style={vars({ '--paint-mask': `url(/brand/wtc/${id}-paint.png)`, '--at': `${(i / (PARTS.length - 1)) * 100}%`, '--p-part': `var(--paint-${part})` })} />
+        ))}
       <span className={s.ink} />
     </span>
   );
