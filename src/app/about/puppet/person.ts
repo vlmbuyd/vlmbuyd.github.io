@@ -19,7 +19,8 @@ export const SIT = {
   mx: 72, my: -46, ma: -26, mk: 1, // 가까운 손, 손목 각도, 팔꿈치 방향
   nx: 80, ny: -56, na: -24, nk: 1, // 먼 손
   arm: 1, // 팔 길이
-  eye: 1, smile: 0, yawn: 0, up: 0, gx: 0, gy: 0, // 눈, 웃음, 하품, 눈길
+  eye: 1, smile: 0, yawn: 0, up: 0, gx: 0, gy: 0, // 눈, 웃음(음수면 시무룩), 하품, 눈길
+  brow: 0, wow: 0, warm: 0, // 눈썹(1이면 놀라 올라가고 -1이면 집중해 내려옴), 동그랗게 벌린 입, 볼의 붉은 기
   specs: 0, carry: 0, // 안경. specs 1이면 얼굴에, 0이면 가까운 손에 있습니다. carry 는 손에 든 안경이 보이는 정도입니다.
   over: 0, // 0이면 앉은 다리, 1이면 선 다리
   phones: 0, // 헤드폰. 1이면 귀에 씌워져 있고, 그 사이에는 머리 위에서 내려옵니다.
@@ -38,11 +39,16 @@ export type Wear = {
   tint?: Tint; // 옷 색
   legTint?: Tint;
   scarf?: boolean;
+  neck?: 'hoodie' | 'collar' | 'crew'; // 목도리가 없을 때 목둘레에 얹는 것
+  /** 깃 사이로 보이는 교복 넥타이 */
+  tie?: boolean;
+  inner?: Tint; // 목둘레의 색. 비우면 옷 색을 따릅니다
+  bag?: Tint; // 멘 가방의 색
   patch?: Name; // 소매 위쪽에 놓은 자수
   big?: number; // 머리 크기
 };
 export type Hand = 'hand-type' | 'hand-open' | 'hand-fist';
-const PAPER_TOPS = new Set<Name>(['cloth', 'stripe', 'uniform']);
+const PAPER_TOPS = new Set<Name>(['cloth', 'stripe', 'uniform', 'hood', 'check', 'padding', 'denim']);
 
 const WRIST = 46;
 const EYE = [12.4, -15.6]; // 머리 그림에서 눈의 자리
@@ -244,7 +250,13 @@ export class Person {
     p.group(this.x, 0, 0, k * flip, k, () => this.body(p));
   }
 
-  private leg(p: Painter, hip: Pt, [ankle, a]: [Pt, number], k: number, far: boolean) {
+  /** 윗옷이 엉덩이를 덮지 않는 옷으로 앉은 정도. 표지의 긴 스웨터는 바닥까지 덮으므로 빼 둡니다. */
+  private get seated() {
+    const { over, fold } = this.v;
+    return (this.wear.top ?? 'coat') === 'coat' ? 0 : clamp(1 - over * 2) * clamp(1 - this.gait * 2) * (1 - fold);
+  }
+  private leg(p: Painter, root: Pt, [ankle, a]: [Pt, number], k: number, far: boolean) {
+    const hip: Pt = [root[0], lerp(root[1], Math.min(root[1], -13.6), this.seated)]; // 바닥에 앉아도 바지가 바닥 아래로 내려가지 않습니다
     const { thigh, shin, far: reachFar, over, fold } = this.v;
     const { joint, end } = reach(hip, ankle, thigh * (far ? reachFar : 1), shin * (far ? lerp(1, reachFar, 0.5) * lerp(1, 0.72, fold) : 1), -k);
     const f = far ? 0 : ease(fold);
@@ -257,7 +269,7 @@ export class Person {
       p.ribbon('edge', pts, w, { grow: 1.15 });
       p.ribbon(this.wear.legs ?? 'leg', pts, w, { tint: this.wear.legTint, from, to });
     };
-    const w = shape([0, over > 0.5 ? 12.5 : 13.5], [0.4, over > 0.5 ? 10.6 : 11.2], [0.62, 9.8], [1, 8]);
+    const w = shape([0, over > 0.5 ? 12.5 : 13.5 + this.seated * 1.2], [0.4, over > 0.5 ? 10.6 : 11.2], [0.62, 9.8], [1, 8]);
     if (f > 0.05) {
       // 양반다리: 발을 몸 쪽으로 당겨 정강이가 허벅지 밑으로 들어갑니다. 정강이 위에 허벅지를 포개고, 이어진 무릎 자리의 금만 덮습니다.
       const [T, S] = [thigh, Math.hypot(joint[0] - end[0], joint[1] - end[1])];
@@ -270,7 +282,9 @@ export class Person {
       // 접힌 오금의 주름
       for (const [d, l] of [[15, 7], [19, 5]]) p.ink([[joint[0] - d, joint[1] + 3.4], [joint[0] - d - l * 0.4, joint[1] - 0.6], [joint[0] - d - l, joint[1] - 3]], 0.42, { alpha: f, taper: 0.8 });
     } else {
-      const pts = even(limb(hip, joint, end, 0.5, 16), 60);
+      // 앉으면 바지가 엉덩이 뒤까지 이어져, 윗옷 밑단 아래로 한 벌처럼 보입니다.
+      const back = this.seated * 15;
+      const pts = even([...(back > 0.5 ? [[hip[0] - back, hip[1] + 0.6] as Pt] : []), ...limb(hip, joint, end, 0.5, 16)], 60);
       const L = pts.reduce((sum, q, i) => (i ? sum + Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) : 0), 0);
       draw(pts, (s) => w(s) * cap(s * L, 13));
       shoe();
@@ -339,15 +353,19 @@ export class Person {
       const down = [((h0[0] - h1[0]) / d) * hem, ((h0[1] - h1[1]) / d) * hem];
       const swing = this.gait * Math.sin(this.step_ * Math.PI * 4) * 1.6;
       const line: Pt[] = hem > 0.5 ? [1, 0.86, 0.5].map((u): Pt => [h0[0] + down[0] * u + swing * u, h0[1] + down[1] * u]) : [];
-      const spine = [...line, ...b.spine];
+      // 앉으면 밑단이 바지 위로 살짝 올라앉습니다.
+      const up = this.seated * 0.075;
+      // 어깨에서 목으로 좁아지는 선이 각지지 않게 촘촘히 찍습니다.
+      const fine = Array.from({ length: 41 }, (_, i) => b.at(up + (1 - up) * Math.min(0.9999, i / 40)));
+      const spine = up > 0.01 ? [fine[0], b.at(up + 0.008), ...fine.slice(1)] : [...line, ...fine];
       const cut = hem / (hem + b.tall);
       const all = hem + b.tall;
-      const round = (s: number) => lerp(1, cap(s * all + 1.6, 5), 0.8); // 밑단 모서리를 깎습니다
+      const round = (s: number) => lerp(1, cap(s * all + 1.6, 5 + this.seated * 3), 0.8); // 밑단 모서리를 깎습니다
       const w = (s: number) => round(s) * (s < cut ? v.wb * lerp(1, 1.04, 1 - s / cut) * (s === 0 ? 0.95 : 1) : body(line.length ? Math.max(0.07, (s - cut) / (1 - cut)) : s));
       const puff = (s: number) => w(s) + b.breath * 0.5 * Math.sin(s * Math.PI);
       if (this.bag > 0.05) {
         const [x, y] = b.at(0.86, -v.wt * 0.55 - 9);
-        p.sprite('bag', x, y, b.lean / DEG + 14, 0.86 * this.bag, 0.92 * this.bag);
+        p.sprite('bag', x, y, b.lean / DEG + 14, 0.86 * this.bag, 0.92 * this.bag, { tint: wear.bag });
       }
       p.ribbon('edge', spine, puff, { grow: PAPER_TOPS.has(top) ? 1.15 : 0.2 });
       p.ribbon(top, spine, puff, { tint: wear.tint });
@@ -393,6 +411,7 @@ export class Person {
     const turn = b.lean / DEG * 0.4 + b.head;
     const big = wear.big ?? 1;
     if (!wear.scarf) {
+      if (wear.neck === 'hoodie') p.sprite('hoodie-back', ...on(1.6, 1.4), b.lean / DEG, 1, 1, { tint: wear.inner ?? wear.tint });
       const pts: Pt[] = [on(-1, 8), neck, [neck[0] + 2, neck[1] - 8]];
       p.ribbon('edge', pts, 7, { grow: 1 });
       p.ribbon('paper', pts, 7);
@@ -411,6 +430,9 @@ export class Person {
       this.look(p);
       this.phones(p);
     });
+    if (wear.tie && !wear.scarf) p.sprite('tie', ...on(1.6, 3.6), b.lean / DEG);
+    const collar = wear.neck ?? (wear.top === 'cloth' || wear.top === 'stripe' ? 'crew' : null);
+    if (collar && !wear.scarf) p.sprite(collar, ...on(1.6, collar === 'collar' ? 3.6 : collar === 'crew' ? 2.4 : 1.4), b.lean / DEG + v.head * 0.03, 1, 1, { tint: wear.inner ?? wear.tint });
     if (wear.scarf) {
       const root = on(9, 5);
       this.follow(root, b.run);
@@ -460,19 +482,33 @@ export class Person {
     p.ink(Array.from({ length: 25 }, (_, i): Pt => [cx + 1.2 + Math.cos((i / 24) * Math.PI * 2) * 5.6, cy + 0.3 + Math.sin((i / 24) * Math.PI * 2) * 7.8]), 0.36, { taper: 0, ...look });
   }
 
-  /** 눈과 입. 얼굴은 이것만으로 표정을 냅니다. */
+  /** 눈, 눈썹, 입, 볼. 얼굴은 이것만으로 표정을 냅니다. 안경과 헤드폰은 그 위에 얹힙니다. */
   private look(p: Painter) {
     const v = this.v;
     const shut = this.blink < 0.08 ? this.blink / 0.08 : clamp(1 - (this.blink - 0.1) / 0.14);
     const open = clamp(v.eye) * (1 - ease(shut));
     const [x, y] = [EYE[0] + v.gx * 1.6 * v.up, EYE[1] + v.gy * 1.4 * v.up];
-    if (v.up > 0.5 && open > 0.35) p.dot(x, y, 1.15, 2.1 * open);
-    else {
-      const bow = lerp(lerp(2.6, 1.2, clamp(open)), -2.8, clamp(v.smile));
-      p.ink(Array.from({ length: 7 }, (_, i): Pt => [x - 4 + (i * 8) / 6, y + bow * (1 - ((i - 3) / 3) ** 2) - bow * 0.4]), 0.48, { taper: 0.4 });
+    const smile = clamp(v.smile);
+    const sad = clamp(-v.smile);
+    if (v.up > 0.5 && open > 0.35) {
+      p.dot(x, y, 1.18 + v.wow * 0.2, (2.15 + v.wow * 0.5) * open);
+      p.ink([[x - 1.9, y - 1.3 * open], [x - 0.2, y - 2.5 * open], [x + 1.8, y - 1.7 * open]], 0.34, { taper: 0.5 }); // 윗눈꺼풀
+    } else {
+      const bow = lerp(lerp(2.6, 1.2, clamp(open)), -2.8, smile);
+      p.ink(Array.from({ length: 7 }, (_, i): Pt => [x - 3.7 + (i * 7.4) / 6, y + bow * (1 - ((i - 3) / 3) ** 2) - bow * 0.4]), 0.46, { taper: 0.4 });
     }
-    if (v.yawn > 0.06) p.dot(15.4, -6.6, 2.7 * v.yawn, 3.6 * v.yawn);
-    else if (v.smile > 0.2) p.ink([[12.6, -7.4], [14.8, -6], [17.4, -6.8]], 0.42);
+    // 눈썹. 웃으면 살짝 올라가고, 시무룩하면 바깥쪽이 처지며, 집중하면 눈 가까이 내려옵니다.
+    const by = EYE[1] - 5 - smile * 0.9 - v.brow * (v.brow > 0 ? 1.7 : 1);
+    const slope = v.brow < 0 ? -v.brow * 0.7 : -sad * 1.1;
+    p.ink([[9.3, by + 0.5 - slope + sad * 1.4], [12.2, by - 0.7], [15.4, by + 0.1 + slope]], 0.4, { taper: 0.5 });
+    if (v.warm > 0.03) for (let i = 0; i < 4; i++) p.ink([[5.2 + i * 1.7, -7.2], [6.3 + i * 1.7, -10]], 0.5, { tint: [8, 4.7, 4.1], alpha: clamp(v.warm), taper: 0.6 });
+    if (v.yawn > 0.06) p.dot(16.2, -6.4, 2.5 * v.yawn, 3.4 * v.yawn);
+    else if (v.wow > 0.1) p.dot(17, -6.6, 1.5 * v.wow, 2.1 * v.wow);
+    else {
+      const bow = smile * 2.3 - sad * 1.5 + 0.35;
+      const [l, r] = [15.6 - smile * 2, 19.2];
+      p.ink(Array.from({ length: 6 }, (_, i): Pt => [lerp(l, r, i / 5), -6.9 - smile * 0.5 + bow * (1 - ((i - 2.5) / 2.5) ** 2)]), 0.42, { taper: 0.4 });
+    }
   }
 
   /**

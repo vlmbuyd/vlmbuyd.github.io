@@ -1,0 +1,318 @@
+"""
+등굣길의 사람들. 만원 지하철에 앞이나 뒤를 보고 선 승객, 버스 앞자리의 뒷모습, 그리고 이야기 속 작은 컷에 크게 놓이는 물건을 그립니다.
+쓰는 법: python3 scripts/ink/crowd.py [미리보기.png]
+- 결과는 public/about/toon/crowd.webp 와 src/app/about/toon/crowd.json (자리) 입니다. 화면은 set.ts 의 bit 로 찍습니다.
+- 승객은 한 가지 푸른 회색 계열로만 칠합니다. 색이 있는 사람은 나 하나여야 붐비는 가운데서도 눈이 먼저 갑니다.
+- 승객의 (0, 0)은 골반 가운데이고 정수리가 -150 근처입니다. 한 칸은 6 픽셀로 그린 뒤 SCALE 만큼 줄입니다.
+"""
+import json
+import sys
+from concurrent.futures import ProcessPoolExecutor
+
+import cv2
+import numpy as np
+
+from brush import OCHRE, PAPER, Sheet
+from puppet import BLUE, CLAY, K, LAV, ROOT, SAGE, bleed, block, ink, pack, rake, u
+
+BITS = {}
+SKIN = (222, 224, 232)
+TONES = [(98, 108, 138), (128, 138, 166), (74, 82, 112), (152, 160, 184), (112, 122, 150), (60, 68, 96)]
+
+
+def bit(name, box, scale=0.62, seed=4):
+    def wrap(f):
+        BITS[name] = (box, scale, seed, f)
+        return f
+    return wrap
+
+
+def poly(pts):
+    return 'M' + 'L'.join(f'{x:.2f} {y:.2f}' for x, y in pts) + 'Z'
+
+
+def ring(x, y, rx, ry=None, n=40):
+    ry = rx if ry is None else ry
+    return poly([(x + rx * np.cos(a), y + ry * np.sin(a)) for a in np.linspace(0, 2 * np.pi, n)[:-1]])
+
+
+def dot(s, x, y, rx, ry=None):
+    ry = rx if ry is None else ry
+    s.fill(u([(x + rx * np.cos(a), y + ry * np.sin(a)) for a in np.linspace(0, 6.2, 16)]), black=True)
+
+
+BODY = 'M-34 6C-37 -22 -37 -52 -31 -72C-24 -84 -12 -88 0 -88C12 -88 24 -84 31 -72C37 -52 37 -22 34 6Z'
+
+
+def body(s, tone, folds=True):
+    block(s, BODY, tone, 6.5, dry=0.05)
+    if folds:
+        rake(s, [(-34, 2), (-35, -30), (-30, -70)], [(-25, 2), (-27, -30), (-24, -66)], 30, 2.0, trim=0.6, jitter=2)
+        rake(s, [(26, 2), (28, -26), (27, -50)], [(34, 2), (35, -26), (32, -56)], 14, 1.8, trim=0.6, jitter=2)
+
+
+def strap_arm(s, tone, side=1):
+    """손잡이를 잡은 팔"""
+    d = [(24, -80), (36, -96), (38, -128), (34, -150), (24, -150), (25, -126), (20, -104), (10, -84)]
+    block(s, poly([(x * side, y) for x, y in d]), tone, 6, dry=0.05)
+    rake(s, [(side * 12, -86), (side * 24, -108), (side * 26, -146)], [(side * 20, -84), (side * 30, -106), (side * 30, -146)], 16, 1.8, trim=0.6, jitter=1.6)
+    block(s, ring(side * 29, -156, 7.4, 7), SKIN, 5.5)
+    ink(s, f'M{side * 25} -159L{side * 25.6:.1f} -153M{side * 29} -160L{side * 29.4:.1f} -153M{side * 33} -159L{side * 33} -154', 2.6)
+
+
+def phone_arm(s, tone, side=-1, thing='phone'):
+    """가슴 앞에서 휴대폰을 들여다보는 팔"""
+    d = [(30, -66), (36, -40), (28, -24), (8, -38), (3, -48), (10, -54), (22, -46), (20, -64)]
+    block(s, poly([(x * side, y) for x, y in d]), tone, 6)
+    rake(s, [(side * 33, -56), (side * 32, -38), (side * 24, -29)], [(side * 26, -52), (side * 26, -42), (side * 20, -38)], 12, 1.8, trim=0.6, jitter=1.4)
+    if thing == 'phone':
+        block(s, poly([(side * -7, -74), (side * 5, -72), (side * 7, -48), (side * -6, -50)]), TONES[5], 5)
+    else:
+        block(s, poly([(side * -14, -72), (side * -1, -68), (side * -1, -46), (side * -14, -51)]), PAPER, 5)
+        block(s, poly([(side * -1, -68), (side * 13, -72), (side * 13, -51), (side * -1, -46)]), PAPER, 5)
+    block(s, ring(side * 4, -49, 6.4, 5.6), SKIN, 5)
+    ink(s, f'M{side * 0} -52L{side * 4} -51M{side * 0} -48L{side * 4} -47.5', 2.6)
+
+
+def face(s, eyes='down', brow=0, tired=False):
+    block(s, 'M-16 -116C-17 -104 -13 -92 0 -89C13 -92 17 -104 16 -116C16 -128 10 -136 0 -136C-10 -136 -16 -128 -16 -116Z', SKIN, 6, dry=0.03)
+    for x in (-6.6, 6.6):
+        if eyes == 'open':
+            dot(s, x, -112, 1.3, 2)
+        elif eyes == 'down':
+            ink(s, f'M{x - 3} -111.5C{x - 1} -109.5 {x + 1} -109.5 {x + 3} -111.5', 3.6)
+        else:
+            ink(s, f'M{x - 3.4} -110.5L{x + 3.4} -110.5', 3.6)
+        ink(s, f'M{x - 3.4} {-118 + brow * np.sign(x)}L{x + 3.4} {-118 - brow * np.sign(x)}', 3.4)
+        if tired:
+            ink(s, f'M{x - 2.6} -107C{x - 1} -105.8 {x + 1} -105.8 {x + 2.6} -107', 1.8)
+    ink(s, 'M0 -111C1.5 -107 2.500 -105 0 -104', 3)
+    ink(s, 'M-3.500 -97.500L3.500 -97.500', 3)
+    block(s, 'M-7 -91L7 -91L8 -82L-8 -82Z', SKIN, 0)
+    ink(s, 'M-7 -91L-8 -83M7 -91L8 -83', 4)
+
+
+def strands(s, a, b, n=16, white=False):
+    rake(s, a, b, n, 1.9, trim=0.5, jitter=1.6, white=white)
+
+
+@bit('rider-0', (-48, -170, 48, 8), seed=2)
+def _(s):
+    """넥타이를 맨 회사원"""
+    body(s, TONES[2])
+    face(s, 'down', tired=True)
+    block(s, 'M-9 -86L0 -76L9 -86L6 -30L-6 -30Z', PAPER, 5)
+    block(s, 'M-2.600 -80L2.600 -80L4 -44L0 -38L-4 -44Z', TONES[4], 4)
+    ink(s, 'M-9 -87L-15 -60L-3 -28M9 -87L15 -60L3 -28L2 4', 5)
+    block(s, 'M-17 -114C-19 -132 -9 -143 3 -142C15 -141 20 -130 17 -114C14 -120 12 -124 9 -127C0 -123 -8 -124 -12 -126C-15 -122 -16 -118 -17 -114Z', None, black=True)
+    strands(s, [(-14, -124), (-6, -138), (6, -140)], [(-8, -126), (-1, -130), (9, -130)], 14, True)
+    strap_arm(s, TONES[2], 1)
+    phone_arm(s, TONES[2], -1)
+
+
+@bit('rider-1', (-48, -170, 48, 8), seed=3)
+def _(s):
+    """긴 머리에 헤드폰을 쓴 사람"""
+    block(s, 'M-22 -70C-26 -100 -24 -140 0 -143C24 -140 26 -100 22 -70Z', None, black=True)
+    body(s, TONES[1])
+    face(s, 'shut')
+    block(s, 'M-12 -90C-4 -84 4 -84 12 -90L16 -78C6 -70 -6 -70 -16 -78Z', TONES[3], 5)
+    ink(s, 'M0 -72L0 4', 4)
+    block(s, 'M-18 -108C-21 -130 -10 -143 0 -143C10 -143 21 -130 18 -108C17 -118 14 -126 4 -130C-4 -126 -14 -124 -18 -108Z', None, black=True)
+    for a in (-1, 1):
+        block(s, poly([(a * 17, -110), (a * 24, -104), (a * 26, -80), (a * 19, -66), (a * 16, -84)]), None, black=True)
+        strands(s, [(a * 18, -104), (a * 19, -90), (a * 19, -74)], [(a * 23, -100), (a * 24, -88), (a * 22, -76)], 7, True)
+    ink(s, 'M-19 -120C-20 -150 20 -150 19 -120', 11, taper=(0, 0))
+    ink(s, 'M-19 -120C-20 -150 20 -150 19 -120', 6, white=True, taper=(0, 0))
+    for a in (-1, 1):
+        block(s, ring(a * 20, -114, 5.6, 8.6), TONES[3], 5.5)
+    phone_arm(s, TONES[1], 1)
+
+
+@bit('rider-2', (-48, -170, 48, 8), seed=4)
+def _(s):
+    """털모자를 눌러쓰고 선 채로 조는 사람"""
+    block(s, BODY, TONES[4], 6.5, dry=0.05)
+    for y in (-66, -48, -30, -12):
+        ink(s, f'M-36 {y}C-20 {y + 5} 20 {y + 5} 36 {y}', 4.4)
+        rake(s, [(-34, y + 3), (0, y + 7), (34, y + 3)], [(-34, y + 8), (0, y + 12), (34, y + 8)], 22, 1.8, trim=0.5, jitter=1.4)
+    ink(s, 'M0 -80L0 6', 5)
+    face(s, 'shut', brow=1)
+    block(s, 'M-16 -106C-15 -92 -8 -86 0 -86C8 -86 15 -92 16 -106C10 -102 6 -101 0 -101C-6 -101 -10 -102 -16 -106Z', TONES[2], 5)
+    strands(s, [(-12, -100), (0, -97), (12, -100)], [(-8, -91), (0, -87), (8, -91)], 16)
+    block(s, 'M-19 -118C-20 -140 -8 -149 0 -149C8 -149 20 -140 19 -118Z', TONES[0], 6)
+    block(s, 'M-20 -124L20 -124L20 -115L-20 -115Z', TONES[3], 5)
+    rake(s, [(-19, -123), (0, -123), (19, -123)], [(-19, -116), (0, -116), (19, -116)], 17, 2, trim=0.2, jitter=0.5)
+    strap_arm(s, TONES[4], -1)
+
+
+@bit('rider-3', (-48, -170, 48, 8), seed=5)
+def _(s):
+    """책을 읽는 학생"""
+    body(s, TONES[3])
+    face(s, 'down')
+    block(s, 'M-12 -88L0 -78L12 -88L10 -80L0 -68L-10 -80Z', PAPER, 4.6)
+    for a in (-1, 1):
+        ink(s, ring(a * 7, -111, 6, 6), 3.4, taper=(0, 0))
+    ink(s, 'M-1.500 -112L1.500 -112', 3)
+    block(s, 'M-19 -96C-24 -120 -18 -142 0 -142C18 -142 24 -120 19 -96L14 -96C16 -108 15 -118 12 -124C2 -120 -8 -121 -13 -124C-15 -116 -16 -106 -14 -96Z', None, black=True)
+    strands(s, [(-16, -116), (-10, -134), (4, -139)], [(-11, -122), (-4, -128), (8, -130)], 15, True)
+    phone_arm(s, TONES[3], 1, 'book')
+
+
+@bit('rider-4', (-48, -170, 48, 8), seed=6)
+def _(s):
+    """꼬불꼬불한 파마머리의 아주머니"""
+    body(s, TONES[0])
+    face(s, 'open')
+    block(s, 'M-14 -88C-4 -80 4 -80 14 -88L18 -76C8 -66 -8 -66 -18 -76Z', TONES[3], 5)
+    ink(s, 'M-8 -74C-2 -70 4 -70 10 -74', 3)
+    for x in (-52, -34, -16):
+        dot(s, 0, x, 1.8)
+    block(s, 'M-18 -106C-26 -108 -26 -120 -20 -123C-24 -132 -14 -141 -8 -138C-4 -146 8 -146 11 -138C20 -140 25 -130 20 -123C27 -119 25 -108 18 -106C18 -114 14 -120 8 -124C0 -121 -8 -121 -12 -124C-16 -118 -17 -112 -18 -106Z', TONES[5], 6)
+    for x, y in ((-17, -120), (-12, -131), (-2, -137), (9, -133), (17, -122), (-3, -128), (6, -127)):
+        ink(s, f'M{x - 3} {y}C{x - 2} {y - 4} {x + 3} {y - 3} {x + 2} {y + 1}', 2.8, white=True)
+    strap_arm(s, TONES[0], 1)
+
+
+def back(s, tone, hair):
+    body(s, tone)
+    block(s, 'M-9 -96L9 -96L11 -82L-11 -82Z', SKIN, 5)
+    hair(s)
+
+
+@bit('rider-5', (-48, -170, 48, 8), seed=7)
+def _(s):
+    """책가방을 멘 뒷모습"""
+    def hair(s):
+        block(s, 'M-18 -100C-22 -126 -14 -144 0 -144C14 -144 22 -126 18 -100C12 -94 -12 -94 -18 -100Z', None, black=True)
+        strands(s, [(-15, -108), (-12, -128), (0, -141)], [(-6, -100), (-3, -118), (2, -136)], 18, True)
+        strands(s, [(15, -108), (12, -128), (3, -141)], [(7, -100), (5, -118), (3, -134)], 12, True)
+    back(s, TONES[1], hair)
+    block(s, 'M-25 6C-29 -30 -28 -62 -20 -70C-8 -75 8 -75 20 -70C28 -62 29 -30 25 6Z', TONES[5], 6.5)
+    block(s, 'M-17 -6L-17 -32L17 -32L17 -6Z', TONES[2], 5)
+    ink(s, 'M-24 -44C-8 -40 8 -40 24 -44M-5 -74C-5 -82 5 -82 5 -74', 4.6)
+    strands(s, [(-24, 0), (-25, -30), (-19, -64)], [(-19, 0), (-20, -30), (-14, -62)], 18, True)
+
+
+@bit('rider-6', (-48, -170, 48, 8), seed=8)
+def _(s):
+    """머리를 묶은 뒷모습"""
+    def hair(s):
+        block(s, 'M-18 -104C-21 -128 -13 -143 0 -143C13 -143 21 -128 18 -104C10 -96 -10 -96 -18 -104Z', TONES[5], 6)
+        strands(s, [(-16, -106), (-13, -126), (-2, -140)], [(-3, -108), (-2, -118), (0, -134)], 17, True)
+        strands(s, [(16, -106), (13, -126), (2, -140)], [(4, -108), (3, -118), (1, -134)], 15, True)
+        block(s, 'M-6 -108C-12 -96 -10 -76 -2 -62C6 -74 11 -96 6 -108Z', TONES[5], 6)
+        strands(s, [(-7, -100), (-6, -84), (-2, -68)], [(5, -100), (5, -84), (0, -68)], 9, True)
+        block(s, 'M-7 -112L7 -112L6 -105L-6 -105Z', PAPER, 4.6)
+    back(s, TONES[4], hair)
+    ink(s, 'M0 -58L0 4', 3.4)
+
+
+# ── 작은 컷에 크게 놓이는 것 ──────────────────────────────────────────
+@bit('metro', (-42, -30, 42, 6), 0.7, 11)
+def _(s):
+    block(s, 'M-38 -24C-38 -27 34 -28 37 -22C40 -16 40 -6 38 -3L-38 -3Z', PAPER, 6)
+    block(s, 'M-38 -10L39 -10L38.500 -5L-38 -5Z', None, black=True)
+    for x in (-30, -14, 2, 18):
+        block(s, poly([(x, -21), (x + 11, -21), (x + 11, -13), (x, -13)]), (120, 140, 180), 4.4)
+    for x in (-26, -12, 14, 28):
+        dot(s, x, -1, 3.2)
+
+
+@bit('coach', (-36, -34, 36, 6), 0.7, 12)
+def _(s):
+    block(s, 'M-32 -30C-30 -32 28 -32 31 -28C33 -20 33 -8 32 -4L-32 -4C-34 -12 -34 -24 -32 -30Z', PAPER, 6)
+    block(s, 'M-32 -13L32.500 -13L32 -8L-32 -8Z', None, black=True)
+    for x in (-27, -13, 1, 15):
+        block(s, poly([(x, -27), (x + 11, -27), (x + 11, -17), (x, -17)]), (120, 140, 180), 4.4)
+    for x in (-18, 18):
+        dot(s, x, -2, 5)
+        s.fill(u([(x + 1.8 * np.cos(a), -2 + 1.8 * np.sin(a)) for a in np.linspace(0, 6.2, 14)]))
+
+
+@bit('node', (-9, -9, 9, 9), 0.8, 13)
+def _(s):
+    block(s, ring(0, 0, 6), None, 9)
+
+
+@bit('seg', (-3, -11, 3, 11), 1.2, 14)
+def _(s):
+    s.fill(u([(0, -9.6), (2, -7.4), (1.8, 7.4), (0, 9.6), (-1.9, 7.2), (-2, -7.4)]), smooth=False, color=(252, 226, 170))
+    s.tint(u([(0, -9.6), (2, -7.4), (1.8, 7.4), (0, 9.6)]), OCHRE, smooth=False, dry=0.4)
+
+
+@bit('clock', (-74, -46, 74, 50), 0.9, 15)
+def _(s):
+    """머리맡의 전자시계"""
+    block(s, 'M-60 40L-48 40L-46 47L-60 47ZM48 40L60 40L60 47L46 47Z'.split('Z')[0] + 'Z', None, black=True)
+    block(s, 'M48 38L60 38L60 47L46 47Z', None, black=True)
+    block(s, 'M-66 -38C-60 -43 58 -44 66 -38C71 -28 71 28 67 38C58 42 -58 42 -67 38C-71 28 -71 -28 -66 -38Z', BLUE, 8)
+    rake(s, [(-64, 34), (-66, 0), (-62, -34)], [(-54, 36), (-56, 0), (-54, -36)], 34, 2.2, trim=0.6, jitter=2)
+    block(s, 'M-52 -28L52 -28L52 26L-52 26Z', (44, 48, 70), 7)
+    for x in (-24, 0, 24):
+        block(s, poly([(x - 8, -46), (x + 8, -46), (x + 9, -41), (x - 9, -41)]), PAPER, 5)
+
+
+@bit('page', (-150, -104, 150, 104), 0.55, 16)
+def _(s):
+    """펼친 무지 연습장"""
+    block(s, 'M-140 -92C-90 -98 -30 -96 0 -90C30 -96 90 -98 140 -92L144 92C94 86 34 88 0 96C-34 88 -94 86 -144 92Z', PAPER, 8)
+    ink(s, 'M0 -90C2 -40 -2 30 0 96', 2.6, taper=(0, 0))
+    rake(s, [(-3, -86), (-1, 0), (-3, 90)], [(-15, -88), (-12, 0), (-16, 86)], 16, 1.4, trim=0.5, jitter=2)
+    ink(s, 'M-146 84C-96 90 -36 92 0 100C36 92 96 90 146 84', 4)
+
+
+@bit('stub', (-60, -14, 60, 14), 0.8, 17)
+def _(s):
+    """가까이서 본 연필. 촉이 왼쪽 끝 (-52, 0) 에 있습니다."""
+    block(s, 'M-52 0L-34 -7L46 -7C50 -7 52 -4 52 0C52 4 50 7 46 7L-34 7Z', PAPER, 6)
+    block(s, 'M-34 -7L40 -7L40 7L-34 7Z', OCHRE, 5)
+    ink(s, 'M-34 -2.500L40 -2.500M-34 2.500L40 2.500', 3)
+    block(s, 'M40 -7L46 -7C50 -7 52 -4 52 0C52 4 50 7 46 7L40 7Z', CLAY, 5)
+    dot(s, -48, 0, 4, 1.7)
+
+
+@bit('grip', (-40, -34, 60, 62), 0.8, 18)
+def _(s):
+    """연필을 쥔 손. (0, 0)이 연필을 집은 자리입니다."""
+    block(s, 'M6 60C-2 44 -8 26 -12 14C-20 10 -22 2 -14 -1C-8 -3 -4 -2 0 0C-4 -8 2 -13 8 -9C14 -14 20 -11 22 -5C28 -8 34 -4 34 3C40 12 46 34 52 60Z', PAPER, 7)
+    ink(s, 'M0 0C6 4 12 5 16 3M8 -9C12 -4 18 0 22 3M22 -5C26 0 30 4 32 6M-12 14C-6 13 0 11 4 8', 4.4)
+    rake(s, [(34, 12), (42, 34), (48, 56)], [(26, 14), (32, 36), (36, 56)], 18, 2, trim=0.6, jitter=1.6)
+
+
+@bit('grab', (-54, -96, 54, 104), 0.62, 19)
+def _(s):
+    """휴대폰을 쥔 손. 화면은 비워 두고 화면이 그립니다."""
+    block(s, 'M-46 104C-50 70 -50 40 -44 20L44 20C52 44 50 74 46 104Z', PAPER, 7)
+    block(s, 'M-38 -90C-30 -94 30 -94 38 -90C41 -60 41 40 38 72C30 76 -30 76 -38 72C-41 40 -41 -60 -38 -90Z', (44, 48, 66), 8)
+    block(s, 'M-33 -80L33 -80L33 60L-33 60Z', PAPER, 4)
+    for y in (4, 22, 40):
+        block(s, f'M50 {y - 8}C44 {y - 11} 33 {y - 9} 31 {y - 2}C31 {y + 6} 42 {y + 9} 50 {y + 7}Z', PAPER, 6)
+    block(s, 'M-50 30C-48 6 -40 -8 -31 -8C-24 -7 -26 8 -30 26C-32 36 -40 44 -48 44Z', PAPER, 6.5)
+
+
+def render(name):
+    box, scale, seed, f = BITS[name]
+    s = Sheet(tuple(v * K for v in box), scale, seed)
+    f(s)
+    return name, s.layer()
+
+
+def main():
+    with ProcessPoolExecutor() as pool:
+        done = dict(pool.map(render, BITS))
+    im, spot = pack(done, 1800)
+    im = bleed(im)
+    out = ROOT / 'public/about/toon/crowd.webp'
+    cv2.imwrite(str(out), im, [cv2.IMWRITE_WEBP_QUALITY, 74])
+    data = {n: [*spot[n], done[n].shape[1], done[n].shape[0], *BITS[n][0]] for n in BITS}
+    (ROOT / 'src/app/about/toon/crowd.json').write_text(json.dumps(data, separators=(',', ':')) + '\n')
+    print(im.shape, out.stat().st_size // 1024, 'KB')
+    if len(sys.argv) > 1:
+        a = im[..., 3:].astype(np.float32) / 255
+        cv2.imwrite(sys.argv[1], (np.full(im.shape[:2] + (3,), (150, 140, 128), np.float32) * (1 - a) + im[..., :3] * a).astype(np.uint8))
+
+
+if __name__ == '__main__':
+    main()

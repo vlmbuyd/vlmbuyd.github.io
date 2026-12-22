@@ -1,18 +1,17 @@
 /**
- * 웹툰의 모든 칸을 그리는 한 벌의 붓. 화면에 없는 WebGL 종이 한 장에 인물을 찍어 칸마다의 캔버스로 옮깁니다.
- * 칸은 여느 그림처럼 페이지와 함께 스크롤되므로 아무리 빨리 내려도 그림이 밀리지 않습니다.
- * - 칸이 처음 보이면 붓이 지나간 자리부터 그림이 드러납니다.
- * - 칸이 화면을 지나온 만큼(u) 카메라가 천천히 움직이고, 몇몇 장면은 이야기가 나아갑니다.
- * - 칸 사이의 실([data-thread])도 스크롤을 따라 풀립니다.
+ * 이야기의 모든 칸을 그리는 한 벌의 붓. 화면에 없는 WebGL 종이 한 장에 인물을 찍어 칸마다의 캔버스로 옮깁니다.
+ * - 칸을 켜면(on) 붓이 지나간 자리부터 그림이 드러나고, 정한 시간 동안 이야기(u)가 0에서 1로 흐르며 카메라가 움직입니다.
+ * - 끄면(off) 마지막 모습으로 멈춥니다. 다시 켜면 처음부터 시작합니다.
  */
 import { loadImage } from '@/lib/repaint';
-import { DUSK, Painter, clamp, ease } from '../puppet/painter';
+import { DUSK_PAPER, INK, PAPER } from '@ds/tokens';
+import { Painter, clamp, ease } from '../puppet/painter';
 import type { Scene } from '../puppet/scenes';
-import { BLACK, LAMP, SET, seed, type Spec } from './set';
+import { BLACK, SET, deep, grain, lit, loadBits, loadRide, seed, type Duo, type Spec } from './set';
 
-/** 캔버스가 칸 밖으로 더 나온 폭. toon.module.css 의 --bleed 와 같습니다. */
+/** 캔버스가 칸 밖으로 더 나온 폭. story.module.css 의 --bleed 와 같습니다. */
 export const BLEED = 28;
-const PAINT = 1.25; // 붓으로 드러나는 데 걸리는 시간
+const PAINT = 1.15; // 붓으로 드러나는 데 걸리는 시간
 
 type Cell = {
   spec: Spec;
@@ -21,8 +20,9 @@ type Cell = {
   cv: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
   scene: Scene | null;
-  set: HTMLImageElement | null;
-  seen: boolean;
+  set: HTMLCanvasElement | null;
+  on: boolean;
+  secs: number;
   u: number;
   born: number;
   live: boolean;
@@ -90,34 +90,41 @@ function brushMask(cv: HTMLCanvasElement, u: number, n: number) {
   }
 }
 
-export function mount(root: HTMLElement, specs: Record<string, Spec>) {
+export type Stage = {
+  /** 붓과 그림을 받습니다. WebGL 이 없으면 false 이고, 멈춘 그림이 그대로 보입니다. */
+  ready: () => Promise<boolean>;
+  warm: (...names: string[]) => void;
+  on: (name: string, secs: number) => void;
+  off: (name: string) => void;
+  hold: (still: boolean) => void;
+  done: (name: string) => boolean;
+  target: (name: string) => boolean;
+  stop: () => void;
+};
+
+export function mount(root: HTMLElement, specs: Record<string, Spec>, touched: (name: string) => void): Stage {
   const paper = document.createElement('canvas');
   let painter: Painter | null = null;
-  let opening: Promise<void> | null = null;
+  let opening: Promise<boolean> | null = null;
   let dead = false;
+  let held = false;
   let raf = 0;
   let last = 0;
   let slow = 0;
   let scale = 1;
-  const threads = [...root.querySelectorAll<SVGElement>('[data-thread]')].map((el) => ({ el, seen: false, p: 0 }));
   const cells: Cell[] = [...root.querySelectorAll<HTMLElement>('[data-panel]')].map((box) => {
     const cv = box.querySelector('canvas')!;
-    return { spec: specs[box.dataset.panel!], name: box.dataset.panel!, box, cv, ctx: cv.getContext('2d')!, scene: null, set: null, seen: false, u: -1, born: -1, live: false, mask: null, k: 1, x: 0, y: 0, edge: null };
+    return { spec: specs[box.dataset.panel!], name: box.dataset.panel!, box, cv, ctx: cv.getContext('2d')!, scene: null, set: null, on: false, secs: 1, u: 0, born: -1, live: false, mask: null, k: 1, x: 0, y: 0, edge: null };
   });
+  const find = (name: string) => cells.find((c) => c.name === name);
 
-  const open = () =>
-    (opening ??= Painter.open(paper, { paper: DUSK, ring: 1.5 }).then((p) => {
-      if (dead || !p) return;
+  const ready = () =>
+    (opening ??= Promise.all([Painter.open(paper), loadBits().catch(() => {}), loadRide()]).then(([p]) => {
+      if (dead || !p) return false;
       painter = p;
-      root.dataset.on = '';
       wake();
+      return true;
     }));
-
-  /** 칸이 화면 아래에서 들어와 위로 나갈 때까지 0에서 1로 */
-  const passed = (el: Element) => {
-    const r = el.getBoundingClientRect();
-    return clamp((innerHeight - r.top) / (innerHeight + r.height));
-  };
 
   function render(c: Cell, dt: number) {
     const { spec, ctx, cv, box } = c;
@@ -125,8 +132,7 @@ export function mount(root: HTMLElement, specs: Record<string, Spec>) {
     if (spec.set && !c.set) return;
     c.scene ??= Object.assign(spec.make(), { bare: true });
     const s = c.scene;
-    const goal = passed(box);
-    c.u = c.u < 0 ? goal : c.u + (goal - c.u) * (1 - Math.exp(-dt * 7));
+    c.u = clamp(c.u + dt / c.secs);
     s.u = c.u;
     for (let left = dt; left > 0.0001; left -= 1 / 120) s.step(Math.min(left, 1 / 120));
 
@@ -135,30 +141,35 @@ export function mount(root: HTMLElement, specs: Record<string, Spec>) {
     const ratio = Math.min(devicePixelRatio || 1, 2, 2000 / fw) * scale;
     const [W, H] = [Math.round(fw * ratio), Math.round(fh * ratio)];
     if (cv.width !== W || cv.height !== H) [cv.width, cv.height] = [W, H];
-    if (c.edge?.w !== w || c.edge.h !== h) c.edge = brushed(w, h, box.dataset.panel!.length + w % 7);
+    if (c.edge?.w !== w || c.edge.h !== h) c.edge = brushed(w, h, c.name.length + (w % 7));
+    const full = w >= innerWidth - 2; // 화면을 다 채우는 칸은 테두리를 두르지 않습니다
 
     // 카메라. 꼭 보여야 하는 네모를 담고, 무대 그림의 바깥이 비치지 않게 당깁니다.
     const cam = spec.cam(c.u);
     let k = Math.min(w / cam.w, h / cam.h);
     const place = spec.place ?? { x: SET.x, y: SET.y, k: 1 };
     const set = { x: place.x, y: place.y, w: SET.w * place.k, h: SET.h * place.k };
-    let [x, y] = [w / 2 - cam.x * k, h / 2 - cam.y * k];
+    // 글이 그림 위에 얹히는 칸은 그림을 반대쪽으로 비킵니다.
+    const mid = w * (0.5 + (full ? Number(box.dataset.shift ?? 0) : 0));
+    let [x, y] = [mid - cam.x * k, h / 2 - cam.y * k];
     if (spec.set && !spec.place) {
       k = Math.max(k, w / (set.w - 8), h / (set.h - 8));
-      x = clamp(w / 2 - cam.x * k, w - (set.x + set.w - 4) * k, -(set.x + 4) * k);
+      x = clamp(mid - cam.x * k, w - (set.x + set.w - 4) * k, -(set.x + 4) * k);
       y = clamp(h / 2 - cam.y * k, h - (set.y + set.h - 4) * k, -(set.y + 4) * k);
     }
     [c.k, c.x, c.y] = [k, x, y];
+    s.clear = mid < w / 2 ? (w * 0.65 - x) / k : Infinity;
     const world = () => ctx.setTransform(ratio * k, 0, 0, ratio * k, ratio * (x + BLEED), ratio * (y + BLEED));
     const frame = () => ctx.setTransform(ratio, 0, 0, ratio, ratio * BLEED, ratio * BLEED);
 
+    const sky: Duo = (typeof spec.sky === 'function' ? spec.sky(s) : spec.sky) ?? [DUSK_PAPER.bg, DUSK_PAPER.bg];
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.save();
     frame();
     if (!spec.open) {
-      ctx.clip(c.edge.clip);
-      const [a, b] = typeof spec.sky === 'function' ? spec.sky(s) : spec.sky!;
+      if (!full) ctx.clip(c.edge.clip);
+      const [a, b] = sky;
       const g = ctx.createLinearGradient(0, 0, 0, h);
       g.addColorStop(0, a);
       g.addColorStop(1, b);
@@ -167,21 +178,35 @@ export function mount(root: HTMLElement, specs: Record<string, Spec>) {
     }
     world();
     s.under?.(ctx);
-    if (c.set) ctx.drawImage(c.set, set.x, set.y, set.w, set.h);
+    if (c.set) {
+      // 무대 그림이 모자란 양옆은 뒤집은 그림을 이어 붙입니다.
+      if (x + set.x * k > 0 || x + (set.x + set.w) * k < w)
+        for (const edge of [set.x, set.x + set.w]) {
+          ctx.save();
+          ctx.translate(edge * 2, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(c.set, set.x, set.y, set.w, set.h);
+          ctx.restore();
+        }
+      ctx.drawImage(c.set, set.x, set.y, set.w, set.h);
+    }
     s.light?.(ctx);
     painter.begin({ x: x + BLEED, y: y + BLEED, k }, { w: fw, h: fh, ratio });
+    painter.lit = lit(sky, spec.open ? { dim: 0.1, warm: 0, edge: 0, dark: 0.16, cast: [0.12, 0.4], ...spec.light } : spec.light);
     s.draw(painter, 0);
     painter.end(Math.min(1.3, Math.max(0.6, k / 2)));
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(paper, 0, paper.height - H, W, H, 0, 0, W, H);
     world();
+    // 붓결을 인물 위까지 한 겹 덮어, 배경과 사람이 한 장에 그려진 듯 보이게 합니다.
+    if (!spec.open) grain(ctx, { x: -x / k - 20, y: -y / k - 20, w: fw / k + 40, h: fh / k + 40 }, spec.brush ?? 0.06);
     s.over?.(ctx);
     const spot = s.target?.();
     if (spot) {
-      // 누를 자리. 목도리 색 점선이 천천히 돕니다.
-      ctx.strokeStyle = LAMP;
+      // 누를 자리. 점선이 천천히 돕니다.
+      ctx.strokeStyle = spec.open ? INK : PAPER;
       ctx.lineCap = 'round';
-      ctx.lineWidth = 2.6 / Math.max(k, 0.8);
+      ctx.lineWidth = 3 / Math.max(k, 0.8);
       const r = spot.r * (1 + Math.sin(s.t * 3) * 0.045);
       ctx.setLineDash([r * 0.3, r * 0.224]);
       ctx.lineDashOffset = -s.t * r * 0.26;
@@ -191,13 +216,13 @@ export function mount(root: HTMLElement, specs: Record<string, Spec>) {
       ctx.setLineDash([]);
     }
     ctx.restore();
-    if (!spec.open) {
+    if (!spec.open && !full) {
       frame();
       ctx.fillStyle = BLACK;
       ctx.fill(c.edge.line);
     }
     // 처음 보일 때는 붓이 지나간 자리만 남깁니다.
-    if (c.born < 0) c.born = s.t;
+    if (c.born === -1) c.born = s.t;
     const born = (s.t - c.born) / PAINT;
     if (born < 1) {
       c.mask ??= Object.assign(document.createElement('canvas'), { width: 520, height: Math.round((520 * fh) / fw) });
@@ -218,12 +243,6 @@ export function mount(root: HTMLElement, specs: Record<string, Spec>) {
     const gap = last ? now - last : 16;
     last = now;
     const dt = Math.min(gap / 1000, 0.08);
-    for (const t of threads) {
-      if (!t.seen) continue;
-      const goal = clamp((passed(t.el) - 0.16) / 0.5);
-      t.p += (goal - t.p) * (1 - Math.exp(-dt * 8));
-      t.el.style.setProperty('--p', t.p.toFixed(4));
-    }
     if (!painter) return;
     // 한동안 초당 40장에 못 미치면 해상도를 한 단계 낮춥니다.
     slow = Math.max(0, gap < 200 ? slow + (gap > 25 ? 1 : -1.5) : slow);
@@ -231,41 +250,44 @@ export function mount(root: HTMLElement, specs: Record<string, Spec>) {
       scale *= 0.82;
       slow = 0;
     }
-    for (const c of cells) if (c.seen) render(c, dt);
+    for (const c of cells) if (c.on) render(c, dt);
   };
   const wake = () => {
     cancelAnimationFrame(raf);
     last = 0;
-    if (!dead && !document.hidden && (cells.some((c) => c.seen) || threads.some((t) => t.seen))) raf = requestAnimationFrame(tick);
+    if (!dead && !document.hidden && !held && painter && cells.some((c) => c.on)) raf = requestAnimationFrame(tick);
   };
 
-  const io = new IntersectionObserver((all) => {
-    for (const e of all) {
-      const t = threads.find((q) => q.el === e.target);
-      if (t) t.seen = e.isIntersecting;
-      const c = cells.find((q) => q.box === e.target);
-      if (c) c.seen = e.isIntersecting;
+  /** 무대의 검은 선을 하늘색이 밴 짙은 색으로 풉니다. 그래야 뒤로 물러나고, 인물의 또렷한 선이 앞에 섭니다. */
+  const soften = (im: HTMLImageElement, spec: Spec, s: Scene) => {
+    const cv = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height });
+    const c = cv.getContext('2d')!;
+    c.drawImage(im, 0, 0);
+    c.globalCompositeOperation = 'lighten';
+    c.fillStyle = deep(typeof spec.sky === 'function' ? spec.sky(s) : spec.sky!, 0.3);
+    c.fillRect(0, 0, cv.width, cv.height);
+    c.globalCompositeOperation = 'destination-in';
+    c.drawImage(im, 0, 0);
+    return cv;
+  };
+  /** 무대 그림은 차례가 오기 전에 받아 둡니다. */
+  const warm = (...names: string[]) => {
+    for (const name of names) {
+      const c = find(name);
+      if (c?.spec.set && !c.set) loadImage(`/about/toon/set-${c.spec.set}.webp`).then((im) => (c.set = soften(im, c.spec, c.spec.make()))).catch(() => {});
     }
+  };
+  const on = (name: string, secs: number) => {
+    const c = find(name);
+    if (!c) return;
+    warm(name);
+    Object.assign(c, { on: true, secs, u: 0, born: -1, scene: null });
     wake();
-  });
-  /** 무대 그림은 칸이 가까워질 때 받습니다. */
-  const near = new IntersectionObserver(
-    (all) => {
-      for (const e of all) {
-        const c = cells.find((q) => q.box === e.target);
-        if (!e.isIntersecting || !c) continue;
-        near.unobserve(e.target);
-        open();
-        if (c.spec.set) loadImage(`/about/toon/set-${c.spec.set}.webp`).then((im) => (c.set = im)).catch(() => (c.box.dataset.still = ''));
-      }
-    },
-    { rootMargin: '120% 0px' },
-  );
-  for (const c of cells) {
-    io.observe(c.box);
-    near.observe(c.box);
-  }
-  for (const t of threads) io.observe(t.el);
+  };
+  const off = (name: string) => {
+    const c = find(name);
+    if (c) c.on = false;
+  };
 
   const cellOf = (e: Event) => cells.find((c) => c.box === (e.target as HTMLElement).closest?.('[data-panel]'));
   const spotOf = (c: Cell, e: MouseEvent): [number, number] => {
@@ -274,42 +296,64 @@ export function mount(root: HTMLElement, specs: Record<string, Spec>) {
   };
   const click = (e: MouseEvent) => {
     const c = cellOf(e);
-    if (!c?.scene?.tap) return;
+    if (!c?.on || !c.scene?.tap) return;
     if (e.detail) c.scene.tap(...spotOf(c, e));
     else c.scene.tap(); // 키보드로 누르면 자리가 없습니다
+    touched(c.name);
   };
   const move = (e: PointerEvent) => {
     const c = cellOf(e);
-    if (c?.scene?.hover) c.scene.hover(...spotOf(c, e));
+    if (!c?.on || !c.scene?.hover) return;
+    c.scene.hover(...spotOf(c, e));
+    touched(c.name);
   };
   root.addEventListener('click', click);
   root.addEventListener('pointermove', move, { passive: true });
   document.addEventListener('visibilitychange', wake);
 
-  /* 멈춘 그림을 뽑을 때(scripts/ink/stills.mjs) 쓰는 창구 */
-  const still = (e: Event) => {
+  /* 멈춘 그림을 뽑을 때(scripts/ink/stills.mjs) 쓰는 창구. 정한 만큼 흘려보낸 뒤 한 장을 돌려줍니다. */
+  const still = async (e: Event) => {
     const c = cells.find((q) => q.cv === e.target);
-    const { seconds, done } = (e as CustomEvent<{ seconds: number; done: (url: string) => void }>).detail;
-    if (!c || !painter) return;
+    const { u, seconds, done } = (e as CustomEvent<{ u: number; seconds: number; done: (url: string) => void }>).detail;
+    held = true;
     cancelAnimationFrame(raf);
-    c.u = -1; // 카메라를 지금 자리로 바로 옮깁니다
-    render(c, 0.01);
-    for (let t = 0; t < seconds; t += 1 / 120) c.scene?.step(1 / 120);
-    render(c, 0.01);
+    if (c) warm(c.name);
+    for (let i = 0; i < 200 && (!painter || (c?.spec.set && !c.set)); i++) await new Promise((ok) => setTimeout(ok, 50));
+    if (!c || !painter) return done('');
+    [scale, held] = [1, true];
+    c.scene = null;
+    c.secs = 1e9;
+    c.u = 0;
+    render(c, 0.001);
+    for (let t = 0; t < seconds; t += 1 / 120) {
+      c.scene!.u = c.u = u * clamp(t / seconds);
+      c.scene!.step(1 / 120);
+    }
+    c.born = -99;
+    render(c, 0.001);
     done(c.cv.toDataURL('image/png'));
   };
   root.addEventListener('ink-still', still, true);
 
-  return () => {
-    dead = true;
-    cancelAnimationFrame(raf);
-    io.disconnect();
-    near.disconnect();
-    root.removeEventListener('click', click);
-    root.removeEventListener('pointermove', move);
-    root.removeEventListener('ink-still', still, true);
-    document.removeEventListener('visibilitychange', wake);
-    delete root.dataset.on;
-    for (const c of cells) delete c.box.dataset.live;
+  return {
+    ready,
+    warm,
+    on,
+    off,
+    hold: (v) => {
+      held = v;
+      wake();
+    },
+    done: (name) => !!find(name)?.scene?.done?.(),
+    target: (name) => !!find(name)?.scene?.target?.(),
+    stop: () => {
+      dead = true;
+      cancelAnimationFrame(raf);
+      root.removeEventListener('click', click);
+      root.removeEventListener('pointermove', move);
+      root.removeEventListener('ink-still', still, true);
+      document.removeEventListener('visibilitychange', wake);
+      for (const c of cells) delete c.box.dataset.live;
+    },
   };
 }

@@ -685,3 +685,12 @@ img[data-img='broken'] {
   object-position: var(--photo-focus, center);
   filter: saturate(0.8) sepia(0.12) contrast(0.97) brightness(0.98);
 }
+
+/* 이야기에 들어가 있는 동안에는 머리말, 바닥글, 떠다니는 것들이 모두 물러나고 그 화면만 남습니다(about/Cover, about/Story). */
+html[data-focus] body > :is(header, footer, [aria-hidden='true']),
+html[data-focus] [data-quick-dock] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 480ms var(--ease), visibility 0s 480ms;
+}

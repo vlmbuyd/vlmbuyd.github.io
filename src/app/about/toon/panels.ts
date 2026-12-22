@@ -1,20 +1,21 @@
 /**
- * 웹툰의 칸들. 이야기에서 되풀이하던 토막극(puppet/scenes.ts)을 다시 쓰거나, 그 앞뒤에 벌어진 일을 새로 그립니다.
+ * 이야기의 칸들. 이야기에서 되풀이하던 토막극(puppet/scenes.ts)을 다시 쓰거나, 그 앞뒤에 벌어진 일을 새로 그립니다.
  * 글쓴이가 이미 적은 이야기에 있는 일만 그립니다. 장마다 색은 한 계열만 쓰고, 이야기를 끄는 것은 목도리 색입니다.
  */
 import { PAPER, TOON } from '@ds/tokens';
 import { Cat } from '../puppet/cat';
 import { clamp, during, ease, lerp, span, type Painter, type Pt, type Script } from '../puppet/painter';
 import { SIT, STAND, laptop, type Person } from '../puppet/person';
-import { Bridge, Festival, Game, KID, LIGHT, Laundry, ME, READ, Scene, Share, Together, Watch, burst, doodle, friend, heel, pop, wave } from '../puppet/scenes';
-import { BLACK, LAMP, alpha, at, disc, duo, glow, mix, pan, seed, type Spec } from './set';
+import { Bridge, Festival, Game, KID, LIGHT, Laundry, OUTFIT, READ, Scene, Share, Together, Watch, burst, doodle, friend, heel, pop, wave } from '../puppet/scenes';
+import { BUS, Bus, Clock, Pad, Phone, Route, Screen, Subway } from './ride';
+import { BLACK, LAMP, alpha, at, bit, disc, duo, glow, pan, seed, star, type Bit, type Spec } from './set';
 
 type Ctx = CanvasRenderingContext2D;
 
 // ── 1. 초등학교 ──
-/** 빈 교실에 엎드려 그리는 아이. 내려 볼수록 연습장으로 다가가고, 친구가 보러 옵니다. */
+/** 빈 교실에 엎드려 그리는 아이. 시간이 갈수록 연습장으로 다가가고, 친구가 보러 옵니다. */
 class Classroom extends Scene {
-  private me = this.add({ ...ME, top: 'stripe', sleeve: 'sleeve-stripe', legs: 'skin', big: 1.02 }, 236, 1.12, KID);
+  private me = this.add(OUTFIT.kid, 236, 1.12, KID);
   private pal = this.add(friend('head-short', 'sage', { big: 1.08 }), 640, 0.78, STAND, -1);
   constructor() {
     super();
@@ -72,7 +73,7 @@ class Classroom extends Scene {
     }
     for (let i = 0; i < 22; i++) {
       const q = (this.t * 0.03 + seed(i)) % 1;
-      disc(c, 180 + seed(i, 2) * 260 + Math.sin(this.t * 0.4 + i) * 12, -20 - q * 260, 0.9 + seed(i, 3), alpha(PAPER, during(q, 0, 1, 0.3) * 0.6));
+      bit(c, 'star-0', 180 + seed(i, 2) * 260 + Math.sin(this.t * 0.4 + i) * 12, -20 - q * 260, 0.4 + seed(i, 3) * 0.4, i * 50, during(q, 0, 1, 0.3) * 0.7);
     }
   }
   protected paint(p: Painter) {
@@ -82,10 +83,10 @@ class Classroom extends Scene {
   }
 }
 
-/** 게임을 보고 웃는 얼굴들. 내려 볼수록 한 명씩 늘어납니다. */
+/** 게임을 보고 웃는 얼굴들. 시간이 갈수록 한 명씩 늘어납니다. */
 class Faces extends Scene {
   private all = [this.add(friend('head-short', 'sage'), 196, 1.62, STAND, -1), this.add(friend('head-bob', 'ochre'), 322, 1.5, STAND, -1), this.add(friend('head-curl', 'lav'), 440, 1.66, STAND, -1)];
-  private me = this.add({ ...ME, top: 'stripe', sleeve: 'sleeve-stripe' }, 46, 1.56, { ...STAND, mx: 44, my: -104, ma: -40, nx: 52, ny: -112, na: -36, smile: 1, head: -6 });
+  private me = this.add({ ...OUTFIT.kid, big: 1 }, 46, 1.56, { ...STAND, mx: 44, my: -104, ma: -40, nx: 52, ny: -112, na: -36, smile: 1, head: -6 });
   private rise = [0, 0, 0];
   private joy = -9;
   constructor() {
@@ -139,7 +140,7 @@ class Faces extends Scene {
 const ROOMS = Array.from({ length: 40 }, (_, i) => i).filter((i) => i !== 38 && seed(i, 4) > 0.24);
 /** 창이 하나씩 꺼지고 세탁실만 남습니다. 그 불빛을 보고 걸어갑니다. */
 class Dorm extends Scene {
-  private me = this.add({ ...ME, top: 'uniform', sleeve: 'sleeve-uniform', legs: 'slacks' }, 30, 0.4, { ...STAND, nx: 22, ny: -88, na: -20 });
+  private me = this.add(OUTFIT.school, 30, 0.4, { ...STAND, nx: 22, ny: -88, na: -20 });
   constructor() {
     super();
     this.me.load = 0.5;
@@ -150,10 +151,7 @@ class Dorm extends Scene {
     const win = (i: number, a: number) => {
       if (a < 0.02) return;
       const [x, y] = at(470 + (i % 8) * 128 + 5, 300 + Math.floor(i / 8) * 148 + 5);
-      c.fillStyle = alpha(LAMP, a);
-      c.fillRect(x, y, 26, 31.6);
-      c.fillStyle = alpha(BLACK, a);
-      c.fillRect(x + 12.4, y, 1.4, 31.6);
+      bit(c, 'pane', x, y, 0.87, 0, a);
     };
     ROOMS.forEach((i) => {
       const off = 0.2 + seed(i, 9) * 0.34; // 저마다 다른 때에 꺼집니다
@@ -186,7 +184,7 @@ class Dorm extends Scene {
 // ── 3. 대학교 ──
 /** 창밖으로 며칠이 지나갑니다. 종이가 쌓이고, 고양이는 자고, 나는 두드립니다. */
 class Nights extends Scene {
-  private me = this.add(ME, 196, 1.06, SIT);
+  private me = this.add(OUTFIT.nights[0], 196, 1.06, SIT);
   constructor() {
     super();
     this.cat = new Cat();
@@ -250,15 +248,18 @@ class Nights extends Scene {
     c.beginPath();
     c.rect(x0, y0, w, h);
     c.clip();
-    for (let i = 0; i < 24; i++) disc(c, x0 + seed(i) * w, y0 + seed(i, 2) * h * 0.8, 0.8 + seed(i, 3), alpha(PAPER, (this.dark - 0.5) * 2 * (0.6 + 0.4 * Math.sin(this.t * 2 + i))));
+    for (let i = 0; i < 24; i++) star(c, i, x0 + seed(i) * w, y0 + seed(i, 2) * h * 0.8, 0.9 + seed(i, 3), (this.dark - 0.5) * 2 * (0.6 + 0.4 * Math.sin(this.t * 2 + i)));
     for (const [off, color] of [[0, PAPER], [0.5, LAMP]] as const) {
       const a = (this.days + off) * Math.PI * 2 - Math.PI / 2;
       const [x, y] = [x0 + w / 2 + Math.cos(a) * w * 0.44, y1 - 20 + Math.sin(a) * h * 0.82];
       glow(c, x, y, 70, color, 0.5);
-      disc(c, x, y, off ? 15 : 12, color);
-      if (!off) disc(c, x + 5, y - 3, 10.5, top);
+      bit(c, off ? 'sun' : 'moon', x, y, off ? 0.5 : 0.82, off ? this.t * 3 : -12);
     }
     c.restore();
+  }
+  protected tick() {
+    // 밤이 가장 깊을 때 하루가 넘어가고, 그때마다 다른 옷을 입고 있습니다.
+    this.me.wear = OUTFIT.nights[Math.floor(this.days) % OUTFIT.nights.length];
   }
   protected paint(p: Painter) {
     const n = Math.floor(this.u * 15);
@@ -277,7 +278,7 @@ class Nights extends Scene {
 const HOOKS: Pt[] = [[-60, -330], [70, -392], [200, -346], [330, -400], [470, -350], [590, -404]];
 class Fair extends Festival {
   light(c: Ctx) {
-    // 줄전구. 내려 볼수록 왼쪽부터 켜집니다.
+    // 줄전구. 시간이 갈수록 왼쪽부터 켜집니다.
     HOOKS.slice(1).forEach((b, i) => {
       const a = HOOKS[i];
       const on = (n: number): Pt => [lerp(a[0], b[0], n), lerp(a[1], b[1], n) + Math.sin(n * Math.PI) * 26];
@@ -290,8 +291,9 @@ class Fair extends Festival {
         const [x, y] = on((k + 0.5) / 6);
         const lit = ease((this.u * 3.4 - 0.4 - (i * 6 + k) / 30) * 5) * (0.86 + 0.14 * Math.sin(this.t * 3 + i * 5 + k * 2));
         glow(c, x, y + 5, 26, LAMP, 0.6 * lit);
-        disc(c, x, y + 5, 3.4, BLACK);
-        disc(c, x, y + 5, 2.5, mix(BLACK, PAPER, 0.2 + 0.8 * lit));
+        const swing = wave(this.t, 3.4, i * 0.3 + k * 0.1) * 5;
+        bit(c, 'bulb-off', x, y + 4, 0.8, swing);
+        bit(c, 'bulb', x, y + 4, 0.8, swing, lit);
       }
     });
   }
@@ -300,7 +302,7 @@ class Fair extends Festival {
 type Tiny = { x: number; y: number; k: number; lit: number; at: number; tone: number; hop: number };
 /** 들판을 가득 메운 사람들. 휴대폰 불빛이 하나씩 켜지고, 손을 가까이 대면 먼저 켜집니다. */
 class Lights extends Scene {
-  private me = this.add({ ...ME, top: 'varsity', sleeve: 'sleeve-varsity', patch: 'lion' }, 116, 1.7, { ...STAND, mx: 14, my: -92, ma: 20, head: -4 });
+  private me = this.add(OUTFIT.varsity, 116, 1.7, { ...STAND, mx: 14, my: -92, ma: 20, head: -4 });
   private folk: Tiny[] = [];
   constructor() {
     super();
@@ -308,10 +310,10 @@ class Lights extends Scene {
       const far = r / 15;
       const y = -244 + 372 * far ** 1.6;
       const k = lerp(0.3, 1.9, far ** 1.4);
-      const n = Math.round(lerp(40, 7, far ** 0.8));
+      const n = Math.round(lerp(40, 7, far ** 0.8) * 1.75);
       for (let i = 0; i < n; i++) {
-        const id = r * 50 + i;
-        const x = -40 + ((i + 0.5 + (seed(id) - 0.5) * 0.7) / n) * 600;
+        const id = r * 90 + i;
+        const x = -270 + ((i + 0.5 + (seed(id) - 0.5) * 0.7) / n) * 1050; // 넓은 화면에서도 끝까지 가득합니다
         if (r > 6 && x < 216) continue;
         this.folk.push({ x, y: y + (seed(id, 2) - 0.5) * 8 * k, k: k * (0.9 + seed(id, 3) * 0.2), lit: 0, at: 0.16 + seed(id, 4) * 0.46, tone: seed(id, 5), hop: 0 });
       }
@@ -352,25 +354,11 @@ class Lights extends Scene {
     for (const f of this.folk) {
       const { k } = f;
       const y = f.y - Math.sin(clamp(f.hop) * Math.PI) * 9 * k + Math.sin(this.t * 1.7 + f.x) * 0.5 * k;
-      const body = mix(TOON.deep[1], [TOON.joy[0], TOON.green[1], TOON.stage[1], TOON.dusk[1]][Math.floor(f.tone * 4)], 0.18 + f.lit * 0.6);
-      // 발끝이 좁은 작은 사람. 고개를 숙여 화면을 봅니다.
-      c.fillStyle = body;
-      c.strokeStyle = BLACK;
-      c.lineWidth = 0.9 * k;
-      c.beginPath();
-      c.moveTo(f.x - 5.4 * k, y);
-      c.quadraticCurveTo(f.x - 8 * k, y - 19 * k, f.x, y - 20 * k);
-      c.quadraticCurveTo(f.x + 8 * k, y - 19 * k, f.x + 5.4 * k, y);
-      c.closePath();
-      c.fill();
-      c.stroke();
-      disc(c, f.x, y - 25 * k, 6.6 * k, BLACK);
-      disc(c, f.x + 1.6 * k, y - 23.6 * k, 4.6 * k, mix(TOON.stage[0], PAPER, f.lit));
-      if (f.lit > 0.02) {
-        glow(c, f.x + 5 * k, y - 14 * k, 20 * k, LAMP, 0.6 * f.lit);
-        c.fillStyle = mix(BLACK, PAPER, f.lit);
-        c.fillRect(f.x + 3.6 * k, y - 17 * k, 3.6 * k, 5.6 * k);
-      }
+      const lean = Math.sin(this.t * 1.1 + f.x * 0.3) * 1.6;
+      if (f.lit < 0.98) bit(c, 'folk-off', f.x, y, k, lean);
+      if (f.lit < 0.02) continue;
+      bit(c, `folk-${Math.floor(f.tone * 5)}` as Bit, f.x, y, k, lean, f.lit);
+      if (k > 0.5) glow(c, f.x + 6 * k, y - 14 * k, 19 * k, LAMP, 0.5 * f.lit);
     }
   }
   protected paint(p: Painter) {
@@ -388,10 +376,10 @@ class Workbook extends Scene {
   constructor(private lead: boolean) {
     super();
     const other = lead ? friend('head-bob', 'clay') : friend('head-long', 'sage');
-    this.left = this.add(lead ? other : ME, 96, 1.16, { ...SIT, mx: 78, my: -61, ma: 22, nx: 94, ny: -64, head: 5, tilt: 8 });
-    this.right = this.add(lead ? ME : other, 446, 1.16, { ...SIT, mx: 80, my: -66, up: 1 }, -1);
+    this.left = this.add(lead ? other : OUTFIT.learner, 96, 1.16, { ...SIT, mx: 78, my: -61, ma: 22, nx: 94, ny: -64, head: 5, tilt: 8 });
+    this.right = this.add(lead ? OUTFIT.leader : other, 446, 1.16, { ...SIT, mx: 80, my: -66, up: 1 }, -1);
     this.left.hold = (p) => p.sprite('pencil', 9, 4, 24, 0.95);
-    this.left.lap = (p) => p.sprite('book', 92, -56, -12, 1.5, 1.35);
+    this.left.lap = (p) => p.sprite('book', 92, -56, -12, 1.8, 1.8);
     this.right.hand = 'hand-open';
     this.play(this.learn(), this.teach());
   }
@@ -445,9 +433,9 @@ class Workbook extends Scene {
 }
 
 // ── 6. 나누는 자리 ──
-/** 대본을 쥔 떨리는 손. 누르면(또는 한참 내려오면) 대본을 내려놓고, 그제야 색이 돌아옵니다. */
+/** 대본을 쥔 떨리는 손. 누르면(또는 한참 지나면) 대본을 내려놓고, 그제야 색이 돌아옵니다. */
 class Script_ extends Scene {
-  private me = this.add(ME, 150, 2, READ);
+  private me = this.add(OUTFIT.script, 150, 2, READ);
   private fell = -1;
   color = 0;
   constructor() {
@@ -461,6 +449,7 @@ class Script_ extends Scene {
   tap = () => {
     if (this.fell < 0) this.fell = this.t;
   };
+  done = () => this.color > 0.97;
   target = () => (this.fell < 0 && this.u > 0.24 ? { x: 236, y: -224, r: 60 } : null);
   private *stand(): Script {
     const { me } = this;
@@ -488,18 +477,13 @@ class Script_ extends Scene {
     // 어둠 속의 눈들. 대본을 내려놓으면 따뜻한 불빛으로 바뀝니다.
     for (let i = 0; i < 26; i++) {
       const [x, y] = [270 + seed(i) * 400, -120 - seed(i, 2) * 270];
+      if (x > this.clear) continue; // 글이 놓인 자리는 비워 둡니다
       const k = 0.7 + seed(i, 3) * 0.7;
       const open = Math.min(1, Math.abs(((this.t * 0.4 + seed(i, 4) * 4) % 4) - 2) * 9);
       const a = (1 - this.color) * 0.75;
-      for (const d of [-5, 5]) {
-        c.fillStyle = alpha(PAPER, a);
-        c.beginPath();
-        c.ellipse(x + d * k, y, 3.6 * k, Math.max(0.3, 4.6 * k * open), 0, 0, Math.PI * 2);
-        c.fill();
-        if (open > 0.5) disc(c, x + (d - 1.3) * k, y + 0.5, 1.7 * k, alpha(BLACK, a));
-      }
+      bit(c, open > 0.4 ? 'eyes' : 'eyes-shut', x, y, k, 0, a);
       glow(c, x, y, 26 * k, LAMP, this.color * 0.6 * (0.8 + 0.2 * Math.sin(this.t * 2 + i)));
-      disc(c, x, y, 2 * k, alpha(PAPER, this.color));
+      star(c, i, x, y, 2.4 * k, this.color);
     }
     glow(c, 240, -300, 300, LAMP, this.color * 0.4);
   }
@@ -522,11 +506,11 @@ class Puzzle extends Together {
   }
   protected tick(dt: number) {
     super.tick(dt);
-    this.warm += (this.done / 3 - this.warm) * (1 - Math.exp(-dt * 2.2));
+    this.warm += (this.placed / 3 - this.warm) * (1 - Math.exp(-dt * 2.2));
   }
   light(c: Ctx) {
     glow(c, 260, -90, 330, LAMP, 0.1 + 0.5 * this.warm ** 2);
-    for (let i = 0; i < 40; i++) disc(c, -40 + seed(i) * 600, -400 + seed(i, 2) * 300, 0.8 + seed(i, 3) * 1.6, alpha(PAPER, this.warm * (0.5 + 0.4 * Math.sin(this.t * 1.6 + i))));
+    for (let i = 0; i < 40; i++) star(c, i, -40 + seed(i) * 600, -400 + seed(i, 2) * 300, 1 + seed(i, 3) * 1.6, this.warm * (0.5 + 0.4 * Math.sin(this.t * 1.6 + i)));
     c.fillStyle = alpha(BLACK, 0.32);
     c.fillRect(-300, -3, 1200, 200);
   }
@@ -534,7 +518,7 @@ class Puzzle extends Together {
 
 /** 몇 시간씩 이어지는 이야기. 달이 하늘을 건너가는 동안 말풍선이 오갑니다. */
 class Talk extends Scene {
-  private me = this.add(ME, 124, 1.02, { ...SIT, mx: 74, my: -46, nx: 78, ny: -48 });
+  private me = this.add(OUTFIT.roof, 124, 1.02, { ...SIT, mx: 74, my: -46, nx: 78, ny: -48 });
   private low = this.add(friend('head-short', 'sage', { legs: 'slacks' }), 500, 0.98, { ...SIT, mx: 74, my: -46, nx: 78, ny: -48 }, -1);
   private high = this.add(friend('head-curl', 'blue'), 298, 0.98, { ...STAND }, -1);
   private say: { who: number; at: number; kind: number }[] = [{ who: 0, at: 0.4, kind: 0 }];
@@ -578,12 +562,11 @@ class Talk extends Scene {
     }
   }
   under(c: Ctx) {
-    for (let i = 0; i < 90; i++) disc(c, -60 + seed(i) * 640, -430 + seed(i, 2) * 320, 0.6 + seed(i, 3) * 1.4, alpha(PAPER, 0.35 + 0.5 * Math.abs(Math.sin(this.t * 0.9 + i))));
+    for (let i = 0; i < 90; i++) star(c, i, -60 + seed(i) * 640, -430 + seed(i, 2) * 320, 0.8 + seed(i, 3) * 1.4, 0.35 + 0.5 * Math.abs(Math.sin(this.t * 0.9 + i)));
     const a = lerp(Math.PI * 1.1, Math.PI * 1.92, clamp(this.u * 1.05));
     const [x, y] = [260 + Math.cos(a) * 250, -110 + Math.sin(a) * 250];
     glow(c, x, y, 120, PAPER, 0.4);
-    disc(c, x, y, 17, PAPER);
-    disc(c, x + 7, y - 5, 15, mix(TOON.town[0], TOON.town[1], 0.2));
+    bit(c, 'moon', x, y, 1.15, -14 + this.u * 16);
   }
   light(c: Ctx) {
     const [a, b]: Pt[] = [[-25, -303], [548, -315]];
@@ -596,8 +579,7 @@ class Talk extends Scene {
     for (let i = 0; i < 12; i++) {
       const [x, y] = on((i + 0.5) / 12);
       glow(c, x, y + 6, 40, LAMP, 0.42);
-      disc(c, x, y + 6, 4.2, BLACK);
-      disc(c, x, y + 6, 3.1, LAMP);
+      bit(c, 'bulb', x, y + 5, 0.95, wave(this.t, 4, i * 0.13) * 6, 0.86 + 0.14 * Math.sin(this.t * 3 + i * 2));
     }
   }
   over(c: Ctx) {
@@ -611,24 +593,11 @@ class Talk extends Scene {
       c.save();
       c.translate(x, y + wave(this.t, 2.4) * 1.5);
       c.scale(k, k);
-      c.fillStyle = PAPER;
-      c.strokeStyle = BLACK;
-      c.lineWidth = 2.6;
-      c.lineJoin = 'round';
+      bit(c, kind ? 'say-s' : 'say', 0, 0, kind ? 0.92 : 0.98);
       const left = kind ? -w / 2 : -w * 0.3;
-      c.beginPath();
-      c.moveTo(left + 13, -h);
-      c.quadraticCurveTo(left + w / 2, -h - 3, left + w - 12, -h + 1);
-      c.quadraticCurveTo(left + w + 2, -h, left + w, -h / 2);
-      c.quadraticCurveTo(left + w + 1, -1, left + w - 14, 0);
-      c.lineTo(8, 1);
-      c.lineTo(-3, 13);
-      c.lineTo(-4, 1);
-      c.quadraticCurveTo(left - 2, 2, left, -h / 2);
-      c.quadraticCurveTo(left - 1, -h - 1, left + 13, -h);
-      c.closePath();
-      c.fill();
-      c.stroke();
+      c.strokeStyle = BLACK;
+      c.lineJoin = 'round';
+      if (kind) c.translate(7, 0);
       c.fillStyle = BLACK;
       c.lineCap = 'round';
       if (!kind) {
@@ -660,21 +629,20 @@ class Dawn extends Bridge {
   under(c: Ctx) {
     const y = lerp(-90, -262, ease(this.u * 1.2));
     glow(c, 330, y, 260, LAMP, 0.7);
-    disc(c, 330, y, 34, mix(LAMP, PAPER, 0.5));
+    bit(c, 'sun', 330, y, 1.05, this.t * 2);
   }
   light(c: Ctx) {
     for (let i = 0; i < 16; i++) {
-      const w = (6 + seed(i) * 22) * (0.7 + 0.3 * Math.sin(this.t * 2 + i));
-      c.fillStyle = alpha(PAPER, 0.34);
-      c.fillRect(330 - w + (seed(i, 2) - 0.5) * 24, -86 + i * 5, w * 2, 1.6);
+      const k = (0.35 + seed(i) * 0.5) * (0.75 + 0.25 * Math.sin(this.t * 1.6 + i));
+      bit(c, (['glint-0', 'glint-1', 'glint-2'] as const)[i % 3], 330 + (seed(i, 2) - 0.5) * (30 + i * 5), -86 + i * 5, k, 0, 0.5 + 0.3 * Math.sin(this.t * 2 + i * 1.7));
     }
   }
 }
 
-/** 그때 그 자리. 연습장에 긋던 선이 바닥을 건너 지금 내 노트북까지 이어집니다. */
+/** 그때 그 자리. 연습장에 긋던 색연필 선이 바닥을 건너 지금 내 노트북까지 이어집니다. */
 class Twice extends Scene {
-  private kid = this.add({ ...ME, top: 'stripe', sleeve: 'sleeve-stripe', legs: 'skin', big: 1.02 }, 88, 1.0, KID);
-  private me = this.add(ME, 492, 1.06, SIT, -1);
+  private kid = this.add(OUTFIT.kid, 88, 1.0, KID);
+  private me = this.add(OUTFIT.now, 492, 1.06, SIT, -1);
   private line = 0;
   private met = -9;
   constructor() {
@@ -723,15 +691,14 @@ class Twice extends Scene {
     glow(c, 330, -30, 260, LAMP, 0.34 * this.line);
   }
   protected paint(p: Painter) {
-    // 연필 끝에서 나온 실
+    // 연필 끝에서 나온 선
     const pts: Pt[] = Array.from({ length: 60 }, (_, i) => {
       const n = (i / 59) * this.line;
       const loop = during(n, 0.3, 0.62, 0.12);
       return [lerp(168, 380, n) + Math.sin((n - 0.3) * 19.6) * 22 * loop, -3 - 13 * loop * (1 - Math.cos((n - 0.3) * 19.6)) - Math.sin(n * 9) * 3 - 34 * ease((n - 0.86) / 0.14)];
     });
     if (this.line > 0.02) {
-      p.ink(pts, 3.2, { taper: 0.1 });
-      p.ribbon('paper', pts, 2, { tint: [0.9, 0.72, 0.42] });
+      p.ribbon('line', pts, 2.6, { tint: [8.6, 6.8, 4.2] });
     }
     this.put(p, 'pad', 178, -7, 0, 0.8);
     this.cat!.draw(p);
@@ -741,102 +708,16 @@ class Twice extends Scene {
   }
 }
 
-// ── 이야기 다음 ──
-/** 실의 끝. 이야기를 이어 온 실이 여기서 뭉치가 되고, 고양이가 그 뭉치를 가지고 놉니다. */
-class YarnBall extends Scene {
-  private x = 212;
-  private v = 0;
-  private turn = 0;
-  constructor() {
-    super();
-    this.cat = new Cat();
-    [this.cat.x, this.cat.k, this.cat.face, this.cat.turned] = [318, 2, -1, -1];
-    this.play(this.plays());
-  }
-  tap = () => {
-    this.v = this.v > 0 ? 260 : -260;
-    this.cat!.flick();
-  };
-  private *plays(): Script {
-    const cat = this.cat!;
-    for (let i = 0; ; i++) {
-      cat.to('sit', 0.7);
-      yield 2.2;
-      cat.to('crouch', 0.5);
-      yield 0.5;
-      cat.wiggle = 0.9; // 엉덩이를 씰룩이다가
-      yield 0.8;
-      cat.wiggle = 0;
-      cat.to('bat', 0.22, 0.2);
-      yield 0.26;
-      cat.to('crouch', 0.16);
-      yield 0.08;
-      this.v = -210 - (i % 3) * 40; // 툭
-      yield 1.5;
-      cat.to(i % 2 ? 'loaf' : 'sit', 0.9);
-      yield 2.4;
-    }
-  }
-  protected tick(dt: number) {
-    // 실이 팽팽해지면 뭉치가 되돌아옵니다.
-    this.v += ((212 - this.x) * 7 - this.v * 1.5) * dt;
-    this.x += this.v * dt;
-    this.turn += (this.v / 30) * dt;
-    this.cat!.prey = [this.x, -30];
-  }
-  light(c: Ctx) {
-    const { x } = this;
-    const yarn = (path: Path2D, w = 1) => {
-      for (const [color, width, dash] of [[BLACK, 13 * w, []], [LAMP, 9.4 * w, []], [mix(BLACK, LAMP, 0.42), 7.4 * w, [1.7, 8.4]]] as const) {
-        c.strokeStyle = color;
-        c.lineWidth = width;
-        c.lineCap = dash.length ? 'butt' : 'round';
-        c.setLineDash(dash as unknown as number[]);
-        c.stroke(path);
-      }
-      c.setLineDash([]);
-    };
-    c.lineCap = 'round';
-    c.lineJoin = 'round';
-    const tail = new Path2D();
-    const loose = clamp((x - 60) / 160);
-    tail.moveTo(260, -400);
-    tail.lineTo(260, -296);
-    tail.bezierCurveTo(260, -240, 330 - 30 * loose, -190, 262, -150);
-    tail.bezierCurveTo(190, -108, 110, -150 + 20 * loose, lerp(60, 118, loose), -70);
-    tail.bezierCurveTo(lerp(50, 122, loose), -30, x - 70, -5, x - 6, -6);
-    yarn(tail);
-    c.save();
-    c.translate(x, -31);
-    c.rotate(this.turn);
-    disc(c, 0, 0, 34, BLACK);
-    disc(c, 0, 0, 31, mix(LAMP, BLACK, 0.22));
-    c.beginPath();
-    c.arc(0, 0, 31.4, 0, Math.PI * 2);
-    c.clip();
-    // 감긴 결. 방향이 다른 세 다발이 겹칩니다.
-    for (const [deg, n] of [[0.2, 7], [2.2, 5], [1.2, 4]]) {
-      c.save();
-      c.rotate(deg);
-      for (let i = 0; i < n; i++) {
-        const o = (i - (n - 1) / 2) * 8.6 + (n === 7 ? 0 : 9);
-        const p = new Path2D();
-        p.moveTo(-36, o + 5);
-        p.quadraticCurveTo(0, o - 9, 36, o + 5);
-        yarn(p, 0.82);
-      }
-      c.restore();
-    }
-    c.restore();
-  }
-  protected paint(p: Painter) {
-    this.cat!.draw(p);
-  }
-}
-
 const box = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
-/** 칸 이름은 public/about/toon/still-이름.webp 와 Toon.tsx 의 짜임에서 함께 씁니다. */
+/** 칸 이름은 public/about/toon/still-이름.webp 와 toon/pages.ts 의 짜임에서 함께 씁니다. */
 export const PANELS: Record<string, Spec> = {
+  pad: { make: () => new Pad(), sky: TOON.page, cam: (u) => box(lerp(-34, 14, ease(u)), 0, 226, 150), brush: 0.04 },
+  clock: { make: () => new Clock(), sky: TOON.late, cam: () => box(0, 2, 156, 106) },
+  phone: { make: () => new Phone(), sky: TOON.joy, cam: () => box(0, -12, 104, 190) },
+  subway: { make: () => new Subway(), set: 'subway', sky: TOON.wash, cam: (u) => box(262, lerp(-232, -222, u), lerp(480, 420, ease(u * 1.1)), 270), light: { dim: 0.42 } },
+  route: { make: () => new Route(), open: true, cam: () => box(310, -62, 640, 110) },
+  bus: { make: () => new Bus(), set: 'bus', sky: BUS, cam: (u) => box(lerp(268, 250, u), -186, lerp(460, 410, ease(u)), 330) },
+  screen: { make: () => new Screen(), sky: TOON.deep, cam: () => box(146, 108, 270, 196) },
   classroom: { make: () => new Classroom(), set: 'classroom', sky: TOON.noon, cam: (u) => pan(box(262, -200, 600, 420), box(330, -96, 380, 240), ease((u - 0.1) / 0.6)) },
   game: { make: () => new Game(true), open: true, cam: () => box(262, -196, 500, 424) },
   faces: { make: () => new Faces(), sky: TOON.joy, cam: (u) => box(258 + (u - 0.5) * 30, -208, 520, 262) },
@@ -844,7 +725,7 @@ export const PANELS: Record<string, Spec> = {
   laundry: { make: () => new Laundry(), set: 'laundry', sky: TOON.wash, cam: (u) => pan(box(276, -190, 560, 400), box(290, -150, 440, 310), ease(u * 1.2)) },
   nights: { make: () => new Nights(), set: 'myroom', sky: (s) => duo(TOON.dusk, TOON.deep, 0.25 + 0.6 * (s as Nights).dark), cam: (u) => box(lerp(240, 280, u), -186, lerp(560, 510, u), 390) },
   watch: { make: () => new Watch(), open: true, cam: () => box(352, -198, 300, 400) },
-  festival: { make: () => new Fair(), set: 'festival', sky: TOON.fair, cam: (u) => box(lerp(250, 322, u), -190, 480, 400) },
+  festival: { make: () => new Fair(), set: 'festival', sky: TOON.fair, cam: (u) => box(lerp(300, 400, u), lerp(-176, -164, u), 440, lerp(352, 304, ease(u))) },
   lights: { make: () => new Lights(), set: 'festival', place: { x: -52, y: -646, k: 0.94 }, sky: TOON.late, cam: (u) => pan(box(232, -120, 430, 500), box(258, -146, 500, 600), ease(u * 1.1)) },
   learning: { make: () => new Workbook(false), set: 'campus', sky: TOON.green, cam: () => box(270, -140, 460, 330) },
   leading: { make: () => new Workbook(true), set: 'campus', sky: TOON.fall, cam: () => box(270, -140, 460, 330) },
@@ -853,6 +734,5 @@ export const PANELS: Record<string, Spec> = {
   puzzle: { make: () => new Puzzle(), sky: (s) => duo(TOON.grey, TOON.town, (s as Puzzle).warm), cam: () => box(260, -140, 500, 330) },
   talk: { make: () => new Talk(), set: 'night', sky: TOON.town, cam: (u) => box(270, lerp(-190, -160, u), 580, 380) },
   bridge: { make: () => new Dawn(), set: 'dawn', sky: TOON.dawn, cam: (u) => box(250, -180, lerp(560, 520, u), 370) },
-  yarn: { make: () => new YarnBall(), open: true, cam: () => box(260, -145, 420, 330) },
   twice: { make: () => new Twice(), set: 'classroom', sky: (s) => duo(TOON.noon, TOON.dusk, 0.15 + 0.5 * s.u), cam: (u) => pan(box(270, -120, 590, 330), box(290, -150, 600, 390), ease(u)) },
 };

@@ -6,22 +6,20 @@ import BrandIcon from '@/components/BrandIcon';
 import { lineBreaks } from '@/components/Lines';
 import Screen from '@/components/Screen';
 import SketchFrame from '@/components/sketch/SketchFrame';
-import { SAID, TRAITS } from '@/data/about';
+import { TRAITS } from '@/data/about';
 import copy from '@/data/page-copy.json';
 import { SKILLS } from '@/data/resume';
 import { SITE } from '@/data/site';
-import { getArchive, getNotebook, getPosts } from '@/lib/content';
-import { vars } from '@/lib/css';
+import { getArchive } from '@/lib/content';
 import { sheetUrl } from './puppet/sheets';
 import Cover from './Cover';
 import LikesStage from './LikesStage';
 import NightClosing from './NightClosing';
-import Toon from './Toon';
+import OneScroll from './OneScroll';
+import Story from './Story';
 import PencilUnderline from '@/components/PencilUnderline';
 import Torn, { seeded, tornClip } from './Torn';
-import { Yarn, YarnBall } from './Yarn';
 import s from './about.module.css';
-import t from './toon.module.css';
 
 export const metadata: Metadata = {
   title: '소개',
@@ -148,7 +146,7 @@ const PROOFS: Record<N, React.ReactNode> = {
 
 function Trait({ n }: { n: N }) {
   return (
-    <article className={s.trait} id={`me-${n}`} data-yarn={n < 5 ? '' : undefined}>
+    <article className={s.trait} id={`me-${n}`}>
       <div data-reveal="">
         <p className={s.name}>
           <T field={`${n} 이름`} />
@@ -177,16 +175,6 @@ function Trait({ n }: { n: N }) {
 /** 좋아하는 일 다섯 가지. 그림은 LikesStage 가 그립니다. */
 const LIKES: { n: 1 | 2 | 3 | 4 | 5; href?: string; label?: string }[] = [{ n: 1 }, { n: 2 }, { n: 3, href: '/shelf', label: '서재 구경하기' }, { n: 4, href: '/diary', label: '생각들 읽기' }, { n: 5 }];
 
-/** 쪽지에 적을 줄. 글에 그 줄이 그대로 있을 때만 겁니다. 강조 표시는 빼고, 줄바꿈은 빈칸으로 보고 견줍니다. */
-function getSaid() {
-  const plain = (v: string) => v.replace(/==|\(\(|\)\)|\*\*|\\$/gm, '').replace(/\s+/g, ' ');
-  return SAID.flatMap(({ post, diary, line }) => {
-    const from = post ? getPosts().find((p) => p.id === post) : getNotebook().find((n) => n.id === diary);
-    if (!from || !plain(from.body).includes(plain(line))) return [];
-    return [{ line, title: from.data.title ?? '일기', href: post ? `/posts/${post}` : `/diary/${diary!.slice(0, 4)}/#${diary}` }];
-  });
-}
-
 const TOLD = ['knot', 'hanjari', 'ouch'];
 
 export default function AboutPage() {
@@ -196,7 +184,7 @@ export default function AboutPage() {
     <div className={s.about}>
       {/* 스크롤하면 나타나는 머리말도 표지와 같은 찢은 종이로 덮습니다. */}
       <style>{`body{--torn:clamp(30px,4vw,56px);--header-tear:calc(var(--torn) * -.7);--header-paper:var(--bg);--header-cover:1;--header-clip:${tornClip(undefined, 71).clipPath}}`}</style>
-      <Cover style={tornClip(57)} paper={<Torn seed={57} side="top" />} label={<T field="이야기 단추" />}>
+      <Cover style={tornClip(57, 93)} paper={<><Torn seed={57} side="top" /><Torn seed={93} side="bottom" /></>} label={<T field="이야기 단추" />}>
         <p className={s.hi}>
           <T field="인사" />
         </p>
@@ -206,12 +194,10 @@ export default function AboutPage() {
         </p>
       </Cover>
 
-      <Toon style={tornClip(undefined, 93)}>
-        <Torn seed={93} side="bottom" />
-      </Toon>
+      <Story />
+      <OneScroll />
 
       <section className={clsx('wrap', s.me)} id="me" aria-labelledby="me-title">
-        <Yarn />
         <div className={s.meHead}>
           <div data-reveal="">
             <p className={s.name}>
@@ -232,13 +218,12 @@ export default function AboutPage() {
         <Trait n={2} />
         <Trait n={3} />
         <Trait n={4} />
-        <div className={s.pair} data-yarn="">
+        <div className={s.pair}>
           <Trait n={5} />
           <Trait n={6} />
         </div>
 
         <div className={s.rest} data-reveal="">
-          <YarnBall />
           <p>
             <T field="그 밖에" />
           </p>
@@ -296,29 +281,6 @@ export default function AboutPage() {
               </article>
             ))}
           </LikesStage>
-          <div className={s.said} data-reveal="">
-            <p className={s.name}>
-              <T field="적은 말 이름" />
-            </p>
-            <h2>
-              <T field="적은 말 제목" />
-            </h2>
-          </div>
-          <ul className={t.line} data-reveal="">
-            {getSaid().map(({ line, href, title }, i) => (
-              <li key={href}>
-                <svg viewBox="0 0 100 46" preserveAspectRatio="none" aria-hidden="true">
-                  {[t.yarnInk, t.yarn, t.twist].map((c) => (
-                    <path key={c} className={c} d={`${i % 3 ? 'M0 7' : 'M-90 -50Q-30 3 0 7'}Q34 11 50 24Q66 11 100 7${i % 3 === 2 ? 'Q130 3 190 -50' : ''}`} />
-                  ))}
-                </svg>
-                <Link href={href} className={t.slip} style={vars({ '--tip': `${[-1.6, 1.3, -0.8, 1.7, -1.2, 0.9][i % 6]}deg`, '--lag': `${-i * 1.7}s` })} data-ph="about_said" data-ph-to={href}>
-                  <q>{line}</q>
-                  <small>{title}</small>
-                </Link>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 

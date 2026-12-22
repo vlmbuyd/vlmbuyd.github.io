@@ -287,6 +287,168 @@ def _(s, L, H):
         s.line(o, 2.6, taper=(0, 0))
 
 
+# ── 장면마다 갈아입는 옷. 흰 바탕에 결만 그려 두고 색은 화면이 물들입니다(person.ts 의 tint). ──
+def rake(s, a, b, n, w, **kw):
+    """안내선 a 와 b 사이를 가로지르는 결. 점이 몇 개든 네 점으로 고쳐 넘깁니다."""
+    four = lambda v: np.stack([np.interp(np.linspace(0, len(v) - 1, 4), np.arange(len(v)), np.asarray(v, float)[:, i]) for i in (0, 1)], 1)
+    s.hatch(u(four(a)), u(four(b)), n, w, **kw)
+
+
+def cuff(s, L, H, x=0.9):
+    s.line(u([(L * x, -H), (L * (x + 0.006), 0), (L * x, H)]), 3.4, taper=(0, 0))
+    rake(s, [(L * (x + 0.02), -0.9 * H), (L * (x + 0.02), 0.9 * H)], [(L * 1.02, -0.9 * H), (L * 1.02, 0.9 * H)], 9, 1.7, trim=0.2, jitter=0.6)
+
+
+@ribbon('hood', 80, 27)
+def _(s, L, H):
+    """후드티. 앞(+)쪽에 캥거루 주머니와 끈이 있습니다."""
+    bar(s, L, H)
+    long(s, L, H, 24, 1.8, lo=-0.95, hi=-0.45, a=0.1, b=0.85, trim=0.7)
+    long(s, L, H, 8, 1.6, lo=-0.3, hi=0.5, a=0.5, b=0.95, trim=0.5)
+    s.line(u([(L * 0.1, -H), (L * 0.104, 0), (L * 0.1, H)]), 3.6, taper=(0, 0))
+    rake(s, [(-1, -0.95 * H), (-1, 0.95 * H)], [(L * 0.085, -0.95 * H), (L * 0.085, 0.95 * H)], 26, 1.6, trim=0.2, jitter=0.8)
+    s.line(u([(L * 0.12, H * 0.02), (L * 0.36, H * 0.12), (L * 0.42, H * 0.5), (L * 0.42, H * 1.02)]), 4.2, taper=(0.02, 0))
+    s.line(u([(L * 0.16, H * 0.1), (L * 0.33, H * 0.18), (L * 0.385, H * 0.5), (L * 0.39, H * 0.9)]), 1.8, taper=(0.1, 0.1))
+    for y, n in ((0.52, 0.62), (0.74, 0.68)):
+        s.line(u([(L, H * y), (L * 0.84, H * (y + 0.03)), (L * n, H * (y + 0.01))]), 4.4, taper=(0, 0.05))
+        s.line(u([(L * n, H * y), (L * (n - 0.05), H * (y + 0.01))]), 8, taper=(0, 0))
+
+
+@ribbon('sleeve-hood', 62, 7)
+def _(s, L, H):
+    bar(s, L, H)
+    long(s, L, H, 11, 1.8, lo=0.15, hi=0.95, b=0.86, trim=0.75)
+    cuff(s, L, H, 0.88)
+
+
+@ribbon('check', 80, 27)
+def _(s, L, H):
+    """체크 셔츠. 앞(+)쪽에 단추줄과 가슴 주머니가 있습니다."""
+    bar(s, L, H)
+    for i in range(7):
+        x = 6 + i * 11.6
+        s._poly(s.ink, s.ribbon(u([(x, -H - 1), (x + 0.8, 0), (x, H + 1)]), 17, taper=(0, 0), press=0.1), 82)
+        s.line(u([(x + 5.8, -H - 1), (x + 6.4, 0), (x + 5.8, H + 1)]), 2, taper=(0, 0))
+    for y in np.linspace(-0.86, 0.5, 5):
+        s._poly(s.ink, s.ribbon(u([(-6, H * y), (L * 0.5, H * (y + 0.02)), (L + 6, H * y)]), 17, taper=(0, 0), press=0.1), 82)
+        s.line(u([(-6, H * (y + 0.17)), (L * 0.5, H * (y + 0.19)), (L + 6, H * (y + 0.17))]), 2, taper=(0, 0))
+    s.line(u([(-6, H * 0.66), (L + 6, H * 0.64)]), 3.8, taper=(0, 0))
+    for x in np.linspace(0.12, 0.92, 6):
+        o = u([(L * x + 1.2 * np.cos(a), H * 0.8 + 1.2 * np.sin(a)) for a in np.linspace(0, 6.3, 14)])
+        s.fill(o)
+        s.line(o, 2.4, taper=(0, 0))
+    s.line(u([(L * 0.76, H * 0.02), (L * 0.6, H * 0.02), (L * 0.57, H * 0.24), (L * 0.6, H * 0.46), (L * 0.76, H * 0.46), (L * 0.76, H * 0.02)]), 3, taper=(0, 0))
+
+
+@ribbon('sleeve-check', 62, 7)
+def _(s, L, H):
+    bar(s, L, H)
+    for i in range(6):
+        x = 4 + i * 11
+        s._poly(s.ink, s.ribbon(u([(x, -H - 1), (x + 0.6, 0), (x, H + 1)]), 15, taper=(0, 0), press=0.1), 82)
+    for y in (-0.5, 0.35):
+        s._poly(s.ink, s.ribbon(u([(-6, H * y), (L + 6, H * y)]), 13, taper=(0, 0), press=0.1), 82)
+    cuff(s, L, H, 0.93)
+
+
+@ribbon('padding', 80, 27)
+def _(s, L, H):
+    """누빔이 두툼한 겨울 외투"""
+    bar(s, L, H)
+    for i in range(7):
+        x = L * (0.04 + i * 0.145)
+        s.line(u([(x, -H - 1), (x + 1.8, -H * 0.4), (x + 1.4, H * 0.3), (x, H * 0.7)]), 4.2, taper=(0, 0.05), wobble=1.4)
+        rake(s, [(x + 2, -H * 0.9), (x + 2.6, -H * 0.2), (x + 2, H * 0.6)], [(x + 5.4, -H * 0.88), (x + 5, -H * 0.2), (x + 4.4, H * 0.6)], 15, 1.6, trim=0.5, jitter=1.4)
+    s.line(u([(-6, H * 0.7), (L + 6, H * 0.68)]), 4.6, taper=(0, 0))
+    s.line(u([(-6, H * 0.8), (L + 6, H * 0.78)]), 2, taper=(0, 0))
+
+
+@ribbon('sleeve-padding', 62, 7)
+def _(s, L, H):
+    bar(s, L, H)
+    for i in range(6):
+        x = L * (0.08 + i * 0.15)
+        s.line(u([(x, -H - 1), (x + 1.6, 0), (x, H + 1)]), 3.4, taper=(0, 0))
+        rake(s, [(x + 1.6, -H * 0.7), (x + 2, H * 0.9)], [(x + 4.4, -H * 0.6), (x + 4.6, H * 0.9)], 5, 1.5, trim=0.4, jitter=0.8)
+
+
+@ribbon('denim', 80, 27)
+def _(s, L, H):
+    """청재킷. 세로 박음질과 가슴 덮개, 앞(+)쪽 단추줄이 있습니다."""
+    bar(s, L, H)
+    long(s, L, H, 46, 1.3, trim=1.0, jitter=3)
+    for a in (0.09, 0.62):
+        s.line(u([(L * a, -H), (L * a + 0.4, 0), (L * a, H)]), 3.4, taper=(0, 0))
+        s.line(u([(L * a + 1.6, -H), (L * a + 2, 0), (L * a + 1.6, H)]), 1.5, taper=(0, 0))
+    for y, e in ((-0.1, 0.62), (0.42, 0.62)):
+        s.line(u([(L * 0.09, H * (y + 0.06)), (L * e, H * y)]), 2.6, taper=(0, 0))
+    s.line(u([(L * 0.62, -H * 0.06), (L * 0.54, H * 0.17), (L * 0.62, H * 0.4)]), 3, taper=(0, 0))
+    s.line(u([(-6, H * 0.7), (L + 6, H * 0.68)]), 3.6, taper=(0, 0))
+    for x in np.linspace(0.05, 0.92, 6):
+        s.line(u([(L * x, H * 0.84), (L * x + 1.6, H * 0.84)]), 11, taper=(0, 0))
+
+
+@ribbon('sleeve-denim', 62, 7)
+def _(s, L, H):
+    bar(s, L, H)
+    long(s, L, H, 14, 1.3, trim=0.9)
+    s.line(u([(-3, 0.5 * H), (L * 0.9, 0.42 * H)]), 2, taper=(0, 0))
+    cuff(s, L, H, 0.9)
+
+
+@sprite('hoodie-back', (10, -98, 54, -58), (43, -80), 'people', 31)
+def _(s):
+    """등 뒤로 넘겨 둔 후드. 목보다 먼저 그려, 앞에서는 목이 그대로 보입니다."""
+    d = 'M49 -79C43 -82 40 -89 35 -91C27 -94 18 -89 16 -80C14 -71 18 -64 26 -63.500C35 -63.500 43 -67 50 -72Z'
+    p = svg(d, u)
+    s.fill(p, smooth=False)
+    s.line(p, 6.2, taper=(0.02, 0.03), press=0.35, wobble=0.9)
+    # 모자 안쪽 그늘과 접힌 주름
+    rake(s, [(47, -78), (40, -83), (34, -88)], [(44, -74), (35, -77), (29, -84)], 17, 2.2, trim=0.5, jitter=1.2)
+    ink(s, 'M34 -90C28 -88 27 -81 32 -76C36 -72.500 42 -72 48 -74.500', 4, taper=(0.1, 0.3), press=0.45)
+    ink(s, 'M22 -86C19 -80 20 -73 25 -68.500M27 -70C31 -68 36 -68 40 -69.500', 3, taper=(0.3, 0.5), press=0.5)
+
+
+@sprite('hoodie', (24, -88, 64, -56), (43, -80), 'people', 33)
+def _(s):
+    """후드티의 넥라인. 목 아래에 낮게 둘러앉고, 앞에서 겹치는 자리에 끈 구멍이 있습니다."""
+    d = 'M31.500 -81C34 -76.500 43 -74 55 -79C58 -78.500 59 -75.500 57 -73C48 -67.500 34 -68.500 28.500 -75C27.500 -78 29 -81.500 31.500 -81Z'
+    p = svg(d, u)
+    s.fill(p, smooth=False)
+    s.line(p, 5.8, taper=(0.02, 0.03), press=0.35, wobble=0.8)
+    ink(s, 'M31 -77C37 -72.500 47 -71.500 56 -75.500M49 -77.500C50 -75 50 -72.500 49 -70.500', 2.6, taper=(0.2, 0.4), press=0.5)
+    for x, y in ((46, -72.6), (52.500, -74.2)):
+        s.line(u([(x, y - 0.6), (x + 0.2, y + 0.6)]), 8, taper=(0, 0))
+
+
+@sprite('collar', (24, -92, 68, -60), (43, -80), 'people', 32)
+def _(s):
+    """셔츠 깃. 목을 얇게 두른 띠에서 두 갈래 깃이 옷 위로 접혀 내려옵니다. 목은 가리지 않습니다."""
+    far = 'M50.500 -80L58 -79.500C60 -76 60.500 -72.500 60 -69L53.500 -74Z'
+    near = 'M33.500 -83.500C38 -79.500 45 -78 52 -80C54 -76 54.500 -71.500 53.500 -65.500C50 -68 47 -70 44 -71C39 -71.500 34.500 -73 31.500 -76C31 -79 31.800 -82 33.500 -83.500Z'
+    for d in (far, near):
+        block(s, d, w=4.8)
+    ink(s, 'M34 -80C39 -76.500 45.500 -75.500 51 -77', 2.2, taper=(0.3, 0.5), press=0.5)
+    rake(s, [(33, -77), (38, -74.5), (44, -73)], [(34, -74.5), (39, -72.6), (44, -71.6)], 8, 1.5, trim=0.5, jitter=1)
+
+
+@sprite('crew', (24, -90, 64, -60), (43, -80), 'people', 35)
+def _(s):
+    """맨투맨과 티셔츠의 둥근 목둘레"""
+    d = 'M33.500 -82.500C37 -78.500 45 -76.500 53.500 -79.500C55.500 -79 56 -76.500 54.500 -75C46 -71.500 36 -73 31.500 -78C31 -80.500 32 -83 33.500 -82.500Z'
+    p = svg(d, u)
+    s.fill(p, smooth=False)
+    s.line(p, 4.8, taper=(0.02, 0.03), press=0.35, wobble=0.6)
+    rake(s, [(34, -79.5), (43, -76.6), (53, -77.8)], [(33.5, -77.5), (43, -74.4), (53.5, -76)], 12, 1.5, trim=0.3, jitter=0.5)
+
+
+@sprite('tie', (46, -84, 64, -56), (43, -80), 'people', 34)
+def _(s):
+    """교복 넥타이의 매듭. 깃 아래에 놓여 두 갈래 사이로만 보입니다."""
+    block(s, 'M52 -79L58 -78.500L58.500 -71L55.500 -68.500L52.500 -71.500Z', CLAY, 4.4)
+    ink(s, 'M53.500 -76L56.500 -71.500', 2, taper=(0.2, 0.4))
+
+
 @sprite('lion', (-7.5, -7.5, 7.5, 7.5), (0, 0), 'people', 4)
 def _(s):
     """과잠 소매의 한양대학교 사자 자수. 사이트의 이력에서 쓰는 마크(OrgMarks.tsx)를 그대로 읽어 옮깁니다."""
@@ -320,20 +482,110 @@ def _(s, L, H):
 
 # ── 머리. 원래 머리(portrait.py)와 같은 자리에 그리고, 목이 붙는 (45, -84)를 축으로 삼습니다. ──
 HEAD_BOX, NECK = (6, -147, 74, -80), (45, -84)
+ME_BOX = (3, -151, 75, -77)
 RAW = lambda q: np.asarray(q, float) * K
 
 
-def from_me(draw):
-    """portrait.py 는 바닥 왼쪽을 (36, 850)에 두므로 잠깐 옮겨 그립니다."""
-    def run(s):
-        keep = s.box
-        s.box = (keep[0] + 36, keep[1] + 850, keep[2] + 36, keep[3] + 850)
-        draw(s)
-        s.box = keep
-    return run
+# 얼굴 옆선. 이마에서 콧등으로 살짝 들어갔다가 코끝, 입술, 턱으로 이어집니다.
+FACE = 'M31 -96C31 -116 42 -126 54 -124C62 -122 65.500 -115 65 -108C64.600 -105.500 65.200 -104 66.200 -102.500C67.600 -100.600 69.400 -99.600 69.600 -98.600C69.700 -97.400 67.600 -97 66.200 -96.600C66.900 -95.400 66.900 -94.600 65.900 -93.800C66.500 -92.800 66.300 -91.800 65.400 -91.200C65.200 -88 62.500 -84.600 57.500 -83.600C49 -82.600 33 -86 31 -96Z'
+HAIRINK, SHEEN = (43, 45, 60), (138, 148, 182)
+CROWN = np.array((39, -133.0))
 
 
-sprite('head', HEAD_BOX, NECK, 'people', 9)(from_me(me.head))
+def tuft(tips, sway=0.26):
+    """머리칼 끝(tip)과 그 사이 골(valley)을 번갈아 받아, 끝이 휘며 뾰족해지는 윤곽을 만듭니다."""
+    out = []
+    pts = [np.asarray(p[:2], float) for p in tips]
+    for i, p in enumerate(pts):
+        q = pts[(i + 1) % len(pts)]
+        d = q - p
+        n = np.array([-d[1], d[0]])
+        k = tips[i][2] if len(tips[i]) > 2 else sway
+        out += list(bezier([p, p + d * 0.34 + n * k, p + d * 0.72 + n * k * 0.9, q], np.linspace(0, 1, 9))[:-1])
+    return np.array(out)
+
+
+def flow(s, ends, n, w, color, a=0.0, b=1.0, spread=1.0, crown=CROWN, bulge=0.2, seed=None):
+    """가마에서 끝점들까지 흐르는 머리칼. ends 를 잇는 선 위의 아무 데나 닿습니다."""
+    r = s.rng
+    ends = np.array(ends, float)
+    for _ in range(n):
+        v = r.random() * (len(ends) - 1)
+        i = int(v)
+        e = ends[i] + (ends[i + 1] - ends[i]) * (v - i) + r.normal(size=2) * 0.3 * spread
+        c = crown + r.normal(size=2) * 1.6 * spread
+        d = e - c
+        nrm = np.array([d[1], -d[0]]) * (1 if e[0] > c[0] else -1)
+        g = [c, c + d * 0.3 + nrm * bulge, c + d * 0.72 + nrm * bulge * 0.9, e]
+        lo = r.uniform(a, max(a, b - 0.3))
+        q = bezier(g, np.linspace(lo, min(b, lo + r.uniform(0.22, 0.5)) * 0.98, 36))
+        o = s.ribbon(u(q), w * r.uniform(0.6, 1.4), taper=(0.35, 0.5), wobble=0.5, press=0.4)
+        if color is None:
+            s._poly(s.ink, o, 255)
+        else:
+            s._poly(s.ink, o, 0)
+            s._poly(s.hue, o, color)
+
+
+def smooth(p, n=9):
+    """점들을 지나는 매끄러운 선 (Catmull-Rom)"""
+    q = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]])
+    v = np.linspace(0, 1, n, endpoint=False)[:, None]
+    out = [0.5 * (2 * b + (c - a) * v + (2 * a - 5 * b + 4 * c - d) * v ** 2 + (3 * b - a - 3 * c + d) * v ** 3) for a, b, c, d in zip(q, q[1:], q[2:], q[3:])]
+    return np.vstack([*out, p[-1:]])
+
+
+def oval_pts(x, y, a, b, n=48):
+    t = np.linspace(0, 2 * np.pi, n)
+    return np.stack([x + a * np.cos(t), y + b * np.sin(t)], 1)
+
+
+def ear(s, x, y, k=1.0):
+    p = u([(x - 3.2 * k, y - 4.6 * k), (x + 0.6 * k, y - 6 * k), (x + 3.4 * k, y - 3 * k), (x + 2.4 * k, y + 1.6 * k), (x - 0.4 * k, y + 5.2 * k), (x - 2.8 * k, y + 2.6 * k)])
+    s.fill(p)
+    s.line(np.vstack([spline(p), p[:1]]), 5, taper=(0, 0))
+    s.line(u([(x - 1.4 * k, y - 2.8 * k), (x + 1.2 * k, y - 3 * k), (x + 0.8 * k, y), (x - 0.8 * k, y + 1.6 * k)]), 3, taper=(0.1, 0.3))
+
+
+def profile(s, blush=True):
+    p = svg(FACE, u)
+    s.fill(p, smooth=False)
+    if blush:  # 볼에 비스듬히 그은 색연필
+        for k in range(5):
+            x = 49.6 + k * 1.6
+            crayon(s, [(x, -91.4), (x + 1.3, -94.2)], 3.4, (232, 178, 160), taper=(0.2, 0.3))
+    s.line(p[11:], 5.6, taper=(0.05, 0.2), press=0.3, wobble=0.5)
+
+
+# 내 머리. 점은 (x, y, 다음 점까지 휘는 정도) 이고 앞머리, 귀 뒤와 네 갈래로 짧게 떨어지는 뒷머리, 뒤통수에서 이마까지 차례로 한 바퀴 돕니다.
+# 윤곽은 살짝 울퉁불퉁하게 두고 뾰족하게 세우지 않습니다. 삐져나온 올은 정수리에 두 가닥만 둡니다.
+ME_TIPS = [
+    (68.8, -107, 0.12), (65.8, -112), (63.6, -105, 0.1), (60.6, -110.4), (56.6, -105, 0.1), (54.4, -109.6), (50, -101.4, 0.1), (48.4, -106), (45.8, -93.6, 0.06), (44.8, -104.6),
+    (38.4, -105), (38.2, -93, 0.1), (35.6, -86, 0.2), (32.4, -89), (27.4, -83.6, 0.2), (26.4, -87.6), (19.4, -85.6, 0.22), (19.8, -90.6), (13.8, -91, 0.2), (15.6, -98, -0.22),
+    (12.8, -108, -0.2), (14.4, -120, -0.2), (21.6, -131, -0.2), (32.4, -138.2, -0.12), (39, -138.8, 0.1), (47.4, -143.2, -0.2), (57.6, -137.4, -0.2), (65.4, -128.4, -0.18), (69, -116.6, -0.1),
+]
+ME_ENDS = [(68.4, -109.5), (63.6, -107), (56.6, -106.6), (50, -103), (45.8, -96), (38.2, -95), (35.4, -88.5), (27.4, -86), (19.8, -88), (14.6, -92.4), (14.8, -99), (14.4, -110), (16, -120)]
+
+
+def haircut(s, name='me'):
+    profile(s)
+    o = u(tuft(ME_TIPS))
+    s.fill(o, smooth=False, color=HAIRINK)
+    flow(s, ME_ENDS, 120, 3.0, None, 0.05, 1.0)
+    flow(s, ME_ENDS, 60, 4.6, None, 0.62, 1.0)  # 끝으로 갈수록 짙어집니다
+    flow(s, ME_ENDS, 34, 2.2, SHEEN, 0.3, 0.66)
+    s.line(np.vstack([o, o[:1]]), 5.4, taper=(0, 0), press=0.34, wobble=0.6)
+    ear(s, 42, -99.4, 0.96)
+    for d in ('M67 -112C65 -120 58 -129 46 -134', 'M61 -110C59 -118 53 -126 43 -133', 'M54 -108C53 -117 48 -126 41 -133', 'M37 -94C34 -106 33 -120 37 -132', 'M27 -88C21 -100 22 -119 34 -132', 'M18 -91C14 -106 18 -124 32 -134'):
+        ink(s, d, 4.2, taper=(0.1, 0.7), press=0.5)  # 가닥을 나누는 굵은 결
+    for d in ('M40 -138C42 -145 47 -148 53 -147', 'M27 -134C22 -139 17 -140 13 -138'):
+        ink(s, d, 2.8, taper=(0.05, 0.8), press=0.4)
+
+
+@sprite('head', ME_BOX, NECK, 'people', 9)
+def _(s):
+    """나. 눈, 눈썹, 입, 안경, 헤드폰은 화면이 얼굴 위에 따로 그려 표정이 바뀝니다."""
+    haircut(s)
 
 
 @sprite('wrap', (20, -96, 69, -64), (43, -80), 'people', 10)
@@ -395,23 +647,21 @@ def _(s):
 
 
 def other(name, hair, color, extra=None, dark=False, seed=20, n=60):
+    """주변 사람들. 얼굴선은 나와 같고, 머리 모양과 색만 다릅니다. 머리색 위에 같은 붓결을 얹습니다."""
     @sprite(name, HEAD_BOX, NECK, 'people', seed)
     def _(s):
-        r = s.rng
-        p = svg(me.FACE, u)
-        s.fill(p, smooth=False)
-        s.line(p[13:], 6, taper=(0.05, 0.2), press=0.3, wobble=0.8)
+        tone = HAIRINK if dark else color
+        light = SHEEN if dark else tuple(int(v + (252 - v) * 0.5) for v in color)
         if extra:
-            block(s, extra, None if dark else color, black=dark)
+            block(s, extra, tone)
+        profile(s)
         p = svg(hair, u)
-        s.fill(p, black=dark, smooth=False)
-        if not dark:
-            s.tint(p, color, smooth=False, dry=0.1)
-        for _ in range(n):  # 가마에서 흘러내리는 결
-            c = (me.strand(r.random() * 0.999, r) - (36, 850))
-            a = r.uniform(0.12, 0.5)
-            s.line(bezier(c, np.linspace(a, a + r.uniform(0.18, 0.34), 40)), r.uniform(1, 2.6), white=dark, taper=(0.4, 0.5), wobble=0.5, press=0.5)
-        s.line(p, 6, taper=(0.02, 0.03), press=0.3, wobble=0.9)
+        s.fill(p, smooth=False, color=tone)
+        ends = p[2:int(len(p) * 0.72):6] / K
+        flow(s, ends, n, 2.2, None, 0.1, 1.0)
+        flow(s, ends, n // 3, 3.6, None, 0.66, 1.0)
+        flow(s, ends, n // 3, 2.2, light, 0.26, 0.62)
+        s.line(p, 5, taper=(0.02, 0.03), press=0.4, wobble=0.7)
 
 
 other('head-long', 'M66 -108C60 -112 56 -114 53 -118C50 -108 42 -104 38 -101C41 -92 40 -86 38 -81C24 -80 14 -84 15 -104C17 -127 34 -136 50 -134C63 -131 68 -121 66 -108Z', CLAY)

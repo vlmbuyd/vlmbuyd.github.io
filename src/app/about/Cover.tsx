@@ -2,7 +2,7 @@
 /**
  * 소개 페이지의 표지. 목도리 두른 작은 사람이 노트북을 두드리다 졸고, 기지개를 켜고, 양반다리로 고쳐 앉고, 고양이는 큰 글자에 올라가 놀거나 나비를 쫓습니다(puppet/cover.ts).
  * 마우스를 움직이면 하던 일을 멈추고 눈이 먼저, 고개가 뒤따라 그쪽을 봅니다.
- * '이야기 보러 가기'를 누르면 가방을 싸서 달려 나가고, 고양이가 뒤따르고, 글자가 쓸려 나간 뒤 이 종이에 이어진 웹툰(Toon)의 첫 칸으로 내려갑니다.
+ * '이야기 보러 가기'를 누르면 가방을 싸서 달려 나가고, 고양이가 뒤따르고, 글자가 쓸려 나간 뒤 빈 종이 위에서 바로 이야기(Story)가 시작됩니다.
  * 누르는 순간 단추와 인사말이 먼저 사라지고, 다 떠나기 전까지는 다시 눌러도 아무 일도 일어나지 않습니다. WebGL 이 없거나 움직임 줄이기 설정이면 멈춘 그림이 보이고 단추는 여느 링크처럼 움직입니다.
  */
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
@@ -11,6 +11,7 @@ import SketchFrame from '@/components/sketch/SketchFrame';
 import { vars } from '@/lib/css';
 import { track } from '@/scripts/analytics';
 import { Cover as Show, coverBox } from './puppet/cover';
+import { toTop } from './OneScroll';
 import { readLetters } from './puppet/letters';
 import { play } from './puppet/run';
 import { DUSK } from './puppet/painter';
@@ -19,6 +20,8 @@ import s from './about.module.css';
 /** 표지가 이야기에 보내는 신호 */
 export const LEAVING = 'about:leaving';
 export const TAKE = 'about:take';
+/** 이야기를 닫고 표지로 돌아올 때 */
+export const BACK = 'about:back';
 type Phase = 'here' | 'packing' | 'swept';
 
 export default function Cover({ style, paper, label, children }: { style: CSSProperties; paper: ReactNode; label: ReactNode; children: ReactNode }) {
@@ -27,8 +30,6 @@ export default function Cover({ style, paper, label, children }: { style: CSSPro
   const word = useRef<HTMLParagraphElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const show = useRef<Show | null>(null);
-  /** 떠나는 동안 한 번 더 눌러 먼저 이야기로 갔는지 */
-  const hurried = useRef(false);
   const [live, setLive] = useState(false);
   const [phase, setPhase] = useState<Phase>('here');
 
@@ -53,10 +54,9 @@ export default function Cover({ style, paper, label, children }: { style: CSSPro
       show.current.place(readLetters(glyphs, style.fontFamily, place), -place.x / place.k, (b.width - place.x) / place.k);
     };
     const fresh = () => {
-      hurried.current = false;
       show.current = new Show({
         sweep: () => setPhase('swept'),
-        gone: () => !hurried.current && window.dispatchEvent(new CustomEvent(TAKE)),
+        gone: () => window.dispatchEvent(new CustomEvent(TAKE)),
         // 고양이가 디딘 글자는 살짝 눌렸다 돌아옵니다.
         touch: (n, force) => {
           const at = (y: number, deg: number) => ({ transform: `translateY(${y * force}em) rotate(${deg * force}deg)` });
@@ -72,20 +72,15 @@ export default function Cover({ style, paper, label, children }: { style: CSSPro
       const [a, b] = [box.getBoundingClientRect(), cv.getBoundingClientRect()];
       return coverBox(a.left - b.left, a.top - b.top, a.width);
     };
-    const { stop } = play({ canvas: cv, frame, show: () => (document.querySelector('[data-settling]') ? null : show.current), ready: () => setLive(true), lost: () => setLive(false), paper: DUSK });
+    const { stop } = play({ canvas: cv, frame, show: () => (document.querySelector('[data-settling]') || 'story' in document.documentElement.dataset ? null : show.current), ready: () => setLive(true), lost: () => setLive(false), paper: DUSK });
 
-    let seen = true;
-    const io = new IntersectionObserver(([e]) => {
-      seen = e.isIntersecting;
-      // 떠난 뒤 표지가 화면을 벗어나면 처음 모습으로 돌려놓습니다. 찢긴 끝이 무대와 겹치는 만큼은 벗어난 것으로 봅니다.
-      if (!seen && show.current?.leaving) {
-        fresh();
-        setPhase('here');
-      }
-    }, { rootMargin: '-72px 0px 0px' });
-    io.observe(el);
+    const back = () => {
+      if (show.current?.leaving) fresh();
+      setPhase('here');
+    };
+    window.addEventListener(BACK, back);
     const onMove = (e: PointerEvent) => {
-      if (!seen || e.pointerType === 'touch') return;
+      if (e.pointerType === 'touch') return;
       const r = box.getBoundingClientRect();
       const k = r.width / 1080;
       const [dx, dy] = [e.clientX - (r.left + 392 * k), e.clientY - (r.top + 278 * k)];
@@ -95,8 +90,9 @@ export default function Cover({ style, paper, label, children }: { style: CSSPro
     window.addEventListener('pointermove', onMove, { passive: true });
     return () => {
       stop();
-      io.disconnect();
+      delete document.documentElement.dataset.focus;
       ro.disconnect();
+      window.removeEventListener(BACK, back);
       window.removeEventListener('pointermove', onMove);
     };
   }, []);
@@ -112,12 +108,14 @@ export default function Cover({ style, paper, label, children }: { style: CSSPro
     const [a, b] = [spot.current!.getBoundingClientRect(), cover.current.getBoundingClientRect()];
     const { x, k } = coverBox(a.left - b.left, 0, a.width);
     window.dispatchEvent(new CustomEvent(LEAVING));
+    document.documentElement.dataset.focus = ''; // 머리말과 떠다니는 것들이 모두 물러나고 이 화면만 남습니다
+    toTop();
     setPhase('packing');
     show.current.leave((b.width - x) / k);
   };
 
   return (
-    <header ref={cover} className={s.cover} style={style} data-leaving={phase !== 'here' || undefined} data-swept={phase === 'swept' || undefined}>
+    <header ref={cover} className={s.cover} style={style} data-cover="" data-leaving={phase !== 'here' || undefined} data-swept={phase === 'swept' || undefined}>
       {paper}
       <p ref={word} className={s.word} aria-hidden="true">
         {[...'about'].map((ch, i) => (

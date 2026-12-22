@@ -8,6 +8,8 @@ import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const base = process.argv[2] ?? 'http://localhost:3000';
+/** 이야기의 몇 칸만 확인할 때. 예: OUT=/tmp node scripts/ink/stills.mjs http://localhost:3000 subway@0.7@9,bus */
+const only = process.argv[3]?.split(',');
 const out = new URL('../../public/about/', import.meta.url);
 /** 장면마다 이야기가 가장 잘 보이는 순간(초) */
 const AT = [11.6, 4, 4.4, 5, 8.6, 9.9, 10.6, 4];
@@ -15,6 +17,43 @@ const AT = [11.6, 4, 4.4, 5, 8.6, 9.9, 10.6, 4];
 const LIKES = [1.6, 3.5, 8, 5.5, 4.8];
 
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+// 소개 페이지의 이야기. 칸마다 [장면이 흘러간 정도, 흘려보낼 초]이고, 세로로 긴 화면의 그림은 -s 로 한 장 더 뽑습니다.
+const TOON = {
+  classroom: [0.5, 5], pad: [0.72, 5], game: [0.5, 9], faces: [0.62, 3], dorm: [0.62, 6], laundry: [0.5, 5], clock: [0.45, 2.2], nights: [0.5, 2], watch: [0.5, 1.2],
+  festival: [0.62, 5], phone: [0.8, 4], lights: [0.58, 4], learning: [0.5, 1], leading: [0.5, 2.6], script: [0.5, 2], share: [0.5, 4],
+  subway: [0.62, 8], route: [0.7, 5.6], bus: [0.4, 4.7], screen: [0.4, 4.9], puzzle: [0.5, 17], talk: [0.5, 1.7], bridge: [0.5, 5], twice: [0.6, 6],
+};
+const toons = async (width, height, tail) => {
+  const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: tail ? 2 : 1.25 });
+  await p.goto(`${base}/about/#story-1`, { waitUntil: 'load' });
+  await p.waitForSelector('dialog [data-live]', { timeout: 60000 });
+  await p.addStyleTag({ content: 'dialog section { display: block !important; }' });
+  for (const asked of only ?? Object.keys(TOON)) {
+    const [name, ...at] = asked.split('@');
+    const [u, seconds] = at.length ? at.map(Number) : TOON[name];
+    const data = await p.locator(`[data-panel="${name}"] canvas`).evaluate(
+      (canvas, detail) =>
+        new Promise((ok) => {
+          const done = (url) => {
+            const im = new Image();
+            im.onload = () => {
+              const to = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height });
+              to.getContext('2d').drawImage(im, 0, 0);
+              ok(to.toDataURL('image/webp', 0.76).split(',')[1]);
+            };
+            im.src = url;
+          };
+          canvas.dispatchEvent(new CustomEvent('ink-still', { detail: { ...detail, done } }));
+        }),
+      { u, seconds },
+    );
+    writeFileSync(only ? `${process.env.OUT ?? '.'}/${asked}${tail}.webp` : new URL(`toon/still-${name}${tail}.webp`, out), Buffer.from(data, 'base64'));
+  }
+  await p.close();
+};
+await Promise.all([toons(1280, 860, ''), toons(390, 844, '-s')]);
+if (only) process.exit(await browser.close());
+
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
 await page.goto(`${base}/about/`, { waitUntil: 'networkidle' });
 
@@ -54,44 +93,6 @@ for (const [i, seconds] of AT.entries()) {
   await page.waitForTimeout(1700);
   save(i + 1, await shot('[data-awake] > canvas', seconds, { x: 0, y: 0, w: 520, h: 420 }, [1040, 840]));
 }
-
-// 소개 페이지의 웹툰. 칸마다 [내려 본 만큼, 흘려보낼 초]이고, 좁은 화면에서 모양이 달라지는 칸은 -s 로 한 장 더 뽑습니다.
-const TOON = {
-  classroom: [0.5, 5], game: [0.5, 9], faces: [0.62, 3], dorm: [0.62, 6], laundry: [0.5, 5], nights: [0.5, 2], watch: [0.5, 1.2], festival: [0.62, 5], lights: [0.58, 4],
-  learning: [0.5, 1], leading: [0.5, 2.6], script: [0.5, 2], share: [0.5, 4], puzzle: [0.5, 17], talk: [0.5, 1.7], bridge: [0.5, 5], twice: [0.6, 6], yarn: [0.5, 3.6],
-};
-const toons = async (width, height, tail) => {
-  const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: tail ? 2 : 1.25 });
-  await p.goto(`${base}/about/`, { waitUntil: 'networkidle' });
-  for (const [name, [u, seconds]] of Object.entries(TOON)) {
-    const cell = p.locator(`[data-panel="${name}"]`);
-    if (tail && !(await cell.locator('source').count())) continue;
-    await cell.evaluate((el, u) => {
-      const r = el.getBoundingClientRect();
-      window.scrollTo({ top: scrollY + r.top - innerHeight + u * (innerHeight + r.height), behavior: 'instant' });
-    }, u);
-    await p.waitForSelector(`[data-panel="${name}"][data-live]`);
-    const data = await cell.locator('canvas').evaluate(
-      (canvas, seconds) =>
-        new Promise((ok) => {
-          const done = (url) => {
-            const im = new Image();
-            im.onload = () => {
-              const to = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height });
-              to.getContext('2d').drawImage(im, 0, 0);
-              ok(to.toDataURL('image/webp', 0.76).split(',')[1]);
-            };
-            im.src = url;
-          };
-          canvas.dispatchEvent(new CustomEvent('ink-still', { detail: { seconds, done } }));
-        }),
-      seconds,
-    );
-    writeFileSync(new URL(`toon/still-${name}${tail}.webp`, out), Buffer.from(data, 'base64'));
-  }
-  await p.close();
-};
-await Promise.all([toons(1280, 860, ''), toons(390, 844, '-s')]);
 
 await page.goto(`${base}/about/`, { waitUntil: 'networkidle' });
 const likes = page.locator('[data-cell]');

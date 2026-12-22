@@ -15,6 +15,17 @@ from desk import ROOT, Room, books, over, save, sheet
 SIZE = (1664, 1222)
 BASE = 1118
 SETS = {}
+FINE = 0.6  # 배경의 선은 인물의 선보다 가늘어야 뒤로 물러납니다
+
+
+class Wall(Room):
+    def line(self, pts, width=4, *a, **kw):
+        super().line(pts, width * FINE, *a, **kw)
+
+    def streak(self, *a, **kw):
+        return super().streak(*a, **kw) * 0.42  # 벽과 하늘은 고르게 칠합니다
+
+
 
 
 def scene(f):
@@ -386,8 +397,116 @@ def dawn(s, r):
     s.solid([(-40, BASE - 14), (420, BASE - 26), (900, BASE - 12), (1700, BASE - 22), (1700, 1240), (-40, 1240)], 0.6, 6)
 
 
+def hole(s, x0, y0, x1, y1, w=6):
+    """창. 안쪽을 비워 바깥 풍경은 화면이 흘려보냅니다."""
+    m = [(x0 + 14, y0), (x1 - 14, y0), (x1, y0 + 14), (x1, y1 - 14), (x1 - 14, y1), (x0 + 14, y1), (x0, y1 - 14), (x0, y0 + 14)]
+    s._poly(s.ink, np.array(m, float), 0)
+    s.wash(m, 0)
+    for a, b in zip(m, m[1:] + m[:1]):
+        s.stroke([a, b], w, taper=(0, 0))
+
+
+@scene
+def subway(s, r):
+    """만원 지하철. 창밖의 굴과 승강장은 화면이 흘려보냅니다."""
+    s.wash([(0, 0), (1664, 0), (1664, 1222), (0, 1222)], -0.12)
+    # 천장과 광고판, 노선도
+    s.rect(-20, -20, 1700, 84, -0.3, 6)
+    for x in range(-40, 1700, 210):
+        s.rect(x, 22, x + 150, 48, -0.7, 3.6)
+    s.rect(-20, 84, 1700, 232, 0.1, 6)
+    for x, w, v in ((30, 230, -0.3), (290, 210, 0.22), (1130, 250, -0.24), (1410, 220, 0.2)):
+        s.rect(x, 106, x + w, 212, v, 4.4)
+        for i in range(3):
+            s.stroke([(x + 20, 134 + i * 24), (x + w * r.uniform(0.4, 0.86), 134 + i * 24)], 3.6)
+    s.rect(560, 112, 1090, 206, -0.55, 4.6)
+    pts = [(590, 168), (690, 168), (740, 140), (860, 140), (910, 178), (1060, 178)]
+    for a, b in zip(pts, pts[1:]):
+        s.stroke([a, b], 7, taper=(0, 0))
+    for x, y in ((600, 168), (650, 168), (716, 154), (780, 140), (830, 140), (886, 160), (950, 178), (1000, 178), (1046, 178)):
+        s.solid(oval(x, y, 8), -0.8, 3.6, smooth=True)
+    # 벽과 문
+    s.rect(-20, 232, 1700, 1300, 0.06, 6)
+    hole(s, 40, 284, 520, 660)
+    hole(s, 1130, 284, 1620, 660)
+    s.stroke([(280, 284), (280, 660)], 5, taper=(0, 0))
+    s.stroke([(1376, 284), (1376, 660)], 5, taper=(0, 0))
+    s.rect(580, 252, 1070, 1300, 0.14, 7)
+    s.stroke([(825, 252), (825, 1222)], 7, taper=(0, 0))
+    hole(s, 624, 300, 788, 690, 5)
+    hole(s, 862, 300, 1026, 690, 5)
+    # 손잡이 봉과 기둥
+    for y in (246,):
+        s.stroke([(-20, y), (1700, y - 2)], 15, taper=(0, 0))
+    for x in (548, 1100):
+        s.rect(x - 7, 232, x + 7, 1240, -0.5, 4.4)
+
+
+@scene
+def bus(s, r):
+    """버스 안. 창밖의 풍경은 화면이 흘려보냅니다."""
+    s.wash([(0, 0), (1664, 0), (1664, 1222), (0, 1222)], 0.12)
+    s.rect(-20, -20, 1700, 96, 0.26, 6)
+    for x in range(20, 1700, 280):
+        s.rect(x, 26, x + 190, 54, -0.5, 4)
+    s.stroke([(-20, 128), (1700, 126)], 13, taper=(0, 0))
+    hole(s, -40, 164, 590, 652, 7)
+    hole(s, 630, 164, 1240, 652, 7)
+    hole(s, 1280, 164, 1720, 652, 7)
+    for x in (-20, 640, 1290):  # 묶어 둔 커튼
+        s.solid([(x, 160), (x + 74, 160), (x + 62, 330), (x + 34, 430), (x + 60, 520), (x + 66, 640), (x + 6, 644), (x + 2, 400)], 0.34, 5, smooth=True)
+        for q in (18, 36, 52):
+            s.stroke([(x + q, 176), (x + q - 4, 420), (x + q, 630)], 3)
+    s.rect(-20, 676, 1700, 704, 0.3, 5)
+    s.stroke([(-20, 820), (1700, 818)], 3.4, taper=(0, 0))
+    s.solid([(-20, 1096), (1700, 1090), (1700, 1240), (-20, 1240)], 0.4, 6)
+    for i in range(11):
+        s.stroke([(i * 170 - 40, 1130), (i * 170 + 40, 1222)], 2.6)
+    # 의자 셋. 가운데가 내 자리입니다.
+    for x in (120, 560, 1000, 1440):
+        s.solid([(x + 40, 984), (x + 270, 984), (x + 262, 1096), (x + 56, 1096)], 0.62, 5)
+        s.solid([(x + 6, 520), (x + 58, 508), (x + 84, 560), (x + 96, 930), (x + 60, 990), (x + 18, 984), (x - 4, 700)], 0.42, 6.5, smooth=True)
+        s.solid([(x + 2, 512), (x + 60, 500), (x + 74, 590), (x + 6, 600)], -0.2, 5, smooth=True)
+        s.solid([(x + 40, 926), (x + 262, 922), (x + 288, 950), (x + 276, 988), (x + 40, 992)], 0.34, 6, smooth=True)
+        for q in range(5):
+            s.stroke([(x + 24 + q * 12, 640), (x + 34 + q * 11, 900)], 2.6)
+        for q in range(8):
+            s.stroke([(x + 80 + q * 24, 940), (x + 88 + q * 24, 976)], 2.4)
+    s.rect(1262, 96, 1276, 1100, -0.4, 4)
+
+
+@scene
+def road(s, r):
+    """버스 창밖. 왼쪽 끝과 오른쪽 끝이 이어지는 긴 띠입니다. 위는 먼 도시, 아래는 가까운 길가입니다."""
+    x = 0
+    while x < 1664:  # 먼 건물
+        w, h = r.uniform(70, 150), r.uniform(120, 400)
+        x1 = 1664 if x + w > 1590 else x + w
+        s.solid([(x, 560 - h), (x1, 560 - h), (x1, 600), (x, 600)], r.uniform(0.3, 0.46), 4)
+        for j in range(int(h // 40)):
+            for i in range(int((x1 - x) // 30)):
+                if r.random() < 0.55:
+                    px, py = x + 12 + i * 30, 560 - h + 14 + j * 40
+                    s.wash([(px, py), (px + 12, py), (px + 12, py + 17), (px, py + 17)], -0.62 if r.random() < 0.6 else 0.6)
+        x = x1
+    s.wash([(0, 600), (1664, 600), (1664, 616), (0, 616)], 0)
+    x = 60
+    while x < 1560:  # 가까운 가로수와 가로등
+        k = r.random()
+        if k < 0.62:
+            w, h = r.uniform(130, 220), r.uniform(150, 240)
+            s.solid([(x - 8, 1200), (x - 5, 1080), (x + 5, 1080), (x + 8, 1200)], 0.72, 4)
+            bush(s, r, x, 1110, w, h, 0.5, 22)
+        else:
+            s.solid([(x - 5, 1200), (x - 3, 830), (x + 3, 830), (x + 5, 1200)], 0.7, 4)
+            s.stroke([(x, 834), (x + 30, 812), (x + 62, 822)], 7, taper=(0, 0))
+            s.solid(oval(x + 66, 830, 17, 10), -0.8, 4, smooth=True)
+        x += r.uniform(180, 280)
+    s.solid([(-10, 1184), (1674, 1184), (1674, 1240), (-10, 1240)], 0.6, 5)
+
+
 def make(name, folder=None):
-    s = Room(SIZE, seed=30 + list(SETS).index(name))
+    s = Wall(SIZE, seed=30 + list(SETS).index(name))
     SETS[name](s, np.random.default_rng(11 + list(SETS).index(name)))
     im = s.out()
     (ROOT / 'public/about/toon').mkdir(parents=True, exist_ok=True)

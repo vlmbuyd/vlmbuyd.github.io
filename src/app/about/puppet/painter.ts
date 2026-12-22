@@ -58,6 +58,35 @@ void main() {
   o = q + vec4(0., 0., 0., 1.) * (fall > 0. ? d / 8. * .34 : 0.) * (1. - q.a);
 }`;
 
+/* 장면의 빛 속에 세우는 붙임. 테두리를 두르지 않고, 빛이 오는 쪽은 밝게 반대쪽은 그늘지게 물들인 뒤 바닥에 그림자를 떨어뜨립니다. */
+const LIT = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D art; uniform vec2 px, part, lamp, fall; uniform float unit, base, dark, edge;
+uniform vec3 key, dim, glow, deep;
+void main() {
+  vec4 q = texture(art, uv);
+  float far = 0., thin = 0.;
+  if (q.a > 0.) {
+    for (int i = 1; i <= 5; i++) { float r = float(i); far += texture(art, uv + lamp * px * unit * r * 5.).a; }
+    for (int i = 1; i <= 3; i++) thin += texture(art, uv + lamp * px * unit * float(i) * .8).a;
+    float lit = 1. - far / 5.;
+    q.rgb = q.rgb * mix(dim, key, clamp(.24 + lit * 1.1, 0., 1.)) + glow * edge * (1. - thin / 3.) * q.a;
+    q.rgb = max(q.rgb, deep * q.a);
+  }
+  float s = 0., d = (base - uv.y) / px.y / unit;
+  if (dark > 0. && d > -1.5) {
+    float e = max(d, 0.);
+    for (int i = 0; i < 7; i++) {
+      float j = float(i) - 3.;
+      vec2 v = uv; v.x += (fall.y * e + j * (.35 + e * .11)) * unit * px.x; v.y = base + (1.2 + e / fall.x + j * e * .12) * unit * px.y;
+      if (v.y < part.y && v.x > 0. && v.x < part.x) s += texture(art, v).a;
+    }
+    s = s / 7. * (.55 + .45 * exp(-e * .16)) * smoothstep(-1.5, .2, d) * smoothstep(64., 6., e) * dark;
+  }
+  o = q + vec4(deep * .6 * s, s) * (1. - q.a);
+}`;
+/** 장면의 빛. lamp 는 빛이 오는 쪽(화면에서 오른쪽과 아래가 +), cast 는 그림자의 [길이, 기울기], base 는 바닥의 높이입니다. */
+export type Lit = { key: Tint; dim: Tint; glow: Tint; deep: Tint; lamp: readonly [number, number]; edge: number; dark: number; cast: readonly [number, number]; base: number };
+
 const image = (src: string) =>
   new Promise<HTMLImageElement>((ok, fail) => {
     const im = new Image();
@@ -135,13 +164,19 @@ export class Painter {
   private used = [1, 1]; // 그 가운데 이번 장이 쓰는 크기
   private ratio = 1;
   private area = [1, 1, -1, -1]; // 이번 장에서 붓이 닿은 자리
+  private box: Box = { x: 0, y: 0, k: 1 };
   fade = 1;
   scale = 1;
+  /** 주면 종이 테두리 대신 장면의 빛으로 물들입니다. */
+  lit: Lit | null = null;
+  /** 지금부터 그리는 것을 통째로 이 색으로 물들입니다. 멀리 있는 사람들을 배경 빛깔로 물릴 때 씁니다. */
+  wash: Tint = WHITE;
 
   private constructor(
     private gl: WebGL2RenderingContext,
     private prog: WebGLProgram,
     private paste: WebGLProgram,
+    private sun: WebGLProgram,
     private paper: Tint,
     private ring: number,
     private fall: number,
@@ -173,7 +208,7 @@ export class Painter {
     try {
       const images = await Promise.all(kit.sheets.map(image));
       const prog = link(gl, VERT, FRAG);
-      const p = new Painter(gl, prog, link(gl, FULL, PASTE), paper, ring, fall, kit.atlas);
+      const p = new Painter(gl, prog, link(gl, FULL, PASTE), link(gl, FULL, LIT), paper, ring, fall, kit.atlas);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       gl.useProgram(prog);
       images.forEach((im, i) => {
@@ -214,18 +249,21 @@ export class Painter {
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.sheet, 0);
     }
+    this.box = { x, y, k };
     this.n = this.m = 0;
     this.area = [1, 1, -1, -1];
     this.fade = 1;
+    this.wash = WHITE;
     this.stack = [];
     this.mat = [(2 * k) / w, 0, 0, (-2 * k) / h, (2 * x) / w - 1, 1 - (2 * y) / h];
   }
 
   /** 모아 둔 것을 한 번에 찍어 화면에 붙입니다. */
   end(k = 1) {
-    const { gl } = this;
+    const { gl, lit } = this;
     const [W, H] = this.used;
     const r = this.ratio;
+    const paste = lit ? this.sun : this.paste;
     gl.viewport(0, 0, W, H);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.clearColor(0, 0, 0, 0);
@@ -237,22 +275,34 @@ export class Painter {
     gl.drawElements(gl.TRIANGLES, this.m, gl.UNSIGNED_INT, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.useProgram(this.paste);
+    gl.useProgram(paste);
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, this.sheet);
     // 붓이 닿은 자리만 붙입니다. 빈 종이까지 훑지 않아 한결 가볍습니다.
-    const edge = Math.ceil((this.ring * 3.4 + this.fall * 1.5) * r * k) + 2;
+    const edge = Math.ceil(lit ? 66 * this.box.k * r : (this.ring * 3.4 + this.fall * 1.5) * r * k) + 2;
     const [x0, y0, x1, y1] = this.area.map((v, i) => clamp(Math.round(((v + 1) / 2) * (i % 2 ? H : W)) + (i < 2 ? -edge : edge), 0, i % 2 ? H : W));
     if (x1 <= x0 || y1 <= y0) return;
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(x0, y0, x1 - x0, y1 - y0);
-    const at = (n: string) => gl.getUniformLocation(this.paste, n);
+    const at = (n: string) => gl.getUniformLocation(paste, n);
     gl.uniform1i(at('art'), 2);
     gl.uniform2f(at('px'), 1 / this.size[0], 1 / this.size[1]);
     gl.uniform2f(at('part'), W / this.size[0], H / this.size[1]);
-    gl.uniform1f(at('ring'), this.ring * r * k);
-    gl.uniform1f(at('fall'), this.fall * r * k);
-    gl.uniform3f(at('paper'), ...this.paper);
+    if (lit) {
+      const unit = this.box.k * r;
+      const len = Math.hypot(...lit.lamp) || 1;
+      gl.uniform1f(at('unit'), unit);
+      gl.uniform1f(at('base'), (H - (this.box.y + lit.base * this.box.k) * r) / this.size[1]);
+      gl.uniform1f(at('dark'), lit.dark);
+      gl.uniform1f(at('edge'), lit.edge);
+      gl.uniform2f(at('lamp'), lit.lamp[0] / len, -lit.lamp[1] / len);
+      gl.uniform2f(at('fall'), ...lit.cast);
+      for (const n of ['key', 'dim', 'glow', 'deep'] as const) gl.uniform3f(at(n), ...lit[n]);
+    } else {
+      gl.uniform1f(at('ring'), this.ring * r * k);
+      gl.uniform1f(at('fall'), this.fall * r * k);
+      gl.uniform3f(at('paper'), ...this.paper);
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.SCISSOR_TEST);
   }
@@ -284,9 +334,9 @@ export class Painter {
     D[o + 1] = py;
     D[o + 2] = u;
     D[o + 3] = v;
-    D[o + 4] = t[0];
-    D[o + 5] = t[1];
-    D[o + 6] = t[2];
+    D[o + 4] = t[0] * this.wash[0];
+    D[o + 5] = t[1] * this.wash[1];
+    D[o + 6] = t[2] * this.wash[2];
     D[o + 7] = alpha * this.fade;
     D[o + 8] = sheet;
     return this.n++;

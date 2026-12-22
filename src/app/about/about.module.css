@@ -6,12 +6,31 @@
   overflow-x: clip;
 }
 
+/* 이야기가 시작되면 표지의 종이가 화면 끝까지 번져 머리말 자리와 찢긴 자리를 덮습니다. */
+:global(html[data-focus]) .about::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: var(--paper);
+  animation: paper-in 520ms var(--ease) both;
+}
+@keyframes paper-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* ── 표지: 먹으로 그린 종이 한 장 ── */
 .cover {
   position: relative;
   z-index: 2; /* 아래로 이어진 종이와 맞닿은 실금을 가립니다 */
   isolation: isolate;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: calc(100svh - var(--header-h)); /* 표지 아래가 첫 화면에 비치지 않습니다 */
   padding-top: 30px;
   background-color: var(--paper);
   color: var(--ink);
@@ -162,6 +181,10 @@
 }
 /* '이야기 보러 가기'를 누르면 단추부터 인사말까지 위로 슉 사라지고, 사람이 달려 나갈 때 큰 글자만 함께 쓸려 갑니다. */
 @media (prefers-reduced-motion: no-preference) {
+  .cover[data-leaving] > svg {
+    opacity: 0;
+    transition: opacity 420ms var(--ease);
+  }
   .cover[data-leaving] .hello > * {
     opacity: 0;
     transform: translateY(-18px);
@@ -448,9 +471,6 @@
 }
 .pair .notes {
   width: 100%;
-}
-.said {
-  margin-top: clamp(90px, 10vw, 150px);
 }
 .rest {
   display: grid;

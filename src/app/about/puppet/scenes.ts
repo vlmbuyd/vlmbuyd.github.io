@@ -9,9 +9,29 @@ import type { Show } from './run';
 
 export const VIEW = { w: 520, h: 420, ground: 402 };
 const Q = 2.2;
-const TONE: Record<'clay' | 'sage' | 'blue' | 'lav' | 'ochre' | 'sky' | 'oat', Tint> = { clay: [0.83, 0.62, 0.5], sage: [0.67, 0.78, 0.65], blue: [0.6, 0.69, 0.95], lav: [0.75, 0.69, 0.88], ochre: [0.9, 0.75, 0.5], sky: [0.65, 0.8, 0.92], oat: [0.92, 0.87, 0.78] };
+const TONE: Record<'clay' | 'sage' | 'blue' | 'lav' | 'ochre' | 'sky' | 'oat' | 'ash' | 'navy' | 'moss' | 'brick', Tint> = { ash: [0.72, 0.73, 0.76], navy: [0.42, 0.5, 0.72], moss: [0.55, 0.62, 0.45], brick: [0.86, 0.5, 0.42], clay: [0.83, 0.62, 0.5], sage: [0.67, 0.78, 0.65], blue: [0.6, 0.69, 0.95], lav: [0.75, 0.69, 0.88], ochre: [0.9, 0.75, 0.5], sky: [0.65, 0.8, 0.92], oat: [0.92, 0.87, 0.78] };
 export const ME: Wear = { head: 'head', scarf: true };
 export const friend = (head: Name, tone: keyof typeof TONE, more: Partial<Wear> = {}): Wear => ({ head, top: 'cloth', sleeve: 'sleeve-cloth', tint: TONE[tone], ...more });
+
+const suit = (top: 'hood' | 'check' | 'padding' | 'denim' | 'cloth', tone: keyof typeof TONE, more: Partial<Wear> = {}): Wear => ({ head: 'head', top, sleeve: `sleeve-${top}`, tint: TONE[tone], ...more });
+/** 장면마다 갈아입는 옷. 표지의 검은 스웨터(ME)는 지금의 나에게만 입힙니다. */
+export const OUTFIT = {
+  kid: { head: 'head', top: 'stripe', sleeve: 'sleeve-stripe', legs: 'skin', big: 1.02 },
+  school: { ...ME, top: 'uniform', sleeve: 'sleeve-uniform', legs: 'slacks' },
+  /** 새벽 세탁실에서도 교복 차림입니다. 목도리를 풀어 깃과 넥타이가 보입니다. */
+  dorm: { head: 'head', top: 'uniform', sleeve: 'sleeve-uniform', legs: 'slacks', neck: 'collar', tie: true, inner: [1, 1, 1] },
+  nights: [suit('hood', 'sage', { neck: 'hoodie' }), suit('cloth', 'lav', { legs: 'slacks' }), suit('check', 'ochre', { neck: 'collar' }), suit('hood', 'brick', { neck: 'hoodie' })],
+  varsity: { ...ME, top: 'varsity', sleeve: 'sleeve-varsity', patch: 'lion' },
+  learner: suit('check', 'brick', { neck: 'collar', inner: [1, 1, 1] }),
+  leader: suit('denim', 'blue', { neck: 'hoodie', inner: TONE.oat }),
+  commute: suit('padding', 'navy', { scarf: true, bag: [0.9, 1, 1.05] }),
+  script: { head: 'head', top: 'cloth', sleeve: 'sleeve-cloth', legs: 'slacks', neck: 'collar' },
+  speaker: suit('cloth', 'sky', { neck: 'collar', inner: [1, 1, 1] }),
+  puzzle: suit('hood', 'ochre', { neck: 'hoodie' }),
+  roof: suit('denim', 'navy', { scarf: true }),
+  bridge: suit('check', 'sage', { scarf: true }),
+  now: ME,
+} satisfies Record<string, Wear | Wear[]>;
 
 /** 톡 튀어나오며 자리에 섭니다. */
 export const pop = (t: number, at = 0, sec = 0.55) => {
@@ -28,11 +48,15 @@ export abstract class Scene implements Show {
   t = 0;
   /** 웹툰 칸에서는 바닥과 별을 무대 그림이 대신합니다. */
   bare = false;
-  /** 웹툰 칸이 화면을 지나온 정도(0에서 1). 몇몇 장면은 이 값을 따라 움직입니다. */
+  /** 이야기 칸이 흘러간 정도(0에서 1). 몇몇 장면은 이 값을 따라 움직입니다. */
   u = 0;
   /** 독자가 칸을 누를 때. 자리를 모르면(키보드) 비워 둡니다. */
   tap?(x?: number, y?: number): void;
+  /** 글이 그림 위에 얹힐 때, 이 자리부터 오른쪽은 비워 둡니다. */
+  clear = Infinity;
   hover?(x: number, y: number): void;
+  /** 독자가 이 칸에서 할 일을 다 마쳤는지 */
+  done?(): boolean;
   /** 지금 누르면 이야기가 움직이는 자리 */
   target?(): { x: number; y: number; r: number } | null;
   /** 무대 그림의 뒤와 앞, 인물의 앞에 까는 빛 */
@@ -101,7 +125,7 @@ const FLOOR: Partial<Pose> = { ...SIT, mx: 74, my: -46, ma: 20, nx: 78, ny: -48,
 
 const ME_X = 98;
 export class Game extends Scene {
-  private me = this.add({ ...ME, top: 'stripe', sleeve: 'sleeve-stripe', legs: 'skin', big: 1.02 }, ME_X, 1.42, KID);
+  private me = this.add(OUTFIT.kid, ME_X, 1.42, KID);
   private pal = this.add(friend('head-short', 'sage', { big: 1.12 }), 492, 0.86, FLOOR, -1);
   private at = -1; // 괴물이 선 칸
   private from = 0;
@@ -182,6 +206,7 @@ export class Game extends Scene {
   tap = () => {
     this.asked = this.waiting;
   };
+  done = () => this.win > 0;
   target = () => (this.play_ && this.waiting ? { x: 331, y: -17, r: 30 } : null);
   protected paint(p: Painter) {
     const { t } = this;
@@ -216,18 +241,17 @@ export class Game extends Scene {
 
 // ── 2. 새벽의 세탁실 ─────────────────────────────────────────────────
 export const BENCH: Partial<Pose> = { hx: 0, hy: -48, tilt: 9, curve: 26, tall: 70, wb: 20, wm: 20, wt: 19, rx: 7, ry: -2, thigh: 46, shin: 40, far: 1.02, ax: 50, ay: -9, bx: 60, by: -9, mx: 48, my: -68, ma: 24, nx: 62, ny: -66, na: 8, head: 6 };
-const SCHOOL: Partial<Wear> = { top: 'uniform', sleeve: 'sleeve-uniform', legs: 'slacks' };
 
 const SEAT = 186;
 export class Laundry extends Scene {
-  private me = this.add({ ...ME, ...SCHOOL }, SEAT, 1.2, BENCH);
+  private me = this.add(OUTFIT.dorm, SEAT, 1.2, BENCH);
   private nap = -1;
   private wake = -9;
   private busy = 1;
   constructor() {
     super();
     this.me.hold = (p) => p.sprite('pencil', 9, 4, 24, 0.95);
-    this.me.lap = (p) => p.sprite('book', 58, -57, -6, 1.5, 1.35);
+    this.me.lap = (p) => p.sprite('book', 60, -58, -9, 2, 2.05);
     this.play(this.study(), this.write());
   }
   /** 세탁기를 두드리면 덜컹거리고, 졸던 내가 화들짝 깹니다. */
@@ -307,7 +331,7 @@ export class Laundry extends Scene {
       p.ink(Array.from({ length: 13 }, (_, j): Pt => [x + Math.cos(j * 0.5236) * r, y + Math.sin(j * 0.5236) * r]), 0.9, { alpha: during(u, 0, 1, 0.25), tint: [6, 6, 6], taper: 0 });
     }
     this.put(p, 'basket', 66, -6, 0, pop(t, 0.4) * 1.15);
-    this.put(p, 'stool', SEAT, -52, 0, pop(t, 0.15), 1, pop(t, 0.15) * 0.86);
+    this.put(p, 'stool', SEAT - 1, -38.5, 0, pop(t, 0.15), 1, pop(t, 0.15) * 0.65);
     this.show(p, this.me, 0.2);
     if (this.nap > 0) p.group(SEAT + 54, -232, 0, 1.3, 1.3, () => zzz(p, 0, 0, t - this.nap));
     burst(p, SEAT + 48, -226, (t - this.wake) / 0.6, 5, 13);
@@ -429,7 +453,7 @@ export class Watch extends Scene {
 
 // ── 4. 축제 ──────────────────────────────────────────────────────────
 export class Festival extends Scene {
-  private me = this.add({ ...ME, top: 'varsity', sleeve: 'sleeve-varsity', patch: 'lion' }, 372, 1.06, { ...STAND, mx: 46, my: -104, ma: -84, nx: 46, ny: -88, na: -84, up: 1, smile: 1 });
+  private me = this.add(OUTFIT.varsity, 372, 1.06, { ...STAND, mx: 46, my: -104, ma: -84, nx: 46, ny: -88, na: -84, up: 1, smile: 1 });
   /** 한 번에 한 사람씩 번갈아 다녀갑니다. */
   private crowd = [this.add(friend('head-short', 'sage', { legs: 'slacks' }), -90, 0.92, STAND), this.add(friend('head-bun', 'lav'), -90, 0.88, STAND)];
   private glad = [-9, -9];
@@ -545,7 +569,7 @@ class Study extends Scene {
   constructor() {
     super();
     this.you.hold = (p) => p.sprite('pencil', 9, 4, 24, 0.95);
-    this.you.lap = (p) => p.sprite('book', 92, -56, -12, 1.5, 1.35);
+    this.you.lap = (p) => p.sprite('book', 92, -56, -12, 1.8, 1.8);
     this.me.hand = 'hand-open';
     this.play(this.teach(), this.learn(), this.scribble());
   }
@@ -672,7 +696,7 @@ export const READ: Partial<Pose> = { ...STAND, mx: 30, my: -104, ma: -84, mk: 1,
 export class Share extends Scene {
   private sit = this.add(friend('head-bob', 'ochre'), 486, 0.94, HEAR, -1);
   private stand = this.add(friend('head-curl', 'lav', { legs: 'slacks' }), 340, 0.9, { ...STAND, head: -6, up: 1, gx: 1, gy: -1 }, -1);
-  private me = this.add(ME, 124, 1.02, READ);
+  private me = this.add(OUTFIT.speaker, 124, 1.02, READ);
   private start = 0;
   private paper = 1; // 대본을 쥔 정도. 0이면 손을 떠났습니다
   private fell = -9;
@@ -834,7 +858,7 @@ const PACE = 95;
 const FROM = { me: -80, low: 392 + PACE * 4.4, high: 390 + PACE * 6.7 };
 const PUSH: Partial<Pose> = { ...STAND, tilt: 17, curve: 12, mx: 50, my: -54, ma: -8, nx: 50, ny: -76, na: -12, head: 2 };
 export class Together extends Scene {
-  private me = this.add(ME, FROM.me, 0.9, LIFT);
+  private me = this.add(OUTFIT.puzzle, FROM.me, 0.9, LIFT);
   private low = this.add(friend('head-short', 'sage', { legs: 'slacks' }), FROM.low, 0.86, PUSH, -1);
   private high = this.add(friend('head-curl', 'blue'), FROM.high, 0.86, LIFT, -1);
   private crew = [this.me, this.high, null, this.low]; // 조각마다 들고 오는 사람
@@ -855,8 +879,10 @@ export class Together extends Scene {
     }
     this.play(this.build());
   }
+  /** 조각을 다 맞췄는지 */
+  done = () => this.whole > 0;
   /** 맞춘 조각의 수 */
-  get done() {
+  get placed() {
     return this.away > 0 ? 0 : this.set.filter((s, i) => i !== 2 && s > 0).length;
   }
   tap = () => {
@@ -866,7 +892,7 @@ export class Together extends Scene {
   private *wait(i: number): Script {
     if (!this.play_) return;
     this.slot = i;
-    for (let s = 0; s < 5 && !this.asked; s += 0.04) yield 0.04;
+    for (let s = 0; s < 3.4 && !this.asked; s += 0.04) yield 0.04;
     this.slot = -1;
     this.asked = false;
   }
@@ -1017,7 +1043,7 @@ const LOOK: Partial<Pose> = { ...STAND, mx: 40, my: -126, ma: -92, mk: 1, nx: 6,
  * 잠긴 문의 열쇠는 고양이가 물어 오고, 끊긴 자리의 널빤지는 내가 받쳐 줍니다. 둘 다 문을 지나 문서에 닿으면 끝납니다.
  */
 export class Bridge extends Scene {
-  private me = this.add(ME, 296, 0.8, { ...STAND });
+  private me = this.add(OUTFIT.bridge, 296, 0.8, { ...STAND });
   private crosser = this.add(friend('head-bob', 'clay'), -30, 0.42, STAND);
   private knocker = this.add(friend('head-curl', 'sage', { legs: 'slacks' }), 412, 0.42, STAND);
   private plank = { x: 330, y: -8 };
