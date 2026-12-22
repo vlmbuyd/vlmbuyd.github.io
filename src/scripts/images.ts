@@ -36,7 +36,9 @@ function fitRow(img: HTMLImageElement) {
   row.dataset.fit = '';
 }
 
-/** 기다리는 빛은 화면 안에 들어온 그림에서만 흐릅니다. 화면 밖 그림까지 계속 칠하면 화면을 옮길 때 버벅입니다. */
+/** 위성은 화면 안에 들어온 그림에서만 돕니다. 화면 밖 그림까지 계속 칠하면 화면을 옮길 때 버벅입니다. 로고처럼 이보다(px) 작은 그림에는 두지 않습니다. */
+const ORBIT_MIN = 110;
+let turn = 0;
 let near: IntersectionObserver | undefined;
 
 function mark(img: HTMLImageElement) {
@@ -49,7 +51,8 @@ function mark(img: HTMLImageElement) {
     return;
   }
   img.dataset.img = 'loading';
-  near ??= new IntersectionObserver((list) => list.forEach((x) => x.target.toggleAttribute('data-near', x.isIntersecting)));
+  img.dataset.orbit = turn++ % 2 ? 'b' : 'a';
+  near ??= new IntersectionObserver((list) => list.forEach((x) => x.target.toggleAttribute('data-near', x.isIntersecting && Math.min(x.boundingClientRect.width, x.boundingClientRect.height * 1.4) >= ORBIT_MIN)));
   near.observe(img);
 }
 

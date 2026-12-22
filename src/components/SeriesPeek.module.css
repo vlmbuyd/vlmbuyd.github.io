@@ -1,4 +1,4 @@
-/* 시리즈 이름에서 펼쳐지는 카드. 속 모양은 추천 카드(NextRead)와 같고, 여는 움직임과 책등 줄만 다릅니다. */
+/* 시리즈 이름에서 펼쳐지는 카드. 속 모양은 추천 카드(NextRead)와 같고, 여는 움직임과 서재로 가는 줄만 다릅니다. */
 .root {
   position: relative;
   display: block;
@@ -52,15 +52,15 @@
   --sketch-fill: color-mix(in srgb, var(--bg-soft) 60%, var(--paper-raised));
   --sketch-ink: color-mix(in srgb, var(--text-3) 95%, transparent);
   position: absolute;
-  /* 카드 속 글줄이 정보 칸의 글줄과 나란히 서도록 안쪽 여백만큼 왼쪽으로 뺍니다. */
-  left: -16px;
+  /* 넓은 화면의 자리(--x)와 폭(--w)은 본문까지의 거리를 재어 SeriesPeek.tsx 에서 정합니다. */
+  left: var(--x, -8px);
   top: calc(100% + 12px - var(--up, 0px));
   z-index: 5;
-  width: 272px;
+  width: var(--w, 272px);
   max-width: calc(100vw - 24px);
   font-size: 15px;
   outline: none;
-  transform-origin: 18% calc(var(--up, 0px) - 8px);
+  transform-origin: calc(40px - var(--x, -8px)) calc(var(--up, 0px) - 8px);
   animation: peek-open 560ms var(--spring) both;
 }
 .card[data-state='folding'] {
@@ -83,67 +83,10 @@
   }
 }
 
-/* 시리즈의 책등. 한 권씩 꽂히고, 보고 있는 편은 위로 빠져나옵니다. */
-.shelf {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  height: 42px;
-  margin-top: 12px;
-  padding: 0 2px 1px;
-  border-bottom: 1.5px solid var(--line-strong);
-}
-.spine {
-  position: relative;
-  flex: 0 1 20px;
-  min-width: 0;
-  height: 100%;
-  cursor: pointer;
-  animation: spine-in 420ms var(--spring) calc(260ms + var(--i) * 34ms) backwards;
-}
-.spine > span {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: min(12px, 76%);
-  height: calc(var(--h) * 0.72);
-  translate: -50% 0;
-  border-radius: 2px 2px 0 0;
-  background: color-mix(in srgb, var(--text-3) 46%, transparent);
-  transition: transform 340ms var(--spring), background-color var(--t-fast) var(--ease);
-}
-.spine:is(:hover, :focus-visible) > span {
-  background: color-mix(in srgb, var(--accent) 55%, var(--text-3));
-  transform: translateY(-4px);
-}
-.out > span,
-.out:is(:hover, :focus-visible) > span {
-  background: var(--accent);
-  transform: translateY(-8px);
-}
-/* 지금 읽는 글에 꽂힌 책갈피 */
-.spine[data-reading] > span::after {
-  position: absolute;
-  left: 50%;
-  top: -5px;
-  width: 4px;
-  height: 11px;
-  translate: -50% 0;
-  background: var(--pencil-ochre);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
-  content: '';
-}
-@keyframes spine-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-}
 .toShelf {
   position: relative;
   justify-self: center;
-  margin: 8px 0 -6px;
+  margin: 10px 0 -6px;
   padding: 7px 10px;
   color: var(--text-3);
   font-size: 12.5px;

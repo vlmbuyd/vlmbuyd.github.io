@@ -19,10 +19,12 @@ import SketchFrame from './sketch/SketchFrame';
 import PaintSwash from './PaintSwash';
 import Planet from './Planet';
 import ShelfPlay from './ShelfPlay';
+import FeedScene from './FeedScene';
 import { CATEGORY_META } from '@/data/site';
 import { formatDate } from '@/lib/format';
 import { journalPhotoStyle } from '@/lib/journalPhoto';
 import { vars } from '@/lib/css';
+import { feedTiles } from '@/lib/feedRhythm';
 import { groupPosts, popularRank, type PostSection, type PostTopic } from '@/lib/postGroups';
 import type { PostSummary } from '@/lib/content';
 import s from './PostsLibrary.module.css';
@@ -296,17 +298,17 @@ function Spotlight({ sets, copy }: { sets: { key: string; title: string; items: 
   );
 }
 
-/** 처음에 펼치는 글 수와 한 번에 더 꺼내는 글 수. 6은 3칸, 2칸 격자 모두에서 줄이 꽉 찹니다. */
+/** 처음에 펼치는 칸 수와 한 번에 더 꺼내는 칸 수. 넓은 카드는 두 칸으로 셉니다. 6은 3칸, 2칸 격자 모두에서 줄이 꽉 찹니다. */
 const BATCH = 6;
 /** 독을 눌러 목록을 바꿀 때 한 번에 그리는 카드 수. 나머지는 빈자리만 잡아 두고 이어서 채워, 누른 순간 화면이 멈칫하지 않게 합니다. */
 const STEP = 3;
 /** 다음 글을 꺼내기 전에 연필이 선을 긋는 시간(ms). CSS 의 --t-scribble 로도 넘깁니다. */
 const SCRIBBLE = 820;
-/** 글을 읽고 돌아왔을 때 보던 자리까지 다시 펼쳐 두도록, 꺼내 둔 글 수를 페이지를 떠나도 기억합니다. */
+/** 글을 읽고 돌아왔을 때 보던 자리까지 다시 펼쳐 두도록, 꺼내 둔 칸 수를 페이지를 떠나도 기억합니다. */
 const opened = new Map<string, number>();
 
 /**
- * 같은 크기의 카드를 최근 글부터 이어 놓습니다. 끝까지 내려오면 연필이 포인트 색으로 선을 긋고, 다 그으면 다음 글이 떠오릅니다.
+ * 카드를 최근 글부터 이어 놓습니다. 긴 목록에는 가끔 두 칸짜리 카드와 그림 칸을 끼웁니다(src/lib/feedRhythm.ts). 끝까지 내려오면 연필이 포인트 색으로 선을 긋고, 다 그으면 다음 글이 떠오릅니다.
  * 글을 모두 꺼내면 카드 대신 작은 낙서와 한 줄(End)로 끝을 알립니다.
  */
 function Feed({ id, items, label, kindOf, end, staged }: { staged: boolean; id: string; items: PostSummary[]; label: string; kindOf: (post: PostSummary) => string; end: string }) {
@@ -314,11 +316,13 @@ function Feed({ id, items, label, kindOf, end, staged }: { staged: boolean; id: 
   const [fresh, setFresh] = useState(0);
   const [busy, setBusy] = useState(false);
   const loader = useRef<HTMLButtonElement>(null);
-  const rest = items.length - shown;
+  const all = useMemo(() => feedTiles(items, id), [items, id]);
+  const tiles = all.filter((t) => t.cell < shown);
+  const rest = all.filter((t) => t.cell >= shown && t.kind !== 'scene').length;
   /** 지금 목록에서 그려도 되는 카드 수. 처음 열린 화면은 모두 그립니다. */
   const [drawn, setDrawn] = useState({ id, count: staged ? STEP : Infinity });
   const ready = drawn.id === id ? drawn.count : STEP;
-  const total = Math.min(shown, items.length);
+  const total = tiles.length;
   useEffect(() => {
     if (ready >= total) return;
     let timer = 0;
@@ -356,22 +360,35 @@ function Feed({ id, items, label, kindOf, end, staged }: { staged: boolean; id: 
   return (
     <>
       <ul className={s.grid} aria-label={label} aria-busy={busy}>
-        {items.slice(0, shown).map((post, i) => (
-          <li key={post.id} className={s.cell} style={vars({ '--i': i - fresh })}>
-            {i < ready && <BentoCard
-              href={`/posts/${post.id}`}
-              title={titleOf(post)}
-              desc={post.description}
-              kind={kindOf(post)}
-              date={post.date}
-              art={post.art}
-              photo={post.category === 'journal' ? post.photo : undefined}
-              tags={post.coreTags}
-              size="small"
-              tone="plain"
-            />}
-          </li>
-        ))}
+        {tiles.map((tile, i) => {
+          const style = vars({ '--i': tile.cell - fresh });
+          if (tile.kind === 'scene')
+            return (
+              <li key={'scene' + tile.cell} className={clsx(s.cell, s.cellScene)} style={style} aria-hidden="true">
+                {i < ready && <FeedScene look={tile.look} />}
+              </li>
+            );
+          const post = tile.item;
+          const wide = tile.kind === 'wide';
+          return (
+            <li key={post.id} className={clsx(s.cell, wide && s.cellWide)} style={style}>
+              {i < ready && (
+                <BentoCard
+                  href={`/posts/${post.id}`}
+                  title={titleOf(post)}
+                  desc={post.description}
+                  kind={kindOf(post)}
+                  date={post.date}
+                  art={post.art}
+                  photo={post.category === 'journal' ? post.photo : undefined}
+                  tags={post.coreTags}
+                  size={wide ? 'wide' : 'small'}
+                  tone="plain"
+                />
+              )}
+            </li>
+          );
+        })}
       </ul>
       {rest <= 0 && <End>{end}</End>}
       {rest > 0 && (
@@ -424,7 +441,7 @@ function TopicCover({ topic, section, phase, top }: { topic: PostTopic; section:
       </div>
       <div className={clsx(s.coverArt, 'is-in')} data-draw aria-hidden="true">
         {topic.planet ? (
-          <Planet id={topic.planet} width="100%" ink="var(--text)" sketch className={s.coverPlanet} />
+          <Planet id={topic.planet} width="100%" ink="var(--text)" sketch paint className={s.coverPlanet} />
         ) : (
           <Doodle name={topic.motif} draw delay={620} weight={3.6} ink="var(--text)" paper="var(--paper-raised)" tint="color-mix(in oklab, var(--topic) 72%, var(--ink))" accent="var(--topic)" />
         )}

@@ -522,40 +522,39 @@ main {
 }
 
 /* ───────────────────────── 그림 불러오기 ─────────────────────────
-   글자는 그림을 기다리지 않습니다. 그림 자리에는 그 그림을 아주 작게 줄인 흐린 미리보기(--preview, scripts/photo-previews.mjs)가 먼저 깔리고,
-   그 위로 먼지 별이 옅게 비치며 은하수 같은 빛이 천천히 한 번씩 지나갑니다. 미리보기가 없는 바깥 그림은 옅은 밤안개만 둡니다.
+   글자는 그림을 기다리지 않습니다. 그림 자리에는 그 그림을 아주 작게 줄인 흐린 미리보기(--preview, scripts/photo-previews.mjs)가 먼저 깔립니다.
+   그 위에 밤하늘 빛 한 겹(--wait-veil)과 별을 얹어 흐린 사진이 성운처럼 보이게 하고, 가운데 별 하나를 작은 위성이 꼬리를 끌며 돕니다.
+   움직이는 것은 위성 하나뿐입니다. 화면에 보이는 큰 그림에서만 돌고(data-near), 나란한 그림끼리는 기울기와 자리를 엇갈립니다(data-orbit).
    다 받으면 받은 차례대로 인화되듯 떠오릅니다. 형태가 먼저 잡히고, 밝기와 색이 뒤따라 차오릅니다.
-   받지 못한 그림은 src/scripts/images.ts 가 손그림 안내 그림으로 바꿉니다. 움직임 줄이기 설정이면 빛이 멈춰 있습니다. */
+   받지 못한 그림은 src/scripts/images.ts 가 손그림 안내 그림으로 바꿉니다. 움직임 줄이기 설정이면 위성이 멈춰 있습니다. */
 :root {
   --wait-bg: color-mix(in srgb, var(--surface) 55%, var(--cosmos-sky));
-  --wait-light: color-mix(in srgb, var(--cosmos-star) 11%, transparent);
-}
-:root[data-theme='light'] {
-  --wait-bg: color-mix(in srgb, var(--surface-2) 82%, var(--pencil-lavender));
-  --wait-light: color-mix(in srgb, var(--photo-paper) 60%, transparent);
+  --wait-veil: linear-gradient(158deg, color-mix(in srgb, var(--cosmos-sky) 74%, transparent), color-mix(in srgb, color-mix(in oklab, var(--pencil-blue) 46%, var(--cosmos-sky)) 54%, transparent) 62%, color-mix(in srgb, color-mix(in oklab, var(--pencil-lavender) 56%, var(--cosmos-sky)) 50%, transparent));
 }
 img:not([data-img]) {
   background: var(--preview, none) center / cover no-repeat;
 }
 img[data-img='loading'] {
   --mist: radial-gradient(120% 90% at 12% 0%, var(--cosmos-glow), transparent 62%), radial-gradient(90% 80% at 100% 100%, var(--cosmos-glow-2), transparent 58%);
+  --orbit: linear-gradient(transparent, transparent);
   background-color: var(--wait-bg);
-  background-image: linear-gradient(102deg, transparent 30%, var(--wait-light) 50%, transparent 70%), url('/cosmos/dust.svg'), var(--preview, var(--mist));
+  background-image: var(--orbit), url('/cosmos/stars.svg'), var(--wait-veil), var(--preview, var(--mist));
   background-repeat: no-repeat, repeat, no-repeat, no-repeat;
-  background-size: 260% 100%, 220px 220px, cover, cover;
-  background-position: 130% 0, 0 0, center, center;
+  background-size: min(46%, 148px) auto, 230px 230px, cover, cover;
+  background-position: center, 34px 18px, center, center;
+}
+img[data-img='loading'][data-orbit='b'] {
+  background-position: center, -72px 96px, center, center;
 }
 img[data-img='loading'][data-near] {
-  animation: img-wait var(--t-wait) var(--ease-in-out) infinite;
+  --orbit: url('/cosmos/orbit.svg');
 }
-@keyframes img-wait {
-  0% {
-    background-position: 130% 0, 0 0, center, center;
-  }
-  80%,
-  100% {
-    background-position: -30% 0, 0 0, center, center;
-  }
+img[data-img='loading'][data-near][data-orbit='b'] {
+  --orbit: url('/cosmos/orbit-b.svg');
+}
+/* 화면을 옮기는 동안에는 위성도 멈춰 그 사이의 칠하기를 줄입니다. */
+:root[data-settling] img[data-img='loading'][data-near] {
+  --orbit: url('/cosmos/orbit-still.svg');
 }
 /* 그림마다 이미 걸어 둔 필름 색(filter)이 있을 수 있어, 그 위에 더해 가며(add) 풀어 줍니다. */
 img[data-img='ready'] {
@@ -581,12 +580,11 @@ img[data-img='broken'] {
   outline-offset: -1px;
 }
 @media (prefers-reduced-motion: reduce) {
-  img[data-img='loading'],
   img[data-img='ready'] {
     animation: none;
   }
-  img[data-img='loading'] {
-    background-position: 50% 50%, 0 0, 0 0, 0 0;
+  img[data-img='loading'][data-near][data-near] {
+    --orbit: url('/cosmos/orbit-still.svg');
   }
 }
 

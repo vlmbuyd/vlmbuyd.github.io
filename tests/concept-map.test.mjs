@@ -131,44 +131,48 @@ test('mind 배치의 선은 늘 옆면에서 뻗고, 시리즈 지도는 카드�
   for (const e of again.map.edges) assert.ok(['left', 'right'].includes(e.fromSide), e.id);
 });
 
-test('steps 배치는 단계를 한 줄로, 딸린 카드를 같은 세로줄에 쌓아 선이 엇갈리지 않는다', () => {
+test('road 배치는 길목을 위아래로 번갈아 오른쪽으로 잇고 가지를 오른쪽으로 뻗는다', () => {
   const draft = {
-    title: '단계 지도',
-    layout: 'steps',
-    groups: [{ id: 'next', label: '다음 공부' }],
+    title: '로드맵',
+    layout: 'road',
     nodes: [
       { id: 'a', text: '## 1. 주소', color: '5' },
-      { id: 'b', text: '## 2. 연결', color: '5' },
       { id: 'a1', text: '**URL**\n리소스의 주소' },
       { id: 'a2', text: '**상대 URL**' },
-      { id: 'b1', text: '**TCP**' },
-      { id: 'n', text: '**TLS**', group: 'next' },
+      { id: 'b', text: '## 2. 연결', color: '5' },
+      { id: 'b1', text: '**IP**' },
+      { id: 'b2', text: '**TCP**' },
+      { id: 'b3', text: '**QUIC**' },
     ],
     edges: [
-      { from: 'a', to: 'b', label: '호스트로' },
-      ...[['a', 'a1'], ['a', 'a2'], ['b', 'b1'], ['b', 'n']].map(([from, to]) => ({ from, to, plain: true })),
+      { from: 'a', to: 'b', plain: true },
+      { from: 'a', to: 'a1' },
+      { from: 'a1', to: 'a2', label: '빠진 곳은?' },
+      { from: 'b', to: 'b1' },
+      { from: 'b1', to: 'b2' },
+      { from: 'b1', to: 'b3' },
     ],
   };
   const r = d.parseMapReply(JSON.stringify(draft));
-  assert.deepEqual(r.issues.filter((i) => i.code !== 'group-one' && i.code !== 'colors'), []);
-  const at = (id) => r.map.nodes.find((n) => n.id === id);
-  const mid = (id) => at(id).x + at(id).width / 2;
-  assert.equal(at('a').y, at('b').y);
-  assert.equal(mid('a'), mid('a2'));
-  assert.equal(mid('b'), mid('n'));
-  assert.ok(at('a2').y > at('a1').y + at('a1').height);
-  assert.ok(at('next').y > at('a2').y + at('a2').height, '띠는 가장 긴 세로줄보다 아래에 온다');
-  assert.ok(at('next').x < at('a').x, '띠는 모든 단계를 가로지른다');
-  for (const e of r.map.edges) assert.deepEqual([e.fromSide, e.toSide], e.label ? ['right', 'left'] : ['bottom', 'top'], e.id);
+  assert.deepEqual(r.issues, []);
+  const on = (map) => (id) => map.nodes.find((n) => n.id === id);
+  const at = on(r.map);
+  assert.ok(at('b').y > at('a').y + at('a').height, '다음 길목은 아래 줄에 놓인다');
+  assert.ok(at('b').x > at('a').x + at('a').width, '길은 오른쪽으로 이어진다');
+  assert.ok(at('a').x < at('a1').x && at('a1').x < at('a2').x, '가지는 오른쪽으로 깊어진다');
+  assert.ok(at('b').x < at('b1').x && at('b1').x < at('b2').x, '아래 줄의 가지도 오른쪽으로 깊어진다');
+  const side = Object.fromEntries(r.map.edges.map((e) => [e.toNode, [e.fromSide, e.toSide]]));
+  assert.deepEqual(side.b, ['bottom', 'top']);
+  assert.deepEqual(side.a1, ['right', 'left']);
+  assert.deepEqual(side.b1, ['right', 'left']);
 
-  // 저장한 지도에 카드를 더하고 다시 steps 로 배치하면 같은 세로줄 끝에 붙는다
   const more = d.mapToDraft(r.map);
-  more.layout = 'steps';
-  more.nodes.push({ id: 'b2', text: '**연결 재사용**' });
-  more.edges.push({ from: 'b', to: 'b2', plain: true });
-  const again = d.parseMapReply(d.writeDraft(more), r.map).map;
-  const two = (id) => again.nodes.find((n) => n.id === id);
-  assert.ok(two('b2').y > two('b1').y && two('n').y > two('b2').y);
+  more.layout = 'road';
+  more.nodes.push({ id: 'b4', text: '**UDP**' });
+  more.edges.push({ from: 'b3', to: 'b4' });
+  const again = d.parseMapReply(d.writeDraft(more), r.map);
+  assert.deepEqual(again.issues, []);
+  assert.ok(on(again.map)('b4').x > on(again.map)('b3').x);
 });
 
 test('시리즈 지도 파일은 모두 그릴 수 있다', () => {

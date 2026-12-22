@@ -1,0 +1,186 @@
+/* 어두운 화면과 밝은 화면에서 같은 물감을 씁니다. 옷 색이 바탕과 충분히 다르고, 달빛처럼 옅은 테두리 빛(.rim)이 앞쪽을 살립니다. */
+.reader {
+  position: relative;
+  display: block;
+  aspect-ratio: 460 / 420;
+}
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.layer path {
+  fill: none;
+  stroke: #2a2420;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.grain {
+  filter: url(#reader-grain);
+}
+.layer .skin {
+  fill: #ecd3b8;
+}
+.layer .skinS {
+  fill: #cfae90;
+}
+.layer .shade {
+  fill: #bd9676;
+  stroke: none;
+  opacity: 0.5;
+}
+.layer .brow {
+  stroke: #2e2420;
+  stroke-width: 3.2;
+}
+.layer .lash {
+  stroke: #2e2420;
+  stroke-width: 2;
+}
+.layer .lip {
+  stroke: #8a4f41;
+  stroke-width: 1.9;
+}
+.layer .fine {
+  stroke: #6e5140;
+  stroke-width: 1.4;
+}
+.layer .hair {
+  fill: #4a3b33;
+  stroke: #241c18;
+}
+.layer .hd {
+  stroke: #261d19;
+  stroke-width: 1.3;
+}
+.layer .hl {
+  stroke: #b39a83;
+  stroke-width: 1.2;
+  opacity: 0.85;
+}
+.layer .hs {
+  stroke: #5a483e;
+  stroke-width: 1.5;
+}
+.layer .coat {
+  fill: #66769f;
+  stroke: #2f3850;
+}
+.layer .cshade {
+  fill: #3f4c70;
+  stroke: none;
+  opacity: 0.55;
+}
+.layer .cl {
+  stroke: #36415f;
+  stroke-width: 1.3;
+}
+.layer .pants {
+  fill: #a0957f;
+  stroke: #474033;
+}
+.layer .pantsF {
+  fill: #6f675a;
+  stroke: #3a342b;
+}
+.layer .pshade {
+  fill: #6d6454;
+  stroke: none;
+  opacity: 0.5;
+}
+.layer .pl {
+  stroke: #5c5343;
+  stroke-width: 1.3;
+}
+.layer .shoe {
+  fill: #5b4437;
+}
+.layer .sole {
+  stroke: #d5c4a8;
+  stroke-width: 2;
+}
+.layer .scarf {
+  fill: #cf9b61;
+  stroke: #6b4523;
+}
+.layer .sl {
+  stroke: #93612f;
+  stroke-width: 1.3;
+}
+.layer .fr {
+  stroke: #cf9b61;
+  stroke-width: 2.2;
+}
+.layer .cover {
+  fill: #8a574c;
+}
+.layer .paper {
+  fill: #f4ead8;
+  stroke: #5a4c3c;
+  stroke-width: 1.3;
+}
+.layer .type {
+  stroke: #9b8e78;
+  stroke-width: 1.2;
+}
+.layer .rim {
+  stroke: #f3e3c2;
+  stroke-width: 2;
+  opacity: 0.6;
+}
+/* 고개를 천천히 숙였다 들고, 목도리 끝은 바람에 조금 흔들립니다. */
+.nod {
+  transform-origin: 22% 34%;
+  animation: nod 7s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes nod {
+  0%,
+  25% {
+    transform: rotate(-1.2deg);
+  }
+  80%,
+  100% {
+    transform: rotate(2.4deg);
+  }
+}
+.sway {
+  transform-origin: 29% 41%;
+  animation: sway 4.6s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes sway {
+  from {
+    transform: rotate(1.6deg);
+  }
+  to {
+    transform: rotate(-3.4deg);
+  }
+}
+/* 책장 한 장이 0.6초쯤에 걸쳐 넘어가고, 다음 장까지는 읽느라 멈춥니다. */
+.layer .turn {
+  opacity: 0;
+  animation: turn 6s steps(1) calc(1.2s + var(--k) * 60ms) infinite;
+}
+@keyframes turn {
+  0% {
+    opacity: 1;
+  }
+  1%,
+  100% {
+    opacity: 0;
+  }
+}
+:global([data-settling]) :is(.nod, .sway, .turn) {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nod,
+  .sway,
+  .layer .turn {
+    animation: none;
+  }
+}

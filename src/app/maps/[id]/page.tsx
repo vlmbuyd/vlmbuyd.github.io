@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { mapList, readCanvas } from '../read';
+import { readConcepts } from '../concepts';
 import ConceptCanvas from '../ConceptCanvas';
 
 type Props = { params: Promise<{ id: string }> };
@@ -15,5 +16,9 @@ export default async function MapPage({ params }: Props) {
   const { id } = await params;
   const record = mapList().find((m) => m.id === id);
   if (!record) notFound();
-  return <ConceptCanvas key={id} canvas={readCanvas(id)} {...record} />;
+  const canvas = readCanvas(id);
+  const all = await readConcepts(record.series);
+  // 이 지도에 있는 카드의 설명만 보냅니다.
+  const mine = Object.entries(all).filter(([card]) => canvas.nodes.some((n) => n.id === card));
+  return <ConceptCanvas key={id} canvas={canvas} concepts={mine.length ? Object.fromEntries(mine) : undefined} {...record} />;
 }

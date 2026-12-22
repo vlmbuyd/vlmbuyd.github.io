@@ -130,6 +130,196 @@
   min-width: 0;
   min-height: 0;
 }
+.hint {
+  position: absolute;
+  z-index: 4;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 16px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  color: var(--accent-strong);
+  font-size: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* 길을 따라가는 지도(road.ts). 어느 카드를 흐리게 할지는 roadStyle 이 --fade 와 --words 로 정합니다. */
+.stage[data-road] :global(:is(.atlas-node, .atlas-edge, .atlas-edge-label)) {
+  opacity: var(--fade, 1);
+  transition: opacity 0.45s var(--ease);
+}
+.stage[data-road] :global(.atlas-node[data-dim]) {
+  --fade: 0.2;
+}
+.stage[data-road] :global(.atlas-edge[data-dim]) {
+  opacity: 0.12;
+}
+.stage[data-road] :global(.atlas-edge-line) {
+  stroke-width: var(--road-line, 2.25px);
+}
+.stage[data-road] :global(.atlas-node) {
+  border-radius: 16px;
+}
+.stage[data-road] :global(.atlas-node:not([data-color])) {
+  border-color: var(--line-strong);
+}
+.stage[data-road] :global(.atlas-node--text > .atlas-body) {
+  padding: 0 28px;
+}
+.stage[data-road] :global(.atlas-md) {
+  opacity: var(--words, 1);
+  transition: opacity 0.45s var(--ease);
+  color: var(--text-2);
+  font-size: 18px !important;
+  line-height: 1.5;
+}
+.stage[data-road] :global(.atlas-md h3) {
+  color: var(--text);
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.stage[data-road] :global(.atlas-md h2) {
+  color: var(--text);
+  font-size: 32px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+.stage[data-road] :global(.atlas-md h2 + *) {
+  margin-top: 8px;
+  font-size: 19px;
+}
+.stage[data-road] :global(.atlas-md h3 + *) {
+  margin-top: 6px;
+  font-size: 17.5px;
+}
+.stage[data-road] :global(.atlas-md code) {
+  margin-left: 4px;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.stage[data-road] :global(.atlas-md p code:first-child) {
+  margin-left: 0;
+}
+.stage[data-road] :global(.atlas-edge-label) {
+  font-size: 17px;
+}
+.journey {
+  position: absolute;
+  z-index: 4;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  background: var(--glass);
+  border: var(--rule);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+  font-size: 15px;
+}
+.journey > span {
+  padding-inline: 14px 8px;
+  color: var(--text-2);
+}
+.journey button {
+  min-width: 112px;
+  min-height: 42px;
+  padding: 6px 14px;
+  border-radius: 11px;
+  color: var(--text-2);
+}
+.journey button:first-child {
+  text-align: left;
+}
+.journey button:last-child {
+  text-align: right;
+}
+.journey button:disabled {
+  visibility: hidden;
+}
+.journey button[data-go] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+.journey button:enabled:is(:hover, :focus-visible) {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.journey .here {
+  display: grid;
+  justify-items: center;
+  padding-block: 2px;
+  line-height: 1.35;
+}
+.journey .here strong {
+  color: var(--text);
+  font-size: 16px;
+}
+.journey .here small span {
+  display: none;
+}
+.journey small {
+  color: var(--text-3);
+  font: 12px var(--font-mono);
+}
+.stage[data-road] .hint {
+  top: 14px;
+  bottom: auto;
+}
+@media (max-width: 1080px) {
+  .journey {
+    bottom: 76px;
+  }
+}
+@media (max-width: 880px) {
+  /* 손가락으로 벌려 확대할 수 있으니 단추는 개념 이동만 남깁니다. */
+  .stage[data-road] :is(.overview, .controls) {
+    display: none;
+  }
+  .journey .here small span {
+    display: inline;
+  }
+  .journey {
+    bottom: 16px;
+    font-size: 14px;
+  }
+  .journey button {
+    min-width: 92px;
+    padding-inline: 10px;
+  }
+  .journey > span {
+    display: none;
+  }
+}
+@media (min-width: 881px) {
+  .hint {
+    top: auto;
+    bottom: 26px;
+  }
+}
+.stage[data-concepts] {
+  overflow: clip;
+}
+.stage[data-concepts] :global(.atlas-edge-label) {
+  border-color: transparent;
+  color: var(--text-2);
+  font-size: 15px;
+  white-space: nowrap;
+}
+.stage[data-concepts] :global(.atlas-node--text) {
+  cursor: pointer;
+}
+.stage[data-concepts] :global(.atlas-node--text:hover) {
+  border-color: var(--accent);
+}
 .frame:focus-visible {
   outline-offset: -2px;
 }
@@ -422,14 +612,31 @@
   --hl-o: #179299;
   --hl-u: #7c7f93;
 }
+/* 묶음 이름표는 지도를 줄여도 화면에서 같은 크기로 남습니다. 묶음 안의 묶음은 멀어지면 숨깁니다(sections.ts). */
 .stage :global(.atlas-group-label) {
-  background: none;
-  padding-inline: 2px;
-  font-size: 23px;
-  font-weight: 600;
+  --label: max(1, calc(1 / var(--atlas-k, 1)));
+  z-index: 1;
+  margin: 0;
+  padding: 4px 11px;
+  max-width: max(100% / var(--label), 130px);
+  transform: scale(var(--label)) translateY(-6px);
+  transform-origin: left bottom;
+  border-radius: 8px;
+  font-size: 18px;
+  font-weight: 650;
 }
 .stage :global(.atlas-node--group[data-color] .atlas-group-label) {
-  background: none;
+  color: var(--section-ink, var(--bg));
+  /* 밝은 이름표에는 어두운 글자를, 어두운 이름표에는 흰 글자를 씁니다. */
+  color: var(--section-ink, oklch(from var(--atlas-card) clamp(0.18, (0.7 - l) * 1000, 1) 0 0));
+  background: var(--section-paper, var(--atlas-card));
+}
+/* 글자가 읽히지 않을 만큼 멀어지면 카드는 상자만 남깁니다. */
+.stage :global(.atlas-body) {
+  transition: opacity 0.18s;
+}
+.stage[data-far]:not([data-road]) :global(.atlas-node:not([data-media], [data-editing]) > .atlas-body) {
+  opacity: 0;
 }
 .stage :global(.atlas-md) {
   font-size: 16px;
