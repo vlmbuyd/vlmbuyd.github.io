@@ -35,8 +35,16 @@
   --pencil-oat: #e2d8c3;
   /* 사진 인화지 */
   --photo-paper: #efe9dc;
+  --photo-white: #fbf8f1;
   --photo-ink-2: #5a554b;
   --photo-ink-3: #7c776c;
+  /* 소개 페이지의 밤 언덕 */
+  --hill-sky: #0b1322;
+  --hill-mid: #12304a;
+  --hill-low: #3c7a80;
+  --hill-star: #ffe2a0;
+  --hill-text: #f4eddd;
+  --hill-text-2: #c3ccd2;
   /* 밤하늘 썸네일 카드 */
   --night-bg: #121315;
   --night-ink: #f4eddd;

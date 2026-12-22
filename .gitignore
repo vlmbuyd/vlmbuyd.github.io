@@ -9,3 +9,4 @@ out/
 desktop/dist/
 desktop/ui/
 desktop/build/
+__pycache__/

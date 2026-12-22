@@ -36,6 +36,8 @@ const shared = [
   ...Object.entries(t.PENCILS).map(([k, v]) => [`--pencil-${k}`, v.toLowerCase()]),
   ['/* 사진 인화지 */'],
   ...Object.entries(t.PHOTO).map(([k, v]) => [`--photo-${kebab(k)}`, v.toLowerCase()]),
+  ['/* 소개 페이지의 밤 언덕 */'],
+  ...Object.entries(t.HILL).map(([k, v]) => [`--hill-${kebab(k)}`, v.toLowerCase()]),
   ['/* 밤하늘 썸네일 카드 */'],
   ...Object.entries(t.LOOKS.night).map(([k, v]) => [`--night-${k}`, v.toLowerCase()]),
   ['/* 우주 낙서 포인트 */'],

@@ -138,7 +138,13 @@ export const LOOKS = {
  * 사진 인화지. 회고 사진(폴라로이드), 글 속 사진 액자, 그림책 속 사진처럼 테마와 상관없이 늘 밝은 종이 위에 놓는 것들.
  * 인화지 위 글자도 테마를 따라가지 않고 이 두 색만 씁니다.
  */
-export const PHOTO = { paper: '#EFE9DC', ink2: '#5A554B', ink3: '#7C776C' } as const;
+export const PHOTO = { paper: '#EFE9DC', white: '#FBF8F1', ink2: '#5A554B', ink3: '#7C776C' } as const;
+
+/**
+ * 소개 페이지의 밤 언덕. 붓으로 칠한 그림(scripts/paint/hill.py)과 이어지는 하늘 색이라 테마와 상관없이 늘 밤입니다.
+ * sky 는 꼭대기, mid 는 가운데, low 는 언덕 너머 하늘이고 star 는 이야기마다 켜지는 별입니다.
+ */
+export const HILL = { sky: '#0B1322', mid: '#12304A', low: '#3C7A80', star: '#FFE2A0', text: '#F4EDDD', text2: '#C3CCD2' } as const;
 
 /**
  * 우주 낙서 포인트. 어두운 스케치북 무드를 그대로 두고, 작은 순간에만 행성, 궤도, 별, 망원경, 우주선 낙서를 얹습니다.

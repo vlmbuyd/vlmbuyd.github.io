@@ -16,7 +16,6 @@
 | | |
 | --- | --- |
 | **[프로젝트](https://vlmbuyd.github.io/projects/)** | 직접 만든 서비스와 그 안에서 고민한 과정입니다. |
-| **[활동](https://vlmbuyd.github.io/activities/)** | 함께 배우고 만들며 지나온 자리입니다. |
 | **[글](https://vlmbuyd.github.io/posts/)** | 개발하며 부딪힌 문제와 결정, 그리고 회고입니다. |
 | **[서재](https://vlmbuyd.github.io/shelf/)** | 책처럼 엮은 학습 노트와 감상평, 짧은 생각들입니다. |
 
