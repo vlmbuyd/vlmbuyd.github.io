@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CELL, Likes } from './puppet/likes';
+import { DUSK } from './puppet/painter';
 import { play } from './puppet/run';
 import s from './about.module.css';
 
@@ -23,7 +24,7 @@ export default function LikesStage({ children }: { children: ReactNode }) {
         return { x: r.left - at.left, y: r.top - at.top, k: r.width / CELL.w, on: r.bottom > -40 && r.top < innerHeight + 40 };
       });
     });
-    const { stop } = play({ canvas: cv, frame: () => ({ x: 0, y: 0, k: 1 }), show: () => show, ready: () => setLive(true), lost: () => setLive(false) });
+    const { stop } = play({ canvas: cv, frame: () => ({ x: 0, y: 0, k: 1 }), show: () => show, ready: () => setLive(true), lost: () => setLive(false), paper: DUSK });
     /* scripts/ink/stills.mjs 가 칸마다 보기 좋은 순간을 고릅니다. */
     const pose = (e: Event) => show.pose(...(e as CustomEvent<[number, number]>).detail);
     cv.addEventListener('ink-pose', pose);

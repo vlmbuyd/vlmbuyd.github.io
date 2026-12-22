@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import clsx from 'clsx';
-import s from './about.module.css';
+import s from './torn.module.css';
 
 /** 빌드할 때마다 같은 자리에 찍히도록 씨앗이 있는 난수를 씁니다. */
 export function seeded(seed: number) {

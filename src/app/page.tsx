@@ -4,7 +4,8 @@ import Link from 'next/link';
 import HeroStory from '@/components/HeroStory';
 import WritingBento, { type BentoItem } from '@/components/WritingBento';
 import ProjectCard from '@/components/ProjectCard';
-import Contact from '@/components/Contact';
+import NightClosing from '@/app/about/NightClosing';
+import Torn from '@/app/about/Torn';
 import Journey from '@/components/Journey';
 import { artFor, getPosts, getProjects, toSummary, type PostSummary } from '@/lib/content';
 import { getBooks } from '@/lib/books';
@@ -113,7 +114,9 @@ export default function Home() {
         <WritingBento items={writing} label="반응이 좋았던 글과 최근 글" heads={['반응이 좋았던 글', '최근에 올린 글']} />
       </section>
       <Journey />
-      <Contact />
+      <NightClosing top={29} shared>
+        <Torn seed={29} side="top" />
+      </NightClosing>
     </div>
   );
 }

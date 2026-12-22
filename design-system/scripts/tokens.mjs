@@ -32,6 +32,8 @@ const shared = [
   ['/* 종이와 먹 */'],
   ['--paper', t.PAPER.toLowerCase()],
   ['--ink', t.INK.toLowerCase()],
+  ['--paper-dusk', t.DUSK_PAPER.bg.toLowerCase()],
+  ['--paper-dusk-lift', t.DUSK_PAPER.lift.toLowerCase()],
   ['/* 색연필 */'],
   ...Object.entries(t.PENCILS).map(([k, v]) => [`--pencil-${k}`, v.toLowerCase()]),
   ['/* 사진 인화지 */'],

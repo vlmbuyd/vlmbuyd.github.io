@@ -6,7 +6,7 @@
  * 그림은 처음부터 <img> 로 보이고, 준비되면 같은 자리에 캔버스를 겹칩니다. 화면 밖, 화면을 옮기는 동안, 움직임 줄이기 설정에서는 그리지 않습니다.
  */
 import { useEffect, useRef } from 'react';
-import s from './about.module.css';
+import s from './night.module.css';
 
 const VERT = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
 const FRAG = `precision highp float;varying vec2 v;uniform sampler2D img;uniform sampler2D wind;uniform float t;uniform float ear;
@@ -230,8 +230,8 @@ export default function NightHill() {
 
   return (
     <div ref={box} className={s.hill}>
-      <img src="/about/hill.webp" width={2400} height={1200} alt="밤 언덕에 노란 목도리를 두르고 앉아 별을 보는 사람과 같은 목도리를 두른 작은 검은 고양이의 뒷모습. 옆에는 사과가 빛나는 검은 노트북과 야구공이 놓여 있습니다." loading="lazy" decoding="async" />
-      <img src="/about/hill-tail-rest.webp" width={380} height={320} alt="" className={s.restTail} loading="lazy" decoding="async" />
+      <img src="/about/hill.webp" data-img="done" width={2400} height={1200} alt="밤 언덕에 노란 목도리를 두르고 앉아 별을 보는 사람과 같은 목도리를 두른 작은 검은 고양이의 뒷모습. 사람은 회색 헤드셋을 썼고, 옆에는 사과가 빛나는 검은 노트북과 야구공이 놓여 있습니다." loading="lazy" decoding="async" />
+      <img src="/about/hill-tail-rest.webp" data-img="done" width={380} height={320} alt="" className={s.restTail} loading="lazy" decoding="async" />
       <canvas ref={canvas} aria-hidden="true" />
       <span className={s.apple} aria-hidden="true" />
       <span className={s.pet} onPointerEnter={() => flick.current()} onPointerDown={() => flick.current()} aria-hidden="true" />

@@ -13,6 +13,7 @@ import { track } from '@/scripts/analytics';
 import { Cover as Show, coverBox } from './puppet/cover';
 import { readLetters } from './puppet/letters';
 import { play } from './puppet/run';
+import { DUSK } from './puppet/painter';
 import s from './about.module.css';
 
 /** 표지와 이야기 무대가 주고받는 신호 */
@@ -71,7 +72,7 @@ export default function Cover({ style, paper, label, children }: { style: CSSPro
       const [a, b] = [box.getBoundingClientRect(), cv.getBoundingClientRect()];
       return coverBox(a.left - b.left, a.top - b.top, a.width);
     };
-    const { stop } = play({ canvas: cv, frame, show: () => (document.querySelector('[data-settling]') ? null : show.current), ready: () => setLive(true), lost: () => setLive(false) });
+    const { stop } = play({ canvas: cv, frame, show: () => (document.querySelector('[data-settling]') ? null : show.current), ready: () => setLive(true), lost: () => setLive(false), paper: DUSK });
 
     let seen = true;
     const io = new IntersectionObserver(([e]) => {
@@ -140,7 +141,7 @@ export default function Cover({ style, paper, label, children }: { style: CSSPro
           </a>
         </div>
         <div ref={spot} className={s.ink} data-live={live || undefined}>
-          <img src="/about/still-cover.webp" width={1170} height={920} fetchPriority="high" decoding="sync" alt="노란 목도리를 두르고 무릎을 세워 앉아 사과 로고가 빛나는 검은 노트북을 보는 사람과, 곁에 앉은 검은 고양이를 붓으로 그린 그림" />
+          <img src="/about/still-cover.webp" data-img="done" width={1170} height={920} fetchPriority="high" decoding="sync" alt="노란 목도리를 두르고 무릎을 세워 앉아 사과 로고가 빛나는 검은 노트북을 보는 사람과, 곁에 앉은 검은 고양이를 붓으로 그린 그림" />
         </div>
       </div>
       <canvas ref={canvas} className={s.players} aria-hidden="true" />

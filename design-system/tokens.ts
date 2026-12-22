@@ -92,6 +92,8 @@ export type ThemeName = keyof typeof THEMES;
 /** 종이와 먹. 종이 썸네일의 선과 바탕, 빗금 색입니다. 테마와 상관없이 늘 같습니다. */
 export const INK = '#1C1B19';
 export const PAPER = '#F3EEE3';
+/** 소개 페이지의 종이. 어두운 화면들 사이에서 눈이 부시지 않게, 해가 기운 방의 종이처럼 한 톤 낮춥니다. lift 는 찢긴 단면과 인형의 흰 살입니다. */
+export const DUSK_PAPER = { bg: '#DDD4C2', lift: '#EAE3D5' } as const;
 
 /**
  * 색연필. 어두운 화면에서도 탁하지 않도록 채도를 살짝 눌러 분필과 색연필 중간 톤으로 맞췄습니다.

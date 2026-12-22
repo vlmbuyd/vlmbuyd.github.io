@@ -47,7 +47,7 @@ function Words({ field, from }: { field: Field; from: number }) {
   );
 }
 
-const Still = ({ page }: { page: number }) => <img src={`/about/still-${page + 1}.webp`} width={VIEW.w * 2} height={VIEW.h * 2} alt="" loading="lazy" decoding="async" />;
+const Still = ({ page }: { page: number }) => <img src={`/about/still-${page + 1}.webp`} data-img="done" width={VIEW.w * 2} height={VIEW.h * 2} alt="" loading="lazy" decoding="async" />;
 
 const images = new Map<number, Promise<HTMLImageElement>>();
 function load(i: number) {
@@ -349,7 +349,7 @@ export default function StoryStage({ style, children }: { style?: CSSProperties;
       }}
     >
       <div className={s.scenery} aria-hidden="true">
-        <img src={src(0)} alt="" width={1600} height={900} loading="lazy" decoding="async" />
+        <img src={src(0)} data-img="done" alt="" width={1600} height={900} loading="lazy" decoding="async" />
         <canvas ref={canvas} />
       </div>
       {children}

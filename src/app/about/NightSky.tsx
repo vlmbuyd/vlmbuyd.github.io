@@ -9,7 +9,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { seeded } from './Torn';
-import s from './about.module.css';
+import s from './night.module.css';
 
 type Star = { x: number; y: number; r: number; a: number; pace: number; at: number; warm: boolean; deep: number };
 type Meteor = { x: number; y: number; vx: number; vy: number; age: number; life: number; w: number };

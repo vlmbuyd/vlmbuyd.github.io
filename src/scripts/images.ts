@@ -43,7 +43,7 @@ let near: IntersectionObserver | undefined;
 
 function mark(img: HTMLImageElement) {
   if (img.complete) ratio(img);
-  if (img.dataset.img) return;
+  if (img.dataset.img) return; // 멈춘 그림처럼 처음부터 done 을 달아 둔 그림에는 기다리는 화면을 깔지 않습니다
   if (img.complete) {
     if (img.naturalWidth === 0 && img.getAttribute('src')) fail(img);
     // 스크립트가 붙기 전에 이미 다 받은 그림. 뒤에 깔린 미리보기만 걷고 움직이지 않습니다.

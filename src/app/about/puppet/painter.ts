@@ -6,6 +6,7 @@
  * 좌표는 바닥글의 작은 사람(Sitter)과 같은 낙서 칸이고, 위쪽이 음수입니다.
  */
 import atlas from './atlas.json';
+import { DUSK_PAPER } from '@ds/tokens';
 import { sheetUrl } from './sheets';
 
 type Piece = { uv: number[]; box?: number[]; core?: number; on?: number }; // on 이 1이면 물건 장
@@ -18,6 +19,8 @@ type Look = { tint?: Tint; alpha?: number };
 const pieces = atlas as unknown as Record<string, Piece>;
 const SHEETS = ['people', 'things'] as const;
 const WHITE: Tint = [1, 1, 1];
+/** 소개 페이지 종이 위에 오려 붙인 인형의 테두리 색 */
+export const DUSK = [1, 3, 5].map((i) => parseInt(DUSK_PAPER.lift.slice(i, i + 2), 16) / 255) as unknown as Tint;
 export const DEG = Math.PI / 180;
 
 const VERT = `#version 300 es

@@ -3,11 +3,9 @@ import Link from 'next/link';
 import { preload } from 'react-dom';
 import clsx from 'clsx';
 import BrandIcon from '@/components/BrandIcon';
-import CopyMail from '@/components/CopyMail';
 import { lineBreaks } from '@/components/Lines';
 import Screen from '@/components/Screen';
 import SketchFrame from '@/components/sketch/SketchFrame';
-import SocialLinks from '@/components/SocialLinks';
 import { TRAITS } from '@/data/about';
 import copy from '@/data/page-copy.json';
 import { SKILLS } from '@/data/resume';
@@ -16,8 +14,7 @@ import { getArchive } from '@/lib/content';
 import { sheetUrl } from './puppet/sheets';
 import Cover from './Cover';
 import LikesStage from './LikesStage';
-import NightHill from './NightHill';
-import NightSky from './NightSky';
+import NightClosing from './NightClosing';
 import StoryStage from './StoryStage';
 import PencilUnderline from '@/components/PencilUnderline';
 import Torn, { seeded, tornClip } from './Torn';
@@ -266,7 +263,7 @@ export default function AboutPage() {
             {LIKES.map(({ n, href, label }) => (
               <article key={n} data-reveal="">
                 <div data-cell="" className={s.cell}>
-                  <img src={`/about/still-like-${n}.webp`} width={680} height={540} alt="" loading="lazy" decoding="async" />
+                  <img src={`/about/still-like-${n}.webp`} data-img="done" width={680} height={540} alt="" loading="lazy" decoding="async" />
                 </div>
                 <h3>
                   <T field={`좋아 ${n} 제목`} />
@@ -285,26 +282,9 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className={s.night} id="contact" aria-label="맺음말" style={tornClip(undefined, 64)}>
+      <NightClosing>
         <Torn seed={29} side="top" over />
-        <NightSky />
-        <div className={s.closing} data-reveal="">
-          <h2>
-            <T field="맺음 인사" />
-          </h2>
-          <p>
-            <T field="맺음" />
-          </p>
-          <CopyMail className={s.mail} data-ph="contact_email">
-            <SketchFrame seed="about:mail" radius={16} className={s.mailFrame} />
-            <BrandIcon id="email" size={26} />
-            {SITE.links.email}
-          </CopyMail>
-          <SocialLinks ids={['github', 'velog', 'linkedin']} size={28} className={s.channels} />
-        </div>
-        <NightHill />
-        <Torn seed={64} side="bottom" />
-      </section>
+      </NightClosing>
     </div>
   );
 }

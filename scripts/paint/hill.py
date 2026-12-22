@@ -365,6 +365,27 @@ def hair(s):
         s.stroke(small_(bend(np.array([x, y - 10]) + rng.normal(0, 2, 2), np.pi / 2 + (1084 - x) / 420, rng.uniform(12, 22), 0, 5)), rng.uniform(1.6, 2.8), (lo, md))
 
 
+CUSHION = ('#0d0f14', '#2b2f38', '#555b66')
+SHELL = ('#262a32', '#747a84', '#c3c7cd')
+
+
+def headset(s):
+    """표지와 이야기에서 쓰던 회색 헤드셋. 머리띠가 정수리를 넘어가고, 덮개가 양쪽 귀를 감쌉니다.
+    붓질이 난수를 따로 써서, 헤드셋을 고쳐도 풀과 별빛은 한 올도 달라지지 않습니다."""
+    global rng
+    keep, rng = rng, np.random.default_rng(77)
+    cx, cy, rx, ry = 1083, 398, 86, 74
+    arc = [(cx + rx * np.cos(a), cy + ry * np.sin(a)) for a in np.linspace(-np.pi * 0.99, -np.pi * 0.01, 15)]
+    limb(s, [(x, y + 4) for x, y in arc], (7, 8, 8.5, 8, 7), CUSHION, '#7d8794', 500, 21, 0.3)  # 머리에 닿는 안쪽 쿠션
+    limb(s, arc, (6, 7.5, 8, 7.5, 6), SHELL, RIM, 900, 22, 0.9)
+    for k in (-1, 1):
+        x = lambda d: cx + k * d
+        limb(s, [(x(78), 386), (x(80), 408), (x(77), 430)], (13, 15.5, 13), CUSHION, '#7d8794', 420, 23, 0.3)  # 귀를 덮는 쿠션
+        limb(s, [(x(91), 384), (x(94), 408), (x(90), 432)], (10.5, 14, 10.5), SHELL, RIM, 620, 24, 0.95 if k > 0 else 0.35)
+        s.stroke(spline([(x(92), 394), (x(94.5), 408), (x(91.5), 423)]), 2, (c('#3a3f49'), c('#5b616c')), taper=5)
+    rng = keep
+
+
 # ── 고양이 ────────────────────────────────────────────────────────────
 def coal(p, shade):
     """검은 털. 별빛이 닿는 쪽만 푸르스름하게 살아납니다."""
@@ -525,6 +546,7 @@ def paint():
     cat(big)
     lay(s, small(big))
     hair(s)
+    headset(s)
     scarf_tail(s)
     scarf(s)
     flowers(s)

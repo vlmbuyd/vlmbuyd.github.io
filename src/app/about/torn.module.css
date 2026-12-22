@@ -1,0 +1,22 @@
+/* ── 찢은 종이 끝. 구역 자체를 찢긴 모양으로 오려 내므로(Torn.tsx) 뒤 바탕의 결이 끊기지 않습니다. ── */
+.torn {
+  position: absolute;
+  left: 0;
+  z-index: 3;
+  width: 100%;
+  height: var(--torn);
+  pointer-events: none;
+}
+.top {
+  top: -1px;
+}
+.bottom {
+  bottom: -1px;
+  transform: scaleY(-1);
+}
+.pulp {
+  fill: var(--photo-white);
+}
+.paper {
+  fill: var(--paper);
+}

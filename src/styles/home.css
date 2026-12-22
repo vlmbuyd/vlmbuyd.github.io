@@ -1,3 +1,7 @@
+.home {
+  --torn: clamp(30px, 4vw, 56px);
+  overflow-x: clip;
+}
 .home .section {
   padding-block: clamp(46px, 6vw, 80px);
 }

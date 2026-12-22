@@ -277,15 +277,17 @@ export class Person {
 
   /**
    * root 는 그리기 시작할 자리. 먼 팔은 몸에 가린 윗부분을 빼고 자판 위에 한 번 더 그립니다.
-   * 다시 그리는 팔은 시작하는 곳을 흐리게 이어, 몸 뒤로 그린 팔과 끊겨 보이지 않게 합니다.
+   * 다시 그리는 팔은 결을 몸 뒤로 그린 팔과 똑같이 맞추고, 흰 테두리는 이음매를 지난 뒤부터 두릅니다. 반투명하게 겹치면 검은 소매에 회색 띠가 생깁니다.
    */
   private arm(p: Painter, from: Pt, to: Pt, a: number, k: number, hand: Hand, front: boolean, root = 0) {
     const { joint, end } = reach(from, to, 29 * this.v.arm, 34 * this.v.arm, k);
     const all = even(limb(from, joint, end, 0.5), 24);
-    const pts = all.slice(Math.round(root * 24));
+    const first = Math.round(root * 24);
+    const pts = all.slice(first);
+    const from0 = first / 24;
     const thick = shape([0, 7.4], [0.18, 9], [0.5, 8.6], [1, 6.2]);
     const long = 60 * this.v.arm;
-    const w = (s: number) => thick(lerp(root, 1, s)) * (root ? 1 : cap(s * long + 1.2, 7)); // 어깨는 둥글게 몸에 묻힙니다
+    const w = (s: number) => thick(lerp(from0, 1, s)) * cap(s * long * (1 - from0) + (root ? 0.4 : 1.2), 7); // 어깨는 둥글게 몸에 묻힙니다
     const dark = !PAPER_TOPS.has(this.wear.top ?? 'coat');
     const fore = Math.atan2(end[1] - joint[1], end[0] - joint[0]) / DEG;
     const g = this.gait * (1 - this.load);
@@ -305,10 +307,9 @@ export class Person {
         p.sprite('hand-type', 0, 0); // 두 손 모두 같은 손등과 손가락 네 개로 그립니다
       }
     });
-    const rim = (s: number) => w(s) + 0.85 * clamp((s - 0.06) * (root ? 2.4 : 6));
-    const soft = root ? (s: number) => ease(clamp(s / 0.2)) : 1;
-    p.ribbon(dark ? 'paper' : 'edge', pts, rim, { grow: dark ? 0 : 0.25, alpha: soft });
-    p.ribbon(this.wear.sleeve ?? 'sleeve', pts, w, { tint: this.wear.tint, alpha: soft });
+    const rim = (s: number) => (root ? w(s) - 1.2 + 2.05 * ease((s - 0.2) / 0.25) : w(s) + 0.85 * clamp((s - 0.06) * 6));
+    p.ribbon(dark ? 'paper' : 'edge', pts, rim, { grow: dark ? 0 : 0.25 });
+    p.ribbon(this.wear.sleeve ?? 'sleeve', pts, w, { tint: this.wear.tint, from: from0 });
     if (front && this.wear.patch) {
       const [a, b] = [all[6], all[9]];
       p.sprite(this.wear.patch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (Math.atan2(b[1] - a[1], b[0] - a[0]) / DEG - 90) * 0.5, -1.16, 1.16); // 사자가 앞을 봅니다
