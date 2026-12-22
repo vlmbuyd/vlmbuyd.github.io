@@ -7,7 +7,7 @@ import { loadImage } from '@/lib/repaint';
 import { DUSK_PAPER, INK, PAPER } from '@ds/tokens';
 import { Painter, clamp, ease } from '../puppet/painter';
 import type { Scene } from '../puppet/scenes';
-import { BLACK, SET, deep, grain, lit, loadBits, loadRide, seed, type Duo, type Spec } from './set';
+import { BLACK, SET, deep, grain, lit, loadBits, loadFans, loadRide, seed, type Duo, type Spec } from './set';
 
 /** 캔버스가 칸 밖으로 더 나온 폭. story.module.css 의 --bleed 와 같습니다. */
 export const BLEED = 28;
@@ -119,7 +119,7 @@ export function mount(root: HTMLElement, specs: Record<string, Spec>, touched: (
   const find = (name: string) => cells.find((c) => c.name === name);
 
   const ready = () =>
-    (opening ??= Promise.all([Painter.open(paper), loadBits().catch(() => {}), loadRide()]).then(([p]) => {
+    (opening ??= Promise.all([Painter.open(paper), loadBits().catch(() => {}), loadFans(), loadRide()]).then(([p]) => {
       if (dead || !p) return false;
       painter = p;
       wake();

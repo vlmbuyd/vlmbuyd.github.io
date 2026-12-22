@@ -55,7 +55,7 @@ export const PAGES: Page[] = [
     ch: 1,
     cuts: [
       { name: 'game', at: { l: [0, 0, 53, 96], p: [0, 0, 100, 50] }, secs: 6, touch: '주사위를 눌러 보세요.', rest: 4.5, mood: { strings: 0.06 }, alt: '연습장에서 이어진 말판 위를 보라색 괴물이 한 칸씩 뛰어가고 친구가 응원하는 모습' },
-      { name: 'faces', at: { l: [57, 4, 43, 46], p: [0, 51, 100, 21] }, text: { l: [57, 57, 43], p: [0, 74.5, 100] }, say: [2, REST], secs: 9, mood: { strings: 0.28 }, alt: '연습장을 보여 주는 아이 앞에서 웃고 있는 친구 셋의 얼굴' },
+      { name: 'faces', at: { l: [57, 4, 43, 46], p: [0, 51, 100, 21] }, text: { l: [57, 57, 43], p: [0, 74.5, 100] }, say: [2, REST], secs: 9, mood: { strings: 0.28 }, alt: '들어 보인 연습장 너머로 하나둘 모여들어 환하게 웃는 친구들의 얼굴' },
     ],
   },
   {
@@ -84,7 +84,7 @@ export const PAGES: Page[] = [
     ch: 4,
     from: 'below',
     head: { l: [0, 72, 40], p: P_HEAD },
-    cuts: [{ name: 'festival', at: { l: [0, 0, 100, 66], p: P_CUT }, text: { l: [44, 73.5, 34], p: P_TEXT }, say: [0, 3], secs: 12, mood: { strings: 0.46 }, alt: '줄전구가 켜진 축제에서 QR 피켓을 들고 사람들을 부르는 모습' },
+    cuts: [{ name: 'festival', at: { l: [0, 0, 100, 66], p: P_CUT }, text: { l: [44, 73.5, 34], p: P_TEXT }, say: [0, 3], secs: 12, mood: { strings: 0.46 }, alt: '줄전구가 켜진 축제에서 QR 피켓을 들고 인파 사이를 걷고, 지나치던 사람들이 휴대폰을 들어 찍는 모습' },
       { name: 'phone', at: { l: [81, 34, 19, 64], p: [68, 45, 29, 24] }, secs: 6, mood: { strings: 0.34 }, alt: '축제 지도와 공연 시각이 뜬 휴대폰 화면' }],
   },
   {
@@ -97,20 +97,20 @@ export const PAGES: Page[] = [
     ch: 5,
     head: { l: [0, 1, 46], p: P_HEAD },
     cuts: [
-      { name: 'learning', at: { l: [0, 28, 48.5, 72], p: [0, 18.5, 100, 27.5] }, text: { l: [51.5, 3, 48], p: [0, 77.5, 100] }, say: [0, 3], secs: 9, touch: '손을 들어 물어봅니다.', rest: 3.6, mood: { strings: 0.31 }, alt: '나무 아래 왼쪽에 앉아 워크북을 보며 배우는 모습' },
-      { name: 'leading', at: { l: [51.5, 28, 48.5, 72], p: [0, 48, 100, 27.5] }, text: { l: [51.5, 3, 48], p: [0, 77.5, 100] }, say: [3, REST], secs: 9, touch: '이번에는 질문에 답합니다.', rest: 3.6, mood: { strings: 0.43 }, alt: '같은 나무 아래 이번에는 오른쪽에 앉아 다른 사람에게 알려 주는 모습' },
+      { name: 'learning', at: { l: [0, 28, 48.5, 72], p: [0, 18.5, 100, 27.5] }, text: { l: [51.5, 3, 48], p: [0, 77.5, 100] }, say: [0, 3], secs: 9, touch: '눌러서 물어보세요.', rest: 3.6, mood: { strings: 0.31 }, alt: '나무 아래 무릎을 맞대고 앉아 옆 사람이 짚어 주는 워크북을 들여다보며 배우는 모습' },
+      { name: 'leading', at: { l: [51.5, 28, 48.5, 72], p: [0, 48, 100, 27.5] }, text: { l: [51.5, 3, 48], p: [0, 77.5, 100] }, say: [3, REST], secs: 9, touch: '이번에는 질문에 답해 보세요.', rest: 3.6, mood: { strings: 0.43 }, alt: '같은 나무 아래 이번에는 오른쪽에 앉아 다른 사람의 워크북을 짚어 가며 알려 주는 모습' },
     ],
   },
   {
     ch: 6,
     from: 'below',
     dark: true,
-    head: { l: [66, 6, 34], p: P_HEAD },
-    cuts: [{ name: 'script', full: -0.14, at: { l: [0, 0, 100, 100], p: P_CUT }, text: { l: [66, 38, 34], p: P_TEXT }, say: [0, 2], secs: 15, touch: '대본을 눌러 내려놓아 보세요.', rest: 4.5, mood: { strings: 0, piano: 0.55, far: true }, alt: '어둠 속의 눈들 앞에서 떨리는 손으로 대본을 쥐고 있는 모습' }],
+    head: { l: [72, 6, 32], p: P_HEAD },
+    cuts: [{ name: 'script', full: -0.14, at: { l: [0, 0, 100, 100], p: P_CUT }, text: { l: [72, 38, 30], p: P_TEXT }, say: [0, 2], secs: 15, touch: '대본을 눌러 내려놓아 보세요.', rest: 4.5, mood: { strings: 0, piano: 0.55, far: true }, alt: '어둠 속에 눈만 보이는 객석 앞에서 떨리는 손으로 대본을 쥐고 있다가, 내려놓자 불이 켜지고 웃는 얼굴들이 보이는 모습' }],
   },
   {
     ch: 6,
-    cuts: [{ name: 'share', at: { l: [0, 0, 61, 100], p: TALL }, text: { l: [65, 34, 36], p: [0, 70, 100] }, say: [2, REST], secs: 12, mood: { strings: 0.59 }, alt: '무대 위 화면을 짚으며 이야기하고, 듣던 사람들이 손을 들어 묻는 모습' }],
+    cuts: [{ name: 'share', at: { l: [0, 0, 61, 100], p: TALL }, text: { l: [65, 34, 36], p: [0, 70, 100] }, say: [2, REST], secs: 12, mood: { strings: 0.59 }, alt: '객석 뒤에서 바라본 무대. 화면을 짚으며 이야기하는 동안 듣던 사람들이 하나씩 손을 들어 묻는 모습' }],
   },
   {
     ch: 7,
@@ -143,7 +143,7 @@ export const PAGES: Page[] = [
     ch: 8,
     from: 'below',
     head: SIDE.head,
-    cuts: [{ name: 'bridge', at: SIDE.cut, text: SIDE.text, say: [0, 3], secs: 14, mood: { strings: 0.5 }, alt: '동이 트는 물가에서 다리 위에 멈춘 사람들을 돋보기로 들여다보며 돕는 모습' }],
+    cuts: [{ name: 'bridge', at: SIDE.cut, text: SIDE.text, say: [0, 3], secs: 17, touch: '끊긴 자리를 눌러 선을 그어 보세요.', rest: 7, mood: { strings: 0.5 }, alt: '동이 트는 물가에서 끊긴 길 앞에 멈춘 사람을 보고 색연필로 선을 그어 다리를 놓아 주자, 사람들이 건너오는 모습' }],
   },
   {
     ch: 8,

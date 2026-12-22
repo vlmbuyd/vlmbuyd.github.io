@@ -377,9 +377,9 @@ export class Painter {
 
   /**
    * 점들을 따라 휘는 띠. width(s) 는 뿌리(0)에서 끝(1)까지의 반폭이고, 나아가는 방향의 오른쪽이 앞(+)입니다.
-   * grow 는 둘레로 더 넓힐 폭, from..to 는 결 그림에서 쓸 구간입니다.
+   * grow 는 둘레로 더 넓힐 폭, from..to 는 결 그림에서 쓸 구간입니다. slant 는 뒤와 앞 가장자리를 나아가는 방향으로 따로 미는 거리로, 밑단을 비스듬히 자를 때 씁니다.
    */
-  ribbon(name: Name, pts: Pt[], width: number | ((s: number) => number | Pt), { tint = WHITE, alpha = 1, grow = 0, from = 0, to = 1 }: Omit<Look, 'alpha'> & { alpha?: number | ((s: number) => number); grow?: number; from?: number; to?: number } = {}) {
+  ribbon(name: Name, pts: Pt[], width: number | ((s: number) => number | Pt), { tint = WHITE, alpha = 1, grow = 0, from = 0, to = 1, slant }: Omit<Look, 'alpha'> & { alpha?: number | ((s: number) => number); grow?: number | ((s: number) => number); from?: number; to?: number; slant?: (s: number) => Pt } = {}) {
     const { uv, core = 1 } = this.pieces[name];
     const n = pts.length;
     if (n < 2 || !this.room(n * 2)) return;
@@ -394,12 +394,15 @@ export class Painter {
       const s = len[i] / total;
       const w = typeof width === 'number' ? width : width(s);
       const [l, r] = typeof w === 'number' ? [w, w] : w;
-      const [L, R] = [(l + grow) / core, (r + grow) / core];
-      const [x, y] = [pts[i][0] + (i === 0 ? -dx * grow : i === n - 1 ? dx * grow : 0), pts[i][1] + (i === 0 ? -dy * grow : i === n - 1 ? dy * grow : 0)];
+      const more = typeof grow === 'number' ? grow : grow(s);
+      const [L, R] = [(l + more) / core, (r + more) / core];
+      const end = i === 0 ? -more : i === n - 1 ? more : 0;
+      const [x, y] = [pts[i][0] + dx * end, pts[i][1] + dy * end];
+      const [sl, sr] = slant ? slant(s) : [0, 0];
       const u = uv[0] + uv[2] * (from + (to - from) * s);
       const al = typeof alpha === 'number' ? alpha : alpha(s); // 띠를 따라 진하기를 바꿀 수 있습니다
-      const a = this.vert(x + dy * L, y - dx * L, u, uv[1], tint, al, 0);
-      this.vert(x - dy * R, y + dx * R, u, uv[1] + uv[3], tint, al, 0);
+      const a = this.vert(x + dy * L + dx * sl, y - dx * L + dy * sl, u, uv[1], tint, al, 0);
+      this.vert(x - dy * R + dx * sr, y + dx * R + dy * sr, u, uv[1] + uv[3], tint, al, 0);
       if (i) this.quad(a - 2, a - 1, a, a + 1);
     }
   }
@@ -447,6 +450,24 @@ export const shape =
     const [[a, p], [b, q]] = [stops[i - 1], stops[i]];
     return lerp(p, q, ease((s - a) / (b - a)));
   };
+
+/**
+ * 매듭을 멈칫거리지 않고 한 획으로 지나는 폭. shape 는 매듭마다 기울기가 0이라 둘레에 마디가 지므로, 몸의 옆선은 이것으로 그립니다.
+ * 매듭 밖으로 튀어나오지 않게 기울기를 눌러 둡니다(단조 삼차 보간).
+ */
+export const contour = (...stops: [number, number][]) => {
+  const n = stops.length;
+  const d = stops.slice(1).map(([b, q], i) => (q - stops[i][1]) / (b - stops[i][0]));
+  const m = stops.map((_, i) => (i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i])));
+  return (s: number) => {
+    let i = 1;
+    while (i < n - 1 && s > stops[i][0]) i++;
+    const [[a, p], [b, q]] = [stops[i - 1], stops[i]];
+    const [h, u] = [b - a, clamp((s - a) / (b - a))];
+    const [u2, u3] = [u * u, u * u * u];
+    return (2 * u3 - 3 * u2 + 1) * p + (u3 - 2 * u2 + u) * h * m[i - 1] + (3 * u2 - 2 * u3) * q + (u3 - u2) * h * m[i];
+  };
+};
 
 /** 여러 값을 저마다의 스프링으로 끌고 갑니다. to 로 목표만 바꾸면 어떤 자세에서든 이어서 움직입니다. */
 export class Springs<T extends Record<string, number>> {

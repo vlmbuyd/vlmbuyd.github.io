@@ -9,6 +9,7 @@ import { clamp, lerp, type Lit, type Tint } from '../puppet/painter';
 import type { Scene } from '../puppet/scenes';
 import atlas from './bits.json';
 import crowd from './crowd.json';
+import fans from './fans.json';
 
 export type SetName = 'classroom' | 'dorm' | 'laundry' | 'myroom' | 'festival' | 'campus' | 'hall' | 'night' | 'dawn' | 'subway' | 'bus';
 export const SET = { x: -60, y: -430, w: 640, h: 470 };
@@ -100,40 +101,47 @@ export function bit(c: Ctx, name: Bit, x: number, y: number, k = 1, deg = 0, a =
   c.globalAlpha = was;
 }
 export type Rider = keyof typeof crowd;
-let riders: HTMLImageElement | null = null;
+export type Fan = keyof typeof fans;
+type Sheet = { im: HTMLImageElement | null; at: Record<string, number[]>; washed: Map<string, HTMLCanvasElement>; tall: number };
+/** 등굣길의 사람들(crowd)과, 이쪽을 보거나 등을 보인 사람들(fans). tall 은 색을 배게 할 사람 그림이 놓인 높이입니다. */
+const RIDERS: Sheet = { im: null, at: crowd, washed: new Map(), tall: 2080 / 2630 };
+const FANS: Sheet = { im: null, at: fans, washed: new Map(), tall: 1 };
 let road: HTMLImageElement | null = null;
-/** 손에 든 물건과 등굣길의 사람들, 창밖 풍경 */
 export const loadRide = () => {
-  loadImage('/about/toon/crowd.webp').then((im) => (riders = im)).catch(() => {});
+  loadImage('/about/toon/crowd.webp').then((im) => (RIDERS.im = im)).catch(() => {});
   loadImage('/about/toon/set-road.webp').then((im) => (road = im)).catch(() => {});
 };
-/** 장면의 색을 배게 한 승객들. 먼 줄은 벽 색에 가깝게, 앞줄은 짙은 그늘로 물들여 한 장의 그림으로 묶습니다. */
-const washed = new Map<string, HTMLCanvasElement>();
-const soak = (color: string, a: number) => {
+export const loadFans = () => loadImage('/about/toon/fans.webp').then((im) => void (FANS.im = im)).catch(() => {});
+/** 장면의 색을 배게 한 사람들. 먼 줄은 벽 색에 가깝게, 앞줄은 짙은 그늘로 물들여 한 장의 그림으로 묶습니다. */
+const soak = (sheet: Sheet, color: string, a: number) => {
   const key = `${color}/${a}`;
-  const had = washed.get(key);
-  if (had || !riders) return had ?? null;
-  const cv = Object.assign(document.createElement('canvas'), { width: riders.width, height: Math.round((riders.height * 2080) / 2630) });
+  const had = sheet.washed.get(key);
+  if (had || !sheet.im) return had ?? null;
+  const cv = Object.assign(document.createElement('canvas'), { width: sheet.im.width, height: Math.round(sheet.im.height * sheet.tall) });
   const c = cv.getContext('2d')!;
-  c.drawImage(riders, 0, 0);
+  c.drawImage(sheet.im, 0, 0);
   c.globalCompositeOperation = 'source-atop';
   c.fillStyle = alpha(color, a);
   c.fillRect(0, 0, cv.width, cv.height);
-  washed.set(key, cv);
+  sheet.washed.set(key, cv);
   return cv;
 };
-/** 승객이나 손에 든 물건 하나 */
-export function rider(c: Ctx, name: Rider, x: number, y: number, k = 1, deg = 0, { flip = 1, squash = 1, a = 1, wash }: { flip?: number; squash?: number; a?: number; wash?: readonly [string, number] } = {}) {
-  if (!riders || a < 0.01) return;
-  const [sx, sy, sw, sh, x0, y0, x1, y1] = crowd[name];
+export type Print = { flip?: number; squash?: number; a?: number; wash?: readonly [string, number] };
+const print = (sheet: Sheet, c: Ctx, name: string, x: number, y: number, k: number, deg: number, { flip = 1, squash = 1, a = 1, wash }: Print) => {
+  if (!sheet.im || a < 0.01) return;
+  const [sx, sy, sw, sh, x0, y0, x1, y1] = sheet.at[name];
   c.save();
   c.globalAlpha *= a;
   c.translate(x, y);
   c.rotate((deg * Math.PI) / 180);
   c.scale(k * flip * squash, k / squash);
-  c.drawImage((wash && soak(...wash)) || riders, sx, sy, sw, sh, x0, y0, x1 - x0, y1 - y0);
+  c.drawImage((wash && soak(sheet, ...wash)) || sheet.im, sx, sy, sw, sh, x0, y0, x1 - x0, y1 - y0);
   c.restore();
-}
+};
+/** 승객이나 손에 든 물건 하나 */
+export const rider = (c: Ctx, name: Rider, x: number, y: number, k = 1, deg = 0, look: Print = {}) => print(RIDERS, c, name, x, y, k, deg, look);
+/** 친구, 관객, 축제의 사람 하나. 얼굴(mood-*)과 든 팔(arm-*)도 같은 자리에 겹쳐 찍습니다. */
+export const fan = (c: Ctx, name: Fan, x: number, y: number, k = 1, deg = 0, look: Print = {}) => print(FANS, c, name, x, y, k, deg, look);
 /** 창밖 풍경 띠의 한 줄. part 0은 먼 도시, 1은 가까운 길가입니다. by 만큼 왼쪽으로 흘러갑니다. */
 export function scenery(c: Ctx, part: 0 | 1, x: number, y: number, w: number, h: number, by: number, a = 1) {
   if (!road) return;

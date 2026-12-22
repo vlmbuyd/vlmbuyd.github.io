@@ -6,6 +6,7 @@
 - 승객의 (0, 0)은 골반 가운데이고 정수리가 -150 근처입니다. 한 칸은 6 픽셀로 그린 뒤 SCALE 만큼 줄입니다.
 """
 import json
+import re
 import sys
 from concurrent.futures import ProcessPoolExecutor
 
@@ -13,7 +14,7 @@ import cv2
 import numpy as np
 
 from brush import OCHRE, PAPER, Sheet
-from puppet import BLUE, CLAY, K, LAV, ROOT, SAGE, bleed, block, ink, pack, rake, u
+from puppet import BLUE, CLAY, K, LAV, ROOT, SAGE, bleed, block, ink, pack, rake, svg, u
 
 BITS = {}
 SKIN = (222, 224, 232)
@@ -44,34 +45,67 @@ def dot(s, x, y, rx, ry=None):
 BODY = 'M-34 6C-37 -22 -37 -52 -31 -72C-24 -84 -12 -88 0 -88C12 -88 24 -84 31 -72C37 -52 37 -22 34 6Z'
 
 
-def body(s, tone, folds=True):
-    block(s, BODY, tone, 6.5, dry=0.05)
+def flip(d, side):
+    """오른쪽으로 그린 길을 왼쪽으로 뒤집습니다."""
+    if side > 0:
+        return d
+    n = 0
+
+    def one(m):
+        nonlocal n
+        n += 1
+        return f'{-float(m[0]):g}' if n % 2 else m[0]
+    return re.sub(r'-?\d+\.?\d*', one, d)
+
+
+# 한쪽 팔을 든 몸. 옆구리에서 겨드랑이, 소매, 손목, 다시 어깨와 목까지 한 획으로 이어져 팔이 어깨에서 자라난 것처럼 보입니다.
+RAISED = 'M-34 6C-37 -22 -37 -52 -31 -72C-24 -84 -12 -88 0 -88C6 -88.500 12 -89.500 16.500 -93C21 -98 22.500 -106 23.500 -116C24.500 -128 25 -138 24.500 -149L36.500 -149.500C39 -137 41 -121 41 -108C41 -95 38 -82 34 -71C31.500 -62 30.500 -54 31 -44C31.500 -26 32.500 -10 33 6Z'
+
+
+def body(s, tone, folds=True, up=0):
+    """up 은 손잡이를 잡으려고 든 팔(1은 오른쪽, -1은 왼쪽)"""
+    block(s, flip(RAISED, up) if up else BODY, tone, 6.5, dry=0.05)
     if folds:
-        rake(s, [(-34, 2), (-35, -30), (-30, -70)], [(-25, 2), (-27, -30), (-24, -66)], 30, 2.0, trim=0.6, jitter=2)
-        rake(s, [(26, 2), (28, -26), (27, -50)], [(34, 2), (35, -26), (32, -56)], 14, 1.8, trim=0.6, jitter=2)
+        for side in (-1, 1):
+            if side == up:
+                continue
+            rake(s, [(side * 34, 2), (side * 35, -30), (side * 30, -66)], [(side * 25, 2), (side * 27, -30), (side * 25, -60)], 24, 2.0, trim=0.6, jitter=2)
+    if up:
+        # 팔을 들어 당겨진 옷 주름과 소매의 그늘, 소맷단
+        ink(s, flip('M31 -50C26 -58 23 -68 24 -80', up), 4, taper=(0.1, 0.7))
+        ink(s, flip('M30 -40C24 -46 18 -56 16 -68', up), 3, taper=(0.2, 0.7))
+        rake(s, [(up * 34, -78), (up * 37.5, -100), (up * 36, -140)], [(up * 29, -80), (up * 31, -104), (up * 31, -140)], 20, 1.9, trim=0.6, jitter=1.6)
+        ink(s, flip('M24.800 -142.500L38 -143', up), 3.2, taper=(0.05, 0.05))
+        grip(s, up)
 
 
-def strap_arm(s, tone, side=1):
-    """손잡이를 잡은 팔"""
-    d = [(24, -80), (36, -96), (38, -128), (34, -150), (24, -150), (25, -126), (20, -104), (10, -84)]
-    block(s, poly([(x * side, y) for x, y in d]), tone, 6, dry=0.05)
-    rake(s, [(side * 12, -86), (side * 24, -108), (side * 26, -146)], [(side * 20, -84), (side * 30, -106), (side * 30, -146)], 16, 1.8, trim=0.6, jitter=1.6)
-    block(s, ring(side * 29, -156, 7.4, 7), SKIN, 5.5)
-    ink(s, f'M{side * 25} -159L{side * 25.6:.1f} -153M{side * 29} -160L{side * 29.4:.1f} -153M{side * 33} -159L{side * 33} -154', 2.6)
+def grip(s, side):
+    """고리를 감아쥔 손. 손가락 네 개가 고리 앞으로 넘어오고, 엄지가 아래에서 받칩니다."""
+    x = side * 30.5
+    ink(s, f'M{x} -171L{x} -163', 9, taper=(0, 0))
+    s.line(u([(x + 10.5 * np.cos(a), -155 + 10 * np.sin(a)) for a in np.linspace(0, 6.4, 30)]), 7, taper=(0, 0))
+    block(s, flip('M24.500 -149C22 -152 21.500 -158 24 -161.500C27 -164 35 -164 38 -161C40 -157.500 39 -152 36.500 -149.500Z', side), SKIN, 5.5)
+    for d in (27.6, 31, 34.4):
+        ink(s, f'M{side * d} -162L{side * (d + 0.2):.1f} -156', 2.6, taper=(0.05, 0.4))
+    ink(s, flip('M24.500 -153.500C28 -155 32 -154.500 34.500 -153', side), 2.6, taper=(0.1, 0.4))
 
 
 def phone_arm(s, tone, side=-1, thing='phone'):
-    """가슴 앞에서 휴대폰을 들여다보는 팔"""
-    d = [(30, -66), (36, -40), (28, -24), (8, -38), (3, -48), (10, -54), (22, -46), (20, -64)]
-    block(s, poly([(x * side, y) for x, y in d]), tone, 6)
-    rake(s, [(side * 33, -56), (side * 32, -38), (side * 24, -29)], [(side * 26, -52), (side * 26, -42), (side * 20, -38)], 12, 1.8, trim=0.6, jitter=1.4)
+    """가슴 앞에서 휴대폰을 들여다보는 팔. 어깨 쪽 둘레선은 비워 몸과 이어지게 둡니다."""
+    sleeve = 'M20 -66C27 -70 34 -64 36.500 -52C38.500 -42 37 -31 31 -26.500C25 -22.500 16 -27 5 -37L1.500 -46.500L9 -54C14 -48.500 19 -44.500 22 -44C23 -50 22 -57 20 -66Z'
+    p = svg(flip(sleeve, side), u)
+    s.fill(p, smooth=False)
+    s.tint(p, tone, smooth=False, dry=0.05)
+    ink(s, flip('M33 -62C37 -52 39 -38 32 -27C25 -21.500 15 -28 5 -37L1.500 -46.500L9 -54C14 -48.500 19 -44.500 22 -44C22.500 -49 22 -54 21 -59', side), 5.5, taper=(0.12, 0.2))
+    rake(s, [(side * 34, -54), (side * 35, -38), (side * 27, -28)], [(side * 28, -52), (side * 28, -40), (side * 22, -35)], 12, 1.8, trim=0.6, jitter=1.4)
+    ink(s, flip('M22 -43C25 -41 27 -40 30 -40', side), 3, taper=(0.1, 0.7))
     if thing == 'phone':
         block(s, poly([(side * -7, -74), (side * 5, -72), (side * 7, -48), (side * -6, -50)]), TONES[5], 5)
     else:
         block(s, poly([(side * -14, -72), (side * -1, -68), (side * -1, -46), (side * -14, -51)]), PAPER, 5)
         block(s, poly([(side * -1, -68), (side * 13, -72), (side * 13, -51), (side * -1, -46)]), PAPER, 5)
-    block(s, ring(side * 4, -49, 6.4, 5.6), SKIN, 5)
-    ink(s, f'M{side * 0} -52L{side * 4} -51M{side * 0} -48L{side * 4} -47.5', 2.6)
+    block(s, flip('M8.500 -52C6 -56 -1 -56.500 -2.500 -53C-4 -50 -3 -46 0 -44C3 -42.500 6 -43 8 -45Z', side), SKIN, 5)
+    ink(s, flip('M-2 -51.500L3 -51M-2 -48L3 -47.800', side), 2.4, taper=(0.05, 0.3))
 
 
 def face(s, eyes='down', brow=0, tired=False):
@@ -99,14 +133,13 @@ def strands(s, a, b, n=16, white=False):
 @bit('rider-0', (-48, -170, 48, 8), seed=2)
 def _(s):
     """넥타이를 맨 회사원"""
-    body(s, TONES[2])
+    body(s, TONES[2], up=1)
     face(s, 'down', tired=True)
     block(s, 'M-9 -86L0 -76L9 -86L6 -30L-6 -30Z', PAPER, 5)
     block(s, 'M-2.600 -80L2.600 -80L4 -44L0 -38L-4 -44Z', TONES[4], 4)
     ink(s, 'M-9 -87L-15 -60L-3 -28M9 -87L15 -60L3 -28L2 4', 5)
     block(s, 'M-17 -114C-19 -132 -9 -143 3 -142C15 -141 20 -130 17 -114C14 -120 12 -124 9 -127C0 -123 -8 -124 -12 -126C-15 -122 -16 -118 -17 -114Z', None, black=True)
     strands(s, [(-14, -124), (-6, -138), (6, -140)], [(-8, -126), (-1, -130), (9, -130)], 14, True)
-    strap_arm(s, TONES[2], 1)
     phone_arm(s, TONES[2], -1)
 
 
@@ -132,10 +165,13 @@ def _(s):
 @bit('rider-2', (-48, -170, 48, 8), seed=4)
 def _(s):
     """털모자를 눌러쓰고 선 채로 조는 사람"""
-    block(s, BODY, TONES[4], 6.5, dry=0.05)
-    for y in (-66, -48, -30, -12):
-        ink(s, f'M-36 {y}C-20 {y + 5} 20 {y + 5} 36 {y}', 4.4)
-        rake(s, [(-34, y + 3), (0, y + 7), (34, y + 3)], [(-34, y + 8), (0, y + 12), (34, y + 8)], 22, 1.8, trim=0.5, jitter=1.4)
+    body(s, TONES[4], folds=False, up=-1)
+    for y in (-64, -47, -30, -12):
+        a = 24 if y == -64 else 30
+        ink(s, f'M{-a} {y}C-18 {y + 5} 20 {y + 5} 35 {y}', 4.4)
+        rake(s, [(-a + 2, y + 3), (2, y + 7), (33, y + 3)], [(-a + 2, y + 8), (2, y + 12), (33, y + 8)], 21, 1.8, trim=0.5, jitter=1.4)
+    for y in (-84, -101, -118, -134):
+        ink(s, f'M-24 {y}C-29 {y + 4} -35 {y + 3} -39.500 {y - 2}', 3.6, taper=(0.1, 0.1))
     ink(s, 'M0 -80L0 6', 5)
     face(s, 'shut', brow=1)
     block(s, 'M-16 -106C-15 -92 -8 -86 0 -86C8 -86 15 -92 16 -106C10 -102 6 -101 0 -101C-6 -101 -10 -102 -16 -106Z', TONES[2], 5)
@@ -143,7 +179,6 @@ def _(s):
     block(s, 'M-19 -118C-20 -140 -8 -149 0 -149C8 -149 20 -140 19 -118Z', TONES[0], 6)
     block(s, 'M-20 -124L20 -124L20 -115L-20 -115Z', TONES[3], 5)
     rake(s, [(-19, -123), (0, -123), (19, -123)], [(-19, -116), (0, -116), (19, -116)], 17, 2, trim=0.2, jitter=0.5)
-    strap_arm(s, TONES[4], -1)
 
 
 @bit('rider-3', (-48, -170, 48, 8), seed=5)
@@ -163,7 +198,7 @@ def _(s):
 @bit('rider-4', (-48, -170, 48, 8), seed=6)
 def _(s):
     """꼬불꼬불한 파마머리의 아주머니"""
-    body(s, TONES[0])
+    body(s, TONES[0], up=1)
     face(s, 'open')
     block(s, 'M-14 -88C-4 -80 4 -80 14 -88L18 -76C8 -66 -8 -66 -18 -76Z', TONES[3], 5)
     ink(s, 'M-8 -74C-2 -70 4 -70 10 -74', 3)
@@ -172,7 +207,6 @@ def _(s):
     block(s, 'M-18 -106C-26 -108 -26 -120 -20 -123C-24 -132 -14 -141 -8 -138C-4 -146 8 -146 11 -138C20 -140 25 -130 20 -123C27 -119 25 -108 18 -106C18 -114 14 -120 8 -124C0 -121 -8 -121 -12 -124C-16 -118 -17 -112 -18 -106Z', TONES[5], 6)
     for x, y in ((-17, -120), (-12, -131), (-2, -137), (9, -133), (17, -122), (-3, -128), (6, -127)):
         ink(s, f'M{x - 3} {y}C{x - 2} {y - 4} {x + 3} {y - 3} {x + 2} {y + 1}', 2.8, white=True)
-    strap_arm(s, TONES[0], 1)
 
 
 def back(s, tone, hair):
