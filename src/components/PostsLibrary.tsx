@@ -298,6 +298,8 @@ function Spotlight({ sets, copy }: { sets: { key: string; title: string; items: 
 
 /** 처음에 펼치는 글 수와 한 번에 더 꺼내는 글 수. 6은 3칸, 2칸 격자 모두에서 줄이 꽉 찹니다. */
 const BATCH = 6;
+/** 독을 눌러 목록을 바꿀 때 한 번에 그리는 카드 수. 나머지는 빈자리만 잡아 두고 이어서 채워, 누른 순간 화면이 멈칫하지 않게 합니다. */
+const STEP = 3;
 /** 다음 글을 꺼내기 전에 연필이 선을 긋는 시간(ms). CSS 의 --t-scribble 로도 넘깁니다. */
 const SCRIBBLE = 820;
 /** 글을 읽고 돌아왔을 때 보던 자리까지 다시 펼쳐 두도록, 꺼내 둔 글 수를 페이지를 떠나도 기억합니다. */
@@ -307,12 +309,27 @@ const opened = new Map<string, number>();
  * 같은 크기의 카드를 최근 글부터 이어 놓습니다. 끝까지 내려오면 연필이 포인트 색으로 선을 긋고, 다 그으면 다음 글이 떠오릅니다.
  * 글을 모두 꺼내면 카드 대신 작은 낙서와 한 줄(End)로 끝을 알립니다.
  */
-function Feed({ id, items, label, kindOf, end }: { id: string; items: PostSummary[]; label: string; kindOf: (post: PostSummary) => string; end: string }) {
+function Feed({ id, items, label, kindOf, end, staged }: { staged: boolean; id: string; items: PostSummary[]; label: string; kindOf: (post: PostSummary) => string; end: string }) {
   const [shown, setShown] = useState(() => opened.get(id) ?? BATCH);
   const [fresh, setFresh] = useState(0);
   const [busy, setBusy] = useState(false);
   const loader = useRef<HTMLButtonElement>(null);
   const rest = items.length - shown;
+  /** 지금 목록에서 그려도 되는 카드 수. 처음 열린 화면은 모두 그립니다. */
+  const [drawn, setDrawn] = useState({ id, count: staged ? STEP : Infinity });
+  const ready = drawn.id === id ? drawn.count : STEP;
+  const total = Math.min(shown, items.length);
+  useEffect(() => {
+    if (ready >= total) return;
+    let timer = 0;
+    const frame = requestAnimationFrame(() => {
+      timer = window.setTimeout(() => setDrawn({ id, count: ready + STEP }));
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [id, ready, total]);
 
   // 꺼낸 뒤에도 끝이 화면 안에 있으면 이어서 꺼내도록, 글이 늘 때마다 다시 지켜봅니다.
   useEffect(() => {
@@ -341,7 +358,7 @@ function Feed({ id, items, label, kindOf, end }: { id: string; items: PostSummar
       <ul className={s.grid} aria-label={label} aria-busy={busy}>
         {items.slice(0, shown).map((post, i) => (
           <li key={post.id} className={s.cell} style={vars({ '--i': i - fresh })}>
-            <BentoCard
+            {i < ready && <BentoCard
               href={`/posts/${post.id}`}
               title={titleOf(post)}
               desc={post.description}
@@ -352,7 +369,7 @@ function Feed({ id, items, label, kindOf, end }: { id: string; items: PostSummar
               tags={post.coreTags}
               size="small"
               tone="plain"
-            />
+            />}
           </li>
         ))}
       </ul>
@@ -491,6 +508,8 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
   /** 글 탭의 모두 보기로 묶음을 바로 열고 들어온 화면. 머리말과 책꽂이 없이 표지부터 보여 줍니다. */
   const [direct, setDirect] = useState(false);
   const [phase, setPhase] = useState<'in' | 'out'>('in');
+  /** 독을 한 번이라도 눌러 목록을 바꿨는지. 처음 열린 화면은 카드를 나눠 그리지 않습니다. */
+  const [swapped, setSwapped] = useState(false);
   const chipsRef = useRef<HTMLDivElement>(null);
   const swapTimer = useRef<number>(undefined);
   const drawer = useRef<HTMLDivElement>(null);
@@ -541,39 +560,47 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
     return () => window.removeEventListener('scroll', sync);
   }, [view, topic, tag]);
 
-  // 독에서 고른 묶음을 가리키는 형광펜이 이름 사이를 미끄러져 옮겨 가도록 자리와 크기를 재어 둡니다.
-  useLayoutEffect(() => {
-    const box = chipsRef.current;
-    if (!box) return;
-    const place = () => {
-      const on = box.querySelector<HTMLElement>('[aria-pressed="true"]');
-      box.style.setProperty('--pill-o', on ? '1' : '0');
-      if (!on) return;
-      const word = on.querySelector<HTMLElement>('[data-word]') ?? on;
-      const x = on.offsetLeft + (word === on ? 0 : word.offsetLeft);
-      const y = on.offsetTop + (word === on ? 0 : word.offsetTop);
-      box.style.setProperty('--pill-x', x + 'px');
-      box.style.setProperty('--pill-y', y + 'px');
-      box.style.setProperty('--pill-w', word.offsetWidth + 'px');
-      box.style.setProperty('--pill-h', word.offsetHeight + 'px');
-      if (box.scrollWidth > box.clientWidth)
-        box.scrollTo({
-          left: on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2,
-          behavior: still() ? 'instant' : 'smooth',
-        });
-    };
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(box);
-    return () => observer.disconnect();
-  }, [view, topic, tag]);
-
   // 책꽂이가 생기거나 글 수가 달라져도 누른 자리(독)가 화면에서 움직이지 않게, 그려지기 전에 스크롤을 맞춥니다.
   useLayoutEffect(() => {
     if (hold.current === undefined || !drawer.current) return;
     const off = drawer.current.getBoundingClientRect().top - hold.current;
     hold.current = undefined;
     if (Math.abs(off) > 1) window.scrollBy({ top: off, behavior: 'instant' });
+  }, [view, topic, tag]);
+
+  // 독에서 고른 묶음을 가리키는 형광펜이 이름 사이를 미끄러져 옮겨 가도록 자리와 크기를 재어 둡니다.
+  useLayoutEffect(() => {
+    const box = chipsRef.current;
+    if (!box) return;
+    const place = () => {
+      const on = box.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (!on) {
+        delete box.dataset.pill;
+        box.style.setProperty('--pill-o', '0');
+        return;
+      }
+      const word = on.querySelector<HTMLElement>('[data-word]') ?? on;
+      // 재는 일을 모두 마친 뒤에 적습니다. 번갈아 하면 그때마다 화면 배치를 다시 계산해 버벅입니다.
+      const x = on.offsetLeft + (word === on ? 0 : word.offsetLeft);
+      const y = on.offsetTop + (word === on ? 0 : word.offsetTop);
+      const [w, h] = [word.offsetWidth, word.offsetHeight];
+      const over = box.scrollWidth > box.clientWidth;
+      const left = on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2;
+      const now = `1 ${x} ${y} ${w} ${h}`;
+      if (box.dataset.pill !== now) {
+        box.dataset.pill = now;
+        box.style.setProperty('--pill-o', '1');
+        box.style.setProperty('--pill-x', x + 'px');
+        box.style.setProperty('--pill-y', y + 'px');
+        box.style.setProperty('--pill-w', w + 'px');
+        box.style.setProperty('--pill-h', h + 'px');
+      }
+      if (over) box.scrollTo({ left, behavior: still() ? 'instant' : 'smooth' });
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(box);
+    return () => observer.disconnect();
   }, [view, topic, tag]);
 
   useEffect(() => () => window.clearTimeout(swapTimer.current), []);
@@ -585,6 +612,7 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
       // 목록을 읽어 내려간 뒤라면 새 목록의 첫 줄로, 아직 위쪽이라면 지금 높이 그대로 둡니다.
       const box = drawer.current;
       if (box) hold.current = Math.max(box.getBoundingClientRect().top, parseFloat(getComputedStyle(box).scrollMarginTop) || 0);
+      setSwapped(true);
       change();
       setPhase('in');
     };
@@ -680,6 +708,7 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
             )}
 
             <Feed
+              staged={swapped}
               id={`${view}:${topic ?? ''}:${tag ?? ''}`}
               items={items}
               label={`${open?.title ?? (tag ? '#' + tag : viewLabel(view))} 글`}
