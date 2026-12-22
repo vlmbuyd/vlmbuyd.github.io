@@ -13,6 +13,7 @@ import { vars } from '@/lib/css';
 import InkPortrait from './InkPortrait';
 import NightHill from './NightHill';
 import StoryStage from './StoryStage';
+import PencilUnderline from '@/components/PencilUnderline';
 import Torn, { seeded, tornClip } from './Torn';
 import s from './about.module.css';
 
@@ -190,7 +191,7 @@ export default function AboutPage() {
               .map(({ id, data: p }) => (
                 <li key={id}>
                   <Link href={p.caseStudy ? `/projects/${id}` : '/projects'} data-ph="about_project" data-ph-project={id}>
-                    {p.title}
+                    <PencilUnderline seed={id}>{p.title}</PencilUnderline>
                   </Link>
                 </li>
               ))}
