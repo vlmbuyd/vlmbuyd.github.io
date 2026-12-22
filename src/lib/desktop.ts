@@ -34,6 +34,10 @@ declare global {
       };
       version(): Promise<string>;
       update(): Promise<Release | null>;
+      /** 새 버전을 확인해 받고, 저장한 뒤 바꿔 끼워 다시 켭니다. */
+      install(): Promise<{ latest: true } | { version: string } | { error: string }>;
+      /** 받은 만큼(%). 저장하지 못해 멈췄으면 null */
+      onInstall(run: (percent: number | null) => void): () => void;
     };
   }
 }

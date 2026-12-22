@@ -16,6 +16,9 @@ const releases = 'https://github.com/vlmbuyd/vlmbuyd.github.io/releases';
 let win;
 let blog;
 let secret = '';
+/** 받아 둔 새 앱. 창이 저장을 마치고 닫히면 바꿔 끼웁니다. */
+let staged = null;
+let updating = false;
 const pending = new Map();
 // 이름을 바꾸기 전에 쓴 초안과 설정은 기존 프로필에서 계속 읽습니다.
 const previousProfile = path.join(app.getPath('appData'), 'Yuwol Studio');
@@ -105,6 +108,19 @@ function installBridge() {
   });
   handle('version', () => app.getVersion());
   handle('update', () => update.check(app.getVersion(), net.fetch));
+  handle('update-install', async () => {
+    if (updating || staged) return { error: '이미 업데이트하고 있어요.' };
+    updating = true;
+    try {
+      const release = await update.check(app.getVersion(), net.fetch);
+      if (!release) return { latest: true };
+      staged = await update.prepare(release, update.bundleOf(process.execPath), net.fetch, percent => send('update-progress', percent));
+      // 창을 닫을 때와 같은 길로 저장하고 나갑니다. 저장하지 못했으면 그대로 남습니다.
+      if (win) win.close();
+      return { version: release.version };
+    } catch (error) { return { error: error.message }; }
+    finally { updating = false; }
+  });
   guard(session.defaultSession, () => win?.webContents, githubRoute);
 }
 
@@ -154,6 +170,13 @@ function createWindow() {
     if (!inPlace) for (const ctl of pending.values()) ctl.abort();
   });
   let closing = false;
+  const stay = () => {
+    closing = false;
+    if (!staged) return;
+    void update.clear(staged.bundle).catch(() => {});
+    staged = null;
+    send('update-progress', null);
+  };
   let saved = false;
   win.on('close', event => {
     if (saved || win.webContents.isCrashed() || !win.webContents.getURL() || !isEditor(win.webContents.getURL())) return;
@@ -165,9 +188,9 @@ function createWindow() {
       ipcMain.removeListener('studio:saved', reply);
       if (!ok) {
         const result = await dialog.showMessageBox(win, { message: '마지막 수정을 저장하지 못했어요.', buttons: ['계속 쓰기', '저장하지 않고 닫기'], cancelId: 0 });
-        if (!result.response) { closing = false; return; }
+        if (!result.response) return stay();
       }
-      if (!(await blog.mayClose())) { closing = false; return; }
+      if (!(await blog.mayClose())) return stay();
       try { fs.writeFileSync(windowPath, JSON.stringify(win.getNormalBounds())); } catch {}
       saved = true;
       win.close();
@@ -203,6 +226,22 @@ else {
     // 블로그 화면에 커서가 있어도 메뉴로 연 창에 바로 쓸 수 있게 초점을 옮깁니다.
     menu.install((...args) => { if (win) { win.webContents.focus(); send('command', ...args); } else createWindow(); }, releases);
     createWindow();
+    // 지난 업데이트가 남긴 이전 앱을 치웁니다.
+    try { void update.clear(update.bundleOf(process.execPath)).catch(() => {}); } catch {}
   });
-  app.on('window-all-closed', () => app.quit());
+  app.on('window-all-closed', () => {
+    if (staged) {
+      const { bundle } = staged;
+      try {
+        update.swap(staged);
+        update.reopen(bundle);
+      } catch {
+        void update.clear(bundle).catch(() => {});
+        dialog.showMessageBoxSync({ message: '새 버전으로 바꾸지 못했어요.', detail: '쓰던 앱은 그대로예요. 시스템 설정의 개인정보 보호 및 보안에서 앱 관리를 열어 Blog를 허용한 뒤 다시 눌러 주세요.', buttons: ['확인'] });
+        staged = null;
+        return createWindow();
+      }
+    }
+    app.quit();
+  });
 }

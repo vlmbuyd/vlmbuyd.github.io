@@ -32,7 +32,7 @@ function repository() {
   };
   walk('content');
   walk('src/data');
-  return { files, blobs, commits: [], trees: new Map(), seen: [] };
+  return { files, blobs, commits: [], trees: new Map(), seen: [], releases: [{ tag_name: 'desktop-v0.0.1' }] };
 }
 
 function start() {
@@ -59,7 +59,7 @@ function start() {
       if (route.startsWith('git/commits/')) return { tree: { sha: 'root' } };
       if (route.startsWith('git/trees/')) return { truncated: false, tree: [...repo.files].map(([name, sha]) => ({ path: name, sha, type: 'blob' })) };
       if (route.startsWith('git/blobs/')) return { content: repo.blobs.get(route.slice(10)).toString('base64') };
-      if (route.startsWith('releases')) return [{ tag_name: 'desktop-v0.0.1' }];
+      if (route.startsWith('releases')) return repo.releases;
       const sha = repo.files.get(route.replace(/^contents\//, '').normalize('NFC'));
       return sha ? { sha, content: repo.blobs.get(sha).toString('base64') } : null;
     }

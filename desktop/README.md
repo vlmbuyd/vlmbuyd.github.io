@@ -16,7 +16,11 @@ Apple Silicon Mac에서 씁니다.
 xattr -dr com.apple.quarantine /Applications/Blog.app
 ```
 
-새 버전이 나오면 사이드바 아래에 알림이 뜹니다. 같은 방법으로 덮어 설치하면 쓰던 글과 설정은 그대로 남습니다.
+## 업데이트하기
+
+사이드바 아래의 `업데이트 확인`을 누릅니다. 새 버전이 있으면 받아서 설치하고 앱을 다시 켭니다. 쓰던 글과 설정은 그대로 남고, 터미널 명령을 다시 입력하지 않아도 됩니다. 새 버전이 올라오면 단추에 그 버전이 먼저 보입니다.
+
+앱을 바꾼 뒤 Mac이 키체인 접근을 물으면 `항상 허용`을 누릅니다. 연결해 둔 GitHub 토큰을 새 앱이 읽는 데 필요합니다.
 
 ## 연결하기
 
@@ -25,7 +29,7 @@ xattr -dr com.apple.quarantine /Applications/Blog.app
 | GitHub | `설정`에서 토큰을 만들어 붙여 넣습니다. `vlmbuyd.github.io` 저장소의 Contents 읽기와 쓰기 권한이 필요합니다. | 발행, 블로그 화면 고치기 |
 | Claude | 터미널에서 `claude auth login`으로 로그인합니다. API 키는 필요 없습니다. | 퇴고, 대화, 썸네일, 본문 그림 |
 
-토큰은 이 Mac에 암호화해 저장합니다. 화면에는 넘기지 않고, 정해 둔 GitHub 요청에만 앱이 직접 붙입니다. 버전을 올린 뒤 Mac이 키체인 접근을 물으면 `항상 허용`을 누릅니다.
+토큰은 이 Mac에 암호화해 저장합니다. 화면에는 넘기지 않고, 정해 둔 GitHub 요청에만 앱이 직접 붙입니다.
 
 ## 쓰기
 
@@ -68,7 +72,7 @@ npm --prefix desktop run smoke     # 가짜 GitHub 에 이어 앱을 끝까지 �
 ## 새 버전 내기
 
 1. `desktop/CHANGELOG.md` 맨 위에 새 버전과 바뀐 점을 적습니다.
-2. `npm --prefix desktop version 0.4.0 --no-git-tag-version`처럼 버전을 올립니다.
-3. `main`에 올립니다. GitHub Actions가 검사한 뒤 앱을 만들고 `desktop-v0.4.0` 릴리즈를 올립니다.
+2. `npm --prefix desktop version 0.5.0 --no-git-tag-version`처럼 버전을 올립니다.
+3. `main`에 올립니다. GitHub Actions가 검사한 뒤 앱을 만들고 `desktop-v0.5.0` 릴리즈를 올립니다. 쓰고 있는 앱에는 업데이트 단추로 전해집니다.
 
 버전은 `큰 변화.새 기능.고친 문제` 순서로 올립니다. 쓰던 글을 새 판에서 그대로 열 수 없게 되면 첫 번째 숫자를, 기능을 더하면 두 번째 숫자를, 문제만 고치면 세 번째 숫자를 올립니다.

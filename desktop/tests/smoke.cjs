@@ -83,6 +83,16 @@ app.once('browser-window-created', (_, win) => {
       await sees('GitHub, Claude 연결됨');
       step('토큰은 메인 프로세스에만 저장');
 
+      // 바꿔 끼우기는 설치한 Mac 앱에서만 됩니다. 여기서는 확인하고, 못 할 때 까닭을 알리는 데까지 봅니다.
+      await click('#app-update');
+      await sees('가장 새로운 버전이에요');
+      repo.releases.unshift({ tag_name: 'desktop-v99.0.0' });
+      command('update');
+      await sees('설치한 Mac 앱에서만');
+      await sees('99.0.0 버전으로 업데이트');
+      repo.releases.shift();
+      step('사이드바에서 업데이트 확인');
+
       command('new');
       await wait(`document.getElementById('title-input') && document.querySelector('.ProseMirror')`);
       await fill('title-input', 'TEST-TITLE');

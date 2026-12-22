@@ -293,11 +293,41 @@
 }
 .release {
   width: 100%;
-  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px;
+  border: 0;
   border-radius: 8px;
-  background: var(--accent-soft);
-  color: var(--text);
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)) left / var(--done) 100% no-repeat;
+  text-align: left;
   font-size: 13px;
+}
+.release:hover:enabled {
+  background-color: var(--surface);
+}
+.release:disabled {
+  cursor: default;
+}
+.release.ready {
+  background-color: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+.release svg {
+  flex: none;
+}
+.release small {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+.updateError {
+  padding: 2px 8px 6px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-2);
 }
 .account {
   flex: 1;
