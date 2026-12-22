@@ -12,12 +12,13 @@ import type { ReactNode } from "react";
 import clsx from "clsx";
 import { vars } from "@/lib/css";
 import { LINE, n, sparkle, Stroke, tones } from "./sketch/PencilStroke";
+import { SITTER } from "./sketch/sitterParts";
 import s from "./Sitter.module.css";
 
 export type Doing = "laptop" | "read" | "write";
 
 const HAIR =
-  "M66 -110C60 -109 56 -112 54 -117C52 -110 47 -105 41 -103C40 -98 38 -94 34 -90C24 -92 19 -101 21 -111C23 -124 36 -133 50 -131C60 -130 67 -122 66 -110Z";
+  SITTER.hair;
 
 const CLOUDS = [
   <Stroke
@@ -47,12 +48,12 @@ const CLOUDS = [
 ));
 
 const ARM =
-  "M25 -62C27 -45 36 -32 50 -31C62 -34 74 -45 85 -56L78 -65C69 -57 60 -51 53 -49C47 -52 44 -60 42 -67";
+  SITTER.arm;
 /** 소매 끝에 나온 손. 손가락을 하나하나 그리지 않고, 벙어리장갑처럼 뭉뚱그린 윤곽에 엄지만 살짝 냅니다. */
 const HAND = {
   laptop:
-    "M78 -65C81 -73 88 -78 94 -77C99 -77 103 -73 102 -69C100 -66 96 -68 93 -69C91 -64 88 -58 85 -56Z",
-  read: "M78 -65C80 -70 84 -73 88 -72C92 -71 91 -67 89 -65L98 -70C103 -72 106 -67 102 -63C97 -57 91 -54 85 -56Z",
+    SITTER.handLaptop,
+  read: SITTER.handRead,
 };
 /** 머리를 긁적이는 팔과 손. 팔꿈치를 뒤로 들고 손을 뒤통수에 올립니다. */
 const SCRATCH =
@@ -122,16 +123,16 @@ function Face({ moody }: { moody?: boolean }) {
   return (
     <>
       <Stroke
-        d="M30 -100C30 -116 42 -124 54 -121C62 -119 66 -113 65 -106L70 -99L65 -96C65 -88 59 -83 50 -84C41 -85 32 -90 30 -100Z"
+        d={SITTER.face}
         w={0.9}
         fill="paper"
       />
       <path className={s.hair} d={HAIR} strokeWidth={LINE * 0.8} />
       <Stroke
-        d="M22 -104L15 -101M25 -96L19 -91M46 -131L42 -138M52 -131L53 -137"
+        d={SITTER.strays}
         w={0.7}
       />
-      <Stroke d="M56 -100Q59 -98 62 -100" w={0.75} className={s.eyeDown} />
+      <Stroke d={SITTER.eye} w={0.75} className={s.eyeDown} />
       <Stroke d="M57 -102L61 -103" w={0.75} className={s.eyeUp} />
       {moody && (
         <>
@@ -157,9 +158,9 @@ const Book = () => (
 );
 const Laptop = () => (
   <>
-    <Stroke d="M76 -57L108 -58L123 -70L92 -70Z" w={0.85} fill="paper" />
+    <Stroke d={SITTER.keys} w={0.85} fill="paper" />
     <Stroke
-      d="M108 -58L123 -70L134 -105C135 -109 132 -110 129 -108L120 -101C118 -99 117 -97 116 -94Z"
+      d={SITTER.lid}
       w={0.85}
       fill="blue"
     />
@@ -227,15 +228,15 @@ function Side({ doing }: { doing: "laptop" | "read" }) {
           className={s.ground}
         />
         <Stroke
-          d="M27 -80C13 -68 6 -38 8 -2L58 -2C62 -30 61 -60 53 -78Z"
+          d={SITTER.body}
           fill="paper"
         />
         <Stroke
-          d="M34 -2C50 -20 70 -45 84 -56C92 -62 100 -57 102 -48L110 -10L94 -8C92 -20 90 -30 86 -37L56 -2Z"
+          d={SITTER.leg}
           fill="paper"
         />
         <Stroke
-          d="M93 -9L110 -11C117 -10 124 -7 125 -1L93 -1Z"
+          d={SITTER.shoe}
           w={0.9}
           fill="paper"
         />
@@ -243,11 +244,11 @@ function Side({ doing }: { doing: "laptop" | "read" }) {
       <Head moody={doing === "laptop"} />
       <Layer>
         <Stroke
-          d="M26 -84C32 -92 50 -92 60 -84C64 -78 60 -72 52 -72C42 -71 30 -73 26 -84Z"
+          d={SITTER.scarf}
           fill="ochre"
         />
         <Stroke
-          d="M46 -73L58 -74C62 -64 63 -54 62 -45L51 -44C52 -54 50 -64 46 -73Z"
+          d={SITTER.scarfEnd}
           w={0.9}
           fill="ochre"
         />
@@ -301,7 +302,7 @@ function Side({ doing }: { doing: "laptop" | "read" }) {
           <g className={s.bug}>
             <path
               className={s.redScreen}
-              d="M108 -58L123 -70L134 -105C135 -109 132 -110 129 -108L120 -101C118 -99 117 -97 116 -94Z"
+              d={SITTER.lid}
             />
             <path
               d="M115 -75L126 -91M116.5 -87L124 -79"
