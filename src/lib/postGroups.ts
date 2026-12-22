@@ -10,7 +10,7 @@ export const PREVIEW_COUNT: Record<'article' | 'journal', number> = { article: 4
 export const ALL_POSTS_HREF = '/posts/all';
 
 export type PostSection = 'article' | 'journal';
-export type PostTopic = { key: string; title: string; hint: string; tags: readonly string[]; items: PostSummary[] };
+export type PostTopic = { key: string; title: string; hint: string; color: string; motif: string; tags: readonly string[]; items: PostSummary[] };
 
 /** 모든 묶음을 최근 글부터 놓습니다. 연재 글(knot 연재 4편, 3편 …)도 마지막 편부터 거꾸로 놓습니다. */
 export const byEpisode = (a: PostSummary, b: PostSummary) =>
@@ -24,7 +24,7 @@ export function groupPosts(posts: PostSummary[]): Record<PostSection, PostTopic[
     const mine = posts.filter((post) => post.category === section);
     const topicOf = (post: PostSummary) => topics.find((t) => t.tags.length === 0 || t.tags.some((tag) => post.tags.includes(tag)))!.key;
     return topics
-      .map((t) => ({ key: t.key, title: t.title, hint: t.hint, tags: t.tags, items: mine.filter((post) => topicOf(post) === t.key).sort(byEpisode) }))
+      .map((t) => ({ ...t, items: mine.filter((post) => topicOf(post) === t.key).sort(byEpisode) }))
       .filter((t) => t.items.length > 0);
   };
   return { article: of('article'), journal: of('journal') };

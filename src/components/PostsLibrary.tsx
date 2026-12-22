@@ -4,12 +4,13 @@
  * 글 서랍(/posts/all). 글 탭의 더 보기가 여는 넓은 페이지입니다.
  * 위에는 최근에 올린 글과 많이 읽힌 글을 책꽂이처럼 한 장씩 꺼내 보는 자리(Spotlight)를 두고,
  * 그 아래에는 모든 글을 같은 크기의 카드로 최근 글부터 계속 이어 놓습니다(Feed). 묶음은 왼쪽 독에서 골라 거르는 이름표입니다.
- * 글 탭에서 묶음의 더 보기를 눌러 오면(?s=묶음) 책꽂이와 태그를 걷고 그 묶음의 글만 화면 맨 위부터 펼칩니다.
+ * 글 탭에서 묶음의 더 보기를 눌러 오면(?s=묶음) 책꽂이와 태그를 걷고 그 묶음의 표지(TopicCover)와 글만 화면 맨 위부터 펼칩니다.
  * 묶음을 나누는 규칙은 글 탭과 함께 쓰는 src/lib/postGroups.ts 에 있습니다.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
+import Doodle from './Doodle';
 import Thumbnail from './Thumbnail';
 import HashTags from './HashTags';
 import { BentoCard, titleOf } from './WritingBento';
@@ -227,9 +228,9 @@ const opened = new Map<string, number>();
 
 /**
  * 같은 크기의 카드를 최근 글부터 이어 놓습니다. 끝까지 내려오면 연필이 포인트 색으로 선을 긋고, 다 그으면 다음 글이 떠오릅니다.
- * 글을 모두 꺼내면 남은 칸을 마지막 쪽지(end)가 채워, 글 수와 상관없이 격자가 네모로 끝납니다.
+ * 글을 모두 꺼내면 카드 대신 작은 낙서와 한 줄(End)로 끝을 알립니다.
  */
-function Feed({ id, items, label, kindOf, end }: { id: string; items: PostSummary[]; label: string; kindOf: (post: PostSummary) => string; end: ReactNode }) {
+function Feed({ id, items, label, kindOf, end }: { id: string; items: PostSummary[]; label: string; kindOf: (post: PostSummary) => string; end: string }) {
   const [shown, setShown] = useState(() => opened.get(id) ?? BATCH);
   const [fresh, setFresh] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -276,13 +277,8 @@ function Feed({ id, items, label, kindOf, end }: { id: string; items: PostSummar
             />
           </li>
         ))}
-        {rest <= 0 && (
-          <li className={s.endCell} style={vars({ '--i': items.length - fresh, '--span-3': 3 - (items.length % 3), '--span-2': 2 - (items.length % 2) })}>
-            <SketchFrame seed={'end:' + id} radius={18} />
-            {end}
-          </li>
-        )}
       </ul>
+      {rest <= 0 && <End>{end}</End>}
       {rest > 0 && (
         <button ref={loader} type="button" className={s.loader} data-busy={busy || undefined} style={vars({ '--t-scribble': SCRIBBLE + 'ms' })} onClick={() => setBusy(true)}>
           <svg viewBox="0 0 200 44" aria-hidden="true">
@@ -295,6 +291,48 @@ function Feed({ id, items, label, kindOf, end }: { id: string; items: PostSummar
     </>
   );
 }
+/** 글이 끝났다는 표시. 화면에 들어오면 연필이 마지막 줄을 긋고 멈춥니다. */
+function End({ children }: { children: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const io = new IntersectionObserver(([entry]) => entry.isIntersecting && setSeen(true), { threshold: 0.4 });
+    io.observe(ref.current!);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <p ref={ref} className={clsx(s.end, seen && 'is-in')} data-draw>
+      <Doodle name="restpencil" draw className={s.endArt} tint="var(--topic)" accent="var(--topic)" paper="var(--paper-raised)" ink="var(--text-2)" />
+      <span className="hand">{children}</span>
+    </p>
+  );
+}
+
+/**
+ * 묶음을 열었을 때 맨 위에 펼치는 표지. 묶음마다 정해 둔 색연필 색을 넓게 칠하고 그 위에 낙서를 그려,
+ * 지금 무엇을 모아 보고 있는지 한눈에 알게 합니다. 색과 낙서는 src/data/site.ts 의 묶음 목록에서 고릅니다.
+ */
+function TopicCover({ topic, section, phase }: { topic: PostTopic; section: PostSection; phase: 'in' | 'out' }) {
+  return (
+    <section id="cover" className={s.cover} data-phase={phase} aria-labelledby="cover-title">
+      <SketchFrame seed={'cover:' + topic.key} radius={22} fill className={s.coverPaper} />
+      <span className={s.coverCrayon} aria-hidden="true" />
+      <div className={s.coverText}>
+        <p className={s.coverKind}>
+          {CATEGORY_META[section].label} 글 {topic.items.length}편
+        </p>
+        <h1 id="cover-title" className={s.coverTitle}>
+          {topic.title}
+        </h1>
+        <p className={clsx(s.coverHint, 'hand')}>{lineBreaks(topic.hint)}</p>
+      </div>
+      <div className={clsx(s.coverArt, 'is-in')} data-draw aria-hidden="true">
+        <Doodle name={topic.motif} draw delay={260} weight={3.6} ink="var(--cover-ink)" paper="var(--paper)" tint="var(--cover-tint)" accent="var(--cover-accent)" />
+      </div>
+    </section>
+  );
+}
+
 /** 연필을 떼지 않고 고리를 다섯 번 감으며 지나가는 낙서 선 */
 const SCRIBBLE_PATH =
   'M4 30C16 33 30 28 37 18C43 9 35 4 31 12C27 21 38 33 52 29C65 25 72 14 66 8C60 4 55 12 59 21C64 31 80 32 90 24C99 16 98 6 91 7C84 9 85 21 93 27C103 33 117 29 124 20C130 11 124 4 119 10C114 18 122 31 136 29C149 27 157 15 151 8C145 4 140 13 145 22C151 32 172 32 196 25';
@@ -391,7 +429,7 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
       setPhase('in');
       // 새 목록은 늘 첫 줄부터 보이게 합니다.
       requestAnimationFrame(() => {
-        const el = document.getElementById('shelves');
+        const el = document.getElementById('cover') ?? document.getElementById('shelves');
         if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: 'instant', block: 'start' });
       });
     };
@@ -417,26 +455,8 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
   };
   const pick = (next?: string) => swap(() => setTag(next === tag ? undefined : next));
 
-  // 마지막 쪽지가 이어서 열어 줄 자리: 묶음을 보고 있으면 다음 묶음, 마지막 묶음이나 전체를 보고 있으면 다른 갈래
-  const other: PostSection = view === 'article' ? 'journal' : 'article';
-  const after = open && topics[topics.indexOf(open) + 1];
-  const end = (
-    <>
-      <span className={clsx(s.endNote, 'hand')}>{open ? `${open.title} 글은 여기까지예요` : tag ? `#${tag} 글은 여기까지예요` : `${CATEGORY_META[view].label} 글은 여기까지예요`}</span>
-      {tag ? (
-        <button type="button" className={s.clear} onClick={() => pick()}>
-          태그 풀고 모두 보기
-        </button>
-      ) : (
-        <button type="button" className={s.clear} onClick={() => (after ? choose(view, after.key) : choose(other))}>
-          {after ? `${after.title} 이어 보기` : `${CATEGORY_META[other].label} 글 보기`}
-        </button>
-      )}
-    </>
-  );
-
   return (
-    <div className={s.page} data-topic={open?.key}>
+    <div className={s.page} data-topic={open?.key} style={vars({ '--topic': open ? `var(--pencil-${open.color})` : undefined })}>
       <header className={s.hero}>
         <Link href="/posts/" className={s.back}>
           <svg viewBox="0 0 24 14" aria-hidden="true">
@@ -458,6 +478,8 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
       </header>
 
       {!open && sets.length > 0 && <Spotlight sets={sets} copy={copy} />}
+
+      {open && <TopicCover key={open.key} topic={open} section={view} phase={phase} />}
 
       <div className={s.drawer}>
         {/* 독: 넓은 화면에서는 글 왼쪽에 붙어 따라 내려오고, 좁은 화면에서는 아래 가운데에 뜹니다.
@@ -487,23 +509,14 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
 
         <div className={s.main}>
           <div id="shelves" key={view + (topic ?? '') + (tag ?? '')} className={s.shelves} data-phase={phase}>
-            <div className={s.viewHead}>
-              {open ? (
-                <>
-                  <h1 className={s.viewTitle}>
-                    {open.title} <span className="mono">{open.items.length}</span>
-                  </h1>
-                  <p className={clsx(s.topicHint, 'hand')}>{lineBreaks(open.hint)}</p>
-                </>
-              ) : (
-                <>
-                  <h2 className={s.viewTitle}>
-                    {tag ? `#${tag}` : `${CATEGORY_META[view].label} 글`} <span className="mono">{items.length}</span>
-                  </h2>
-                  <p className={clsx(s.viewHint, 'faint')}>{lineBreaks(CATEGORY_META[view].hint)}</p>
-                </>
-              )}
-            </div>
+            {!open && (
+              <div className={s.viewHead}>
+                <h2 className={s.viewTitle}>
+                  {tag ? `#${tag}` : `${CATEGORY_META[view].label} 글`} <span className="mono">{items.length}</span>
+                </h2>
+                <p className={clsx(s.viewHint, 'faint')}>{lineBreaks(CATEGORY_META[view].hint)}</p>
+              </div>
+            )}
 
             {!open && (
               <div className={s.tags}>
@@ -541,7 +554,7 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
               items={items}
               label={`${open?.title ?? (tag ? '#' + tag : CATEGORY_META[view].label)} 글`}
               kindOf={(post) => (open ? kindLabel(post, open.tags) : (post.episode ?? topicTitle(post)))}
-              end={end}
+              end={`${open?.title ?? (tag ? '#' + tag : CATEGORY_META[view].label)} 글은 여기까지예요`}
             />
           </div>
         </div>

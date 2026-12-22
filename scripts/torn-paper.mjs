@@ -8,12 +8,12 @@ import { writeFileSync } from 'node:fs';
  * 찢은 정도가 0 이면 가위로 자른 변입니다. 장마다 어느 변을 얼마나 찢었는지가 달라야 틀로 찍어 낸 것처럼 보이지 않습니다.
  */
 const SHEETS = [
-  { seed: 11, top: [0, 0.6, 1.4, 2], right: [1, 2, 7, 3.4], bottom: [1, 8, 2.5, 4], left: [0, 1.2, 0.4, 2] },
-  { seed: 29, top: [1, 7, 1.5, 3.6], right: [0, 0.8, 1.6, 2], bottom: [0.7, 2, 4.5, 2.6], left: [1, 5, 1.5, 3.2] },
-  { seed: 47, top: [0.8, 1.5, 5, 2.8], right: [1, 5.5, 1.5, 3.6], bottom: [0, 1.4, 0.5, 2], left: [0.6, 1.5, 3.5, 2.4] },
-  { seed: 63, top: [0, 1.5, 0.5, 2], right: [0.6, 1, 3.5, 2.4], bottom: [1, 3, 8, 4.2], left: [1, 2, 6.5, 3.2] },
-  { seed: 82, top: [1, 2, 8, 4], right: [0.7, 6, 2, 2.8], bottom: [0.8, 2, 4, 3], left: [0, 0.5, 1.3, 2] },
-  { seed: 97, top: [0.7, 4, 1.5, 2.6], right: [0, 1.4, 0.6, 2], bottom: [1, 2, 6, 3.8], left: [1, 6.5, 2, 3.6] },
+  { seed: 11, top: [0, 0.4, 0.9, 1], right: [0.8, 0.8, 2.4, 1.7], bottom: [1, 2.6, 1, 2], left: [0, 0.8, 0.3, 1] },
+  { seed: 29, top: [1, 2.4, 0.8, 1.9], right: [0, 0.4, 0.9, 1], bottom: [0, 0.9, 0.5, 1], left: [0.8, 2, 0.8, 1.6] },
+  { seed: 47, top: [0.7, 0.8, 2, 1.6], right: [1, 2.3, 0.8, 1.9], bottom: [0, 0.9, 0.4, 1], left: [0, 0.5, 1, 1] },
+  { seed: 63, top: [0, 0.9, 0.4, 1], right: [0, 0.4, 0.9, 1], bottom: [1, 1, 2.6, 2], left: [0.8, 0.8, 2.2, 1.7] },
+  { seed: 82, top: [1, 1, 2.6, 2], right: [0.6, 2, 0.8, 1.5], bottom: [0, 0.5, 0.9, 1], left: [0, 0.3, 0.8, 1] },
+  { seed: 97, top: [0, 0.9, 0.5, 1], right: [0, 0.8, 0.4, 1], bottom: [0.8, 0.8, 2, 1.7], left: [1, 2.4, 0.9, 1.9] },
 ];
 const STEPS = 84;
 
@@ -37,9 +37,10 @@ function noise(rnd, n) {
 function side(rnd, [tear, from, to, core]) {
   const [wave, bend, nick, fray] = [3, 7, 17, 58].map((n) => noise(rnd, n));
   const [peel, chip, grit] = [4, 11, 52].map((n) => noise(rnd, n));
-  const depth = (t) => Math.max(0.15, from + (to - from) * t + tear * (wave(t) * 1.7 + bend(t) * 1.2 + nick(t) * 0.55 + fray(t) * 0.3));
+  const depth = (t) => Math.max(0.15, from + (to - from) * t + tear * (wave(t) * 0.6 + bend(t) * 0.5 + nick(t) * 0.32 + fray(t) * 0.2));
+  // 사진의 네모 모양은 지킵니다. 깊이는 짧은 변의 4% 안쪽에 머물게 해, 찢긴 결은 보이되 사진이 파이거나 기울어 보이지 않게 합니다.
   // 속지는 고른 테두리가 아니라, 거의 사라졌다가 한쪽에서 넓게 벗겨지기를 되풀이합니다.
-  const width = (t) => (tear ? Math.max(0.2, core * (0.55 + peel(t) * 0.75 + chip(t) * 0.35) + tear * grit(t) * 0.4) : core * 0.8);
+  const width = (t) => (tear ? Math.max(0.2, core * (0.7 + peel(t) * 0.45 + chip(t) * 0.25) + tear * grit(t) * 0.25) : core * 0.8);
   return { depth, inner: (t) => depth(t) + width(t) };
 }
 function outline(sides, pick) {

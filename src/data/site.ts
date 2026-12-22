@@ -65,11 +65,14 @@ export const SITEMAP = [
   { href: '/#about', label: '소개' },
 ] as const;
 
-/** 개발 이야기를 주제로 나눕니다. 위에서부터 태그가 하나라도 맞는 첫 주제에 들어갑니다. */
+/**
+ * 개발 이야기를 주제로 나눕니다. 위에서부터 태그가 하나라도 맞는 첫 주제에 들어갑니다.
+ * color 와 motif 는 글 서랍에서 그 묶음을 열었을 때 나오는 표지의 색연필 색과 낙서입니다.
+ */
 export const ARTICLE_TOPICS = [
-  { key: 'design', title: '설계', hint: copy['/posts']['설계'], tags: ['아키텍처', '객체지향', '커스텀 훅', '관심사 분리', '함수형 프로그래밍', 'FSD'] },
-  { key: 'product', title: '제품과 팀', hint: copy['/posts']['제품과 팀'], tags: ['knot', '팀 협업', '서비스 기획', 'AI 워크플로우'] },
-  { key: 'basics', title: '원리와 구현', hint: copy['/posts']['원리와 구현'], tags: [] as string[] },
+  { key: 'design', title: '설계', hint: copy['/posts']['설계'], color: 'lavender', motif: 'topicplan', tags: ['아키텍처', '객체지향', '커스텀 훅', '관심사 분리', '함수형 프로그래밍', 'FSD'] },
+  { key: 'product', title: '제품과 팀', hint: copy['/posts']['제품과 팀'], color: 'clay', motif: 'topicboat', tags: ['knot', '팀 협업', '서비스 기획', 'AI 워크플로우'] },
+  { key: 'basics', title: '원리와 구현', hint: copy['/posts']['원리와 구현'], color: 'sage', motif: 'topictrace', tags: [] as string[] },
 ] as const;
 
 /**
@@ -80,8 +83,8 @@ export const POPULAR_POSTS = ['사용자의-84는-어디서-떠났을까', '아�
 
 /** 회고는 우아한테크코스에서 쓴 회고와, 그 밖에 떠도는 생각들로 나눕니다. */
 export const JOURNAL_TOPICS = [
-  { key: 'woowa', title: '우아한테크코스', hint: copy['/posts']['우아한테크코스'], tags: ['우아한테크코스'] },
-  { key: 'else', title: '떠도는 생각들', hint: copy['/posts']['떠도는 생각들'], tags: [] as string[] },
+  { key: 'woowa', title: '우아한테크코스', hint: copy['/posts']['우아한테크코스'], color: 'ochre', motif: 'topicpack', tags: ['우아한테크코스'] },
+  { key: 'else', title: '떠도는 생각들', hint: copy['/posts']['떠도는 생각들'], color: 'sky', motif: 'topicbottle', tags: [] as string[] },
 ] as const;
 
 export const CATEGORY_META = {
