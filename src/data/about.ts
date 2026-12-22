@@ -14,10 +14,15 @@ export const CHAPTERS: { bg: string; links: Door[] }[] = [
   { bg: 'dawn', links: [{ label: '사용자의 84%는 어디서 떠났을까', href: '/posts/사용자의-84는-어디서-떠났을까' }, { label: 'knot', href: '/projects/knot' }] },
 ];
 
-/** '저는 이런 사람입니다' 네 가지에서 이어 볼 곳 */
-export const TRAITS: Record<1 | 2 | 3 | 4, Door[]> = {
-  1: [{ label: '사용자의 84%는 어디서 떠났을까', href: '/posts/사용자의-84는-어디서-떠났을까' }, { label: 'knot', href: '/projects/knot' }],
-  2: [{ label: '결정권을 나누기까지', href: '/posts/팀-ai-워크플로우를-만들고-결정권을-나누기까지' }],
-  3: [{ label: '스터디와 발표 기록', href: '/activities/woowacourse' }],
+/** '저는 이런 사람입니다' 에서 하나씩 이어 볼 곳. 앞의 넷은 크게, 뒤의 둘은 나란히 놓입니다. */
+export const TRAITS: Record<1 | 2 | 3 | 4 | 5 | 6, Door[]> = {
+  1: [{ label: 'knot', href: '/projects/knot' }],
+  2: [{ label: '사용자의 84%는 어디서 떠났을까', href: '/posts/사용자의-84는-어디서-떠났을까' }],
+  3: [
+    { label: '디자이너도 기획자도 믿지 않는 아키텍처', href: '/posts/디자이너도-기획자도-믿지-않는-아키텍처' },
+    { label: '끊긴 답변을 이어 받는 구조', href: '/projects/knot' },
+  ],
   4: [{ label: '한자리', href: '/projects/hanjari' }, { label: 'OUCH!', href: '/projects/ouch' }],
+  5: [{ label: '결정권을 나누기까지', href: '/posts/팀-ai-워크플로우를-만들고-결정권을-나누기까지' }],
+  6: [{ label: '스터디와 발표 기록', href: '/activities/woowacourse' }],
 };

@@ -17,8 +17,8 @@ void main(){
   o+=vec2(-1.,.55)*w.r*gust*(.0034*sin(t*2.1-v.x*70.+v.y*46.)+.0015*sin(t*3.7-v.x*150.+v.y*120.));
   o.x+=w.g*gust*(.0021*sin(t*1.5-v.x*38.+v.y*16.)+.0009*sin(t*2.9-v.x*120.+v.y*70.));
   o+=w.b*vec2(.0062*sin(t*1.05),.0048*cos(t*1.05+.6));
-  vec2 d=(v-vec2(.587,.545))*vec2(2.,1.);
-  o+=ear*exp(-dot(d,d)*1500.)*vec2(.0045*sin(t*64.),.0015);
+  vec2 d=(v-vec2(.605,.525))*vec2(2.,1.);
+  o+=ear*exp(-dot(d,d)*1100.)*vec2(.0045*sin(t*64.),.0015);
   vec4 c=texture2D(img,v+o);
   c.rgb*=1.+w.g*.2*gust*sin(t*1.1-v.x*15.+v.y*9.);
   gl_FragColor=vec4(min(c.rgb,c.a),c.a);
@@ -230,9 +230,10 @@ export default function NightHill() {
 
   return (
     <div ref={box} className={s.hill}>
-      <img src="/about/hill.webp" width={2400} height={1200} alt="밤 언덕에 노란 목도리를 두르고 앉아 별을 보는 사람과 작은 삼색 고양이의 뒷모습. 옆에는 농구공이 놓여 있습니다." loading="lazy" decoding="async" />
+      <img src="/about/hill.webp" width={2400} height={1200} alt="밤 언덕에 노란 목도리를 두르고 앉아 별을 보는 사람과 같은 목도리를 두른 작은 검은 고양이의 뒷모습. 옆에는 사과가 빛나는 검은 노트북과 야구공이 놓여 있습니다." loading="lazy" decoding="async" />
       <img src="/about/hill-tail-rest.webp" width={380} height={320} alt="" className={s.restTail} loading="lazy" decoding="async" />
       <canvas ref={canvas} aria-hidden="true" />
+      <span className={s.apple} aria-hidden="true" />
       <span className={s.pet} onPointerEnter={() => flick.current()} onPointerDown={() => flick.current()} aria-hidden="true" />
     </div>
   );

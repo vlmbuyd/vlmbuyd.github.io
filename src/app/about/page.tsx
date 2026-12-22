@@ -2,16 +2,19 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { preload } from 'react-dom';
 import clsx from 'clsx';
-import Contact from '@/components/Contact';
+import BrandIcon from '@/components/BrandIcon';
+import CopyMail from '@/components/CopyMail';
 import { lineBreaks } from '@/components/Lines';
+import SketchFrame from '@/components/sketch/SketchFrame';
+import SocialLinks from '@/components/SocialLinks';
 import { TRAITS } from '@/data/about';
 import copy from '@/data/page-copy.json';
 import { SKILLS } from '@/data/resume';
 import { SITE } from '@/data/site';
 import { getArchive } from '@/lib/content';
-import { vars } from '@/lib/css';
 import Cover from './Cover';
 import NightHill from './NightHill';
+import NightSky from './NightSky';
 import StoryStage from './StoryStage';
 import PencilUnderline from '@/components/PencilUnderline';
 import Torn, { seeded, tornClip } from './Torn';
@@ -27,11 +30,6 @@ const text = copy['/about'];
 type Field = keyof typeof text;
 const T = ({ field }: { field: Field }) => <span data-page-field={field}>{lineBreaks(text[field])}</span>;
 
-const dust = (() => {
-  const rnd = seeded(77);
-  return Array.from({ length: 110 }, () => ({ x: (rnd() * 100).toFixed(2), y: (rnd() ** 1.25 * 74).toFixed(2), r: (0.5 + rnd() ** 3 * 1.7).toFixed(2), g: Math.floor(rnd() * 4) }));
-})();
-
 /** 기능 제안 25건. 팀원이 직접 쓴 21건에 색을 칠합니다. */
 function Proposals() {
   const rnd = seeded(12);
@@ -46,8 +44,30 @@ function Proposals() {
   );
 }
 
-const PROOFS: Record<1 | 2 | 3 | 4, React.ReactNode> = {
+/** 이어지던 답변이 끊겼다가, 끊긴 자리에서 다시 이어집니다. */
+function Resume() {
+  return (
+    <svg viewBox="0 0 360 170" className={s.resume} aria-hidden="true">
+      <path pathLength={1} className={s.got} d="M14 42C48 36 74 47 108 41S150 38 176 43" />
+      <path className={s.cut} d="M188 28l9 11-7 8 10 12M212 30l-5 12 8 6-6 10" />
+      <path pathLength={1} className={s.more} d="M176 43C196 66 150 76 112 82S30 84 20 98S70 106 118 101S232 106 252 101" />
+      <path pathLength={1} className={clsx(s.more, s.last)} d="M18 136C70 130 118 141 170 135S292 131 338 137" />
+      <circle className={s.pen} r="6" cx="338" cy="137" />
+    </svg>
+  );
+}
+
+type N = keyof typeof TRAITS;
+const PROOFS: Record<N, React.ReactNode> = {
   1: (
+    <div className={clsx(s.print, s.tilt)}>
+      <img src="/archive/knot/knot-home.webp" alt="회의와 문서가 모이는 knot의 팀 홈 화면" loading="lazy" decoding="async" />
+      <figcaption>
+        <T field="1 사진" />
+      </figcaption>
+    </div>
+  ),
+  2: (
     <>
       <p className={s.big}>
         <small>9%</small>
@@ -57,49 +77,58 @@ const PROOFS: Record<1 | 2 | 3 | 4, React.ReactNode> = {
         26%
       </p>
       <figcaption className={s.note}>
-        <T field="1 숫자" />
-      </figcaption>
-    </>
-  ),
-  2: (
-    <>
-      <Proposals />
-      <figcaption className={s.note}>
         <T field="2 숫자" />
       </figcaption>
     </>
   ),
   3: (
+    <>
+      <Resume />
+      <figcaption className={s.note}>
+        <T field="3 숫자" />
+      </figcaption>
+    </>
+  ),
+  4: (
+    <div className={s.phones}>
+      <img src="/archive/hanjari/hanjari-home.webp" alt="동아리 분류와 최근 업데이트된 동아리가 보이는 한자리 홈 화면" loading="lazy" decoding="async" />
+      <img src="/archive/ouch/ouch-interpret.webp" alt="실시간 통역을 시작할지 묻는 OUCH! 화면" loading="lazy" decoding="async" />
+    </div>
+  ),
+  5: (
+    <>
+      <Proposals />
+      <figcaption className={s.note}>
+        <T field="5 숫자" />
+      </figcaption>
+    </>
+  ),
+  6: (
     <div className={clsx(s.print, s.tilt)}>
       <img src="/photos/functional-talk.webp" alt="크루들 앞에서 함수형 프로그래밍 맛보기를 발표하는 모습" loading="lazy" decoding="async" />
       <figcaption>
-        <T field="3 사진" />
+        <T field="6 사진" />
       </figcaption>
     </div>
   ),
-  4: (
-    <>
-      <div className={s.phones}>
-        <img src="/archive/hanjari/hanjari-home.webp" alt="동아리 분류와 최근 업데이트된 동아리가 보이는 한자리 홈 화면" loading="lazy" decoding="async" />
-        <img src="/archive/ouch/ouch-interpret.webp" alt="실시간 통역을 시작할지 묻는 OUCH! 화면" loading="lazy" decoding="async" />
-      </div>
-    </>
-  ),
 };
 
-function Trait({ n }: { n: 1 | 2 | 3 | 4 }) {
+function Trait({ n }: { n: N }) {
   return (
-    <article className={s.trait}>
+    <article className={s.trait} id={`me-${n}`}>
       <div data-reveal="">
+        <p className={s.name}>
+          <T field={`${n} 이름`} />
+        </p>
         <h3>
-          <T field={`${n} 제목` as Field} />
+          <T field={`${n} 제목`} />
         </h3>
         <p className={s.essay}>
-          <T field={`${n} 이야기` as Field} />
+          <T field={`${n} 이야기`} />
         </p>
         <p className={s.doors}>
           {TRAITS[n].map((l) => (
-            <Link key={l.href} href={l.href} className="arrow-link" data-ph="about_door" data-ph-to={l.href}>
+            <Link key={l.label} href={l.href} className="arrow-link" data-ph="about_door" data-ph-to={l.href}>
               {l.label} <span className="arrow">→</span>
             </Link>
           ))}
@@ -153,12 +182,26 @@ export default function AboutPage() {
       <section className={clsx('wrap', s.me)} id="me" aria-labelledby="me-title">
         <div className={s.meHead}>
           <div data-reveal="">
+            <p className={s.name}>
+              <T field="나 이름" />
+            </p>
             <h2 id="me-title">
               <T field="나 제목" />
             </h2>
             <p>
               <T field="나 소개" />
             </p>
+            <ul className={s.index}>
+              {([1, 2, 3, 4] as const).map((n) => (
+                <li key={n}>
+                  <a href={`#me-${n}`} data-ph="about_trait" data-ph-trait={n}>
+                    <PencilUnderline seed={`me-${n}`}>
+                      <T field={`${n} 이름`} />
+                    </PencilUnderline>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
           <figure className={clsx(s.print, s.tilt)} data-reveal="">
             <img src="/photos/yean-and-cat.webp" width={960} height={1200} alt="창가에서 삼색 고양이와 나란히 앉은 김예안" loading="lazy" decoding="async" />
@@ -172,6 +215,10 @@ export default function AboutPage() {
         <Aside n={3} href="/shelf" label="서재 구경하기" />
         <Trait n={4} />
         <Aside n={4} href="/diary" label="생각들 읽기" />
+        <div className={s.pair}>
+          <Trait n={5} />
+          <Trait n={6} />
+        </div>
 
         <div className={s.rest} data-reveal="">
           <p>
@@ -202,25 +249,26 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className={s.night} aria-label="맺음말" style={tornClip(29, 64)}>
+      <section className={s.night} id="contact" aria-label="맺음말" style={tornClip(29, 64)}>
         <Torn seed={29} side="top" />
-        <div className={s.sky} aria-hidden="true" />
-        <svg className={s.dust} aria-hidden="true">
-          {[0, 1, 2, 3].map((g) => (
-            <g key={g} style={vars({ '--g': g })}>
-              {dust.filter((d) => d.g === g).map((d) => (
-                <circle key={d.x + d.y} cx={`${d.x}%`} cy={`${d.y}%`} r={d.r} />
-              ))}
-            </g>
-          ))}
-        </svg>
-        <p className={s.closing} data-reveal="">
-          <T field="맺음" />
-        </p>
+        <NightSky />
+        <div className={s.closing} data-reveal="">
+          <h2>
+            <T field="맺음 인사" />
+          </h2>
+          <p>
+            <T field="맺음" />
+          </p>
+          <CopyMail className={s.mail} data-ph="contact_email">
+            <SketchFrame seed="about:mail" radius={16} className={s.mailFrame} />
+            <BrandIcon id="email" size={26} />
+            {SITE.links.email}
+          </CopyMail>
+          <SocialLinks ids={['github', 'velog', 'linkedin']} size={28} className={s.channels} />
+        </div>
         <NightHill />
         <Torn seed={64} side="bottom" />
       </section>
-      <Contact />
     </div>
   );
 }
