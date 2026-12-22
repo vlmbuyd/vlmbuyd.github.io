@@ -3,22 +3,103 @@
  * 두드리기를 가장 오래 하고, 그 사이에 졸기, 기지개, 양반다리, 한 모금, 머리 긁기, 떠올리기가 섞입니다.
  * leave 를 부르면 노트북을 덮어 가방에 넣고 일어나 달려 나가고, 고양이가 뒤따라갑니다.
  */
-import { Cat, type CatPoseName } from './cat';
-import type { Ledge, Letters } from './letters';
-import { Player, Springs, clamp, during, lerp, pick, rand, type Box, type Painter, type Script } from './painter';
-import { Person, SIT, STAND, lapOf, laptop, onKeys, spark, zzz, type Pose } from './person';
+import { Cat, type CatPoseName } from "./cat";
+import type { Ledge, Letters } from "./letters";
+import {
+  Player,
+  Springs,
+  clamp,
+  during,
+  ease,
+  lerp,
+  pick,
+  rand,
+  type Box,
+  type Painter,
+  type Pt,
+  type Script,
+} from "./painter";
+import {
+  Person,
+  SIT,
+  STAND,
+  lapOf,
+  laptop,
+  onKeys,
+  spark,
+  zzz,
+  type Pose,
+} from "./person";
 
-const LEGS: Partial<Pose> = { rx: SIT.rx, ry: SIT.ry, ax: SIT.ax, ay: SIT.ay, aa: 0, bx: SIT.bx, by: SIT.by, ba: 0, thigh: SIT.thigh, shin: SIT.shin, far: SIT.far, fold: 0 };
-const TYPE: Partial<Pose> = { tilt: SIT.tilt, curve: SIT.curve, head: 0, neck: 0, eye: 1, smile: 0, yawn: 0, up: 0, gx: 0, gy: 0 };
-const CROSS: Partial<Pose> = { rx: 13, ry: -13, ax: 62, ay: -8.6, aa: -3, bx: 90, by: -8, ba: 0, thigh: 53, shin: 40, far: 1.13, fold: 1 };
+const LEGS: Partial<Pose> = {
+  rx: SIT.rx,
+  ry: SIT.ry,
+  ax: SIT.ax,
+  ay: SIT.ay,
+  aa: 0,
+  bx: SIT.bx,
+  by: SIT.by,
+  ba: 0,
+  thigh: SIT.thigh,
+  shin: SIT.shin,
+  far: SIT.far,
+  fold: 0,
+};
+const TYPE: Partial<Pose> = {
+  tilt: SIT.tilt,
+  curve: SIT.curve,
+  head: 0,
+  neck: 0,
+  eye: 1,
+  smile: 0,
+  yawn: 0,
+  up: 0,
+  gx: 0,
+  gy: 0,
+};
+const CROSS: Partial<Pose> = {
+  rx: 13,
+  ry: -14,
+  ax: 62.2,
+  ay: -14,
+  aa: 0,
+  bx: 80,
+  by: -7.6,
+  ba: 0,
+  thigh: 52,
+  shin: 36,
+  far: 1.14,
+  fold: 1,
+};
 /** 두 자세에서 노트북이 놓이는 무릎과 자판 위의 손 */
 const KEYS = [LEGS, CROSS].map((legs) => onKeys(lapOf({ ...SIT, ...legs })));
+/** 벽에 등을 기대고 다리를 뻗은 자세 */
+const LEAN: Partial<Pose> = {
+  hx: 41,
+  hy: -1,
+  tilt: -11,
+  curve: 7,
+  rx: 12,
+  ry: -11,
+  ax: 142,
+  ay: -9,
+  aa: 0,
+  bx: 152,
+  by: -9,
+  ba: 0,
+  thigh: 59,
+  shin: 38,
+  far: 1.08,
+  fold: 0,
+};
+const WALL = 6; // 등이 닿는 벽의 자리
+const LAP: Pt = [85, -32]; // 다리를 뻗고 앉았을 때 고양이가 눕는 무릎
 const CUP = -8;
 const SITUP = { ha: 0, pitch: 0, yaw: 27, eye: 1 };
 const HOME = 150; // 고양이가 앉는 자리
 
 export class Cover {
-  me = new Person({ head: 'head', scarf: true });
+  me = new Person({ head: "head", scarf: true });
   cat = new Cat();
   gone = false;
   private mine = new Player();
@@ -26,20 +107,31 @@ export class Cover {
   /** 노트북은 무릎에 얹혀 다리를 따라갑니다. free 1이면 무릎을 떠나 (x, y)로 갑니다. */
   private lap = new Springs({ x: 101, y: -59, deg: 0, lid: 1, k: 1, free: 0 });
   private bag = new Springs({ x: 30, y: 0, deg: 0, k: 0.9 });
-  private bagAt: 'none' | 'behind' | 'front' = 'none';
+  private bagAt: "none" | "behind" | "front" = "none";
   private packed = false;
   private crossed = false;
-  private cupIn: 'ground' | 'hand' = 'ground';
+  private cupIn: "ground" | "hand" = "ground";
   private t = 0;
   private sleepy = -1;
   private flash = { at: -9, x: 0, y: 0 };
   private notes = -1;
   private petting = false;
+  private wallUp = new Springs({ on: 0 }); // 기댈 때만 그려지는 벽
+  private aside = false; // 노트북을 바닥에 내려 두었습니다
+  private onLap = false; // 고양이가 무릎 위에 있습니다
+  private musing = -1;
   leaving = false;
   private slip = -1; // 다 떠난 뒤 남은 컵과 바닥 선이 쓸려 나가는 정도
-  private queue: string[] = ['glasses', 'stretch', 'cross', 'aha', 'doze'];
-  private last = '';
-  private catQueue: string[] = ['climb', 'hunt', 'groom'];
+  private queue: string[] = [
+    "glasses",
+    "lean",
+    "stretch",
+    "cross",
+    "aha",
+    "doze",
+  ];
+  private last = "";
+  private catQueue: string[] = ["climb", "hunt", "groom"];
   private moth = new Springs({ x: 0, y: 0, on: 0 });
   private look = 0;
   private edge = 400;
@@ -49,17 +141,35 @@ export class Cover {
   private right = 999;
   private darts = 0; // 나비가 놀라 파닥이는 정도
 
-  constructor(private on: { sweep?: () => void; gone?: () => void; touch?: (letter: number, force: number) => void } = {}) {
+  constructor(
+    private on: {
+      sweep?: () => void;
+      gone?: () => void;
+      touch?: (letter: number, force: number) => void;
+    } = {},
+  ) {
     this.cat.x = HOME;
     this.me.type = 1;
     this.me.lap = (p) => {
-      if (this.packed) return;
-      const { lid, deg, k, free, x, y } = this.lap.v;
-      const { rest } = this.me;
-      laptop(p, { x: lerp(rest.x, x, free), y: lerp(rest.y, y, free), slope: lerp(rest.slope, 4, free), deg, k, lid, glow: lid * (0.8 + 0.2 * Math.sin(this.t * 1.15)) });
+      if (this.onLap) this.cat.draw(p); // 쓰다듬는 손보다 뒤에 놓입니다
+      if (!this.aside) this.book(p);
     };
     this.mine.run(this.typing(4.5));
     this.its.run(this.rest(3));
+  }
+  private book(p: Painter) {
+    if (this.packed) return;
+    const { lid, deg, k, free, x, y } = this.lap.v;
+    const { rest } = this.me;
+    laptop(p, {
+      x: lerp(rest.x, x, free),
+      y: lerp(rest.y, y, free),
+      slope: lerp(rest.slope, 4, free),
+      deg,
+      k,
+      lid,
+      glow: lid * (0.8 + 0.2 * Math.sin(this.t * 1.15)),
+    });
   }
 
   // ── 나 ──
@@ -69,7 +179,7 @@ export class Cover {
   private settle(sec = 0.7) {
     const { me } = this;
     me.to({ ...TYPE, ...this.keys }, sec);
-    me.hand = 'hand-type';
+    me.hand = "hand-type";
     me.type = 1;
   }
   private *typing(sec: number): Script {
@@ -77,18 +187,38 @@ export class Cover {
     yield sec;
   }
   private next() {
-    const all: Record<string, () => Script> = { doze: () => this.doze(), stretch: () => this.stretch(), cross: () => this.cross(), sip: () => this.sip(), aha: () => this.aha(), think: () => this.think(), scratch: () => this.scratch(), glasses: () => this.glasses(), hum: () => this.hum(), pet: () => this.pet() };
+    const all: Record<string, () => Script> = {
+      doze: () => this.doze(),
+      stretch: () => this.stretch(),
+      cross: () => this.cross(),
+      sip: () => this.sip(),
+      lean: () => this.lean(),
+      aha: () => this.aha(),
+      think: () => this.think(),
+      scratch: () => this.scratch(),
+      glasses: () => this.glasses(),
+      hum: () => this.hum(),
+      pet: () => this.pet(),
+    };
     let name = this.queue.shift();
     if (!name) {
-      const names = Object.keys(all).filter((n) => n !== this.last && !(n === 'pet' && (this.crossed || this.playing)));
+      const names = Object.keys(all).filter(
+        (n) =>
+          n !== this.last &&
+          n !== "lean" &&
+          !(n === "pet" && (this.crossed || this.playing)),
+      );
       name = pick(names);
-      this.queue = names.filter((n) => n !== name).sort(() => Math.random() - 0.5).slice(0, 4);
+      this.queue = names
+        .filter((n) => n !== name)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 4);
     }
     this.last = name;
     const act = all[name];
     const self = this;
     return (function* (): Script {
-      if (name === 'doze' && self.me.v.specs > 0.5) yield* self.glasses(); // 졸리면 안경부터 벗습니다
+      if (name === "doze" && self.me.v.specs > 0.5) yield* self.glasses(); // 졸리면 안경부터 벗습니다
       yield* act();
       yield* self.typing(rand(5, 9));
     })();
@@ -121,17 +251,21 @@ export class Cover {
     this.sleepy = -1;
     this.pop(62, -138);
     this.cat.flick();
-    me.to({ head: -15, tilt: -1, curve: 12, eye: 1, up: 1, neck: -2 }, 0.2, 0.3);
+    me.to(
+      { head: -15, tilt: -1, curve: 12, eye: 1, up: 1, neck: -2 },
+      0.2,
+      0.3,
+    );
     yield 0.75;
     me.to({ gx: -1, head: -11 }, 0.25);
     yield 0.45;
     me.to({ gx: 1, head: -13 }, 0.25);
     yield 0.6;
-    me.hand = 'hand-fist'; // 눈을 비빕니다
-    me.to({ mx: 63, my: -92, ma: -120, up: 0, eye: 0, head: 6 }, 0.4);
+    me.hand = "hand-fist"; // 눈을 비빕니다
+    me.to({ mx: 60, my: -82, ma: -115, up: 0, eye: 0, head: 6 }, 0.4);
     yield 0.45;
     for (let i = 0; i < 4; i++) {
-      me.to({ mx: 60 + (i % 2) * 5, my: -94 + (i % 2) * 3 }, 0.16);
+      me.to({ mx: 58 + (i % 2) * 5, my: -84 + (i % 2) * 3 }, 0.16);
       yield 0.17;
     }
     me.to({ head: -4, eye: 1 }, 0.3);
@@ -141,10 +275,31 @@ export class Cover {
   private *stretch(): Script {
     const { me } = this;
     me.type = 0;
-    me.to({ mx: 72, my: -74, nx: 78, ny: -72, tilt: 11, head: 5, eye: 0.4 }, 0.5);
+    me.to(
+      { mx: 72, my: -74, nx: 78, ny: -72, tilt: 11, head: 5, eye: 0.4 },
+      0.5,
+    );
     yield 0.45;
-    [me.hand, me.farHand] = ['hand-fist', 'hand-fist'];
-    me.to({ mx: 70, my: -121, ma: -66, mk: 1, nx: 84, ny: -116, na: -58, tilt: -7, curve: 2, tall: 82, head: -17, eye: 0, yawn: 1, neck: -1 }, 0.95);
+    [me.hand, me.farHand] = ["hand-fist", "hand-fist"];
+    me.to(
+      {
+        mx: 70,
+        my: -121,
+        ma: -66,
+        mk: 1,
+        nx: 84,
+        ny: -116,
+        na: -58,
+        tilt: -7,
+        curve: 2,
+        tall: 82,
+        head: -17,
+        eye: 0,
+        yawn: 1,
+        neck: -1,
+      },
+      0.95,
+    );
     yield 1;
     for (let i = 0; i < 3; i++) {
       me.to({ tilt: -9 - i, mx: 67 - i * 2, my: -123 }, 0.35);
@@ -152,9 +307,22 @@ export class Cover {
     }
     me.to({ yawn: 0 }, 0.4);
     yield 0.3;
-    me.to({ mx: 96, my: -78, ma: 20, nx: 94, ny: -76, tilt: 4, curve: 18, tall: 79, head: 3 }, 0.6);
+    me.to(
+      {
+        mx: 96,
+        my: -78,
+        ma: 20,
+        nx: 94,
+        ny: -76,
+        tilt: 4,
+        curve: 18,
+        tall: 79,
+        head: 3,
+      },
+      0.6,
+    );
     yield 0.42;
-    [me.hand, me.farHand] = ['hand-type', 'hand-type'];
+    [me.hand, me.farHand] = ["hand-type", "hand-type"];
     me.to({ eye: 1 }, 0.3);
     if (Math.random() < 0.6 && !this.petting) this.its.run(this.catStretch()); // 하품은 옮습니다
   }
@@ -177,7 +345,17 @@ export class Cover {
       me.to({ bx: CROSS.bx, by: -16, far: CROSS.far }, 0.55);
       yield 0.26;
       me.to({ by: CROSS.by }, 0.4);
-      me.to({ ax: 86, ay: -14, aa: 14, fold: 0.5, thigh: CROSS.thigh, shin: CROSS.shin }, 0.4);
+      me.to(
+        {
+          ax: 86,
+          ay: -14,
+          aa: 14,
+          fold: 0.5,
+          thigh: CROSS.thigh,
+          shin: CROSS.shin,
+        },
+        0.4,
+      );
       yield 0.24;
       me.to(CROSS, 0.5, 0.1);
       yield 0.3;
@@ -207,20 +385,46 @@ export class Cover {
     me.type = 0;
     me.to({ head: -4, up: 1, gx: -1, gy: 1 }, 0.35);
     yield 0.35;
-    me.to({ mx: CUP + 21, my: -9, ma: 178, mk: 1, tilt: -9, curve: 14, head: 10, up: 0 }, 0.75);
+    me.to(
+      {
+        mx: CUP + 24,
+        my: -21,
+        ma: 130,
+        mk: 1,
+        tilt: -9,
+        curve: 14,
+        head: 10,
+        up: 0,
+      },
+      0.75,
+    );
     yield 0.8;
-    this.cupIn = 'hand';
-    me.hold = (p) => p.group(20, -1, -me.v.ma - 27 * clamp(me.v.gx), 1, 1, () => p.sprite('cup', 0, 9));
-    me.to({ mx: 82, my: -64, ma: 232, tilt: 2, head: -2 }, 0.9);
+    this.cupIn = "hand";
+    me.hand = "hand-fist";
+    me.hold = (p) =>
+      p.group(12, -1, -me.wrist - 27 * clamp(me.v.gx), 1, 1, () =>
+        p.sprite("cup", -9, 5),
+      );
+    me.to({ mx: 72, my: -58, ma: -50, tilt: 2, head: -2 }, 0.9);
     yield 0.9;
-    me.to({ mx: 77, my: -80, ma: 226, gx: 1, head: -13, tilt: -2, eye: 0 }, 0.55);
+    me.to(
+      { mx: 65, my: -80, ma: -72, gx: 1, head: -13, tilt: -2, eye: 0 },
+      0.55,
+    );
     yield 1.7;
-    me.to({ mx: 84, my: -66, ma: 222, gx: 0, head: 2, eye: 0.6, smile: 0.9 }, 0.6);
+    me.to(
+      { mx: 74, my: -56, ma: -45, gx: 0, head: 2, eye: 0.6, smile: 0.9 },
+      0.6,
+    );
     yield 1.2;
-    me.to({ mx: CUP + 21, my: -9, ma: 178, tilt: -9, head: 9, smile: 0 }, 0.85);
+    me.to(
+      { mx: CUP + 24, my: -21, ma: 130, tilt: -9, head: 9, smile: 0 },
+      0.85,
+    );
     yield 0.92;
-    this.cupIn = 'ground';
+    this.cupIn = "ground";
     me.hold = null;
+    me.hand = "hand-type";
   }
 
   private *aha(): Script {
@@ -237,8 +441,12 @@ export class Cover {
     me.type = 0;
     me.to({ mx: 84, my: -66, ma: -40, tilt: 9, smile: 1 }, 0.24);
     yield 0.24;
-    me.hand = 'hand-fist';
-    me.to({ mx: 72, my: -114, ma: -80, tilt: -4, head: -13, tall: 82 }, 0.3, 0.3);
+    me.hand = "hand-fist";
+    me.to(
+      { mx: 72, my: -114, ma: -80, tilt: -4, head: -13, tall: 82 },
+      0.3,
+      0.3,
+    );
     yield 0.5;
     for (let i = 0; i < 2; i++) {
       me.to({ mx: 73, my: -96, tilt: 0 }, 0.18);
@@ -253,7 +461,11 @@ export class Cover {
   private *think(): Script {
     const { me } = this;
     me.type = 0;
-    me.to({ mx: 63, my: -77, ma: -76, tilt: 12, head: -5, up: 1, gx: 0.7, gy: -1 }, 0.8); // 턱을 괴고
+    me.hand = "hand-fist";
+    me.to(
+      { mx: 60, my: -66, ma: -82, tilt: 12, head: -5, up: 1, gx: 0.7, gy: -1 },
+      0.8,
+    ); // 턱을 괴고
     yield 1.7;
     me.to({ gx: -0.6, head: -9 }, 0.5);
     yield 1.5;
@@ -261,20 +473,24 @@ export class Cover {
     yield 1.2;
     me.to({ up: 0, head: 9 }, 0.5);
     yield 1;
+    me.hand = "hand-type";
   }
 
   /** 품에서 안경을 꺼내 쓰고, 다음 차례에는 벗어 다시 품에 넣습니다. */
   private *glasses(): Script {
     const { me } = this;
     const on = me.v.specs > 0.5;
-    const [pocket, face] = [{ mx: 73, my: -56, ma: -150 }, { mx: 80, my: -87, ma: -128 }];
+    const [pocket, face] = [
+      { mx: 58, my: -50, ma: -80 },
+      { mx: 69, my: -78, ma: -112 },
+    ];
     me.type = 0;
     if (on) {
       me.to({ ...face, head: 3 }, 0.6);
       yield 0.62;
       me.s.set({ carry: 1 });
       me.to({ specs: 0, eye: 0, head: -2 }, 0.3, 0);
-      me.to({ mx: 90, my: -80, ma: -112 }, 0.42);
+      me.to({ mx: 74, my: -64, ma: -95 }, 0.42);
       yield 0.6;
       me.to({ eye: 1, up: 1 }, 0.3); // 눈을 한 번 꼭 감았다 뜹니다
       yield 0.5;
@@ -286,13 +502,13 @@ export class Cover {
       me.to({ ...pocket, head: 6 }, 0.6);
       yield 0.65;
       me.to({ carry: 1 }, 0.3, 0);
-      me.to({ mx: 89, my: -76, ma: -116, up: 1, head: 2 }, 0.6);
+      me.to({ mx: 74, my: -62, ma: -95, up: 1, head: 2 }, 0.6);
       yield 0.7;
       me.to({ ...face, head: 5 }, 0.42);
       yield 0.22;
       me.to({ specs: 1 }, 0.3, 0);
       yield 0.42;
-      me.to({ my: -89, head: -3 }, 0.2); // 코에 맞게 살짝 밀어 올립니다
+      me.to({ my: -80, head: -3 }, 0.2); // 코에 맞게 살짝 밀어 올립니다
       yield 0.4;
       me.to({ carry: 0 }, 0.3, 0);
       me.wink();
@@ -304,10 +520,20 @@ export class Cover {
   private *scratch(): Script {
     const { me } = this;
     me.type = 0;
-    me.to({ mx: 21, my: -112, ma: -62, mk: -1, tilt: 3, head: 9, eye: 0.8 }, 0.7);
+    me.to(
+      { mx: 21, my: -112, ma: -62, mk: -1, tilt: 3, head: 9, eye: 0.8 },
+      0.7,
+    );
     yield 0.65;
     for (let i = 0; i < 9; i++) {
-      me.to({ mx: 21 + (i % 2) * 5, my: -112 - (i % 2) * 4, head: 9 - (i % 2) * 2.5 }, 0.15);
+      me.to(
+        {
+          mx: 21 + (i % 2) * 5,
+          my: -112 - (i % 2) * 4,
+          head: 9 - (i % 2) * 2.5,
+        },
+        0.15,
+      );
       yield i === 4 ? 0.5 : 0.14;
     }
     me.to({ head: 3 }, 0.4);
@@ -317,18 +543,229 @@ export class Cover {
   private *hum(): Script {
     const { me } = this;
     me.type = 0;
-    [me.hand, me.farHand] = ['hand-fist', 'hand-fist'];
-    me.to({ mx: 14, my: -12.5, ma: 100, mk: 1, nx: 24, ny: -10, tilt: -15, curve: 8, head: -13, eye: 0, smile: 0.7 }, 0.95);
+    [me.hand, me.farHand] = ["hand-fist", "hand-fist"];
+    me.to(
+      {
+        mx: 14,
+        my: -12.5,
+        ma: 100,
+        mk: 1,
+        nx: 24,
+        ny: -10,
+        tilt: -15,
+        curve: 8,
+        head: -13,
+        eye: 0,
+        smile: 0.7,
+      },
+      0.95,
+    );
     yield 1;
     this.notes = this.t;
     for (let i = 0; i < 10; i++) {
       const a = i % 2;
-      me.to({ head: a ? -7 : -18, tilt: a ? -13 : -16, aa: a && !this.crossed ? -17 : 0 }, 0.42);
+      me.to(
+        {
+          head: a ? -7 : -18,
+          tilt: a ? -13 : -16,
+          aa: a && !this.crossed ? -17 : 0,
+        },
+        0.42,
+      );
       yield 0.42;
     }
     this.notes = -1;
     me.to({ aa: this.crossed ? 8 : 0, eye: 1 }, 0.3);
-    [me.hand, me.farHand] = ['hand-type', 'hand-type'];
+    [me.hand, me.farHand] = ["hand-type", "hand-type"];
+  }
+
+  /** 한 번쯤은 노트북을 덮어 옆에 두고 벽에 기댑니다. 고양이가 무릎에 올라와 눈을 감으면, 쓰다듬으며 이런저런 생각을 합니다. */
+  private *lean(): Script {
+    const { me, lap } = this;
+    if (this.crossed) yield* this.cross();
+    me.type = 0;
+    const knee = lapOf(me.v);
+    lap.set({ x: knee.x, y: knee.y });
+    me.to({ mx: knee.x + 2, my: knee.y - 42, ma: -10, head: 5 }, 0.45); // 뚜껑을 잡아
+    yield 0.45;
+    lap.to({ lid: 0 }, 0.5); // 덮고
+    me.to({ mx: knee.x - 26, my: knee.y - 10, ma: 8 }, 0.5);
+    yield 0.55;
+    lap.to({ free: 1 }, 0.2);
+    lap.to({ x: 112, y: -54 }, 0.45);
+    me.to({ mx: 80, my: -60, ma: 6, tilt: 14, head: 8 }, 0.45);
+    yield 0.4;
+    this.aside = true;
+    lap.to({ x: 122, y: 5 }, 0.55); // 옆에 내려놓습니다
+    me.to(
+      { mx: 90, my: -20, ma: 30, tilt: 30, curve: 28, nx: 74, ny: -40 },
+      0.55,
+    );
+    yield 0.65;
+    // 기지개를 켜듯 물러앉으면 벽이 톡 생깁니다.
+    this.wallUp.to({ on: 1 }, 0.5, 0.1);
+    me.to(
+      {
+        ...LEAN,
+        mx: 62,
+        my: -40,
+        ma: 40,
+        nx: 70,
+        ny: -38,
+        na: 30,
+        head: -4,
+        tall: 80,
+      },
+      0.9,
+      0.12,
+    );
+    yield 0.62;
+    this.pop(WALL - 4, -112);
+    me.to({ eye: 0, head: -14, smile: 0.6 }, 0.6); // 후
+    yield 0.9;
+    this.petting = true;
+    while (this.playing) yield 0.1; // 놀던 고양이를 기다립니다
+    this.its.run(this.nestle());
+    me.to({ eye: 1, up: 1, gx: 1, gy: 0.6, head: 4 }, 0.5);
+    while (!this.onLap) yield 0.05;
+    me.to({ mx: 60, my: -70, nx: 66, ny: -70, na: -20 }, 0.25);
+    yield 0.6;
+    me.overLap = false;
+    me.to(
+      { nx: 72, ny: -34, na: 20, up: 0, eye: 1, smile: 0.8, head: 10, gx: 0 },
+      0.7,
+    );
+    // 등을 천천히 쓸어내리다가, 문득 위를 올려다봅니다.
+    for (let i = 0; i < 9; i++) {
+      if (i === 3) {
+        me.to({ up: 1, gx: 0.5, gy: -1, head: -12, smile: 0 }, 1);
+        this.musing = this.t;
+      }
+      if (i === 7) {
+        this.musing = -1;
+        me.to({ up: 0, eye: 0, head: -8, smile: 0.7 }, 0.9);
+      }
+      me.to({ mx: 70, my: -59, ma: 12 }, 0.55, 0);
+      yield 0.6;
+      me.to({ mx: 60, my: -50, ma: 34 }, 0.95, 0);
+      yield 1;
+    }
+    // 고양이를 깨우고 다시 일을 시작합니다.
+    me.to(
+      {
+        up: 1,
+        gx: 1,
+        gy: 0.8,
+        eye: 1,
+        head: 6,
+        mx: 62,
+        my: -74,
+        ma: -10,
+        nx: 66,
+        ny: -72,
+      },
+      0.6,
+    );
+    this.petting = false;
+    while (this.onLap) yield 0.05;
+    me.overLap = true;
+    me.hand = me.farHand = "hand-type";
+    this.wallUp.to({ on: 0 }, 0.5, 0);
+    me.to(
+      {
+        ...LEGS,
+        hx: SIT.hx,
+        hy: SIT.hy,
+        tall: SIT.tall,
+        tilt: 28,
+        curve: 28,
+        head: 6,
+        mx: 90,
+        my: -20,
+        ma: 30,
+        up: 0,
+        gx: 0,
+        gy: 0,
+        smile: 0,
+      },
+      0.8,
+    );
+    yield 0.8;
+    const back = lapOf({ ...SIT, ...LEGS } as Pose);
+    lap.to({ x: 112, y: -54 }, 0.5);
+    me.to({ mx: 82, my: -62, ma: 4, tilt: 12, curve: SIT.curve }, 0.5);
+    yield 0.42;
+    this.aside = false;
+    lap.to({ x: back.x, y: back.y }, 0.4);
+    me.to({ mx: back.x - 26, my: back.y - 8, ma: 4, tilt: 8 }, 0.4);
+    yield 0.45;
+    lap.to({ free: 0, lid: 1 }, 0.6);
+    me.to({ mx: back.x + 2, my: back.y - 40, ma: -20 }, 0.5);
+    yield 0.6;
+  }
+  /** 무릎으로 뛰어올라 몸을 말고 눈을 감습니다. petting 이 끝나면 내려옵니다. */
+  private *nestle(): Script {
+    const { cat } = this;
+    yield* this.walk(LAP[0] + 62, 40);
+    if (cat.face > 0) {
+      cat.to({ yaw: 4 }, 0.2);
+      yield 0.15;
+      cat.face = -1;
+      cat.to({ yaw: 27 }, 0.35);
+      yield 0.3;
+    }
+    cat.to("crouch", 0.35);
+    cat.to({ pitch: -1.2 }, 0.3);
+    yield 0.5;
+    cat.press(-3);
+    cat.to("leap", 0.16);
+    const sec = cat.leap(LAP[0], LAP[1], 14);
+    yield sec * 0.35;
+    cat.to("tuck", sec * 0.42);
+    yield sec * 0.65;
+    this.onLap = true;
+    cat.press(2.4);
+    cat.to("stand", 0.25);
+    yield 0.7;
+    cat.to({ yaw: 4 }, 0.2);
+    yield 0.15;
+    cat.face = 1;
+    cat.to({ yaw: 27 }, 0.35);
+    yield 0.35;
+    for (let i = 0; i < 4; i++) {
+      cat.to(
+        i % 2
+          ? { ax: 10, ay: 0, bx: 6, by: -3 }
+          : { ax: 10, ay: -3, bx: 6, by: 0 },
+        0.2,
+      ); // 자리를 고르듯 꾹꾹 밟고
+      yield 0.24;
+    }
+    cat.to("loaf", 0.7);
+    cat.wag = 0.5;
+    yield 1.4;
+    cat.to("sleep", 1.3);
+    while (this.petting) {
+      cat.to({ hy: -1.4, happy: 1 }, 0.8);
+      yield 0.8;
+      cat.to({ hy: 0.2 }, 0.9);
+      yield 0.8;
+    }
+    cat.wag = 1;
+    cat.to("stretch", 0.6);
+    yield 0.9;
+    cat.to("crouch", 0.3);
+    yield 0.35;
+    this.onLap = false;
+    cat.face = 1;
+    cat.to("leap", 0.16);
+    const down = cat.leap(HOME, 0, 8);
+    yield down * 0.4;
+    cat.to("reach", 0.2);
+    yield down * 0.6;
+    cat.press(2.6);
+    cat.to("crouch", 0.16);
+    yield 0.3;
   }
 
   /** 고양이가 다가오면 쓰다듬어 줍니다. */
@@ -340,17 +777,44 @@ export class Cover {
     me.type = 0.4;
     yield 2.1;
     me.type = 0;
-    me.hand = 'hand-open';
-    me.to({ tilt: 27, curve: 26, head: 2, mx: 121, my: -51, ma: 32, smile: 1, up: 0, nx: 84, ny: -60 }, 0.85);
+    me.hand = "hand-open";
+    me.to(
+      {
+        tilt: 27,
+        curve: 26,
+        head: 2,
+        mx: 121,
+        my: -51,
+        ma: 32,
+        smile: 1,
+        up: 0,
+        nx: 84,
+        ny: -60,
+      },
+      0.85,
+    );
     yield 0.9;
     for (let i = 0; i < 6; i++) {
-      me.to(i % 2 ? { mx: 118, my: -52, ma: 26 } : { mx: 126, my: -45, ma: 46 }, 0.46);
-      cat.to({ hy: i % 2 ? -5 : -3, ha: i % 2 ? -9 : 5, happy: 1, eye: 0, ears: i % 2 ? 0.2 : 0.7, pitch: -0.8 }, 0.42);
+      me.to(
+        i % 2 ? { mx: 118, my: -52, ma: 26 } : { mx: 126, my: -45, ma: 46 },
+        0.46,
+      );
+      cat.to(
+        {
+          hy: i % 2 ? -5 : -3,
+          ha: i % 2 ? -9 : 5,
+          happy: 1,
+          eye: 0,
+          ears: i % 2 ? 0.2 : 0.7,
+          pitch: -0.8,
+        },
+        0.42,
+      );
       yield 0.46;
     }
     me.to({ mx: 104, my: -70, ma: 0, tilt: 10, smile: 0.6 }, 0.5);
     yield 0.4;
-    me.hand = 'hand-type';
+    me.hand = "hand-type";
     this.petting = false;
   }
 
@@ -365,15 +829,15 @@ export class Cover {
     cat.face = 1;
     cat.wag = 1;
     if (Math.random() < 0.35) {
-      yield* this.pose('wrap', 0.8, sec * 0.5); // 꼬리를 발 앞에 두르고
+      yield* this.pose("wrap", 0.8, sec * 0.5); // 꼬리를 발 앞에 두르고
       cat.greet();
       yield sec * 0.5;
-    } else yield* this.pose('back', 0.75, sec);
+    } else yield* this.pose("back", 0.75, sec);
   }
   /** 목적지에 가까워지면 천천히 멈춥니다. */
   private *walk(to: number, pace = 34): Script {
     const { cat } = this;
-    cat.to('stand', 0.5);
+    cat.to("stand", 0.5);
     yield 0.3;
     const face = to > cat.x ? 1 : -1;
     if (face !== cat.face) {
@@ -392,7 +856,13 @@ export class Cover {
   }
   private get playing() {
     const { cat } = this;
-    return cat.flying || cat.y < -1 || !!cat.prey || this.moth.v.on > 0.1 || Math.abs(cat.x - HOME) > 12;
+    return (
+      cat.flying ||
+      cat.y < -1 ||
+      !!cat.prey ||
+      this.moth.v.on > 0.1 ||
+      Math.abs(cat.x - HOME) > 12
+    );
   }
   /** 화면 폭이 바뀌면 글자의 자리도 바뀝니다. 올라가 있던 고양이는 제자리로 돌아옵니다. */
   place(letters: Letters | null, wall: number, right = 999) {
@@ -423,35 +893,44 @@ export class Cover {
     yield 0.2;
   }
   /** 웅크렸다가 뛰어 내려앉습니다. 몸을 펴고, 모으고, 앞발부터 딛는 순서가 뛰는 시간에 맞춰 이어집니다. */
-  private *hop(x: number, y: number, { over = 12, ready = 0.3, letter = -1 } = {}): Script {
+  private *hop(
+    x: number,
+    y: number,
+    { over = 12, ready = 0.3, letter = -1 } = {},
+  ): Script {
     const { cat } = this;
     if (Math.abs(x - cat.x) > 4) yield* this.turn(x);
     cat.track = null;
-    cat.to('crouch', ready);
+    cat.to("crouch", ready);
     cat.to({ pitch: y < cat.y - 8 ? -1.5 : 0.9 }, ready * 0.7);
     yield ready;
     cat.press(2.2);
     yield 0.09;
     cat.press(-3);
-    cat.to('leap', 0.17);
+    cat.to("leap", 0.17);
     const sec = cat.leap(x, y, over);
     yield sec * 0.44;
-    cat.to('tuck', sec * 0.42);
+    cat.to("tuck", sec * 0.42);
     yield sec * 0.26;
-    cat.to('reach', 0.2);
+    cat.to("reach", 0.2);
     yield sec * 0.3 + 0.01;
     cat.press(2.8);
-    cat.to('crouch', 0.17, 0.12);
+    cat.to("crouch", 0.17, 0.12);
     if (letter >= 0) this.on.touch?.(letter, 1);
     yield 0.2;
   }
   /** 앞발로 허공을 휙 할큅니다. */
   private *swat(n: number, letter = -1): Script {
     const { cat } = this;
-    cat.to('bat', 0.28);
+    cat.to("bat", 0.28);
     yield 0.26;
     for (let i = 0; i < n; i++) {
-      cat.to(i % 2 ? { ax: 9, ay: -20, bx: 15, by: -36, cx: 3.4 } : { ax: 18, ay: -22, bx: 8, by: -24, cx: 4.4 }, 0.13);
+      cat.to(
+        i % 2
+          ? { ax: 9, ay: -20, bx: 15, by: -36, cx: 3.4 }
+          : { ax: 18, ay: -22, bx: 8, by: -24, cx: 4.4 },
+        0.13,
+      );
       this.darts = 1;
       if (letter >= 0) this.on.touch?.(letter, 0.4);
       yield 0.15;
@@ -463,7 +942,7 @@ export class Cover {
     const { cat } = this;
     if (cat.y < -1) {
       yield* this.turn(HOME);
-      cat.to('stand', 0.35);
+      cat.to("stand", 0.35);
       cat.to({ pitch: 1.2, ha: 9, cy: -16.5, hy: -3 }, 0.4); // 아래를 내려다보고
       yield 0.6;
       cat.to({ ax: 14, ay: 2 }, 0.25); // 앞발을 슬쩍 뻗어 본 뒤
@@ -478,13 +957,13 @@ export class Cover {
     if (!letters) return;
     const bowl = letters.bowls.find((b) => b.r - b.l > 20);
     const tops = letters.tops;
-    yield* this.pose('sit', 0.5, 0.5);
+    yield* this.pose("sit", 0.5, 0.5);
     cat.prey = [(bowl ?? tops[0]).x, (bowl ?? tops[0]).y - 30]; // 저기 올라가 볼까
     yield 0.9;
     cat.flick();
     yield 0.4;
     cat.prey = null;
-    cat.to('crouch', 0.4);
+    cat.to("crouch", 0.4);
     cat.to({ pitch: -1.4 }, 0.3);
     yield 0.4;
     cat.wiggle = 0.9;
@@ -493,20 +972,20 @@ export class Cover {
     if (bowl) {
       const x = bowl.x - 1.5;
       yield* this.hop(x, bowl.y, { over: 16, ready: 0.12, letter: bowl.n });
-      yield* this.pose('sit', 0.5, 0.8);
+      yield* this.pose("sit", 0.5, 0.8);
       cat.to({ yaw: -30 }, 0.5); // 글자 틀 사이로 이쪽저쪽 내다봅니다
       yield 0.9;
       cat.to({ yaw: 30, ha: -6 }, 0.45);
       yield 0.6;
       yield* this.swat(3, bowl.n);
-      yield* this.pose('wrap', 0.6, 0.8);
+      yield* this.pose("wrap", 0.6, 0.8);
       cat.greet();
       yield 1.4;
     }
     const at = bowl ? tops.filter((l) => l.n > bowl.n) : tops.slice(0, 1);
     const top = at[0] ?? tops[0];
     yield* this.hang(top);
-    yield* this.pose('sit', 0.5, 0.7);
+    yield* this.pose("sit", 0.5, 0.7);
     cat.to({ ha: 12, eye: 0.6 }, 0.4);
     yield 0.5;
     cat.to({ ha: 0, eye: 1 }, 0.3);
@@ -519,30 +998,35 @@ export class Cover {
   private *hang(to: Ledge): Script {
     const { cat } = this;
     yield* this.turn(to.x);
-    cat.to('crouch', 0.3);
+    cat.to("crouch", 0.3);
     cat.to({ pitch: -1.6 }, 0.25);
     yield 0.34;
     cat.press(2.4);
     yield 0.09;
     cat.press(-3);
-    cat.to('leap', 0.15);
+    cat.to("leap", 0.15);
     const sec = cat.leap(to.x - 5 * cat.face, to.y + 41, 3);
     yield sec * 0.55;
-    cat.to('hang', 0.24);
+    cat.to("hang", 0.24);
     yield sec * 0.45 + 0.01;
     this.on.touch?.(to.n, 1.3);
     cat.press(-2.2);
     for (let i = 0; i < 5; i++) {
-      cat.to(i % 2 ? { ex: 5, ey: 4, fx: -9, fy: 10, rx: -6.5 } : { ex: -7, ey: 10, fx: 2, fy: 5, rx: -3 }, 0.2);
+      cat.to(
+        i % 2
+          ? { ex: 5, ey: 4, fx: -9, fy: 10, rx: -6.5 }
+          : { ex: -7, ey: 10, fx: 2, fy: 5, rx: -3 },
+        0.2,
+      );
       yield 0.2;
     }
     cat.press(1.4);
     cat.to({ cy: -29, ry: -13, ex: 4, ey: -2, fx: -1, fy: 0 }, 0.2);
     yield 0.18;
-    cat.to('tuck', 0.3);
+    cat.to("tuck", 0.3);
     cat.leap(to.x, to.y, 5, 420);
     yield 0.5;
-    cat.to('crouch', 0.2);
+    cat.to("crouch", 0.2);
     cat.press(1.8);
     this.on.touch?.(to.n, 0.7);
     yield 0.34;
@@ -552,17 +1036,26 @@ export class Cover {
     const { cat } = this;
     for (const to of steps) {
       if (to.r - to.l > 26 && !quick) {
-        yield* this.hop(lerp(to.l, to.r, 0.3), to.at(lerp(to.l, to.r, 0.3)), { over: 12, ready: 0.22, letter: to.n });
+        yield* this.hop(lerp(to.l, to.r, 0.3), to.at(lerp(to.l, to.r, 0.3)), {
+          over: 12,
+          ready: 0.22,
+          letter: to.n,
+        });
         cat.track = to.at;
         yield* this.walk(lerp(to.l, to.r, 0.62), 24);
         cat.track = null;
-      } else yield* this.hop(to.x, to.y, { over: quick ? 9 : 13, ready: quick ? 0.1 : 0.26, letter: to.n });
+      } else
+        yield* this.hop(to.x, to.y, {
+          over: quick ? 9 : 13,
+          ready: quick ? 0.1 : 0.26,
+          letter: to.n,
+        });
     }
   }
   /** 꼭대기에 엎드려 꼬리를 아래로 늘어뜨리고 까딱입니다. */
   private *lounge(): Script {
     const { cat } = this;
-    cat.to('loaf', 0.7);
+    cat.to("loaf", 0.7);
     cat.to({ ta: 98, tc: 34, tl: 36, legs: 0.36 }, 0.8);
     yield 0.8;
     yield* this.yawn();
@@ -594,7 +1087,7 @@ export class Cover {
   private *dash(to: number, pace = 230): Script {
     const { cat } = this;
     yield* this.turn(to);
-    cat.to('stand', 0.16);
+    cat.to("stand", 0.16);
     cat.press(1.2);
     const side = cat.face;
     while ((to - cat.x) * side > 18) {
@@ -602,7 +1095,7 @@ export class Cover {
       this.follow();
       yield 0.03;
     }
-    cat.to('crouch', 0.16);
+    cat.to("crouch", 0.16);
     cat.to({ ax: 21, bx: 17, rx: -13, ears: 0.5 }, 0.16);
     cat.pace = 0;
     yield 0.32;
@@ -614,14 +1107,18 @@ export class Cover {
     moth.set({ x: HOME + 130, y: -150, on: 0 });
     moth.to({ on: 1 }, 0.4);
     this.drift(HOME + 34, -74, 2);
-    yield* this.pose('sit', 0.6, 0.7);
+    yield* this.pose("sit", 0.6, 0.7);
     cat.flick(0);
     cat.flick(1);
     cat.to({ eye: 1.35 }, 0.2);
     this.pop(cat.x + 4, -50);
     this.glance();
     yield* this.watch(0.8);
-    for (const [x, y] of [[20, -58], [-8, -62], [26, -52]]) {
+    for (const [x, y] of [
+      [20, -58],
+      [-8, -62],
+      [26, -52],
+    ]) {
       this.drift(HOME + x, y, 0.8);
       yield* this.watch(0.55);
     }
@@ -629,7 +1126,7 @@ export class Cover {
     yield* this.swat(3);
     // 바닥에서 덮치기
     this.drift(HOME + 34, -44, 0.7);
-    cat.to('crouch', 0.35);
+    cat.to("crouch", 0.35);
     yield* this.watch(0.45);
     cat.wiggle = 1;
     yield* this.watch(0.7);
@@ -637,7 +1134,10 @@ export class Cover {
     cat.prey = null;
     this.drift(HOME - 40, -104, 0.8);
     this.darts = 1;
-    yield* this.hop(Math.min(HOME + 20, this.right - 30), 0, { over: 34, ready: 0.06 });
+    yield* this.hop(Math.min(HOME + 20, this.right - 30), 0, {
+      over: 34,
+      ready: 0.06,
+    });
     yield* this.watch(0.35);
     // 내 앞을 가로질러 끝까지 달려갔다가
     const far = Math.max(this.wall + 16, -26);
@@ -655,7 +1155,11 @@ export class Cover {
       yield* this.dash(clamp(first.x - 26, far + 30, HOME + 10));
       yield* this.watch(0.3);
       cat.prey = null;
-      yield* this.hop(first.x, first.y, { over: 18, ready: 0.16, letter: first.n });
+      yield* this.hop(first.x, first.y, {
+        over: 18,
+        ready: 0.16,
+        letter: first.n,
+      });
       for (const [i, to] of tops.slice(1).entries()) {
         this.drift(to.x + 12, to.y - 40 - (i % 2) * 8, 0.7);
         yield* this.watch(0.16);
@@ -670,13 +1174,16 @@ export class Cover {
       this.darts = 1;
       const back = tops[Math.max(0, tops.length - 3)];
       this.drift(back.x + 6, back.y - 52, 1);
-      yield* this.across(tops.slice(Math.max(0, tops.length - 3), -1).reverse(), true);
+      yield* this.across(
+        tops.slice(Math.max(0, tops.length - 3), -1).reverse(),
+        true,
+      );
     } else {
       this.drift(HOME, -70, 1.4);
       yield* this.dash(HOME - 6);
     }
     // 지쳐 앉으면 나비가 코끝에 내려앉습니다.
-    cat.to('sit', 0.45);
+    cat.to("sit", 0.45);
     yield* this.watch(0.8);
     cat.prey = null;
     cat.to({ pitch: 0.2, ha: 0, yaw: 24, eye: 1 }, 0.4);
@@ -712,7 +1219,7 @@ export class Cover {
     cat.lick = 1;
     yield 1.5;
     cat.lick = 0;
-    yield* this.pose('sit', 0.4, 0.4);
+    yield* this.pose("sit", 0.4, 0.4);
     yield* this.home();
   }
   /** 두드리던 손을 멈추고 나비 쪽을 올려다봅니다. */
@@ -723,7 +1230,7 @@ export class Cover {
     const { cat } = this;
     yield* this.walk(134);
     cat.wag = 0.6;
-    cat.to('sit', 0.6);
+    cat.to("sit", 0.6);
     cat.face = -1;
     yield 5;
     cat.greet();
@@ -741,8 +1248,8 @@ export class Cover {
   private *catStretch(): Script {
     const { cat } = this;
     yield 0.3;
-    yield* this.pose('stand', 0.55, 0.5);
-    cat.to('stretch', 0.95);
+    yield* this.pose("stand", 0.55, 0.5);
+    cat.to("stretch", 0.95);
     yield 1.1;
     for (let i = 0; i < 2; i++) {
       cat.to({ ax: 29 - i * 3, ry: -23, cy: -8 }, 0.35); // 앞발을 번갈아 뻗습니다
@@ -751,15 +1258,18 @@ export class Cover {
     }
     cat.to({ yawn: 1 }, 0.4);
     yield 0.7;
-    yield* this.pose('stand', 0.6, 0.5);
+    yield* this.pose("stand", 0.6, 0.5);
     cat.to({ rx: -9, cx: 13, cy: -20.5, ex: -16, fx: -21 }, 0.6); // 이번엔 뒷다리까지 쭉
     yield 0.7;
-    yield* this.pose('stand', 0.5, 0.4);
+    yield* this.pose("stand", 0.5, 0.4);
   }
   private *groom(): Script {
     const { cat } = this;
-    yield* this.pose('sit', 0.75, 0.9);
-    cat.to({ ax: 15, ay: -20, bx: 8, ha: 9, pitch: 1.2, eye: 0, happy: 1, yaw: 34 }, 0.5);
+    yield* this.pose("sit", 0.75, 0.9);
+    cat.to(
+      { ax: 15, ay: -20, bx: 8, ha: 9, pitch: 1.2, eye: 0, happy: 1, yaw: 34 },
+      0.5,
+    );
     yield 0.45;
     cat.lick = 1;
     yield 2.4;
@@ -771,16 +1281,16 @@ export class Cover {
       yield 0.32;
     }
     cat.to({ ears: 0 }, 0.3);
-    yield* this.pose('sit', 0.45, 0.7);
+    yield* this.pose("sit", 0.45, 0.7);
     cat.greet();
     yield 1.2;
   }
   private *nap(): Script {
     const { cat } = this;
-    yield* this.pose('stand', 0.55, 0.4);
+    yield* this.pose("stand", 0.55, 0.4);
     yield* this.walk(HOME - 7, 22); // 눕기 전에 제자리를 한 바퀴 돕니다
     yield* this.walk(HOME, 22);
-    cat.to('loaf', 0.8);
+    cat.to("loaf", 0.8);
     yield 0.4;
     cat.press(1.1);
     yield 1.3;
@@ -788,30 +1298,55 @@ export class Cover {
     cat.greet();
     yield 1.6;
     cat.wag = 0.2;
-    yield* this.pose('sleep', 1.7, rand(6, 10));
+    yield* this.pose("sleep", 1.7, rand(6, 10));
     cat.flick();
     cat.to({ ears: 0.3 }, 0.2);
     yield 0.8;
     cat.wag = 1;
-    yield* this.pose('loaf', 0.9, 1);
+    yield* this.pose("loaf", 0.9, 1);
     yield* this.catStretch();
   }
   private *tumble(): Script {
     const { cat } = this;
-    yield* this.pose('stand', 0.5, 0.35);
-    yield* this.pose('loaf', 0.5, 0.45);
-    cat.to('roll', 0.75, 0.16);
+    yield* this.pose("stand", 0.5, 0.35);
+    yield* this.pose("loaf", 0.5, 0.45);
+    cat.to("roll", 0.75, 0.16);
     yield 0.34;
     cat.press(1.2);
     yield 0.5;
     for (let i = 0; i < 9; i++) {
       const a = i % 2;
-      cat.to(a ? { ax: 5, ay: -26, bx: 17, by: -19, ha: 134, ex: -9, ey: -26, rx: -11, cx: 9 } : { ax: 12, ay: -22, bx: 11, by: -25, ha: 152, ex: -4, ey: -23, rx: -9, cx: 7 }, 0.46);
+      cat.to(
+        a
+          ? {
+              ax: 5,
+              ay: -26,
+              bx: 17,
+              by: -19,
+              ha: 134,
+              ex: -9,
+              ey: -26,
+              rx: -11,
+              cx: 9,
+            }
+          : {
+              ax: 12,
+              ay: -22,
+              bx: 11,
+              by: -25,
+              ha: 152,
+              ex: -4,
+              ey: -23,
+              rx: -9,
+              cx: 7,
+            },
+        0.46,
+      );
       yield 0.4;
     }
     cat.to({ eye: 1, happy: 0 }, 0.3);
     yield 0.6;
-    yield* this.pose('loaf', 0.7, 0.8);
+    yield* this.pose("loaf", 0.7, 0.8);
     cat.greet();
     yield 1;
   }
@@ -821,14 +1356,18 @@ export class Cover {
     moth.set({ x: cat.x + 64, y: -84, on: 0 });
     moth.to({ on: 1 }, 0.4);
     moth.to({ x: cat.x + 26, y: -58 }, 1.6);
-    yield* this.pose('sit', 0.6, 0.8);
+    yield* this.pose("sit", 0.6, 0.8);
     cat.to({ pitch: -1.5, ha: -10, eye: 1.3 }, 0.35);
-    for (const [x, y] of [[8, -70], [30, -62], [22, -48]]) {
+    for (const [x, y] of [
+      [8, -70],
+      [30, -62],
+      [22, -48],
+    ]) {
       moth.to({ x: cat.x + x, y }, 1);
       cat.to({ yaw: x < 15 ? 4 : 30 }, 0.5);
       yield 0.75;
     }
-    cat.to('crouch', 0.5);
+    cat.to("crouch", 0.5);
     cat.to({ pitch: -1.2 }, 0.3);
     yield 0.7;
     cat.wiggle = 1;
@@ -837,34 +1376,70 @@ export class Cover {
     cat.press(2.4);
     yield 0.1;
     // 뒷발로 차고 올라 몸을 쭉 폅니다.
-    cat.to({ arch: 6, rx: -12, ry: -17, cx: 7, cy: -27, hx: 8, hy: -7, ax: 23, ay: -36, bx: 19, by: -31, ex: -20, ey: -3, fx: -24, fy: -1, ta: 150, tc: -20 }, 0.24);
+    cat.to(
+      {
+        arch: 6,
+        rx: -12,
+        ry: -17,
+        cx: 7,
+        cy: -27,
+        hx: 8,
+        hy: -7,
+        ax: 23,
+        ay: -36,
+        bx: 19,
+        by: -31,
+        ex: -20,
+        ey: -3,
+        fx: -24,
+        fy: -1,
+        ta: 150,
+        tc: -20,
+      },
+      0.24,
+    );
     const from = cat.x;
     moth.to({ x: from + 44, y: -96 }, 0.5);
     for (let u = 0; u < 1; u += 0.036) {
       cat.y = -4 * u * (1 - u) * 25;
       cat.x = from + 11 * u;
-      if (u > 0.55 && u < 0.6) cat.to({ ax: 15, ay: 0, bx: 11, by: 0, ex: -9, ey: -8, fx: -13, fy: -7, cy: -15, ry: -20 }, 0.2);
+      if (u > 0.55 && u < 0.6)
+        cat.to(
+          {
+            ax: 15,
+            ay: 0,
+            bx: 11,
+            by: 0,
+            ex: -9,
+            ey: -8,
+            fx: -13,
+            fy: -7,
+            cy: -15,
+            ry: -20,
+          },
+          0.2,
+        );
       yield 0.02;
     }
     cat.y = 0;
-    cat.to('crouch', 0.24, 0.2);
+    cat.to("crouch", 0.24, 0.2);
     cat.press(3);
     moth.to({ x: from + 90, y: -150, on: 0 }, 1.8);
     yield 0.5;
     cat.to({ pitch: -1.6, yaw: 30 }, 0.4);
     yield 1;
-    yield* this.pose('sit', 0.6, 0.7); // 아무 일 없었다는 듯
+    yield* this.pose("sit", 0.6, 0.7); // 아무 일 없었다는 듯
     cat.to({ ax: 15, ay: -20, ha: 9, pitch: 1.2, eye: 0, happy: 1 }, 0.4);
     yield 0.4;
     cat.lick = 1;
     yield 1.4;
     cat.lick = 0;
-    yield* this.pose('sit', 0.4, 0.3);
+    yield* this.pose("sit", 0.4, 0.3);
     yield* this.walk(HOME, 26);
   }
   private *peek(): Script {
     const { cat } = this;
-    yield* this.pose('wrap', 0.7, 1.4);
+    yield* this.pose("wrap", 0.7, 1.4);
     cat.to({ ha: 15, yaw: 10 }, 0.4, 0.2); // 갸웃
     yield 1.1;
     cat.to({ ha: -10, yaw: -22, pitch: -0.8 }, 0.5); // 무얼 하나 올려다보고
@@ -874,10 +1449,22 @@ export class Cover {
     yield 1.6;
   }
   private nextCat() {
-    const all: Record<string, () => Script> = { climb: () => this.climb(), hunt: () => this.hunt(), groom: () => this.groom(), nap: () => this.nap(), tumble: () => this.tumble(), pounce: () => this.pounce(), peek: () => this.peek(), stretch: () => this.catStretch() };
+    const all: Record<string, () => Script> = {
+      climb: () => this.climb(),
+      hunt: () => this.hunt(),
+      groom: () => this.groom(),
+      nap: () => this.nap(),
+      tumble: () => this.tumble(),
+      pounce: () => this.pounce(),
+      peek: () => this.peek(),
+      stretch: () => this.catStretch(),
+    };
     if (!this.catQueue.length) {
       // 놀기와 쉬기를 번갈아 합니다.
-      const [play, calm] = [['climb', 'hunt', 'pounce'], ['groom', 'nap', 'tumble', 'peek', 'stretch']].map((l) => l.sort(() => Math.random() - 0.5));
+      const [play, calm] = [
+        ["climb", "hunt", "pounce"],
+        ["groom", "nap", "tumble", "peek", "stretch"],
+      ].map((l) => l.sort(() => Math.random() - 0.5));
       this.catQueue = play.flatMap((n, i) => [calm[i], n]);
     }
     const name = this.catQueue.shift()!;
@@ -893,19 +1480,21 @@ export class Cover {
     if (this.leaving) return;
     this.leaving = true;
     this.edge = edge;
-    this.sleepy = this.notes = -1;
+    this.sleepy = this.notes = this.musing = -1;
     this.petting = false;
     this.me.hold = null;
-    this.cupIn = 'ground';
+    this.cupIn = "ground";
     this.perched = false;
     this.calm();
     this.mine.run(this.pack());
     const self = this;
-    const far = this.cat.y < -1 || this.cat.flying || Math.abs(this.cat.x - HOME) > 24;
+    const far =
+      this.cat.y < -1 || this.cat.flying || Math.abs(this.cat.x - HOME) > 24;
     this.its.run(
       (function* (): Script {
         while (self.cat.flying) yield 0.02;
-        if (self.cat.y < -1) yield* self.hop(HOME, 0, { over: 7, ready: 0.12 }); // 글자가 쓸려 나가기 전에 내려옵니다
+        if (self.cat.y < -1)
+          yield* self.hop(HOME, 0, { over: 7, ready: 0.12 }); // 글자가 쓸려 나가기 전에 내려옵니다
         else if (far) yield* self.dash(HOME);
         yield* self.chase();
       })(),
@@ -913,26 +1502,64 @@ export class Cover {
   }
   private *pack(): Script {
     const { me, lap, bag } = this;
+    if (this.aside || this.wallUp.v.on > 0.1) {
+      // 기대어 쉬던 중이면 먼저 노트북을 챙겨 바로 앉습니다.
+      this.wallUp.to({ on: 0 }, 0.3, 0);
+      this.aside = this.onLap = false;
+      me.overLap = true;
+      const seat = lapOf({ ...SIT, ...LEGS } as Pose);
+      lap.to({ x: seat.x, y: seat.y }, 0.35);
+      me.to(
+        {
+          ...LEGS,
+          ...TYPE,
+          hx: SIT.hx,
+          hy: SIT.hy,
+          tall: SIT.tall,
+          mx: seat.x - 26,
+          my: seat.y - 8,
+          ma: 4,
+        },
+        0.35,
+      );
+      yield 0.4;
+    }
     const knee = lapOf(me.v);
     lap.set({ x: knee.x, y: knee.y });
     const low = 6;
     me.type = 0;
-    [me.hand, me.farHand] = ['hand-type', 'hand-type'];
+    [me.hand, me.farHand] = ["hand-type", "hand-type"];
     me.wink();
-    me.to({ ...TYPE, up: 1, head: -11, gx: 1, gy: -0.6, smile: 1, tilt: 1, ...this.keys, tall: 79 }, 0.34);
+    me.to(
+      {
+        ...TYPE,
+        up: 1,
+        head: -11,
+        gx: 1,
+        gy: -0.6,
+        smile: 1,
+        tilt: 1,
+        ...this.keys,
+        tall: 79,
+      },
+      0.34,
+    );
     yield 0.42;
-    me.to({ mx: knee.x - 1, my: knee.y - 40, ma: -30, up: 0, head: 3, tilt: 10 }, 0.26); // 뚜껑을 잡아
+    me.to(
+      { mx: knee.x - 1, my: knee.y - 40, ma: -30, up: 0, head: 3, tilt: 10 },
+      0.26,
+    ); // 뚜껑을 잡아
     yield 0.22;
     lap.to({ lid: 0 }, 0.34); // 덮고
     me.to({ mx: knee.x - 32, my: knee.y - 2, ma: 8, tilt: 7 }, 0.32);
     bag.set({ x: 22, y: -48 });
-    this.bagAt = 'behind';
+    this.bagAt = "behind";
     yield 0.26;
-    me.farHand = 'hand-fist';
+    me.farHand = "hand-fist";
     bag.to({ x: -9, y: -52, deg: -20 }, 0.28); // 등 뒤에서 가방을 꺼내
     me.to({ nx: -8, ny: -64, na: 180, nk: 1, tilt: 0, head: -4 }, 0.26);
     yield 0.24;
-    this.bagAt = 'front';
+    this.bagAt = "front";
     bag.to({ x: 84, y: -50 + low, deg: 8 }, 0.42, 0.12);
     me.to({ nx: 86, ny: -84 + low, na: 10, tilt: 8, head: 6 }, 0.38);
     lap.to({ free: 1 }, 0.2);
@@ -944,21 +1571,62 @@ export class Cover {
     yield 0.3;
     this.packed = true;
     bag.to({ y: -47 + low, deg: 0 }, 0.2, 0.4);
-    me.hand = 'hand-fist';
+    me.hand = "hand-fist";
     // 한 번 웅크렸다가 일어섭니다.
-    me.to({ ax: 72, ay: -9, aa: 0, bx: 88, by: -9, ba: 0, fold: 0, thigh: 44, shin: 38, far: 1, tilt: 30, curve: 26, head: -14, up: 1, gx: 1, gy: 0, mx: 82, my: -74, ma: 20 }, 0.3);
+    me.to(
+      {
+        ax: 72,
+        ay: -9,
+        aa: 0,
+        bx: 88,
+        by: -9,
+        ba: 0,
+        fold: 0,
+        thigh: 44,
+        shin: 38,
+        far: 1,
+        tilt: 30,
+        curve: 26,
+        head: -14,
+        up: 1,
+        gx: 1,
+        gy: 0,
+        mx: 82,
+        my: -74,
+        ma: 20,
+      },
+      0.3,
+    );
     yield 0.26;
     me.to({ hx: 76, hy: -26, rx: 4, ry: -4, tilt: 33 }, 0.26);
     bag.to({ x: 104, y: -46, deg: 18 }, 0.24);
     yield 0.17;
     me.to({ over: 1 }, 0.1);
-    me.to({ ...STAND, over: 1, hx: 80, ax: 74, bx: 88, mx: 92, my: -92, ma: -30, nx: 96, ny: -84, tilt: -5, head: -8, smile: 1 }, 0.42, 0.18);
+    me.to(
+      {
+        ...STAND,
+        over: 1,
+        hx: 80,
+        ax: 74,
+        bx: 88,
+        mx: 92,
+        my: -92,
+        ma: -30,
+        nx: 96,
+        ny: -84,
+        tilt: -5,
+        head: -8,
+        smile: 1,
+      },
+      0.42,
+      0.18,
+    );
     bag.to({ x: 78, y: -118, deg: -60 }, 0.3); // 어깨 위로 넘겨 멥니다
     yield 0.24;
-    this.bagAt = 'behind';
+    this.bagAt = "behind";
     bag.to({ x: 56, y: -92, deg: -4 }, 0.2);
     yield 0.15;
-    this.bagAt = 'none';
+    this.bagAt = "none";
     me.bag = 1;
     me.to({ mx: 90, my: -116, ma: -110, tilt: 3 }, 0.22);
     yield 0.2;
@@ -983,7 +1651,7 @@ export class Cover {
   }
   private *chase(): Script {
     const { me, cat } = this;
-    cat.to('sit', 0.45);
+    cat.to("sit", 0.45);
     cat.face = -1;
     yield 1.5;
     cat.to({ ha: -12, pitch: -1.6 }, 0.4); // 일어서는 나를 올려다보고
@@ -995,9 +1663,9 @@ export class Cover {
     cat.press(-1.6);
     cat.to({ ha: -8, eye: 1.35 }, 0.14, 0.3);
     yield 0.3;
-    cat.to('crouch', 0.18);
+    cat.to("crouch", 0.18);
     yield 0.16;
-    cat.to('stand', 0.18);
+    cat.to("stand", 0.18);
     cat.pace = 120;
     yield 0.1;
     while (cat.x < this.edge + 40) {
@@ -1041,61 +1709,193 @@ export class Cover {
       if (!this.its.busy) this.its.run(this.nextCat());
     }
     this.darts = Math.max(0, this.darts - dt * 1.4);
-    for (const s of [this.lap, this.bag, this.moth, this.me, this.cat]) s.step(dt);
+    for (const s of [
+      this.lap,
+      this.bag,
+      this.moth,
+      this.wallUp,
+      this.me,
+      this.cat,
+    ])
+      s.step(dt);
   }
 
   private carry(p: Painter) {
     const { x, y, deg, k } = this.bag.v;
     p.group(x, y, deg, k, k, () => {
-      p.sprite('bag', 0, 0);
+      p.sprite("bag", 0, 0);
     });
   }
   draw(p: Painter) {
     const { me, cat, t } = this;
     const far = this.slip > 0 ? 2600 * Math.max(0, this.slip - 0.25) ** 2.4 : 0;
-    p.sprite('ground', far * 0.8, 0);
-    if (this.cupIn === 'ground') {
-      p.sprite('cup', CUP + far, -1, Math.min(24, far * 0.4));
+    p.sprite("ground", far * 0.8, 0);
+    this.wall_(p);
+    if (this.cupIn === "ground") {
+      p.sprite("cup", CUP + far, -1, Math.min(24, far * 0.4));
       for (let i = 0; i < 2; i++) {
         const u = (t / 3.4 + i / 2) % 1;
-        p.ink(Array.from({ length: 6 }, (_, j) => [CUP - 1 + far + i * 3 + Math.sin(j * 1.1 + t * 1.6 + i) * 1.3, -14 - u * 9 - j * 1.8]), 0.36, { alpha: during(u, 0, 1, 0.4) * 0.6 });
+        p.ink(
+          Array.from({ length: 6 }, (_, j) => [
+            CUP - 1 + far + i * 3 + Math.sin(j * 1.1 + t * 1.6 + i) * 1.3,
+            -14 - u * 9 - j * 1.8,
+          ]),
+          0.36,
+          { alpha: during(u, 0, 1, 0.4) * 0.6 },
+        );
       }
     }
-    if (this.bagAt === 'behind') this.carry(p);
+    if (this.bagAt === "behind") this.carry(p);
     me.draw(p);
-    if (this.bagAt === 'front') this.carry(p);
-    cat.draw(p);
+    if (this.aside) this.book(p);
+    if (this.bagAt === "front") this.carry(p);
+    if (!this.onLap) cat.draw(p);
     if (this.moth.v.on > 0.08) this.flutter(p);
     if (this.sleepy > 0) zzz(p, 70, -132, t - this.sleepy);
     if (this.notes > 0) this.tune(p, t - this.notes);
+    if (this.musing > 0) this.muse(p, t - this.musing);
     spark(p, this.flash.x, this.flash.y, (t - this.flash.at) / 0.6);
+  }
+  /** 기댄 자리에만 슥슥 그려지는 벽. 세로선 하나에 벽돌 몇 장과 빗금뿐입니다. */
+  private wall_(p: Painter) {
+    const on = this.wallUp.v.on;
+    if (on < 0.02) return;
+    const grow = (a: number, b: number) => ease((on - a) / (b - a));
+    const line = (
+      from: Pt,
+      to: Pt,
+      a: number,
+      b: number,
+      w: number,
+      alpha = 1,
+    ) => {
+      const u = grow(a, b);
+      if (u < 0.02) return;
+      p.ink(
+        Array.from(
+          { length: 12 },
+          (_, i): Pt => [
+            lerp(from[0], to[0], (i / 11) * u) +
+              Math.sin(i * 1.7 + from[1]) * 0.35,
+            lerp(from[1], to[1], (i / 11) * u) +
+              Math.sin(i * 2.3 + from[0]) * 0.3,
+          ],
+        ),
+        w,
+        { taper: 0.25, alpha },
+      );
+    };
+    line([WALL, 0], [WALL - 1, -158], 0, 0.6, 0.95);
+    line([WALL + 1.6, -6], [WALL + 0.4, -150], 0.1, 0.7, 0.45, 0.6);
+    line([WALL, -158], [WALL - 20, -156], 0.5, 0.75, 0.7);
+    // 벽돌 몇 장
+    for (const [x, y, w] of [
+      [-1, -140, 12],
+      [-1, -128, 8],
+      [-6, -100, 11],
+      [-1, -88, 13],
+      [-2, -56, 9],
+      [-1, -44, 13],
+    ])
+      line([x, y], [x - w, y + 0.6], 0.55, 0.9, 0.5, 0.75);
+    for (const [x, y] of [
+      [-8, -140],
+      [-5, -100],
+      [-10, -88],
+      [-7, -56],
+    ])
+      line([x, y], [x - 0.4, y + 12], 0.65, 0.95, 0.45, 0.7);
+  }
+  /** 머리 위로 피어오르는 생각 */
+  private muse(p: Painter, t: number) {
+    for (let i = 0; i < 3; i++) {
+      const u = ease((t - i * 0.35) / 0.5);
+      const [x, y, k] = [
+        [60, -146, 1.5],
+        [68, -155, 2.5],
+        [81, -166, 4.2],
+      ][i];
+      const bob = Math.sin(t * 1.6 - i * 0.7) * 1.2;
+      if (u > 0.02)
+        p.ink(
+          Array.from(
+            { length: 17 },
+            (_, j): Pt => [
+              x + Math.cos((j / 15) * 6.4) * k * u,
+              y + bob + Math.sin((j / 15) * 6.4) * k * 0.86 * u,
+            ],
+          ),
+          0.5,
+          { taper: 0.2 },
+        );
+    }
   }
   private flutter(p: Painter) {
     const { x, y, on } = this.moth.v;
     const { t, darts, perched } = this;
     // 날 때는 빠르게 치다 잠깐 미끄러지고, 앉으면 천천히 접었다 폅니다.
-    const beat = perched ? 0.5 + 0.5 * Math.sin(t * 3.4) : 0.5 + 0.5 * Math.sin(t * (17 + darts * 9) + Math.sin(t * 1.7) * 2);
+    const beat = perched
+      ? 0.5 + 0.5 * Math.sin(t * 3.4)
+      : 0.5 + 0.5 * Math.sin(t * (17 + darts * 9) + Math.sin(t * 1.7) * 2);
     const flap = lerp(0.16, 1, perched ? beat * 0.8 : beat);
-    const [ox, oy] = perched ? [0, 0] : [Math.sin(t * 2.3) * 5 + Math.sin(t * 5.1) * 2, Math.sin(t * 3.7) * 4 - beat * 2.4];
-    const [nx, ny] = perched ? [this.cat.nose[0] + 1, this.cat.nose[1] - 1.6] : [x, y];
+    const [ox, oy] = perched
+      ? [0, 0]
+      : [
+          Math.sin(t * 2.3) * 5 + Math.sin(t * 5.1) * 2,
+          Math.sin(t * 3.7) * 4 - beat * 2.4,
+        ];
+    const [nx, ny] = perched
+      ? [this.cat.nose[0] + 1, this.cat.nose[1] - 1.6]
+      : [x, y];
     const k = (perched ? 0.52 : 0.62) * on;
-    p.group(nx + ox, ny + oy, perched ? -8 : Math.sin(t * 1.9) * 20 + 12, k, k, () => {
-      p.sprite('wing', 0.4, 0, -6 * (1 - beat), -flap, 1);
-      p.sprite('wing', 0, 0, 6 * (1 - beat), flap, 1);
-      p.dot(0, 0.6, 1.15, 4.8);
-      for (const side of [-1, 1]) p.ink([[side * 0.3, -3.6], [side * 1.4, -6.4], [side * 3, -8]], 0.42, { taper: 0.3 });
-    });
+    p.group(
+      nx + ox,
+      ny + oy,
+      perched ? -8 : Math.sin(t * 1.9) * 20 + 12,
+      k,
+      k,
+      () => {
+        p.sprite("wing", 0.4, 0, -6 * (1 - beat), -flap, 1);
+        p.sprite("wing", 0, 0, 6 * (1 - beat), flap, 1);
+        p.dot(0, 0.6, 1.15, 4.8);
+        for (const side of [-1, 1])
+          p.ink(
+            [
+              [side * 0.3, -3.6],
+              [side * 1.4, -6.4],
+              [side * 3, -8],
+            ],
+            0.42,
+            { taper: 0.3 },
+          );
+      },
+    );
   }
   private tune(p: Painter, t: number) {
     for (let i = 0; i < 2; i++) {
       const u = (t / 2.4 + i / 2) % 1;
       const alpha = during(u, 0, 1, 0.3);
-      const [x, y] = [58 + u * 24 + Math.sin(u * 8 + i * 2) * 4, -138 - u * 14 + i * 5];
+      const [x, y] = [
+        58 + u * 24 + Math.sin(u * 8 + i * 2) * 4,
+        -138 - u * 14 + i * 5,
+      ];
       p.dot(x, y, 2.4, 1.8, { alpha });
-      p.ink([[x + 2, y], [x + 2, y - 9], [x + 6, y - 6.5]], 0.5, { alpha, taper: 0.1 });
+      p.ink(
+        [
+          [x + 2, y],
+          [x + 2, y - 9],
+          [x + 6, y - 6.5],
+        ],
+        0.5,
+        { alpha, taper: 0.1 },
+      );
     }
   }
 }
 
 /** 화면 상자(.ink)를 낙서 칸에 맞춥니다. 표지 그림은 1080 x 920 이고 한 칸이 6입니다. */
-export const coverBox = (left: number, top: number, width: number): Box => ({ x: left + (width * 36) / 1080, y: top + (width * 880) / 1080, k: (width * 6) / 1080 });
+export const coverBox = (left: number, top: number, width: number): Box => ({
+  x: left + (width * 36) / 1080,
+  y: top + (width * 880) / 1080,
+  k: (width * 6) / 1080,
+});

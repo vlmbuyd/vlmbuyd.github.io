@@ -43,6 +43,7 @@ export type Wear = {
 export type Hand = 'hand-type' | 'hand-open' | 'hand-fist';
 const PAPER_TOPS = new Set<Name>(['cloth', 'stripe', 'uniform']);
 
+const WRIST = 46;
 const EYE = [12.4, -15.6]; // 머리 그림에서 눈의 자리
 
 /** 무릎 위에 물건을 얹을 자리. 허벅지 윗면을 따라 무릎 끝(x, y)과 기울기(slope)를 냅니다. */
@@ -57,6 +58,12 @@ const onLap = (hip: Pt, knee: Pt, fold: number): Rest => {
 export const lapOf = (v: Pose): Rest => {
   const hip: Pt = [v.hx + v.rx, v.hy + v.ry];
   return onLap(hip, reach(hip, [v.ax, v.ay], v.thigh, v.shin, -v.ak).joint, v.fold);
+};
+
+/** 손목은 팔뚝(fore)에서 사람이 꺾을 수 있는 만큼만 돌아갑니다. */
+const bendWrist = (a: number, fore: number, loose = 0) => {
+  const bend = ((((a - fore) % 360) + 540) % 360) - 180;
+  return fore + clamp(bend, -WRIST, WRIST) * (1 - loose);
 };
 
 export class Person {
@@ -78,6 +85,7 @@ export class Person {
   breathe = 1;
   /** 무릎 위에 얹힌 것(노트북, 책). 다리와 팔 사이에 그립니다. */
   lap: ((p: Painter) => void) | null = null;
+  overLap = true; // 먼 팔을 무릎 위의 것보다 앞에 그립니다
   rest: Rest = lapOf(SIT);
   private t = rand(0, 60);
   private step_ = 0;
@@ -86,6 +94,7 @@ export class Person {
   private tap = [0, 0]; // 가까운 손, 먼 손
   private down = -1; // 지금 자판을 누르는 손
   private lastHand = 0;
+  wrist = 0; // 가까운 손이 실제로 향한 각도. 손에 든 물건을 바로 세울 때 씁니다
   private finger = [1, 2]; // 손마다 지금 자판을 누르는 손가락
   private key = 0.4;
   private left = 8;
@@ -233,11 +242,12 @@ export class Person {
 
   private leg(p: Painter, hip: Pt, [ankle, a]: [Pt, number], k: number, far: boolean) {
     const { thigh, shin, far: reachFar, over, fold } = this.v;
-    const { joint, end } = reach(hip, ankle, thigh * (far ? reachFar : 1), shin * (far ? lerp(1, reachFar, 0.5) * lerp(1, 0.56, fold) : 1), -k);
+    const { joint, end } = reach(hip, ankle, thigh * (far ? reachFar : 1), shin * (far ? lerp(1, reachFar, 0.5) * lerp(1, 0.72, fold) : 1), -k);
     const f = far ? 0 : ease(fold);
+    // 가까운 발은 반대쪽 허벅지 밑으로 들어가 보이지 않고, 먼 발은 이쪽 정강이 밑으로 나와 발끝만 보입니다.
     const shoe = () => {
-      const turn = lerp(1, -1, f);
-      p.sprite('shoe', end[0], end[1], a, Math.sign(turn || 1) * Math.max(0.62, Math.abs(turn)), 1);
+      const k = far ? lerp(1, 0.86, fold) : 1 - ease(f * 1.3);
+      if (k > 0.03) p.sprite('shoe', end[0], end[1], a, k, k);
     };
     const draw = (pts: Pt[], w: (s: number) => number, from = 0, to = 1) => {
       p.ribbon('edge', pts, w, { grow: 1.15 });
@@ -252,7 +262,7 @@ export class Person {
       const bow = -1.6 * f;
       draw(even([hip, [lerp(hip[0], joint[0], 0.5), lerp(hip[1], joint[1], 0.5) + bow], joint], 40), (s) => w(s * 0.58) * cap(s * T, 13) * cap((1 - s) * T, 10.4), 0, 0.56);
       const [ux, uy] = [(end[0] - joint[0]) / S, (end[1] - joint[1]) / S];
-      p.blob('paper', joint[0] + ux * 2.4 + 0.4, joint[1] + uy * 2.4 + 1.6, 8.7, 8.4, { tint: this.wear.legTint });
+      p.blob('paper', joint[0] + ux * 4 - 1.6, joint[1] + uy * 4 + 0.6, 7.6, 7.8, { tint: this.wear.legTint });
       // 접힌 오금의 주름
       for (const [d, l] of [[15, 7], [19, 5]]) p.ink([[joint[0] - d, joint[1] + 3.4], [joint[0] - d - l * 0.4, joint[1] - 0.6], [joint[0] - d - l, joint[1] - 3]], 0.42, { alpha: f, taper: 0.8 });
     } else {
@@ -275,7 +285,8 @@ export class Person {
     const dark = !PAPER_TOPS.has(this.wear.top ?? 'coat');
     const fore = Math.atan2(end[1] - joint[1], end[0] - joint[0]) / DEG;
     const g = this.gait * (1 - this.load);
-    p.group(end[0], end[1], lerp(a, fore, g), 1, 1, () => {
+    const turn = bendWrist(a, fore, g);
+    p.group(end[0], end[1], turn, 1, 1, () => {
       if (front) this.hold?.(p);
       if (g > 0.6 || hand !== 'hand-type') p.sprite(g > 0.6 ? 'hand-fist' : hand, 0, 0);
       else {
@@ -344,7 +355,9 @@ export class Person {
     this.leg(p, hip(lerp(0, -3, stand)), b.near, v.ak, false);
     torso();
     this.lap?.(p);
-    if (this.lap && v.over < 0.5 && this.gait < 0.5) other(0.56);
+    if (this.lap && this.overLap && v.over < 0.5 && this.gait < 0.5) other(0.56);
+    const elbow = reach(b.shoulder, mine, 29 * v.arm, 34 * v.arm, v.mk);
+    this.wrist = bendWrist(v.ma, Math.atan2(elbow.end[1] - elbow.joint[1], elbow.end[0] - elbow.joint[0]) / DEG);
     this.top(p, b, mine);
     this.glasses(p, mine, false);
     this.arm(p, b.shoulder, mine, v.ma + typing * (1 - this.tap[0] * 3), v.mk, this.hand, true);
@@ -423,7 +436,8 @@ export class Person {
     const big = lerp(clamp(carry), 1, on) * (this.wear.big ?? 1);
     if (big < 0.04 || on + carry < 0.04) return;
     const [bx, by, deg] = this.brow;
-    p.group(lerp(hx - 23 * lerp(0.4, 1, carry), bx, on), lerp(hy - 12.4, by, on), lerp(deg + 6, deg, on), big, big, () => {
+    const [c, s] = [Math.cos(this.wrist * DEG) * 17, Math.sin(this.wrist * DEG) * 17]; // 손끝이 안경 앞쪽을 집습니다
+    p.group(lerp(hx + c - 9, bx, on), lerp(hy + s - 1, by, on), lerp(deg + 6, deg, on), big, big, () => {
       const lens = (x: number, y: number, rx: number, ry: number, w: number) =>
         p.ink(Array.from({ length: 29 }, (_, i): Pt => {
           const a = (i / 27) * Math.PI * 2 - 2.3;
