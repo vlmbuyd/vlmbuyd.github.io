@@ -30,7 +30,9 @@ export default function BugStory({ className }: { className?: string }) {
       <svg viewBox="0 -4 220 198">
         <g filter="url(#pencil)">
           <g className={s.page}>
-            <Stroke d={PAPER} w={0.9} fill="paper" />
+            {/* 넓은 종이 면은 바탕에 묻히지 않게 한 단계 밝은 종이색으로 칠합니다. */}
+            <path className={s.sheet} d={PAPER} transform="translate(3 2)" />
+            <Stroke d={PAPER} w={0.9} />
             <Stroke d="M150 67.5L170 66L171 88Z" w={0.6} fill="ochre" />
             {LINES.map((d) => (
               <Stroke key={d} d={d} w={0.45} className={s.line} />
