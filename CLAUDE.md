@@ -63,10 +63,17 @@
 - "많이 읽힌 글"은 `src/data/site.ts` 의 `POPULAR_POSTS` 한 곳에서 고칩니다. 처음 화면의 "반응이 좋았던 글"과 전체 글 위쪽 책꽂이의 "많이 읽힌 글"이 모두 이 목록을 따릅니다.
 - 전체 글 카드의 왼쪽 아래에는 글 머리말의 `coreTags` 에 적은 핵심 태그만 답니다. 글을 읽어 보고 "이 글은 이거구나" 하고 바로 알 수 있는 말로 한두 개만 고릅니다. 한글 여섯 글자 안팎까지만 적습니다. 시리즈 이름(knot), 묶음 이름, 제목에 이미 있는 말은 적지 않고, 마땅한 말이 없거나 애매하면 비워 둡니다. `tags` 는 거르기와 글 상세에 쓰는 태그라 따로 둡니다.
 
+## README
+
+- 첫머리는 우주와 낙서 컨셉, 그리고 만든 것과 쓴 글, 생각들을 모아 놓은 곳이라는 말만 짧게 둡니다. 프로젝트나 활동 이름을 늘어놓지 않습니다.
+- 처음 화면, 글 탭, 서재, 앱의 생김새를 바꾸면 같은 작업에서 README 그림도 다시 찍고, 달라진 설명을 고칩니다. 블로그는 `npm run build` 뒤에 `npm run readme:shots`, 앱은 `npm --prefix desktop run prepare:ui` 뒤에 `npm --prefix desktop run shots` 로 찍습니다. 글만 올렸을 때는 다시 찍지 않습니다.
+- 스크롤하는 그림은 화면을 녹화하지 않습니다. 장면이 빠져 끊기므로 스크립트가 한 장씩 찍어 이어 붙입니다.
+
 ## Mac 앱(desktop)
 
 - 앱은 웹 편집기(`/studio/write`)와 같은 코드를 쓰고, 앱에만 있는 화면은 `src/app/studio/write/desktop` 에 둡니다. 편집기를 고치면 `npm --prefix desktop run prepare:ui` 다음에 `npm --prefix desktop run smoke` 로 앱에서도 확인합니다.
 - 글 종류의 화면 틀(`src/app/posts/[slug]`)을 바꾸면 앱의 편집 화면도 같은 틀인지 확인합니다(`Edit.tsx` 의 `layout`).
 - 앱의 단추와 선택 표시는 무채색으로 두고, 글 속에서만 블로그의 포인트 색을 씁니다. 채팅과 퇴고는 오른쪽 아래의 작은 창으로 두고 글을 밀어내지 않습니다.
 - 앱 파일 이름(`desktop/package.json` 의 `build.productName`)은 영어로 둡니다. 한글이면 Mac에서 켜지자마자 꺼집니다.
+- 앱은 사이드바의 업데이트 단추로 새 릴리즈를 받아 스스로 바꿔 끼웁니다(`desktop/update.cjs`). 릴리즈 태그(`desktop-v버전`), 압축 파일 이름(`blog-editor-버전-arm64.zip`), 앱 이름(`Blog.app`), 앱 ID를 바꾸면 이미 설치한 앱이 업데이트를 받지 못합니다.
 - 앱에 보이는 변화가 있으면 `desktop/CHANGELOG.md` 와 `desktop/package.json` 버전을 함께 올립니다. `main` 에 올라가면 릴리즈가 저절로 만들어집니다.

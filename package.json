@@ -16,6 +16,7 @@
     "post:rename": "node --import ./skills/blog-visuals/scripts/register.mjs scripts/rename-post.mjs",
     "check:design": "node --import ./design-system/scripts/register.mjs design-system/scripts/check.mjs && node scripts/check-css.mjs",
     "check:cards": "node scripts/check-cards.mjs",
+    "readme:shots": "node scripts/readme-shots.mjs",
     "import:velog": "node scripts/import-velog.mjs",
     "maps": "node scripts/export-maps.mjs",
     "prepare": "git config core.hooksPath .githooks || true",
