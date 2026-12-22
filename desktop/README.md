@@ -9,11 +9,11 @@
 Apple Silicon Mac에서 씁니다.
 
 1. [최신 릴리즈](https://github.com/vlmbuyd/vlmbuyd.github.io/releases/latest)에서 `.dmg` 파일을 받아 엽니다.
-2. `블로그`를 응용 프로그램 폴더로 옮깁니다.
+2. `Blog`를 응용 프로그램 폴더로 옮깁니다.
 3. 터미널에 아래 줄을 한 번 입력합니다. Apple 공증을 받지 않은 앱이라, 이 줄이 없으면 Mac이 여는 것을 막습니다.
 
 ```sh
-xattr -dr com.apple.quarantine /Applications/블로그.app
+xattr -dr com.apple.quarantine /Applications/Blog.app
 ```
 
 새 버전이 나오면 사이드바 아래에 알림이 뜹니다. 같은 방법으로 덮어 설치하면 쓰던 글과 설정은 그대로 남습니다.
