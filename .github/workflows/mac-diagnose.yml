@@ -11,7 +11,7 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: "package-lock.json\ndesktop/package-lock.json" }
       - run: |
           npm ci && npm ci --prefix desktop
-          npm --prefix desktop version 0.2.9 --no-git-tag-version
+          npm --prefix desktop version 0.3.9 --no-git-tag-version
           npm --prefix desktop run package
           cp -R desktop/dist/mac-arm64/Blog.app /Applications/
       - run: |
@@ -43,5 +43,5 @@ jobs:
           codesign --verify --deep --strict /Applications/Blog.app && echo signed
           xattr -l /Applications/Blog.app; ls -la /Applications | grep -i blog
           grep -rl KEEP-ME ~/Documents ~/Library/"Application Support"/블로그 2>/dev/null | head
-          [ "$(v)" = 0.3.0 ]
+          [ "$(v)" = 0.4.0 ]
           screencapture -x shot.png && sips -Z 1500 -s format jpeg -s formatOptions 60 shot.png --out shot.jpg >/dev/null && echo SHOTSTART && base64 -b 900 -i shot.jpg && echo SHOTEND
