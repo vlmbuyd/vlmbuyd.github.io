@@ -96,7 +96,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .star {
-    animation: twinkle var(--tw) var(--ease-in-out) infinite alternate;
+    animation: twinkle var(--tw) steps(7) infinite alternate;
   }
   .beam {
     animation: weigh calc(var(--t-drift) * 0.25) var(--ease-in-out) infinite alternate;
