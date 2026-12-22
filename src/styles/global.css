@@ -220,17 +220,37 @@ main {
   white-space: nowrap;
 }
 
-/* 밑줄 링크: 펜으로 긋듯 왼쪽에서 오른쪽으로 */
-.link-line {
-  background-image: linear-gradient(currentColor, currentColor);
-  background-size: 0% 1px;
-  background-position: 0 100%;
-  background-repeat: no-repeat;
-  transition: background-size var(--t-base) var(--ease), color var(--t-fast) var(--ease);
-  padding-bottom: 2px;
+/* 손을 올리면 긋는 밑줄도 매끈한 직선 대신 연필로 긋습니다(PencilUnderline). */
+.pencil-underline {
+  position: relative;
+  display: inline-block;
 }
-.link-line:hover {
-  background-size: 100% 1px;
+.pencil-underline-line {
+  position: absolute;
+  left: -0.14em;
+  bottom: -0.34em;
+  width: calc(100% + 0.28em);
+  max-width: none;
+  height: 0.56em;
+  overflow: visible;
+  fill: none;
+  stroke: var(--pencil-underline, currentColor);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  filter: url(#pencil);
+  pointer-events: none;
+  transition: stroke-dashoffset 480ms var(--ease);
+}
+:is(a, button):is(:hover, :focus-visible, [aria-expanded='true']) .pencil-underline-line {
+  stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pencil-underline-line {
+    transition: none;
+  }
 }
 
 .arrow-link {

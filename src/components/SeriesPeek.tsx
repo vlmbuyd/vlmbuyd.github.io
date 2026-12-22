@@ -8,6 +8,7 @@
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import PencilUnderline from './PencilUnderline';
 import ReadDeck from './ReadDeck';
 import { track } from '@/scripts/analytics';
 import type { NextItem } from '@/lib/related';
@@ -133,7 +134,9 @@ export default function SeriesPeek({ id, title, place, reading, items }: { id: s
       }}
     >
       <button ref={trigger} type="button" className={s.trigger} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? panel : undefined} onClick={() => (open ? shut() : show())}>
-        <span className={s.name}>{title}</span> <span className="faint">{place}</span>
+        <PencilUnderline seed={`series:${title}`} className={s.name}>
+          {title}
+        </PencilUnderline> <span className="faint">{place}</span>
         {/* 나란히 꽂힌 책 세 권. 손을 올리면 한 권이 기울어 나옵니다. */}
         <svg className={s.books} viewBox="0 0 20 18" aria-hidden="true">
           <path d="M4 3.2C4.2 7 3.8 11 4.1 15.4" />

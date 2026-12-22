@@ -18,13 +18,10 @@
   content: '';
 }
 .name {
-  background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat;
-  padding-bottom: 2px;
-  transition: background-size var(--t-base) var(--ease), color var(--t-fast) var(--ease);
+  transition: color var(--t-fast) var(--ease);
 }
 .trigger:is(:hover, :focus-visible, [aria-expanded='true']) .name {
   color: var(--accent);
-  background-size: 100% 1px;
 }
 .books {
   display: inline-block;

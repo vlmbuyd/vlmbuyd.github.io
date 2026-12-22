@@ -15,6 +15,7 @@ import PostCard from '@/components/PostCard';
 
 import TocRail from '@/components/TocRail';
 import NextRead from '@/components/NextRead';
+import PencilUnderline from '@/components/PencilUnderline';
 import SeriesPeek from '@/components/SeriesPeek';
 import { nextReads, seriesReads } from '@/lib/related';
 import SpoilerGate from '@/components/SpoilerGate';
@@ -242,8 +243,8 @@ export default async function PostPage({ params }: Params) {
                       {p.id === post.id ? (
                         <span>{p.data.title}</span>
                       ) : (
-                        <Link className="link-line" href={`/posts/${p.id}`}>
-                          {p.data.title}
+                        <Link href={`/posts/${p.id}`}>
+                          <PencilUnderline seed={p.id}>{p.data.title}</PencilUnderline>
                         </Link>
                       )}
                     </li>

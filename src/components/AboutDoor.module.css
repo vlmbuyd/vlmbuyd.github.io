@@ -24,9 +24,8 @@
   position: relative;
 }
 .say {
+  --pencil-underline: var(--accent);
   font: 400 clamp(20px, 1.7vw, 23px)/1.3 var(--font-hand);
-  background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 2px no-repeat;
-  transition: background-size 420ms var(--ease);
 }
 .bubble .tail {
   position: absolute;
@@ -49,9 +48,6 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   filter: url(#pencil);
-}
-.door:is(:hover, :focus-visible) .say {
-  background-size: 100% 2px;
 }
 @media (prefers-reduced-motion: no-preference) {
   /* 가끔 말풍선이 톡 튀어 눈길을 부릅니다. */
