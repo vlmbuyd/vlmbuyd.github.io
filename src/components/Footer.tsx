@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import clsx from 'clsx';
 import PluckLine from './PluckLine';
-import Mascot from './Mascot';
+import Sitter from './Sitter';
 import SocialLinks from './SocialLinks';
 import ToTop from './ToTop';
 import { SITE, SITEMAP } from '@/data/site';
@@ -13,8 +13,8 @@ export default function Footer() {
       <div className="wrap">
         <PluckLine tone="play" />
         <div className={s.row}>
-          <Link href="/" className={s.me} aria-label="홈으로">
-            <Mascot />
+          <Link href="/" className={clsx(s.me, 'sitter-host')} aria-label="홈으로">
+            <Sitter doing="laptop" className={s.sitter} />
             <span>
               <strong>{SITE.name}</strong>
               <span className={s.role}>{SITE.role}</span>

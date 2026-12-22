@@ -3,15 +3,17 @@
  * 인용 상자처럼 무겁지 않게, 테두리는 연필선 하나와 옅은 칠만 둡니다. 이름(label)은 화면 읽기 프로그램에만 알립니다.
  * art 를 주면 쪽지 오른쪽에 그 탭의 그림을 곁들입니다. 넓은 화면에서는 쪽지 오른쪽 변을 살짝 터 두고,
  * 그 틈에서 연필 줄 하나가 빠져나와 그림의 발밑까지 이어집니다. 좁은 화면에서는 닫힌 쪽지 위 오른쪽에 그림만 작게 걸칩니다.
+ * doing 을 주면 쪽지 오른쪽 아래에 작은 사람(Sitter)이 쪽지에 기대앉아 그 탭에 어울리는 일을 합니다.
  */
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import SketchFrame from '@/components/sketch/SketchFrame';
+import Sitter, { type Doing } from '@/components/Sitter';
 import s from './library.module.css';
 
-type Props = { label: string; seed: string; children: ReactNode; art?: ReactNode };
+type Props = { label: string; seed: string; children: ReactNode; art?: ReactNode; doing?: Doing };
 
-export default function IntroNote({ label, seed, children, art }: Props) {
+export default function IntroNote({ label, seed, children, art, doing }: Props) {
   const note = (
     <aside className={s.recordsIntro} aria-label={label}>
       {art ? (
@@ -43,6 +45,7 @@ export default function IntroNote({ label, seed, children, art }: Props) {
       <div className={clsx(s.introArt, 'dance-on-hover')} data-draw="" data-reveal="" aria-hidden="true">
         {art}
       </div>
+      {doing && <Sitter doing={doing} className={s.introSitter} />}
     </div>
   );
 }

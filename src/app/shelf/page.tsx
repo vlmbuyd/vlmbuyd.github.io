@@ -101,7 +101,7 @@ export default function ShelfPage() {
   );
   // 서평 곁에는 돌을 밀어 올리는 시지프스, 감상평 곁에는 자유의 날개 문장과 나뭇잎 머리띠.
   const recordsIntro = (
-    <IntroNote label="서평 소개" seed="records" art={<SisyphusArt />}>
+    <IntroNote label="서평 소개" seed="records" doing="read" art={<SisyphusArt />}>
       {introLines}
     </IntroNote>
   );
@@ -109,6 +109,7 @@ export default function ShelfPage() {
     <IntroNote
       label="감상평 소개"
       seed="reviews"
+      doing="film"
       art={
         <span className={s.artPair}>
           {/* 보내 준 문장 그림과 머리띠 사진의 윤곽을 따라 블로그 낙서 결(분필 같은 연필 선, 거친 칠)로 다시 그린 그림.

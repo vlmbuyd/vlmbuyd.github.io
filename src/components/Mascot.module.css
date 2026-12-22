@@ -1,9 +1,0 @@
-.mascot {
-  display: block;
-  flex: none;
-  overflow: visible;
-}
-
-.mascot :global(.doodle) {
-  filter: url(#pencil-mark);
-}

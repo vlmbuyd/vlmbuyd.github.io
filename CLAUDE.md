@@ -76,5 +76,5 @@
 - 글 종류의 화면 틀(`src/app/posts/[slug]`)을 바꾸면 앱의 편집 화면도 같은 틀인지 확인합니다(`Edit.tsx` 의 `layout`).
 - 앱의 단추와 선택 표시는 무채색으로 두고, 글 속에서만 블로그의 포인트 색을 씁니다. 채팅과 퇴고는 오른쪽 아래의 작은 창으로 두고 글을 밀어내지 않습니다.
 - 앱 파일 이름(`desktop/package.json` 의 `build.productName`)은 영어로 둡니다. 한글이면 Mac에서 켜지자마자 꺼집니다.
-- 앱은 사이드바의 업데이트 단추로 새 릴리즈를 받아 스스로 바꿔 끼웁니다(`desktop/update.cjs`). 릴리즈 태그(`desktop-v버전`), 압축 파일 이름(`blog-editor-버전-arm64.zip`), 앱 이름(`Blog.app`), 앱 ID를 바꾸면 이미 설치한 앱이 업데이트를 받지 못합니다.
+- 앱은 사이드바의 업데이트 단추로 새 릴리즈를 받아 스스로 바꿔 끼웁니다(`desktop/update.cjs`). 릴리즈 태그(`desktop-v버전`), 압축 파일 이름(`blog-editor-버전-arm64.zip`), 함께 올리는 `update.json`, 앱 이름(`Blog.app`), 앱 ID를 바꾸면 이미 설치한 앱이 업데이트를 받지 못합니다.
 - 앱에 보이는 변화가 있으면 `desktop/CHANGELOG.md` 와 `desktop/package.json` 버전을 함께 올립니다. `main` 에 올라가면 릴리즈가 저절로 만들어집니다.

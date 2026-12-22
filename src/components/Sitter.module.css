@@ -1,0 +1,353 @@
+.sitter {
+  --cycle: 14s;
+  position: relative;
+  display: block;
+  flex: none;
+  width: 80px;
+  aspect-ratio: 160 / 154;
+}
+.film {
+  width: 145px;
+  aspect-ratio: 290 / 184;
+}
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hair {
+  fill: var(--text);
+}
+.ground {
+  opacity: 0.6;
+}
+
+/*
+ * 14초에 한 바퀴: 하던 일을 하다가(0~50%), 고개를 들고(55~88%), 다시 돌아옵니다.
+ * 고개, 눈, 책장, 손, 생각 구름이 같은 시계를 씁니다. 길이는 --cycle 한 곳에서 바꿉니다.
+ */
+.head {
+  transform: rotate(6deg);
+  transform-origin: 30% 40.3%;
+  animation: gaze var(--cycle) var(--ease-in-out) infinite;
+  will-change: transform;
+}
+@keyframes gaze {
+  0%,
+  50%,
+  95%,
+  100% {
+    transform: rotate(6deg);
+  }
+  57%,
+  88% {
+    transform: rotate(-22deg);
+  }
+}
+.eyeUp {
+  opacity: 0;
+  animation: eyeUp var(--cycle) steps(1) infinite;
+}
+.eyeDown {
+  animation: eyeDown var(--cycle) steps(1) infinite;
+}
+@keyframes eyeUp {
+  0%,
+  91%,
+  100% {
+    opacity: 0;
+  }
+  53% {
+    opacity: 1;
+  }
+}
+@keyframes eyeDown {
+  0%,
+  91%,
+  100% {
+    opacity: 1;
+  }
+  53% {
+    opacity: 0;
+  }
+}
+
+/* 책장은 손그림 만화처럼 다섯 장면으로 톡톡 넘어갑니다. */
+.turn {
+  opacity: 0;
+  animation: turn var(--cycle) steps(1) calc(1.4s + var(--k) * 90ms) infinite;
+}
+@keyframes turn {
+  0%,
+  24% {
+    opacity: 1;
+  }
+  0.65%,
+  24.65%,
+  100% {
+    opacity: 0;
+  }
+}
+:is(.sitter, :global(.sitter-host)):hover .turn {
+  animation: riffle 550ms steps(1) calc((var(--k) - 5) * 110ms) infinite;
+}
+@keyframes riffle {
+  0% {
+    opacity: 1;
+  }
+  20%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 자판을 두드리는 손과 한 줄씩 늘어나는 코드 */
+.arm {
+  transform-origin: 25% 52%;
+}
+.laptop .arm {
+  animation: type var(--cycle) steps(1) infinite;
+}
+@keyframes type {
+  0%,
+  6%,
+  12%,
+  18%,
+  26%,
+  32%,
+  38%,
+  44%,
+  50%,
+  100% {
+    transform: rotate(0);
+  }
+  3%,
+  9%,
+  15%,
+  29%,
+  35%,
+  41%,
+  47% {
+    transform: rotate(-4deg);
+  }
+}
+.code {
+  animation: code calc(var(--cycle) / 4) steps(1) infinite;
+}
+.code:nth-child(2) {
+  animation-name: code2;
+}
+.code:nth-child(3) {
+  animation-name: code3;
+}
+@keyframes code {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes code2 {
+  0% {
+    opacity: 0;
+  }
+  36%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes code3 {
+  0% {
+    opacity: 0;
+  }
+  62%,
+  100% {
+    opacity: 1;
+  }
+}
+.idea {
+  stroke: var(--pencil-blue);
+  opacity: 0;
+}
+:is(.sitter, :global(.sitter-host)):hover .idea {
+  animation: idea 900ms steps(1) calc(var(--k) * 90ms) infinite;
+}
+@keyframes idea {
+  0% {
+    opacity: 1;
+  }
+  62%,
+  100% {
+    opacity: 0;
+  }
+}
+.laptop:hover .arm,
+:global(.sitter-host):hover .laptop .arm {
+  animation: tap 220ms steps(1) infinite;
+}
+@keyframes tap {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-4deg);
+  }
+}
+
+/* 공책에 적는 손. 고개를 들면 생각 구름이 하나씩 피어오릅니다. */
+.write .arm {
+  animation: write var(--cycle) steps(1) infinite;
+}
+@keyframes write {
+  0%,
+  8%,
+  16%,
+  30%,
+  38%,
+  46%,
+  100% {
+    transform: translate(0, 0);
+  }
+  4%,
+  34% {
+    transform: translate(1.5px, -1px);
+  }
+  12%,
+  42% {
+    transform: translate(3px, 0.5px);
+  }
+  20%,
+  50% {
+    transform: translate(-1px, -1.5px);
+  }
+}
+.write:hover .arm {
+  animation: write 2.4s steps(1) infinite;
+}
+.puff {
+  opacity: 0;
+  animation: puff0 var(--cycle) steps(1) infinite;
+}
+.puff:nth-child(2) {
+  animation-name: puff1;
+}
+.puff:nth-child(3) {
+  animation-name: puff2;
+}
+@keyframes puff0 {
+  0%,
+  90%,
+  100% {
+    opacity: 0;
+  }
+  58% {
+    opacity: 1;
+  }
+}
+@keyframes puff1 {
+  0%,
+  89%,
+  100% {
+    opacity: 0;
+  }
+  60.5% {
+    opacity: 1;
+  }
+}
+@keyframes puff2 {
+  0%,
+  88%,
+  100% {
+    opacity: 0;
+  }
+  63% {
+    opacity: 1;
+  }
+}
+.write:hover .puff {
+  opacity: 1;
+  animation: none;
+}
+
+/* 영화: 세 장면이 번갈아 비치고, 보는 사람은 고개를 갸웃하다 이따금 어깨를 들썩입니다. */
+.scene {
+  opacity: 0;
+  animation: scene 13.5s steps(1) calc((var(--k) - 3) * 4.5s) infinite;
+}
+.scene:first-child {
+  opacity: 1;
+}
+@keyframes scene {
+  0%,
+  1.2% {
+    opacity: 1;
+  }
+  0.6% {
+    opacity: 0.5;
+  }
+  33.34%,
+  100% {
+    opacity: 0;
+  }
+}
+.film:hover .scene {
+  animation-duration: 3.6s;
+  animation-delay: calc((var(--k) - 3) * 1.2s);
+}
+.headBack {
+  transform-origin: 22.8% 52%;
+  animation: tilt 7s var(--ease-in-out) infinite alternate;
+  will-change: transform;
+}
+@keyframes tilt {
+  0%,
+  30% {
+    transform: rotate(-3deg);
+  }
+  70%,
+  100% {
+    transform: rotate(5deg);
+  }
+}
+.back {
+  animation: laugh 9s ease-in-out infinite;
+}
+@keyframes laugh {
+  0%,
+  78%,
+  82%,
+  86%,
+  90%,
+  100% {
+    transform: translateY(0);
+  }
+  80%,
+  84%,
+  88% {
+    transform: translateY(-1.2px);
+  }
+}
+.film:hover .corn {
+  animation: pop 640ms cubic-bezier(0.3, 0, 0.6, 1) calc(var(--k) * 130ms) infinite;
+}
+@keyframes pop {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  45% {
+    transform: translate(calc((var(--k) - 1) * 7px), -26px);
+  }
+}
+:global([data-settling]) .sitter * {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sitter.sitter * {
+    animation: none;
+  }
+}

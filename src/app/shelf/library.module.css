@@ -563,6 +563,13 @@
   width: 100%;
   max-width: 168px;
 }
+/* 쪽지 오른쪽 변 바로 옆, 아랫변과 같은 높이에 앉힙니다. 옆의 줄과 그림 칸을 기준으로 놓아 자리를 차지하지 않습니다. */
+.introRow > .introSitter {
+  position: absolute;
+  grid-column: 2 / -1;
+  bottom: 0;
+  left: 2px;
+}
 .introArt > * {
   width: 100%;
 }
@@ -658,6 +665,12 @@
     right: 6px;
     width: 84px;
     z-index: 1;
+  }
+  /* 좁은 화면에서는 오른쪽 빈자리가 없으니 쪽지 바로 아래 오른쪽에 앉힙니다. */
+  .introRow > .introSitter {
+    position: relative;
+    left: auto;
+    margin: 10px 8px -20px auto;
   }
   .introRow > .recordsIntro {
     padding-right: clamp(20px, 3vw, 34px);

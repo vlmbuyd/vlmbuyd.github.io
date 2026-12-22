@@ -1,5 +1,5 @@
 // 새 버전을 확인하고, 받아서 검증한 뒤, 지금 앱과 바꿔 끼웁니다.
-// Mac의 기본 자동 업데이트는 Apple 개발자 서명이 있어야 해서 쓰지 않습니다. 대신 GitHub가 알려 주는 파일 값(SHA-256)과 앱의 서명, 이름, 버전을 모두 확인합니다.
+// Mac의 기본 자동 업데이트는 Apple 개발자 서명이 있어야 해서 쓰지 않습니다. 대신 릴리즈에 함께 올린 update.json 의 파일 값(SHA-256)과 앱의 서명, 이름, 버전을 모두 확인합니다.
 const { execFile, spawn } = require('node:child_process');
 const { createHash } = require('node:crypto');
 const fs = require('node:fs');
@@ -7,9 +7,9 @@ const path = require('node:path');
 const { promisify } = require('node:util');
 
 const run = promisify(execFile);
-const LIST = 'https://api.github.com/repos/vlmbuyd/vlmbuyd.github.io/releases?per_page=20';
 const RELEASES = 'https://github.com/vlmbuyd/vlmbuyd.github.io/releases';
-const TAG = /^desktop-v(\d+)\.(\d+)\.(\d+)$/;
+/** desktop.yml 이 릴리즈마다 올리는 { version, sha256, size }. GitHub API 와 달리 횟수 제한이 없어 토큰 없이도 읽습니다. */
+const MANIFEST = `${RELEASES}/latest/download/update.json`;
 const APP_ID = 'io.github.vlmbuyd.studio';
 /** 앱 바로 옆에 둡니다. 같은 디스크라서 이름만 바꿔 한 번에 갈아 끼울 수 있습니다. */
 const WORK = '.blog-update';
@@ -22,19 +22,13 @@ function newer(a, b) {
   return false;
 }
 
-/** 릴리즈 목록에서 지금 판보다 새 앱을 찾습니다. 받을 파일은 이 저장소의 것이고 값이 적혀 있을 때만 씁니다. */
-function latest(releases, current) {
-  let found = null;
-  for (const release of Array.isArray(releases) ? releases : []) {
-    if (release.draft || release.prerelease || !TAG.test(release.tag_name ?? '')) continue;
-    const version = release.tag_name.slice('desktop-v'.length);
-    if (!newer(version, found?.version ?? current)) continue;
-    const url = `${RELEASES}/download/${release.tag_name}/blog-editor-${version}-arm64.zip`;
-    const asset = release.assets?.find(a => a.browser_download_url === url);
-    const sha = /^sha256:([0-9a-f]{64})$/.exec(asset?.digest ?? '')?.[1];
-    found = { version, url: `${RELEASES}/tag/${release.tag_name}`, file: sha && asset.size > 0 ? { url, sha, size: asset.size } : null };
-  }
-  return found;
+/** 지금 판보다 새 앱이면 받을 곳을 알려 줍니다. 받을 곳은 언제나 이 저장소입니다. */
+function pick(manifest, current) {
+  const { version, sha256: sha, size } = manifest;
+  if (!/^\d+\.\d+\.\d+$/.test(version) || !/^[0-9a-f]{64}$/.test(sha) || !(size > 0)) throw new Error('manifest');
+  if (!newer(version, current)) return null;
+  const tag = `desktop-v${version}`;
+  return { version, url: `${RELEASES}/tag/${tag}`, file: { url: `${RELEASES}/download/${tag}/blog-editor-${version}-arm64.zip`, sha, size } };
 }
 
 /** 앞의 방법이 끊기면 다음 방법으로 다시 해 봅니다. Electron의 net.fetch 는 GitHub 파일 서버와의 연결을 가끔 놓치고, Node의 fetch 는 회사 프록시를 모르므로 둘을 번갈아 씁니다. */
@@ -46,18 +40,15 @@ async function attempt(ways, job) {
   throw last;
 }
 
-/** 토큰이 있으면 붙입니다. 토큰 없이 물으면 같은 인터넷을 쓰는 사람들과 한 시간에 60번을 나눠 씁니다. */
-async function check(current, ways, token) {
+async function check(current, ways) {
   try {
     return await attempt(ways, async get => {
-      const ask = auth => get(LIST, { headers: { Accept: 'application/vnd.github+json', ...auth }, cache: 'no-store', signal: AbortSignal.timeout(STALLED) });
-      let res = await ask(token && { Authorization: `Bearer ${token}` });
-      if (token && !res.ok) res = await ask();
-      if (!res.ok) throw new Error(`list ${res.status}`);
-      return latest(await res.json(), current);
+      const res = await get(MANIFEST, { cache: 'no-store', signal: AbortSignal.timeout(STALLED) });
+      if (!res.ok) throw new Error(`manifest ${res.status}`);
+      return pick(await res.json(), current);
     });
   } catch (cause) {
-    throw new Error('GitHub에서 새 버전을 확인하지 못했어요. 잠시 뒤에 다시 눌러 주세요.', { cause });
+    throw new Error('새 버전을 확인하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.', { cause });
   }
 }
 
@@ -118,7 +109,6 @@ const clear = bundle => run('/bin/rm', ['-rf', path.join(path.dirname(bundle), W
 
 /** 새 앱을 지금 앱 옆에 준비해 둡니다. 여기까지는 지금 앱을 건드리지 않습니다. */
 async function prepare(release, bundle, ways, progress) {
-  if (!release.file) throw new Error('이 버전은 앱에서 바로 받을 수 없어요. 릴리즈 페이지에서 받아 주세요.');
   const work = path.join(path.dirname(bundle), WORK);
   try {
     await clear(bundle);
@@ -154,4 +144,4 @@ function reopen(bundle, pid = process.pid) {
   spawn('/bin/sh', ['-c', 'n=0; while /bin/kill -0 "$1" 2>/dev/null && [ $n -lt 150 ]; do /bin/sleep 0.2; n=$((n+1)); done; /usr/bin/open "$2"', 'sh', String(pid), bundle], { detached: true, stdio: 'ignore' }).unref();
 }
 
-Object.assign(exports, { check, latest, newer, bundleOf, prepare, unpack, swap, reopen, clear });
+Object.assign(exports, { check, pick, bundleOf, prepare, unpack, swap, reopen, clear });
