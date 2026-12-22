@@ -33,11 +33,11 @@ export const DEFAULT_OPEN_GRAPH = {
   locale: SITE.locale,
   url: './',
   images: [{
-    url: '/brand/blog-signature-v4.jpg',
+    url: '/brand/blog-signature-v5.jpg',
     type: 'image/jpeg',
     width: 1200,
     height: 630,
-    alt: '목도리를 두르고 앉아 노트북을 두드리는 사람과 파란 밑줄을 그은 손글씨 Blog 로고',
+    alt: '까만 바가지 머리에 겨자색 목도리를 두르고 앉아 노트북을 두드리는 사람과 파란 밑줄을 그은 손글씨 Blog 로고',
   }],
 };
 

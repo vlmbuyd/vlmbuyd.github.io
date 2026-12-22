@@ -85,7 +85,7 @@ export class Cover {
   private settle(sec = 0.7) {
     const { me } = this;
     me.to({ ...TYPE, ...this.keys }, sec);
-    me.hand = 'hand-type';
+    me.hand = me.farHand = 'hand-type'; // 두 손 모두 손가락을 펴 자판 위에 올립니다
     me.type = 1;
   }
   private *typing(sec: number): Script {

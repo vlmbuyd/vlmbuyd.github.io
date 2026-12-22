@@ -86,21 +86,30 @@ const TURN = Array.from({ length: 16 }, (_, i) => {
 });
 
 /** 앉은 바닥의 왼쪽 끝이 (0, 0)입니다. */
+/**
+ * 사람을 그린 겹은 소개 페이지 인형처럼 테마와 상관없이 먹선, 까만 머리와 스웨터, 밝은 얼굴로 칠하고
+ * 둘레에 종이를 오려 붙인 듯한 밝은 테를 두릅니다. 낙서, 전구처럼 사람 바깥의 겹은 plain 으로 화면 색을 따릅니다.
+ */
 function Layer({
   lying,
+  plain,
   className,
   children,
 }: {
   lying?: boolean;
+  plain?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <svg
-      className={clsx(s.layer, className)}
+      className={clsx(s.layer, !plain && s.figure, className)}
       viewBox={lying ? "-16 -134 244 142" : "-6 -146 160 154"}
     >
-      <g filter="url(#pencil)">{children}</g>
+      <g filter="url(#pencil)">
+        {!plain && <g className={s.ring}>{children}</g>}
+        {children}
+      </g>
     </svg>
   );
 }
@@ -122,8 +131,8 @@ function Face({ moody, glasses }: { moody?: boolean; glasses?: boolean }) {
         fill="paper"
       />
       <path className={s.hair} d={SITTER.hair} strokeWidth={LINE * 0.8} />
-      <path className={tones.light} d={SITTER.shine} strokeWidth={LINE * 0.6} />
-      <Stroke d={SITTER.ear} w={0.6} fill="paper" />
+      <path className={tones.light} d={SITTER.shine} strokeWidth={LINE * 0.5} />
+      <Stroke d={SITTER.sprout} w={0.6} />
       <Stroke d={SITTER.eye} w={0.7} className={s.eyeDown} />
       <Stroke d="M57.6 -103L57.8 -99.4" w={0.85} className={s.eyeUp} />
       {moody && (
@@ -169,7 +178,8 @@ function Typing({
   return (
     <Layer className={className ?? s.arm}>
       <Stroke d={HAND[doing]} w={0.8} fill="paper" />
-      <Stroke d={ARM} fill="paper" />
+      <Stroke d={ARM} fill="ink" />
+      <path className={tones.light} d={SITTER.armLight} strokeWidth={LINE * 0.4} />
     </Layer>
   );
 }
@@ -185,13 +195,13 @@ function Trouble() {
       <span className={s.stuck}>
         <Layer className={s.scratch}>
           <Stroke d={SCRATCH_HAND} w={0.8} fill="paper" />
-          <Stroke d={SCRATCH} fill="paper" />
+          <Stroke d={SCRATCH} fill="ink" />
         </Layer>
       </span>
-      <Layer className={s.tangle}>
+      <Layer plain className={s.tangle}>
         <path pathLength={1} d={TANGLE} strokeWidth={LINE * 0.6} />
       </Layer>
-      <Layer className={s.bulb}>
+      <Layer plain className={s.bulb}>
         <g transform="translate(0 6)">
           <Stroke
             d="M41 -157C41 -163 33 -166 33 -175C33 -184 40 -190 48 -190C56 -190 63 -184 63 -175C63 -166 55 -163 55 -157Z"
@@ -222,8 +232,9 @@ function Side({ doing }: { doing: "laptop" | "read" }) {
         />
         <Stroke
           d={SITTER.body}
-          fill="paper"
+          fill="ink"
         />
+        <path className={tones.light} d={SITTER.bodyLight} strokeWidth={LINE * 0.4} />
         <Stroke
           d={SITTER.leg}
           fill="paper"
@@ -237,16 +248,19 @@ function Side({ doing }: { doing: "laptop" | "read" }) {
       <Head moody={doing === "laptop"} />
       <Layer>
         <Stroke
-          d={SITTER.scarf}
-          fill="ochre"
-        />
-        <Stroke
           d={SITTER.scarfEnd}
           w={0.9}
           fill="ochre"
         />
-        <Stroke d={SITTER.scarfFold} w={0.5} />
         <path className={tones.light} d={SITTER.stripes} strokeWidth={LINE * 0.55} />
+        <Stroke
+          d={SITTER.scarf}
+          w={0.8}
+          fill="ochre"
+        />
+        <Stroke d={SITTER.scarfFold} w={0.5} />
+        <path className={s.knit} d={SITTER.knit} strokeWidth={LINE * 0.3} />
+        <Stroke d={SITTER.knot} w={0.75} fill="ochre" />
         {doing === "read" ? <Book /> : <Laptop />}
       </Layer>
       {doing === "read" && (
@@ -265,7 +279,7 @@ function Side({ doing }: { doing: "laptop" | "read" }) {
         </Layer>
       )}
       {doing === "laptop" && (
-        <Layer>
+        <Layer plain>
           {/* 쓰는 노트북과 같은 까만 뒤판. 한입 베어 문 사과만 은은하게 빛납니다. */}
           <g className={s.busy}>
             <path className={s.apple} d={SITTER.apple} />
@@ -340,9 +354,9 @@ function Lying() {
       <Layer lying>
         <Stroke
           d="M120 -50C102 -46 84 -33 64 -29C46 -28 28 -24 14 -17C5 -12 6 -2 16 -1L112 -1C116 -14 128 -26 139 -38Z"
-          fill="paper"
+          fill="ink"
         />
-        <Stroke d="M64 -29C60 -22 60 -14 63 -8" w={0.6} />
+        <path className={tones.light} d="M64 -29C60 -22 60 -14 63 -8" strokeWidth={LINE * 0.5} />
       </Layer>
       <Layer lying className={s.headLying}>
         <g transform="translate(84 36)">
@@ -376,7 +390,7 @@ function Lying() {
         <Stroke d="M147 -11C150 -13 153 -13 156 -11" w={0.6} />
         <Stroke
           d="M110 -36C104 -22 104 -8 112 -1L140 -1L140 -14L125 -13C122 -18 124 -26 129 -33"
-          fill="paper"
+          fill="ink"
         />
       </Layer>
     </>

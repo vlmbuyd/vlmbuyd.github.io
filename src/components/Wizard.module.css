@@ -12,8 +12,9 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* 바닥글 Sitter 와 같은 까만 머리 */
 .hair {
-  fill: var(--text);
+  fill: color-mix(in oklab, var(--bg), black 55%);
 }
 .figure .rose {
   stroke: var(--pencil-rose);

@@ -536,7 +536,7 @@ export function laptop(p: Painter, { x, y, slope = 0, deg = 0, lid = 1, glow = 1
 export const onKeys = ({ x, y, slope }: Rest) => {
   const [c, s] = [Math.cos(slope * DEG), Math.sin(slope * DEG)];
   const at = (u: number, v: number, lift: number): Pt => [x - c * u + ACROSS[0] * v - s * lift, y + s * u + ACROSS[1] * v - c * lift];
-  const [[mx, my], [nx, ny]] = [at(34, 0.16, 5), at(33, 0.8, 4)];
+  const [[mx, my], [nx, ny]] = [at(34, 0.16, 5), at(29, 0.86, 4)];
   return { mx, my, ma: -slope - 2, mk: 1, nx, ny, na: -slope, nk: 1 };
 };
 
