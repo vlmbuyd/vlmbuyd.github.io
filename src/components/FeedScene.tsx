@@ -1,7 +1,7 @@
 /**
- * 글 목록 중간에 비워 둔 한 칸. 목도리를 두른 작은 사람이 옆 카드에 등을 기대고 책을 읽고, 위로는 은하수가 흐릅니다.
+ * 글 목록 중간에 비워 둔 한 칸. 작은 별 위에 아이와 여우가 나란히 앉아 은하수를 올려다보는 뒷모습입니다.
  * 주변 카드의 낙서와 한 식구로 보이도록 같은 연필 필터, 같은 선 굵기(LINE), 같은 색연필만 씁니다. 1px 이 그림 좌표로 2 입니다.
- * 책장을 두어 번 넘기고 나면 고개를 들어 은하수를 한참 올려다봅니다.
+ * 목도리가 바람에 날리고, 여우가 꼬리를 살랑이다 가끔 아이 쪽으로 고개를 기울입니다.
  * 은하수는 색연필을 짧게 여러 번 겹쳐 그은 결이고, look 마다 결과 별 자리가 조금씩 다릅니다.
  * 언제 어디에 놓는지는 src/lib/feedRhythm.ts 가 정합니다.
  */
@@ -14,7 +14,7 @@ import s from './FeedScene.module.css';
 const LINE = 4.4;
 const n = (v: number) => v.toFixed(1);
 
-type StrokeProps = { d: string; w?: number; fill?: 'paper' | 'ochre' | 'ink'; className?: string };
+type StrokeProps = { d: string; w?: number; fill?: 'paper' | 'ochre' | 'sage' | 'clay'; className?: string };
 /** 획 하나. 칠한 면은 카드 낙서처럼 선에서 살짝 어긋나게 찍습니다. */
 function Stroke({ d, w = 1, fill, className }: StrokeProps) {
   return (
@@ -87,28 +87,55 @@ const PLUS = [
   [420, 300],
   [250, 330],
   [40, 60],
-  [380, 450],
 ]
   .map(([x, y]) => `M${x - 5} ${y}h10M${x} ${y - 5}v10`)
   .join('');
 
-/** 넘어가는 책장 한 장. 책등(0, 0)에서 deg 방향으로 뻗고 bow 만큼 휩니다. */
-function page(deg: number, bow: number) {
-  const a = (deg * Math.PI) / 180;
-  const [x, y] = [Math.cos(a) * 25, Math.sin(a) * 25];
-  const [mx, my] = [x * 0.5 - y * bow, y * 0.5 + x * bow];
-  return `M0 0Q${n(mx)} ${n(my)} ${n(x)} ${n(y)}L${n(x + 10)} ${n(y - 8)}Q${n(mx + 10)} ${n(my - 8)} 10 -8Z`;
+/** 바람에 날리는 목도리. 손그림 만화처럼 FRAMES 장면을 차례로 보여 줍니다. phase 가 커질수록 물결이 끝으로 흘러갑니다. */
+const FRAMES = 12;
+type Point = [number, number];
+function scarf(phase: number) {
+  const top: Point[] = [];
+  const bottom: Point[] = [];
+  for (let i = 0; i <= 10; i++) {
+    const u = i / 10;
+    const x = 14 + 128 * u;
+    const y = -76 - 6 * u + 20 * u * u + (2 + 12 * u) * Math.sin(u * 5.4 - phase);
+    const half = 6.5 + 4.5 * u;
+    top.push([x, y - half]);
+    bottom.push([x + 2 * Math.sin(u * 5 - phase), y + half]);
+  }
+  const smooth = (points: Point[], start: 'M' | 'L') => {
+    let d = `${start}${n(points[0][0])} ${n(points[0][1])}`;
+    for (let i = 1; i < points.length - 1; i++) {
+      const [[x, y], [nx, ny]] = [points[i], points[i + 1]];
+      d += `Q${n(x)} ${n(y)} ${n((x + nx) / 2)} ${n((y + ny) / 2)}`;
+    }
+    const [ex, ey] = points[points.length - 1];
+    return `${d}L${n(ex)} ${n(ey)}`;
+  };
+  const [a, b] = [top[10], bottom[10]];
+  const fringe = [0.08, 0.36, 0.64, 0.92].map((k) => `M${n(a[0] + (b[0] - a[0]) * k)} ${n(a[1] + (b[1] - a[1]) * k)}l11 ${n(2 + 2 * Math.sin(phase + k * 4))}`).join('');
+  const fold = smooth(
+    top.slice(2, 8).map(([x, y], i): Point => [(x + bottom[i + 2][0]) / 2, (y + bottom[i + 2][1]) / 2]),
+    'M',
+  );
+  return { ribbon: `${smooth(top, 'M')}${smooth(bottom.reverse(), 'L')}Z`, fold, fringe };
 }
-const TURN = [page(-48, -0.12), page(-68, -0.24), page(-90, -0.24), page(-112, -0.16), page(-130, 0.04)];
+const WAVE = Array.from({ length: FRAMES }, (_, i) => scarf((i / FRAMES) * Math.PI * 2));
 
-const HAIR = 'M66 -110C60 -109 56 -112 54 -117C52 -110 47 -105 41 -103C40 -98 38 -94 34 -90C24 -92 19 -101 21 -111C23 -124 36 -133 50 -131C60 -130 67 -122 66 -110Z';
+const HAIR =
+  'M-24 -84C-31 -90 -34 -101 -31 -112C-36 -113 -39 -116 -40 -120C-35 -119 -31 -121 -28 -124C-20 -136 -4 -140 9 -136C16 -139 24 -139 31 -135C27 -134 25 -132 24 -129C32 -128 40 -123 46 -115C41 -117 36 -117 32 -115C38 -110 42 -103 43 -95C39 -100 35 -102 31 -102C33 -96 33 -90 30 -83C27 -87 24 -88 21 -87C16 -79 6 -75 -4 -76C-7 -78 -9 -79 -12 -78C-16 -78 -21 -80 -24 -84Z';
+const FOX = 'translate(-54 4)';
+const CHILD = 'translate(34 2)';
 
-/** 사람은 바닥의 왼쪽 끝이 (0, 0)입니다. 고개만 따로 움직이므로 몸, 고개, 팔과 책, 책장을 네 겹으로 나눕니다. */
-function Layer({ sky = false, className, children }: { sky?: boolean; className?: string; children: ReactNode }) {
+function Layer({ on, className, children }: { on?: string; className?: string; children: ReactNode }) {
+  const inner = on ? <g transform={on}>{children}</g> : children;
   return (
-    <svg className={clsx(s.layer, !sky && s.person, className)} viewBox="0 0 580 656" preserveAspectRatio="xMidYMax meet">
-      <g filter="url(#pencil)" transform={sky ? undefined : 'translate(-3 604)'}>
-        {children}
+    <svg className={clsx(s.layer, className)} viewBox="0 0 580 656">
+      {/* 작은 별의 꼭대기가 (0, 0)입니다. 하늘은 그림판 좌표를 그대로 씁니다. */}
+      <g filter="url(#pencil)" transform={on === undefined ? undefined : 'translate(286 566)'}>
+        {inner}
       </g>
     </svg>
   );
@@ -118,7 +145,7 @@ export default function FeedScene({ look }: { look: number }) {
   const { crayon, lines, dust } = milkyWay(look);
   return (
     <span className={s.scene}>
-      <Layer sky>
+      <Layer>
         {crayon.map(({ d, color, opacity }) => (
           <path key={color + opacity} className={s[color]} d={d} strokeWidth="6.5" opacity={opacity} />
         ))}
@@ -127,8 +154,13 @@ export default function FeedScene({ look }: { look: number }) {
           <circle key={i} className={warm ? s.ochre : s.ink} cx={x} cy={y} r={r} opacity={opacity} />
         ))}
         <path d={PLUS} strokeWidth={LINE * 0.45} opacity="0.6" />
+        <g transform="translate(96 120) rotate(-18)">
+          <Stroke d="M21 0A21 21 0 1 1 -21 0A21 21 0 1 1 21 0Z" w={0.8} fill="clay" />
+          <Stroke d="M-19 -7C-34 0 -40 8 -36 12C-28 18 28 4 37 -7C41 -13 34 -15 20 -12" w={0.75} />
+          <Stroke d="M-10 -10q8 3 15 0" w={0.5} />
+        </g>
       </Layer>
-      <Layer sky>
+      <Layer>
         {[...BRIGHT, ...FAINT].map((d, i) => (
           <g key={d} className={s.star} style={vars({ '--k': i })}>
             <path className={s.ochre} d={d} />
@@ -137,36 +169,48 @@ export default function FeedScene({ look }: { look: number }) {
         ))}
       </Layer>
 
-      <Layer>
-        <Stroke d="M4 1C46 -2 96 3 156 0S236 1 268 -1" w={0.7} className={s.ground} />
-        <Stroke d="M27 -80C13 -68 6 -38 8 -2L58 -2C62 -30 61 -60 53 -78Z" fill="paper" />
-        <Stroke d="M34 -2C50 -20 70 -45 84 -56C92 -62 100 -57 102 -48L110 -10L94 -8C92 -20 90 -30 86 -37L56 -2Z" fill="paper" />
-        <Stroke d="M93 -9L110 -11C117 -10 124 -7 125 -1L93 -1Z" w={0.9} fill="paper" />
-      </Layer>
-      <Layer className={s.head}>
-        <Stroke d="M30 -100C30 -116 42 -124 54 -121C62 -119 66 -113 65 -106L70 -99L65 -96C65 -88 59 -83 50 -84C41 -85 32 -90 30 -100Z" w={0.9} fill="paper" />
-        <path className={s.hair} d={HAIR} strokeWidth={LINE * 0.8} />
-        <Stroke d="M22 -104L15 -101M25 -96L19 -91M46 -131L42 -138M52 -131L53 -137" w={0.7} />
-        <Stroke d="M56 -100Q59 -98 62 -100" w={0.75} className={s.eyeDown} />
-        <Stroke d="M57 -102L61 -103" w={0.75} className={s.eyeUp} />
-      </Layer>
-      <Layer>
-        <Stroke d="M26 -84C32 -92 50 -92 60 -84C64 -78 60 -72 52 -72C42 -71 30 -73 26 -84Z" fill="ochre" />
-        <Stroke d="M46 -73L58 -74C62 -64 63 -54 62 -45L51 -44C52 -54 50 -64 46 -73Z" w={0.9} fill="ochre" />
-        <g transform="translate(88 -64)">
-          <Stroke d="M0 0L-19 -16L-9 -24L10 -8Z" w={0.8} fill="paper" />
-          <Stroke d="M0 0L22 -14L32 -22L10 -8Z" w={0.8} fill="paper" />
+      <Layer on="">
+        <path className={s.grass} d="M-160 83C-116 29 -54 9 4 9S126 29 170 83" strokeWidth="9" />
+        <Stroke d="M-172 76C-124 19 -60 -1 0 -1S124 19 174 78" w={0.95} />
+        <Stroke d="M-128 30l-5 -10M-121 25l1 -11M112 22l5 -11M119 27l9 -8M-70 38q8 -5 16 0M46 52q9 -6 19 0M-20 24q5 -3 10 0" w={0.55} />
+        <g transform="translate(140 41) rotate(24)">
+          <Stroke d="M0 0C-1 -9 1 -16 0 -24M0 -8C6 -13 11 -12 13 -17C7 -18 1 -15 0 -8" w={0.6} />
+          <Stroke d="M-6 -25C-9 -32 -7 -38 -6 -42L-1 -36L4 -42C7 -37 8 -31 5 -25C2 -22 -3 -22 -6 -25Z" w={0.6} fill="clay" />
         </g>
       </Layer>
-      <Layer>
-        <g transform="translate(88 -64)">
-          {TURN.map((d, i) => (
-            <path key={d} className={clsx(s.paper, s.turn)} style={vars({ '--k': i })} d={d} strokeWidth={LINE * 0.7} />
-          ))}
-        </g>
+      <Layer on={FOX} className={s.tail}>
+        <Stroke d="M-24 -4C-40 5 -64 6 -78 -6C-90 -18 -86 -36 -72 -39C-74 -30 -68 -24 -58 -24C-46 -24 -36 -27 -27 -31L-24 -4Z" fill="clay" />
+        <path className={s.paper} d="M-78 -6C-90 -18 -86 -36 -72 -39C-74 -30 -68 -24 -60 -24C-62 -16 -70 -10 -78 -6Z" />
+        <Stroke d="M-78 -6C-90 -18 -86 -36 -72 -39C-74 -30 -68 -24 -60 -24C-64 -20 -62 -14 -68 -13C-70 -8 -74 -9 -78 -6" w={0.8} />
       </Layer>
-      <Layer>
-        <Stroke d="M25 -62C27 -45 36 -32 50 -31C62 -34 74 -45 85 -56L78 -65C69 -57 60 -51 53 -49C47 -52 44 -60 42 -67" fill="paper" />
+      <Layer on={FOX}>
+        <Stroke d="M-15 -58C-28 -44 -33 -18 -26 -1L27 -1C34 -18 29 -44 17 -58Z" fill="clay" />
+        <Stroke d="M-6 -44Q1 -38 8 -44M-12 -26l4 7M13 -26l-4 7" w={0.6} />
+      </Layer>
+      <Layer on={`${FOX} rotate(9 0 -56)`} className={s.nod}>
+        <Stroke d="M-22 -84L-25 -116C-14 -111 -7 -102 -5 -92L7 -92C9 -102 16 -111 27 -116L24 -84C28 -72 20 -58 1 -57C-18 -58 -26 -72 -22 -84Z" fill="clay" />
+        <Stroke d="M-24.5 -109L-20 -112M26.5 -109L22 -112M-18 -100L-16 -90M20 -100L18 -90" w={0.7} />
+        <Stroke d="M-22 -70L-29 -67M-20 -64L-26 -59M24 -70L31 -67M22 -64L28 -59" w={0.55} />
+      </Layer>
+      <Layer on={CHILD}>
+        <Stroke d="M-19 -73C-33 -66 -40 -42 -43 -20C-48 -14 -51 -7 -50 0C-20 5 22 5 50 0C51 -7 48 -14 43 -20C40 -42 33 -66 19 -73Z" fill="sage" />
+        <Stroke d="M-26 -54C-29 -42 -29 -32 -28 -23M26 -54C29 -42 29 -32 28 -23M0 -14L0 2M-22 -13L-26 1M22 -13L26 1" w={0.6} />
+        <Stroke d="M-41 -24C-16 -18 16 -18 41 -24M-42 -17C-16 -11 16 -11 42 -17" w={0.7} />
+      </Layer>
+      <Layer on={CHILD}>
+        {WAVE.map(({ ribbon, fold, fringe }, i) => (
+          <g key={i} className={s.wave} style={vars({ '--k': i })}>
+            <Stroke d={ribbon} w={0.9} fill="ochre" />
+            <Stroke d={fold} w={0.5} />
+            <Stroke d={fringe} w={0.65} />
+          </g>
+        ))}
+      </Layer>
+      <Layer on={CHILD}>
+        <Stroke d="M-23 -80C-10 -72 12 -72 24 -80C29 -76 28 -67 23 -64C10 -58 -10 -58 -22 -64C-27 -68 -27 -76 -23 -80Z" w={0.9} fill="ochre" />
+        <Stroke d="M-14 -70C-6 -67 4 -67 12 -69" w={0.5} />
+        <Stroke d={HAIR} w={0.95} fill="ochre" />
+        <Stroke d="M-10 -124C2 -129 14 -127 24 -120M-15 -115C-2 -121 16 -117 28 -106M-18 -105C-6 -110 12 -105 23 -94M-19 -95C-8 -98 5 -94 12 -85M-22 -117C-26 -107 -26 -97 -22 -90" w={0.6} />
       </Layer>
     </span>
   );
