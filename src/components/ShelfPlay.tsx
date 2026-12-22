@@ -227,24 +227,24 @@ export default function ShelfPlay({ row, turn, seen, onVisit }: { row: RefObject
         void play(p('comet'), [{ opacity: 1, transform: `translate(${blast[0]}px, ${blast[1]}px) scale(1.3)` }, { opacity: 0, transform: `translate(${blast[0]}px, ${blast[1]}px) scale(3)` }], { duration: 260, easing: 'ease-out' });
         if (gone) return;
 
-        // 펑! 고리 두 겹이 번지고, 큰 별이 반짝 돌며, 여러 색 빛 알갱이가 사방으로 튀었다 천천히 떨어집니다.
+        // 펑! 고리 두 겹이 번지고, 큰 별이 반짝 돌며, 여러 색 빛 알갱이가 바깥 겹과 안쪽 겹으로 두 번 튀었다 천천히 떨어집니다.
         const at = (x: number, y: number, extra = '') => `translate(${blast[0] + x}px, ${blast[1] + y}px)${extra}`;
         all('ring').forEach((r, i) =>
           void play(r, [{ opacity: 1, transform: at(0, 0, ' scale(.2)') }, { opacity: 0, transform: at(0, 0, ` scale(${2.6 + i * 1.1}) rotate(${40 + i * 30}deg)`) }], { duration: 620 + i * 180, delay: i * 90, easing: 'cubic-bezier(.15,.7,.3,1)' }),
         );
         void play(p('flare'), [{ opacity: 0, transform: at(0, 0, ' scale(.2) rotate(0deg)') }, { opacity: 1, transform: at(0, 0, ' scale(1.35) rotate(45deg)'), offset: 0.35 }, { opacity: 0, transform: at(0, 0, ' scale(.3) rotate(120deg)') }], { duration: 700, easing: 'ease-out' });
         const bits = all('bit');
-        const reach = Math.min(90, room * 0.3);
+        const reach = Math.min(110, room * 0.4);
         bits.forEach((b, i) => {
           const a = (i / bits.length) * Math.PI * 2 + (i % 2) * 0.2;
-          const r = reach * (0.55 + ((i * 37) % 10) / 22);
+          const r = reach * (i % 2 ? 0.5 : 0.9) * (0.8 + ((i * 37) % 10) / 40);
           void play(
             b,
             trace(16, (t) => {
               const go = 1 - (1 - t) ** 3;
               return { opacity: Math.min(1, t * 10, (1 - t) * 2.2), transform: at(Math.cos(a) * r * go, Math.sin(a) * r * 0.8 * go + 34 * t * t, ` scale(${1.2 - t * 0.7})`) };
             }),
-            { duration: 1150 + (i % 4) * 130, delay: (i % 3) * 40, easing: 'linear' },
+            { duration: 1300 + (i % 4) * 150, delay: (i % 2) * 120, easing: 'linear' },
           );
         });
         // 마법이 닿은 책등은 저마다의 빛을 두르고 둥실 떠올랐다가 제자리로 내려앉습니다.
