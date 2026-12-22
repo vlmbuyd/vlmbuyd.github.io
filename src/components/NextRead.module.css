@@ -1,16 +1,19 @@
 /*
  * 글을 다 읽은 자리에서 떠오르는 추천 카드. 목차 상자와 같은 연필 테두리와 따뜻한 먹색 면을 씁니다.
- * 넓은 화면에서는 본문 바로 왼쪽 여백에 세로로 붙여, 읽던 눈길이 멀리 가지 않게 하고, 여백이 없는 화면에서는 아래에 납작한 가로 한 줄로 둡니다.
+ * 넓은 화면에서는 본문 왼쪽 여백에 한 뼘 띄워 세로로 두고, 여백이 없는 화면에서는 아래에 납작한 가로 한 줄로 둡니다.
  */
 .card {
   --sketch-fill: color-mix(in srgb, var(--bg-soft) 60%, var(--paper-raised));
   --sketch-ink: color-mix(in srgb, var(--text-3) 95%, transparent);
   position: fixed;
-  /* 본문은 글 폭(--wrap) 왼쪽 끝에서 254px 안쪽에서 시작합니다. 카드 너비와 틈 34px 을 빼면 본문 바로 옆자리입니다. */
-  left: max(20px, calc((100vw - var(--wrap)) / 2 + 254px - 280px - 34px));
+  --card-w: 260px;
+  /* 본문은 글 폭(--wrap) 왼쪽 끝에서 254px 안쪽에서 시작합니다. 카드 너비와 틈 76px 을 빼, 본문에 바짝 붙지도 화면 끝으로 멀어지지도 않게 둡니다. */
+  left: max(20px, calc((100vw - var(--wrap)) / 2 + 254px - var(--card-w) - 76px));
   bottom: max(24px, env(safe-area-inset-bottom));
   z-index: 45;
-  width: 280px;
+  width: var(--card-w);
+  /* 바닥글이 올라온 만큼 비켜 올라갑니다(NextRead 의 --lift). */
+  translate: 0 calc(var(--lift, 0px) * -1);
   animation: next-rise 760ms var(--spring) both;
 }
 .card[data-state='leaving'] {
@@ -300,7 +303,7 @@
 }
 
 /* 왼쪽 여백이 없는 화면: 아래에 납작하게 놓고 그림을 왼쪽에 작게 둡니다. */
-@media (max-width: 1239px) {
+@media (max-width: 1279px) {
   .card {
     left: 12px;
     bottom: max(12px, env(safe-area-inset-bottom));

@@ -25,6 +25,8 @@ const SWIPE = 36;
 /** 마무리 문단이 보인 뒤 카드가 뜨기까지의 숨 고르기(ms)와, 비켜나는 움직임이 끝나는 시간(ms). */
 const PAUSE = 420;
 const LEAVE = 240;
+/** 바닥글에 밀려 올라가도 머리글과 겹치지 않게 비워 두는 높이(px) */
+const HEADROOM = 76;
 const OFF_KEY = 'next-read-off';
 const today = () => new Date().toLocaleDateString('sv');
 
@@ -44,6 +46,7 @@ export default function NextRead({ reads }: { reads: NextReads }) {
   const [dir, setDir] = useState(0);
   const swipe = useRef<number | undefined>(undefined);
   const closed = useRef(false);
+  const card = useRef<HTMLElement>(null);
   const item = items[at];
 
   useEffect(() => {
@@ -56,7 +59,7 @@ export default function NextRead({ reads }: { reads: NextReads }) {
       if (closed.current) return;
       const top = end.getBoundingClientRect().top;
       const length = top + scrollY;
-      const lead = Math.min(innerHeight * (innerWidth < 1240 ? LEAD.narrow : LEAD.screen), length * LEAD.share);
+      const lead = Math.min(innerHeight * (innerWidth < 1280 ? LEAD.narrow : LEAD.screen), length * LEAD.share);
       // 짧은 글이 열리자마자 뜨지 않도록, 조금이라도 읽어 내려온 뒤에만 띄웁니다.
       if (top < innerHeight + lead && scrollY > 160) {
         wait ||= window.setTimeout(() => setState('here'), PAUSE);
@@ -76,6 +79,34 @@ export default function NextRead({ reads }: { reads: NextReads }) {
       clearTimeout(wait);
     };
   }, []);
+
+  // 바닥글이 화면에 올라오면 그만큼 함께 밀려 올라가, 바닥글을 가리지 않고 그 위에 멈춥니다. 머리글 아래까지만 올라갑니다.
+  useEffect(() => {
+    const el = card.current;
+    const foot = document.querySelector('footer');
+    if (state === 'away' || !el || !foot) return;
+    let frame = 0;
+    const lift = () => {
+      frame = 0;
+      const rest = parseFloat(getComputedStyle(el).bottom) || 0;
+      const room = innerHeight - rest - el.offsetHeight - HEADROOM;
+      el.style.setProperty('--lift', Math.max(0, Math.min(room, innerHeight - foot.getBoundingClientRect().top)) + 'px');
+    };
+    const ask = () => {
+      frame ||= requestAnimationFrame(lift);
+    };
+    lift();
+    const size = new ResizeObserver(ask);
+    size.observe(el);
+    addEventListener('scroll', ask, { passive: true });
+    addEventListener('resize', ask);
+    return () => {
+      cancelAnimationFrame(frame);
+      size.disconnect();
+      removeEventListener('scroll', ask);
+      removeEventListener('resize', ask);
+    };
+  }, [state]);
 
   useEffect(() => {
     if (state !== 'leaving') return;
@@ -105,6 +136,7 @@ export default function NextRead({ reads }: { reads: NextReads }) {
 
   return (
     <aside
+      ref={card}
       className={s.card}
       data-state={state}
       aria-label={lead}
