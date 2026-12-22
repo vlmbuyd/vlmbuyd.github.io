@@ -45,6 +45,27 @@ function stepCamera(view: View, n: Node): Camera {
   return { k, x: view.width / 2 - center(n).x * k, y: 14 - (n.y - heading) * k };
 }
 
+/** 지도 전체가 아래쪽 단추와 작은 지도에 가리지 않게 맞춥니다. */
+function wholeCamera(view: View, nodes: Node[]): Camera {
+  const x = Math.min(...nodes.map((n) => n.x));
+  const y = Math.min(...nodes.map((n) => n.y));
+  const w = Math.max(...nodes.map((n) => n.x + n.width)) - x;
+  const h = Math.max(...nodes.map((n) => n.y + n.height)) - y;
+  const top = 32;
+  const bottom = 84;
+  const k = limit(Math.min((view.width - 48) / w, (view.height - top - bottom) / h), 0.05, 1);
+  return { k, x: (view.width - w * k) / 2 - x * k, y: top + (view.height - top - bottom - h * k) / 2 - y * k };
+}
+
+/** 처음 보이는 자리. 전체를 담으면 글자를 읽을 수 없는 좁은 화면에서는, 첫 카드가 왼쪽 위에 있는 지도를 그 카드부터 보여 줍니다. */
+function homeCamera(view: View, nodes: Node[]): Camera {
+  const whole = wholeCamera(view, nodes);
+  const first = nodes.find((n) => n.type === 'text');
+  if (whole.k >= 0.35 || !first || nodes.some((n) => n.type !== 'group' && (n.x < first.x || n.y < first.y))) return whole;
+  const k = limit((view.width - 72) / first.width, 0.5, 1);
+  return { k, x: 24 - first.x * k, y: 24 - first.y * k };
+}
+
 export default function ConceptCanvas({ canvas: published, id, title, series, book, sha, embed, className }: Props) {
   const owner = useOwner();
   const isOwner = owner.status === 'owner' && !embed;
@@ -136,7 +157,8 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
     track('concept_step', { map: id, index: i });
   }
   function fit() {
-    view.current?.fit();
+    const v = view.current?.view();
+    if (v?.width) view.current!.setCamera(wholeCamera(v, nodes));
     select(undefined);
     setMenu(false);
   }
@@ -145,10 +167,10 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
     setStep(0);
     const v = view.current?.view();
     if (steps[0] && v?.width) view.current!.setCamera(stepCamera(v, steps[0]));
-    else view.current?.fit();
+    else if (v?.width) view.current!.setCamera(homeCamera(v, nodes));
   }
   // 처음 열면 지도 전체가 한 화면에 들어오게 보여 줍니다. 단계가 있는 지도는 첫 단계부터 보여 줍니다.
-  const initialCamera = useCallback((v: View) => (steps[step] ? stepCamera(v, steps[step]) : undefined), [steps, step]);
+  const initialCamera = useCallback((v: View) => (steps[step] ? stepCamera(v, steps[step]) : homeCamera(v, nodes)), [steps, step, nodes]);
 
   function onCameraChange(camera: Camera, size: View) {
     // 코드 패널을 접거나 화면을 돌릴 때, 직접 옮기거나 확대한 지도는 그대로 둡니다.

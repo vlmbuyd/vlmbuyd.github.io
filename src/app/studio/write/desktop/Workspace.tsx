@@ -18,7 +18,7 @@ import Settings from '../editor/Settings';
 import Sheet from '../editor/Sheet';
 import ShortcutHelp from '../editor/ShortcutHelp';
 import type { PostIndex } from '../Writer';
-import Sidebar, { SCREENS, titleOf } from './Sidebar';
+import Sidebar, { SCREENS, titleOf, type UpdateState } from './Sidebar';
 import QuickOpen, { type Entry } from './QuickOpen';
 import ImportSheet from './ImportSheet';
 import SiteView from './SiteView';
@@ -80,6 +80,7 @@ export default function Workspace({ built, places, current, busy, error, onDraft
   const [claude, setClaude] = useState('확인 중');
   const [skill, setSkill] = useState<Skill | null>(null);
   const [release, setRelease] = useState<Release | null>(null);
+  const [update, setUpdate] = useState<UpdateState>({ phase: 'idle', percent: 0, message: '', version: '' });
   const [notice, setNotice] = useState('');
   const [vaultError, setVaultError] = useState('');
 
@@ -130,9 +131,33 @@ export default function Workspace({ built, places, current, busy, error, onDraft
       checkClaude();
     };
     window.addEventListener('focus', back);
-    void window.studio.update().then(setRelease).catch(() => {});
     return () => window.removeEventListener('focus', back);
   }, [checkClaude]);
+
+  // 켜 둔 채로 있어도 새 릴리즈가 올라오면 사이드바에 보입니다.
+  useEffect(() => {
+    let last = 0;
+    const look = () => {
+      if (Date.now() - last < 10 * 60_000) return;
+      last = Date.now();
+      void window.studio.update().then(setRelease).catch(() => {});
+    };
+    look();
+    void window.studio.version().then((version) => setUpdate((u) => ({ ...u, version })));
+    const timer = setInterval(look, 30 * 60_000);
+    window.addEventListener('focus', look);
+    const stop = window.studio.onInstall((percent) => setUpdate((u) => (percent === null ? { ...u, phase: 'idle' } : { ...u, phase: percent < 100 ? 'download' : 'restart', percent })));
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', look);
+      stop();
+    };
+  }, []);
+  useEffect(() => {
+    if (update.phase !== 'latest') return;
+    const t = setTimeout(() => setUpdate((u) => ({ ...u, phase: 'idle' })), 5000);
+    return () => clearTimeout(t);
+  }, [update.phase]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -182,14 +207,18 @@ export default function Workspace({ built, places, current, busy, error, onDraft
     setTree(move({ ...treeRef.current, favorites: treeRef.current.favorites.filter((x) => x !== d.id) }, d.id));
     if (current?.id === d.id) onHome();
   };
-  const update = async () => {
-    try {
-      const next = await window.studio.update();
-      setRelease(next);
-      setNotice(next ? `새 버전 ${next.version}이 있어요. 사이드바 아래에서 받을 수 있어요.` : `지금 쓰는 ${await window.studio.version()} 버전이 가장 새로워요.`);
-      if (next) setHidden(false);
-    } catch {
-      setNotice('새 버전을 확인하지 못했어요. 인터넷 연결을 확인해 주세요.');
+  const install = async () => {
+    if (update.phase === 'check' || update.phase === 'download' || update.phase === 'restart') return;
+    setHidden(false);
+    setUpdate((u) => ({ ...u, phase: 'check', percent: 0, message: '' }));
+    const r = await window.studio.install().catch(() => ({ error: '업데이트를 시작하지 못했어요. 다시 눌러 주세요.' }));
+    if ('error' in r) {
+      setUpdate((u) => ({ ...u, phase: 'error', message: r.error }));
+      return void window.studio.update().then(setRelease).catch(() => {});
+    }
+    if ('latest' in r) {
+      setRelease(null);
+      setUpdate((u) => ({ ...u, phase: 'latest' }));
     }
   };
 
@@ -198,7 +227,7 @@ export default function Workspace({ built, places, current, busy, error, onDraft
     else if (name === 'home') go(onHome)(undefined);
     else if (name === 'sidebar') toggleSide();
     else if (name === 'chat') toggleChat();
-    else if (name === 'update') void update();
+    else if (name === 'update') void install();
     else if (name === 'vault') void window.studio.vault.open();
     else if (name === 'search' || name === 'settings' || name === 'import') setSheet(name);
     else if (name === 'help' && !current) setSheet('help');
@@ -251,9 +280,11 @@ export default function Workspace({ built, places, current, busy, error, onDraft
         <Sidebar
           pages={pages} editing={editing} index={index.items} places={places} tree={tree} busy={busy} release={release}
           current={{ id: current?.id, path: current?.path, site: site?.to, home }}
+          update={update}
           status={{ github, claude, ok: ready, list: index.message, loading: index.busy }}
           on={{
             hide: toggleSide,
+            update: () => void install(),
             home: () => go(onHome)(undefined),
             search: () => setSheet('search'),
             create: (preset, parent) => void create(preset, parent),

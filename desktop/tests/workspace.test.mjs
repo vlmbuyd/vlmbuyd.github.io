@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -102,6 +103,47 @@ test('릴리즈에서 지금 판보다 새 앱만 알린다', () => {
   assert.equal(update.latest([r('desktop-v0.9.0'), r('desktop-v0.10.0'), r('v3.0.0'), r('desktop-v1.0.0', { draft: true })], '0.9.0').version, '0.10.0');
   assert.equal(update.latest([r('desktop-v0.9.0')], '0.9.0'), null);
   assert.equal(update.latest({ message: 'rate limit' }, '0.9.0'), null);
+});
+
+test('새 앱은 이 저장소의 파일이고 값이 적혀 있을 때만 받는다', () => {
+  const name = 'https://github.com/vlmbuyd/vlmbuyd.github.io/releases/download/desktop-v0.9.0/blog-editor-0.9.0-arm64.zip';
+  const pick = (more) => update.latest([{ tag_name: 'desktop-v0.9.0', assets: [{ browser_download_url: name, size: 3, digest: `sha256:${'a'.repeat(64)}`, ...more }] }], '0.8.0').file;
+  assert.deepEqual(pick({}), { url: name, size: 3, sha: 'a'.repeat(64) });
+  assert.equal(pick({ digest: null }), null);
+  assert.equal(pick({ browser_download_url: name.replace('vlmbuyd/', 'other/') }), null);
+  assert.equal(update.bundleOf('/Applications/Blog.app/Contents/MacOS/Blog', 'darwin'), '/Applications/Blog.app');
+  for (const exec of ['/Volumes/Blog/Blog.app/Contents/MacOS/Blog', '/private/var/folders/x/AppTranslocation/y/d/Blog.app/Contents/MacOS/Blog']) assert.throws(() => update.bundleOf(exec, 'darwin'), /응용 프로그램 폴더/);
+  assert.throws(() => update.bundleOf('/usr/bin/electron', 'linux'), /설치한 Mac 앱/);
+});
+
+test('받은 앱이 다르면 지금 앱을 그대로 두고, 맞으면 바꿔 끼운다', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'update-'));
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  const bundle = path.join(dir, 'Blog.app');
+  const app = (at, text) => (fs.mkdirSync(at), fs.writeFileSync(path.join(at, 'v'), text));
+  const now = () => fs.readFileSync(path.join(bundle, 'v'), 'utf8');
+  app(bundle, 'old');
+  const unpack = update.unpack;
+  t.after(() => (update.unpack = unpack));
+  update.unpack = async (_zip, to) => (app(path.join(to, 'Blog.app'), 'new'), path.join(to, 'Blog.app'));
+  const body = Buffer.from('new app');
+  const release = (sha) => ({ version: '9.0.0', file: { url: 'https://x', size: body.length, sha } });
+  const get = async () => new Response(body);
+  const seen = [];
+
+  await assert.rejects(update.prepare(release('0'.repeat(64)), bundle, get, () => {}), /릴리즈와 달라서/);
+  await assert.rejects(update.prepare(release('0'.repeat(64)), bundle, async () => new Response('', { status: 500 }), () => {}), /받지 못했어요/);
+  assert.deepEqual([now(), fs.readdirSync(dir)], ['old', ['Blog.app']]);
+
+  const sha = createHash('sha256').update(body).digest('hex');
+  const staged = await update.prepare(release(sha), bundle, get, (n) => seen.push(n));
+  assert.deepEqual([now(), seen.at(-1)], ['old', 100]);
+  assert.throws(() => update.swap({ ...staged, next: path.join(dir, 'missing') }));
+  assert.equal(now(), 'old');
+  update.swap(staged);
+  assert.equal(now(), 'new');
+  await update.clear(bundle);
+  assert.deepEqual(fs.readdirSync(dir), ['Blog.app']);
 });
 
 test('앱의 버전마다 바뀐 점이 적혀 있다', () => {
