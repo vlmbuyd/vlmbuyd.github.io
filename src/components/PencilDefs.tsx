@@ -7,15 +7,10 @@
  * - pencil-wild : 마우스를 올렸을 때 쓰는 더 크게 떨리는 버전. 손으로 그린 애니메이션처럼 보이게 합니다.
  * - photo-boil, photo-boil-strong : 결 없이 윤곽만 꿈틀거리게 하는 버전. 이미 결이 있는 사진 그림에 씁니다(평소, 마우스를 올렸을 때).
  * - hatch       : 색연필로 빗금 친 면
- * - reader-grain: 책 읽는 사람 삽화(Reader)에 얹는 고운 종이 결. 윤곽은 흔들지 않습니다.
  */
 import { pencilDefs } from '@ds/visuals/pencil';
 
-const DEFS = {
-  __html:
-    pencilDefs() +
-    '<filter id="reader-grain" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="5" result="n"/><feColorMatrix in="n" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.6 1.5" result="k"/><feComposite in="k" in2="SourceAlpha" operator="in" result="d"/><feComponentTransfer in="d" result="g"><feFuncA type="linear" slope="0.34"/></feComponentTransfer><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="g"/></feMerge></filter>',
-};
+const DEFS = { __html: pencilDefs() };
 
 export default function PencilDefs() {
   return (
