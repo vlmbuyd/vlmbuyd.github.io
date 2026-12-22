@@ -413,21 +413,32 @@ export class Person {
     }
   }
 
-  /** 목도리와 같은 겨자색 헤드폰. 머리띠가 정수리를 넘어가고, 가까운 귀에 둥근 덮개가 얹힙니다. 먼 쪽 덮개는 머리에 가려 보이지 않습니다. */
+  /**
+   * 회색 헤드폰. 머리띠가 정수리를 감싸 넘어가고, 짧은 고리 끝에 달린 둥근 덮개가 가까운 귀를 통째로 덮습니다.
+   * 먼 쪽 덮개는 머리에 가려 보이지 않습니다. 쓰는 동안에는 머리 위에서 내려와 귀에 얹힙니다.
+   */
   private phones(p: Painter) {
     const u = clamp(this.v.phones);
     if (u < 0.03) return;
-    const drop = (1 - ease(u)) * -16;
+    const drop = (1 - ease(u)) * -14;
     const look = { alpha: ease(clamp(u * 1.6)) };
-    const band: Pt[] = Array.from({ length: 14 }, (_, i) => {
-      const f = i / 13; // 귀 위에서 앞으로 살짝 부풀며 정수리 너머까지
-      return [lerp(lerp(-2.4, 3, f), lerp(3, -6, f), f), lerp(lerp(-24, -40, f), lerp(-40, -50, f), f) + drop];
+    const [shell, pad, band] = [[0.5, 0.51, 0.55], [0.7, 0.71, 0.74], [0.6, 0.61, 0.65]] as const;
+    const [cx, cy] = [-4, -15 + drop];
+    const arc: Pt[] = Array.from({ length: 16 }, (_, i) => {
+      const f = i / 15; // 고리 위에서 뒤로 살짝 부풀며 정수리를 넘어갑니다
+      return [lerp(lerp(-4, -7.5, f), lerp(-7.5, -9.5, f), f), lerp(lerp(-27, -40, f), lerp(-40, -48.5, f), f) + drop];
     });
-    p.ribbon('edge', band, 3.4, { grow: 1, ...look });
-    p.ribbon('scarf', band, 3.4, look);
-    p.blob('edge', -2.4, -17 + drop, 7.6, 9.4, { grow: 1, ...look });
-    p.blob('scarf', -2.4, -17 + drop, 7.6, 9.4, look);
-    p.ink(Array.from({ length: 9 }, (_, i): Pt => [-2.4 + Math.cos(i * 0.72 + 1) * 3.4, -17 + drop + Math.sin(i * 0.72 + 1) * 4.6]), 0.42, { taper: 0.3, ...look });
+    const thin = (s: number) => lerp(3.2, 1.9, ease(s)); // 정수리를 넘어가며 가늘어 보입니다
+    p.ribbon('edge', arc, thin, { grow: 1, ...look });
+    p.ribbon('paper', arc, thin, { tint: band, ...look });
+    p.ink(arc.slice(2, 12).map(([x, y]): Pt => [x + 1.4, y]), 0.32, { taper: 0.4, ...look });
+    const yoke: Pt[] = [[cx, cy - 13], [cx, cy - 9]];
+    p.ribbon('edge', yoke, 1.6, { grow: 0.9, ...look });
+    p.ribbon('paper', yoke, 1.6, { tint: shell, ...look });
+    p.blob('edge', cx, cy, 7.8, 10.2, { grow: 1, ...look });
+    p.blob('paper', cx, cy, 7.8, 10.2, { tint: shell, ...look });
+    p.blob('paper', cx + 1.2, cy + 0.3, 5.6, 7.8, { tint: pad, ...look });
+    p.ink(Array.from({ length: 25 }, (_, i): Pt => [cx + 1.2 + Math.cos((i / 24) * Math.PI * 2) * 5.6, cy + 0.3 + Math.sin((i / 24) * Math.PI * 2) * 7.8]), 0.36, { taper: 0, ...look });
   }
 
   /** 눈과 입. 얼굴은 이것만으로 표정을 냅니다. */

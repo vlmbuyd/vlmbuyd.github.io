@@ -1,6 +1,7 @@
 /**
  * 표지에서 벌어지는 일. 나와 고양이가 저마다 다른 대본을 골라 이어 가고, 가끔 둘이 함께 움직입니다.
- * 두드리기를 가장 오래 하고, 그 사이에 졸기, 기지개, 양반다리, 한 모금, 머리 긁기, 떠올리기, 헤드폰 쓰고 두드리기가 섞입니다.
+ * 두드리기를 가장 오래 하고, 그 사이에 졸기, 기지개, 양반다리, 한 모금, 머리 긁기, 떠올리기가 섞입니다.
+ * 안경을 쓸 때, 헤드폰을 쓸 때, 둘 다 벗을 때가 3분의 1쯤씩 돌아갑니다. 헤드폰은 잠깐 노래를 듣다가 그대로 집중해서 두드립니다.
  * leave 를 부르면 노트북을 덮어 가방에 넣고 일어나 달려 나가고, 고양이가 뒤따라갑니다.
  */
 import { Cat, type CatPoseName } from './cat';
@@ -45,7 +46,10 @@ export class Cover {
   private musing = -1;
   leaving = false;
   private slip = -1; // 다 떠난 뒤 남은 컵과 바닥 선이 쓸려 나가는 정도
-  private queue: string[] = ['glasses', 'jam', 'lean', 'stretch', 'cross', 'aha', 'doze'];
+  private queue: string[] = ['stretch', 'lean', 'cross', 'aha', 'doze'];
+  /** 안경, 헤드폰, 맨얼굴로 지낸 시간. 셋이 고르게 3분의 1씩 돌아가도록 가장 덜 쓴 쪽으로 바꿔 씁니다. */
+  private worn = { none: 0, glasses: 0, phones: 0 };
+  private wearUntil = rand(7, 11);
   private last = '';
   private catQueue: string[] = ['climb', 'hunt', 'groom'];
   private moth = new Springs({ x: 0, y: 0, on: 0 });
@@ -65,7 +69,7 @@ export class Cover {
       if (!this.aside) this.book(p);
     };
     this.mine.run(this.typing(4.5));
-    this.its.run(this.rest(3));
+    this.catRun(this.rest(3));
   }
   private book(p: Painter) {
     if (this.packed) return;
@@ -89,10 +93,10 @@ export class Cover {
     yield sec;
   }
   private next() {
-    const all: Record<string, () => Script> = { doze: () => this.doze(), stretch: () => this.stretch(), cross: () => this.cross(), sip: () => this.sip(), lean: () => this.lean(), aha: () => this.aha(), think: () => this.think(), scratch: () => this.scratch(), glasses: () => this.glasses(), hum: () => this.hum(), jam: () => this.jam(), pet: () => this.pet() };
-    let name = this.queue.shift();
+    const all: Record<string, () => Script> = { doze: () => this.doze(), stretch: () => this.stretch(), cross: () => this.cross(), sip: () => this.sip(), lean: () => this.lean(), aha: () => this.aha(), think: () => this.think(), scratch: () => this.scratch(), glasses: () => this.glasses(), hum: () => this.hum(), jam: () => this.jam(), pet: () => this.pet(), swap: () => this.swap() };
+    let name = this.t >= this.wearUntil ? 'swap' : this.queue.shift();
     if (!name) {
-      const names = Object.keys(all).filter((n) => n !== this.last && n !== 'lean' && !(n === 'pet' && (this.crossed || this.playing)));
+      const names = Object.keys(all).filter((n) => n !== this.last && !['lean', 'glasses', 'jam', 'swap'].includes(n) && !(n === 'pet' && (this.crossed || this.playing)));
       name = pick(names);
       this.queue = names.filter((n) => n !== name).sort(() => Math.random() - 0.5).slice(0, 4);
     }
@@ -168,7 +172,7 @@ export class Cover {
     yield 0.42;
     [me.hand, me.farHand] = ['hand-type', 'hand-type'];
     me.to({ eye: 1 }, 0.3);
-    if (Math.random() < 0.6 && !this.petting) this.its.run(this.catStretch()); // 하품은 옮습니다
+    if (Math.random() < 0.6 && !this.petting) this.catRun(this.catStretch()); // 하품은 옮습니다
   }
 
   /** 양반다리로 고쳐 앉거나, 다시 무릎을 세웁니다. */
@@ -347,32 +351,62 @@ export class Cover {
     [me.hand, me.farHand] = ['hand-type', 'hand-type'];
   }
 
-  /** 헤드폰을 쓰고 노래를 들으며, 고개를 까딱이고 신나게 두드립니다. 다 들으면 벗어 둡니다. */
+  /** 지금 쓰고 있는 것 */
+  private get wearing(): keyof Cover['worn'] {
+    const v = this.me.v;
+    return v.phones > 0.5 ? 'phones' : v.specs > 0.5 ? 'glasses' : 'none';
+  }
+  /** 쓰던 것을 벗고, 그동안 가장 덜 쓴 것으로 바꿉니다. 맨얼굴이 차례면 벗기만 합니다. */
+  private *swap(): Script {
+    const now = this.wearing;
+    const to = (['none', 'glasses', 'phones'] as const).filter((m) => m !== now).sort((a, b) => this.worn[a] - this.worn[b])[0];
+    if (now === 'glasses') yield* this.glasses();
+    if (now === 'phones') yield* this.headphones(0);
+    if (to === 'glasses') yield* this.glasses();
+    if (to === 'phones') yield* this.jam();
+    this.wearUntil = this.t + rand(24, 34);
+  }
+  /** 두 손으로 헤드폰을 머리에 씌우거나 벗깁니다. */
+  private *headphones(on: 0 | 1): Script {
+    const { me } = this;
+    me.type = 0;
+    [me.hand, me.farHand] = ['hand-open', 'hand-open'];
+    me.to({ mx: 22, my: -114, ma: -66, mk: -1, nx: 30, ny: -118, na: -70, head: -4, eye: 1, up: 0 }, 0.55);
+    yield 0.55;
+    me.to({ phones: on }, 0.5, on ? 0.18 : 0);
+    yield 0.55;
+    if (!on) {
+      me.to({ ...this.keys, mx: 58, my: -50, ma: -80 }, 0.5); // 옆에 내려놓고
+      yield 0.5;
+    }
+    [me.hand, me.farHand] = ['hand-type', 'hand-type'];
+    this.settle(0.5);
+    me.to({ smile: 0 }, 0.3);
+    yield 0.4;
+  }
+  /** 헤드폰을 쓰고, 잠깐 눈을 감고 노래를 듣다가, 그대로 노래를 들으며 집중해서 신나게 두드립니다. */
   private *jam(): Script {
     const { me } = this;
-    const lift = function* (on: number): Script {
-      me.type = 0;
-      [me.hand, me.farHand] = ['hand-open', 'hand-open'];
-      me.to({ mx: 22, my: -114, ma: -66, mk: -1, nx: 30, ny: -118, na: -70, head: -4, eye: 1 }, 0.55);
-      yield 0.55;
-      me.to({ phones: on }, 0.5, on ? 0.18 : 0);
-      yield 0.55;
-    };
-    yield* lift(1);
-    me.farHand = 'hand-type';
-    this.settle(0.5);
-    me.to({ smile: 0.7 }, 0.4);
-    yield 0.5;
+    yield* this.headphones(1);
+    me.type = 0;
+    [me.hand, me.farHand] = ['hand-fist', 'hand-fist'];
+    me.to({ mx: 14, my: -12.5, ma: 100, mk: 1, nx: 24, ny: -10, tilt: -9, curve: 12, head: -10, eye: 0, smile: 0.7 }, 0.8);
+    yield 0.8;
     this.notes = this.t;
-    for (let i = 0; i < 18; i++) {
-      const a = i % 2;
-      me.to({ head: a ? 7 : -4, tilt: SIT.tilt + (a ? 2.5 : -1), eye: i % 6 < 3 ? 1 : 0, smile: 0.7 }, 0.22);
-      yield 0.27;
+    for (let i = 0; i < 8; i++) {
+      me.to({ head: i % 2 ? -5 : -14, tilt: i % 2 ? -8 : -10.5 }, 0.42); // 눈 감고 박자를 탑니다
+      yield 0.42;
+    }
+    // 그대로 노래를 들으며 몸을 노트북 쪽으로 당겨 집중합니다.
+    this.settle(0.5);
+    me.to({ tilt: SIT.tilt + 4, head: 6, eye: 1, smile: 0.3 }, 0.5);
+    yield 0.5;
+    for (let i = 0; i < 26; i++) {
+      me.to({ head: 6 + (i % 2) * 2.4, tilt: SIT.tilt + 4 + (i % 2) * 0.8, smile: i % 8 < 4 ? 0.3 : 0.6 }, 0.2);
+      yield 0.3;
     }
     this.notes = -1;
-    yield* lift(0);
-    me.to({ smile: 0, eye: 1 }, 0.3);
-    this.settle(0.6);
+    me.to({ tilt: SIT.tilt, head: 0, smile: 0 }, 0.5);
   }
 
   /** 한 번쯤은 노트북을 덮어 옆에 두고 벽에 기댑니다. 고양이가 무릎에 올라와 눈을 감으면, 쓰다듬으며 이런저런 생각을 합니다. */
@@ -404,7 +438,7 @@ export class Cover {
     yield 0.9;
     this.petting = true;
     while (this.playing) yield 0.1; // 놀던 고양이를 기다립니다
-    this.its.run(this.nestle());
+    this.catRun(this.nestle());
     me.to({ eye: 1, up: 1, gx: 1, gy: 0.6, head: 4 }, 0.5);
     while (!this.onLap) yield 0.05;
     me.to({ mx: 60, my: -70, nx: 66, ny: -70, na: -20 }, 0.25);
@@ -511,7 +545,7 @@ export class Cover {
   private *pet(): Script {
     const { me, cat } = this;
     this.petting = true;
-    this.its.run(this.come());
+    this.catRun(this.come());
     me.to({ head: 2, up: 1, gx: 0.8, gy: 1 }, 0.4);
     me.type = 0.4;
     yield 2.1;
@@ -577,8 +611,9 @@ export class Cover {
     [this.wall, this.right] = [wall, right];
     if (this.leaving || this.cat.y > -1) return;
     this.calm();
-    this.cat.leap(HOME, 0, 4);
-    this.its.run(this.rest(3));
+    this.cat.to('leap', 0.16); // 앉은 채 미끄러져 보이지 않도록 뛰는 자세로 내려옵니다
+    this.cat.leap(HOME, 0, 14);
+    this.catRun(this.rest(3));
   }
   private calm() {
     const { cat } = this;
@@ -586,6 +621,11 @@ export class Cover {
     cat.lick = cat.wiggle = cat.pace = 0;
     cat.wag = 1;
     this.moth.to({ on: 0 }, 0.3);
+  }
+  /** 고양이에게 새 대본을 줍니다. 걷던 중에 바뀌어도 앉은 채 미끄러지지 않도록 걸음부터 멈춥니다. */
+  private catRun(script: Script) {
+    this.cat.pace = 0;
+    this.its.run(script);
   }
   /** 고개부터 돌리고 몸이 따라 돕니다. */
   private *turn(to: number): Script {
@@ -1079,7 +1119,7 @@ export class Cover {
     this.mine.run(this.pack());
     const self = this;
     const far = this.cat.y < -1 || this.cat.flying || Math.abs(this.cat.x - HOME) > 24;
-    this.its.run(
+    this.catRun(
       (function* (): Script {
         while (self.cat.flying) yield 0.02;
         if (self.cat.y < -1) yield* self.hop(HOME, 0, { over: 7, ready: 0.12 }); // 글자가 쓸려 나가기 전에 내려옵니다
@@ -1216,6 +1256,7 @@ export class Cover {
 
   step(dt: number) {
     this.t += dt;
+    if (!this.leaving) this.worn[this.wearing] += dt;
     if (this.slip >= 0) this.slip += dt;
     if (this.look > 0 && (this.look -= dt) <= 0) {
       this.look = 0;
@@ -1225,7 +1266,7 @@ export class Cover {
     this.its.step(dt);
     if (!this.leaving) {
       if (!this.mine.busy) this.mine.run(this.next());
-      if (!this.its.busy) this.its.run(this.nextCat());
+      if (!this.its.busy) this.catRun(this.nextCat());
     }
     this.darts = Math.max(0, this.darts - dt * 1.4);
     for (const s of [this.lap, this.bag, this.moth, this.wallUp, this.me, this.cat]) s.step(dt);
