@@ -1,4 +1,4 @@
-import Lines from '@/components/Lines';
+import Lines, { lineBreaks } from '@/components/Lines';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -7,16 +7,49 @@ import Thumbnail from '@/components/Thumbnail';
 import TeamManagerArt from '@/components/TeamManagerArt';
 import PluckLine from '@/components/PluckLine';
 import ShotDeck from '@/components/ShotDeck';
-import { activityOf, artFor, getProjects, projectParts } from '@/lib/content';
+import { activityOf, artFor, decodeSlug, getProjects, getPublished, projectParts, toSummary, type PartRead } from '@/lib/content';
+import { BentoCard, kindOf, titleOf, type BentoArt, type BentoSize, type BentoTone } from '@/components/WritingBento';
+import SectionHead from '@/components/SectionHead';
+import { PENCILS } from '@ds/tokens';
 import { renderMarkdown } from '@/lib/markdown';
 import { vars } from '@/lib/css';
 import s from '../project.module.css';
 import LinkIcon, { linkKind } from '@/components/LinkIcon';
 import KnotPortfolio from '../../portfolio/KnotPortfolio';
+import PortfolioSoon from '../../portfolio/PortfolioSoon';
+import { PORTFOLIO_OPEN } from '@/data/site';
 
 type Params = { params: Promise<{ slug: string }> };
 
 const READ_LABEL = { blog: '블로그 글', talk: '발표 영상', code: '코드' } as const;
+
+type ReadCard = { key: string; href: string; external: boolean; title: string; desc?: string; kind: string; badge: string; date?: string; meta?: string; art: BentoArt };
+
+// 발표 카드에는 이젤 위 발표판 낙서를 둡니다.
+const TALK_ART: BentoArt = { motif: 'pitch', bg: PENCILS.ochre, tint: PENCILS.sage };
+
+/** 사례마다 붙은 글과 발표를 카드로 바꿉니다. PR 같은 코드 링크는 카드로 두지 않습니다. */
+function readCards(reads: PartRead[]): ReadCard[] {
+  const posts = new Map(getPublished().map((p) => [p.id, p]));
+  return reads.flatMap((r): ReadCard[] => {
+    if (r.type === 'talk') {
+      return [{ key: r.href, href: r.href, external: true, title: r.label, desc: r.note, kind: '테코톡', badge: '발표', meta: 'YouTube ↗', art: TALK_ART }];
+    }
+    if (r.type !== 'blog') return [];
+    const id = r.href.match(/^\/posts\/([^/]+)\/?$/)?.[1];
+    const post = id ? posts.get(decodeSlug(id)) : undefined;
+    if (!post) return [{ key: r.href, href: r.href, external: !r.href.startsWith('/'), title: r.label, desc: r.note, kind: '블로그 글', badge: '블로그 글', art: TALK_ART }];
+    const sum = toSummary(post);
+    return [{ key: r.href, href: `/posts/${sum.id}`, external: false, title: titleOf(sum), desc: sum.description ?? r.note, kind: kindOf(sum), badge: '블로그 글', date: sum.date, art: sum.art }];
+  });
+}
+
+// 카드가 한 장이면 옆으로 길게, 두 장이면 나란히 둡니다. 바탕은 사례마다 돌려 가며 고릅니다.
+const TONES: BentoTone[][] = [
+  ['glow', 'plain'],
+  ['tint', 'plain'],
+  ['plain', 'tint'],
+];
 
 export function generateStaticParams() {
   return getProjects().map((p) => ({ slug: p.id }));
@@ -41,8 +74,8 @@ export default async function ProjectPage({ params }: Params) {
   const activity = activityOf(project);
   const { intro, parts } = projectParts(project);
   const shots = d.shots.length > 0 ? d.shots : d.cover ? [{ src: d.cover, alt: `${d.title} 화면`, caption: undefined }] : [];
-  const body = parts.length === 0 && intro.trim() ? (await renderMarkdown(intro)).html : '';
-  const introHtml = parts.length > 0 && intro.trim() ? (await renderMarkdown(intro)).html : '';
+  const body = parts.length === 0 && intro.trim() ? (await renderMarkdown(intro, { breaks: true })).html : '';
+  const introHtml = parts.length > 0 && intro.trim() ? (await renderMarkdown(intro, { breaks: true })).html : '';
 
   return (
     <article>
@@ -52,11 +85,11 @@ export default async function ProjectPage({ params }: Params) {
             {team ? 'Team project' : 'Personal project'}
             {d.status && <span className={clsx(s.status, 'hand')}>{d.status}</span>}
           </Link>
-          <h1 className={s.title} data-reveal="" style={vars({ '--d': 1 })}>
+          <h1 data-page-field="title" className={s.title} data-reveal="" style={vars({ '--d': 1 })}>
             {d.title}
           </h1>
-          <p className={s.tagline} data-reveal="" style={vars({ '--d': 2 })}>
-            {d.tagline}
+          <p data-page-field="tagline" className={s.tagline} data-reveal="" style={vars({ '--d': 2 })}>
+            {lineBreaks(d.tagline)}
           </p>
           {d.links.length > 0 && (
             <div className={s.cta} data-reveal="" style={vars({ '--d': 3 })}>
@@ -74,14 +107,14 @@ export default async function ProjectPage({ params }: Params) {
             </div>
           )}
         </div>
-        <div className={clsx(s.art, 'dance-on-hover')} data-reveal="" style={vars({ '--d': 1 })}>
+        <div className={clsx(s.art, !team && s.bareArt, 'dance-on-hover')} data-reveal="" style={vars({ '--d': 1 })}>
           {project.id === 'teammanager' ? (
             <TeamManagerArt />
           ) : (
             <Thumbnail
               art={art}
               logo={d.logo}
-              bare={team}
+              bare
               shape={team ? 'square' : 'wide'}
               className={clsx(team && d.logo === 'knot' && 'knot-mark')}
               boil="none"
@@ -94,24 +127,24 @@ export default async function ProjectPage({ params }: Params) {
       <section className={clsx('wrap', s.glance)} aria-label="한눈에 보기">
         <div data-reveal="">
           <span className={s.label}>이런 서비스입니다</span>
-          <p className={s.summary}><Lines text={d.summary} /></p>
+          <p data-page-field="summary" className={s.summary}><Lines text={d.summary} /></p>
         </div>
         <aside className={s.facts} data-reveal="" style={vars({ '--d': 1 })}>
           <dl>
             {d.role && (
               <div>
                 <dt>맡은 일</dt>
-                <dd>{d.role}</dd>
+                <dd data-page-field="role">{lineBreaks(d.role)}</dd>
               </div>
             )}
             <div>
               <dt>기간</dt>
-              <dd>{d.period}</dd>
+              <dd data-page-field="period">{d.period}</dd>
             </div>
             {d.team && (
               <div>
                 <dt>함께한 사람</dt>
-                <dd>{d.team}</dd>
+                <dd data-page-field="team">{lineBreaks(d.team)}</dd>
               </div>
             )}
             {activity && (
@@ -146,8 +179,8 @@ export default async function ProjectPage({ params }: Params) {
           {d.features.map((f, k) => (
             <li key={f.title} className={s.feature} data-reveal="" style={vars({ '--d': k })}>
               <span className={s.featureNo}>{k + 1}</span>
-              <h3>{f.title}</h3>
-              <p>{f.body}</p>
+              <h3 data-page-field={`features.${k}.title`}>{f.title}</h3>
+              <p data-page-field={`features.${k}.body`}>{lineBreaks(f.body)}</p>
             </li>
           ))}
         </ul>
@@ -160,20 +193,20 @@ export default async function ProjectPage({ params }: Params) {
             {d.point && (
               <div className={s.pointText}>
                 <span className={s.label}>{project.id === 'knot' ? '이 프로젝트에서 가장 보여 드리고 싶은 것' : '한눈에 보기'}</span>
-                <h2 className={s.pointTitle}>{d.point.title}</h2>
-                <p className={s.pointBody}>{d.point.body}</p>
+                <h2 data-page-field="point.title" className={s.pointTitle}>{d.point.title}</h2>
+                <p data-page-field="point.body" className={s.pointBody}>{lineBreaks(d.point.body)}</p>
               </div>
             )}
             {d.point?.photo && (
               <figure className={s.pointPhoto}>
                 <img src={d.point.photo.src} alt={d.point.photo.alt} loading="lazy" decoding="async" />
-                {d.point.photo.caption && <figcaption>{d.point.photo.caption}</figcaption>}
+                {d.point.photo.caption && <figcaption data-page-field="point.photo.caption">{lineBreaks(d.point.photo.caption)}</figcaption>}
               </figure>
             )}
             {d.highlights.length > 0 && (
               <ul className={s.highlights}>
-                {d.highlights.map((h) => (
-                  <li key={h}>{h}</li>
+                {d.highlights.map((h, k) => (
+                  <li key={h} data-page-field={`highlights.${k}`}>{lineBreaks(h)}</li>
                 ))}
               </ul>
             )}
@@ -184,15 +217,22 @@ export default async function ProjectPage({ params }: Params) {
 
       {shots.length > 0 && (
         <section className={clsx('wrap', s.section)} aria-label="실제 화면">
-          <div className={s.sectionHead} data-reveal="">
-            <h2>실제 화면</h2>
-            <span className="muted">넘겨 보거나 목록에서 골라 볼 수 있습니다.</span>
-          </div>
+          <SectionHead eyebrow="Screens" title="실제 화면" note="넘겨 보거나 목록에서 골라 볼 수 있습니다." className={s.blockHead} />
           <ShotDeck shots={shots} frame={d.frame} name={project.id} />
         </section>
       )}
 
-      {project.id === 'knot' && (
+      {/* 포트폴리오를 다시 다듬는 동안 배포한 사이트에는 안내만 두고, 개발 서버에서는 아래 본문을 그대로 봅니다. */}
+      {project.id === 'knot' && !PORTFOLIO_OPEN && (
+        <section id="portfolio" className={s.portfolio} aria-label="포트폴리오">
+          <div className="wrap">
+            <span className={s.label}>포트폴리오</span>
+            <PortfolioSoon />
+          </div>
+        </section>
+      )}
+
+      {project.id === 'knot' && PORTFOLIO_OPEN && (
         <section id="portfolio" className={s.portfolio} aria-labelledby="portfolio-title">
           <div className={clsx('wrap', s.sectionHead, s.portfolioHead)} data-reveal="">
             <span className={s.label}>포트폴리오</span>
@@ -211,50 +251,56 @@ export default async function ProjectPage({ params }: Params) {
 
       {project.id === 'knot' && parts.length > 0 && (
         <section className={clsx('wrap', s.section)} aria-labelledby="reads-title">
-          <div className={s.sectionHead} data-reveal="">
-            <h2 id="reads-title">글과 발표로 더 읽기</h2>
-            <span className="muted">사례마다 블로그에 쓴 글과 발표, 코드를 함께 모았습니다.</span>
-          </div>
-          <ol className={s.readList}>
-            {parts.map((p, k) => (
-              <li key={p.slug} className={s.readItem} data-reveal="" style={vars({ '--d': k % 4 })}>
-                <div className={s.readHead}>
-                  {p.kind && <span className={s.diveKind}>{p.kind}</span>}
-                  <Link href={`/projects/${project.id}/${p.slug}`} className={s.readTitle} data-ph="project_dive" data-ph-project={project.id} data-ph-part={p.slug}>
-                    {p.title} <span aria-hidden="true">→</span>
-                  </Link>
-                </div>
-                {p.reads.length > 0 && (
-                  <ul className={s.readLinks}>
-                    {p.reads.map((r) => {
-                      const external = !r.href.startsWith('/');
-                      return (
-                        <li key={r.href}>
-                          <a href={r.href} {...(external ? { target: '_blank', rel: 'noopener' } : {})} data-ph="project_read" data-ph-project={project.id}>
-                            <span className={s.readType}>{READ_LABEL[r.type]}</span>
-                            <span className={s.readLabel}>
-                              {r.label} <span aria-hidden="true">{external ? '↗' : '→'}</span>
-                            </span>
-                            {r.note && <span className={s.readNote}>{r.note}</span>}
-                          </a>
+          <SectionHead id="reads-title" eyebrow="Further reading" title="글과 발표로 더 읽기" note="사례마다 블로그에 쓴 글과 발표를 함께 모았습니다." className={s.blockHead} />
+          <ol className={s.reads}>
+            {parts.map((p, k) => {
+              const cards = readCards(p.reads);
+              const size: BentoSize = cards.length === 1 ? 'wide' : 'third';
+              return (
+                <li key={p.slug} className={clsx(s.readCase, cards.length === 0 && s.readSolo)}>
+                  <div className={s.caseInfo} data-reveal="">
+                    <p className={s.caseMeta}>
+                      <span className={s.caseNo}>{p.slug}</span>
+                      {p.kind && <span className={s.caseKind}>{p.kind}</span>}
+                    </p>
+                    <Link href={`/projects/${project.id}/${p.slug}`} className={s.caseTitle} data-ph="project_dive" data-ph-project={project.id} data-ph-part={p.slug}>
+                      <span data-page-field={`part.${k}`}>{p.title}</span> <span aria-hidden="true">→</span>
+                    </Link>
+                    {p.teaser && <p className={s.caseLead} data-page-field={d.parts[k]?.lead != null ? `parts.${k}.lead` : undefined}>{lineBreaks(p.teaser)}</p>}
+                  </div>
+                  {cards.length > 0 && (
+                    <ul className={s.readCards} aria-label={`${p.title}: 글과 발표`}>
+                      {cards.map((c, j) => (
+                        <li key={c.key} className={clsx(s.readCell, size === 'wide' && s.readWide)} data-reveal="" style={vars({ '--d': j + 1 })}>
+                          <BentoCard
+                            href={c.href}
+                            external={c.external}
+                            title={c.title}
+                            desc={c.desc}
+                            kind={c.kind}
+                            badge={c.badge}
+                            date={c.date}
+                            meta={c.meta}
+                            art={c.art}
+                            size={size}
+                            tone={TONES[k % TONES.length][j % 2]}
+                            ph={{ event: 'project_read', project: project.id }}
+                          />
                         </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </li>
-            ))}
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
           </ol>
         </section>
       )}
 
       {project.id !== 'knot' && parts.length > 0 && (
         <section className={clsx('wrap', s.section)} aria-labelledby="dives-title">
-          <div className={s.sectionHead} data-reveal="">
-            <h2 id="dives-title">이 프로젝트에서 한 일</h2>
-            <span className="muted">기획과 설계, 문제 해결, 팀 운영까지 한 편씩 따로 읽을 수 있습니다.</span>
-          </div>
-          {introHtml && <div className="prose" dangerouslySetInnerHTML={{ __html: introHtml }} />}
+          <SectionHead id="dives-title" eyebrow="What I did" title="이 프로젝트에서 한 일" note="기획과 설계, 문제 해결, 팀 운영까지 한 편씩 따로 읽을 수 있습니다." className={s.blockHead} />
+          {introHtml && <div className="prose" data-page-body="" dangerouslySetInnerHTML={{ __html: introHtml }} />}
           <ol className={s.dives}>
             {parts.map((p, k) => (
               <li key={p.slug} data-reveal="" style={vars({ '--d': k % 4 })}>
@@ -262,8 +308,8 @@ export default async function ProjectPage({ params }: Params) {
                   <span className={s.diveNo}>{p.slug}</span>
                   <span>
                     {p.kind && <span className={s.diveKind}>{p.kind}</span>}
-                    <span className={s.diveTitle}>{p.title}</span>
-                    <p className={s.diveTeaser}>{p.teaser}</p>
+                    <span className={s.diveTitle} data-page-field={`part.${k}`}>{p.title}</span>
+                    <p className={s.diveTeaser} data-page-field={d.parts[k]?.lead != null ? `parts.${k}.lead` : undefined}>{lineBreaks(p.teaser)}</p>
                     {p.reads.length > 0 && (
                       <span className={s.diveReads}>
                         {Array.from(new Set(p.reads.map((r) => r.type))).map((t) => (
@@ -284,10 +330,8 @@ export default async function ProjectPage({ params }: Params) {
 
       {body && (
         <section className={clsx('wrap', s.section)}>
-          <div className={s.sectionHead} data-reveal="">
-            <h2>더 자세히</h2>
-          </div>
-          <div className="prose" dangerouslySetInnerHTML={{ __html: body }} />
+          <SectionHead eyebrow="Details" title="더 자세히" className={s.blockHead} />
+          <div className="prose" data-page-body="" dangerouslySetInnerHTML={{ __html: body }} />
         </section>
       )}
 

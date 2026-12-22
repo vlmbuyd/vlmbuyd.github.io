@@ -8,19 +8,99 @@ import clsx from 'clsx';
 import Doodle from './Doodle';
 import { formatDate } from '@/lib/format';
 import { vars } from '@/lib/css';
+import { journalPhotoStyle } from '@/lib/journalPhoto';
 import type { PostSummary } from '@/lib/content';
 import s from './WritingBento.module.css';
 
 export type BentoTone = 'plain' | 'tint' | 'glow';
-export type BentoItem = { post: PostSummary; size: 'hero' | 'wide' | 'small' | 'half' | 'third'; tone: BentoTone; badge?: string; group?: 'popular' | 'recent' };
+/** href 와 kind 는 글이 아닌 카드(서평처럼 서재의 독서 기록)일 때 주소와 분류 이름을 바꿔 적습니다. */
+export type BentoItem = { post: PostSummary; size: 'hero' | 'wide' | 'small' | 'half' | 'third'; tone: BentoTone; badge?: string; group?: 'popular' | 'recent'; href?: string; kind?: string };
 
-function kindOf(post: PostSummary) {
+export function kindOf(post: PostSummary) {
   if (post.episode) return post.episode;
+  if (post.category === 'review') return '감상평';
   return post.category === 'journal' ? '회고' : '개발 글';
 }
 
-function titleOf(post: PostSummary) {
+export function titleOf(post: PostSummary) {
   return post.category === 'journal' ? post.title.replace(/^\[[^\]]+\]\s*/, '').trim() : post.title;
+}
+
+export type BentoSize = BentoItem['size'];
+export type BentoArt = { motif: string; bg: string; tint: string };
+
+type CardProps = {
+  href: string;
+  /** 다른 사이트로 나가는 카드면 새 창으로 엽니다. */
+  external?: boolean;
+  title: string;
+  desc?: string;
+  kind: string;
+  badge?: string;
+  /** 날짜. 없으면 meta 를 그 자리에 둡니다. */
+  date?: string;
+  meta?: string;
+  art: BentoArt;
+  /** 사진이 있는 회고처럼 낙서 대신 작은 사진을 붙입니다. */
+  photo?: string;
+  size: BentoSize;
+  tone: BentoTone;
+  className?: string;
+  ph?: Record<string, string>;
+};
+
+/** 카드 한 장. 처음 화면의 글 묶음과 프로젝트 페이지의 더 읽기가 함께 씁니다. */
+export function BentoCard({ href, external, title, desc, kind, badge, date, meta, art, photo, size, tone, className, ph }: CardProps) {
+  const inner = (
+    <>
+      <p className={s.top}>
+        <span className={s.kind}>
+          {badge && <span className={clsx(s.badge, badge === '새 글' && s.fresh)}>{badge}</span>}
+          {kind}
+        </span>
+        {date ? <time dateTime={date}>{formatDate(new Date(date), 'short')}</time> : meta && <span className={s.meta}>{meta}</span>}
+      </p>
+      <div className={s.body}>
+        <h3 className={s.title}>{title}</h3>
+        {desc && <p className={s.desc}>{desc}</p>}
+      </div>
+      {photo ? (
+        <span className={clsx(s.photo, 'torn-print')} style={journalPhotoStyle(photo)} aria-hidden="true">
+          <img src={photo} alt="" loading="lazy" decoding="async" />
+        </span>
+      ) : (
+        <span className={s.art} aria-hidden="true">
+          <svg viewBox="-8 -8 216 216" className={s.svg}>
+            <g className="dancer">
+              <Doodle
+                name={art.motif}
+                asGroup
+                ink="var(--bento-ink)"
+                paper="var(--bento-paper)"
+                tint={art.bg}
+                accent={art.bg}
+                weight={size === 'hero' ? 3.6 : 4.4}
+                offset={3}
+                boil="hover"
+              />
+            </g>
+          </svg>
+        </span>
+      )}
+    </>
+  );
+  const cls = clsx(s.card, s[tone], s[size], 'boil-on-hover dance-on-hover', className);
+  const style = vars({ '--tint': art.bg, '--tint-2': art.tint });
+  const data = Object.fromEntries(Object.entries(ph ?? {}).map(([k, v]) => [k === 'event' ? 'data-ph' : `data-ph-${k}`, v]));
+  return external ? (
+    <a href={href} target="_blank" rel="noopener" className={cls} style={style} {...data}>
+      {inner}
+    </a>
+  ) : (
+    <Link href={href} className={cls} style={style} {...data}>
+      {inner}
+    </Link>
+  );
 }
 
 export default function WritingBento({ items, label, heads }: { items: BentoItem[]; label: string; heads?: [string, string] }) {
@@ -31,42 +111,19 @@ export default function WritingBento({ items, label, heads }: { items: BentoItem
           <span>{head}</span>
         </li>
       ))}
-      {items.map(({ post, size, tone, badge, group }, i) => (
+      {items.map(({ post, size, tone, badge, group, href, kind }, i) => (
         <li key={post.id} className={clsx(s.cell, s[size], group === 'recent' && s.recent)} data-reveal="" style={vars({ '--d': i % 4 })}>
-          <Link
-            href={`/posts/${post.id}`}
-            className={clsx(s.card, s[tone], 'boil-on-hover dance-on-hover')}
-            style={vars({ '--tint': post.art.bg, '--tint-2': post.art.tint })}
-          >
-            <p className={s.top}>
-              <span className={s.kind}>
-                {badge && <span className={clsx(s.badge, badge === '새 글' && s.fresh)}>{badge}</span>}
-                {kindOf(post)}
-              </span>
-              <time dateTime={post.date}>{formatDate(new Date(post.date), 'short')}</time>
-            </p>
-            <div className={s.body}>
-              <h3 className={s.title}>{titleOf(post)}</h3>
-              {post.description && <p className={s.desc}>{post.description}</p>}
-            </div>
-            <span className={s.art} aria-hidden="true">
-              <svg viewBox="-8 -8 216 216" className={s.svg}>
-                <g className="dancer">
-                  <Doodle
-                    name={post.art.motif}
-                    asGroup
-                    ink="var(--bento-ink)"
-                    paper="var(--bento-paper)"
-                    tint={post.art.bg}
-                    accent={post.art.bg}
-                    weight={size === 'hero' ? 3.6 : 4.4}
-                    offset={3}
-                    boil="hover"
-                  />
-                </g>
-              </svg>
-            </span>
-          </Link>
+          <BentoCard
+            href={href ?? `/posts/${post.id}`}
+            title={titleOf(post)}
+            desc={post.description}
+            kind={kind ?? kindOf(post)}
+            badge={badge}
+            date={post.date}
+            art={post.art}
+            size={size}
+            tone={tone}
+          />
         </li>
       ))}
     </ul>

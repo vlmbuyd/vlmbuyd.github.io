@@ -1,0 +1,216 @@
+/*
+ * 감상평과 서평의 머리.
+ * 테이프 붙인 사진, 왼쪽 제목과 오른쪽 그림 같은 개발 글의 틀은 쓰지 않습니다.
+ * 불 꺼진 극장 화면에 장면이 비치고, 그 빛이 가장자리에서 어둠으로 번져 사라지게 둡니다.
+ */
+.head {
+  padding: 28px 0 8px;
+}
+
+.screen {
+  position: relative;
+  width: min(100% - 40px, 1040px);
+  margin-inline: auto;
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  /* 가장자리는 액자 대신 어둠 속으로 스며듭니다. */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 13%, #000 87%, transparent), linear-gradient(to bottom, transparent, #000 12%, #000 74%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 13%, #000 87%, transparent), linear-gradient(to bottom, transparent, #000 12%, #000 74%, transparent);
+  mask-composite: intersect;
+}
+.screen img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 38%;
+  filter: saturate(0.92) brightness(0.94);
+  transform: scale(1.04);
+  transition: transform 2.4s var(--ease), filter 2.4s var(--ease);
+}
+.screen:hover img {
+  transform: scale(1);
+  filter: saturate(1) brightness(1);
+}
+/* 사진이 없는 감상(주로 책)은 낙서를 작게 띄웁니다. */
+.screenBare {
+  width: min(100% - 40px, 460px);
+  aspect-ratio: auto;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.titles {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  margin-top: -18px;
+  position: relative;
+}
+.back {
+  letter-spacing: 0.16em;
+}
+.back:hover {
+  color: var(--accent);
+}
+.title {
+  margin-top: 14px;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(34px, 4.6vw, 58px);
+  line-height: 1.16;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.desc {
+  margin-top: 14px;
+  font-family: var(--font-hand);
+  font-size: clamp(21px, 2vw, 25px);
+  color: var(--text-2);
+}
+
+/*
+ * 관람권 한 장. 인쇄한 표 대신 연필로 그린 표입니다. 바탕은 칠하지 않고 테두리와 점선만 손으로 긋고,
+ * 왼쪽 떼는 쪽에는 작품 이름을, 오른쪽에는 낙서 별과 날짜를 손글씨로 적습니다.
+ */
+.ticket {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, auto);
+  align-items: center;
+  margin-top: 34px;
+  min-width: min(100%, 400px);
+  transform: rotate(-1.4deg);
+  transition: transform 700ms cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+.ticket:hover {
+  transform: rotate(0.6deg);
+}
+.ticketLine {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.ticketLine path {
+  fill: color-mix(in srgb, var(--text) 3%, transparent);
+  stroke: var(--text-2);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.perf {
+  position: absolute;
+  top: 8%;
+  right: -3px;
+  width: 6px;
+  height: 84%;
+  overflow: visible;
+}
+.perf path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke: var(--text-3);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 5;
+  stroke-linecap: round;
+}
+.stub {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 0;
+  width: 35%;
+  min-width: max-content;
+  padding: 16px 26px 16px 34px;
+  text-align: left;
+}
+.work {
+  font-size: 30px;
+  line-height: 1.05;
+  color: var(--text);
+}
+.kind {
+  font-size: 19px;
+  color: var(--text-3);
+}
+.slip {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin: 0;
+  padding: 16px 40px 16px 30px;
+  text-align: left;
+}
+.slip time {
+  font-size: 22px;
+  color: var(--text-2);
+  letter-spacing: 0.02em;
+}
+.stars {
+  display: flex;
+  gap: 3px;
+}
+.stars svg {
+  width: 23px;
+  height: 23px;
+  overflow: visible;
+}
+.stars path {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.stars .on path,
+.stars .part {
+  fill: color-mix(in srgb, var(--pencil-ochre) 55%, transparent);
+  stroke: var(--pencil-ochre);
+}
+.stars .score {
+  align-self: center;
+  margin-left: 6px;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--text-2);
+}
+
+@media (max-width: 640px) {
+  .head {
+    padding-top: 12px;
+  }
+  .screen {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, transparent, #000 10%, #000 72%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, transparent, #000 10%, #000 72%, transparent);
+  }
+  .titles {
+    margin-top: -20px;
+  }
+  .stub {
+    padding: 14px 18px 14px 26px;
+  }
+  .work {
+    font-size: 26px;
+  }
+  .slip {
+    padding: 14px 30px 14px 22px;
+  }
+  .stars svg {
+    width: 19px;
+    height: 19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen img,
+  .ticket {
+    transition: none;
+  }
+}

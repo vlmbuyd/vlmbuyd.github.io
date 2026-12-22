@@ -1,7 +1,8 @@
 # blog-editor-assistant
 
 블로그 글쓰기 편집기(/studio/write)의 AI 작업대를 브라우저 속 AI나 Claude 앱이 대신 채우게 하는 스킬입니다.
-API 키 없이 Claude 구독(앱, 크롬 확장)만으로 퇴고, 썸네일, 본문 그림, 빈 페이지 글의 자리 찾기를 하기 위해 만들었습니다.
+API 키 없이 Claude 구독(앱, 크롬 확장)만으로 퇴고, 썸네일, 본문 그림, 컨셉 맵, 빈 페이지 글의 자리 찾기를 하기 위해 만들었습니다.
+컨셉 맵의 지침과 초안 형식은 skills/concept-map 에 따로 있습니다.
 
 - Claude 앱: 설정의 스킬(Capabilities)에서 이 폴더를 zip 으로 묶어 올립니다.
 - Claude in Chrome: 확장의 단축 명령이나 지침에 SKILL.md 내용을 넣어 둡니다.

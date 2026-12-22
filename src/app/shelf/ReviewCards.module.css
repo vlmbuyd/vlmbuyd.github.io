@@ -1,0 +1,404 @@
+/*
+ * 감상평 카드. 물감 자국 같은 그림이 위, 글 제목과 종류, 날짜가 아래에 옵니다. 카드 테두리와 바탕은 두지 않습니다.
+ * 카드는 줄 맞춘 격자 대신 책상에 흩어 놓은 사진처럼 놓입니다. 칸 안에서 크기와 자리가 조금씩 다르고,
+ * 가운데 칸은 한 뼘 내려앉아 줄이 지그재그로 흐르며, 카드마다 아주 천천히 떠오르듯 흔들립니다. 값은 ReviewCards.tsx 가 글마다 정합니다.
+ */
+.grid {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0 0 28px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 26px clamp(26px, 3.4vw, 54px);
+}
+.grid > li {
+  width: calc(var(--w, 100) * 1%);
+  margin-left: calc(var(--x, 0) * 1%);
+  margin-top: calc(var(--lane, 0px) + var(--y, 0) * 1px);
+  animation: page-rise var(--t-slow) var(--ease) both;
+  animation-delay: calc(var(--order, 0) * 70ms);
+}
+.grid > li:nth-child(3n + 2) {
+  --lane: 74px;
+}
+.grid > li:nth-child(3n) {
+  --lane: 26px;
+}
+
+.card {
+  --splash-a: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20300%20200%27%20preserveAspectRatio=%27none%27%3E%3Cfilter%20id=%27w%27%20x=%27-20%25%27%20y=%27-20%25%27%20width=%27140%25%27%20height=%27140%25%27%3E%3CfeTurbulence%20type=%27fractalNoise%27%20baseFrequency=%270.022%27%20numOctaves=%273%27%20seed=%274%27%20result=%27a%27/%3E%3CfeDisplacementMap%20in=%27SourceGraphic%27%20in2=%27a%27%20scale=%2722%27%20xChannelSelector=%27R%27%20yChannelSelector=%27G%27%20result=%27b%27/%3E%3CfeTurbulence%20type=%27fractalNoise%27%20baseFrequency=%270.16%27%20numOctaves=%272%27%20seed=%2711%27%20result=%27c%27/%3E%3CfeDisplacementMap%20in=%27b%27%20in2=%27c%27%20scale=%275%27%20xChannelSelector=%27R%27%20yChannelSelector=%27G%27/%3E%3C/filter%3E%3Cg%20fill=%27%23000%27%20stroke=%27%23000%27%20stroke-linecap=%27round%27%20filter=%27url%28%23w%29%27%3E%3Crect%20x=%2715%27%20y=%2713%27%20width=%27270%27%20height=%27174%27%20rx=%2714%27/%3E%3Cpath%20d=%27M270%2072%20Q282%2072%20294%2070%27%20stroke-width=%274%27/%3E%3Cpath%20d=%27M216%2030%20Q214%2020%20216%209%27%20stroke-width=%275%27/%3E%3C/g%3E%3Cg%20fill=%27%23000%27%3E%3Ccircle%20cx=%27286.1%27%20cy=%2743.9%27%20r=%271.1%27/%3E%3Ccircle%20cx=%27310.3%27%20cy=%2713.5%27%20r=%270.5%27/%3E%3Ccircle%20cx=%27278.4%27%20cy=%2712.9%27%20r=%271.2%27/%3E%3Ccircle%20cx=%272.9%27%20cy=%27119.1%27%20r=%270.7%27/%3E%3Ccircle%20cx=%2779.3%27%20cy=%27192.2%27%20r=%270.5%27/%3E%3C/g%3E%3C/svg%3E");
+  --splash-b: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20300%20200%27%20preserveAspectRatio=%27none%27%3E%3Cfilter%20id=%27w%27%20x=%27-20%25%27%20y=%27-20%25%27%20width=%27140%25%27%20height=%27140%25%27%3E%3CfeTurbulence%20type=%27fractalNoise%27%20baseFrequency=%270.022%27%20numOctaves=%273%27%20seed=%279%27%20result=%27a%27/%3E%3CfeDisplacementMap%20in=%27SourceGraphic%27%20in2=%27a%27%20scale=%2722%27%20xChannelSelector=%27R%27%20yChannelSelector=%27G%27%20result=%27b%27/%3E%3CfeTurbulence%20type=%27fractalNoise%27%20baseFrequency=%270.16%27%20numOctaves=%272%27%20seed=%2716%27%20result=%27c%27/%3E%3CfeDisplacementMap%20in=%27b%27%20in2=%27c%27%20scale=%275%27%20xChannelSelector=%27R%27%20yChannelSelector=%27G%27/%3E%3C/filter%3E%3Cg%20fill=%27%23000%27%20stroke=%27%23000%27%20stroke-linecap=%27round%27%20filter=%27url%28%23w%29%27%3E%3Crect%20x=%2715%27%20y=%2713%27%20width=%27270%27%20height=%27174%27%20rx=%2714%27/%3E%3Cpath%20d=%27M175%20170%20Q172%20179%20177%20188%27%20stroke-width=%275%27/%3E%3Cpath%20d=%27M238%20170%20Q238%20178%20239%20186%27%20stroke-width=%274%27/%3E%3C/g%3E%3Cg%20fill=%27%23000%27%3E%3Ccircle%20cx=%2710.5%27%20cy=%27185.8%27%20r=%270.5%27/%3E%3Ccircle%20cx=%2722.1%27%20cy=%27159.6%27%20r=%271.1%27/%3E%3Ccircle%20cx=%27100.7%27%20cy=%27217.7%27%20r=%270.9%27/%3E%3Ccircle%20cx=%27226.8%27%20cy=%275.1%27%20r=%270.9%27/%3E%3Ccircle%20cx=%274.0%27%20cy=%2750.4%27%20r=%270.7%27/%3E%3C/g%3E%3C/svg%3E");
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  color: inherit;
+  text-decoration: none;
+  rotate: var(--r, 0deg);
+  animation: drift var(--bob-t, 7s) ease-in-out var(--bob, 0s) infinite;
+  transition: transform var(--t-base) var(--ease), rotate var(--t-slow) var(--ease);
+}
+/* 마우스를 올리면 기울기를 바로 세우며 살짝 들립니다. */
+.card:hover,
+.card:focus-visible {
+  rotate: 0deg;
+  transform: translateY(-4px);
+}
+/* 물 위에 뜬 듯 위아래로 둥실 흔들립니다. 계속 움직인다는 느낌보다는 '살짝 떠 있네' 싶을 만큼만, 옆으로는 아주 조금. */
+@keyframes drift {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: 1px -4px;
+  }
+  50% {
+    translate: 0 -7px;
+  }
+  75% {
+    translate: -1px -3px;
+  }
+}
+
+/*
+ * 그림 자리. 액자나 테두리 없이, 그림이 종이에 물감을 촥 뿌린 자국 모양으로 끝납니다.
+ * 가장자리는 종이를 손으로 찢은 듯 고르지 않고, 바깥으로 아주 작은 물방울만 몇 개 튀어 있습니다. 카드마다 자국 모양이 번갈아 바뀝니다.
+ */
+.shot {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 2;
+}
+.paint {
+  position: absolute;
+  inset: 0;
+  display: block;
+  -webkit-mask: var(--splash-a) center / 100% 100% no-repeat;
+  mask: var(--splash-a) center / 100% 100% no-repeat;
+}
+.grid > li:nth-child(even) .paint {
+  -webkit-mask-image: var(--splash-b);
+  mask-image: var(--splash-b);
+}
+.paint > img,
+.paint > :global(.thumb) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--photo-focus, center);
+  /* 평소에는 오래된 필름으로 찍은 사진처럼 색이 바래고 살짝 어둑합니다. 검게 누르지 않고 따뜻한 갈색 쪽으로 가라앉힙니다. */
+  filter: saturate(0.62) sepia(0.2) brightness(0.74) contrast(0.94);
+  transition: transform var(--t-slow) var(--ease), filter 0.7s var(--ease);
+}
+.card:hover .paint > img,
+.card:focus-visible .paint > img {
+  transform: scale(1.035);
+  filter: none;
+}
+/* 필름 입자. 아주 작게 일렁이고, 가장자리는 갈색 빛으로 살짝 저뭅니다. 마우스를 올리면 거의 걷힙니다. */
+.film {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, rgb(70 52 34 / 0) 50%, rgb(52 38 26 / 0.42));
+  transition: opacity 0.7s var(--ease);
+}
+.film::before {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%27160%27%20height=%27160%27%3E%3Cfilter%20id=%27n%27%3E%3CfeTurbulence%20type=%27fractalNoise%27%20baseFrequency=%270.85%27%20numOctaves=%272%27%20stitchTiles=%27stitch%27/%3E%3CfeColorMatrix%20values=%270%200%200%200%200.5%200%200%200%200%200.5%200%200%200%200%200.5%200%200%200%201.1%20-0.25%27/%3E%3C/filter%3E%3Crect%20width=%27160%27%20height=%27160%27%20filter=%27url(%23n)%27/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  mix-blend-mode: overlay;
+  opacity: 0.55;
+  animation: grain 0.8s steps(1) infinite;
+}
+@keyframes grain {
+  0% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-4%, 3%);
+  }
+  40% {
+    transform: translate(3%, -4%);
+  }
+  60% {
+    transform: translate(-2%, -2%);
+  }
+  80% {
+    transform: translate(4%, 2%);
+  }
+}
+.card:hover .film,
+.card:focus-visible .film {
+  opacity: 0.18;
+}
+/* 마우스를 올리면 아래쪽이 살짝 어두워져 손글씨가 잘 보입니다. 이 어둠도 물감 자국 안에만 깔립니다. */
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(20 19 17 / 0.62), rgb(20 19 17 / 0) 60%);
+  opacity: 0;
+  transition: opacity var(--t-base) var(--ease);
+}
+.card:hover .shade,
+.card:focus-visible .shade {
+  opacity: 1;
+}
+.over {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 40% 7% 7%;
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity var(--t-base) var(--ease);
+  pointer-events: none;
+}
+.overWork {
+  color: var(--night-ink);
+  font-size: clamp(24px, 2.4vw, 32px);
+  line-height: 1.15;
+  word-break: keep-all;
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.35);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.7s var(--ease);
+}
+.overLine {
+  width: min(88%, 220px);
+  height: 12px;
+  overflow: visible;
+}
+.overLine path {
+  fill: none;
+  stroke: var(--pencil-ochre);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.55s var(--ease) 0.45s;
+}
+.card:hover .over,
+.card:focus-visible .over {
+  opacity: 1;
+}
+.card:hover .overWork,
+.card:focus-visible .overWork {
+  clip-path: inset(0 0 0 0);
+}
+.card:hover .overLine path,
+.card:focus-visible .overLine path {
+  stroke-dashoffset: 0;
+}
+
+/*
+ * 밑줄이 거의 다 그어질 무렵, 오른쪽 아래에 작품을 떠올리게 하는 물건 하나가 연필 낙서로 그려집니다.
+ * 획마다 --i 순서로 조금씩 늦게 그리고, 마지막에 구슬이 칠해지며 작은 반짝임이 돋습니다.
+ */
+.charm {
+  position: absolute;
+  right: 7%;
+  bottom: 10%;
+  width: 17%;
+  height: auto;
+  aspect-ratio: 1;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5));
+  opacity: 0.92;
+}
+.charmPale {
+  filter: drop-shadow(0 0 1.2px rgb(20 19 17 / 0.9)) drop-shadow(0 0 3px rgb(20 19 17 / 0.55));
+  opacity: 1;
+}
+.charm path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.15s var(--ease);
+}
+/* 색은 거의 쓰지 않습니다. 연필 한 자루로 슥 그린 듯 한 색으로 긋고, 구슬에만 작게 색을 둡니다. */
+.tone-ink {
+  stroke: var(--night-ink);
+}
+.tone-gem {
+  stroke: var(--pencil-ochre);
+}
+.charm .gem {
+  fill: var(--pencil-ochre);
+  stroke: none;
+  transform: scale(0);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.15s var(--ease);
+}
+.charm .spark {
+  stroke: var(--night-ink);
+  stroke-width: 1.4;
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+  opacity: 0;
+  transform: scale(0.2);
+  transition: opacity 0.15s, transform 0.15s;
+}
+.card:hover .charm path,
+.card:focus-visible .charm path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.34s var(--ease) calc(0.78s + var(--i) * 0.1s);
+}
+.card:hover .charm .gem,
+.card:focus-visible .charm .gem {
+  transform: scale(1);
+  transition: transform 0.42s cubic-bezier(0.34, 1.8, 0.64, 1) calc(0.78s + var(--i) * 0.1s);
+}
+.card:hover .charm .spark,
+.card:focus-visible .charm .spark {
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 0.2s calc(0.78s + var(--i) * 0.1s), transform 0.5s cubic-bezier(0.34, 1.8, 0.64, 1) calc(0.78s + var(--i) * 0.1s);
+}
+
+/*
+ * 그림 바로 아래의 글 제목과 종류, 날짜. 평소에는 숨어 있지만 자리는 지킵니다.
+ * 마우스를 올리면 제목이 한 글자씩 아래에서 고개를 들며 흐릿했다가 또렷해지고(타라락), 이어서 종류와 날짜가 옆에서 스쳐 들어옵니다.
+ * 마우스를 떼면 기다림 없이 한꺼번에 스르르 사라집니다.
+ */
+.body {
+  display: grid;
+  /* 제목과 날짜는 한 덩어리로 붙어 읽히도록 바짝 붙입니다. */
+  gap: 0;
+  /* 찢긴 그림의 왼쪽 가장자리와 글 첫머리를 맞춥니다. */
+  padding-inline: 6.5%;
+}
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  word-break: keep-all;
+  perspective: 400px;
+}
+.ch {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.6em) rotateX(-75deg);
+  transform-origin: 50% 100%;
+  filter: blur(3px);
+  transition: opacity 0.18s var(--ease), transform 0.2s var(--ease), filter 0.2s var(--ease);
+}
+.meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 3px;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+.bit {
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: opacity 0.18s var(--ease), transform 0.2s var(--ease);
+}
+.card:hover .ch,
+.card:focus-visible .ch {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  transition:
+    opacity 0.35s var(--ease) calc(120ms + var(--c) * 36ms),
+    transform 0.62s cubic-bezier(0.18, 1.1, 0.3, 1.12) calc(120ms + var(--c) * 36ms),
+    filter 0.45s var(--ease) calc(120ms + var(--c) * 36ms);
+}
+.card:hover .bit,
+.card:focus-visible .bit {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.45s var(--ease) calc(220ms + var(--n) * 36ms + var(--k) * 90ms),
+    transform 0.6s cubic-bezier(0.2, 0.9, 0.25, 1) calc(220ms + var(--n) * 36ms + var(--k) * 90ms);
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .grid > li:nth-child(n) {
+    --lane: 0px;
+  }
+  .grid > li:nth-child(even) {
+    --lane: 64px;
+  }
+}
+/* 한 줄로 쌓이는 좁은 화면에서는 카드가 왼쪽, 오른쪽으로 번갈아 비켜 앉습니다. */
+@media (max-width: 560px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+  }
+  .grid > li:nth-child(n) {
+    --lane: 0px;
+    width: 88%;
+    margin-left: calc(12% * var(--side, 0));
+    margin-top: 0;
+  }
+}
+@media (hover: none) {
+  /* 손가락으로 보는 화면에서는 마우스를 올릴 수 없으니 필름을 옅게 두고 제목과 날짜를 처음부터 써 둡니다. */
+  .shade {
+    opacity: 1;
+  }
+  .film {
+    opacity: 0.45;
+  }
+  .paint > img {
+    filter: saturate(0.85) sepia(0.08) brightness(0.9);
+  }
+  .over,
+  .bit,
+  .ch {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  .overWork {
+    clip-path: none;
+  }
+  .overLine path,
+  .charm path {
+    stroke-dashoffset: 0;
+  }
+  .charm .gem,
+  .charm .spark {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grid > li,
+  .card,
+  .film::before {
+    animation: none;
+  }
+  .card,
+  .paint > img,
+  .bit,
+  .ch,
+  .overWork,
+  .overLine path,
+  .card .charm :is(path, .gem, .spark) {
+    transition: none !important;
+  }
+}

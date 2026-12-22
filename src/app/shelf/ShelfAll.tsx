@@ -1,3 +1,4 @@
+import { lineBreaks } from '@/components/Lines';
 import Link from 'next/link';
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
@@ -14,7 +15,7 @@ export default function ShelfAll({ title, intro, count, children }: { title: str
         <h1>
           {title} <small>{count}</small>
         </h1>
-        <p>{intro}</p>
+        <p data-page-field="소개">{lineBreaks(intro)}</p>
       </header>
       {children}
     </div>

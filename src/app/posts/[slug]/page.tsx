@@ -13,6 +13,8 @@ import PluckLine from '@/components/PluckLine';
 import PostCard from '@/components/PostCard';
 
 import TocRail from '@/components/TocRail';
+import ReadingDeck from '@/components/ReadingDeck';
+import { readingDeck, relatedPosts } from '@/lib/related';
 import SpoilerGate from '@/components/SpoilerGate';
 import { CATEGORY_META, DEFAULT_OPEN_GRAPH, REVIEW_KIND_LABEL } from '@/data/site';
 import { getPost, getPosts, getSeries, isNote, makeLinkResolver, postArt, readingMinutes, toSummary } from '@/lib/content';
@@ -22,6 +24,7 @@ import { chapterNumber } from '@/lib/shelf';
 import { vars } from '@/lib/css';
 import { formatDate } from '@/lib/format';
 import { journalPhotoStyle } from '@/lib/journalPhoto';
+import ReviewHead from './ReviewHead';
 import s from './post.module.css';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -60,7 +63,7 @@ export default async function PostPage({ params }: Params) {
   const firstLine = post.body.split('\n').find((l) => l.trim()) ?? '';
   const opensWithImage = /^(>\s*)?(!\[|<img|<p[^>]*>\s*<img)/.test(firstLine.trim());
   // 머리에는 목록 카드와 같은 그림을 바탕 없이 둡니다. 사진은 목록에서도 사진을 쓰는 회고에만 붙입니다.
-  const headPhoto = category === 'journal' ? photo : undefined;
+  const headPhoto = category === 'journal' || category === 'review' ? photo : undefined;
   const cover = velogThumbnail && !opensWithImage && velogThumbnail !== headPhoto ? velogThumbnail : undefined;
 
   const all = getPosts();
@@ -80,7 +83,18 @@ export default async function PostPage({ params }: Params) {
     newer = idx > 0 ? same[idx - 1] : undefined;
     older = idx < same.length - 1 ? same[idx + 1] : undefined;
   }
-  const related = note ? [] : realm.filter((p) => p.id !== post.id && (p.data.tags.some((t) => tags.includes(t)) || p.data.category === category)).slice(0, 2);
+  // 오른쪽 읽을거리 카드: 시리즈 글이면 시리즈를, 아니면 골라 둔 비슷한 글을 놓습니다.
+  // 감상평은 극장 화면 머리가 길어 옆 칸이 없으므로 카드도 두지 않습니다.
+  const deck = category === 'review' ? undefined : readingDeck(post, all, series);
+  // 글 끝의 이어서 읽기도 같은 비슷한 글을 먼저 씁니다. 시리즈 글은 시리즈 상자가 따로 있으니 예전처럼 태그와 종류로 고릅니다.
+  const picks = deck?.kind === 'related' && !note ? relatedPosts(post, all) : [];
+  const related = picks.length
+    ? picks.slice(0, 2)
+    : note
+      ? []
+      : realm.filter((p) => p.id !== post.id && (p.data.tags.some((t) => tags.includes(t)) || p.data.category === category)).slice(0, 2);
+  // 감상평과 서평은 개발 글과 다른 머리(극장 화면과 관람권)를 쓰고, 옆 칸 없이 본문만 가운데에 둡니다.
+  const isReview = category === 'review';
   const back = category === 'review'
     ? review?.kind === 'book'
       ? { href: '/shelf/#records', label: '서평' }
@@ -93,93 +107,101 @@ export default async function PostPage({ params }: Params) {
     <>
       <OwnerEdit edit={postPath(post)} write={presetFromPost(post)} />
       <article data-article="">
-        <header className={clsx('wrap', s.head)}>
-          <div>
-            <div className={s.kicker}>
-              <Link href={back.href} className={clsx('eyebrow', s.back)} data-reveal="">
-                {back.label}
-              </Link>
-              {woowa && <Planet id={planetFor(post.id)} width={88} ink="var(--text)" fill="var(--accent)" sketch className={s.planet} />}
+        {isReview ? (
+          <ReviewHead post={post} back={back} />
+        ) : (
+          <>
+            <header className={clsx('wrap', s.head)}>
+              <div>
+                <div className={s.kicker}>
+                  <Link href={back.href} className={clsx('eyebrow', s.back)} data-reveal="">
+                    {back.label}
+                  </Link>
+                  {woowa && <Planet id={planetFor(post.id)} width={88} ink="var(--text)" fill="var(--accent)" sketch className={s.planet} />}
+                </div>
+                <h1 className={s.title} data-reveal="">
+                  {title}
+                </h1>
+                {description && (
+                  <p className={clsx(s.desc, 'muted')} data-reveal="">
+                    {description}
+                  </p>
+                )}
+                {category === 'study' && (
+                  <p className={clsx(s.noteTag, 'hand')} data-reveal="">
+                    공부하다 끄적인 것들
+                  </p>
+                )}
+                {keywords.length > 0 && (
+                  <div className={s.keyword} data-reveal="">
+                    <HashTags tags={keywords} label="키워드" />
+                  </div>
+                )}
+              </div>
+              <SharedThumb id={post.id}>
+              <div className={clsx(s.art, !headPhoto && s.bareArt, 'boil-on-hover')} data-reveal="">
+                {headPhoto ? (
+                  <figure className={s.photo} style={journalPhotoStyle(headPhoto)}>
+                    <span className={s.tape} aria-hidden="true" />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={headPhoto} alt="" />
+                  </figure>
+                ) : (
+                  <Thumbnail art={postArt(post)} logo={logo} shape="wide" bare />
+                )}
+              </div>
+              </SharedThumb>
+            </header>
+
+            <div className="wrap">
+              <PluckLine tone="quiet" />
             </div>
-            <h1 className={s.title} data-reveal="">
-              {title}
-            </h1>
-            {description && (
-              <p className={clsx(s.desc, 'muted')} data-reveal="">
-                {description}
-              </p>
-            )}
-            {note && (
-              <p className={clsx(s.noteTag, 'hand')} data-reveal="">
-                {category === 'study' ? '공부하다 끄적인 것들' : '보고 나서 끄적인 것들'}
-              </p>
-            )}
-            {keywords.length > 0 && (
-              <div className={s.keyword} data-reveal="">
-                <HashTags tags={keywords} label="키워드" />
-              </div>
-            )}
-          </div>
-          <SharedThumb id={post.id}>
-          <div className={clsx(s.art, !headPhoto && s.bareArt, 'boil-on-hover')} data-reveal="">
-            {headPhoto ? (
-              <figure className={s.photo} style={journalPhotoStyle(headPhoto)}>
-                <span className={s.tape} aria-hidden="true" />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={headPhoto} alt="" />
-              </figure>
-            ) : (
-              <Thumbnail art={postArt(post)} logo={logo} shape="wide" bare />
-            )}
-          </div>
-          </SharedThumb>
-        </header>
+          </>
+        )}
 
-        <div className="wrap">
-          <PluckLine tone="quiet" />
-        </div>
-
-        <div className={clsx('wrap', s.body)}>
-          <aside className={s.meta}>
-            <dl>
-              <div>
-                <dt>날짜</dt>
-                <dd>
-                  <time dateTime={date.toISOString()}>{formatDate(date)}</time>
-                </dd>
-              </div>
-              <div>
-                <dt>읽는 시간</dt>
-                <dd>{minutes}분</dd>
-              </div>
-              {review && (
+        <div className={clsx('wrap', s.body, isReview && s.solo)}>
+          {!isReview && (
+            <aside className={s.meta}>
+              <dl>
                 <div>
-                  <dt>{REVIEW_KIND_LABEL[review.kind]}</dt>
+                  <dt>날짜</dt>
                   <dd>
-                    {review.title}
-                    {review.rating != null && <span className={s.stars}> {'★'.repeat(Math.round(review.rating))}</span>}
+                    <time dateTime={date.toISOString()}>{formatDate(date)}</time>
                   </dd>
                 </div>
-              )}
-              {series && (
                 <div>
-                  <dt>시리즈</dt>
-                  <dd>
-                    <Link className="link-line" href={`/shelf/${series.id}`}>
-                      {series.data.title}
-                    </Link>{' '}
-                    <span className="faint">
-                      {note ? `노트 ${chapterNumber(post, seriesIndex)}` : `${seriesIndex + 1} / ${chapters.length}`}
-                    </span>
-                  </dd>
+                  <dt>읽는 시간</dt>
+                  <dd>{minutes}분</dd>
                 </div>
+                {review && (
+                  <div>
+                    <dt>{REVIEW_KIND_LABEL[review.kind]}</dt>
+                    <dd>
+                      {review.title}
+                      {review.rating != null && <span className={s.stars}> {'★'.repeat(Math.round(review.rating))}</span>}
+                    </dd>
+                  </div>
+                )}
+                {series && (
+                  <div className={clsx(deck?.kind === 'series' && s.seriesRow)}>
+                    <dt>시리즈</dt>
+                    <dd>
+                      <Link className="link-line" href={`/shelf/${series.id}`}>
+                        {series.data.title}
+                      </Link>{' '}
+                      <span className="faint">
+                        {note ? `노트 ${chapterNumber(post, seriesIndex)}` : `${seriesIndex + 1} / ${chapters.length}`}
+                      </span>
+                    </dd>
+                  </div>
+                )}
+              </dl>
+              {tags.length > 0 && (
+                <HashTags tags={tags} size="sm" className={s.tags} />
               )}
-            </dl>
-            {tags.length > 0 && (
-              <HashTags tags={tags} size="sm" className={s.tags} />
-            )}
-            <span hidden data-visitors="post" />
-          </aside>
+              <span hidden data-visitors="post" />
+            </aside>
+          )}
 
           <div className={clsx(s.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(post.id) })}>
             {cover && (
@@ -191,6 +213,7 @@ export default async function PostPage({ params }: Params) {
             {spoiler ? <SpoilerGate html={html} /> : <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />}
 
             <span data-read-end={post.id} aria-hidden="true" />
+            {isReview && <span hidden data-visitors="post" />}
             {source && (
               <a className={s.source} href={source} target="_blank" rel="noopener" aria-label="velog에서 원문 읽기 (새 창)" data-ph="velog_original" data-ph-post={post.id}>
                 <BrandIcon id="velog" size={21} />
@@ -237,6 +260,8 @@ export default async function PostPage({ params }: Params) {
               )}
             </nav>
           </div>
+
+          {deck && <ReadingDeck key={post.id} deck={deck} className={s.deck} />}
         </div>
         <TocRail headings={toc} />
       </article>

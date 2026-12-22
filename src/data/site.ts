@@ -1,3 +1,4 @@
+import copy from '@/data/page-copy.json';
 /**
  * 사이트 전반의 기본 정보.
  * 이름이나 링크를 바꾸고 싶다면 이 파일만 고치면 됩니다.
@@ -10,7 +11,7 @@ export const SITE = {
   /** 직함. 첫 화면, 바닥글, 포트폴리오에 함께 쓰입니다. */
   role: '프로덕트 엔지니어',
   /** 직함 아래에 작게 덧붙이는 말 */
-  focus: '그중에서도 프론트엔드에 집중하고 있습니다.',
+  focus: copy['/']['집중하는 분야'],
   handle: 'vlmbuyd',
   title: '김예안',
   description:
@@ -40,6 +41,12 @@ export const DEFAULT_OPEN_GRAPH = {
   }],
 };
 
+/**
+ * knot 포트폴리오를 사이트에 보여 줄지. 다시 다듬는 동안에는 개발 서버(npm run dev)에서만 전부 보이고,
+ * 배포한 사이트에서는 같은 자리에 "다듬는 중" 안내만 둡니다. 코드는 그대로 남겨 두었다가 다 고치면 true 로 엽니다.
+ */
+export const PORTFOLIO_OPEN = process.env.NODE_ENV === 'development';
+
 /** 상단 메뉴는 네 칸까지만 둡니다. also 는 같은 칸으로 표시할 다른 경로입니다. */
 export const NAV = [
   { href: '/projects', label: '프로젝트', also: ['/portfolio'] as string[] },
@@ -58,35 +65,44 @@ export const SITEMAP = [
   { href: '/#about', label: '소개' },
 ] as const;
 
-/** 개발 이야기를 주제로 나눕니다. 위에서부터 태그가 하나라도 맞는 첫 주제에 들어갑니다. */
+/**
+ * 개발 이야기를 주제로 나눕니다. 위에서부터 태그가 하나라도 맞는 첫 주제에 들어갑니다.
+ * color 와 motif 는 글 서랍에서 그 묶음을 열었을 때 나오는 표지의 색연필 색과 낙서입니다.
+ */
 export const ARTICLE_TOPICS = [
-  { key: 'design', title: '설계', hint: '코드를 어디에 두고 어떻게 나눌지', tags: ['아키텍처', '객체지향', '커스텀 훅', '관심사 분리', '함수형 프로그래밍', 'FSD'] },
-  { key: 'product', title: '제품과 팀', hint: 'knot를 만들며 사용자와 팀에게서 배운 것', tags: ['knot', '팀 협업', '서비스 기획', 'AI 워크플로우'] },
-  { key: 'basics', title: '원리와 구현', hint: '동작 원리를 끝까지 따라가 본 기록', tags: [] as string[] },
+  { key: 'design', title: '설계', hint: copy['/posts']['설계'], color: 'lavender', motif: 'topicplan', tags: ['아키텍처', '객체지향', '커스텀 훅', '관심사 분리', '함수형 프로그래밍', 'FSD'] },
+  { key: 'product', title: '제품과 팀', hint: copy['/posts']['제품과 팀'], color: 'clay', motif: 'topicboat', tags: ['knot', '팀 협업', '서비스 기획', 'AI 워크플로우'] },
+  { key: 'basics', title: '원리와 구현', hint: copy['/posts']['원리와 구현'], color: 'sage', motif: 'topictrace', tags: [] as string[] },
 ] as const;
+
+/**
+ * 반응이 좋았던 글. 처음 화면의 "반응이 좋았던 글"과 글 전체 페이지의 "많이 읽힌 글"이 함께 씁니다.
+ * 앞에 둘수록 먼저 보입니다. 글 아이디(파일 이름)로 적습니다.
+ */
+export const POPULAR_POSTS = ['사용자의-84는-어디서-떠났을까', '아무도-대신-치러줄-수-없는-시험', '디자이너도-기획자도-믿지-않는-아키텍처'];
 
 /** 회고는 우아한테크코스에서 쓴 회고와, 그 밖에 떠도는 생각들로 나눕니다. */
 export const JOURNAL_TOPICS = [
-  { key: 'woowa', title: '우아한테크코스', hint: '레벨과 원정대를 하나씩 마칠 때마다 돌아본 기록', tags: ['우아한테크코스'] },
-  { key: 'else', title: '떠도는 생각들', hint: '개발 밖에서 오래 곱씹은 생각', tags: [] as string[] },
+  { key: 'woowa', title: '우아한테크코스', hint: copy['/posts']['우아한테크코스'], color: 'ochre', motif: 'topicpack', tags: ['우아한테크코스'] },
+  { key: 'else', title: '떠도는 생각들', hint: copy['/posts']['떠도는 생각들'], color: 'sky', motif: 'topicbottle', tags: [] as string[] },
 ] as const;
 
 export const CATEGORY_META = {
   article: {
     label: '개발',
-    hint: '만들다 부딪히고, 끝까지 파고들며 알게 된 것들',
+    hint: copy['/posts']['개발'],
   },
   study: {
     label: '학습 노트',
-    hint: '책 한 권이나 주제 하나를 정해 두고 차례로 공부하며 정리한 글',
+    hint: copy['/posts']['학습 노트'],
   },
   journal: {
     label: '회고',
-    hint: '한 시기를 마칠 때마다, 그리고 오래 남은 생각을 정리한 글',
+    hint: copy['/posts']['회고'],
   },
   review: {
     label: '보고 난 뒤',
-    hint: '영화, 애니메이션, 책을 보고 난 뒤의 마음',
+    hint: copy['/posts']['감상평'],
   },
 } as const;
 

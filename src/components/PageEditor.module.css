@@ -1,0 +1,137 @@
+.dock {
+  position: fixed;
+  z-index: 65;
+  right: max(var(--space-4), env(safe-area-inset-right));
+  bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  max-width: calc(100vw - 2 * var(--space-4));
+  color: var(--text);
+  font: 600 14px/1.4 var(--font-sans);
+  display: grid;
+  justify-items: end;
+  gap: var(--space-2);
+}
+.bar, .error {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  box-shadow: 0 6px 22px rgb(0 0 0 / .18);
+}
+.bar, .bar span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.bar {
+  padding: var(--space-1);
+  border-radius: 30px;
+}
+.bar span {
+  color: var(--accent-strong);
+  margin-inline: var(--space-3);
+  word-break: keep-all;
+}
+.bar svg { flex: none; filter: url(#pencil-mark); }
+.error {
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  max-width: 320px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.bar button {
+  min-height: 44px;
+  padding-inline: var(--space-3);
+  white-space: nowrap;
+  border-radius: 24px;
+}
+.primary { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.bar button:enabled:hover { background: var(--accent-soft); color: var(--accent-strong); }
+.bar button:disabled { opacity: .5; }
+@media (max-width: 560px) {
+  .dock[data-year] { bottom: calc(var(--space-8) + var(--space-4) + env(safe-area-inset-bottom)); }
+  .bar { font-size: 13px; gap: var(--space-1); }
+  .bar span { margin-inline: var(--space-2); }
+  .bar button { padding-inline: var(--space-2); }
+}
+@media (max-width: 360px) { .bar svg { display: none; } }
+
+:global([data-page-editing]) {
+  --edit-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath fill='%23a6bffd' stroke='%23182038' stroke-width='1.5' stroke-linejoin='round' d='M3 16L17 2l5 5L8 21l-6 1ZM14 5l5 5'/%3E%3C/svg%3E") 2 22, text;
+  cursor: var(--edit-cursor);
+}
+:global([data-page-editing] :is([data-page-field], [data-page-run]):not([data-page-unbound])) {
+  cursor: var(--edit-cursor);
+  border-radius: 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-color var(--t-fast) var(--ease);
+}
+/* 인라인 조각마다 장식을 복제하면 브라우저가 일기의 text-wrap: balance를 건너뜁니다. */
+:global([data-page-editing] [data-page-entry] [data-page-run]) {
+  -webkit-box-decoration-break: slice;
+  box-decoration-break: slice;
+}
+:global([data-page-lines] > [data-page-run]:only-child),
+:global([data-page-lines] > [data-page-run]:only-child > [contenteditable]) {
+  display: block;
+}
+:global([data-page-lines] > [data-page-run]:has(> [data-page-fragment])) {
+  display: contents;
+}
+:global([data-page-fragment]),
+:global([data-page-run]:has(> [data-page-fragment]) > [contenteditable]) {
+  background: inherit;
+  box-shadow: inherit;
+  outline: inherit;
+  outline-offset: inherit;
+}
+:global([data-page-editing] [data-page-changed]) {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: 0 1px var(--accent);
+}
+:global([data-page-editing] [data-page-deleted]:not([data-page-unbound])) {
+  color: var(--text-3);
+  text-decoration: line-through;
+  cursor: pointer;
+  box-shadow: none;
+}
+:global([data-page-editing] [data-page-deleted] > [contenteditable]) {
+  position: absolute;
+  width: 1px;
+  pointer-events: none;
+}
+:global([data-page-editing] [data-page-deleted])::after {
+  content: '삭제 취소';
+  display: inline-block;
+  margin-inline: var(--space-1);
+  color: var(--accent-strong);
+  font: 600 13px/1.5 var(--font-sans);
+  white-space: nowrap;
+}
+:global([data-page-editing] :is([data-page-field], [data-page-run]):not([data-page-unbound]):is(:hover, :focus-visible, :focus-within)) {
+  outline: 1px dashed var(--accent);
+  outline-offset: 3px;
+  background-color: var(--accent-soft);
+}
+:global([data-page-editing] :is([data-page-field], [data-page-run]):focus-within) {
+  outline-style: solid;
+}
+:global([data-page-editing] [contenteditable]) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  outline: 0;
+  caret-color: var(--accent-strong);
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+:global([data-page-editing] [data-page-entry] [contenteditable="true"]) {
+  white-space: pre-line;
+  overflow-wrap: inherit;
+}
+:global([data-page-editing] [contenteditable]:empty)::before {
+  content: '\200b';
+}
+:global([data-page-editing] [data-page-changed]:empty)::before {
+  content: '문구 입력';
+  color: var(--text-2);
+}

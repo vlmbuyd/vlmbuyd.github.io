@@ -65,12 +65,31 @@ export const FLOAT_SCENES = {
       [172, 140],
     ],
   },
+  /**
+   * 회고 쪽으로 넘어가면 같은 자리에 회고를 적은 한 장을 접어 날린 종이비행기와, 뚜껑을 열어 둔 별 병이 들어섭니다.
+   * 비행기는 지나온 길을 점선으로 한 바퀴 돌아보고, 그 길이 병 입구로 이어져 하루치 별 하나를 담습니다.
+   */
+  journal: {
+    width: 184,
+    height: 196,
+    items: [
+      { name: 'starjar', tint: 'ochre', width: 104, x: 0, y: 90, lift: 2, tilt: -3 },
+      { name: 'paperplane', tint: 'lavender', width: 96, x: 86, y: 2, lift: 6, tilt: -4 },
+    ],
+    tether: 'M100 82 C94 100 72 100 54 120',
+    stars: [
+      [24, 46],
+      [174, 128],
+      [150, 178],
+    ],
+  },
 } satisfies Record<string, FloatSceneDef>;
 export type FloatScene = keyof typeof FLOAT_SCENES;
 
 /**
  * 글을 읽다 가끔 여백에 나타나는 이스터에그 오브제(이름:색연필). 우주를 떠도는 낙서 결로 글쓴이의 취향을 은유합니다.
- * 뒤에서 본 노트북, 헬멧 쓴 고양이, 궤도 두른 농구공, 야구 글러브, 춤 동작, 표창, 라면 그릇, 펄럭이는 망토, 회고 공책.
+ * 뒤에서 본 노트북, 헬멧 쓴 고양이, 궤도 두른 농구공, 야구 글러브, 춤 동작, 표창, 라면 그릇, 펄럭이는 망토, 회고 공책,
+ * 그리고 가끔 들르는 우주 손님(슝 날아드는 비행접시, 손 흔드는 외계인), 거미줄을 타고 들르는 스파이더맨 둘(거꾸로 매달리기, 웹스윙).
  * 글 목록 옆에는 노트북과 고양이가 이미 있으니 목록에서는 둘을 빼고 고릅니다.
  */
 export const EGGS = [
@@ -83,6 +102,10 @@ export const EGGS = [
   'ramenbowl:ochre',
   'windcloak:sage',
   'retronote:ochre',
+  'saucer:sky',
+  'greyvisitor:sage',
+  'spiderhang:rose',
+  'spiderswing:rose',
 ];
 export const eggsFor = (where: 'post' | 'list') =>
   where === 'list' ? EGGS.filter((e) => !/^(laptopcode|spacecat):/.test(e)) : EGGS;

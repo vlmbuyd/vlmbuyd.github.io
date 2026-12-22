@@ -39,6 +39,11 @@ export const postSchema = z.object({
       rating: z.number().min(0).max(5).optional(),
     })
     .optional(),
+  /**
+   * 한 글을 다른 목록에도 함께 놓을 때. 예: 서재의 감상평을 글 탭의 회고(떠도는 생각들)에도 꽂아 둡니다.
+   * 카드는 같은 글로 이어지고, photo 를 적으면 그 목록에서만 다른 사진을 씁니다.
+   */
+  alsoIn: z.object({ category: z.enum(CATEGORIES), photo: z.string().optional() }).optional(),
   /** 원문 주소 (velog에서 가져온 글) */
   source: z.string().optional(),
   velogThumbnail: z.string().optional(),
@@ -56,7 +61,10 @@ export const seriesSchema = z.object({
   /** 공부하며 그린 컨셉맵이나 보드. 시리즈 페이지에서 크게 펼쳐 볼 수 있습니다. */
   maps: z.array(z.object({ title: z.string(), note: z.string().optional(), id: z.string().regex(/^[a-z0-9-]+$/) })).default([]),
   // 노트를 장이나 주제로 나눌 때 씁니다. from~to는 노트의 seriesOrder 범위, orders는 그 번호를 직접 고를 때 씁니다.
-  chapters: z.array(z.object({ title: z.string(), from: z.number().optional(), to: z.number().optional(), orders: z.array(z.number()).optional(), note: z.string().optional(), art: z.string().optional() })).default([]),
+  // part 를 적으면 그 장은 parts 의 몇 번째 부(1부터)에 묶입니다. 시리즈 페이지에서 왼쪽 카드가 부, 오른쪽이 그 부의 장들이 됩니다.
+  chapters: z.array(z.object({ title: z.string(), from: z.number().optional(), to: z.number().optional(), orders: z.array(z.number()).optional(), note: z.string().optional(), art: z.string().optional(), part: z.number().int().positive().optional() })).default([]),
+  /** 장을 다시 큰 묶음(책의 부)으로 묶을 때 씁니다. */
+  parts: z.array(z.object({ title: z.string(), note: z.string().optional(), art: z.string().optional() })).default([]),
   /** 스터디를 한 기간. YYYY-MM. to 가 없으면 진행 중입니다. */
   period: z.object({ from: z.string().regex(/^\d{4}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}$/).optional() }).optional(),
   /** 스터디에서 질문과 답변으로 이어 간 토론. src/data/embeds 의 JSON 파일 이름 */
@@ -69,6 +77,17 @@ export const seriesSchema = z.object({
       topics: z.array(z.object({ id: z.string(), title: z.string() })),
     })
     .optional(),
+  /**
+   * 블로그에 올린 글을 묶어 카드 옆에 설명을 붙입니다. posts 는 글의 파일 이름(아이디)이고,
+   * 한 묶음에 카드 한두 장을 둡니다. label 은 손글씨 머리말, note 는 어떤 관점으로 무엇을 정리한 글인지 적습니다.
+   * 묶음에 들지 않은 글은 맨 뒤에 카드만 놓습니다.
+   */
+  postGroups: z.array(z.object({ posts: z.array(z.string()).min(1), label: z.string().optional(), note: z.string() })).default([]),
+  /**
+   * 이 공부를 주제로 한 발표. 활동 페이지의 발표 기록(activity 는 활동 파일 이름, title 은 발표 제목)을 그대로 가져와
+   * 시리즈 페이지에도 같은 모양으로 보여 줍니다. 슬라이드, 영상, 사진은 활동 쪽 한 곳에서만 고칩니다.
+   */
+  talks: z.array(z.object({ activity: z.string(), title: z.string() })).default([]),
   /** 스터디에서 함께 읽은 교재 */
   book: z.object({ title: z.string(), author: z.string(), publisher: z.string().optional(), href: z.string().url().optional(), read: z.string().optional() }).optional(),
 });
@@ -223,7 +242,8 @@ export const activitySchema = z.object({
         part: z.string().optional(),
         items: z.array(
           z.object({
-            title: z.string(),
+            /** 블로그 글로 이어진 항목은 비워 두면 글 제목을 그대로 씁니다. 일부러 줄여 부를 때만 적습니다. */
+            title: z.string().optional(),
             href: z.string().optional(),
             note: z.string().optional(),
             meta: z.coerce.string().optional(),

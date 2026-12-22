@@ -59,8 +59,8 @@ export const THEMES = {
     accentStrong: '#2a41aa',
     accentSoft: 'rgba(53, 80, 200, 0.1)',
     onAccent: '#fbf8f1',
-    quoteBg: 'rgba(53, 80, 200, 0.06)',
-    quoteGlow: 'rgba(53, 80, 200, 0.1)',
+    quoteBg: 'rgba(53, 80, 200, 0.085)',
+    quoteGlow: 'rgba(53, 80, 200, 0.145)',
     paperRaised: '#fbf8f1',
   },
 } as const;
@@ -87,6 +87,27 @@ export const PENCILS = {
 } as const;
 
 export type PencilName = keyof typeof PENCILS;
+
+/** 인용문, 콜아웃, 접기에서 고르는 순서입니다. 키는 이미 저장한 글에도 쓰입니다. */
+export const WRITING_COLORS = {
+  blue: '파랑',
+  lavender: '연보라',
+  sage: '세이지 초록',
+  ochre: '황토색',
+  clay: '벽돌색',
+} as const satisfies Partial<Record<PencilName, string>>;
+export type WritingColor = keyof typeof WRITING_COLORS;
+export const WRITING_KEYS = Object.keys(WRITING_COLORS) as readonly WritingColor[];
+
+export function writingColor(theme: ThemeName, key: WritingColor) {
+  return key === 'blue' ? THEMES[theme].accent : PENCILS[key];
+}
+
+/** 색연필을 섞는 비율입니다. 기본 파랑 인용문은 위의 테마별 잉크와 번짐을 그대로 씁니다. */
+export const WRITING_MIX = {
+  dark:  { quoteLine: 1,    quoteGlow: 0.19, quoteBg: 0.085, calloutLabel: 1,   foldTag: 1 },
+  light: { quoteLine: 0.82, quoteGlow: 0.22, quoteBg: 0.12,  calloutLabel: 0.4, foldTag: 0.6 },
+} as const;
 
 /** 글 종류마다 고르는 색연필 후보 */
 export const CATEGORY_PENCIL: Record<string, PencilName[]> = {
@@ -155,10 +176,37 @@ export const COSMOS = {
   libra: { linkStep: 220, scaleAt: 1500 },
   /**
    * 이스터에그 손님. 페이지를 열 때 chance 확률로만 나오고(그래서 어떤 글에 나올지 모릅니다), 처음 나타나기까지와 다음 손님까지의 간격(초),
-   * 두 번째 손님이 올 확률, 머무는 시간(ms, 최소와 최대), 한 페이지 상한, 그림 너비, 여백이 모자란 화면에서 가장자리에 살짝 걸치는 너비,
-   * 여백에 띄울 최소 너비, 마우스를 올리면 우주로 밀려 나가는 시간(ms), 스크롤로 화면 밖으로 밀려나면 사라지는 거리(px)
+   * 두 번째 손님이 올 확률, 머무는 시간(ms, 최소와 최대), 한 페이지 상한, 그림 너비, 빈자리가 없는 화면에서 가장자리에 살짝 걸치는 너비,
+   * 손님이 온전히 설 수 있는 빈 띠의 최소 너비(px, 띠가 좁으면 그림을 그만큼 줄입니다), 마우스를 올리면 우주로 밀려 나가는 시간(ms)
    */
   visitor: {
+    /** 거미줄 타고 내려오는 손님(스파이더맨)의 옷 색. 색연필 빨강과 파랑을 한 톤 눌렀습니다. 거미줄은 그림 선 색을 따릅니다. */
+    suit: { red: '#D2736A', blue: '#7E98E4' },
+    /**
+     * 거미줄 연필 선(px). 굵은 줄 하나에 가는 줄이 한 번 더 덧그어진 것처럼 겹치고, 마디마다(step) 손이 떨린 만큼(wobble) 살짝 휘며,
+     * 손이 붙잡은 자리에는 줄을 감은 자국(wrap)을 남깁니다.
+     */
+    web: { width: 1.5, retrace: 0.85, step: 46, wobble: 1.3, wrap: 3 },
+    /** 거미줄 손님이 매달려 머무는 시간(ms). 웹스윙 손님은 잠깐만 멈췄다 갑니다. */
+    hang: { stayMin: 4200, stayMax: 6500 },
+    swing: { stayMin: 1500, stayMax: 2400 },
+    /** 거미줄 손님이 내려오는 깊이(화면 높이 비율). 올 때마다 짧게, 중간쯤, 길게 가운데 하나를 고릅니다. */
+    drop: [
+      [0.06, 0.2],
+      [0.26, 0.46],
+      [0.52, 0.76],
+    ],
+    /**
+     * 서재 감상평 탭에 늘 사는 스파이더맨. 그림 너비(px, 빈자리가 좁으면 min 까지 줄입니다), 글과 떨어뜨리는 거리(px),
+     * 줄이 적어도 보이는 길이(px), 줄이 가장 길게 내려오는 길이(화면 높이 비율), 몸짓 사이 쉬는 시간(ms, 최소와 최대)
+     */
+    resident: { width: 92, min: 52, gap: 16, minWeb: 40, maxWeb: 0.65, restMin: 2400, restMax: 5200 },
+    /** 매달려 있는 동안 줄이 한 번 더 스르륵 풀릴 확률과 풀리는 길이(px) */
+    slack: { chance: 0.4, min: 26, max: 70 },
+    /** 다른 손님이 나타나는 높이(화면 높이 비율), 오른쪽 여백을 고를 확률, 최근 자리와 떨어뜨릴 거리(화면 크기 비율) */
+    band: [0.12, 0.78],
+    rightShare: 0.5,
+    apart: 0.2,
     chance: 0.7,
     firstMin: 6,
     firstMax: 45,
@@ -170,7 +218,14 @@ export const COSMOS = {
     max: 2,
     width: 82,
     peek: 56,
-    minRoom: 110,
+    minRoom: 62,
+    /** 빈 띠를 찾을 때 글과 떨어뜨리는 거리(px), 화면 위아래로 더 훑는 범위(화면 높이 배) */
+    gap: 10,
+    reach: { up: 0.6, down: 1.8 },
+    /** 가장자리에 걸칠 때 화면 안에 보이는 비율 */
+    peekShow: 0.55,
+    /** 이만큼 스크롤하면 손님이 자리를 비켜 떠납니다. 빈 띠에 선 손님은 화면 높이 배, 가장자리에 걸친 손님은 px */
+    leaveAfter: { strip: 0.75, peek: 90 },
     push: 1300,
   },
   /** 어느 페이지에서나, 글을 읽는 중에도 가끔 한 번 자리 가리지 않고 지나가는 별똥별. 처음과 다음까지의 간격(초), 지나가는 시간(ms), 길이와 거리(px) */
@@ -188,6 +243,8 @@ export const MIX = {
   /** 글 머리 그림(bare): 칠 = 색연필 62% + 바탕, 강조 선 = 색연필 78% + 글자색 */
   bareTint: 0.62,
   bareAccent: 0.78,
+  /** 단색 카드(solid): 바탕 = 색연필 84% + 먹. 파스텔 그대로면 어두운 화면에서 튀어서 한 톤 눌러 둡니다. */
+  solidBg: 0.84,
   /** 본문 그림: 사이트 칠 40%, 파일로 뽑을 때 어두운 화면 36%, 밝은 화면 45%, 강조 선 78% */
   sketchTint: 0.4,
   sketchTintDark: 0.36,
@@ -251,6 +308,8 @@ export const GRAIN = {
   fine: { warp: 0.035, octaves: 2, seed: 3, scale: 1.6, grain: 0.9, grainSeed: 8, alpha: [-1.1, 1.5] as const, pad: 15 },
   boil: { warp: 0.035, octaves: 2, seed: 3, scale: 3.6, grain: 1.4, grainSeed: 8, alpha: [-2.4, 1.9] as const, pad: 15, seeds: [3, 11, 19, 27], dur: '0.56s' },
   wild: { warp: 0.03, octaves: 2, seed: 5, scale: 8, grain: 1.4, grainSeed: 8, alpha: [-2.4, 1.9] as const, pad: 20, seeds: [5, 13, 21, 29, 37], dur: '0.4s' },
+  /** 사진처럼 이미 결이 있는 그림(래스터)을 떨게 할 때: 결은 더하지 않고 윤곽만 boil 과 같은 박자로 흔듭니다. 평소에는 soft, 마우스를 올리면 strong(boil 과 같은 세기). */
+  photoBoil: { warp: 0.035, octaves: 2, seeds: [3, 11, 19, 27], dur: '0.56s', soft: 1.8, strong: 3.6, pad: 8 },
   /** 색연필 빗금 */
   hatch: { size: 7, angle: 38, width: 4.2, color: PAPER },
   /** 파일 하나로 뽑는 종이 썸네일의 종이 결(사이트에서는 /textures/grain.png) */
@@ -336,6 +395,8 @@ export const COMPOSITION = {
     marks: 3,
   },
   bare: { scale: 0.86, logo: 0.84, tilt: 8 },
+  /** 단색 카드: 색연필 한 색만 칠한 바탕 가운데에 낙서를 작게. 읽을거리 카드처럼 작은 자리에 씁니다. */
+  solid: { scale: 0.6, logo: 0.58, tilt: 6 },
 } as const;
 
 /** 썸네일 낙서 규칙 (200 x 200 좌표) */

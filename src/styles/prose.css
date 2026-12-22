@@ -71,6 +71,10 @@
  * 테두리 안쪽에 아주 옅은 윤곽과 바깥으로 살짝 새는 빛을 더해 어두운 바탕에서도 한 덩어리로 보이게 합니다.
  */
 .prose blockquote {
+  --c: var(--writing-blue);
+  --quote-line: var(--writing-blue-line);
+  --wash: var(--quote-glow);
+  --fade: var(--quote-bg);
   position: relative;
   isolation: isolate;
   margin: 1.6em 0;
@@ -87,7 +91,7 @@
   inset: 0 auto 0 -2px;
   width: var(--space-1);
   border-radius: 45% 30% 50% 35%;
-  background: var(--accent);
+  background: var(--quote-line);
 }
 /*
  * 은은한 빛. 매끈한 상자나 테두리 대신, 왼쪽 연필 선에서 색연필로 옆으로 문질러 번진 듯한 푸른 결을 깝니다.
@@ -100,7 +104,13 @@
   pointer-events: none;
   filter: url(#pencil);
   inset: -6px 2% -6px 0;
-  background: radial-gradient(110% 70% at 0% 50%, var(--quote-glow), var(--quote-bg) 55%, transparent 100%);
+  background: radial-gradient(110% 70% at 0% 50%, var(--wash), var(--fade) 55%, transparent 100%);
+}
+/* 밝은 종이에서는 선에 먹을 조금 섞고 연한 색연필의 번짐을 진하게 합니다. */
+.prose blockquote[data-box-color]:not([data-box-color='blue']) {
+  --quote-line: color-mix(in srgb, var(--c) var(--writing-quote-line), var(--ink));
+  --wash: color-mix(in srgb, var(--c) var(--writing-quote-glow), transparent);
+  --fade: color-mix(in srgb, var(--c) var(--writing-quote-bg), transparent);
 }
 .prose blockquote > :first-child {
   margin-top: 0;
@@ -112,7 +122,7 @@
  * 콜아웃. 궁금한 점, 책 속 문장, 핵심, 헷갈리기 쉬운 점, 덧붙임, 정리된 결론, 남은 질문이 같은 꼴에 색연필 색만 다릅니다.
  */
 .prose .study-question {
-  --c: var(--accent);
+  --c: var(--writing-blue);
   margin-block: 1.8em;
   padding: 1em clamp(18px, 3vw, 28px) 1.15em;
   border-radius: 4px 12px 5px 10px;
@@ -132,35 +142,42 @@
   margin-bottom: 0.45em;
 }
 .prose .callout-quote {
-  --c: var(--pencil-oat);
+  --c: var(--writing-ochre);
   font-family: var(--font-serif);
   font-size: 0.97em;
 }
-.prose .callout-quote .question-label {
+.prose .callout-quote > .question-label {
   font-family: var(--font-hand);
   color: var(--text-2);
 }
 .prose .callout-tip {
-  --c: var(--pencil-ochre);
+  --c: var(--writing-ochre);
 }
 .prose .callout-warning {
-  --c: var(--pencil-clay);
+  --c: var(--writing-clay);
 }
 .prose .callout-note {
-  --c: var(--pencil-sage);
+  --c: var(--writing-sage);
   border-style: dashed;
 }
 .prose .callout-conclusion {
-  --c: var(--pencil-blue);
+  --c: var(--writing-blue);
 }
 .prose .callout-open {
-  --c: var(--pencil-lavender);
+  --c: var(--writing-lavender);
   border-style: dashed;
 }
-:root[data-theme='light'] .prose .callout:not(.callout-question) .question-label {
-  color: color-mix(in srgb, var(--c) 62%, var(--text));
+.prose [data-box-color='blue'] { --c: var(--writing-blue); }
+.prose [data-box-color='lavender'] { --c: var(--writing-lavender); }
+.prose [data-box-color='clay'] { --c: var(--writing-clay); }
+.prose [data-box-color='sage'] { --c: var(--writing-sage); }
+.prose [data-box-color='ochre'] { --c: var(--writing-ochre); }
+.prose .callout:is(:not(.callout-question, .callout-quote), [data-box-color]) > .question-label,
+:root[data-theme='light'] .prose .callout-quote:not([data-box-color]) > .question-label {
+  color: color-mix(in srgb, var(--c) var(--writing-callout-label), var(--text));
 }
 .question-label svg {
+  flex: none;
   width: 25px;
   height: 25px;
   transform: rotate(-7deg);
@@ -178,10 +195,19 @@
   border-radius: 5px 14px 6px 12px;
   background: var(--bg-soft);
 }
+.prose .book-summary:not([data-box-color]) {
+  --c: var(--writing-blue);
+}
+.prose .study-talk:not([data-box-color]) {
+  --c: var(--writing-lavender);
+}
 .prose .book-summary > summary {
   display: flex;
   align-items: baseline;
   gap: 12px;
+  row-gap: 6px;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
   padding: 0.85em clamp(18px, 3vw, 26px);
   cursor: pointer;
   list-style: none;
@@ -208,15 +234,16 @@
   letter-spacing: -0.03em;
 }
 .prose .book-summary-hint {
+  flex: none;
   margin-left: auto;
   font-size: 20px;
   line-height: 1;
   color: var(--text-3);
 }
-.prose .book-summary[open] .book-summary-hint {
+.prose .book-summary[open] > summary > .book-summary-hint {
   visibility: hidden;
 }
-.prose .book-summary > summary:is(:hover, :focus-visible) .book-summary-hint {
+.prose .book-summary > summary:is(:hover, :focus-visible) > .book-summary-hint {
   color: var(--accent);
 }
 .prose .book-summary-body {
@@ -225,13 +252,20 @@
 }
 /* 스터디에서 함께 나눈 논의. 책 정리와 같은 꼴이되 색연필 띠와 이름표로 내 정리가 아님을 보여 줍니다. */
 .prose .study-talk {
-  border-color: color-mix(in srgb, var(--pencil-lavender) 45%, var(--line-strong));
-  background: color-mix(in srgb, var(--pencil-lavender) 6%, var(--bg-soft));
+  border-color: color-mix(in srgb, var(--writing-lavender) 45%, var(--line-strong));
+  background: color-mix(in srgb, var(--writing-lavender) 6%, var(--bg-soft));
+}
+.prose .book-summary[data-box-color] {
+  border-color: color-mix(in srgb, var(--c) 45%, var(--line-strong));
+  background: color-mix(in srgb, var(--c) 7%, var(--bg-soft));
+}
+.prose .book-summary[data-box-color] > summary::before {
+  color: color-mix(in srgb, var(--c) 78%, var(--text));
 }
 .prose .book-summary-tag {
   font-size: 20px;
   line-height: 1;
-  color: var(--pencil-lavender);
+  color: color-mix(in srgb, var(--c) var(--writing-fold-tag), var(--text));
 }
 .prose .book-summary + .study-talk {
   margin-top: 0;
@@ -239,14 +273,41 @@
 .prose .book-summary-body > * + :not(h2, h3, h4) {
   margin-top: 1.25em;
 }
-.prose .book-summary-body > h3:first-child {
-  margin-top: 1.1em;
+.prose .book-summary-body > :first-child {
+  margin-top: 1em;
 }
+.prose .book-summary-body > :last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 640px) {
+  .prose .book-summary > summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-inline: 14px;
+  }
+  .prose .book-summary-tag {
+    grid-column: 2;
+  }
+  .prose .book-summary-hint {
+    display: none;
+  }
+  .prose :is(.book-summary-body, .study-question) {
+    padding-inline: 14px;
+  }
+}
+/*
+ * 대목을 끊는 선. 자로 그은 직선 대신 연필로 쓱 긋고 끝에서 한 번 되돌아온 낙서 선을 가운데에 작게 둡니다.
+ * 앞뒤로 숨 돌릴 여백을 넉넉히 줍니다.
+ */
 .prose hr {
   border: 0;
-  height: 1px;
-  background: var(--line-strong);
-  margin: 3em 0;
+  width: min(132px, 34%);
+  height: 17px;
+  background: var(--text-3);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 18'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='2' d='M4 10.5 C16 8 25 11.6 37 9.6 S58 6.8 70 9.2 S95 11.4 108 8.6 S126 7.4 133 9.4'/%3E%3Cpath stroke-width='1.3' opacity='.7' d='M128 11.2 C113 12.6 99 10.4 86 11.8 S69 12.4 61 11.4'/%3E%3Cpath stroke-width='1.1' opacity='.55' d='M9 9.2 C14 8.6 19 9.4 24 9.1'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 18'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='2' d='M4 10.5 C16 8 25 11.6 37 9.6 S58 6.8 70 9.2 S95 11.4 108 8.6 S126 7.4 133 9.4'/%3E%3Cpath stroke-width='1.3' opacity='.7' d='M128 11.2 C113 12.6 99 10.4 86 11.8 S69 12.4 61 11.4'/%3E%3Cpath stroke-width='1.1' opacity='.55' d='M9 9.2 C14 8.6 19 9.4 24 9.1'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  margin: 6em auto;
+  opacity: 0.85;
 }
 .prose img,
 .prose video {
@@ -271,6 +332,8 @@
 }
 /* 이어지는 그림은 한 줄에 나란히 놓아 글이 세로로 너무 길어지지 않게 합니다. */
 .prose .img-row {
+  --row-basis: 220px;
+  --row-limit: min(56svh, 440px);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -278,16 +341,190 @@
   gap: 14px;
   margin-block: 1.6em;
 }
-.prose .img-row img {
-  flex: 1 1 220px;
+.prose .img-row:is([data-count='3'], [data-count='4']) {
+  --row-basis: 180px;
+}
+.prose .img-row > img,
+.prose .img-row[data-plain]:not([data-stack], :has([data-width])) > .photo-frame {
+  flex: 1 1 var(--row-basis);
+  width: auto;
   min-width: 0;
   max-width: min(100%, 520px);
-  max-height: min(56svh, 440px);
+  max-height: var(--row-limit);
   margin: 0;
 }
-.prose .img-row[data-count='3'] img,
-.prose .img-row[data-count='4'] img {
-  flex-basis: 180px;
+.prose .img-row[data-plain]:not([data-stack], :has([data-width])) .photo-clip > img {
+  max-height: var(--row-limit);
+}
+/* 나란히 놓은 사진은 칸을 늘 꽉 채웁니다. 칸과 사진의 비율이 달라도 종이색 테두리 대신 가장자리를 조금 자릅니다.
+   사진을 모두 받으면 src/scripts/images.ts 가 비율의 합을 적어, 같은 높이로 자르지 않고 맞춥니다. */
+.prose .img-row:not([data-film]) > img {
+  object-fit: cover;
+}
+.prose .img-row[data-fit] {
+  flex-wrap: nowrap;
+  width: calc(var(--row-limit) * var(--ar-sum) + var(--ar-gaps) * 14px);
+  max-width: 100%;
+  margin-inline: auto;
+}
+.prose .img-row[data-fit] > img {
+  flex: var(--ar) 1 0;
+  width: 0;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: var(--ar);
+}
+/* 여러 줄로 쌓은 사진첩. 줄마다 그림 비율(--ar)대로 너비를 나눠 높이를 맞추고, 모든 줄이 같은 너비로 끝납니다.
+   비율은 그림을 받으면 scripts/images.ts 가 채웁니다. 받기 전에는 정사각형으로 자리를 잡아 둡니다. */
+.prose .img-stack,
+.prose .img-row[data-stack] {
+  --stack-gap: 10px;
+}
+.prose .img-stack {
+  display: grid;
+  gap: var(--stack-gap);
+  width: 100%;
+  margin-block: 1.6em;
+}
+.prose .img-stack .img-row,
+.prose .img-row[data-stack] {
+  flex-wrap: nowrap;
+  gap: var(--stack-gap);
+}
+.prose .img-stack .img-row {
+  margin: 0;
+}
+/* 편집 중에는 각 문단을 그대로 유지해 행 사이에 커서를 놓거나 사진을 옮길 수 있습니다. */
+.prose .img-row[data-stack]:has(+ .img-row[data-stack]) {
+  margin-bottom: 0;
+}
+.prose .img-row[data-stack] + .img-row[data-stack] {
+  margin-top: var(--stack-gap);
+}
+.prose .img-stack .img-row > img,
+.prose :is(.img-stack .img-row, .img-row[data-stack]):not([data-film], :has([data-width], [data-crop], a)) > .photo-frame {
+  flex: var(--ar, 1) 1 0;
+  width: 0;
+  margin: 0;
+}
+.prose .img-stack .img-row > img {
+  height: auto;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: var(--ar, 1);
+  object-fit: cover;
+  border-radius: 12px;
+}
+/* 사진 편집기의 미리보기와 공개 글에 같은 자르기 영역을 씁니다. */
+.prose .photo-frame {
+  display: block;
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  margin: 1.4em auto;
+}
+.prose .photo-frame[data-align='left'] {
+  margin-inline-start: 0;
+}
+.prose .photo-frame[data-align='right'] {
+  margin-inline-end: 0;
+}
+.prose .photo-frame:is([data-width], [data-crop]) {
+  width: calc(var(--photo-width, 100) * 1%);
+}
+.prose .photo-clip {
+  display: block;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.prose .photo-clip > img {
+  margin: 0 auto;
+}
+.prose .photo-frame:is([data-width], [data-crop]) .photo-clip > img,
+.prose .img-row .photo-clip > img {
+  width: var(--photo-scale, 100%);
+  max-width: none;
+  max-height: none;
+  height: auto;
+  border-radius: 0;
+}
+.prose .photo-frame[data-crop] > .photo-clip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, var(--photo-height));
+}
+.prose .photo-frame[data-crop] .photo-clip > img {
+  min-height: 0;
+  margin: 0;
+  transform: translate(var(--photo-x), var(--photo-y));
+}
+.prose .photo-frame[data-crop][data-ratio] > .photo-clip {
+  position: relative;
+  aspect-ratio: var(--photo-ratio);
+}
+.prose .photo-frame[data-crop][data-ratio] .photo-clip > img {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+.prose .photo-caption {
+  display: block;
+  margin-top: 0.6em;
+  text-align: center;
+  color: var(--text-3);
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+/* 직접 묶은 행은 화면이 좁아져도 나란히 두고, 간격을 뺀 나머지 너비를 각 사진의 폭에 비례해 나눕니다. */
+.prose .img-row:has(.photo-frame):where(:not([data-plain]), :has([data-width])) {
+  flex-wrap: nowrap;
+  gap: clamp(6px, 1.5vw, 12px);
+}
+.prose .img-row:not([data-count]) > a:has(> .photo-frame) {
+  display: contents;
+}
+.prose .img-row[data-count] > a:has(> .photo-frame) {
+  width: 100%;
+  min-width: 0;
+}
+.prose .img-row > a:focus-visible > .photo-frame {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.prose .img-row:not([data-count='1']) > .photo-frame,
+.prose .img-row:not([data-count]) > a > .photo-frame,
+.prose .img-row[data-count]:not([data-count='1']) > a:has(> .photo-frame) {
+  flex: var(--photo-width, 100) 1 0;
+  width: 0;
+  margin: 0;
+}
+.prose .img-row[data-count]:not([data-count='1']) > a > .photo-frame {
+  width: 100%;
+  margin: 0;
+}
+.prose .img-row[data-count='1'] .photo-frame {
+  margin-block: 0;
+}
+/* 글에 캡션만 추가해도 사진 본래의 비율을 유지합니다. 직접 정한 폭과 자르기는 우선합니다. */
+.prose :is(.img-stack .img-row, .img-row[data-stack]):not([data-film], :has([data-width], [data-crop], a)) {
+  gap: var(--stack-gap);
+}
+.prose .img-row[data-photo-row]:not([data-film]) > a:has(> .photo-frame) {
+  display: contents;
+}
+.prose .img-row[data-photo-row]:not([data-film], [data-count='1']) > a > .photo-frame {
+  flex: var(--photo-width, 100) 1 0;
+  width: 0;
+  margin: 0;
+}
+@media (max-width: 520px) {
+  .prose .img-stack,
+  .prose .img-row[data-stack] {
+    --stack-gap: 6px;
+  }
 }
 /* 블로그에서 가져온 그림 가운데 배경이 투명한 것은 어두운 화면에서 글자가 바탕에 묻힙니다.
    그래서 어두운 테마에서는 그림 뒤에만 종이 색을 깝니다. 여백은 두지 않아서,
@@ -369,7 +606,4 @@
   filter: none;
   background: transparent;
   cursor: auto;
-}
-:root[data-theme='light'] .prose .book-summary-tag {
-  color: color-mix(in srgb, var(--pencil-lavender) 60%, var(--text));
 }

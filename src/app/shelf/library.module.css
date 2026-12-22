@@ -62,9 +62,11 @@
 .panel {
   padding-bottom: 84px;
 }
+/* 섹션 이름은 연필 황토색으로 칠해, 아래에 놓인 큰 글 제목과 층이 섞이지 않게 합니다. */
 .panel h2 {
   margin: 72px 0 28px;
   gap: 14px;
+  color: color-mix(in srgb, var(--pencil-ochre) 78%, var(--text));
   font-size: clamp(21px, 2vw, 25px);
   letter-spacing: -0.045em;
 }
@@ -461,10 +463,23 @@
 }
 /* 책과 작품 기록 맨 위의 짧은 소개 */
 .recordsIntro {
-  max-width: 42em;
-  margin: 36px 0 44px;
+  --sketch-fill: color-mix(in srgb, var(--bg-soft) 70%, transparent);
+  /* 테두리는 본문보다 앞에 나서지 않게, 노란 기운 없이 옅은 연필색으로만 둡니다. */
+  --sketch-ink: color-mix(in srgb, var(--text-3) 50%, transparent);
+  --sketch-width: 1.3;
+  --sketch-draw: 900ms;
+  position: relative;
+  max-width: 46em;
+  margin: 40px 0 48px;
+  padding: 30px clamp(20px, 3vw, 34px) 26px;
   word-break: keep-all;
   text-wrap: balance;
+}
+.introFrame {
+  z-index: 0;
+}
+.introBody {
+  position: relative;
 }
 .recordsIntro p {
   margin: 0;
@@ -472,15 +487,211 @@
   line-height: 1.9;
   color: var(--text-2);
 }
-.recordsIntro p + p + p {
-  margin-top: 14px;
+.recordsIntro p + p {
+  margin-top: 12px;
 }
 .recordsIntro p:first-child {
-  margin-bottom: 6px;
-  font-size: 19px;
+  font-size: 18.5px;
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text);
+}
+@media (max-width: 640px) {
+  .recordsIntro {
+    margin-top: 32px;
+    padding: 26px 18px 20px;
+  }
+  .recordsIntro p {
+    font-size: 15.5px;
+  }
+}
+
+/* 머리말 옆 그림. 쪽지 오른쪽 빈자리에 두고, 좁은 화면에서는 쪽지 오른쪽 위에 작게 걸칩니다. */
+.introRow {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 46em) minmax(56px, 1fr) minmax(120px, 168px);
+  align-items: center;
+  margin: 40px 0 48px;
+}
+.narrowOnly {
+  display: none;
+}
+/* 쪽지 틈에서 그림 발밑까지 이어지는 연필 줄. 쪽지 테두리와 같은 연필색, 같은 굵기로 긋습니다. */
+.introLink {
+  position: relative;
+  align-self: stretch;
+  margin-right: -6px;
+}
+.linkLine,
+.linkHatch {
+  position: absolute;
+  max-width: none;
+  overflow: visible;
+  fill: none;
+  stroke: color-mix(in srgb, var(--text-3) 50%, transparent);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  filter: url(#pencil);
+}
+.linkLine {
+  left: 0;
+  top: 52%;
+  width: 100%;
+  height: 15%;
+}
+.linkLine path {
+  --t-draw: 700ms;
+  --draw-delay: 700ms;
+}
+.linkHatch {
+  right: 0;
+  top: calc(67% + 3px);
+  width: 46px;
+  height: 13px;
+  stroke-width: 1.1;
+}
+.linkHatch path {
+  --draw-delay: 1100ms;
+}
+.introRow > .recordsIntro {
+  margin: 0;
+}
+.introArt {
+  position: relative;
+  justify-self: center;
+  width: 100%;
+  max-width: 168px;
+}
+.introArt > * {
+  width: 100%;
+}
+/* 두 그림을 함께 둘 때: 노트 곁에 툭툭 붙여 둔 스티커처럼 높이와 기울기를 엇갈려 둡니다. 서로 겹치지 않습니다.
+   넓은 화면에서는 머리띠를 쪽지에서 빠져나온 연필 줄이 끝나는 땅(줄 칸 높이의 2/3쯤)에 비스듬히 눕히고,
+   날개 문장은 그 오른쪽 위에 반대로 기울여 붙입니다. 두 그림이 들어가도록 이 쪽지만 그림 칸을 조금 넓힙니다. */
+.introRow:has(.artPair) {
+  grid-template-columns: minmax(0, 46em) minmax(40px, 1fr) minmax(170px, 212px);
+}
+.introArt:has(> .artPair) {
+  align-self: stretch;
+  max-width: 212px;
+}
+.artPair {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.emblem,
+.band {
+  position: absolute;
+  display: block;
+  height: auto;
+  transition:
+    translate var(--t-slow) var(--ease),
+    scale var(--t-slow) var(--ease);
+}
+.band {
+  left: 0;
+  bottom: calc(34% - 12px);
+  width: 56%;
+  rotate: -8deg;
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.35));
+}
+.emblem {
+  right: 8%;
+  bottom: calc(34% + 64px);
+  width: 36%;
+  rotate: 11deg;
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
+}
+
+/* 활동, 프로젝트 머리 그림과 같은 움직임: 늘 천천히 떠다니고(drift) 선이 은은하게 꿈틀거립니다.
+   마우스를 올리면 살짝 떠오르고 선이 pencil-boil 만큼 꿈틀거립니다. */
+@media (prefers-reduced-motion: no-preference) {
+  .band,
+  .emblem {
+    animation: sticker-drift var(--t-drift) var(--ease-in-out) infinite alternate;
+  }
+  .emblem {
+    animation-delay: calc(var(--t-drift) * -0.6);
+  }
+  .band {
+    filter: url(#photo-boil) drop-shadow(0 6px 10px rgb(0 0 0 / 0.35));
+  }
+  .emblem {
+    filter: url(#photo-boil) drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
+  }
+  .artPair:hover .band {
+    translate: 0 -5px;
+    scale: 1.03;
+    filter: url(#photo-boil-strong) drop-shadow(0 8px 12px rgb(0 0 0 / 0.35));
+  }
+  .artPair:hover .emblem {
+    translate: 0 -6px;
+    scale: 1.03;
+    filter: url(#photo-boil-strong) drop-shadow(0 8px 12px rgb(0 0 0 / 0.3));
+  }
+}
+@keyframes sticker-drift {
+  from {
+    transform: translate(0, 0) rotate(-3deg);
+  }
+  to {
+    transform: translate(-6px, 5px) rotate(3deg);
+  }
+}
+@media (max-width: 900px) {
+  .introRow {
+    display: block;
+    margin-top: 32px;
+  }
+  .introLink,
+  .wideOnly {
+    display: none;
+  }
+  .narrowOnly {
+    display: block;
+  }
+  .introArt {
+    position: absolute;
+    top: -40px;
+    right: 6px;
+    width: 84px;
+    z-index: 1;
+  }
+  .introRow > .recordsIntro {
+    padding-right: clamp(20px, 3vw, 34px);
+  }
+  /* 좁은 화면: 쪽지 오른쪽 위 모서리에 날개를 걸치고, 그 왼쪽에 머리띠를 쪽지 윗변에 비스듬히 걸쳐 둡니다. 글 첫 줄보다 위에 머뭅니다. */
+  .introArt:has(> .artPair) {
+    top: -44px;
+    width: 184px;
+    max-width: none;
+    pointer-events: none;
+  }
+  .artPair {
+    position: relative;
+    inset: auto;
+  }
+  .artPair img {
+    pointer-events: auto;
+  }
+  .emblem {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    width: 58px;
+    margin-left: auto;
+    rotate: 10deg;
+  }
+  .band {
+    left: auto;
+    right: 72px;
+    top: 32px;
+    bottom: auto;
+    width: 100px;
+    rotate: -6deg;
+  }
 }
 
 .allTop {

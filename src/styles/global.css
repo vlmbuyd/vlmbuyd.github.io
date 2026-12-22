@@ -12,6 +12,7 @@
 }
 
 html {
+  --css-ready: none; /* CSS를 받았다는 표시. 받지 못했을 때의 최소 모양(src/lib/asset-recovery.ts)을 끕니다. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-padding-top: calc(var(--header-h) + 24px);
@@ -137,6 +138,40 @@ main {
 .accent {
   color: var(--accent);
 }
+/*
+ * 색연필로 넓게 칠한 종이. --topic 에 색연필 색을 주면 그 색을 먹으로 한 톤 누른 바탕과, 그 위에 적을 먹색이 정해집니다.
+ * 색은 밝은 화면과 어두운 화면에서 같습니다. 글 서랍의 묶음 표지와 글 탭의 모두 보기 띠가 함께 씁니다.
+ */
+.crayon-sheet {
+  --cover-ink: color-mix(in oklab, var(--topic) 14%, var(--ink));
+  --cover-tint: color-mix(in oklab, var(--topic) 62%, var(--ink));
+  --cover-accent: color-mix(in oklab, var(--topic) 44%, var(--ink));
+  --sketch-fill: color-mix(in oklab, var(--topic) 84%, var(--ink));
+}
+/* 덧칠한 결. 글자가 놓이는 왼쪽은 비우고 오른쪽으로 갈수록 진해집니다. */
+.crayon-strokes {
+  --crayon-wide: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 260' preserveAspectRatio='none'%3E%3Cfilter id='c' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.01 .04' numOctaves='2' seed='4' result='w'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='w' scale='7' xChannelSelector='R' yChannelSelector='G' result='e'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .34' numOctaves='3' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.7 1.72'/%3E%3CfeComposite in2='e' operator='in'/%3E%3C/filter%3E%3Cg filter='url(%23c)'%3E%3Cpath fill='none' d='M0 0h1200v260H0z'/%3E%3Cpath d='M0 6h1200v248H0z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  position: absolute;
+  inset: 2px 4px;
+  background: linear-gradient(90deg, transparent 8%, var(--topic) 62%, var(--topic) 80%, transparent 99%);
+  -webkit-mask: var(--crayon-wide);
+  mask: var(--crayon-wide);
+}
+
+/* 머리글 아래에 연필로 그은 줄. 자로 그은 1px 선 대신 씁니다. */
+.pencil-rule {
+  position: relative;
+}
+.pencil-rule::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  content: '';
+  border-radius: 2px;
+  background: var(--line-strong);
+  filter: url(#pencil);
+}
+
 .pencil-divider {
   height: 2px;
   margin: 0;
@@ -300,15 +335,21 @@ main {
 }
 
 /* ───────────────────────── 페이지 전환 ─────────────────────────
-   새 페이지는 기다리지 않고 바로 그려지고, 아주 짧게 떠오르기만 합니다. */
-@keyframes page-in {
+   새 페이지는 기다리지 않고 바로 그려지고, 아주 짧게 떠오르기만 합니다.
+   투명한 데서 시작하면 바탕이 한 번 비쳐 깜빡이는 듯 보이므로, 이미 꽤 보이는 상태에서 또렷해집니다. */
+@keyframes page-rise {
   from {
-    opacity: 0;
-    transform: translateY(8px);
+    opacity: 0.4;
+    transform: translateY(6px);
   }
 }
 .page-enter {
-  animation: page-in 320ms var(--ease) backwards;
+  animation: page-rise 260ms var(--ease) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter {
+    animation: none;
+  }
 }
 
 /* 마우스를 올리면 낙서가 GIF처럼 떨립니다. (개인적인 공간의 카드에만 씁니다) */
@@ -379,7 +420,7 @@ main {
   top: 12px;
 }
 
-/* ── 손으로 그은 밑줄과 동그라미 (글에서 ==밑줄==, ((동그라미)) 로 씁니다) ── */
+/* ── 손으로 그은 밑줄, 동그라미, 꺾쇠 (글에서 ==밑줄==, ((동그라미)), <<낫표>> 로 씁니다) ── */
 .hand-mark {
   position: relative;
   display: inline-block;
@@ -422,6 +463,44 @@ main {
   height: calc(100% + 0.68em);
   stroke-width: 2.2;
 }
+/* 낫표는 글자처럼 자리를 차지하고 글자 양옆에 섭니다. 포인트 색 대신 연필 회색으로, 여는 쪽을 먼저 긋고 조금 뒤에 닫는 쪽을 긋습니다. */
+.hand-mark--bracket {
+  white-space: nowrap;
+}
+.hand-mark--bracket .hand-mark-text {
+  white-space: normal;
+}
+/* 진짜 낫표 글자는 보이지 않게 크기만 0으로 두어, 복사하거나 소리로 읽을 때 함께 갑니다. */
+.hand-mark-char {
+  font-size: 0;
+}
+.hand-mark-corner {
+  display: inline-block;
+  max-width: none;
+  width: 0.44em;
+  height: 1.22em;
+  vertical-align: -0.24em;
+  overflow: visible;
+  fill: none;
+  stroke: var(--hand-mark-bracket, color-mix(in srgb, var(--text-2) 62%, var(--text-3)));
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil);
+  pointer-events: none;
+}
+.hand-mark-corner--open {
+  margin-right: 0.14em;
+}
+.hand-mark-corner--close {
+  margin-left: 0.14em;
+}
+.hand-mark.hand-mark--bracket .draw {
+  --t-draw: 520ms;
+}
+.hand-mark--bracket:hover .hand-mark-corner {
+  filter: url(#pencil-boil);
+}
 .hand-mark .draw {
   --t-draw: 900ms;
 }
@@ -449,17 +528,11 @@ main {
   height: 100%;
   object-fit: cover;
 }
-::view-transition-old(root) {
-  animation: 220ms ease both page-out;
-}
+/* 화면 전체는 겹쳐 바뀌지 않고 바로 바뀝니다. 옛 화면이 사라지고 새 화면이 나타나는 사이에 둘 다 흐려지면
+   바탕이 비쳐 깜빡이므로, 떠오르는 움직임은 모든 페이지에 똑같이 붙는 .page-enter 하나만 씁니다. */
+::view-transition-old(root),
 ::view-transition-new(root) {
-  animation: 360ms var(--ease) 60ms both page-in;
-}
-@keyframes page-out {
-  to { opacity: 0; }
-}
-@keyframes page-in {
-  from { opacity: 0; transform: translateY(10px); }
+  animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
@@ -559,4 +632,26 @@ img[data-img='broken'] {
 .hashtags-sm {
   gap: 0 11px;
   font-size: 17px;
+}
+
+/* 회고 사진은 손으로 쭉 찢어 낸 인화지입니다. 종이(바깥 겹)와 그림(안쪽 겹)을 따로 오려, 찢긴 변에서 그림이 먼저 벗겨지고 하얀 속지가 드러납니다.
+   여섯 가지 모양(scripts/torn-paper.mjs) 가운데 하나를 사진마다 골라 씁니다(src/lib/journalPhoto.ts).
+   톱니처럼 고르고 잘은 가장자리는 지저분해 보이므로 쓰지 않습니다. 감상평 카드의 물감 자국, 바랜 필름과는 다른 결입니다. */
+.torn-print {
+  position: relative;
+  display: block;
+  /* 속지에는 결을 옅게 얹어, 매끈한 스티커가 아니라 뜯긴 종이 섬유로 보이게 합니다. */
+  background: var(--torn-fiber) 0 0 / 180px 180px, var(--photo-paper);
+  -webkit-mask: var(--torn-paper, var(--torn-paper-1)) 0 0 / 100% 100% no-repeat;
+  mask: var(--torn-paper, var(--torn-paper-1)) 0 0 / 100% 100% no-repeat;
+}
+.torn-print img {
+  display: block;
+  -webkit-mask: var(--torn-print, var(--torn-print-1)) 0 0 / 100% 100% no-repeat;
+  mask: var(--torn-print, var(--torn-print-1)) 0 0 / 100% 100% no-repeat;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--photo-focus, center);
+  filter: saturate(0.8) sepia(0.12) contrast(0.97) brightness(0.98);
 }

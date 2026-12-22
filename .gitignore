@@ -4,6 +4,7 @@ out/
 .DS_Store
 .env
 *.tsbuildinfo
+.next-static-history/
 
 desktop/dist/
 desktop/ui/

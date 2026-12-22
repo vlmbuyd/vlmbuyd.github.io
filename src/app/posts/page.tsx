@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import PostsBrowser from '@/components/PostsBrowser';
-import { getPublished, toSummary } from '@/lib/content';
+import { crossListed, getPosts, getPublished, toSummary } from '@/lib/content';
 
 export const metadata: Metadata = {
   title: '글',
@@ -8,9 +8,10 @@ export const metadata: Metadata = {
 };
 
 export default function PostsPage() {
+  // 서재의 감상평처럼 글 목록에 없는 글도, 회고에 함께 꽂아 두기로 한 것(alsoIn)은 카드로 더합니다.
   return (
     <>
-      <PostsBrowser posts={getPublished().map(toSummary)} />
+      <PostsBrowser posts={[...getPublished().map(toSummary), ...crossListed(getPosts())]} />
     </>
   );
 }

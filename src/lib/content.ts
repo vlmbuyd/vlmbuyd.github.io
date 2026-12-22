@@ -15,7 +15,11 @@ export type Post = Entry<z.infer<typeof postSchema>>;
 export type SeriesEntry = Entry<z.infer<typeof seriesSchema>>;
 export type Series = SeriesEntry & { posts: Post[] };
 export type Project = Entry<z.infer<typeof projectSchema>>;
-export type Activity = Entry<z.infer<typeof activitySchema>>;
+type ActivityData = z.infer<typeof activitySchema>;
+type ActivityRecord = ActivityData['records'][number];
+/** 블로그 글로 이어진 항목은 제목을 비워 두면 그 글의 제목을 씁니다. post 는 그 글의 저장소 경로입니다. */
+export type ActivityItem = Omit<ActivityRecord['items'][number], 'title'> & { title: string; post?: string };
+export type Activity = Entry<Omit<ActivityData, 'records'> & { records: (Omit<ActivityRecord, 'items'> & { items: ActivityItem[] })[] }>;
 export type NotebookEntry = Entry<z.infer<typeof notebookSchema>>;
 
 const ROOT = path.join(process.cwd(), 'content');
@@ -105,9 +109,25 @@ export function getProjects() {
 }
 
 export function getActivities(): Activity[] {
-  return load('activities', activitySchema).sort(
-    (a, b) => a.data.order - b.data.order || b.data.start.valueOf() - a.data.start.valueOf(),
-  );
+  const postOf = makePostFinder();
+  return load('activities', activitySchema)
+    .map((activity) => ({
+      ...activity,
+      data: {
+        ...activity.data,
+        records: activity.data.records.map((group) => ({
+          ...group,
+          items: group.items.map((item): ActivityItem => {
+            if (item.title) return { ...item, title: item.title };
+            // 글 제목을 옮겨 적지 않고 글에서 바로 읽어 와, 글 제목을 고치면 활동 페이지도 같이 바뀝니다.
+            const post = postOf(item.href);
+            if (!post) throw new Error(`content/activities/${activity.id}.md 에서 제목을 비운 항목은 블로그 글로 이어져야 합니다. (${item.href ?? '주소 없음'})`);
+            return { ...item, title: post.data.title, post: postFile(post) };
+          }),
+        })),
+      },
+    }))
+    .sort((a, b) => a.data.order - b.data.order || b.data.start.valueOf() - a.data.start.valueOf());
 }
 
 /** 활동과 그 활동에서 만든 프로젝트를 함께 돌려줍니다. */
@@ -143,6 +163,25 @@ export function makeLinkResolver() {
     const post = bySource.get(normalizeUrl(href));
     if (post) return { href: `/posts/${post.id}`, internal: true };
     return { href, internal: href.startsWith('/') };
+  };
+}
+
+/** 글의 저장소 경로. 편집기가 이 파일을 고칩니다. */
+export const postFile = (post: Post) => `content/posts/${post.data.category}/${post.id}.md`;
+
+/** 글 주소(/posts/아이디)나 옮겨 오기 전 velog 주소가 가리키는 글을 찾습니다. */
+export function makePostFinder() {
+  const resolve = makeLinkResolver();
+  const byId = new Map(getPosts().map((p) => [p.id, p]));
+  return (href?: string) => {
+    const to = resolve(href).href;
+    const raw = to && /^\/posts\/([^/?#]+)/.exec(to)?.[1];
+    if (!raw) return undefined;
+    try {
+      return byId.get(decodeURIComponent(raw).normalize('NFC'));
+    } catch {
+      return byId.get(raw.normalize('NFC'));
+    }
   };
 }
 
@@ -223,6 +262,15 @@ export function toSummary(post: Post): PostSummary {
   };
 }
 
+/** 다른 목록에도 함께 놓인 글(alsoIn)을 그 목록의 카드로 한 장 더 만듭니다. 카드를 누르면 원래 글로 갑니다. */
+export function crossListed(posts: Post[]): PostSummary[] {
+  return posts.flatMap((post) => {
+    const also = post.data.alsoIn;
+    if (!also || also.category === post.data.category) return [];
+    return [{ ...toSummary(post), category: also.category, photo: also.photo ?? post.data.photo, review: undefined }];
+  });
+}
+
 export type PartRead = { label: string; href: string; type: 'blog' | 'talk' | 'code'; note?: string };
 export type ProjectPart = { n: number; slug: string; title: string; body: string; teaser: string; kind?: string; reads: PartRead[] };
 
@@ -240,7 +288,7 @@ export function projectParts(project: Project): { intro: string; parts: ProjectP
     const body = rest.join('\n').trim();
     const title = head.replace(/^\d+\.\s*/, '').trim();
     const first = body.split(/\n\s*\n/)[0] ?? '';
-    const teaser = first.replace(/\*\*[^*]+?\.\*\*\s*/, '').replace(/[*=()]{2}/g, '').trim();
+    const teaser = first.replace(/\*\*[^*]+?\.\*\*\s*/, '').replace(/[*=()<>]{2}/g, '').trim();
     const meta = project.data.parts[i];
     return {
       n: i + 1,

@@ -6,7 +6,10 @@ import clsx from 'clsx';
 import { vars } from '@/lib/css';
 import s from './Planet.module.css';
 
-export const PLANETS = ['stars', 'headphones', 'antennae', 'sidestar', 'standing', 'laptop', 'topring', 'backpack', 'coffee'] as const;
+export const PLANETS = [
+  'stars', 'headphones', 'antennae', 'sidestar', 'standing', 'laptop', 'topring', 'backpack', 'coffee',
+  'party', 'steam', 'dumbbell', 'sitting', 'pointer', 'rocket', 'team', 'birthday', 'pair', 'coffeepair',
+] as const;
 export type PlanetId = (typeof PLANETS)[number];
 
 const RATIO: Record<PlanetId, number> = {
@@ -19,6 +22,16 @@ const RATIO: Record<PlanetId, number> = {
   topring: 296 / 436,
   backpack: 374 / 436,
   coffee: 291 / 436,
+  party: 365 / 436,
+  steam: 378 / 436,
+  dumbbell: 414 / 436,
+  sitting: 350 / 436,
+  pointer: 333 / 436,
+  rocket: 384 / 436,
+  team: 467 / 436,
+  birthday: 553 / 436,
+  pair: 354 / 436,
+  coffeepair: 240 / 436,
 };
 
 type Props = {
@@ -54,8 +67,26 @@ export default function Planet({ id, width = 120, ink = 'var(--ink)', fill = 'va
   );
 }
 
+/**
+ * 우아한테크코스 글마다 내용에 어울리는 행성을 하나씩 정해 둡니다. 같은 행성이 겹치지 않게 고릅니다.
+ * 여기 없는 글은 아래 planetFor 가 이름으로 늘 같은 행성을 고릅니다.
+ */
+const POST_PLANETS: Record<string, PlanetId> = {
+  'ai-시대에-이렇게-죽을-순-없어': 'pair',
+  '우아한테크코스-8기-레벨1-회고-우리-모두-각자만의-우테코를-하고-있으니까': 'backpack',
+  '우아한테크코스-8기-레벨1-회고-헤맨-만큼-내-땅이다': 'standing',
+  '우테코-레벨1-회고-2주차-나를-불안하게-하는-그-일을-하기': 'steam',
+  '우아한테크코스-8기-레벨13-4주차-회고-나만의-뾰족한-송곳-만들기': 'pointer',
+  '우테코-레벨2-회고-1-4주차-날카로움이-무기가-되지-않기를': 'stars',
+  '우테코-레벨2-회고-벽을-눕히면-다리가-된다': 'dumbbell',
+  '우테코-레벨2-회고-함께-얘기하고-싶은-사람': 'coffeepair',
+  '우테코-레벨3-회고-부족함을-드러내기': 'headphones',
+};
+
 /** 문자열마다 늘 같은 행성을 고릅니다. */
 export function planetFor(seed: string): PlanetId {
+  const id = seed.split('/').pop()!.normalize('NFC');
+  if (POST_PLANETS[id]) return POST_PLANETS[id];
   let h = 0;
   for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return PLANETS[h % PLANETS.length];

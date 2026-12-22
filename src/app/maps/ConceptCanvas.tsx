@@ -8,7 +8,7 @@ import { track } from '@/scripts/analytics';
 import { CanvasView, type Camera, type CanvasViewHandle } from './atlas/atlas-renderer';
 import './atlas/atlas-renderer.css';
 import { readFile, useOwner } from './github';
-import { ink, type Canvas } from './model';
+import { ink, MAP_ASSETS, type Canvas } from './model';
 import { Mark, fromFile, plain, toAtlas, type Sync } from './canvas';
 import ExecutionExample from './ExecutionExample';
 import s from './map.module.css';
@@ -329,6 +329,7 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
           <CanvasView
             ref={view}
             canvas={shown}
+            assets={MAP_ASSETS}
             className={s.frame}
             label={title + ' 개념 지도'}
             fitText

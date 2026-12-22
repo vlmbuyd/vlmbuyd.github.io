@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 import { bootPage } from '@/scripts/site';
 import { initAnalytics, watchReadEnd } from '@/scripts/analytics';
 import { watchImages } from '@/scripts/images';
+import { attachPhotoReader } from '@/scripts/photoReader';
 
 export default function SiteEffects() {
   const pathname = usePathname();
@@ -18,6 +19,11 @@ export default function SiteEffects() {
   useEffect(() => {
     bootPage();
     return watchReadEnd();
+  }, [pathname]);
+  useEffect(() => {
+    if (pathname.startsWith('/studio/')) return;
+    const stop = Array.from(document.querySelectorAll<HTMLElement>('#main .prose, #main [data-diary-photo]'), attachPhotoReader);
+    return () => stop.forEach(fn => fn());
   }, [pathname]);
   return null;
 }

@@ -9,6 +9,7 @@ import { GitHubError, OWNER, REPO, token } from '@/app/maps/github';
 import { getImage } from './store';
 import { extOf } from './images';
 import { upsertDoodle, type DoodleEntry } from '@/lib/visuals';
+import { frontTitle, loadRefIndex, postRefEdits } from '@/lib/postRefs';
 
 const BRANCH = 'main';
 const SIGNATURE = { name: OWNER, email: `${OWNER}@users.noreply.github.com` };
@@ -89,6 +90,8 @@ export type PublishResult = { path: string; sha: string; commit: string; markdow
 export async function publish(input: PublishInput, onStep?: (msg: string) => void): Promise<PublishResult> {
   const path = `content/posts/${input.category}/${input.slug}.md`;
   let markdown = input.markdown;
+  // 이미 올라간 글을 고칠 때만, 이 글을 가리키는 다른 파일 목록(빌드 때 만든 것)을 받아 둡니다.
+  const refIndex = input.path ? await loadRefIndex() : {};
 
   for (let attempt = 0; attempt < 3; attempt++) {
     onStep?.('저장소의 최신 상태를 확인하는 중');
@@ -137,6 +140,30 @@ export async function publish(input: PublishInput, onStep?: (msg: string) => voi
       }
     }
 
+    if (input.path) {
+      // 글 주소나 제목이 바뀌면 시리즈 목록, 처음 화면, 다른 글의 링크처럼 이 글을 가리키는 자리를 같은 커밋에서 고칩니다.
+      const real = (p: string) => (files.has(p) ? p : [...files.keys()].find((k) => k.normalize('NFC') === p.normalize('NFC')));
+      const text = async (p: string) => {
+        const at = real(p);
+        const sha = at && files.get(at);
+        return sha ? decode((await gh<{ content: string }>(`/git/blobs/${sha}`)).content) : undefined;
+      };
+      const before = await text(input.path);
+      const change = {
+        fromSlug: (input.path.split('/').pop() ?? '').replace(/\.md$/, '').normalize('NFC'),
+        toSlug: input.slug.normalize('NFC'),
+        fromTitle: before && frontTitle(before),
+        toTitle: frontTitle(markdown) ?? input.title,
+      };
+      const skip = [path, input.path, input.removePath ?? '', DOODLES_FILE].map((p) => p.normalize('NFC'));
+      const edits = await postRefEdits(change, text, skip, refIndex);
+      if (edits.length) onStep?.(`이 글을 가리키는 다른 파일 ${edits.length}곳도 함께 고치는 중`);
+      for (const edit of edits) {
+        const blob = await gh<{ sha: string }>('/git/blobs', { method: 'POST', body: JSON.stringify({ content: edit.text, encoding: 'utf-8' }) });
+        entries.push({ path: real(edit.path) ?? edit.path, mode: '100644', type: 'blob', sha: blob.sha });
+      }
+    }
+
     onStep?.('글을 커밋하는 중');
     const md = await gh<{ sha: string }>('/git/blobs', { method: 'POST', body: JSON.stringify({ content: markdown, encoding: 'utf-8' }) });
     entries.push({ path, mode: '100644', type: 'blob', sha: md.sha });
@@ -144,7 +171,8 @@ export async function publish(input: PublishInput, onStep?: (msg: string) => voi
     if (input.removePath && input.removePath !== path && files.has(input.removePath)) entries.push({ path: input.removePath, mode: '100644', type: 'blob', sha: null });
 
     const nextTree = await gh<{ sha: string }>('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: head.tree.sha, tree: entries }) });
-    const message = `${input.path ? '글 고치기' : '글 올리기'}: ${input.title}`;
+    // 커밋 메시지는 영어로만 씁니다(scripts/check-commit-msg.mjs). 한글 제목은 넣지 않고 파일 자리만 적습니다.
+    const message = `${input.path ? 'Update post' : 'Publish post'} ${asciiPath(path)}`;
     const commit = await gh<{ sha: string }>('/git/commits', {
       method: 'POST',
       body: JSON.stringify({ message, tree: nextTree.sha, parents: [ref.object.sha], author: SIGNATURE, committer: SIGNATURE }),
@@ -159,6 +187,13 @@ export async function publish(input: PublishInput, onStep?: (msg: string) => voi
     return { path, sha: md.sha, commit: commit.sha, markdown, url: `${desktop ? SITE.url : ''}/posts/${encodeURIComponent(input.slug)}/` };
   }
   throw new GitHubError('저장소가 계속 바뀌고 있어서 올리지 못했어요. 잠시 뒤 다시 눌러 주세요.', 409);
+}
+
+/** 커밋 메시지에 넣을 파일 자리. 한글 파일 이름은 영어 커밋 규칙에 맞게 글자 대신 자리만 남깁니다. */
+function asciiPath(path: string) {
+  const dir = path.split('/').slice(0, -1).join('/');
+  const name = path.split('/').pop() ?? '';
+  return /^[\x20-\x7e]+$/.test(name) ? path : `in ${dir}`;
 }
 
 /** 이미 올라간 글 하나를 저장소에서 바로 읽어 옵니다. */
@@ -179,22 +214,6 @@ export async function listRemotePosts(includeDrafts = false) {
     .map(({ path, sha }) => ({ path: path.normalize('NFC'), sha }));
 }
 
-/** 배포가 끝나 새 글이 사이트에 보이는지 확인합니다. 같은 사이트라 따로 권한이 필요 없습니다. */
-export async function waitForLive(url: string, expect: string, signal?: AbortSignal) {
-  const started = Date.now();
-  while (Date.now() - started < 8 * 60_000) {
-    if (signal?.aborted) return false;
-    try {
-      const res = await fetch(`${url}?v=${Date.now()}`, { cache: 'no-store', signal });
-      if (res.ok && (await res.text()).includes(expect)) return true;
-    } catch {
-      /* 아직 없으면 조금 뒤 다시 봅니다. */
-    }
-    await new Promise((r) => setTimeout(r, 10_000));
-  }
-  return false;
-}
-
 /**
  * 쓰는 중인 글을 발행하지 않고 저장소의 초안 자리(content/drafts)에 올립니다.
  * 블로그에 적은 메모를 Claude Code 같은 AI 가 읽고 정리할 수 있게 하는 길입니다. 빌드에는 들어가지 않습니다.
@@ -205,7 +224,7 @@ export async function saveRepoDraft(path: string, text: string, title: string, s
     const res = await gh<{ content: { sha: string } }>(`/contents/${path.split('/').map(encodeURIComponent).join('/')}`, {
       method: 'PUT',
       body: JSON.stringify({
-        message: `초안 보내기: ${title || '제목 없음'}`,
+        message: `Send draft ${asciiPath(path)}`,
         content: b64(new TextEncoder().encode(text)),
         branch: BRANCH,
         ...(sha ? { sha } : {}),

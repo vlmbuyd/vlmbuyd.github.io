@@ -63,7 +63,7 @@
   max-width: 36em;
   word-break: keep-all;
   text-wrap: balance;
-  font-size: 17px;
+  font-size: 24px;
   line-height: 1.8;
 }
 
@@ -104,9 +104,14 @@
 }
 .groupTitle {
   margin-top: 10px;
-  font-size: clamp(24px, 3vw, 32px);
-  font-weight: 700;
-  letter-spacing: -0.04em;
+  /* 활동 페이지의 큰 묶음 제목(발표, 스터디)과 같은 글꼴과 크기 */
+  font-family: var(--font-serif);
+  font-size: clamp(36px, 4.6vw, 60px);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  word-break: keep-all;
+  text-wrap: balance;
 }
 .groupCount {
   font-size: 14px;
@@ -116,6 +121,16 @@
 .groupHint {
   margin-top: 8px;
   font-size: 14.5px;
+}
+/* 발표 구역 끝에서 활동 페이지의 발표 모음으로 건너가는 작은 길 */
+.talkMore {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 13.5px;
+  transition: color var(--t-fast) var(--ease);
+}
+.talkMore:is(:hover, :focus-visible) {
+  color: var(--text);
 }
 /* 노트 묶음은 종이 쪽지처럼 손글씨 번호로 구분합니다. */
 .noteGroup .chNum {
@@ -146,6 +161,11 @@
 .chNum {
   font-size: 13px;
   color: var(--accent);
+}
+/* 부로 묶을 때 번호 대신 적는 "1장" */
+.chNum.chLabel {
+  font-size: 24px;
+  white-space: nowrap;
 }
 .chTitle {
   font-size: 19px;
@@ -503,6 +523,53 @@
   gap: 36px 26px;
   margin-top: 28px;
 }
+/* 블로그에 올린 글은 카드 옆에 어떤 글인지 설명을 붙입니다. 카드가 한 장이면 설명이 두 칸, 두 장이면 한 칸을 씁니다. */
+.postRows {
+  display: grid;
+  gap: 48px;
+  margin-top: 28px;
+}
+.postRows > .postCards {
+  margin-top: 0;
+}
+.postRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 26px;
+}
+.postRowCards {
+  grid-column: span var(--n);
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 26px;
+}
+.postRowNote {
+  grid-column: span var(--m);
+  max-width: 34em;
+  padding-left: 18px;
+  border-left: 1.5px dashed var(--line-strong);
+}
+.postRowWide .postRowNote {
+  grid-column: 1 / -1;
+  order: -1;
+}
+.postRowWide .postRowCards {
+  grid-column: 1 / -1;
+}
+.postRowLabel {
+  font-family: var(--font-hand);
+  font-size: 22px;
+  line-height: 1.1;
+  color: var(--accent);
+}
+.postRowText {
+  margin-top: 8px;
+  font-size: 16.5px;
+  line-height: 1.85;
+  color: var(--text-2);
+  word-break: keep-all;
+}
 /* 노트는 장마다 묶습니다. 왼쪽에 같은 크기의 장 카드를 세우고, 오른쪽에 그 장의 노트를 나열합니다. */
 .noteChapters {
   display: grid;
@@ -654,6 +721,9 @@
 }
 @media (max-width: 900px) {
   .postCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .postRow { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .postRowCards { grid-column: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .postRowNote { grid-column: auto; order: -1; max-width: none; }
   .noteChapter { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .chapterCard { position: static; min-height: 0; }
   .chapterMain { gap: 48px; margin-top: 16px; }
@@ -662,6 +732,7 @@
 }
 @media (max-width: 560px) {
   .postCards { grid-template-columns: minmax(0, 1fr); }
+  .postRowCards { grid-template-columns: minmax(0, 1fr); }
   .cardBody { padding: 22px 18px 14px 20px; }
 }
 

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Commit messages must be in English. See scripts/check-commit-msg.mjs.
+exec node "$(git rev-parse --show-toplevel)/scripts/check-commit-msg.mjs" "$1"

@@ -25,27 +25,10 @@
 .projects-page .lead {
     max-width: 42em;
     letter-spacing: -0.025em;
-  }
-.projects-page .lead,
-.projects-page .sub {
     text-wrap: balance;
   }
 .projects-page .group {
-    padding-top: 96px;
-  }
-.projects-page .group-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-bottom: 18px;
-  }
-.projects-page .group-head h2 {
-    font-size: 22px;
-    letter-spacing: -0.03em;
-  }
-.projects-page .sub {
-    margin-top: 8px;
-    font-size: 14.5px;
+    padding-top: clamp(88px, 10vw, 140px);
   }
 .projects-page .grid.grid--archive {
     gap: 48px 28px;

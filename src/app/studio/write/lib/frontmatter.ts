@@ -8,6 +8,7 @@ import { load } from 'js-yaml';
 import { postSchema, CATEGORIES, type Category } from '@/lib/schema';
 
 export type Entry = { key: string; lines: string[] };
+export type Review = NonNullable<ReturnType<typeof postSchema.parse>['review']>;
 
 export type Meta = {
   title: string;
@@ -22,11 +23,13 @@ export type Meta = {
   motif?: string;
   /** 썸네일 바탕 색연필 이름 */
   color?: string;
+  review?: Review;
+  spoiler?: boolean;
   /** 편집기가 다루지 않는 칸들의 원문 */
   extra: string;
 };
 
-export const KNOWN = ['title', 'description', 'date', 'updated', 'category', 'tags', 'photo', 'motif', 'color'] as const;
+export const KNOWN = ['title', 'description', 'date', 'updated', 'category', 'tags', 'photo', 'motif', 'color', 'review', 'spoiler'] as const;
 const isKnown = (k: string) => (KNOWN as readonly string[]).includes(k);
 
 export function splitPost(md: string) {
@@ -71,6 +74,7 @@ export function readMeta(fm: string): Meta {
   const get = (k: string) => valueOf(list.find((e) => e.key === k));
   const cat = asText(get('category')) as Category;
   const tags = get('tags');
+  const review = postSchema.shape.review.safeParse(get('review'));
   return {
     title: asText(get('title')),
     description: asText(get('description')),
@@ -81,11 +85,29 @@ export function readMeta(fm: string): Meta {
     photo: get('photo') ? asText(get('photo')) : undefined,
     motif: get('motif') ? asText(get('motif')) : undefined,
     color: get('color') ? asText(get('color')) : undefined,
+    review: review.success ? review.data : undefined,
+    spoiler: get('spoiler') === true || undefined,
     extra: list
       .filter((e) => !isKnown(e.key))
       .map((e) => e.lines.join('\n'))
       .join('\n'),
   };
+}
+
+/** 서재에서 연 글에만 작품 칸을 미리 둡니다. 장르와 별점은 글쓴이가 직접 고릅니다. */
+export function reviewPreset(category: Category, tab?: string | null): Review | undefined {
+  if (category !== 'review' || (tab !== 'book' && tab !== 'screen')) return;
+  return { title: '', kind: tab === 'book' ? 'book' : 'etc' };
+}
+
+export function reviewLabel(review?: Review) {
+  return review?.kind === 'book' ? '서평' : '감상평';
+}
+
+/** 제목을 따로 적지 않으면 관람권과 목록에는 글 제목을 씁니다. 초안에는 빈칸을 유지합니다. */
+export function reviewForPost(meta: Meta) {
+  if (meta.category !== 'review' || !meta.review) return;
+  return meta.review.title.trim() ? meta.review : { ...meta.review, title: meta.title };
 }
 
 const q = (s: string) => JSON.stringify(s);
@@ -112,6 +134,15 @@ function line(key: (typeof KNOWN)[number], m: Meta): string | null {
       return m.motif ? `motif: ${plain(m.motif)}` : null;
     case 'color':
       return m.color ? `color: ${plain(m.color)}` : null;
+    case 'review':
+      return m.review ? [
+        'review:',
+        `  title: ${q(m.review.title)}`,
+        `  kind: ${m.review.kind}`,
+        ...(m.review.rating == null ? [] : [`  rating: ${m.review.rating}`]),
+      ].join('\n') : null;
+    case 'spoiler':
+      return m.spoiler ? 'spoiler: true' : null;
   }
 }
 

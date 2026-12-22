@@ -656,3 +656,8 @@
     gap: 2px;
   }
 }
+
+/* 큰 묶음 제목 바로 아래에 이어지는 기록은 제목의 연필 선이 위를 갈라 주므로 첫 줄 선을 빼고 조금 당겨 붙입니다. */
+.activity .block.in-part.after-part {
+  padding-top: 30px;
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import { lineBreaks } from '@/components/Lines';
 import { useRef, useState, type ReactNode } from 'react';
 import { track } from '@/scripts/analytics';
 import s from './Presentation.module.css';
@@ -71,10 +72,11 @@ const chapters = {
   ],
 };
 
-type Props = { deck: keyof typeof chapters; title: string; note?: string; children?: ReactNode };
+/** field 는 편집기가 고칠 머리말 자리입니다. 다른 페이지에서 빌려 보여 줄 때는 비워 둡니다. */
+type Props = { deck: keyof typeof chapters; title: string; note?: string; field?: string; children?: ReactNode };
 type Mode = 'slides' | 'video';
 
-export default function Presentation({ deck, title, note, children }: Props) {
+export default function Presentation({ deck, title, note, field, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const position = useRef(0);
@@ -108,10 +110,10 @@ export default function Presentation({ deck, title, note, children }: Props) {
 
   return (
     <>
-      <button className="r-title" type="button" aria-haspopup="dialog" onClick={() => open('slides')}>
+      <button className="r-title" data-page-field={field && field + '.title'} type="button" aria-haspopup="dialog" onClick={() => open('slides')}>
         {title}
       </button>
-      {note && <p className="r-note">{note}</p>}
+      {note && <p className="r-note" data-page-field={field && field + '.note'}>{lineBreaks(note)}</p>}
       <div className="r-actions">
         <button className={s.link} aria-haspopup="dialog" type="button" onClick={() => open('slides')}>
           <svg viewBox="0 0 24 24" aria-hidden="true">

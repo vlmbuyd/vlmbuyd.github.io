@@ -89,11 +89,16 @@ function BlogMark() {
   );
 }
 
+/** 이만큼 내려오면 머리말이 숨기 시작하고, 글 상세의 양옆 칸도 비켜 사라집니다. */
+const TUCK_AT = 240;
+
 export default function Header() {
   const raw = usePathname() ?? '/';
   const path = raw.replace(/\/$/, '') || '/';
   const [scrolled, setScrolled] = useState(false);
   const [tucked, setTucked] = useState(false);
+  // 글 첫머리를 지나 내려왔는지. 위로 조금 올려도 풀리지 않고, 첫머리 근처로 돌아와야 풀립니다.
+  const [past, setPast] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
   const [box, setBox] = useState<{ x: number; w: number } | null>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -125,8 +130,9 @@ export default function Header() {
       requestAnimationFrame(() => {
         const y = window.scrollY;
         setScrolled(y > 8);
-        if (Math.abs(y - last) > 5 || y <= 240) {
-          setTucked(y > 240 && y > last);
+        setPast(y > TUCK_AT);
+        if (Math.abs(y - last) > 5 || y <= TUCK_AT) {
+          setTucked(y > TUCK_AT && y > last);
           last = y;
         }
         ticking = false;
@@ -138,7 +144,7 @@ export default function Header() {
   }, []);
 
   return (
-    <header data-tucked={tucked || undefined} className={clsx(s.header, scrolled && s.scrolled, tucked && s.tucked)}>
+    <header data-tucked={tucked || undefined} data-past={past || undefined} className={clsx(s.header, scrolled && s.scrolled, tucked && s.tucked)}>
       <div className={clsx('wrap', s.inner)}>
         <BlogMark />
 

@@ -9,7 +9,9 @@ import '@fontsource/gowun-batang/400.css';
 import '@fontsource-variable/jetbrains-mono';
 import '@ds/tokens.css';
 import '@/styles/global.css';
+import '@/styles/torn-paper.css';
 import '@/styles/prose.css';
+import '@/styles/photo-reader.css';
 import '@/styles/viewer.css';
 import '@/styles/concept-map.css';
 import PencilDefs from '@/components/PencilDefs';
@@ -21,8 +23,10 @@ import SiteEffects from '@/components/SiteEffects';
 import ScrollMemory from '@/components/ScrollMemory';
 import SkyVisitors from '@/components/SkyVisitors';
 import QuickNote from '@/components/QuickNote';
+import NavProgress from '@/components/NavProgress';
 import { DEFAULT_OPEN_GRAPH, SITE } from '@/data/site';
 import { THEMES } from '@ds/tokens';
+import { ASSET_FALLBACK_STYLE, ASSET_RECOVERY_SCRIPT } from '@/lib/asset-recovery';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -59,21 +63,25 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ko" data-theme="dark" className="no-js" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.remove('no-js')" }} />
+        <style dangerouslySetInnerHTML={{ __html: ASSET_FALLBACK_STYLE }} />
+        <script dangerouslySetInnerHTML={{ __html: ASSET_RECOVERY_SCRIPT }} />
       </head>
       <body>
         <PencilDefs />
+        <NavProgress />
         <a className="skip" href="#main">
           본문으로 건너뛰기
         </a>
         <Header />
-        <main id="main">{children}</main>
+        <QuickNote>
+          <main id="main">{children}</main>
+        </QuickNote>
         <Footer />
         <Viewer />
         <ConceptMaps />
         <SiteEffects />
         <ScrollMemory />
         <SkyVisitors />
-        <QuickNote />
       </body>
     </html>
   );

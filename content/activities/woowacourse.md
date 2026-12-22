@@ -53,7 +53,7 @@ parts:
     note: 레벨1 테크살롱에서 꼬리 질문에 답하지 못한 뒤로, 넓게 훑기보다 좁은 주제를 남에게 설명할 수 있을 만큼 파는 스터디를 직접 만들었습니다. 스터디마다 정리한 노트는 서재의 학습 노트에 모아 두었습니다.
   - name: 글
     eyebrow: WRITING
-    note: 공부한 기준을 knot 코드에 적용해 본 기술 글과, 레벨마다 남긴 회고입니다.
+    note: 스터디에서 판 개념을 코드로 풀어 본 글, knot를 만들며 내린 결정을 돌아본 글, 레벨마다 남긴 회고입니다.
 records:
   - group: 발표
     eyebrow: TALKS
@@ -87,15 +87,6 @@ records:
     display: missions
     note: 바닐라 JavaScript로 미션을 하며 TDD와 페어 프로그래밍을 처음 제대로 해 봤습니다. 도메인과 화면을 나누는 기준을 이때 세웠습니다.
     items:
-      - title: 사용자가 있는 Gemini 웹앱 출시하기
-        meta: '2026.02'
-        note: Gemini Canvas로 레시피 정리 앱을 비롯해 웹앱 네 개를 만들었습니다.
-        wrestled: 긴 영상 스크립트와 블로그 글에서 재료와 조리 순서만 정해진 JSON으로 받아 오는 방법을 고민했습니다.
-        learned: 코드 조각을 묻는 데만 쓰던 AI와 기획부터 출시까지 함께 해 보며, AI를 향한 경계를 조금 허물었습니다.
-        href: 'https://github.com/woowacourse/gemini-canvas-mission/pull/62'
-        extra:
-          - { label: 레시피 앱, href: 'https://gemini.google.com/share/cab17d811ba2' }
-          - { label: 1주차 회고, href: 'https://velog.io/@vlmbuyd/우아한테크코스-8기-레벨1-회고-헤맨-만큼-내-땅이다' }
       - title: 로또
         meta: '2026.03 / 1, 2단계'
         note: 콘솔 로또 게임을 페어와 TDD로 만들고, 2단계에서 도메인을 그대로 둔 채 웹 화면을 붙였습니다.
@@ -106,14 +97,6 @@ records:
           - { label: 2단계 PR, href: 'https://github.com/woowacourse/javascript-lotto/pull/456' }
           - { label: 배포, href: 'https://vlmbuyd.github.io/javascript-lotto/' }
           - { label: 2주차 회고, href: 'https://velog.io/@vlmbuyd/우테코-레벨1-회고-2주차-나를-불안하게-하는-그-일을-하기' }
-      - title: Today I Learn 페이지 만들기
-        meta: '2026.03'
-        note: HTML, CSS, JavaScript만으로 TIL 페이지를 만들어 배포했습니다.
-        wrestled: 이미지를 img 태그로 둘지 CSS 배경으로 둘지 고민했습니다.
-        learned: 의미 있는 이미지는 img로, 꾸미는 이미지는 CSS 배경으로 나누는 기준을 세우고, 사용자 입력을 innerHTML에 그대로 넣으면 XSS가 생길 수 있다는 것도 배웠습니다.
-        href: 'https://github.com/woowacourse/web-today-i-learn/pull/114'
-        extra:
-          - { label: 배포, href: 'https://vlmbuyd.github.io/web-today-i-learn/' }
       - title: TS와 학습법 튜닝하기
         meta: '2026.03'
         note: TypeScript 문제를 풀며 세 문제마다 학습 방법을 돌아보고 고쳤습니다.
@@ -201,9 +184,9 @@ records:
         href: /maps/execution-context/
         extra:
           - { label: '학습 노트: 실행 컨텍스트', href: /posts/실행-컨텍스트-식별자와-실행-순서를-관리하는-환경 }
-      - title: 실행 컨텍스트의 변화
+      - title: 한 줄씩 따라가는 콜 스택과 이벤트 루프
         meta: 실행 과정 25단계
-        note: 전역 코드를 평가할 때부터 await에서 멈춘 함수가 다시 실행될 때까지 예제 코드와 콜 스택을 함께 볼 수 있습니다.
+        note: 전역 코드를 평가할 때부터 await에서 멈춘 함수가 다시 실행될 때까지, 예제 코드를 한 줄씩 실행하며 콜 스택과 렉시컬 환경, 이벤트 루프를 함께 볼 수 있습니다.
         href: /maps/execution-steps/
       - title: 스터디에서 정리한 노트
         meta: 서재
@@ -219,8 +202,7 @@ records:
         meta: 개념 지도
         note: tsc가 타입을 추론하고, 넓히고, 좁히는 과정을 단계별로 그렸습니다.
         href: /maps/type-inference/
-      - title: 타입 검사를 통과한 코드가 런타임에 터졌다
-        meta: 블로그 글
+      - meta: 블로그 글
         note: 스터디에서 나눈 질문을 knot에서 겪은 오류와 이어 정리했습니다.
         href: 'https://velog.io/@vlmbuyd/타입-검사를-통과한-코드가-런타임에-터졌다'
       - title: 질문과 답변으로 이어 간 토론
@@ -268,8 +250,7 @@ records:
         note: 스터디 저장소에 올린 정리 글입니다.
         href: 'https://github.com/woowacourse-study/2026-object-oriented-design/blob/main/01.%EA%B0%9D%EC%B2%B4,%20%EC%84%A4%EA%B3%84/%EB%B6%88%ED%95%84%EC%9A%94%ED%95%9C%20%EC%84%B8%EB%B6%80%20%EA%B5%AC%ED%98%84%EC%9D%84%20%EC%BA%A1%EC%8A%90%ED%99%94%ED%95%98%EC%97%AC%20%EA%B2%B0%ED%95%A9%EB%8F%84%20%EB%82%AE%EC%B6%94%EA%B8%B0_%EC%9C%A0%EC%9B%94.md'
         view: { type: doc, file: ood-encapsulation.md }
-      - title: 스스로 일하고, 함께 일하는 훅
-        meta: 블로그 글
+      - meta: 블로그 글
         note: 책임과 협력의 관점으로 녹음 바 훅을 나눈 과정을 정리했습니다.
         href: 'https://velog.io/@vlmbuyd/스스로-일하고-함께-일하는-훅'
       - title: 장마다 정리한 노트
@@ -302,14 +283,14 @@ records:
     part: 글
     display: cards
     items:
-      - { title: 타입 검사를 통과한 코드가 런타임에 터졌다, meta: TypeScript, href: 'https://velog.io/@vlmbuyd/타입-검사를-통과한-코드가-런타임에-터졌다' }
-      - { title: '관심사 분리를 해도 왜 여전히 찜찜할까? (feat. 함수형 프로그래밍)', meta: 함수형, href: 'https://velog.io/@vlmbuyd/좋은-함수란-무엇인가-관심사-분리와-함수형-프로그래밍-그-어딘가' }
-      - { title: '스스로 일하고, 함께 일하는 훅', meta: 객체지향, href: 'https://velog.io/@vlmbuyd/스스로-일하고-함께-일하는-훅' }
-      - { title: 디자이너도 기획자도 믿지 않는 아키텍처, meta: 아키텍처, href: 'https://velog.io/@vlmbuyd/디자이너도-기획자도-믿지-않는-아키텍처' }
-      - { title: 한 곳에서만 쓰는 훅은 어디에 둘까, meta: 아키텍처, href: 'https://velog.io/@vlmbuyd/한-곳에서만-쓰는-훅은-어디에-둘까' }
-      - { title: 망한 회의 100번 하고 만든 서비스, meta: 제품, href: 'https://velog.io/@vlmbuyd/knot-망한-회의-100번-하고-만든-서비스' }
-      - { title: '팀 AI 워크플로우를 만들고, 결정권을 나누기로 했습니다', meta: AI, href: 'https://velog.io/@vlmbuyd/팀-AI-워크플로우를-만들고-결정권을-나누기까지' }
-      - { title: 사용자의 84%는 어디서 떠났을까, meta: 제품, href: 'https://velog.io/@vlmbuyd/사용자의-84는-어디서-떠났을까' }
+      - { meta: TypeScript, href: 'https://velog.io/@vlmbuyd/타입-검사를-통과한-코드가-런타임에-터졌다' }
+      - { meta: 함수형, href: 'https://velog.io/@vlmbuyd/좋은-함수란-무엇인가-관심사-분리와-함수형-프로그래밍-그-어딘가' }
+      - { meta: 객체지향, href: 'https://velog.io/@vlmbuyd/스스로-일하고-함께-일하는-훅' }
+      - { meta: 아키텍처, href: 'https://velog.io/@vlmbuyd/디자이너도-기획자도-믿지-않는-아키텍처' }
+      - { meta: 아키텍처, href: 'https://velog.io/@vlmbuyd/한-곳에서만-쓰는-훅은-어디에-둘까' }
+      - { meta: 제품, href: 'https://velog.io/@vlmbuyd/knot-망한-회의-100번-하고-만든-서비스' }
+      - { meta: AI, href: 'https://velog.io/@vlmbuyd/팀-AI-워크플로우를-만들고-결정권을-나누기까지' }
+      - { meta: 제품, href: 'https://velog.io/@vlmbuyd/사용자의-84는-어디서-떠났을까' }
   - group: 회고
     part: 글
     display: levels
@@ -339,10 +320,10 @@ records:
       - { level: 레벨2, title: '레벨2 전체: 저울을 내려놓고', meta: '2026.09.18', note: '토론장이 무서워진 이유와 다시 이야기하고 싶은 사람', href: 'https://velog.io/@vlmbuyd/우테코-레벨2-회고-함께-얘기하고-싶은-사람' }
       - { level: 레벨3, title: '레벨3 전체: 부족함을 드러내기', meta: '2026.10.06', note: '질문을 삼키지 않기, 우리만의 대화법', href: 'https://velog.io/@vlmbuyd/우테코-레벨3-회고-부족함을-드러내기' }
       - { level: 프로젝트, title: 'knot EP.1 모두의 일을 각자의 책임으로 나누기까지', meta: '2026.10.11', note: '모두의 일은 누구의 일도 아니었다', href: 'https://velog.io/@vlmbuyd/knot-EP.-1-모두의-일을-각자의-책임으로-나누기까지' }
-      - { level: 클로드 원정대, title: 'AI 시대, 이렇게 죽을 순 없어', meta: '2026.04.23', note: '클로드 원정대를 마치며', href: 'https://velog.io/@vlmbuyd/AI-시대에-이렇게-죽을-순-없어' }
-      - { level: 그 밖의 회고, title: '오늘은 일단 글을 쓰고, 내일 다시 코드를 짜야겠다', meta: '2026.09.24', note: '개발자로 살 수 있을지에 대한 불안', href: 'https://velog.io/@vlmbuyd/우리의-미래는-불확실하기에-더-아름답다' }
-      - { level: 그 밖의 회고, title: '이 정도는 누구나 하는 거지', meta: '2026.10.27', note: '쌓아 온 시간이 당연해지지 않도록', href: 'https://velog.io/@vlmbuyd/이-정도는-다-하는-거지' }
-      - { level: 그 밖의 회고, title: '아무도 대신 치러줄 수 없는 시험', meta: '2026.11.20', note: '수능 날 생각한 시험과 공부', href: 'https://velog.io/@vlmbuyd/아무도-대신-치러줄-수-없는-시험' }
+      - { level: 클로드 원정대, meta: '2026.04.23', note: '클로드 원정대를 마치며', href: 'https://velog.io/@vlmbuyd/AI-시대에-이렇게-죽을-순-없어' }
+      - { level: 그 밖의 회고, meta: '2026.09.24', note: '개발자로 살 수 있을지에 대한 불안', href: 'https://velog.io/@vlmbuyd/우리의-미래는-불확실하기에-더-아름답다' }
+      - { level: 그 밖의 회고, meta: '2026.10.27', note: '쌓아 온 시간이 당연해지지 않도록', href: 'https://velog.io/@vlmbuyd/이-정도는-다-하는-거지' }
+      - { level: 그 밖의 회고, meta: '2026.11.20', note: '수능 날 생각한 시험과 공부', href: 'https://velog.io/@vlmbuyd/아무도-대신-치러줄-수-없는-시험' }
 ---
 
 ## 한 일
@@ -351,7 +332,7 @@ records:
 - 딥다이브 스터디 다섯 개를 했습니다. JavaScript, 이펙티브 타입스크립트, 함수형 프로그래밍, 객체지향 설계를 차례로 팠고, 직접 만든 쫍(고)쫍(은) 공방에서는 타입 추론과 React의 비동기 처리를 좁고 깊게 팠습니다.
 - 테코톡과 데모데이, 테크살롱에서 여섯 번 발표했습니다.
 - 레벨3부터는 FE 3명, BE 2명으로 knot를 만들며 기획과 디자인을 전담했습니다.
-- 공부한 기준을 knot 코드에 적용해 기술 글 여덟 편을 쓰고, 레벨마다 회고를 남겼습니다.
+- 스터디에서 판 개념을 코드로 풀어 본 글과 knot를 만들며 내린 결정을 돌아본 글까지 기술 글 여덟 편을 쓰고, 레벨마다 회고를 남겼습니다.
 
 ## 얻은 것
 

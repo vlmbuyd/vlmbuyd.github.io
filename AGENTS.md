@@ -2,6 +2,8 @@
 
 이 저장소의 글쓰기와 커밋 규칙은 [CLAUDE.md](CLAUDE.md) 에 있습니다. 어떤 도구든 먼저 읽고 똑같이 지킵니다.
 
+커밋 메시지는 무조건 영어로 씁니다. 커밋하기 전에 `git config core.hooksPath .githooks` 로 메시지 검사 훅을 켜 둡니다.
+
 ## 그림을 만들 때
 
 썸네일 낙서, 본문 기술 그림(흐름도, 구조도, 비교, 순환, 관계, 수치)을 만들 때는 [skills/blog-visuals/SKILL.md](skills/blog-visuals/SKILL.md) 를 따릅니다.

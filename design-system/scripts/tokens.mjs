@@ -18,6 +18,15 @@ function themeVars(theme) {
   return Object.entries(theme).map(([k, v]) => [`--${kebab(k)}`, v]);
 }
 
+function writingVars(theme) {
+  return [
+    ['/* 인용문, 콜아웃, 접기 */'],
+    ...t.WRITING_KEYS.map(k => [`--writing-${k}`, k === 'blue' ? 'var(--accent)' : `var(--pencil-${k})`]),
+    ['--writing-blue-line', theme === 'light' ? 'var(--accent-strong)' : 'var(--accent)'],
+    ...Object.entries(t.WRITING_MIX[theme]).map(([k, v]) => [`--writing-${kebab(k)}`, `${Number((v * 100).toFixed(2))}%`]),
+  ];
+}
+
 const M = t.MOTION;
 const shared = [
   ['/* 종이와 먹 */'],
@@ -82,13 +91,16 @@ const block = (sel, rows, scheme) =>
 
 const css =
   `/*\n * 디자인 토큰 CSS 변수. design-system/tokens.ts 에서 만들어집니다. 이 파일은 손으로 고치지 않습니다.\n * 고칠 때: tokens.ts 를 고치고 node design-system/scripts/tokens.mjs\n */\n` +
-  block(":root", [['/* 화면: 어두운 스케치북 */'], ...themeVars(t.THEMES.dark), ...shared], 'dark') +
+  block(":root, [data-writing-theme='dark']", [['/* 화면: 어두운 스케치북 */'], ...themeVars(t.THEMES.dark), ...shared, ...writingVars('dark')], 'dark') +
   '\n' +
-  block(":root[data-theme='light']", [['/* 화면: 밝은 종이 */'], ...themeVars(t.THEMES.light), ['--grain-screen', t.GRAIN.screen.light]], 'light');
+  block(":root[data-theme='light'], [data-writing-theme='light']", [['/* 화면: 밝은 종이 */'], ...themeVars(t.THEMES.light), ['--grain-screen', t.GRAIN.screen.light], ...writingVars('light')], 'light');
 
 // ── tokens.json: W3C 디자인 토큰 형식($value, $type)을 따릅니다. Figma 토큰 도구나 다른 앱이 읽을 수 있습니다.
 const typed = (v, type) => ({ $value: v, $type: type });
 const colorGroup = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typed(v, 'color')]));
+const writingGroup = (theme) => Object.fromEntries(t.WRITING_KEYS.map(k => [
+  k, { ...typed(t.writingColor(theme, k), 'color'), $description: t.WRITING_COLORS[k] },
+]));
 const json = {
   $description: '디자인 토큰. design-system/tokens.ts 에서 만들어집니다. 손으로 고치지 않습니다.',
   color: {
@@ -97,6 +109,7 @@ const json = {
     paper: typed(t.PAPER, 'color'),
     ink: typed(t.INK, 'color'),
     pencil: colorGroup(t.PENCILS),
+    writing: { dark: writingGroup('dark'), light: writingGroup('light') },
     night: colorGroup(t.LOOKS.night),
     photo: colorGroup(t.PHOTO),
     cosmos: colorGroup({ sky: t.COSMOS.sky, glow: t.COSMOS.glow, glow2: t.COSMOS.glow2, star: t.COSMOS.star }),
@@ -123,6 +136,7 @@ const json = {
     sky2: typed(t.COSMOS.skyCycle2, 'duration'),
   },
   $extensions: {
+    'vlmbuyd.writing': { defaultColor: 'blue', mix: t.WRITING_MIX },
     'vlmbuyd.illustration': {
       categoryPencil: t.CATEGORY_PENCIL,
       lookByCategory: t.LOOK_BY_CATEGORY,

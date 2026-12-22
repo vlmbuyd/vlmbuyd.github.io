@@ -11,7 +11,7 @@ import clsx from 'clsx';
 import { CanvasView, type CanvasViewHandle } from '@/app/maps/atlas/atlas-renderer';
 import '@/app/maps/atlas/atlas-renderer.css';
 import { toAtlas } from '@/app/maps/canvas';
-import type { Canvas } from '@/app/maps/model';
+import { MAP_ASSETS, type Canvas } from '@/app/maps/model';
 import { mapTitle, type ConceptMap } from '@/lib/conceptMap';
 import m from '@/app/maps/map.module.css';
 import c from './ConceptMaps.module.css';
@@ -27,6 +27,7 @@ function InlineMap({ map }: { map: ConceptMap }) {
       <CanvasView
         ref={view}
         canvas={data}
+        assets={MAP_ASSETS}
         className={m.frame}
         label={mapTitle(map)}
         fitText

@@ -44,6 +44,15 @@ async function print(browser, origin) {
   const response = await page.goto(origin + '/portfolio/');
   assert(response.ok(), 'out/portfolio/index.html이 없습니다. npm run build를 먼저 실행해 주세요.');
 
+  // 포트폴리오를 다시 다듬는 동안(src/data/site.ts 의 PORTFOLIO_OPEN)에는 배포 화면에 안내만 있고
+  // 내려받기 링크도 없으니 PDF를 만들지 않고 넘어갑니다. 열려 있는데 쪽이 없으면 아래에서 그대로 멈춥니다.
+  const closed = await page.evaluate(() =>
+    !document.querySelector('.pf-sheet') && /noindex/.test(document.querySelector('meta[name="robots"]')?.content ?? ''));
+  if (closed) {
+    console.log('포트폴리오를 다듬는 중이라 PDF 만들기를 건너뜁니다.');
+    return;
+  }
+
   const sizes = await page.evaluate(async (site) => {
     document.documentElement.dataset.theme = 'light';
     for (const link of document.querySelectorAll('a[href]')) {

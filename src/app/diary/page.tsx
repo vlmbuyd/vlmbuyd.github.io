@@ -1,50 +1,66 @@
+import copy from '@/data/page-copy.json';
+import { lineBreaks } from '@/components/Lines';
 import type { Metadata } from 'next';
-import { ShelfHeader } from '../shelf/Shelves';
 import clsx from 'clsx';
-import { getNotebook } from '@/lib/content';
-import { renderMarkdown } from '@/lib/markdown';
-import DiaryBrowser, { type DiaryItem } from './DiaryBrowser';
-import ScrollTop from './ScrollTop';
+import { getDiaryYears } from '@/lib/diary';
+import { journalPhotoStyle } from '@/lib/journalPhoto';
+import { PENCILS } from '@ds/tokens';
+import { vars } from '@/lib/css';
+import Doodle from '@/components/Doodle';
+import { ShelfHeader } from '../shelf/Shelves';
+import DiaryShelf from './DiaryShelf';
+import IntroNote from '../shelf/IntroNote';
 import s from './diary.module.css';
+import lib from '../shelf/library.module.css';
 
 export const metadata: Metadata = {
-  title: '일기장',
-  description: '2021년부터 휴대폰 메모장과 일기장에 적어 온 글.',
+  title: '생각들',
+  description: '오래전부터 휴대폰 메모장과 일기장에 솔직하게 적어 온 그날의 생각.',
   robots: { index: false },
 };
 
-const fmt = (d: Date) => `${String(d.getUTCFullYear()).slice(2)}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.${String(d.getUTCDate()).padStart(2, '0')}`;
-
-/** 목록에 보일 첫 문장. 손으로 그은 표시와 굵게 쓴 기호는 걷어 냅니다. */
-const firstLine = (md: string) =>
-  (md.trim().split('\n').find((l) => l.trim()) ?? '')
-    .replace(/==|\(\(|\)\)|\*\*|^#+\s*|^>\s*|^[-*]\s+/g, '')
-    .trim();
-
-export default async function DiaryPage() {
-  const entries = getNotebook();
-  const items: DiaryItem[] = await Promise.all(
-    entries.map(async (e) => ({
-      id: e.id,
-      year: e.data.date.getUTCFullYear(),
-      date: fmt(e.data.date),
-      iso: e.data.date.toISOString().slice(0, 10),
-      when: e.data.when,
-      title: e.data.title,
-      preview: firstLine(e.body),
-      html: (await renderMarkdown(e.body, { breaks: true })).html,
-    })),
-  );
-  const first = items.at(-1)!.year;
+export default function DiaryPage() {
+  const years = getDiaryYears();
+  const albums = years.map(({ year, entries, cover }) => ({
+    id: String(year),
+    number: String(year),
+    href: `/diary/${year}/`,
+    title: cover.title,
+    label: `${year}년`,
+    meta: [`기록 ${entries.length}편`],
+    excerpt: cover.note,
+    cover: !cover.photo,
+    // 접힌 책등은 사진을 채워 자르고, 펼친 해는 사진 전체를 비율 그대로 보여 줍니다.
+    picture: cover.photo ? (
+      <span className={s.yearPhoto}>
+        <img className={s.fill} src={cover.photo} style={journalPhotoStyle(cover.photo)} decoding="async" alt="" />
+        <img className={s.whole} src={cover.photo} decoding="async" alt="" />
+      </span>
+    ) : (
+      <div className={clsx(lib.volume, s.cover)} style={vars({ '--pencil': PENCILS[cover.pencil] })}>
+        <span>{year}</span>
+        <Doodle name={cover.motif} ink="var(--ink)" paper="var(--paper)" tint="var(--pencil)" />
+      </div>
+    ),
+  }));
 
   return (
-    <div className={clsx('wrap', s.page)}>
+    <div className={clsx('wrap', s.archive)}>
       <ShelfHeader active="diary" />
       <section id="panel-diary" role="tabpanel" aria-labelledby="tab-diary">
-        <p className={s.small}>{first}년부터 휴대폰 메모장과 일기장에 적어 온 글을 옮겨 두었습니다.</p>
-        <DiaryBrowser items={items} />
+        {years.length > 0 && (
+          <IntroNote label="생각들 소개" seed="diary" art={<Doodle name="loopencil" ink="var(--text-2)" paper="var(--surface-2)" tint={PENCILS.blue} accent={PENCILS.blue} draw className="dancer" />}>
+            <p data-page-field="소개 1">{lineBreaks(copy['/diary']['소개 1'])}</p>
+            <p data-page-field="소개 2">{lineBreaks(copy['/diary']['소개 2'])}</p>
+            <p data-page-field="소개 3">{lineBreaks(copy['/diary']['소개 3'])}</p>
+            <p data-page-field="소개 4">{lineBreaks(copy['/diary']['소개 4'])}</p>
+            <p data-page-field="소개 5">{lineBreaks(copy['/diary']['소개 5'])}</p>
+            <p data-page-field="소개 6">{lineBreaks(copy['/diary']['소개 6'])}</p>
+          </IntroNote>
+        )}
+        <h2 className="sr-only">연도별 기록</h2>
+        <DiaryShelf albums={albums} />
       </section>
-      <ScrollTop />
     </div>
   );
 }

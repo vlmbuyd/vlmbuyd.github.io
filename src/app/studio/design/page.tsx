@@ -2,10 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { COMPOSITION, FONTS, GRAIN, LOOKS, MIN_FILL_CONTRAST, PENCILS, SPACE, STROKE, THEMES, THUMB_SIZES, VIEWPORTS, CATEGORY_PENCIL, type ThemeName } from '@ds/tokens';
+import { COMPOSITION, FONTS, GRAIN, LOOKS, MIN_FILL_CONTRAST, PENCILS, SPACE, STROKE, THEMES, THUMB_SIZES, VIEWPORTS, CATEGORY_PENCIL, WRITING_KEYS, type ThemeName } from '@ds/tokens';
 import { DONTS, activitySvg, checkDoodle, checkSketch, contrast, sketchFigure, thumbnailSvg, toStroke, type Issue, type ThumbShape } from '@ds/visuals';
 import { DOODLES } from '@/lib/doodles';
+import { renderMarkdown } from '@/lib/markdown';
+import { calloutMarker, foldMarker } from '@/lib/writingBoxes';
 import Viewports from './Viewports';
+import WritingColors from './WritingColors';
 import s from './design.module.css';
 
 // 디자인 시스템(design-system/)을 눈으로 확인하는 곳입니다. 검색에 나오지 않고 메뉴에도 없습니다.
@@ -88,7 +91,24 @@ const SHAPES = Object.keys(THUMB_SIZES) as ThumbShape[];
 const THEME_KEYS = Object.keys(THEMES.dark) as (keyof typeof THEMES.dark)[];
 const hex = (c: string) => /^#[0-9a-f]{6}$/i.test(c);
 
-export default function DesignSystemPage() {
+export default async function DesignSystemPage() {
+  // 실제 글과 같은 방법으로 그려야 편집기에서 고른 색과 읽을 때의 색을 비교할 수 있습니다.
+  const samples = await Promise.all(WRITING_KEYS.map(async color => {
+    const { html } = await renderMarkdown([
+      ...(color === 'blue' ? [] : [`> <!--quote:${color}-->`]),
+      '> 깊게 파려면 좁게.',
+      '',
+      '> ' + calloutMarker({ kind: 'question', color }),
+      '> 함수가 끝나면 지역 변수도 바로 사라질까요?',
+      '',
+      foldMarker({ title: '스터디에서 나눈 이야기', tag: '', color }),
+      '',
+      '반환한 함수가 지역 변수를 참조하면 바깥 함수의 실행이 끝난 뒤에도 그 값을 읽을 수 있습니다.',
+      '',
+      '<!--/fold-->',
+    ].join('\n'));
+    return { color, html };
+  }));
   const templates = read('templates');
   const good = read('examples/good');
   const bad = read('examples/bad');
@@ -114,6 +134,7 @@ export default function DesignSystemPage() {
         </p>
         <nav className={s.toc} aria-label="차례">
           <a href="#tokens">토큰</a>
+          <a href="#writing-colors">글 블록 색상</a>
           <a href="#frames">틀</a>
           <a href="#examples">좋은 예와 나쁜 예</a>
           <a href="#rules">하지 않는 것</a>
@@ -161,6 +182,12 @@ export default function DesignSystemPage() {
               </small>
             </div>
           ))}
+        </div>
+
+        <div className={s.writing} id="writing-colors">
+          <h3>글 블록 색상</h3>
+          <p className={s.muted}>색을 골라 인용문, 콜아웃, 접기가 두 모드에서 어떻게 보이는지 비교해 보세요. 기본색은 파랑입니다.</p>
+          <WritingColors samples={samples} />
         </div>
 
         <h3>밤하늘 카드</h3>

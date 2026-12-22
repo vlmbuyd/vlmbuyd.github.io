@@ -36,7 +36,7 @@ export default function Footer() {
           <p className="mono">
             © {new Date().getFullYear()} {SITE.name}
             <Link href="/diary" className={clsx(s.secret, 'hand')} title="개발 이야기가 아닌 곳">
-              일기
+              기록
             </Link>
           </p>
           <ToTop className={clsx(s.top, 'mono')} />

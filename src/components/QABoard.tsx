@@ -4,6 +4,7 @@
  * 다른 스터디원의 이름과 책의 아이템 번호는 싣지 않습니다.
  */
 import ViewTrigger from './ViewTrigger';
+import { lineBreaks } from './Lines';
 import { renderMarkdown } from '@/lib/markdown';
 import { readEmbedJson } from '@/lib/activity';
 import { vars } from '@/lib/css';
@@ -124,13 +125,14 @@ export function QACards({ items, group, section }: { items: QAItem[]; group: str
 }
 
 type Props = Thread & {
+  field?: string;
   /** 아이템 번호로 장을 찾을 때 씁니다. */
   chapters?: Chapter[];
   id?: string;
 };
 
 /** 주제별로 묶어 한곳에 보여 주는 판. 장으로 나눌 수 없는 활동 페이지에서 씁니다. */
-export default async function QABoard({ file, title, note, topics, chapters = [], id }: Props) {
+export default async function QABoard({ file, title, note, topics, chapters = [], id, field }: Props) {
   const rendered = await loadThread(file, chapters);
   const asked = rendered.filter((e) => e.kind === 'asked').length;
   const answered = rendered.length - asked;
@@ -138,8 +140,8 @@ export default async function QABoard({ file, title, note, topics, chapters = []
     <div className="qa" id={id}>
       <div className="qa-head" data-reveal="">
         <div>
-          <h3>{title}</h3>
-          {note && <p className="muted">{note}</p>}
+          <h3 data-page-field={field && field + '.title'}>{title}</h3>
+          {note && <p className="muted" data-page-field={field && field + '.note'}>{field ? lineBreaks(note) : note}</p>}
         </div>
         <QACount asked={asked} answered={answered} />
       </div>

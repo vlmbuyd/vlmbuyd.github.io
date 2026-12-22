@@ -8,10 +8,11 @@
  * 그 뒤로 링크를 눌러 옮겨 가는 페이지까지 모두 뒤로 가기로 여겨 지난번에 읽던 자리(글 맨 아래 등)로 내려갔습니다.
  * 이제 그 값은 처음 열린 페이지에만 쓰고, 이후에는 이 페이지로 돌아온 popstate 만 뒤로 가기로 봅니다.
  */
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 
 const KEY = 'scroll-memory';
+const shelfTab = /^\/(shelf|diary)\/?$/;
 /** 뒤로 가기나 앞으로 가기로 도착한 주소. 같은 페이지 안에서 해시만 바뀐 popstate 가 다음 이동에 섞이지 않도록 주소까지 기억합니다. */
 let poppedPath: string | null = null;
 /** 사이트를 처음 연 뒤 첫 페이지인지. navigation type 은 처음 문서를 불러온 방식이라 첫 페이지에서만 뜻이 있습니다. */
@@ -35,6 +36,19 @@ function save(path: string, y: number) {
 
 export default function ScrollMemory() {
   const path = usePathname();
+  const previous = useRef(path);
+  const switchingTabs = useRef(false);
+
+  // 생각들은 주소만 다른 서재 탭이다. 탭을 오갈 때만 화면을 띄우는 효과와 스크롤 초기화를 건너뛴다.
+  useLayoutEffect(() => {
+    const from = previous.current;
+    previous.current = path;
+    switchingTabs.current = from !== path && shelfTab.test(from) && shelfTab.test(path);
+    if (!switchingTabs.current) return;
+    const page = document.getElementById('tab-diary')?.closest<HTMLElement>('.page-enter');
+    if (page) page.style.animation = 'none';
+  }, [path]);
+
   useEffect(() => {
     const own = location.pathname;
     const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
@@ -60,7 +74,7 @@ export default function ScrollMemory() {
       addEventListener('touchstart', cancel, { passive: true, once: true });
       addEventListener('keydown', cancel, { once: true });
       requestAnimationFrame(tick);
-    } else if (!first && !back && !location.hash && window.scrollY !== 0) {
+    } else if (!first && !back && !switchingTabs.current && !location.hash && window.scrollY !== 0) {
       // 링크로 옮겨 온 페이지는 맨 위에서 시작합니다. 보통은 Next 가 이미 올려 두어 아무 일도 하지 않습니다.
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }

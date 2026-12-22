@@ -1,7 +1,7 @@
 import 'server-only';
 import fs from 'node:fs';
 import path from 'node:path';
-import { getActivities } from './content';
+import { getActivities, makeLinkResolver } from './content';
 import { renderMarkdown } from './markdown';
 
 export const KIND_LABEL = { program: '교육 과정', club: '동아리', project: '지원 사업' } as const;
@@ -24,6 +24,26 @@ export function studyLinks(seriesId: string) {
       };
     }
   }
+}
+
+/** 시리즈 머리말의 talks 가 가리키는 발표 기록을 활동에서 찾아, 링크를 풀어 돌려줍니다. 찾지 못하면 빌드를 멈춥니다. */
+export function seriesTalks(refs: { activity: string; title: string }[]) {
+  const resolve = makeLinkResolver();
+  return refs.map((ref) => {
+    const activity = getActivities().find((a) => a.id === ref.activity);
+    const record = activity?.data.records.find((r) => r.items.some((it) => it.title === ref.title));
+    const item = record?.items.find((it) => it.title === ref.title);
+    if (!activity || !record || !item) throw new Error(`발표 기록을 찾지 못했습니다: ${ref.activity} / ${ref.title}`);
+    return {
+      ...item,
+      extra: item.extra.map((l) => {
+        const r = resolve(l.href);
+        return { label: l.label, href: r.href!, internal: r.internal, embed: l.embed };
+      }),
+      uid: `${activity.id}-${activityAnchor(ref.title)}`,
+      from: { label: `${activity.data.short}에서 한 발표 모두 보기`, href: `/activities/${activity.id}/#${activityAnchor(record.group)}` },
+    };
+  });
 }
 
 /** src/data/embeds 의 정리 글이나 코드를 HTML로 바꿉니다. */

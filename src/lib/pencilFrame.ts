@@ -62,3 +62,35 @@ export function markPath(seed: string) {
   const j = (a: number) => (r() - 0.5) * a;
   return `M${f(4 + j(1.4))} ${f(4 + r() * 4)} C${f(4 + j(3))} ${f(35 + j(8))} ${f(4 + j(3))} ${f(65 + j(8))} ${f(4 + j(1.4))} ${f(96 - r() * 4)}`;
 }
+
+/**
+ * 오른쪽 변 가운데가 살짝 터진 상자. 터진 틈으로 옆의 그림까지 연필 줄을 이어 그을 때 씁니다.
+ * 틈 아래에서 시작해 한 바퀴 돌고, 틈 위에서 바깥으로 살짝 빠져나가며 끝납니다. from, to 는 높이에 대한 비율입니다.
+ */
+export function openBoxPath(w: number, h: number, seed: string, radius = 14, from = 0.44, to = 0.6) {
+  const r = rng(`open:${seed}`);
+  const j = (a: number) => (r() - 0.5) * a;
+  const p = 1.5;
+  const x0 = p;
+  const y0 = p;
+  const x1 = w - p;
+  const y1 = h - p;
+  const R = Math.max(2, Math.min(radius, (x1 - x0) / 2, (y1 - y0) / 2));
+  const bowX = Math.min(2.4, w / 120);
+  const bowY = Math.min(2.4, h / 120);
+  const ya = y0 + (y1 - y0) * from;
+  const yb = y0 + (y1 - y0) * to;
+  let d = `M${f(x1 + 2 + j(1))} ${f(yb - 3)}`;
+  d += ` Q${f(x1 + j(0.6))} ${f(yb + 1)} ${f(x1 + j(0.6))} ${f(yb + 9)}`;
+  d += ` C${f(x1 + j(bowY * 2))} ${f(yb + (y1 - R - yb) * 0.4)} ${f(x1 + j(bowY * 2))} ${f(yb + (y1 - R - yb) * 0.7)} ${f(x1 + j(0.6))} ${f(y1 - R)}`;
+  d += ` Q${f(x1 + j(0.8))} ${f(y1 + j(0.8))} ${f(x1 - R)} ${f(y1 + j(0.6))}`;
+  d += ` C${f(x0 + (x1 - x0) * 0.66)} ${f(y1 + j(bowX * 2))} ${f(x0 + (x1 - x0) * 0.33)} ${f(y1 + j(bowX * 2))} ${f(x0 + R)} ${f(y1 + j(0.6))}`;
+  d += ` Q${f(x0 + j(0.8))} ${f(y1 + j(0.8))} ${f(x0 + j(0.6))} ${f(y1 - R)}`;
+  d += ` C${f(x0 + j(bowY * 2))} ${f(y0 + (y1 - y0) * 0.66)} ${f(x0 + j(bowY * 2))} ${f(y0 + (y1 - y0) * 0.33)} ${f(x0 + j(0.6))} ${f(y0 + R)}`;
+  d += ` Q${f(x0 + j(0.8))} ${f(y0 + j(0.8))} ${f(x0 + R)} ${f(y0 + j(0.6))}`;
+  d += ` C${f(x0 + (x1 - x0) * 0.33)} ${f(y0 + j(bowX * 2))} ${f(x0 + (x1 - x0) * 0.66)} ${f(y0 + j(bowX * 2))} ${f(x1 - R)} ${f(y0 + j(0.8))}`;
+  d += ` Q${f(x1 + j(0.8))} ${f(y0 + j(0.8))} ${f(x1 + j(0.6))} ${f(y0 + R)}`;
+  d += ` C${f(x1 + j(bowY * 2))} ${f(y0 + R + (ya - y0 - R) * 0.4)} ${f(x1 + j(bowY * 2))} ${f(y0 + R + (ya - y0 - R) * 0.7)} ${f(x1 + j(0.6))} ${f(ya - 9)}`;
+  d += ` Q${f(x1 + j(0.6))} ${f(ya - 1)} ${f(x1 + 3 + j(1))} ${f(ya + 3)}`;
+  return d;
+}

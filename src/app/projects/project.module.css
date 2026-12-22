@@ -45,6 +45,19 @@
 .art {
   position: relative;
 }
+/* 개인 프로젝트의 손그림도 글 상세처럼 바탕 없이 제목 옆에 가볍게 놓습니다. */
+.bareArt {
+  width: min(100%, 460px);
+  justify-self: center;
+}
+@media (max-width: 960px) {
+  .bareArt {
+    order: -1;
+    width: min(62%, 260px);
+    justify-self: start;
+    margin: -8px 0 -18px -10px;
+  }
+}
 
 /* 팀 프로젝트의 로고와 손그림은 제목 옆에 배경 없이 놓습니다. */
 .head.teamHead {
@@ -533,78 +546,100 @@
   }
 }
 
-/* knot: 사례마다 글과 발표, 코드를 바로 열 수 있게 모아 둡니다. */
-.readList {
+/* 큰 묶음 머리말 아래 여백 */
+.blockHead {
+  margin-bottom: 40px;
+}
+
+/* knot: 사례마다 블로그 글과 발표를 처음 화면의 글 카드처럼 모아 둡니다. */
+.reads {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.readItem {
+.readCase {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr);
-  gap: 18px 40px;
-  padding: 28px 0;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 24px 40px;
+  padding: 40px 0;
+}
+.readCase + .readCase {
   border-top: 1px solid var(--line);
 }
-.readItem:last-child {
-  border-bottom: 1px solid var(--line);
+.readSolo {
+  grid-template-columns: minmax(0, 1fr);
 }
-.readTitle {
-  display: block;
-  font-size: 19px;
+.caseInfo {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.caseMeta {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+}
+.caseNo {
+  font-family: var(--font-hand);
+  font-size: 34px;
+  line-height: 1;
+  color: var(--accent);
+}
+.caseKind {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--accent);
+}
+.caseTitle {
+  font-size: 20px;
   font-weight: 650;
   letter-spacing: -0.035em;
   line-height: 1.45;
   word-break: keep-all;
+  text-wrap: balance;
 }
-.readTitle:is(:hover, :focus-visible) {
+.caseTitle:is(:hover, :focus-visible) {
   color: var(--accent);
 }
-.readLinks {
+.caseLead {
+  margin: 0;
+  max-width: 34em;
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: var(--text-2);
+  word-break: keep-all;
+}
+.readCards {
   display: grid;
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(232px, auto);
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.readLinks a {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 4px 12px;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+.readCell {
+  display: flex;
+  min-width: 0;
 }
-.readLinks a:is(:hover, :focus-visible) {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 5%, transparent);
+.readWide {
+  grid-column: 1 / -1;
 }
-.readType {
-  grid-row: span 2;
-  align-self: start;
-  padding: 3px 9px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  font-size: 12px;
-  color: var(--text-2);
-  white-space: nowrap;
-}
-.readLabel {
-  font-size: 15.5px;
-  font-weight: 600;
-  line-height: 1.5;
-  word-break: keep-all;
-}
-.readNote {
-  font-size: 14px;
-  line-height: 1.65;
-  color: var(--text-2);
-  word-break: keep-all;
-}
-@media (max-width: 760px) {
-  .readItem {
+@media (max-width: 900px) {
+  .readCase {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .readCase {
+    padding: 32px 0;
+  }
+  .readCards {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    gap: 12px;
   }
 }

@@ -1,3 +1,4 @@
+import copy from '@/data/page-copy.json';
 import OwnerEdit from '@/components/OwnerEdit';
 import type { Metadata } from 'next';
 import { getSeries } from '@/lib/content';
@@ -18,7 +19,7 @@ export default function NotesPage() {
   return (
     <>
       <OwnerEdit write={{ category: 'study', label: '새 학습 노트' }} />
-      <ShelfAll title="학습 노트" count={`${study.length}권`} intro="최근에 시작한 노트부터 놓았습니다.">
+      <ShelfAll title="학습 노트" count={`${study.length}권`} intro={copy['/shelf/notes'].소개}>
         <div className={s.bookRail}>
           <JournalRail kind="book" noun="권" track="shelf_all_open" entries={newestStudyFirst(study).map((v) => volumeEntry(v, volumeNumber(v, all)))} />
         </div>

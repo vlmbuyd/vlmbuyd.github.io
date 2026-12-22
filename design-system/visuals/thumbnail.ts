@@ -88,6 +88,20 @@ export function bareLayout(seed: string, shape: ThumbShape) {
   return { W, H, transform: placeDoodle(W / 2, H / 2, scale, rot), logoTransform: placeLogo(W / 2, H / 2, unit * c.logo, rot) };
 }
 
+/** 단색 카드: 바탕은 한 색으로만 칠하고, 낙서는 가운데에 작게 살짝 기울여 놓습니다. */
+export function solidLayout(seed: string, shape: ThumbShape) {
+  const c = COMPOSITION.solid;
+  const [W, H] = THUMB_SIZES[shape];
+  const r = rng(seed + shape + 'solid');
+  const unit = Math.min(W, H);
+  const rot = (r() - 0.5) * c.tilt;
+  const scale = (unit * c.scale) / 200;
+  return { W, H, transform: placeDoodle(W / 2, H / 2, scale, rot), logoTransform: placeLogo(W / 2, H / 2, unit * c.logo, rot) };
+}
+
+/** 단색 카드의 바탕색. 글의 색연필을 먹으로 한 톤 눌러 칠합니다. */
+export const solidBg = (art: ArtColors) => (/^#[0-9a-f]{6}$/i.test(art.bg) ? hexMix(art.bg, INK, MIX.solidBg) : art.bg);
+
 /** 연필 자국 하나를 SVG 조각으로. 사이트 컴포넌트도 같은 경로를 씁니다. */
 export function markPath(m: PencilMark): { d?: string; dot?: { cx: number; cy: number; r: number } } {
   if (m.kind === 0) return { d: `M${f(m.x - m.s)} ${f(m.y)} L${f(m.x + m.s)} ${f(m.y)} M${f(m.x)} ${f(m.y - m.s)} L${f(m.x)} ${f(m.y + m.s)}` };
@@ -147,6 +161,8 @@ export type ThumbOptions = {
   shape?: ThumbShape;
   /** 글 상세 머리처럼 바탕 없이 그림만. 선 색은 화면 테마를 따릅니다. */
   bare?: boolean;
+  /** 색연필 한 색만 칠한 바탕 위의 같은 그림. 읽을거리 카드에 씁니다. */
+  solid?: boolean;
   /** 연필 필터 정의까지 넣어 파일 하나로도 보이게 합니다. 사이트 안에서는 false 로 둡니다. */
   standalone?: boolean;
   /** standalone 으로 바탕 없는 그림을 뽑을 때의 화면 테마. 기본은 어두운 화면 */
@@ -169,6 +185,12 @@ export function thumbnailSvg(o: ThumbOptions): string {
     const theme = o.standalone ? (o.theme ?? 'dark') : 'site';
     const g = doodleGroup(o.strokes, barePaint(art, theme), L.transform);
     return `${open}${theme !== 'site' ? `<rect width="${W}" height="${H}" fill="${THEMES[theme].bg}"/>` : ''}${g}</svg>`;
+  }
+
+  if (o.solid) {
+    const L = solidLayout(art.seed, shape);
+    const g = doodleGroup(o.strokes, paperPaint(art), L.transform);
+    return `${open}<rect width="${W}" height="${H}" fill="${solidBg(art)}"/>${g}</svg>`;
   }
 
   if (art.look === 'paper') {

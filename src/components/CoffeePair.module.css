@@ -1,0 +1,58 @@
+.pair {
+  position: relative;
+  display: block;
+  line-height: 0;
+}
+.pair > span {
+  display: block;
+}
+.steam {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.steam path {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  filter: url(#pencil);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pair:hover .steam path {
+    animation: steam 2.2s ease-out infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pair:hover .steam path {
+    stroke-dashoffset: 0;
+    opacity: 0.8;
+  }
+}
+/* 아래에서 위로 그려지며 올라가다 흐려집니다. */
+@keyframes steam {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  20% {
+    opacity: 0.9;
+  }
+  60% {
+    stroke-dashoffset: 0;
+    opacity: 0.7;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}

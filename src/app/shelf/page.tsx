@@ -1,4 +1,5 @@
-import OwnerEdit from '@/components/OwnerEdit';
+import copy from '@/data/page-copy.json';
+import { lineBreaks } from '@/components/Lines';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Doodle from '@/components/Doodle';
@@ -9,7 +10,11 @@ import { newestStudyFirst, personalSeries, recentFirst, seriesStatus, SHELF_PREV
 import { vars } from '@/lib/css';
 import Shelves from './Shelves';
 import BookList from './BookList';
+import HangingSpider from './HangingSpider';
+import IntroNote from './IntroNote';
+import SisyphusArt from './SisyphusArt';
 import JournalRail, { type RailEntry } from './JournalRail';
+import ReviewCards from './ReviewCards';
 import Volume from './Volume';
 import { journalEntry } from './entries';
 import SeriesPreview from './SeriesPreview';
@@ -17,7 +22,7 @@ import s from './library.module.css';
 
 export const metadata: Metadata = {
   title: '서재',
-  description: '주제를 정해 공부한 노트와 여러 편에 나눠 쓴 시리즈, 서평과 감상평, 일기를 모았습니다.',
+  description: '주제를 정해 공부한 노트와 여러 편에 나눠 쓴 시리즈, 서평과 감상평, 지나온 날의 기록을 모았습니다.',
 };
 
 function bookEntry(b: Book): RailEntry {
@@ -49,7 +54,7 @@ export default function ShelfPage() {
         <h2>
           학습 노트 <small>{study.length}권</small>
         </h2>
-        <p>책 한 권이나 주제 하나를 정해 두고 공부하며 정리한 기록입니다.</p>
+        <p data-page-field="학습 노트">{lineBreaks(copy['/shelf']['학습 노트'])}</p>
       </div>
       <div className={s.volumes}>
         {newestStudyFirst(study)
@@ -70,7 +75,7 @@ export default function ShelfPage() {
           <h2>
             시리즈 <small>{writing.length}개</small>
           </h2>
-          <p>하나의 이야기를 여러 편에 나눠 썼습니다.</p>
+          <p data-page-field="시리즈">{lineBreaks(copy['/shelf']['시리즈'])}</p>
         </div>
       )}
       <div className={s.series}>
@@ -86,12 +91,35 @@ export default function ShelfPage() {
     <JournalRail key={status} kind="book" noun="책" track="book_open" entries={books.filter((b) => b.status === status).map(bookEntry)} />,
   ];
 
+  const introLines = (
+    <>
+      <p data-page-field="서평과 감상평 1">{lineBreaks(copy['/shelf']['서평과 감상평 1'])}</p>
+      <p data-page-field="서평과 감상평 2">{lineBreaks(copy['/shelf']['서평과 감상평 2'])}</p>
+      <p data-page-field="서평과 감상평 3">{lineBreaks(copy['/shelf']['서평과 감상평 3'])}</p>
+      <p data-page-field="서평과 감상평 4">{lineBreaks(copy['/shelf']['서평과 감상평 4'])}</p>
+    </>
+  );
+  // 서평 곁에는 돌을 밀어 올리는 시지프스, 감상평 곁에는 자유의 날개 문장과 나뭇잎 머리띠.
   const recordsIntro = (
-    <div className={s.recordsIntro}>
-      <p>평소에 책과 영화, 애니메이션과 드라마를 즐겨 봅니다.</p>
-      <p>보는 데서 그치지 않고 작품이 건네는 이야기를 한동안 곱씹어 보는 편입니다.<br />그렇게 오래 남은 생각들을 이곳에 하나씩 적어 두었습니다.</p>
-      <p>읽다가 마음에 와닿거나 인상적인 문장을 만나면 하나씩 저장해 두는 습관이 있습니다.<br />그 문장들을 이곳에 함께 기록해 두었고, 곁을 떠돌던 소소한 생각들도 붙잡아 조금씩 덧붙여 두었습니다.</p>
-    </div>
+    <IntroNote label="서평 소개" seed="records" art={<SisyphusArt />}>
+      {introLines}
+    </IntroNote>
+  );
+  const reviewsIntro = (
+    <IntroNote
+      label="감상평 소개"
+      seed="reviews"
+      art={
+        <span className={s.artPair}>
+          {/* 보내 준 문장 그림과 머리띠 사진의 윤곽을 따라 블로그 낙서 결(분필 같은 연필 선, 거친 칠)로 다시 그린 그림.
+              활동, 프로젝트 머리 그림처럼 늘 천천히 떠다니며 선이 꿈틀거리고, 마우스를 올리면 더 살아납니다. */}
+          <img className={s.band} src="/photos/review-headband.webp" alt="" width={520} height={188} loading="lazy" decoding="async" />
+          <img className={s.emblem} src="/photos/review-wings.webp" alt="" width={260} height={334} loading="lazy" decoding="async" />
+        </span>
+      }
+    >
+      {introLines}
+    </IntroNote>
   );
 
   const records = (
@@ -104,13 +132,21 @@ export default function ShelfPage() {
 
   const reviewsPanel = (
     <>
-      {recordsIntro}
+      <HangingSpider />
+      {reviewsIntro}
       {screenReviews.length ? (
-        <JournalRail noun="감상평" entries={screenReviews.map(journalEntry)} />
+        <>
+          <div className={s.shelfHead}>
+            <h2>
+              감상평 <small>{screenReviews.length}편</small>
+            </h2>
+          </div>
+          <ReviewCards posts={[...screenReviews].sort((a, b) => b.data.date.getTime() - a.data.date.getTime())} />
+        </>
       ) : (
         <div className={s.emptyReviews}>
           <Doodle name="clapper" ink="var(--text)" paper="var(--surface-2)" />
-          <p>아직 올린 감상평이 없습니다.</p>
+          <p data-page-field="감상평이 없을 때">{lineBreaks(copy['/shelf']['감상평이 없을 때'])}</p>
         </div>
       )}
     </>
@@ -118,7 +154,6 @@ export default function ShelfPage() {
 
   return (
     <div className="wrap">
-      <OwnerEdit write={{ category: 'study', label: '새 학습 노트' }} />
       <Shelves dev={dev} records={records} reviews={reviewsPanel} />
     </div>
   );

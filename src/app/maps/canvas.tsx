@@ -1,6 +1,6 @@
 import type { CanvasData } from './atlas/atlas-renderer';
 import { toBoard } from './board';
-import { canvasSchema, type Canvas } from './model';
+import { canvasSchema, MAP_IMAGE, type Canvas } from './model';
 import s from './map.module.css';
 
 const paths = {
@@ -33,9 +33,9 @@ export function toAtlas(c: Canvas): CanvasData {
   return {
     nodes: c.nodes.map((n) => {
       const color = n.color?.toLowerCase() === '#ffffff' ? undefined : n.color;
-      return n.type === 'group'
-        ? { id: n.id, type: 'group', x: n.x, y: n.y, width: n.width, height: n.height, label: n.label, color }
-        : { id: n.id, type: 'text', x: n.x, y: n.y, width: n.width, height: n.height, text: n.text ?? '', color };
+      if (n.type === 'group') return { id: n.id, type: 'group', x: n.x, y: n.y, width: n.width, height: n.height, label: n.label, color };
+      if (n.type === 'file') return { id: n.id, type: 'file', x: n.x, y: n.y, width: n.width, height: n.height, file: n.file ?? '', color };
+      return { id: n.id, type: 'text', x: n.x, y: n.y, width: n.width, height: n.height, text: n.text ?? '', color };
     }),
     edges: c.edges,
   };
@@ -50,8 +50,8 @@ export function fromFile(text: string): Canvas {
 
 /** 편집기의 문서를 블로그 저장소 형식의 .canvas 글로 바꿉니다. 기존 파일과 같은 키 순서를 지켜 커밋 차이를 작게 합니다. */
 export function toFile(doc: CanvasData): string {
-  if (doc.nodes.some((n) => n.type !== 'text' && n.type !== 'group')) {
-    throw Error('블로그에는 글 카드와 그룹만 올릴 수 있어요. 링크나 그림 카드를 지운 뒤 저장해 주세요.');
+  if (doc.nodes.some((n) => n.type !== 'text' && n.type !== 'group' && !(n.type === 'file' && MAP_IMAGE.test(n.file)))) {
+    throw Error('블로그에는 글 카드, 그룹, /map-media/ 아래 그림 카드만 올릴 수 있어요. 링크나 다른 파일 카드를 지운 뒤 저장해 주세요.');
   }
   if (!doc.nodes.length) throw Error('카드가 하나도 없어서 저장하지 않았어요.');
   const nodes = doc.nodes.map((n) => ({
@@ -59,6 +59,7 @@ export function toFile(doc: CanvasData): string {
     type: n.type,
     text: n.type === 'text' ? n.text : undefined,
     label: n.type === 'group' ? n.label || undefined : undefined,
+    file: n.type === 'file' ? n.file : undefined,
     x: Math.round(n.x),
     y: Math.round(n.y),
     width: Math.round(n.width),

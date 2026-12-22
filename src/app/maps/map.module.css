@@ -380,7 +380,8 @@
   --atlas-text-3: var(--text-3);
   --atlas-line: var(--line);
   --atlas-line-strong: color-mix(in srgb, var(--graphite) 72%, var(--bg));
-  --atlas-edge-default: var(--graphite);
+  /* 선은 카드 글보다 한 걸음 물러나게 바탕 쪽으로 섞어 채도와 밝기를 낮춥니다. */
+  --atlas-edge-default: color-mix(in srgb, var(--graphite) 48%, var(--bg));
   --atlas-accent: var(--accent);
   --atlas-accent-soft: var(--accent-soft);
   --atlas-shadow: none;

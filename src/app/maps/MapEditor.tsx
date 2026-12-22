@@ -5,7 +5,7 @@ import { Editor } from './atlas/atlas-editor';
 import { parseCanvas, type CanvasData } from './atlas/atlas-renderer';
 import './atlas/atlas-editor.css';
 import { writeFile } from './github';
-import type { Canvas } from './model';
+import { MAP_ASSETS, type Canvas } from './model';
 import { fromFile, toAtlas, toFile, type Sync } from './canvas';
 import s from './map.module.css';
 
@@ -120,6 +120,7 @@ export default function MapEditor({ base, draftKey, title, path, sha, onDraft, o
       className={s.frame}
       value={version ? doc.current : start}
       onChange={change}
+      assets={MAP_ASSETS}
       fitText
       actions={
         <div className={s.saveBar}>

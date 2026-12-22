@@ -34,6 +34,7 @@ design-system/
 | --- | --- |
 | `src/app/layout.tsx` | `@ds/tokens.css` 를 맨 먼저 불러오고, 브라우저 테마 색도 토큰에서 |
 | `src/styles/global.css` | 토큰 블록 없이 CSS 변수만 씀 |
+| `src/lib/writingBoxes.ts`, `src/styles/prose.css` | 편집기와 본문에서 인용문, 콜아웃, 접기에 쓰는 다섯 색(`WRITING_COLORS`)과 테마별 농도(`WRITING_MIX`) |
 | `src/components/PencilDefs.tsx` | 연필 결 필터(`pencilDefs`) |
 | `src/components/Thumbnail.tsx` | 썸네일 구도(`nightLayout`, `paperLayout`, `bareLayout`)와 칠 색 |
 | `src/components/Doodle.tsx`, `ActivityMark.tsx`, `ChapterArt.tsx` | 선 굵기, 점선 간격, 칠 어긋남, 활동 그림 칠 |
@@ -44,6 +45,7 @@ design-system/
 | `src/lib/visuals` | 그림 엔진 전체를 다시 내보냄. 편집기와 마크다운이 씀 |
 | `skills/blog-visuals` | AI가 따르는 스킬. 이 폴더의 규칙, 틀, 검사기를 씀 |
 | `/studio/design` | 토큰, 틀, 좋은 예와 나쁜 예를 휴대폰, 태블릿, PC 폭으로 미리 보고 검사 |
+| [글 블록 색상](https://vlmbuyd.github.io/studio/design/#writing-colors) | 글에서 쓸 색을 골라 다크 모드와 라이트 모드에서 나란히 비교 |
 
 블로그 코드는 `@ds/...` 경로로만 이 폴더를 부릅니다(`tsconfig.json` 의 paths). 이 폴더는 블로그 코드(`@/...`), React, Next 를 부르지 않습니다. `scripts/check.mjs` 가 지킵니다.
 

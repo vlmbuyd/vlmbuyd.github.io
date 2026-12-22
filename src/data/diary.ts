@@ -1,25 +1,70 @@
-/**
- * 일기장에서 연도가 바뀌는 곳에 붙이는 머리말. 그 해 일기에 적힌 것만으로 씁니다.
- */
-export const DIARY_YEARS: Record<number, { title: string; note: string }> = {
-  2026: {
-    title: '함께 만들고, 앞을 고민한 해',
-    note: '봄에 적은 리더와 깊이, 사람 사이의 거리에 대한 생각, 그리고 우아한테크코스에서 팀 프로젝트를 기획하고 만들며 쓴 일기입니다. 첫 회의와 첫 배포, 테코톡과 데모데이를 지나 내년을 고민하는 지금까지 적었습니다.',
-  },
-  2024: {
-    title: '작아지던 봄',
-    note: '2023년을 돌아보며 시작한 해입니다. 개강을 앞두고 처음 본 면접과 자기소개서 앞에서 흔들리던 날들, 그래도 조금 행복했던 날을 적었습니다.',
-  },
-  2023: {
-    title: '캠퍼스에서 보낸 봄',
-    note: '학교 캠퍼스와 기숙사에서 보낸 봄을 적었습니다. 시험 기간과 봄 축제, 처음 다녀온 예비군 훈련, 그리고 이제는 미쳐 보자고 다짐한 가을이 있습니다.',
+import copy from './page-copy.json';
+import type { PencilName } from '@ds/tokens';
+import type { PlanetId } from '@/components/Planet';
+
+export type DiaryCover = {
+  title: string;
+  note: string;
+  pencil: PencilName;
+  motif: string;
+  /** 우아한테크코스와 이어지는 해는 낙서 대신 공식 캐릭터 행성이를 둡니다. */
+  planet?: PlanetId;
+  photo?: string;
+};
+
+/** 서재와 연도별 첫 장에서 같은 소개를 씁니다. */
+export const DIARY_YEARS: Record<number, DiaryCover> = {
+  2021: {
+    title: copy['/diary']['2021년 제목'],
+    note: copy['/diary']['2021년 소개'],
+    pencil: 'sage',
+    motif: 'diaryhelmet',
+    photo: '/photos/diary-2021.webp',
   },
   2022: {
-    title: '전역을 앞두고',
-    note: '군 생활의 마지막 반년과 전역, 그 뒤로 이어진 생각들을 적었습니다. 사람과 배려, 어른이 된다는 것에 대한 글이 많습니다.',
+    title: copy['/diary']['2022년 제목'],
+    note: copy['/diary']['2022년 소개'],
+    pencil: 'ochre',
+    motif: 'diarydogtags',
+    photo: '/photos/diary-2022.webp',
   },
-  2021: {
-    title: '처음 적기 시작한 해',
-    note: '이 일기장의 첫 해입니다. 내 감정과 사람 사이의 일, 느린 나에 대해 오래 생각한 글들이 있습니다.',
+  2023: {
+    title: copy['/diary']['2023년 제목'],
+    note: copy['/diary']['2023년 소개'],
+    pencil: 'rose',
+    motif: 'diarybrowser',
+    photo: '/photos/diary-2023.webp',
   },
+  2024: {
+    title: copy['/diary']['2024년 제목'],
+    note: copy['/diary']['2024년 소개'],
+    pencil: 'clay',
+    motif: 'diarycommits',
+    photo: '/photos/diary-2024.webp',
+  },
+  2025: {
+    title: copy['/diary']['2025년 제목'],
+    note: copy['/diary']['2025년 소개'],
+    pencil: 'lavender',
+    motif: 'diarywindup',
+    photo: '/photos/diary-2025.webp',
+  },
+  2026: {
+    title: copy['/diary']['2026년 제목'],
+    note: copy['/diary']['2026년 소개'],
+    pencil: 'blue',
+    motif: 'diaryplanet',
+    planet: 'team',
+    photo: '/photos/diary-2026.webp',
+  },
+};
+
+/** 그 날의 이야기와 꼭 맞는 몇 장에만 작은 그림을 곁들입니다. 한 해에 한 장 정도로 아껴 씁니다. */
+export const DIARY_MARGIN: Record<string, string> = {
+  '2021-06-20': 'diarysparrow',
+  '2022-07-13': 'diaryboot',
+  '2023-05-11': 'diarysisyphus',
+  '2023-05-18': 'diaryfestival',
+  '2024-03-07': 'diary2024',
+  '2026-11-13': 'diary2026',
 };

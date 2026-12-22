@@ -4,13 +4,15 @@
  */
 import 'server-only';
 import type { WritePreset } from '@/components/OwnerEdit';
-import { getSeries, type Post, type Series } from './content';
+import { getSeries, isNote, postFile, type Post, type Series } from './content';
 
-export const postPath = (post: Post) => `content/posts/${post.data.category}/${post.id}.md`;
+export const postPath = postFile;
 
 /** 시리즈의 다음 노트. 앞 노트들의 파일 이름이 ts-04-... 처럼 생겼으면 같은 모양으로 이어 갑니다. */
 export function seriesPreset(series: Series): WritePreset {
-  const posts = series.posts;
+  // 공부 기록 책에는 블로그 글도 끼어 있으니, 다음 번호는 정리 노트만 보고 매깁니다.
+  const notes = series.posts.filter(isNote);
+  const posts = notes.length > 0 ? notes : series.posts;
   const next = Math.max(0, ...posts.map((p) => p.data.seriesOrder ?? 0)) + 1;
   const counts = new Map<string, number>();
   for (const p of posts) counts.set(p.data.category, (counts.get(p.data.category) ?? 0) + 1);

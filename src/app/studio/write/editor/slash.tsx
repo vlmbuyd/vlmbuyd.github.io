@@ -4,13 +4,14 @@
  * '/' 를 누르면 뜨는 블록 고르기 메뉴.
  * 메뉴 상태는 편집기 플러그인이 바꾸고, 화면은 React 가 그립니다.
  */
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { Extension, type Editor, type Range } from '@tiptap/react';
-import Suggestion from '@tiptap/suggestion';
+import Suggestion, { type SuggestionProps } from '@tiptap/suggestion';
 import { PluginKey } from '@tiptap/pm/state';
 import clsx from 'clsx';
 import s from '../write.module.css';
 import { keyLabel } from './keys';
+import { isTurnId, itemOfFirstParagraph, turnItemTo } from './blocks';
 
 export type BlockItem = {
   id: string;
@@ -25,80 +26,109 @@ export type BlockItem = {
 
 export const BLOCKS: BlockItem[] = [
   { id: 'p', label: '본문', hint: '보통 문단', icon: '¶', keys: 'text paragraph 본문 문단 글', shortcut: '⌘⌥0', run: (e) => e.chain().focus().setParagraph().run() },
+  { id: 'h1', label: '제목 1', hint: '# 본문에서 가장 큰 제목', icon: 'H1', keys: 'h1 1 heading1 title1 제목1', shortcut: '⌘⌥1', run: (e) => e.chain().focus().setHeading({ level: 1 }).run() },
   { id: 'h2', label: '큰 제목', hint: '## 목차에 나오는 제목', icon: 'H2', keys: 'h2 heading title 제목 큰제목', shortcut: '⌘⌥2', run: (e) => e.chain().focus().setHeading({ level: 2 }).run() },
   { id: 'h3', label: '중간 제목', hint: '### 목차에 나오는 작은 제목', icon: 'H3', keys: 'h3 heading 제목 중간', shortcut: '⌘⌥3', run: (e) => e.chain().focus().setHeading({ level: 3 }).run() },
-  { id: 'h4', label: '작은 제목', hint: '#### 목차에는 안 나와요', icon: 'H4', keys: 'h4 heading 제목 작은', shortcut: '⌘⌥4', run: (e) => e.chain().focus().setHeading({ level: 4 }).run() },
-  { id: 'ul', label: '글머리 목록', hint: '- 로 시작하는 목록', icon: '•', keys: 'ul bullet list 목록 글머리', shortcut: '⌘⇧8', run: (e) => e.chain().focus().toggleBulletList().run() },
-  { id: 'ol', label: '번호 목록', hint: '1. 로 시작하는 목록', icon: '1.', keys: 'ol ordered number list 번호 목록', shortcut: '⌘⇧7', run: (e) => e.chain().focus().toggleOrderedList().run() },
-  { id: 'task', label: '할 일 목록', hint: '- [ ] 체크 상자', icon: '☐', keys: 'todo task check 할일 체크', shortcut: '⌘↵', run: (e) => e.chain().focus().toggleTaskItem().run() },
+  { id: 'h4', label: '작은 제목', hint: '#### 목차에는 안 나와요', icon: 'H4', keys: 'h4 heading 제목 작은', run: (e) => e.chain().focus().setHeading({ level: 4 }).run() },
+  { id: 'ul', label: '글머리 목록', hint: '줄 앞에 - 입력 후 띄어쓰기', icon: '•', keys: 'ul bullet list 목록 글머리 글머리기호 불릿', shortcut: '⌘⌥5', run: (e) => e.chain().focus().toggleBulletList().run() },
+  { id: 'ol', label: '번호 목록', hint: '줄 앞에 1. 입력 후 띄어쓰기', icon: '1.', keys: 'ol ordered number list 번호 목록 숫자', shortcut: '⌘⌥6', run: (e) => e.chain().focus().toggleOrderedList().run() },
+  { id: 'task', label: '할 일 목록', hint: '줄 앞에 [] 입력 후 띄어쓰기', icon: '☐', keys: 'todo task check 할일 체크', shortcut: '⌘⌥4', run: (e) => e.chain().focus().toggleTaskItem().run() },
   { id: 'quote', label: '인용', hint: '> 로 시작하는 인용', icon: '❝', keys: 'quote blockquote 인용', shortcut: '⌘⇧B', run: (e) => e.chain().focus().toggleBlockquote().run() },
-  { id: 'question', label: '궁금한 점', hint: '학습 노트의 질문 상자 (?? 띄어쓰기)', icon: '?', keys: 'question callout 질문 궁금 상자', shortcut: '⌘⇧Q', run: (e) => e.chain().focus().toggleQuestion().run() },
-  { id: 'code', label: '코드', hint: '``` 코드 블록', icon: '{}', keys: 'code codeblock 코드', shortcut: '⌘⌥C', run: (e) => e.chain().focus().toggleCodeBlock().run() },
+  { id: 'accordion', label: '접기 블록', hint: '제목을 눌러 내용을 접고 펼쳐요', icon: '▸', keys: 'accordion toggle details 접기 펼치기 접었다 토글 아코디언 아코디온 요약 책내용정리 스터디', run: (e) => e.chain().focus().wrapIn('accordion').run() },
+  { id: 'question', label: '콜아웃', hint: '궁금한 점, 핵심 등 종류와 색을 골라요', icon: '?', keys: 'question callout tip warning note conclusion open 질문 궁금 상자 핵심 덧붙임 경고 팁 책속문장 정리된결론 남은질문', shortcut: '⌘⇧Q', run: (e) => e.chain().focus().wrapIn('questionCallout').run() },
+  { id: 'code', label: '코드', hint: '``` 코드 블록', icon: '{}', keys: 'code codeblock 코드 코드블록', shortcut: '⌘⌥8', run: (e) => e.chain().focus().toggleCodeBlock().run() },
   { id: 'hr', label: '구분선', hint: '--- 가로줄', icon: '─', keys: 'hr divider line 구분선 가로줄', run: (e) => e.chain().focus().setHorizontalRule().run() },
   { id: 'table', label: '표', hint: '3 x 3 표', icon: '▦', keys: 'table 표', run: (e) => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
   { id: 'sketch', label: '본문 그림', hint: '앞뒤 문단을 읽고 손그림 도표를 그려요', icon: '✎', keys: 'sketch diagram figure 그림 도표 다이어그램 도식 시각화', run: () => {} },
   { id: 'map', label: '컨셉 맵', hint: '카드와 선으로 개념을 잇는 지도', icon: '◎', keys: 'map concept canvas mindmap 컨셉맵 개념 지도 캔버스 마인드맵 관계도', run: () => {} },
+  { id: 'map-ai', label: 'AI 컨셉 맵', hint: '앞뒤 문단을 읽고 AI 가 지도를 만들어요', icon: '◉', keys: 'ai map concept canvas mindmap 컨셉맵 개념 지도 캔버스 마인드맵 관계도 에이아이 자동', run: () => {} },
   { id: 'image', label: '사진', hint: '사진을 골라 넣어요. 붙여 넣기와 끌어 놓기도 돼요', icon: '▣', keys: 'image photo picture 사진 그림 이미지', run: () => {} },
   { id: 'html', label: 'HTML 원문', hint: '마크다운으로 쓸 수 없는 것을 그대로', icon: '</>', keys: 'html raw 원문 태그', run: (e) => e.chain().focus().insertRawBlock().run() },
+  { id: 'help', label: '단축키와 쓰는 법', hint: '줄바꿈과 마크다운 입력 예시', icon: '?', keys: 'help shortcut keyboard 단축키 도움말 사용법 마크다운', shortcut: '⌘/', run: () => {} },
 ];
 
 /** 한글 자모를 떼지 않아도 찾을 수 있도록 공백만 무시하고 맞춰 봅니다. */
 export function findBlocks(query: string, items = BLOCKS) {
-  const q = query.trim().toLowerCase().replace(/\s+/g, '');
-  if (!q) return items;
-  return items.filter((i) => (i.label + i.keys).toLowerCase().replace(/\s+/g, '').includes(q));
+  const normalized = query.toLowerCase().replace(/\s+/g, '');
+  const q = normalized.replace(/^(?:turn|전환|바꾸기)/, '').replace(/^(?:제목|heading)?([1-4])$/, 'h$1');
+  const choices = /^(?:turn|전환|바꾸기)/.test(normalized) ? items.filter((i) => isTurnId(i.id) || ['ul', 'ol', 'task'].includes(i.id)) : items;
+  if (!q) return choices;
+  return choices.filter((i) => i.label.replace(/\s+/g, '').toLowerCase().includes(q) || i.keys.includes(q));
 }
 
 /* ── 메뉴 상태 ── */
 
-type MenuState = { open: boolean; items: BlockItem[]; index: number; rect: DOMRect | null; pick?: (item: BlockItem) => void };
-let menu: MenuState = { open: false, items: [], index: 0, rect: null };
+type MenuProps = SuggestionProps<BlockItem, BlockItem>;
+type MenuState = { props: MenuProps | null; items: BlockItem[]; index: number };
+const closed: MenuState = { props: null, items: [], index: 0 };
+let menu = closed;
+export const isSlashOpen = () => menu.props !== null;
 const listeners = new Set<() => void>();
 function setMenu(next: Partial<MenuState>) {
   menu = { ...menu, ...next };
   listeners.forEach((l) => l());
 }
 const subscribe = (l: () => void) => (listeners.add(l), () => listeners.delete(l));
-const closed: MenuState = { open: false, items: [], index: 0, rect: null };
+function updateMenu(props: MenuProps) {
+  if (props.query === menu.props?.query && menu.props.range.from === props.range.from) return;
+  // 마크다운의 표 안에는 여러 문단을 품은 상자를 넣을 수 없습니다.
+  const choices = props.editor.isActive('table') ? BLOCKS.filter(b => b.id !== 'question' && b.id !== 'accordion') : BLOCKS;
+  setMenu({ props, items: findBlocks(props.query, choices), index: 0 });
+}
 
-export const SlashCommand = Extension.create<{ onImage: () => void; onSketch: () => void; onMap: () => void }>({
+export const SlashCommand = Extension.create<{ onImage: () => void; onSketch: () => void; onMap: () => void; onMapAI: () => void; onHelp: () => void }>({
   name: 'slashCommand',
-  addOptions: () => ({ onImage: () => {}, onSketch: () => {}, onMap: () => {} }),
+  priority: 1200,
+  addOptions: () => ({ onImage: () => {}, onSketch: () => {}, onMap: () => {}, onMapAI: () => {}, onHelp: () => {} }),
   addProseMirrorPlugins() {
     const onImage = () => this.options.onImage();
     const onSketch = () => this.options.onSketch();
     const onMap = () => this.options.onMap();
+    const onMapAI = () => this.options.onMapAI();
     return [
       Suggestion<BlockItem, BlockItem>({
         editor: this.editor,
         pluginKey: new PluginKey('slashCommand'),
         char: '/',
         allowSpaces: false,
-        allow: ({ state, range }) => !state.doc.resolve(range.from).parent.type.spec.code,
-        items: ({ query }) => findBlocks(query),
+        floatingUi: { strategy: 'fixed' },
+        allow: ({ state, range }) => {
+          const pos = state.doc.resolve(range.from);
+          return !pos.parent.type.spec.code && !state.selection.$from.marks().some((mark) => mark.type.spec.code || mark.type.name === 'link');
+        },
         command: ({ editor, range, props }: { editor: Editor; range: Range; props: BlockItem }) => {
-          editor.chain().focus().deleteRange(range).run();
-          if (props.id === 'image') onImage();
+          // 문단 끝에서 ' /h2'로 바꿨다면 명령을 위해 띄운 한 칸도 지웁니다.
+          const pos = editor.state.doc.resolve(range.from);
+          const removeSpace = pos.parentOffset > 0 && pos.nodeBefore?.text?.endsWith(' ') && range.to === pos.end();
+          editor.commands.deleteRange({ from: range.from - (removeSpace ? 1 : 0), to: range.to });
+          const item = itemOfFirstParagraph(editor.state);
+          if (props.id === 'help') this.options.onHelp();
+          else if (props.id === 'image') onImage();
           else if (props.id === 'sketch') onSketch();
           else if (props.id === 'map') onMap();
-          else props.run(editor);
+          else if (props.id === 'map-ai') onMapAI();
+          else if (item != null && isTurnId(props.id)) {
+            const tr = turnItemTo(editor.state, item, props.id);
+            if (tr) editor.view.dispatch(tr.scrollIntoView());
+            editor.view.focus();
+          } else props.run(editor);
         },
         render: () => ({
-          onStart: (p) => setMenu({ open: true, items: p.items, index: 0, rect: p.clientRect?.() ?? null, pick: p.command }),
-          onUpdate: (p) => setMenu({ items: p.items, index: Math.min(menu.index, Math.max(0, p.items.length - 1)), rect: p.clientRect?.() ?? null, pick: p.command }),
-          onExit: () => setMenu({ open: false }),
-          onKeyDown: ({ event }) => {
-            if (!menu.open) return false;
+          onStart: updateMenu,
+          onUpdate: updateMenu,
+          onExit: () => setMenu(closed),
+          onKeyDown: ({ event, view }) => {
+            if (!menu.props || event.isComposing || view.composing || event.keyCode === 229 || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return false;
             const n = menu.items.length;
-            if (event.key === 'ArrowDown') return setMenu({ index: n ? (menu.index + 1) % n : 0 }), true;
-            if (event.key === 'ArrowUp') return setMenu({ index: n ? (menu.index - 1 + n) % n : 0 }), true;
+            if (!n) return false;
+            if (event.key === 'ArrowDown') return setMenu({ index: (menu.index + 1) % n }), true;
+            if (event.key === 'ArrowUp') return setMenu({ index: (menu.index - 1 + n) % n }), true;
             if (event.key === 'Enter' || event.key === 'Tab') {
               const item = menu.items[menu.index];
               if (!item) return false;
-              menu.pick?.(item);
+              menu.props.command(item);
               return true;
             }
-            if (event.key === 'Escape') return setMenu({ open: false }), true;
             return false;
           },
         }),
@@ -110,28 +140,52 @@ export const SlashCommand = Extension.create<{ onImage: () => void; onSketch: ()
 export function SlashMenu() {
   const state = useSyncExternalStore(subscribe, () => menu, () => closed);
   const list = useRef<HTMLDivElement>(null);
+  const { props, items, index } = state;
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (!props || !el) return;
+    // Tiptap이 스크롤이나 키보드 높이 변화를 추적합니다. 보이는 화면 양옆에 여백을 남깁니다.
+    return props.mount(el, {
+      onPosition: ({ x, y }) => {
+        const vv = window.visualViewport;
+        const top = vv?.offsetTop ?? 0;
+        const height = vv?.height ?? window.innerHeight;
+        const width = vv?.width ?? window.innerWidth;
+        el.style.maxHeight = `${Math.min(340, height * 0.45)}px`;
+        el.style.left = `${Math.max(8, Math.min(x, width - el.offsetWidth - 8))}px`;
+        el.style.top = `${Math.max(top + 8, Math.min(y, top + height - el.offsetHeight - 8))}px`;
+        el.style.visibility = 'visible';
+      },
+    });
+  }, [props]);
   useEffect(() => {
+    if (!props) return;
+    const dom = props.editor.view.dom;
+    dom.setAttribute('aria-controls', 'editor-block-options');
+    if (items[index]) dom.setAttribute('aria-activedescendant', `editor-block-${items[index].id}`);
     list.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
-  }, [state.index]);
-  if (!state.open || !state.rect) return null;
-  // 화면 아래쪽이 모자라면 위로 띄웁니다. (휴대폰 키보드가 올라와 있을 때)
-  const vh = window.visualViewport?.height ?? window.innerHeight;
-  const below = vh - state.rect.bottom > 280;
-  const style = below ? { top: state.rect.bottom + 6, left: state.rect.left } : { bottom: vh - state.rect.top + 6, left: state.rect.left };
+    return () => {
+      dom.removeAttribute('aria-controls');
+      dom.removeAttribute('aria-activedescendant');
+    };
+  }, [index, items, props]);
+  if (!props) return null;
   return (
-    <div className={s.slash} style={{ ...style, left: Math.min(style.left, window.innerWidth - 300) }} role="listbox" aria-label="블록 고르기" ref={list} onMouseDown={(e) => e.preventDefault()}>
-      {state.items.length === 0 ? (
-        <p className={s.slashEmpty}>맞는 블록이 없어요</p>
+    <div id="editor-block-options" className={s.slash} role="listbox" aria-label="블록 고르기" ref={list} onMouseDown={(e) => e.preventDefault()}>
+      {items.length === 0 ? (
+        <p className={s.slashEmpty} role="option" aria-disabled="true">맞는 블록이 없어요. Esc로 닫을 수 있어요.</p>
       ) : (
-        state.items.map((item, i) => (
+        items.map((item, i) => (
           <button
             key={item.id}
+            id={`editor-block-${item.id}`}
+            tabIndex={-1}
             type="button"
             role="option"
             aria-selected={i === state.index}
             className={clsx(s.slashItem, i === state.index && s.active)}
-            onMouseEnter={() => setMenu({ index: i })}
-            onClick={() => state.pick?.(item)}
+            onMouseMove={() => i !== index && setMenu({ index: i })}
+            onClick={() => props.command(item)}
           >
             <span className={s.slashIcon}>{item.icon}</span>
             <span className={s.slashText}>
