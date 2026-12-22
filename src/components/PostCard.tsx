@@ -6,6 +6,7 @@ import SharedThumb from './SharedThumb';
 import HashTags from './HashTags';
 import { formatDate } from '@/lib/format';
 import { vars } from '@/lib/css';
+import { mainTags } from '@/lib/cardTags';
 import { cardSky } from '@/lib/cosmos';
 import type { PostSummary } from '@/lib/content';
 import s from './PostCard.module.css';
@@ -42,7 +43,7 @@ export default function PostCard({ post, index = 0, showDescription = true }: { 
         {showDescription && post.description && <p className={s.desc}>{post.description}</p>}
       </div>
       <div className={s.meta}>
-        <HashTags tags={post.tags.slice(0, 2)} size="sm" className={s.tags} />
+        <HashTags tags={mainTags(post.tags)} size="sm" className={s.tags} />
         <time dateTime={post.date}>{formatDate(new Date(post.date), 'short')}</time>
       </div>
     </Link>

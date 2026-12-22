@@ -10,7 +10,7 @@ import s from './Wizard.module.css';
 
 /** 지나간 자리에 흩날리는 별가루와, 마법이 터질 때 퍼지는 빛 알갱이 수 */
 export const SPARKS = 18;
-export const BITS = 24;
+export const BITS = 32;
 /** 그림의 자리(viewBox). ShelfPlay 가 크기와 지팡이 끝 자리를 잴 때 씁니다. */
 export const WIZARD_BOX = { x: -6, y: -6, w: 124, h: 94 } as const;
 /** viewBox 안에서 지팡이 끝 구슬과 꼬리의 자리 */

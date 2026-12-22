@@ -24,6 +24,7 @@ import { CATEGORY_META } from '@/data/site';
 import { formatDate } from '@/lib/format';
 import { journalPhotoStyle } from '@/lib/journalPhoto';
 import { vars } from '@/lib/css';
+import { mainTags } from '@/lib/cardTags';
 import { feedTiles } from '@/lib/feedRhythm';
 import { groupPosts, popularRank, type PostSection, type PostTopic } from '@/lib/postGroups';
 import type { PostSummary } from '@/lib/content';
@@ -35,13 +36,6 @@ const VIEWS: View[] = ['all', 'article', 'journal'];
 const SECTIONS: PostSection[] = ['article', 'journal'];
 const viewLabel = (view: View) => (view === 'all' ? '전체' : CATEGORY_META[view].label);
 const sectionLabel = (post: PostSummary) => CATEGORY_META[post.category as PostSection]?.label ?? '글';
-
-/** 묶음을 열었을 때의 카드 머리 줄: 연재 글이면 몇 편인지, 아니면 묶음 이름이나 카드 아래 핵심 태그와 겹치지 않는 첫 태그 */
-const GENERIC_TAGS = ['회고', '감상'];
-function kindLabel(post: PostSummary, skip: readonly string[] = []) {
-  if (post.episode) return post.episode;
-  return post.tags.find((t) => !skip.includes(t) && !GENERIC_TAGS.includes(t) && !post.coreTags.includes(t)) ?? sectionLabel(post);
-}
 
 /** 사진이 있는 회고와 감상평은 찢어 낸 인화지처럼, 나머지는 글의 낙서 썸네일을 씁니다. */
 function Media({ post, className }: { post: PostSummary; className?: string }) {
@@ -87,7 +81,7 @@ function FeatureCard({ post, label }: { post: PostSummary; label: string }) {
           {post.episode && <p className={s.featureEpisode}>{post.episode}</p>}
           <h3 className={s.featureTitle}>{titleOf(post)}</h3>
           {post.description && <p className={s.featureDesc}>{post.description}</p>}
-          <HashTags tags={post.coreTags} size="sm" className={s.featureTags} />
+          <HashTags tags={mainTags(post.tags)} size="sm" className={s.featureTags} />
         </div>
         <Media post={post} className={s.featureMedia} />
       </div>
@@ -381,7 +375,7 @@ function Feed({ id, items, label, kindOf, end, staged }: { staged: boolean; id: 
                   date={post.date}
                   art={post.art}
                   photo={post.category === 'journal' ? post.photo : undefined}
-                  tags={post.coreTags}
+                  tags={post.cardTags}
                   size={wide ? 'wide' : 'small'}
                   tone="plain"
                 />
@@ -729,7 +723,7 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
               id={`${view}:${topic ?? ''}:${tag ?? ''}`}
               items={items}
               label={`${open?.title ?? (tag ? '#' + tag : viewLabel(view))} 글`}
-              kindOf={(post) => (open ? kindLabel(post, open.tags) : (post.episode ?? topicTitle(post)))}
+              kindOf={(post) => post.episode ?? topicTitle(post)}
               end={`${open?.title ?? (tag ? '#' + tag : viewLabel(view))} 글은 여기까지예요`}
             />
           </div>

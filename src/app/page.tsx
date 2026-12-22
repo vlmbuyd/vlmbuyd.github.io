@@ -8,18 +8,12 @@ import Contact from '@/components/Contact';
 import { AboutPath } from '@/components/AboutSections';
 import { artFor, getPosts, getProjects, toSummary, type PostSummary } from '@/lib/content';
 import { getBooks } from '@/lib/books';
-import { PENCILS, type PencilName } from '@ds/tokens';
 import '@/styles/home.css';
 import { POPULAR_POSTS } from '@/data/site';
 
 // 한 묶음에 다섯 편만 둡니다. 벨로그에서 반응이 좋았고 일하는 방식을 잘 보여 주는 글 세 편과 최근에 올린 글 두 편입니다. 홍보 성격의 글은 넣지 않습니다.
 // 썸네일은 글 머리말의 낙서와 색을 그대로 써서, 글을 고치면 이 카드도 같이 바뀝니다.
-// 사진만 있고 낙서가 없는 회고에만 여기서 낙서와 색을 빌려 줍니다.
 // 고르는 글은 src/data/site.ts 의 POPULAR_POSTS 한 곳에 적고, 글 전체 페이지의 "많이 읽힌 글"과 함께 씁니다.
-const PICK_ART: Record<string, { motif?: string; color?: PencilName }> = {
-  '아무도-대신-치러줄-수-없는-시험': { motif: 'stopwatch', color: 'rose' },
-};
-const picks = POPULAR_POSTS.map((id) => ({ id, ...PICK_ART[id] }));
 /*
  * 최근에 올린 글 두 칸은 손으로 고르지 않고, 새 글이 올라오면 빌드할 때마다 저절로 바뀝니다.
  * - 오르는 것: 개발 글(article), 회고(journal), 서재의 감상평(review) 한 편, 서재의 서평(독서 기록 한 권).
@@ -51,8 +45,8 @@ function recentCandidates(skip: string[]): Candidate[] {
       description: b.line || b.author,
       category: 'review',
       date: at.toISOString(),
-      coreTags: [],
-    tags: b.categories,
+      cardTags: [],
+      tags: b.categories,
       art: artFor({ seed: 'book-' + b.id, kind: 'review', motif: 'openbook', color: b.color, look: 'night' }),
     };
     return [{ post, at: at.valueOf(), dev: false, href: `/shelf/books/${b.id}`, kind: '서평' }];
@@ -71,19 +65,11 @@ const LAYOUT: Pick<BentoItem, 'size' | 'tone'>[] = [
 export default function Home() {
   const featured = getProjects().find((p) => p.id === 'knot');
   const all = getPosts();
-  const pickIds = picks.map((p) => p.id);
-  const popular = picks.flatMap(({ id, motif, color }) =>
-    all
-      .filter((p) => p.id === id)
-      .map((p) => {
-        const post = toSummary(p);
-        const own = !!p.data.motif;
-        const art = { ...post.art, ...(!own && motif && { motif }), ...(!own && !p.data.color && color && { bg: PENCILS[color] }) };
-        return { post: { ...post, art }, badge: '인기 글', group: 'popular' as const };
-      }),
+  const popular = POPULAR_POSTS.flatMap((id) =>
+    all.filter((p) => p.id === id).map((p) => ({ post: toSummary(p), badge: '인기 글', group: 'popular' as const })),
   );
   let others = popular.filter((p) => p.post.category !== 'article').length;
-  const recent = recentCandidates(pickIds)
+  const recent = recentCandidates(POPULAR_POSTS)
     .filter((c) => {
       if (c.dev) return true;
       if (others >= OTHER_MAX) return false;

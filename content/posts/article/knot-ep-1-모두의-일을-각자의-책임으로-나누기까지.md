@@ -4,8 +4,7 @@ description: "EP.1 모두의 일은 누구의 일도 아니었다"
 date: 2026-10-11T16:01:30.210Z
 updated: 2026-12-12T07:29:39.052Z
 category: article
-tags: ["knot", "역할 분담", "팀 협업"]
-coreTags: ["의사결정"]
+tags: ["knot", "의사결정", "역할 분담", "팀 협업"]
 series: velog-knot
 seriesOrder: 1
 source: "https://velog.io/@vlmbuyd/knot-EP.-1-모두의-일을-각자의-책임으로-나누기까지"

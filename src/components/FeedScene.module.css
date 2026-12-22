@@ -54,7 +54,7 @@
   }
 }
 .tail {
-  transform-origin: 37.6% 83.8%;
+  transform-origin: 40.1% 84.4%;
   animation: tail 3.4s ease-in-out infinite alternate;
   will-change: transform;
 }
@@ -66,14 +66,8 @@
     transform: rotate(7deg);
   }
 }
-/* 고개는 커서 쪽을 조금 늦게 따라갑니다(--turn: 왼쪽 끝 -1, 오른쪽 끝 1). 평소 움직임은 transform, 손을 올린 반응은 rotate 와 translate 로 나눠 겹칩니다. */
-.head,
-.nod {
-  rotate: calc(var(--turn, 0) * 11deg);
-  transition: rotate 520ms var(--ease);
-}
 .head {
-  transform-origin: 55.2% 75%;
+  transform-origin: 53.9% 77.6%;
   animation: sway 5.8s ease-in-out infinite alternate;
   will-change: transform;
 }
@@ -86,7 +80,7 @@
   }
 }
 .flower {
-  transform-origin: 73.4% 92.5%;
+  transform-origin: 70.1% 91.7%;
   animation: flower 3.1s ease-in-out infinite alternate;
   will-change: transform;
 }
@@ -100,7 +94,7 @@
 }
 /* 여우는 한참 하늘을 보다가 이따금 아이 쪽으로 고개를 기울입니다. */
 .nod {
-  transform-origin: 40% 78.4%;
+  transform-origin: 42% 80.1%;
   animation: nod 11s var(--ease-in-out) infinite;
   will-change: transform;
 }
@@ -108,71 +102,44 @@
   0%,
   52%,
   100% {
-    transform: rotate(-7deg);
+    transform: rotate(-5deg);
   }
   60%,
   90% {
     transform: rotate(5deg);
   }
 }
-/* 손을 올리면: 아이가 하늘을 가리키고, 바람이 세지고, 여우가 폴짝 뛰어 꼬리를 흔듭니다. */
-.arm {
-  opacity: 0;
-  transform: rotate(96deg);
-  transform-origin: 59.3% 77.4%;
-  transition:
-    transform 460ms var(--ease),
-    opacity 120ms 300ms;
+/* 손을 올리면 둘이 엉덩이는 그대로 두고 서로에게 탁 기댑니다. 평소 움직임은 transform, 기대는 몸짓은 rotate 로 나눠 겹칩니다. */
+.fox,
+.child,
+.head,
+.nod {
+  transition: rotate 620ms var(--ease);
 }
-.scene:hover .arm {
-  opacity: 1;
-  transform: rotate(0);
-  transition:
-    transform 620ms var(--spring) 160ms,
-    opacity 100ms 160ms;
+.fox {
+  transform-origin: 43.5% 86.7%;
 }
-.scene:hover .wave {
-  animation-duration: 960ms;
-  animation-delay: calc((var(--k) - 12) * 80ms);
+.child {
+  transform-origin: 51% 86.6%;
+}
+.scene:hover :is(.fox, .child, .head, .nod) {
+  transition: rotate 460ms var(--spring);
 }
 .scene:hover .fox {
-  animation: hop 620ms var(--ease-in-out);
+  rotate: 8deg;
 }
-.scene:hover .tail {
-  animation:
-    tail 3.4s ease-in-out infinite alternate,
-    hop 620ms var(--ease-in-out),
-    wag 380ms ease-in-out 200ms infinite;
+.scene:hover .child {
+  rotate: -5deg;
+}
+.scene:hover :is(.head, .nod) {
+  animation-play-state: paused;
+  transition-delay: 90ms;
 }
 .scene:hover .nod {
-  animation:
-    nod 11s var(--ease-in-out) infinite,
-    hop 620ms var(--ease-in-out);
+  rotate: 9deg;
 }
-@keyframes hop {
-  0%,
-  72%,
-  100% {
-    translate: 0 0;
-  }
-  34% {
-    translate: 0 -9px;
-  }
-  86% {
-    translate: 0 -2px;
-  }
-}
-@keyframes wag {
-  0%,
-  100% {
-    rotate: 0deg;
-  }
-  30% {
-    rotate: 9deg;
-  }
-  75% {
-    rotate: -7deg;
-  }
+.scene:hover .head {
+  rotate: -8deg;
 }
 /* 별똥별은 한 번 긋고 사라집니다. */
 .meteor {
@@ -202,14 +169,10 @@
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
-  .scene :is(.star, .wave, .fox, .head, .flower),
-  .scene:hover :is(.wave, .fox) {
+  .scene :is(.star, .wave, .tail, .nod, .head, .flower) {
     animation: none;
   }
-  .scene :is(.head, .nod) {
-    rotate: none;
-  }
-  .scene .arm {
+  .scene :is(.fox, .child, .head, .nod) {
     transition: none;
   }
   .meteor {

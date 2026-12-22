@@ -4,8 +4,7 @@ description: "React의 Render Phase와 Commit Phase 과정"
 date: 2025-08-11T06:49:57.197Z
 updated: 2026-12-15T19:16:28.027Z
 category: article
-tags: ["React", "렌더링", "Virtual DOM"]
-coreTags: ["가상 DOM"]
+tags: ["React", "가상 DOM", "렌더링"]
 series: velog-react
 seriesOrder: 1
 source: "https://velog.io/@vlmbuyd/React는-어떻게-렌더링할까-feat.-Render-Commit"
