@@ -11,6 +11,14 @@
   mask: var(--fill-mask) center / contain no-repeat;
   background: var(--p-fill);
 }
+/* 선으로 둘러싸인 칸 하나. 네 칸을 나란히 담은 그림에서 제 차례만 꺼내 씁니다. */
+.part {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: var(--paint-mask) var(--at) 0 / 400% 100% no-repeat;
+  mask: var(--paint-mask) var(--at) 0 / 400% 100% no-repeat;
+  background: var(--p-part);
+}
 .ink {
   -webkit-mask-image: var(--ink-mask);
   mask-image: var(--ink-mask);

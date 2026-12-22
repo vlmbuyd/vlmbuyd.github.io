@@ -728,15 +728,21 @@
 .cover[data-phase='in'] .coverArt {
   animation: fadeIn 420ms var(--ease) 660ms backwards;
 }
-/* 우아한테크코스는 낙서 대신 행성이를 놓습니다. 다른 낙서처럼 몸통은 종이로 비워 두고 모자만 색연필로 칠합니다. */
+/* 우아한테크코스는 낙서 대신 행성이를 놓습니다. 다른 낙서처럼 선 안쪽을 칸마다 색연필로 옅게 칠하고, 한 군데만 진하게 두지 않습니다. */
 .coverPlanet {
   display: block;
   width: 100%;
 }
+.coverPlanet {
+  --paint-body: color-mix(in oklab, var(--pencil-oat) calc(var(--soak) - 20%), var(--paper-raised));
+  --paint-ring: color-mix(in oklab, var(--pencil-ochre) var(--soak), var(--paper-raised));
+  --paint-thing: color-mix(in oklab, var(--pencil-blue) var(--soak), var(--paper-raised));
+  --paint-star: color-mix(in oklab, var(--pencil-ochre) calc(var(--soak) + 18%), var(--paper-raised));
+  --soak: 46%;
+}
 .coverPlanet > :first-child {
-  background: linear-gradient(30deg, transparent 62%, color-mix(in oklab, var(--topic) 72%, var(--ink)) 62%) var(--paper-raised);
+  background: var(--paper-raised);
   opacity: 1;
-  translate: 2px 1.5px;
 }
 .coverArt svg {
   display: block;
