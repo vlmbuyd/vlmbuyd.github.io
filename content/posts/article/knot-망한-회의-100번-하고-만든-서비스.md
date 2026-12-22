@@ -4,8 +4,7 @@ description: "EP.2 \"그거 어떻게 하기로 했더라?\"에 답하는 서비
 date: 2026-10-19T06:18:46.759Z
 updated: 2026-12-16T04:35:01.792Z
 category: article
-tags: ["knot", "서비스 기획", "팀 협업"]
-coreTags: ["서비스 기획", "도그푸딩"]
+tags: ["knot", "서비스 기획", "도그푸딩", "팀 협업"]
 series: velog-knot
 seriesOrder: 2
 source: "https://velog.io/@vlmbuyd/knot-망한-회의-100번-하고-만든-서비스"

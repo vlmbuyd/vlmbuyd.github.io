@@ -4,8 +4,7 @@ description: "EP.3 AI는 더 잘 쓰고, 사람은 더 믿기로 했습니다"
 date: 2026-11-17T08:33:23.450Z
 updated: 2026-12-17T00:51:44.513Z
 category: article
-tags: ["AI 워크플로우", "팀 협업", "knot"]
-coreTags: ["하네스"]
+tags: ["AI 워크플로우", "하네스", "팀 협업", "knot"]
 series: velog-knot
 seriesOrder: 3
 source: "https://velog.io/@vlmbuyd/팀-AI-워크플로우를-만들고-결정권을-나누기까지"

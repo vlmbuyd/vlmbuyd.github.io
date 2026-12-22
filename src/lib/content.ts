@@ -2,6 +2,7 @@
  * content 폴더의 마크다운을 읽어 오는 곳. 빌드할 때 서버에서만 실행됩니다.
  * 파일 이름(확장자 제외)이 곧 주소입니다. 이름이 _ 로 시작하는 파일은 건너뜁니다.
  */
+import { cardTags } from './cardTags';
 import 'server-only';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -225,8 +226,8 @@ export type PostSummary = {
   category: Post['data']['category'];
   date: string;
   tags: string[];
-  /** 카드에 다는 핵심 태그. 두 개까지이고 없을 수도 있습니다. */
-  coreTags: string[];
+  /** tags 에서 고른, 작은 카드에 다는 태그. 두 개까지이고 없을 수도 있습니다. */
+  cardTags: string[];
   art: ReturnType<typeof artFor>;
   logo?: string;
   photo?: string;
@@ -255,7 +256,7 @@ export function toSummary(post: Post): PostSummary {
     category: d.category,
     date: d.date.toISOString(),
     tags: d.tags,
-    coreTags: d.coreTags,
+    cardTags: cardTags(d.tags, d.title),
     art: postArt(post),
     logo: d.logo,
     photo: d.photo,
