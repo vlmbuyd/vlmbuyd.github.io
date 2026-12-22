@@ -13,7 +13,7 @@ const TAG = /^desktop-v(\d+)\.(\d+)\.(\d+)$/;
 const APP_ID = 'io.github.vlmbuyd.studio';
 /** 앱 바로 옆에 둡니다. 같은 디스크라서 이름만 바꿔 한 번에 갈아 끼울 수 있습니다. */
 const WORK = '.blog-update';
-const STALLED = 60_000;
+const STALLED = 20_000;
 
 const parts = version => version.split('.').map(Number);
 function newer(a, b) {
@@ -37,10 +37,28 @@ function latest(releases, current) {
   return found;
 }
 
-async function check(current, get = fetch) {
-  const res = await get(LIST, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
-  if (!res.ok) throw new Error('GitHub에서 새 버전을 확인하지 못했어요. 잠시 뒤에 다시 눌러 주세요.', { cause: new Error(`list ${res.status}`) });
-  return latest(await res.json(), current);
+/** 앞의 방법이 끊기면 다음 방법으로 다시 해 봅니다. Electron의 net.fetch 는 GitHub 파일 서버와의 연결을 가끔 놓치고, Node의 fetch 는 회사 프록시를 모르므로 둘을 번갈아 씁니다. */
+async function attempt(ways, job) {
+  let last;
+  for (const get of ways) {
+    try { return await job(get); } catch (error) { last = error; }
+  }
+  throw last;
+}
+
+/** 토큰이 있으면 붙입니다. 토큰 없이 물으면 같은 인터넷을 쓰는 사람들과 한 시간에 60번을 나눠 씁니다. */
+async function check(current, ways, token) {
+  try {
+    return await attempt(ways, async get => {
+      const ask = auth => get(LIST, { headers: { Accept: 'application/vnd.github+json', ...auth }, cache: 'no-store', signal: AbortSignal.timeout(STALLED) });
+      let res = await ask(token && { Authorization: `Bearer ${token}` });
+      if (token && !res.ok) res = await ask();
+      if (!res.ok) throw new Error(`list ${res.status}`);
+      return latest(await res.json(), current);
+    });
+  } catch (cause) {
+    throw new Error('GitHub에서 새 버전을 확인하지 못했어요. 잠시 뒤에 다시 눌러 주세요.', { cause });
+  }
 }
 
 /** 실행 파일 자리에서 앱(.app) 자리를 찾습니다. */
@@ -99,7 +117,7 @@ async function unpack(zip, dir, version) {
 const clear = bundle => run('/bin/rm', ['-rf', path.join(path.dirname(bundle), WORK)]);
 
 /** 새 앱을 지금 앱 옆에 준비해 둡니다. 여기까지는 지금 앱을 건드리지 않습니다. */
-async function prepare(release, bundle, get, progress) {
+async function prepare(release, bundle, ways, progress) {
   if (!release.file) throw new Error('이 버전은 앱에서 바로 받을 수 없어요. 릴리즈 페이지에서 받아 주세요.');
   const work = path.join(path.dirname(bundle), WORK);
   try {
@@ -110,7 +128,7 @@ async function prepare(release, bundle, get, progress) {
   }
   try {
     const zip = path.join(work, 'next.zip');
-    await download(release.file, zip, get, progress);
+    await attempt(ways, get => download(release.file, zip, get, progress));
     let next;
     try { next = await exports.unpack(zip, work, release.version); }
     catch (cause) { throw new Error('받은 앱이 온전하지 않아서 설치하지 않았어요. 다시 눌러 주세요.', { cause }); }
