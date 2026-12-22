@@ -230,6 +230,36 @@ def outline(d):
     return (np.array(out) - (318, 362)) / 42
 
 
+DEEP, LIGHT = (168, 121, 58), (243, 218, 166)
+
+
+def crayon(s, pts, w, color, **kw):
+    """먹 아래에 비치는 색연필 선"""
+    s._poly(s.hue, s.ribbon(u(pts), w, **{'taper': (0.1, 0.3), 'press': 0.25, 'wobble': 0.4, **kw}), color)
+
+
+def knit(s, a, b, lanes, step):
+    """뜨개 결. 안내선 a 와 b 사이를 lanes 골로 나누고, 골마다 V 자 코를 한 코씩 색연필로 얹습니다."""
+    A, B = (np.asarray(spline(np.asarray(v, float), 0.4)) for v in (a, b))
+    n = 200
+    A, B = (np.stack([np.interp(np.linspace(0, len(v) - 1, n), np.arange(len(v)), v[:, i]) for i in (0, 1)], 1) for v in (A, B))
+    r = s.rng
+    L = np.linalg.norm(np.diff((A + B) / 2, axis=0), axis=1).sum()
+    m = max(2, int(L / step))
+    for k in range(lanes):
+        lo, hi = k / lanes, (k + 1) / lanes
+        if k:
+            crayon(s, (A + (B - A) * lo)[::6], 2.6, DEEP, taper=(0.02, 0.02))
+        for i in range(m):
+            x = (i + r.uniform(0.3, 0.6)) / m
+            f, g = int(min(x, 0.99) * (n - 1)), int(min(x + 0.95 / m, 0.99) * (n - 1))
+            at = lambda q, v: A[q] + (B[q] - A[q]) * v
+            for side in (lo + 0.08 / lanes, hi - 0.08 / lanes):
+                mid = (lo + hi) / 2
+                p, e = at(f, side), at(g, mid + (side - mid) * 0.12)
+                crayon(s, [p, (p + e) / 2 + (at(f, side) - at(f, mid)) * 0.12, e], 3.0 if side < mid else 2.5, LIGHT if side < mid else DEEP)
+
+
 @ribbon('sleeve-varsity', 62, 7)
 def _(s, L, H):
     """과잠의 크림색 가죽 소매. 끝에 시보리 두 줄이 있습니다."""
@@ -274,11 +304,10 @@ def _(s):
 
 @ribbon('scarf', 36, 7)
 def _(s, L, H):
-    """목도리 자락. 색연필로 칠한 천에 접힌 결 몇 줄만 두고, 끝에 흰 줄 두 개를 짜 넣습니다."""
     bar(s, L, H, color=OCHRE)
-    long(s, L, H, 7, 1.7, lo=0.3, hi=0.95, a=0.0, b=0.86, trim=0.9)
-    long(s, L, H, 3, 2.4, lo=-0.7, hi=-0.1, a=0.0, b=0.66, trim=0.7)
-    for x in (0.72, 0.8):
+    knit(s, [(-2, -H * 0.95), (L / 2, -H * 0.95), (L + 2, -H * 0.95)], [(-2, H * 0.95), (L / 2, H * 0.95), (L + 2, H * 0.95)], 5, 2.5)
+    long(s, L, H, 9, 1.4, lo=0.45, hi=0.95, a=0.02, b=0.9, trim=1.0)
+    for x in (0.72, 0.8):  # 끝단에 짜 넣은 두 줄
         s._poly(s.hue, s.ribbon(u([(L * x, -H), (L * x + 0.3, 0), (L * x, H)]), 9, taper=(0, 0)), PAPER)
 
 
@@ -309,30 +338,31 @@ sprite('head', HEAD_BOX, NECK, 'people', 9)(from_me(me.head))
 
 @sprite('wrap', (20, -96, 69, -64), (43, -80), 'people', 10)
 def _(s):
-    """목을 두 번 두른 목도리. 턱 밑에 겹쳐 앉은 천 두 겹이고, 결은 머리칼처럼 붓으로 몇 획만 긋습니다."""
-    back = 'M26 -80C26 -86.500 33 -88.500 43 -87.500C51 -86.500 59 -86 61.500 -82C62.500 -78.500 58 -75.500 48 -75C36 -74.500 27 -75.500 26 -80Z'
-    front = 'M24 -79C30 -76 39 -76.500 48 -78.500C55 -80 60 -82.500 62.500 -82.500C66 -80 65.500 -73.500 60 -70.500C51 -66.500 34 -66 27 -70C22.800 -72.500 22 -76.500 24 -79Z'
-    for d in (back, front):
+    """목을 두 번 두른 목도리. 턱 밑을 감싼 겹 아래로 앞자락이 한 번 더 늘어집니다."""
+    back = 'M25 -84C29 -94 53 -94 62 -86C65 -82 63 -78 58 -77C48 -74 34 -75 27 -79C24 -81 24 -82 25 -84Z'
+    front = 'M24 -81C32 -76 50 -75 63 -82C67 -77 64 -70 55 -68C44 -65 30 -68 24.500 -74C22.500 -76 22.500 -79 24 -81Z'
+    for d, a, b, lanes in ((back, [(23, -84), (33, -91.5), (47, -92), (64, -85)], [(24, -79), (34, -75), (50, -74), (64, -78)], 5), (front, [(22, -80), (34, -75.5), (50, -75), (65, -81)], [(23, -73), (34, -67), (50, -65.500), (64, -71)], 4)):
         p = svg(d, u)
         s.fill(p, smooth=False)
-        s.tint(p, OCHRE, smooth=False, shift=(0, 0), dry=0.13)
-        s.line(p, 6.2, taper=(0.02, 0.03), press=0.4, wobble=0.9)
-    # 접힌 골. 굵기가 다른 붓 자국 몇 개가 목을 따라 돕니다.
-    ink(s, 'M29 -82.500C35 -85 43 -84.500 50 -83M37 -80.500C44 -80 51 -80.500 56 -82.500', 3.2, taper=(0.25, 0.6), press=0.5)
-    ink(s, 'M28 -74.500C35 -71.500 45 -71.500 54 -74.500M40 -69.500C47 -69 54 -70.500 60 -74M47 -76C52 -76.500 57 -78 61 -79.500', 3.2, taper=(0.3, 0.6), press=0.5)
-    s.hatch(u([(25, -74), (33, -69.500), (45, -68.500), (57, -71)]), u([(26, -76), (34, -71.500), (45, -70.500), (58, -73)]), 8, 1.7, trim=0.8, jitter=2)
-    s.hatch(u([(27, -80), (35, -77.500), (46, -78.500), (57, -81)]), u([(28, -81.500), (36, -79), (46, -80), (57, -82)]), 6, 1.6, trim=0.8, jitter=1.5)
+        s.tint(p, OCHRE, smooth=False, shift=(0, 0), dry=0.05)
+        knit(s, a, b, lanes, 2.5)
+        s.line(p, 6.5, taper=(0.02, 0.03), press=0.35, wobble=0.9)
+    # 접힌 골과 그늘
+    s.hatch(u([(26, -80), (36, -75.6), (48, -75), (60, -79.5)]), u([(27, -78), (37, -73.8), (48, -73.2), (60, -77.5)]), 6, 1.7, trim=0.7, jitter=1.5)
+    s.hatch(u([(25, -72.5), (34, -68), (46, -67), (57, -69.5)]), u([(26, -74.500), (35, -70), (46, -69), (58, -72)]), 7, 1.5, trim=0.7, jitter=1.5)
+    ink(s, 'M40 -88C46 -89 52 -88 56 -85M30 -85C33 -87 36 -88 38 -88M34 -72C39 -70.500 44 -70 49 -70.500', 2.6, taper=(0.3, 0.5), press=0.5)
 
 
 @sprite('knot', (-9, -9, 10, 9), (0, 0), 'people', 15)
 def _(s):
-    """자락이 빠져나오는 매듭. 비스듬히 넘긴 천 한 겹입니다."""
-    d = 'M-5.600 -4.600C-2.500 -7.400 3.400 -7 5.800 -3.800C7.200 -0.800 5.800 3.600 3 5.600C-0.400 6.400 -4.400 5 -6 2C-7 -0.400 -6.900 -3 -5.600 -4.600Z'
+    """목도리를 한 번 묶은 매듭. 겹을 가로질러 감은 띠입니다."""
+    d = 'M-4 -6.800C-1 -8.200 3.600 -7.600 5.600 -4.600C7.600 -1.200 7 3.200 4.600 5.800C2.200 8 -2.400 8 -4.800 5.600C-7.200 2.800 -6.800 -4.800 -4 -6.800Z'
     p = svg(d, u)
     s.fill(p, smooth=False)
-    s.tint(p, OCHRE, smooth=False, shift=(0, 0), dry=0.12)
-    s.line(p, 6, taper=(0.02, 0.03), press=0.4, wobble=0.8)
-    ink(s, 'M-3.500 -4C-3.500 -0.500 -2 2.500 0.500 4M0 -5C0.500 -1.500 1.800 1 3.500 2.500', 3, taper=(0.2, 0.7), press=0.5)
+    s.tint(p, OCHRE, smooth=False, shift=(0, 0), dry=0.04)
+    knit(s, [(-3, -7.6), (-7.4, 0), (-4, 7.4)], [(4, -7.6), (8, -0.6), (3.6, 7.4)], 4, 2.4)
+    s.line(p, 6, taper=(0.02, 0.03), press=0.35, wobble=0.8)
+    ink(s, 'M-1.500 -6.500C-3.500 -2 -3 2.500 -1 6.500M2.500 5.500C4 2.500 4.200 0.500 3.600 -1.500', 2.4, taper=(0.3, 0.7), press=0.5)
 
 
 @sprite('wing', (-2, -13, 15, 12), (0, 0), 'people', 15)
@@ -364,18 +394,13 @@ def _(s):
             s._poly(s.ink, s.ribbon(q, 4.6, taper=(0, 0.3), press=0.2), 0)
 
 
-def lift(d):
-    """앞머리를 눈썹 위로 올립니다."""
-    return re.sub(r'(-?[\d.]+) (-?[\d.]+)', lambda m: f'{m[1]} {float(m[2]) - 3.2 * np.clip((float(m[1]) - 42) / 6, 0, 1):.2f}', d)
-
-
-def other(name, hair, color, extra=None, dark=False, seed=20, n=60, ear=False):
-    hair = lift(hair)
-
+def other(name, hair, color, extra=None, dark=False, seed=20, n=60):
     @sprite(name, HEAD_BOX, NECK, 'people', seed)
     def _(s):
         r = s.rng
-        from_me(lambda s: me.face(s, ear=False))(s)
+        p = svg(me.FACE, u)
+        s.fill(p, smooth=False)
+        s.line(p[13:], 6, taper=(0.05, 0.2), press=0.3, wobble=0.8)
         if extra:
             block(s, extra, None if dark else color, black=dark)
         p = svg(hair, u)
@@ -383,18 +408,16 @@ def other(name, hair, color, extra=None, dark=False, seed=20, n=60, ear=False):
         if not dark:
             s.tint(p, color, smooth=False, dry=0.1)
         for _ in range(n):  # 가마에서 흘러내리는 결
-            c = (me.strand(r.random() * 0.88, r) - (36, 850))
+            c = (me.strand(r.random() * 0.999, r) - (36, 850))
             a = r.uniform(0.12, 0.5)
             s.line(bezier(c, np.linspace(a, a + r.uniform(0.18, 0.34), 40)), r.uniform(1, 2.6), white=dark, taper=(0.4, 0.5), wobble=0.5, press=0.5)
         s.line(p, 6, taper=(0.02, 0.03), press=0.3, wobble=0.9)
-        if ear:
-            from_me(me.ears)(s)
 
 
 other('head-long', 'M66 -108C60 -112 56 -114 53 -118C50 -108 42 -104 38 -101C41 -92 40 -86 38 -81C24 -80 14 -84 15 -104C17 -127 34 -136 50 -134C63 -131 68 -121 66 -108Z', CLAY)
-other('head-short', 'M66 -110C60 -108 53 -112 49 -116C47 -110 43 -106 40 -104C41 -99 38 -96 34 -93C24 -94 17 -102 18 -112C19 -127 34 -137 49 -135C61 -133 69 -122 66 -110Z', BROWN, seed=21, ear=True)
+other('head-short', 'M66 -110C60 -108 53 -112 49 -116C47 -110 43 -106 40 -104C41 -99 38 -96 34 -93C24 -94 17 -102 18 -112C19 -127 34 -137 49 -135C61 -133 69 -122 66 -110Z', BROWN, seed=21)
 other('head-bob', 'M66 -107C60 -110 56 -112 54 -116C50 -109 45 -105 41 -103C43 -95 43 -88 39 -82C28 -80 15 -84 15 -106C16 -127 33 -138 49 -136C62 -134 69 -122 66 -107Z', None, dark=True, seed=22)
-other('head-bun', 'M66 -109C61 -110 57 -113 55 -118C51 -110 45 -106 40 -103C40 -96 37 -92 33 -89C23 -92 16 -100 17 -112C18 -127 34 -137 49 -135C62 -133 69 -122 66 -109Z', BROWN, 'M9 -132C9 -146 30 -147 31 -133C31 -120 10 -120 9 -132Z', seed=23, ear=True)
+other('head-bun', 'M66 -109C61 -110 57 -113 55 -118C51 -110 45 -106 40 -103C40 -96 37 -92 33 -89C23 -92 16 -100 17 -112C18 -127 34 -137 49 -135C62 -133 69 -122 66 -109Z', BROWN, 'M9 -132C9 -146 30 -147 31 -133C31 -120 10 -120 9 -132Z', seed=23)
 other('head-curl', 'M66 -109C63 -106 58 -108 56 -112C53 -106 48 -108 47 -104C44 -100 41 -104 40 -99C42 -93 36 -88 32 -90C26 -86 20 -90 20 -95C13 -97 12 -104 16 -108C11 -114 14 -121 20 -122C20 -130 28 -134 34 -131C38 -139 48 -139 52 -133C60 -135 67 -129 65 -122C71 -119 71 -112 66 -109Z', CLAY, seed=24)
 
 

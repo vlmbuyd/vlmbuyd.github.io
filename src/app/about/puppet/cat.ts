@@ -1,7 +1,7 @@
 /**
  * 곁에 있는 검은 고양이. 큰 귀와 동그란 흰 눈을 하고 나와 같은 노란 목도리를 둘렀습니다. 뒷모습으로 앉아 있다가 돌아보고, 걷고, 눕고, 달립니다.
  * 고양이답게 보이는 것은 순서입니다. 눈과 고개가 먼저 가고, 가슴과 엉덩이가 따라가고, 꼬리가 맨 나중에 끌려옵니다.
- * - 몸이 검어서 겹치는 다리와 허벅지, 꼬리는 겹친 자리에만 밝은 틈(RIM)을 두어 나눕니다.
+ * - 몸이 검어서 겹치는 다리와 허벅지, 꼬리는 둘레에 밝은 틈(RIM)을 두어 나눕니다.
  * - 고개는 공처럼 돕니다. 눈, 코, 수염이 얼굴 위를 미끄러져 뒤통수로 넘어갑니다.
  * - 꼬리는 마디마다 스프링이 달려 뿌리의 움직임이 끝으로 흘러갑니다.
  */
@@ -314,8 +314,8 @@ export class Cat {
     this.wrapped = v.bk < 0.5 && (this.wrapped ? lead > 0 : lead > 6 && v.ta < -225);
     const drawTail = () => {
       const pts = even(soften(soften(soften(tail))), 28);
-      const w = (s: number) => lerp(2.6, 1.8, s) * cap((1 - s) * v.tl, 2.2) * (this.wrapped || v.bk > 0.3 ? cap(s * v.tl + 0.6, 2.6) : 1);
-      p.inside(() => p.ribbon('paper', pts, (s) => w(s) + 0.6 * clamp(s * 6 - 0.6), { tint: RIM }));
+      const w = (s: number) => lerp(2.6, 1.8, s) * cap((1 - s) * v.tl, 2.2) * (this.wrapped ? cap(s * v.tl + 0.6, 2.6) : 1);
+      p.ribbon('paper', pts, (s) => w(s) + 0.6 * clamp(s * 6 - 0.6), { tint: RIM });
       p.ribbon('edge', pts, w);
     };
 
@@ -328,10 +328,6 @@ export class Cat {
     const th = v.th * (1 - v.bk);
     const neck: Pt[] = even([[c[0] - ux * 2, c[1] - uy * 2], [lerp(c[0], head[0], 0.5) + 0.6, lerp(c[1], head[1] - 5, 0.5)], [head[0], head[1] - 5]], 8);
     const nape = (s: number) => lerp(v.wc * 0.96, 6.2, s);
-    p.inside(() => {
-      p.ribbon('paper', spine, (s) => wide(s) + 0.6 * clamp((s - 0.2) * 8), { tint: RIM });
-      p.ribbon('paper', neck, nape, { grow: 0.6, tint: RIM });
-    });
     p.ribbon('fur', spine, wide);
     p.ribbon('edge', neck, nape);
     if (th > 1) {
@@ -401,10 +397,8 @@ export class Cat {
     const wide = (s: number) => w(s) * cap((1 - s) * L + 0.3, 2.6);
     const [rx, ry] = [3.5 * foot, 2.35];
     const at: Pt = [end[0] + 1.3 * foot, end[1] - 0.1];
-    p.inside(() => {
-      p.ribbon('paper', pts, (s) => wide(s) - 0.4 + 0.95 * clamp((s - 0.12) * 5), { tint: RIM }); // 뿌리에는 틈을 두지 않아 몸에 이어집니다
-      if (foot) p.blob('paper', ...at, rx, ry, { grow: 0.55, tint: RIM });
-    });
+    p.ribbon('paper', pts, (s) => wide(s) - 0.4 + 0.95 * clamp((s - 0.12) * 5), { tint: RIM }); // 뿌리에는 틈을 두지 않아 몸에 이어집니다
+    if (foot) p.blob('paper', ...at, rx, ry, { grow: 0.55, tint: RIM });
     p.ribbon('edge', pts, wide);
     if (foot) {
       p.blob('edge', ...at, rx, ry);
@@ -436,10 +430,6 @@ export class Cat {
         const roll = Math.sin(yaw * DEG) * (1 - (a / 14) ** 2) * front; // 머리의 결도 얼굴과 같은 쪽으로 돕니다
         return [a + roll * 1.1 * (1 - top) + top * (this.ear[a > 0 ? 1 : 0] * 4.6 * s + back * 5.4 * s) + top * Math.sin(yaw * DEG) * -1.4, b + top * (back * 8 + Math.abs(this.ear[a > 0 ? 1 : 0]) * 1.2)];
       };
-      // 검은 옷 앞을 지날 때도 머리가 묻히지 않게, 겹친 자리에만 밝은 틈을 둡니다.
-      p.inside(() => {
-        for (const [dx, dy] of [[-0.6, 0], [0.6, 0], [0, -0.7], [0, 0.5]]) p.sprite(front > 0.5 ? 'cat-head' : 'cat-back', dx, dy, 0, 1, 1, { warp, tint: RIM, ghost: true });
-      });
       if (front < 0.99) p.sprite('cat-back', 0, 0, 0, 1, 1, { warp });
       if (front > 0.01) p.sprite('cat-head', 0, 0, 0, 1, 1, { warp, alpha: front });
       if (front < 0.05) return;

@@ -20,7 +20,7 @@ export const SIT = {
   nx: 80, ny: -56, na: -24, nk: 1, // 먼 손
   arm: 1, // 팔 길이
   eye: 1, smile: 0, yawn: 0, up: 0, gx: 0, gy: 0, // 눈, 웃음, 하품, 눈길
-  specs: 0, // 1이면 안경을 썼습니다. 0.5 근처에서는 손에 들려 얼굴에서 떨어져 있습니다.
+  specs: 0, carry: 0, // 안경. specs 1이면 얼굴에, 0이면 가까운 손에 있습니다. carry 는 손에 든 안경이 보이는 정도입니다.
   over: 0, // 0이면 앉은 다리, 1이면 선 다리
 };
 export type Pose = typeof SIT;
@@ -42,6 +42,8 @@ export type Wear = {
 };
 export type Hand = 'hand-type' | 'hand-open' | 'hand-fist';
 const PAPER_TOPS = new Set<Name>(['cloth', 'stripe', 'uniform']);
+
+const EYE = [12.4, -15.6]; // 머리 그림에서 눈의 자리
 
 /** 무릎 위에 물건을 얹을 자리. 허벅지 윗면을 따라 무릎 끝(x, y)과 기울기(slope)를 냅니다. */
 export type Rest = { x: number; y: number; slope: number };
@@ -93,6 +95,7 @@ export class Person {
   private lastHead = 0;
   private tail: { x: number; y: number; px: number; py: number }[] = [];
   private lastX = 0;
+  private brow = [0, 0, 0]; // 안경이 얹히는 자리와 기울기
 
   constructor(
     public wear: Wear,
@@ -274,9 +277,8 @@ export class Person {
       if (front) this.hold?.(p);
       p.sprite(g > 0.6 ? 'hand-fist' : hand, 0, 0);
     });
-    const rim = (s: number) => w(s) + 0.8 * clamp((s - 0.06) * (root ? 2.4 : 6));
-    if (dark) p.inside(() => p.ribbon('paper', pts, rim)); // 검은 소매는 검은 몸 위에서만 밝은 틈으로 나눕니다
-    else p.ribbon('edge', pts, rim, { grow: 0.25 });
+    const rim = (s: number) => w(s) + 0.85 * clamp((s - 0.06) * (root ? 2.4 : 6));
+    p.ribbon(dark ? 'paper' : 'edge', pts, rim, { grow: dark ? 0 : 0.25 });
     p.ribbon(this.wear.sleeve ?? 'sleeve', pts, w, { tint: this.wear.tint });
     if (front && this.wear.patch) {
       const [a, b] = [all[6], all[9]];
@@ -330,6 +332,7 @@ export class Person {
     this.lap?.(p);
     if (this.lap && v.over < 0.5 && this.gait < 0.5) other(0.56);
     this.top(p, b);
+    this.glasses(p, mine);
     this.arm(p, b.shoulder, mine, v.ma + typing * (5 - this.tap[0] * 14), v.mk, this.hand, true);
   }
 
@@ -343,12 +346,13 @@ export class Person {
     const turn = b.lean / DEG * 0.4 + b.head;
     const big = wear.big ?? 1;
     if (!wear.scarf) {
-      const pts: Pt[] = [on(-1, 8), [neck[0] - 5, neck[1]], [neck[0] - 8, neck[1] - 10]];
-      const w = (s: number) => 5.6 * cap(s * 20 + 0.4, 5.6); // 옷깃처럼 둥글게 파입니다
-      p.ribbon('edge', even(pts, 20), w, { grow: 0.8 });
-      p.ribbon('paper', even(pts, 20), w);
+      const pts: Pt[] = [on(-1, 8), neck, [neck[0] + 2, neck[1] - 8]];
+      p.ribbon('edge', pts, 7, { grow: 1 });
+      p.ribbon('paper', pts, 7);
     }
     const bend = this.lag * DEG;
+    const [hc, hs] = [Math.cos(turn * DEG) * big, Math.sin(turn * DEG) * big];
+    this.brow = [neck[0] + EYE[0] * hc - EYE[1] * hs, neck[1] + EYE[0] * hs + EYE[1] * hc, turn];
     p.group(neck[0], neck[1], turn, big, big, () => {
       p.sprite(wear.head, 0, 0, 0, 1, 1, {
         warp: (x, y) => {
@@ -379,54 +383,38 @@ export class Person {
     }
   }
 
-  /** 눈과 입과 안경. 속눈썹 선이 내려오면 눈이 감기고, 노트북을 볼 때는 눈꺼풀이 반쯤 내려옵니다. */
+  /** 눈과 입. 얼굴은 이것만으로 표정을 냅니다. */
   private look(p: Painter) {
     const v = this.v;
     const shut = this.blink < 0.08 ? this.blink / 0.08 : clamp(1 - (this.blink - 0.1) / 0.14);
-    const up = clamp(v.up);
-    const open = clamp(v.eye) * (1 - ease(shut)) * lerp(0.74, 1, up) * lerp(1, 0.45, clamp(v.smile));
-    const [x, y] = [12.6, -18.2];
-    const seen = clamp(open * 6 - 0.6);
-    if (seen > 0) {
-      const tall = 2.35 * clamp(open * 1.05, 0.3);
-      const [ix, iy] = [x + v.gx * 0.8 * up, y + 0.1 + (1 - open) * 1.1 + v.gy * 0.7 * up];
-      p.dot(ix, iy, 1.12, tall, { alpha: seen });
-      p.blob('paper', ix + 0.32, iy - tall * 0.36, 0.3, 0.5 * open + 0.1, { alpha: seen });
-      p.ink([[x - 2.1, y + 2.6], [x - 1, y + 3], [x + 0.4, y + 2.9]], 0.2, { alpha: seen * 0.8, taper: 0.8 });
+    const open = clamp(v.eye) * (1 - ease(shut));
+    const [x, y] = [EYE[0] + v.gx * 1.6 * v.up, EYE[1] + v.gy * 1.4 * v.up];
+    if (v.up > 0.5 && open > 0.35) p.dot(x, y, 1.15, 2.1 * open);
+    else {
+      const bow = lerp(lerp(2.6, 1.2, clamp(open)), -2.8, clamp(v.smile));
+      p.ink(Array.from({ length: 7 }, (_, i): Pt => [x - 4 + (i * 8) / 6, y + bow * (1 - ((i - 3) / 3) ** 2) - bow * 0.4]), 0.48, { taper: 0.4 });
     }
-    // 위 속눈썹. 감으면 아래로 휘고, 웃으면서 감으면 위로 휩니다.
-    const low = lerp(2.1, -1.9, open);
-    const bow = lerp(lerp(1.5, -2.2, clamp(v.smile * 1.4)), -1.15, clamp(open * 1.6));
-    const lash = Array.from({ length: 9 }, (_, i): Pt => {
-      const u = i / 8;
-      return [x + 2.5 - u * 6.4, y + low + bow * (1 - (2 * u - 0.9) ** 2) + u * u * 1.5 * clamp(open * 2)];
-    });
-    p.ink(lash, 0.62, { taper: 0.55 });
-    if (v.yawn > 0.06) {
-      p.dot(14.4, -6.9, 1.9 * v.yawn, 2.9 * v.yawn);
-    } else {
-      const s = clamp(v.smile);
-      p.ink([[16.2, -9.1], [lerp(15.6, 15, s), lerp(-9, -8.7, s)], [lerp(15, 13.4, s), lerp(-8.9, -9.1, s)], [lerp(14.3, 12.2, s), lerp(-8.7, -10.4, s)]], 0.4, { taper: 0.5 });
-    }
-    if (v.specs > 0.02) this.specs(p, v.specs);
+    if (v.yawn > 0.06) p.dot(15.4, -6.6, 2.7 * v.yawn, 3.6 * v.yawn);
+    else if (v.smile > 0.2) p.ink([[12.6, -7.4], [14.8, -6], [17.4, -6.8]], 0.42);
   }
 
-  /** 둥근 안경. 벗을 때는 코에서 앞으로 빠지며 내려갑니다. */
-  private specs(p: Painter, on: number) {
-    const off = 1 - ease(on);
-    p.group(off * 19, off * 13, off * 20, 1, 1, () => {
-      const look = { alpha: clamp(on * 4) };
-      const ring = (cx: number, cy: number, rx: number, ry: number, w: number) => {
-        const pts = Array.from({ length: 27 }, (_, i): Pt => {
-          const a = (i / 26) * Math.PI * 2 - 2.2;
-          return [cx + Math.cos(a) * rx + Math.sin(a) * 0.35, cy + Math.sin(a) * ry];
-        });
-        p.ink(pts, w, { ...look, taper: 0.12 });
-      };
-      ring(19.1, -18.4, 1.7, 4.3, 0.3);
-      ring(13.6, -18.2, 3.5, 4.9, 0.36);
-      p.ink([[17, -19.6], [17.7, -20.3], [18.3, -19.7]], 0.32, { ...look, taper: 0.1 });
-      p.ink([[10.2, -19.4], [4, -21.2], [-3.4, -23.4]], 0.36, { ...look, taper: 0.25 });
+  /** 둥근 안경. 손에 들려 있다가 얼굴로 옮겨 갑니다. 손보다 먼저 그려서 손끝이 안경을 잡은 것처럼 보입니다. */
+  private glasses(p: Painter, [hx, hy]: Pt) {
+    const { specs, carry } = this.v;
+    const on = clamp(specs);
+    const big = lerp(clamp(carry), 1, on) * (this.wear.big ?? 1);
+    if (big < 0.04 || on + carry < 0.04) return;
+    const [bx, by, deg] = this.brow;
+    p.group(lerp(hx - 23 * lerp(0.4, 1, carry), bx, on), lerp(hy - 12.4, by, on), lerp(deg + 6, deg, on), big, big, () => {
+      const lens = (x: number, y: number, rx: number, ry: number, w: number) =>
+        p.ink(Array.from({ length: 29 }, (_, i): Pt => {
+          const a = (i / 27) * Math.PI * 2 - 2.3;
+          return [x + Math.cos(a) * rx + Math.sin(a * 2 + 1) * 0.12, y + Math.sin(a) * ry];
+        }), w, { taper: 0.15 });
+      lens(7.6, -0.4, 1.7, 4.5, 0.42);
+      lens(0, 0, 4.7, 5, 0.5);
+      p.ink([[4.5, -1.4], [5.3, -2.2], [6.1, -1.6]], 0.42, { taper: 0.1 });
+      p.ink([[-4.6, -1.2], [-8.4, -2], [-12.4, -3]], 0.5, { taper: 0.3 });
     });
   }
 
@@ -488,15 +476,15 @@ export const onKeys = ({ x, y, slope }: Rest) => {
 };
 
 /** 떠오르는 글자 z */
-export function zzz(p: Painter, x: number, y: number, t: number, tint?: Tint) {
+export function zzz(p: Painter, x: number, y: number, t: number) {
   for (let i = 0; i < 3; i++) {
     const u = (t / 2.7 + i / 3) % 1;
     const a = during(u, 0, 1, 0.28);
     const r = 2.2 + u * 3.4;
     const [cx, cy] = [x + u * 13 + Math.sin(u * 7 + i) * 2, y - u * 25];
-    p.ink([[cx - r, cy - r], [cx + r, cy - r]], 0.55, { alpha: a, taper: 0.2, tint });
-    p.ink([[cx + r, cy - r], [cx - r, cy + r]], 0.55, { alpha: a, taper: 0.2, tint });
-    p.ink([[cx - r, cy + r], [cx + r, cy + r]], 0.55, { alpha: a, taper: 0.2, tint });
+    p.ink([[cx - r, cy - r], [cx + r, cy - r]], 0.55, { alpha: a, taper: 0.2 });
+    p.ink([[cx + r, cy - r], [cx - r, cy + r]], 0.55, { alpha: a, taper: 0.2 });
+    p.ink([[cx - r, cy + r], [cx + r, cy + r]], 0.55, { alpha: a, taper: 0.2 });
   }
 }
 

@@ -2,8 +2,7 @@
  * 먹그림 부위를 화면에 찍는 붓. scripts/ink/puppet.py 가 만든 두 장(사람, 물건)에서 조각을 잘라 씁니다.
  * - sprite: 모양이 굳은 조각을 옮기고 돌려 찍습니다.
  * - ribbon: 곧은 띠를 점들을 따라 휘어 팔, 다리, 몸통, 꼬리, 선을 만듭니다.
- * 한 장면을 따로 둔 종이에 다 찍은 뒤 화면에 올립니다. 그림 둘레에 흰 테두리를 두르지 않습니다.
- * 검은 것끼리 겹친 자리는 inside 로 밝은 틈을 둡니다. 이미 그려진 것 위에만 찍히므로 바깥 윤곽으로 새지 않습니다.
+ * 한 장면을 따로 둔 종이에 다 찍은 뒤, 둘레에 종이 테두리와 옅은 그림자를 둘러 오려 붙인 것처럼 화면에 올립니다.
  * 좌표는 바닥글의 작은 사람(Sitter)과 같은 낙서 칸이고, 위쪽이 음수입니다.
  */
 import atlas from './atlas.json';
@@ -13,8 +12,7 @@ export type Name = keyof typeof atlas;
 export type Pt = [number, number];
 type Mat = [number, number, number, number, number, number];
 export type Tint = readonly [number, number, number];
-/** ghost 는 모양만 남기고 tint 한 색으로 고르게 찍습니다. */
-type Look = { tint?: Tint; alpha?: number; ghost?: boolean };
+type Look = { tint?: Tint; alpha?: number };
 
 const pieces = atlas as unknown as Record<string, Piece>;
 const SHEETS = ['people', 'things'] as const;
@@ -29,19 +27,27 @@ precision mediump float; in vec2 uv; in vec4 col; flat in int sheet; out vec4 o;
 void main() {
   if (sheet == 2) { o = vec4(col.rgb * col.a, col.a); return; }
   vec4 x = texture(a, uv, -.7), y = texture(b, uv, -.7);
-  if (sheet > 2) { float m = (sheet == 3 ? x : y).a * col.a; o = vec4(col.rgb * m, m); return; }
   vec4 q = sheet == 0 ? x : y;
   o = vec4(q.rgb * col.rgb, q.a) * col.a;
 }`;
 const FULL = `#version 300 es
 out vec2 uv; void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); uv = p; gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
-/* 조금 아래에 옅은 그림자를 깝니다. */
+/* 둘레 스물네 곳을 살펴 종이 테두리를 넓히고, 조금 아래에 그림자를 깝니다. */
 const PASTE = `#version 300 es
-precision mediump float; in vec2 uv; out vec4 o; uniform sampler2D art; uniform vec2 px; uniform float fall;
+precision mediump float; in vec2 uv; out vec4 o; uniform sampler2D art; uniform vec2 px; uniform float ring, fall; uniform vec3 paper;
 void main() {
-  vec4 q = texture(art, uv); float d = 0.;
-  if (fall > 0.) for (int i = 0; i < 8; i++) { float a = float(i) * .7854; d += texture(art, uv + (vec2(cos(a), sin(a)) * 1.2 + vec2(-.5, 1.2)) * px * fall).a; }
-  o = q + vec4(0., 0., 0., 1.) * d / 8. * .3 * (1. - q.a);
+  vec4 q = texture(art, uv); float h = 0., d = 0.;
+  for (int i = 0; i < 16; i++) {
+    float a = float(i) * .3927; vec2 v = vec2(cos(a), sin(a)) * px;
+    h = max(h, texture(art, uv + v * ring).a);
+    if (i % 2 == 0) {
+      h = max(h, texture(art, uv + v * ring * .55).a);
+      if (fall > 0.) d += texture(art, uv + v * ring * 2.4 + vec2(-.5, 1.2) * px * fall).a;
+    }
+  }
+  h = smoothstep(.25, .75, h);
+  q += vec4(paper, 1.) * h * (1. - q.a);
+  o = q + vec4(0., 0., 0., 1.) * (fall > 0. ? d / 8. * .34 : 0.) * (1. - q.a);
 }`;
 
 const image = (src: string) =>
@@ -121,13 +127,13 @@ export class Painter {
   private area = [1, 1, -1, -1]; // 이번 장에서 붓이 닿은 자리
   fade = 1;
   scale = 1;
-  private atop = false;
-  private cuts: number[] = []; // 겹쳐 찍는 방식이 바뀌는 자리
 
   private constructor(
     private gl: WebGL2RenderingContext,
     private prog: WebGLProgram,
     private paste: WebGLProgram,
+    private paper: Tint,
+    private ring: number,
     private fall: number,
   ) {
     this.fbo = gl.createFramebuffer()!;
@@ -150,13 +156,13 @@ export class Painter {
   }
 
   /** WebGL2 가 없거나 그림을 못 받으면 null 입니다. 그때는 밑에 깔린 멈춘 그림이 보입니다. */
-  static async open(canvas: HTMLCanvasElement, { fall = 0 } = {}) {
+  static async open(canvas: HTMLCanvasElement, { paper = [0.984, 0.972, 0.945] as Tint, ring = 2.4, fall = 0 } = {}) {
     const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false, alpha: true });
     if (!gl) return null;
     try {
       const images = await Promise.all(SHEETS.map((s) => image(`/about/ink-${s}.webp`)));
       const prog = link(gl, VERT, FRAG);
-      const p = new Painter(gl, prog, link(gl, FULL, PASTE), fall);
+      const p = new Painter(gl, prog, link(gl, FULL, PASTE), paper, ring, fall);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       gl.useProgram(prog);
       images.forEach((im, i) => {
@@ -196,7 +202,6 @@ export class Painter {
     this.area = [1, 1, -1, -1];
     this.fade = 1;
     this.stack = [];
-    this.cuts = [];
     this.mat = [(2 * k) / w, 0, 0, (-2 * k) / h, (2 * x) / w - 1, 1 - (2 * y) / h];
   }
 
@@ -213,20 +218,14 @@ export class Painter {
     gl.bindVertexArray(this.vao);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data.subarray(0, this.n * STRIDE));
     gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, this.index.subarray(0, this.m));
-    [0, ...this.cuts, this.m].forEach((from, i, all) => {
-      const to = all[i + 1];
-      if (!to || to <= from) return;
-      gl.blendFunc(i % 2 ? gl.DST_ALPHA : gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.drawElements(gl.TRIANGLES, to - from, gl.UNSIGNED_INT, from * 4);
-    });
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.drawElements(gl.TRIANGLES, this.m, gl.UNSIGNED_INT, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(this.paste);
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, this.sheet);
     // 붓이 닿은 자리만 붙입니다. 빈 종이까지 훑지 않아 한결 가볍습니다.
-    const edge = Math.ceil(this.fall * 2.6 * r * k) + 2;
+    const edge = Math.ceil((this.ring * 3.4 + this.fall * 1.5) * r * k) + 2;
     const [x0, y0, x1, y1] = this.area.map((v, i) => clamp(Math.round(((v + 1) / 2) * (i % 2 ? H : W)) + (i < 2 ? -edge : edge), 0, i % 2 ? H : W));
     if (x1 <= x0 || y1 <= y0) return;
     gl.enable(gl.SCISSOR_TEST);
@@ -234,20 +233,13 @@ export class Painter {
     const at = (n: string) => gl.getUniformLocation(this.paste, n);
     gl.uniform1i(at('art'), 2);
     gl.uniform2f(at('px'), 1 / W, 1 / H);
+    gl.uniform1f(at('ring'), this.ring * r * k);
     gl.uniform1f(at('fall'), this.fall * r * k);
+    gl.uniform3f(at('paper'), ...this.paper);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.SCISSOR_TEST);
   }
 
-  /** 안에서 그리는 것을 이미 그려진 것 위에만 찍습니다. */
-  inside(draw: () => void) {
-    if (this.atop) return draw();
-    this.atop = true;
-    this.cuts.push(this.m);
-    draw();
-    this.cuts.push(this.m);
-    this.atop = false;
-  }
   /** 안에서 그리는 것을 통째로 옮기고 돌립니다. */
   group(x: number, y: number, deg: number, sx: number, sy: number, draw: () => void) {
     this.stack.push(this.mat);
@@ -301,7 +293,7 @@ export class Painter {
     this.plate(name, [c * sx, s * sx, -s * sy, c * sy, x, y], look);
   }
   /** 조각을 아무 평행사변형에나 눕힙니다. */
-  plate(name: Name, m: Mat, { tint = WHITE, alpha = 1, warp, ghost }: Look & { warp?: (x: number, y: number) => Pt } = {}) {
+  plate(name: Name, m: Mat, { tint = WHITE, alpha = 1, warp }: Look & { warp?: (x: number, y: number) => Pt } = {}) {
     const { uv, box, on = 0 } = pieces[name];
     if (!box || !this.room(120)) return;
     const [x0, y0, x1, y1] = box;
@@ -311,7 +303,7 @@ export class Painter {
       for (let i = 0; i <= n; i++) {
         let p: Pt = [x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * j) / n];
         if (warp) p = warp(p[0], p[1]);
-        this.vert(m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5], uv[0] + (uv[2] * i) / n, uv[1] + (uv[3] * j) / n, tint, alpha, ghost ? on + 3 : on);
+        this.vert(m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5], uv[0] + (uv[2] * i) / n, uv[1] + (uv[3] * j) / n, tint, alpha, on);
       }
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) this.quad(base + j * (n + 1) + i, base + j * (n + 1) + i + 1, base + (j + 1) * (n + 1) + i, base + (j + 1) * (n + 1) + i + 1);
   }

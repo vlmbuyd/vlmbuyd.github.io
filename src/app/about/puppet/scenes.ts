@@ -286,7 +286,7 @@ const CACTI = [2.1, 4.4, 6, 8.9, 11.3];
 const DAY = 14;
 
 class Watch extends Scene {
-  private me = this.add(ME, 2, 1.14, { ...SIT, specs: 1 });
+  private me = this.add(ME, 2, 1.14, { ...SIT });
   private beats = 0;
   private won = -9;
   constructor() {
@@ -496,7 +496,7 @@ class Festival extends Scene {
 const LOOP = 11;
 class Study extends Scene {
   private you = this.add(friend('head-long', 'sage'), 4, 1.2, { ...SIT, mx: 78, my: -61, ma: 22, nx: 94, ny: -64, head: 5, tilt: 8 });
-  private me = this.add(ME, 516, 1.2, { ...SIT, mx: 80, my: -66, up: 1, specs: 1 }, -1);
+  private me = this.add(ME, 516, 1.2, { ...SIT, mx: 80, my: -66, up: 1 }, -1);
   private ask = -9;
   private ah = -9;
   private start = 0.6;
@@ -781,7 +781,7 @@ class Together extends Scene {
 const TOP = -186;
 const WOOD: Tint = [0.62, 0.42, 0.32];
 class Bridge extends Scene {
-  private me = this.add(ME, 268, 0.8, { ...STAND, specs: 1 });
+  private me = this.add(ME, 268, 0.8, { ...STAND });
   private user = this.add(friend('head-bob', 'clay'), -30, 0.42, STAND);
   private plank = { x: 330, y: -8, deg: 0 };
   private held = 0;
