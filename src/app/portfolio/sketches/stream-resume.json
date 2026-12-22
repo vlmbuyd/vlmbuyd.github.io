@@ -1,0 +1,31 @@
+{
+  "kind": "flow",
+  "caption": "질문은 한 번만 보내고, 끊기면 접수된 답변만 다시 조회합니다.",
+  "steps": [
+    {
+      "id": "ask",
+      "label": "질문 접수",
+      "sub": "답변 ID를 받아 둠"
+    },
+    {
+      "id": "cut",
+      "label": "연결 끊김",
+      "sub": "서버는 계속 생성",
+      "dash": true
+    },
+    {
+      "id": "get",
+      "label": "답변 재조회",
+      "sub": "GET, 최대 3번",
+      "note": "질문은 안 보냄"
+    },
+    {
+      "id": "join",
+      "label": "이어 쓰기",
+      "sub": "본문 교체 후 추가"
+    }
+  ],
+  "direction": "column",
+  "highlight": "get",
+  "color": "blue"
+}

@@ -394,40 +394,6 @@
   line-height: 1.6;
   color: var(--text-2);
 }
-.pf-mock {
-  display: inline-grid;
-  justify-items: center;
-  gap: 12px;
-  padding: 18px 22px;
-  border-radius: 12px;
-  background: var(--bg);
-  box-shadow: 0 6px 20px #14162214;
-  color: var(--text);
-  font-size: 15px;
-}
-.pf-mock-line {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-.pf-mock-line svg {
-  color: #d9822b;
-  flex: none;
-}
-.pf-mock-button {
-  height: 34px;
-  padding: 0 16px;
-  display: inline-grid;
-  place-items: center;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  font-size: 13.5px;
-  font-weight: 600;
-}
-.pf-mock-figure {
-  display: grid;
-  justify-items: center;
-}
 
 /* 프로젝트 페이지 안: 역할과 숫자를 먼저 보이고, 사례는 카드로 골라 하나씩 펼칩니다. */
 .portfolio--embedded {
@@ -461,7 +427,7 @@
 .pf-sheet .pf-stats,
 .pf-stats {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1px;
   margin: 0;
   overflow: hidden;
@@ -496,7 +462,7 @@
 }
 .pf-numbers {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin: 0 0 44px;
   padding: 0;
@@ -668,10 +634,7 @@
   .pf-stats dt {
     font-size: 11px;
   }
-  .pf-mock-figure {
-    margin-top: 12px !important;
-  }
-  .pf-sheet > * {
+    .pf-sheet > * {
     flex: none;
   }
   .pf-folio {
@@ -1173,9 +1136,6 @@
   .pf-numbers {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .pf-numbers li:last-child {
-    grid-column: 1 / -1;
-  }
   .pf-numbers a {
     padding: 16px 16px 14px;
   }
@@ -1200,5 +1160,138 @@
   }
   .pf-sketch {
     break-inside: avoid;
+  }
+}
+
+/* 실제 화면 영상, 팀원의 말, 펼쳐 읽는 자리 */
+.pf-screen.pf-screen--plain {
+  padding: 0;
+  background: none;
+}
+.pf-screen--plain img {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.pf-sheet b {
+  color: var(--text);
+  font-weight: 650;
+}
+.pf-movie {
+  margin: 32px 0 0;
+}
+.pf-movie figcaption {
+  margin-top: 14px;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: center;
+  word-break: keep-all;
+}
+.pf-quote {
+  margin: 28px 0 0;
+  padding: 4px 0 4px 22px;
+  border-left: 3px solid var(--line-strong);
+}
+.pf-quote blockquote {
+  margin: 0;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 550;
+  line-height: 1.7;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.pf-quote figcaption {
+  margin-top: 6px;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.pf-quote a {
+  margin-left: 6px;
+  color: var(--accent-strong);
+}
+.pf-deep {
+  margin-top: 36px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--bg-soft);
+}
+.pf-deep summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  cursor: pointer;
+  list-style: none;
+}
+.pf-deep summary::-webkit-details-marker {
+  display: none;
+}
+.pf-deep summary::after {
+  content: '+';
+  margin-left: auto;
+  color: var(--text-2);
+  font: 400 22px/1 var(--font-mono);
+}
+.pf-deep[open] summary::after {
+  content: '−';
+}
+.pf-deep-tag {
+  flex: none;
+  color: var(--accent);
+  font-family: var(--font-hand);
+  font-size: 21px;
+  line-height: 1.1;
+}
+.pf-deep-title {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.pf-deep summary:is(:hover, :focus-visible) .pf-deep-title {
+  color: var(--accent-strong);
+}
+.pf-deep-body {
+  padding: 4px 20px 24px;
+  border-top: 1px solid var(--line);
+}
+.pf-deep-body h4 {
+  margin: 26px 0 0;
+  color: var(--text);
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.pf-sheet .pf-deep-body p {
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 1.8;
+}
+.pf-code {
+  max-width: none;
+  margin-top: 14px;
+}
+.pf-code pre {
+  margin: 0;
+  overflow-x: auto;
+}
+@media screen and (max-width: 600px) {
+  .pf-deep summary {
+    padding: 14px 16px;
+  }
+  .pf-deep-body {
+    padding-inline: 16px;
+  }
+}
+@media print {
+  .pf-quote {
+    margin-top: 16px;
+  }
+  .pf-quote blockquote {
+    font-size: 14.5px;
+  }
+  .pf-quote figcaption {
+    font-size: 12px;
   }
 }

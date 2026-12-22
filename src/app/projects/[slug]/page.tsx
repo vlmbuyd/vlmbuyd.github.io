@@ -236,10 +236,9 @@ export default async function ProjectPage({ params }: Params) {
         <section id="portfolio" className={s.portfolio} aria-labelledby="portfolio-title">
           <div className={clsx('wrap', s.sectionHead, s.portfolioHead)} data-reveal="">
             <span className={s.label}>포트폴리오</span>
-            <h2 id="portfolio-title">다섯 가지 문제를 이렇게 풀었습니다</h2>
+            <h2 id="portfolio-title">여섯 가지 문제를 이렇게 풀었습니다</h2>
             <span className="muted">
-              숫자나 목차를 누르면 그 사례로 바로 이동합니다.<br />
-              사례 끝에서는 이전, 다음 사례로 이어 읽을 수 있습니다.{' '}
+              문제, 해결, 결과만 훑어봐도 되고, 궁금한 사례는 ‘더 깊이’를 펼쳐 코드와 근거까지 읽을 수 있습니다.<br />
               <a href="/portfolio/kim-yean-knot.pdf" className="arrow-link">
                 PDF로 받기 <span className="arrow">↓</span>
               </a>
@@ -255,9 +254,10 @@ export default async function ProjectPage({ params }: Params) {
           <ol className={s.reads}>
             {parts.map((p, k) => {
               const cards = readCards(p.reads);
+              if (cards.length === 0) return null;
               const size: BentoSize = cards.length === 1 ? 'wide' : 'third';
               return (
-                <li key={p.slug} className={clsx(s.readCase, cards.length === 0 && s.readSolo)}>
+                <li key={p.slug} className={s.readCase}>
                   <div className={s.caseInfo} data-reveal="">
                     <p className={s.caseMeta}>
                       <span className={s.caseNo}>{p.slug}</span>
@@ -266,30 +266,27 @@ export default async function ProjectPage({ params }: Params) {
                     <Link href={`/projects/${project.id}/${p.slug}`} className={s.caseTitle} data-ph="project_dive" data-ph-project={project.id} data-ph-part={p.slug}>
                       <span data-page-field={`part.${k}`}>{p.title}</span> <span aria-hidden="true">→</span>
                     </Link>
-                    {p.teaser && <p className={s.caseLead} data-page-field={d.parts[k]?.lead != null ? `parts.${k}.lead` : undefined}>{lineBreaks(p.teaser)}</p>}
                   </div>
-                  {cards.length > 0 && (
-                    <ul className={s.readCards} aria-label={`${p.title}: 글과 발표`}>
-                      {cards.map((c, j) => (
-                        <li key={c.key} className={clsx(s.readCell, size === 'wide' && s.readWide)} data-reveal="" style={vars({ '--d': j + 1 })}>
-                          <BentoCard
-                            href={c.href}
-                            external={c.external}
-                            title={c.title}
-                            desc={c.desc}
-                            kind={c.kind}
-                            badge={c.badge}
-                            date={c.date}
-                            meta={c.meta}
-                            art={c.art}
-                            size={size}
-                            tone={TONES[k % TONES.length][j % 2]}
-                            ph={{ event: 'project_read', project: project.id }}
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                  <ul className={s.readCards} aria-label={`${p.title}: 글과 발표`}>
+                    {cards.map((c, j) => (
+                      <li key={c.key} className={clsx(s.readCell, size === 'wide' && s.readWide)} data-reveal="" style={vars({ '--d': j + 1 })}>
+                        <BentoCard
+                          href={c.href}
+                          external={c.external}
+                          title={c.title}
+                          desc={c.desc}
+                          kind={c.kind}
+                          badge={c.badge}
+                          date={c.date}
+                          meta={c.meta}
+                          art={c.art}
+                          size={size}
+                          tone={TONES[k % TONES.length][j % 2]}
+                          ph={{ event: 'project_read', project: project.id }}
+                        />
+                      </li>
+                    ))}
+                  </ul>
                 </li>
               );
             })}

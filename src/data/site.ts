@@ -41,11 +41,8 @@ export const DEFAULT_OPEN_GRAPH = {
   }],
 };
 
-/**
- * knot 포트폴리오를 사이트에 보여 줄지. 다시 다듬는 동안에는 개발 서버(npm run dev)에서만 전부 보이고,
- * 배포한 사이트에서는 같은 자리에 "다듬는 중" 안내만 둡니다. 코드는 그대로 남겨 두었다가 다 고치면 true 로 엽니다.
- */
-export const PORTFOLIO_OPEN = process.env.NODE_ENV === 'development';
+/** knot 포트폴리오를 사이트에 보여 줄지. 크게 다시 다듬는 동안에는 false 로 두면 같은 자리에 "다듬는 중" 안내만 보입니다. */
+export const PORTFOLIO_OPEN: boolean = true;
 
 /** 상단 메뉴는 영어로, 네 칸까지만 둡니다. About 은 더 알고 싶은 사람이 찾는 자리라 맨 끝에 둡니다. also 는 같은 칸으로 표시할 다른 경로입니다. */
 export const NAV = [
