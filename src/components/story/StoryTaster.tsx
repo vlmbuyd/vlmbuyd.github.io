@@ -1,157 +1,85 @@
 'use client';
 /**
- * 첫 화면의 이야기 그림책. 소개 페이지의 이야기 여덟 장을 그림 한 장씩 넘겨 봅니다. 장마다 첫머리만 들려주고, 뒷이야기는 소개 페이지로 이어집니다.
- * - 그림은 소개 페이지의 이야기와 같은 칸(app/about/toon)이라, 책장을 넘기면 붓이 지나간 자리부터 드러나고 그 안에서 사람들이 움직입니다.
- * - 그림을 누르거나 밀거나, 방향키나 단추로 넘깁니다. 누를 자리(점선 동그라미)가 있는 그림은 그 자리에서 장면이 이어집니다.
- * - 때와 제목은 소개 페이지의 글 하나를 함께 씁니다.
- * 스크립트가 없으면 여덟 장이 아래로 이어지고, 움직임 줄이기 설정이거나 WebGL 이 없으면 멈춘 그림(public/about/still-번호.webp)이 보입니다.
+ * 첫 화면의 이야기 맛보기. 만드는 사람이 되기까지를 핵심만 간추려 여섯 장으로 넘겨 봅니다.
+ * - 한 장에 낙서 하나(objects.ts, 글 썸네일과 같은 획)와 제목, 두세 줄뿐입니다. 자세한 이야기는 단추 하나로 소개 페이지에 넘깁니다.
+ * - 그림을 누르거나 밀거나, 방향키나 단추로 넘깁니다. 넘긴 장의 그림은 펜으로 그려지듯 나타납니다.
+ * 스크립트가 없으면 여섯 장이 아래로 이어집니다.
  */
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import clsx from 'clsx';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import type { Stage } from '@/app/about/toon/engine';
-import { CHAPTERS } from '@/data/about';
 import copy from '@/data/page-copy.json';
 import { vars } from '@/lib/css';
 import { underlinePath } from '@/lib/handmark';
 import { track } from '@/scripts/analytics';
+import { PENCILS, type PencilName } from '@ds/tokens';
+import Doodle from '../Doodle';
+import { lineBreaks } from '../Lines';
+import { OBJECTS } from './objects';
 import s from './taster.module.css';
 
-const story = copy['/about'];
 const home = copy['/'];
-const COUNT = CHAPTERS.length;
-const TURN = 900; // 책장이 넘어가는 시간. taster.module.css 의 --turn 과 같습니다
-type Chapter = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+type N = 1 | 2 | 3 | 4 | 5 | 6;
+/** 장마다 놓는 물건, 칠하는 색연필, 제목에서 연필로 밑줄을 긋는 말, 이어 읽을 글 */
+const PAGES: { object: keyof typeof OBJECTS; tint: PencilName; key: string; link?: { href: string; label: string } }[] = [
+  { object: 'sketchbook', tint: 'ochre', key: '종이 한 장' },
+  { object: 'watch', tint: 'sage', key: '처음', link: { href: '/posts/processing-watch-face-디자인/', label: '워치 페이스를 만든 이야기' } },
+  { object: 'picket', tint: 'rose', key: '실제 사용자' },
+  { object: 'bug', tint: 'sky', key: '버그' },
+  { object: 'puzzle', tint: 'clay', key: '같이' },
+  { object: 'product', tint: 'blue', key: '왜' },
+];
+const COUNT = PAGES.length;
+const TURN = 620; // 한 장이 넘어가는 시간. taster.module.css 의 --turn 과 같습니다
 
-/** 낱말마다 순서를 매겨 하나씩 스며들게 합니다. key 는 연필로 밑줄을 긋는 말입니다. */
-function Words({ text, field, from, mark }: { text: string; field?: string; from: number; mark?: string }) {
-  let i = from;
-  const words = (part: string) =>
-    part.split(/( )/).map((w, j) =>
-      w.trim() ? (
-        <span key={j} className={s.w} style={vars({ '--i': i++ })}>
-          {w}
-        </span>
-      ) : (
-        w
-      ),
-    );
+/** 제목의 한 낱말에 연필 밑줄을 긋습니다. */
+function Title({ text, mark }: { text: string; mark: string }) {
+  const [before, after] = text.split(mark);
   return (
-    <span data-page-field={field}>
-      {text.split('\n').map((line, k) => {
-        const at = mark ? line.indexOf(mark) : -1;
-        return (
-          <Fragment key={k}>
-            {k > 0 && <br />}
-            {at < 0 ? (
-              words(line)
-            ) : (
-              <>
-                {words(line.slice(0, at))}
-                <span className={s.mark}>
-                  {words(mark!)}
-                  <svg aria-hidden="true" viewBox="0 0 100 12" preserveAspectRatio="none">
-                    <path d={underlinePath(mark!)} pathLength="1" />
-                  </svg>
-                </span>
-                {words(line.slice(at + mark!.length))}
-              </>
-            )}
-          </Fragment>
-        );
-      })}
-    </span>
+    <>
+      {before}
+      <span className={s.mark}>
+        {mark}
+        <svg aria-hidden="true" viewBox="0 0 100 12" preserveAspectRatio="none">
+          <path d={underlinePath(mark)} pathLength="1" />
+        </svg>
+      </span>
+      {lineBreaks(after)}
+    </>
   );
 }
 
-const arrow = (
-  <svg viewBox="0 0 40 24" aria-hidden="true">
-    <path d="M2 14q11-6 34-2M26 4l10 8-12 7" />
-  </svg>
-);
-const two = (n: number) => String(n).padStart(2, '0');
-
 export default function StoryTaster() {
-  const [{ index, leaving }, setAt] = useState<{ index: number; leaving: number | null }>({ index: 0, leaving: null });
+  const [{ index, was }, setAt] = useState<{ index: number; was: number | null }>({ index: 0, was: null });
   const [seen, setSeen] = useState(false);
-  const [near, setNear] = useState(false);
   const root = useRef<HTMLElement>(null);
-  const stage = useRef<Stage | null>(null);
-  const [drawn, setDrawn] = useState(false);
-  const swipe = useRef<number | null>(null);
+  const press = useRef<number | null>(null);
   const last = index === COUNT - 1;
 
   const go = useCallback(
     (to: number, how: string) => {
       if (to < 0 || to >= COUNT || to === index) return;
-      setAt({ index: to, leaving: index });
+      setAt({ index: to, was: index });
       track('home_story_page', { page: to + 1, how });
     },
     [index],
   );
   useEffect(() => {
-    if (leaving === null) return;
-    const id = setTimeout(() => setAt((at) => ({ ...at, leaving: null })), TURN);
+    if (was === null) return;
+    const id = setTimeout(() => setAt((at) => ({ ...at, was: null })), TURN);
     return () => clearTimeout(id);
-  }, [index, leaving]);
-
-  // 가까이 오면 붓을 챙기고, 보이는 동안에만 그립니다.
+  }, [index, was]);
+  // 화면에 들어왔을 때 첫 그림을 그리기 시작합니다.
   useEffect(() => {
-    const el = root.current;
-    if (!el) return;
-    const soon = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: '700px 0px' });
-    const here = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { threshold: 0.2 });
-    soon.observe(el);
-    here.observe(el);
-    return () => {
-      soon.disconnect();
-      here.disconnect();
-    };
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && (setSeen(true), io.disconnect()), { threshold: 0.3 });
+    if (root.current) io.observe(root.current);
+    return () => io.disconnect();
   }, []);
-  useEffect(() => {
-    const el = root.current;
-    if (!near || !el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let dead = false;
-    Promise.all([import('@/app/about/toon/engine'), import('@/app/about/toon/panels')]).then(async ([{ mount }, { PANELS }]) => {
-      if (dead) return;
-      const st = mount(el, PANELS, () => {}, true);
-      stage.current = st;
-      if ((await st.ready()) && !dead) setDrawn(true);
-    });
-    return () => {
-      dead = true;
-      stage.current?.stop();
-      stage.current = null;
-      setDrawn(false);
-    };
-  }, [near]);
-  const started = useRef(false);
-  useEffect(() => {
-    if (seen && drawn) started.current = true;
-    stage.current?.hold(!seen);
-  }, [seen, drawn]);
-  const play = drawn && (seen || started.current);
-  useEffect(() => {
-    const st = stage.current;
-    if (!play || !st) return;
-    const { cut } = CHAPTERS[index];
-    // 책장이 반쯤 들렸을 때부터 새 그림에 붓을 댑니다.
-    const id = setTimeout(() => st.on(cut, 13), leaving === null ? 0 : TURN * 0.3);
-    if (CHAPTERS[index + 1]) st.warm(CHAPTERS[index + 1].cut);
-    return () => {
-      clearTimeout(id);
-      st.off(cut);
-    };
-    // leaving 은 넘기는 동안에만 바뀌므로 그림을 다시 시작하지 않습니다.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [play, index]);
-
-  // 그림책이 화면을 채우고 있을 때만 방향키로 넘깁니다.
+  // 맛보기가 화면 가운데에 있을 때만 방향키로 넘깁니다.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const r = root.current?.getBoundingClientRect();
       if (!r || e.altKey || e.metaKey || e.ctrlKey || (e.target as HTMLElement).closest?.('input, textarea, [contenteditable]')) return;
-      if (r.top > innerHeight * 0.4 || r.bottom < innerHeight * 0.6) return;
+      if (r.top > innerHeight * 0.45 || r.bottom < innerHeight * 0.55) return;
       if (e.key === 'ArrowRight') go(index + 1, 'key');
       if (e.key === 'ArrowLeft') go(index - 1, 'key');
     };
@@ -159,71 +87,45 @@ export default function StoryTaster() {
     return () => window.removeEventListener('keydown', onKey);
   }, [go, index]);
 
-  const turnOf = (i: number) => {
-    if (leaving === null) return undefined;
-    if (leaving < index) return i === leaving ? 'away' : i === index ? 'under' : undefined;
-    return i === index ? 'back' : i === leaving ? 'covered' : undefined;
-  };
-
   return (
-    <section ref={root} className={clsx('wrap', s.story)} id="story" data-drawn={drawn} data-awake={seen || started.current} aria-labelledby="story-title">
-      <div className={s.top}>
-        <h2 id="story-title" data-page-field="이야기 제목">
-          {home['이야기 제목']}
-        </h2>
-        <Link href="/about" className={s.door} data-ph="about_open" data-ph-page={index + 1}>
-          <span data-page-field="소개 단추">{home['소개 단추']}</span>
-          {arrow}
-        </Link>
-      </div>
-      <div className={s.book}>
-        <span className={s.under} aria-hidden="true" />
-        {CHAPTERS.map((chapter, i) => {
-          const n = (i + 1) as Chapter;
-          const [title, tale] = [story[`${n}장 제목`], home[`맛보기 ${n}`]];
-          const count = (v: string) => v.split(/\s+/).length;
+    <section ref={root} className={`wrap ${s.story}`} id="story" data-seen={seen || undefined} aria-labelledby="story-title">
+      <h2 id="story-title" data-page-field="이야기 제목">
+        {home['이야기 제목']}
+      </h2>
+      <div className={s.book} data-back={(was !== null && was > index) || undefined}>
+        {PAGES.map(({ object, tint, key, link }, i) => {
+          const n = (i + 1) as N;
           return (
-            <article key={i} className={s.spread} data-on={i === index} data-turn={turnOf(i)} aria-label={`${n}번째 이야기`}>
+            <article key={object} className={s.page} data-on={i === index} data-turn={was === null ? undefined : i === index ? 'in' : i === was ? 'out' : undefined} aria-label={`${n}번째 이야기`} style={vars({ '--tint': PENCILS[tint] })}>
               <div className={s.words}>
-                <p className={s.when}>
-                  <Words text={story[`${n}장 때`]} from={0} />
-                </p>
-                <h3>
-                  <Words text={title} from={2} mark={chapter.key} />
+                <h3 data-page-field={`맛보기 ${n} 제목`}>
+                  <Title text={home[`맛보기 ${n} 제목`]} mark={key} />
                 </h3>
-                <p className={s.tale}>
-                  <Words text={tale} field={`맛보기 ${n}`} from={count(title) + 4} />
-                </p>
-                <p className={s.more} style={vars({ '--i': count(title) + count(tale) + 5 })}>
-                  <Link href={`/about/#story-${n}`} data-ph="about_open_chapter" data-ph-page={n}>
-                    <span data-page-field="뒷이야기 단추">{home['뒷이야기 단추']}</span>
+                <p data-page-field={`맛보기 ${n}`}>{lineBreaks(home[`맛보기 ${n}`])}</p>
+                {link && (
+                  <Link href={link.href} className={s.link}>
+                    {link.label}
                   </Link>
-                </p>
+                )}
               </div>
               <div
-                className={s.page}
+                className={`boil-on-hover ${s.object}`}
                 aria-hidden="true"
                 onPointerDown={(e) => {
-                  swipe.current = e.isPrimary && !e.button ? e.clientX : null;
+                  press.current = e.isPrimary && !e.button ? e.clientX : null;
                 }}
                 onPointerCancel={() => {
-                  swipe.current = null;
+                  press.current = null;
                 }}
                 onPointerUp={(e) => {
-                  const dx = swipe.current === null ? null : e.clientX - swipe.current;
-                  swipe.current = null;
-                  if (dx === null || i !== index) return;
+                  const dx = press.current === null ? null : e.clientX - press.current;
+                  press.current = null;
+                  if (dx === null) return;
                   if (Math.abs(dx) > 42) go(index + (dx < 0 ? 1 : -1), 'swipe');
-                  else if (Math.abs(dx) < 8 && !stage.current?.target(chapter.cut)) {
-                    const r = e.currentTarget.getBoundingClientRect();
-                    go(e.clientX - r.left < r.width * 0.27 && index ? index - 1 : index + 1, 'turn');
-                  }
+                  else if (Math.abs(dx) < 8) go(last ? 0 : index + 1, 'turn');
                 }}
               >
-                <div className={s.box} data-panel={chapter.cut}>
-                  <img src={`/about/still-${n}.webp`} data-img="done" width={1232} height={926} alt="" loading="lazy" decoding="async" />
-                  <canvas />
-                </div>
+                <Doodle name={object} strokes={OBJECTS[object]} ink="var(--text)" paper="var(--bg)" tint="color-mix(in srgb, var(--tint) 62%, var(--bg))" accent="var(--tint)" weight={2.9} offset={3} draw boil="hover" />
               </div>
             </article>
           );
@@ -235,20 +137,29 @@ export default function StoryTaster() {
             </svg>
           </button>
           <span className={s.count} aria-live="polite">
-            {two(index + 1)} / {two(COUNT)}
+            {index + 1} / {COUNT}
           </span>
-          {last ? (
-            <Link href="/about" data-ph="about_open" data-ph-page="end">
-              {home['이야기 끝 단추']}
-              {arrow}
-            </Link>
-          ) : (
-            <button type="button" onClick={() => go(index + 1, 'next')}>
-              다음 장
-              {arrow}
-            </button>
-          )}
+          <button type="button" onClick={() => go(index + 1, 'next')} disabled={last} aria-label="다음 장">
+            <svg viewBox="0 0 40 24" aria-hidden="true">
+              <path d="M2 14q11-6 34-2M26 4l10 8-12 7" />
+            </svg>
+          </button>
         </nav>
+        <p className={s.more}>
+          <span data-page-field="이야기 안내">{home['이야기 안내']}</span>
+          <Link href="/about" data-ph="about_open" data-ph-page={index + 1}>
+            <svg className={s.cat} viewBox="0 0 90 58" aria-hidden="true">
+              <path className={s.tail} d="M70 54Q92 50 84 30Q80 20 86 14" />
+              <path d="M14 57L17 27Q15 14 18 5L30 15Q38 12 46 15L57 5Q60 16 58 28Q74 34 75 57Z" />
+              <path className={s.eyes} d="M29 25L29 30M46 25L46 30" />
+              <path className={s.nose} d="M35 34Q37.5 37 40 34" />
+            </svg>
+            <span data-page-field="이야기 단추">{home['이야기 단추']}</span>
+            <svg className={s.arrow} viewBox="0 0 40 24" aria-hidden="true">
+              <path d="M2 14q11-6 34-2M26 4l10 8-12 7" />
+            </svg>
+          </Link>
+        </p>
       </div>
     </section>
   );

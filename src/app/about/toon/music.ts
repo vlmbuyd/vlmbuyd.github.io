@@ -13,7 +13,7 @@ const HIGH = 16000;
 /** 어느 화음 위에서도 어울리는 다섯 음 (D5 에서 떨어진 반음 수) */
 const NOTES = [-7, -5, -3, 0, 2, 5, 7, 9, 12];
 
-export type Air = 'paper' | 'night' | 'washer' | 'desk' | 'crowd' | 'tree' | 'heart' | 'subway' | 'bus' | 'water';
+export type Air = 'paper' | 'night' | 'washer' | 'desk' | 'crowd' | 'tree' | 'heart' | 'subway' | 'bus';
 /** air 는 그 자리에서 들리는 소리와 크기 */
 export type Mood = { strings: number; piano?: number; far?: boolean; air?: [Air, number] };
 type Bed = { gain: GainNode; source: AudioBufferSourceNode | null; end?: ReturnType<typeof setTimeout> };

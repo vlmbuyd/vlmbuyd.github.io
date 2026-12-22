@@ -3,7 +3,7 @@
  * - 칸을 켜면(on) 붓이 지나간 자리부터 그림이 드러나고, 정한 시간 동안 이야기(u)가 0에서 1로 흐르며 카메라가 움직입니다.
  * - 끄면(off) 마지막 모습으로 멈춥니다. 다시 켜면 처음부터 시작합니다.
  */
-import { loadImage } from '@/lib/repaint';
+import { loadImage } from '@/lib/loadImage';
 import { DUSK_PAPER, INK, PAPER } from '@ds/tokens';
 import { Painter, clamp, ease, type Pt } from '../puppet/painter';
 import type { Scene, Target } from '../puppet/scenes';
@@ -31,6 +31,13 @@ type Cell = {
   k: number;
   x: number;
   y: number;
+  /** 만질 자리와 그 곁의 안내 글(data-cue). 둘은 늘 같은 순간에 나오고 사라집니다. */
+  cue: HTMLElement | null;
+  spot: Target | null;
+  cued: number;
+  /** 같은 화면의 다음 칸이 나왔는지. 지나온 칸은 더 부르지 않습니다. */
+  past: boolean;
+  glow: number;
   edge: { w: number; h: number; clip: Path2D; line: Path2D } | null;
 };
 
@@ -105,7 +112,7 @@ export type Stage = {
 };
 
 /** 문지르거나 그을 자리. 연필 자국이 그 길을 천천히 오가며 손짓을 보여 줍니다. */
-function beckon(c: CanvasRenderingContext2D, { path }: { path: Pt[] }, t: number, k: number, ink: string) {
+function beckon(c: CanvasRenderingContext2D, path: Pt[], t: number, k: number, ink: string, glow: number) {
   const at = (n: number): Pt => {
     const q = clamp(n) * (path.length - 1);
     const i = Math.min(path.length - 2, Math.floor(q));
@@ -113,7 +120,7 @@ function beckon(c: CanvasRenderingContext2D, { path }: { path: Pt[] }, t: number
   };
   const q = (t % 2.6) / 2.6;
   const head = ease(clamp(q / 0.62));
-  const a = clamp(q * 9) * clamp((1 - q) * 4);
+  const a = clamp(q * 9) * clamp((1 - q) * 4) * glow;
   const w = 1 / Math.max(k, 0.8);
   c.save();
   c.strokeStyle = c.fillStyle = ink;
@@ -142,7 +149,7 @@ function beckon(c: CanvasRenderingContext2D, { path }: { path: Pt[] }, t: number
 }
 
 /** touched 는 독자가 칸을 만질 때마다 불립니다. far 는 문질러서 무언가 바뀐 거리(화면 픽셀)이고, 누른 것이면 0 입니다. */
-export function mount(root: HTMLElement, specs: Record<string, Spec>, touched: (name: string, far: number) => void, tame = false): Stage {
+export function mount(root: HTMLElement, specs: Record<string, Spec>, touched: (name: string, far: number) => void): Stage {
   const paper = document.createElement('canvas');
   let painter: Painter | null = null;
   let opening: Promise<boolean> | null = null;
@@ -155,7 +162,8 @@ export function mount(root: HTMLElement, specs: Record<string, Spec>, touched: (
   let scale = 1;
   const cells: Cell[] = [...root.querySelectorAll<HTMLElement>('[data-panel]')].map((box) => {
     const cv = box.querySelector('canvas')!;
-    return { spec: specs[box.dataset.panel!], name: box.dataset.panel!, box, cv, ctx: cv.getContext('2d')!, scene: null, set: null, on: false, secs: 1, u: 0, born: -1, live: false, mask: null, k: 1, x: 0, y: 0, edge: null };
+    const cue = box.querySelector<HTMLElement>('[data-cue]');
+    return { cue, spot: null, cued: 0, past: false, glow: 0, spec: specs[box.dataset.panel!], name: box.dataset.panel!, box, cv, ctx: cv.getContext('2d')!, scene: null, set: null, on: false, secs: 1, u: 0, born: -1, live: false, mask: null, k: 1, x: 0, y: 0, edge: null };
   });
   const find = (name: string) => cells.find((c) => c.name === name);
 
@@ -167,11 +175,27 @@ export function mount(root: HTMLElement, specs: Record<string, Spec>, touched: (
       return true;
     }));
 
+  /** 안내 글을 만질 자리 바로 아래에 붙입니다. 자리가 없으면 위로 올리고, 칸 밖으로 나가지 않게 당깁니다. */
+  function label(c: Cell, k: number, x: number, y: number, w: number, h: number) {
+    if (!c.cue) return;
+    c.cue.style.opacity = c.glow.toFixed(2);
+    if (!c.spot) return;
+    const { path } = c.spot;
+    const [xs, ys] = path ? [path.map((q) => q[0]), path.map((q) => q[1])] : [[c.spot.x], [c.spot.y - c.spot.r, c.spot.y + c.spot.r]];
+    const [half, tall] = [c.cue.offsetWidth / 2, c.cue.offsetHeight];
+    const cx = ((Math.min(...xs) + Math.max(...xs)) / 2) * k + x;
+    const under = Math.max(...ys) * k + y + (path ? 18 : 14);
+    const over = Math.min(...ys) * k + y - tall - (path ? 18 : 14);
+    const fits = !c.spot.above && under + tall <= h + (c.spec.open ? 36 : -4);
+    const top = fits ? under : over >= 10 ? over : Math.min(under, h - tall + 8); // 위에도 자리가 없으면 칸 아래쪽에 걸칩니다
+    c.cue.style.transform = `translate(${(clamp((cx - half - 10) / Math.max(1, w - half * 2 - 20)) * Math.max(0, w - half * 2 - 20) + 10).toFixed(1)}px, ${top.toFixed(1)}px)`;
+  }
+
   function render(c: Cell, dt: number) {
     const { spec, ctx, cv, box } = c;
     if (!painter) return;
     if (spec.set && !c.set) return;
-    c.scene ??= Object.assign(spec.make(), { bare: true, tame });
+    c.scene ??= Object.assign(spec.make(), { bare: true });
     const s = c.scene;
     c.u = clamp(c.u + dt / c.secs);
     s.u = c.u;
@@ -242,8 +266,13 @@ export function mount(root: HTMLElement, specs: Record<string, Spec>, touched: (
     // 붓결을 인물 위까지 한 겹 덮어, 배경과 사람이 한 장에 그려진 듯 보이게 합니다.
     if (!spec.open) grain(ctx, { x: -x / k - 20, y: -y / k - 20, w: fw / k + 40, h: fh / k + 40 }, spec.brush ?? 0.06);
     s.over?.(ctx);
-    const spot: Target | null = tame || shot ? null : (s.target?.() ?? null);
-    if (spot?.path) beckon(ctx, { path: spot.path }, s.t, k, spec.open ? INK : PAPER);
+    const target: Target | null = shot || c.past ? null : (s.target?.() ?? null);
+    if (target && !c.spot) c.cued = s.t; // 손짓은 늘 첫 획부터 보여 줍니다
+    c.glow = clamp(c.glow + (target ? dt / 0.35 : -dt / 0.25));
+    const spot = (c.spot = target ?? (c.glow ? c.spot : null));
+    label(c, k, x, y, w, h);
+    ctx.globalAlpha = c.glow;
+    if (spot?.path) beckon(ctx, spot.path, s.t - c.cued, k, spec.open ? INK : PAPER, c.glow);
     else if (spot) {
       // 누를 자리. 점선이 천천히 돕니다.
       ctx.strokeStyle = spec.open ? INK : PAPER;
@@ -323,7 +352,8 @@ export function mount(root: HTMLElement, specs: Record<string, Spec>, touched: (
     const c = find(name);
     if (!c) return;
     warm(name);
-    Object.assign(c, { on: true, secs, u: 0, born: -1, scene: null });
+    for (const o of cells) if (o !== c) o.past = true;
+    Object.assign(c, { on: true, past: false, secs, u: 0, born: -1, scene: null, spot: null, glow: 0 });
     wake();
   };
   const off = (name: string) => {

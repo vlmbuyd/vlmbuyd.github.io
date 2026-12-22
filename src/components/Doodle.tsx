@@ -4,7 +4,7 @@
  * - boil: always(계속 떨림) / hover(부모 .boil-on-hover 에 마우스를 올릴 때만) / none
  */
 import clsx from 'clsx';
-import { DOODLES } from '@/lib/doodles';
+import { DOODLES, type Stroke } from '@/lib/doodles';
 import { INK, LOOKS, PAPER, PENCILS, STROKE } from '@ds/tokens';
 import { vars } from '@/lib/css';
 
@@ -13,6 +13,8 @@ export const NIGHT_PENCIL = { ink: LOOKS.night.ink, tint: LOOKS.night.tint, pape
 
 type Props = {
   name: string;
+  /** 낙서장에 없는 그림을 바로 그릴 때의 획. name 대신 씁니다. */
+  strokes?: Stroke[];
   ink?: string;
   paper?: string;
   tint?: string;
@@ -34,6 +36,7 @@ type Props = {
 
 export default function Doodle({
   name,
+  strokes: own,
   ink = `var(--doodle-ink, ${INK})`,
   paper = `var(--doodle-paper, ${PAPER})`,
   tint = PENCILS.blue,
@@ -48,7 +51,7 @@ export default function Doodle({
   delay = 0,
   part,
 }: Props) {
-  const all = DOODLES[name] ?? DOODLES.pencil;
+  const all = own ?? DOODLES[name] ?? DOODLES.pencil;
   const strokes = part ? all.filter((s) => !!s.accent === (part === 'accent')) : all;
   const fillColor = (f?: string) => (f === 'paper' ? paper : f === 'tint' ? tint : f === 'ink' ? ink : 'none');
   const filter = boil === 'always' ? 'url(#pencil-boil)' : 'url(#pencil)';

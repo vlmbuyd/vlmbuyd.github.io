@@ -146,7 +146,10 @@ export const PAGES: Page[] = [
     ch: 8,
     from: 'below',
     head: SIDE.head,
-    cuts: [{ name: 'bridge', at: SIDE.cut, text: SIDE.text, say: [0, 3], secs: 17, touch: '끊긴 자리를 손끝으로 이어 보세요.', rest: 9, mood: { strings: 0.5, air: ['water', 0.9] }, alt: '동이 트는 물가에서 끊긴 길 앞에 멈춘 사람을 보고 색연필로 선을 그어 다리를 놓아 주자, 사람들이 건너오는 모습' }],
+    cuts: [
+      { name: 'beside', at: { l: SIDE.cut.l, p: [0, 18.5, 100, 36] }, text: SIDE.text, say: [0, 2], secs: 12, stay: 6.4, mood: { strings: 0.5, air: ['tree', 0.6] }, alt: '노을이 드는 창가 탁자에서 휴대폰을 들고 헤매는 사람과, 마주 앉아 적던 것을 멈추고 그 모습을 지켜보는 나' },
+      { name: 'reach', at: { l: [47.5, 44, 16, 56], p: [55, 45.5, 43, 27.5] }, text: SIDE.text, say: [2, 3], secs: 12, touch: '단추를 엄지 곁으로 끌어 주세요.', rest: 6, mood: { strings: 0.5, air: ['tree', 0.6] }, alt: '꽃 그림이 예쁜 화면의 맨 위에 작은 단추가 있어 엄지가 닿지 않다가, 단추를 엄지 곁에 크게 옮겨 놓자 바로 눌리는 모습' },
+    ],
   },
   {
     ch: 8,

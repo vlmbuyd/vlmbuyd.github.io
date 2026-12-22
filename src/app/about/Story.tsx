@@ -435,6 +435,12 @@ export default function Story() {
                             <img src={`/about/toon/still-${c.name}.webp`} data-img="done" alt={c.alt} loading="lazy" decoding="async" />
                           </picture>
                           <canvas role="img" aria-label={c.alt} />
+                          {/* 만질 자리의 표시와 같은 순간에 그 바로 곁에 나옵니다. 자리와 짙기는 engine 이 정합니다. */}
+                          {c.touch && (
+                            <span className={s.cue} data-cue="" aria-hidden="true">
+                              {c.touch}
+                            </span>
+                          )}
                           {c.touch && <button type="button" aria-label={c.touch} data-touch={c.name} />}
                         </div>
                       </figure>
@@ -452,13 +458,7 @@ export default function Story() {
                   )}
                   {p.cuts.map((c, j) => {
                     const lines = linesOf(p.ch, c);
-                    const hint = c.touch && (
-                      <p className={s.hint} data-on={(here && at.cut === j && at.lines >= lines.length) || undefined} aria-hidden="true">
-                        {c.touch}
-                      </p>
-                    );
-                    // 글이 없는 칸의 안내는 그 칸 바로 아래에 둡니다.
-                    if (!c.text) return hint && <div key={c.name} className={s.say} style={rect(c.at)} data-low="" data-full={c.full === undefined ? undefined : ''} data-on={(here && at.cut === j) || undefined}>{hint}</div>;
+                    if (!c.text) return null;
                     return (
                       <div key={c.name} className={s.say} style={rect(c.text)} data-on={spoken === j || undefined}>
                         {lines.map((l, k) => (
@@ -466,7 +466,6 @@ export default function Story() {
                             <Words line={l.text} />
                           </p>
                         ))}
-                        {hint}
                       </div>
                     );
                   })}
@@ -539,8 +538,8 @@ export default function Story() {
           <Icon d="M18.500 3.500q-9 6-10 10.500 2 5 10.500 10.500" />
         </button>
         <span className={s.stars}>
-          {CHAPTERS.map((c, i) => (
-            <button key={c.cut} type="button" onClick={() => enter(FIRST[i])} aria-label={`${i + 1}번째 이야기`} aria-current={ch === i + 1 ? 'step' : undefined} data-past={ch >= i + 1 || undefined}>
+          {CHAPTERS.map((_, i) => (
+            <button key={i} type="button" onClick={() => enter(FIRST[i])} aria-label={`${i + 1}번째 이야기`} aria-current={ch === i + 1 ? 'step' : undefined} data-past={ch >= i + 1 || undefined}>
               <svg viewBox="0 0 40 40" aria-hidden="true">
                 <path d={STAR} />
               </svg>

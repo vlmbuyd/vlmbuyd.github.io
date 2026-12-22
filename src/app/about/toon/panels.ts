@@ -9,6 +9,7 @@ import { SIT, STAND, laptop, type Person, type Pose } from '../puppet/person';
 import { Game, KID, LIGHT, Laundry, OUTFIT, Scene, Together, Watch, burst, doodle, friend, heel, pop, wave } from '../puppet/scenes';
 import { Faces, Fair, Script_, Share } from './folks';
 import { BUS, Bus, Clock, Pad, Phone, Route, Screen, Subway } from './ride';
+import { Beside, Reach } from './user';
 import { BLACK, LAMP, alpha, at, bit, duo, glow, mix, pan, seed, star, type Bit, type Spec } from './set';
 
 type Ctx = CanvasRenderingContext2D;
@@ -324,11 +325,13 @@ class Workbook extends Scene {
   private right: Person;
   private ask = -9;
   private ah = -9;
+  private wait = false; // 알려 주는 자리에서 답을 기다리는 물음표
   constructor(private lead: boolean) {
     super();
     const other = lead ? friend('head-bob', 'clay') : friend('head-long', 'sage');
     this.left = this.add(lead ? other : OUTFIT.learner, 96, 1.3, { ...CROSS, tilt: 13, curve: 28, mx: 70, my: -52, ma: 18, nx: 98, ny: -50, na: -10, head: 12 });
     this.right = this.add(lead ? OUTFIT.leader : other, 398, 1.3, { ...CROSS, tilt: 17, curve: 26, mx: 92, my: -54, ma: 10, nx: 66, ny: -40, head: 12, up: 0 }, -1);
+    this.wait = lead;
     this.left.hold = (p) => p.sprite('pencil', 9, 4, 24, 0.95);
     this.right.lap = (p) => this.book(p);
     this.play(this.learn(), this.teach());
@@ -369,6 +372,7 @@ class Workbook extends Scene {
   };
   target = () => {
     const h = this.half;
+    if (this.wait) return this.t > 1.5 ? { x: 216, y: -212, r: 36, above: true } : null;
     if (!h || this.go || this.t < 0.9) return null;
     const from: Pt = [BUB.x + 30 + h.x, BUB.y + h.y];
     return { x: from[0], y: from[1], r: 40, path: [from, [BUB.x + 46 + h.x * 0.5, BUB.y + h.y * 0.5 - 8], [BUB.x + 34, BUB.y]] as Pt[] };
@@ -378,13 +382,15 @@ class Workbook extends Scene {
       this.go = true;
       return;
     }
-    this.ask = this.t;
-    this.ah = this.t + 1.7;
+    const s = this.wait ? 1.3 : 0; // 이미 물어본 뒤라면 바로 답합니다
+    this.wait = false;
+    this.ask = this.t - s;
+    this.ah = this.ask + 1.7;
   };
   protected tick(dt: number) {
     const h = this.half;
     if (!h) return;
-    if (!this.go && this.t > (this.tame ? 0.6 : 7)) this.go = true;
+    if (!this.go && this.t > 7) this.go = true;
     if (!this.go) return;
     const f = Math.exp(-dt * 13);
     [h.x, h.y, h.deg] = [h.x * f, h.y * f, h.deg * f];
@@ -465,7 +471,10 @@ class Workbook extends Scene {
     if (!this.lead) this.half = { x: 100, y: -12, deg: 17 };
     for (let i = 0; ; i++) {
       const s = this.t - this.ask;
-      if (s < 1.6) {
+      if (this.wait) {
+        left.to({ up: 1, head: wave(this.t, 2.2) * 4 - 3, gx: 1, gy: -0.2, mx: 80, my: -50, ma: 26, smile: 0, tilt: 9, brow: 0.5 }, 0.4);
+        if (this.t > 7) this.tap();
+      } else if (s < 1.6) {
         left.to({ up: 1, head: -5, gx: 1, gy: -0.3, mx: 80, my: -50, ma: 26, smile: 0, tilt: 8, brow: 0.5 }, 0.4, 0.15); // 짚은 자리에서 고개를 들고
       } else if (s < 3.8) {
         left.to({ up: s < 2.2 ? 1 : 0, head: 4 + Math.sin(s * 9) * 6, smile: 1, tilt: 12, brow: -0.6, mx: 72, my: -56 }, 0.25, 0.2); // 끄덕이며
@@ -498,7 +507,8 @@ class Workbook extends Scene {
       this.put(p, this.lead ? 'leaf-dry' : 'leaf', 20 + seed(i, 2) * 500 + Math.sin(q * 8 + i) * 26, lerp(-400, -6, q), Math.sin(q * 8 + i) * 44, 0.76 * during(q, 0, 1, 0.1));
     }
     const puff = (a: number, b: number) => pop(a, 0, 0.35) * (1 - span(a, b - 0.25, b));
-    if (this.t - this.joined > 1.7) this.put(p, 'bubble-ask', 214, -196 + wave(t, 1.6) * 2, 4, puff(t - this.ask, 1.7) * 1.1);
+    if (this.wait) this.put(p, 'bubble-ask', 214, -196 + wave(t, 1.6) * 2, 4, pop(t, 0.9, 0.4) * 1.1);
+    else if (this.t - this.joined > 1.7) this.put(p, 'bubble-ask', 214, -196 + wave(t, 1.6) * 2, 4, puff(t - this.ask, 1.7) * 1.1);
     this.put(p, 'bubble-ah', 214, -196 + wave(t, 1.6) * 2, 4, puff(t - this.ah, 1.9) * 1.15);
   }
 }
@@ -631,197 +641,6 @@ class Talk extends Scene {
 }
 
 // ── 8. 프로덕트 엔지니어 ──
-const DECK = -34;
-const [SHORE, FAR] = [136, 316]; // 끊긴 자리의 양쪽 끝
-/** 길이 끊겨 멈춰 선 사람을 보고, 쭈그려 앉아 색연필로 선을 긋습니다. 선은 다리가 되고 사람들이 건너옵니다. */
-class Dawn extends Scene {
-  private me = this.add(OUTFIT.bridge, 396, 1.12, { ...STAND, head: 2 }, -1);
-  private first = this.add(friend('head-curl', 'lav'), -20, 1.04, STAND);
-  private more = [this.add(friend('head-bob', 'clay', { legs: 'slacks' }), -230, 1.02, STAND), this.add(friend('head-short', 'blue'), -330, 1.04, STAND)];
-  private line = 0;
-  private want = 0;
-  private stuck = -9;
-  private asked = false;
-  private safe = -9;
-  constructor() {
-    super();
-    this.cat = new Cat();
-    [this.cat.x, this.cat.k, this.cat.face, this.cat.turned] = [456, 0.9, -1, -1];
-    this.play(this.crosses(), this.draws(), this.follows());
-  }
-  private drawn = 0; // 독자가 손끝으로 그은 만큼
-  private from = 0; // 긋기 시작한 자리
-  private left = false; // 왼쪽 끝에서 긋기 시작했는지
-  private get ready() {
-    return this.stuck > 0 && !this.want && this.line < 0.62;
-  }
-  tap = () => {
-    this.asked = true;
-  };
-  /** 끊긴 자리를 손끝으로 이으면 그대로 바닥이 되고, 나는 뒤따라가 난간을 그립니다. */
-  rub = (x: number, y: number, dx: number, _dy: number, pressed: boolean) => {
-    if (!pressed || !this.ready || this.tame || Math.abs(y - DECK) > 70 || x < SHORE - 50 || x > FAR + 50) return false;
-    if (!this.drawn) {
-      this.from = x - dx;
-      this.left = Math.abs(dx) > 0.01 ? dx > 0 : x < (SHORE + FAR) / 2;
-    }
-    const far = (this.left ? x - this.from : this.from - x) / (FAR - SHORE - 34);
-    if (far <= this.drawn) return false;
-    this.drawn = clamp(far);
-    return true;
-  };
-  done = () => this.safe > 0;
-  target = () => (!this.asked && !this.drawn && this.stuck > 0 && this.t - this.stuck > 1 ? { x: SHORE, y: DECK, r: 44, path: [[SHORE - 4, DECK], [(SHORE + FAR) / 2, DECK + 7], [FAR + 4, DECK]] as Pt[] } : null);
-  private *walk(o: Person, x: number, pace: number): Script {
-    o.face = x > o.x ? 1 : -1;
-    o.pace = pace;
-    while ((x - o.x) * o.face > 2) yield 0.03;
-    o.pace = 0;
-  }
-  private *crosses(): Script {
-    const { first } = this;
-    first.to({ ...STAND, up: 1, smile: 0.2 }, 0.1);
-    yield* this.walk(first, SHORE - 30, 58);
-    first.to({ ...STAND, tilt: 8, head: 16, gy: 1, up: 1 }, 0.4); // 끊긴 자리를 내려다봅니다
-    yield 0.7;
-    this.stuck = this.t;
-    while (this.line < 0.98) {
-      first.to(this.want ? { ...STAND, head: 10, gy: 0.6, smile: 0.4, tilt: 5 } : { ...STAND, head: wave(this.t, 2.6) * 8 + 4, gx: 1, gy: 0, tilt: 0 }, 0.5);
-      yield 0.25;
-    }
-    yield 0.4;
-    first.to({ ...STAND, head: 9, gy: 1, smile: 0.4 }, 0.4);
-    yield* this.walk(first, SHORE + 26, 34); // 조심조심 디뎌 보고
-    yield 0.3;
-    first.to({ ...STAND, head: -2, smile: 1, gy: 0 }, 0.4);
-    yield* this.walk(first, FAR, 74);
-    this.safe = this.t;
-    first.hand = first.farHand = 'hand-open';
-    first.to({ mx: 32, my: -150, nx: 8, ny: -158, head: -12, smile: 1 }, 0.28, 0.25);
-    for (let j = 0; j < 3; j++) {
-      for (let q = 0; q < 1; q += 0.1) {
-        first.hop = Math.sin(q * Math.PI) * 18;
-        yield 0.03;
-      }
-      first.hop = 0;
-      yield 0.08;
-    }
-    first.hand = first.farHand = 'hand-type';
-    first.to({ ...STAND, smile: 1 }, 0.4);
-    yield 0.6;
-    yield* this.walk(first, 640, 66);
-  }
-  private *draws(): Script {
-    const { me } = this;
-    while (this.stuck < 0) {
-      me.to({ head: this.t % 3 < 1.5 ? 0 : 6, up: 1, gx: 1, gy: 0.2 }, 0.5);
-      yield 0.2;
-    }
-    me.to({ ...STAND, head: 8, tilt: 5, gy: 0.4, brow: 0.5 }, 0.5);
-    const patience = this.tame ? 1.4 : 7;
-    for (let s = 0; s < patience && !this.asked && this.drawn < 0.97; s += 0.05) {
-      if (this.drawn) s = Math.min(s, patience - 2.4); // 긋는 동안에는 조금 더 기다립니다
-      yield 0.05;
-    }
-    this.asked = true;
-    me.to({ ...STAND, brow: 0 }, 0.3);
-    yield* this.walk(me, FAR + 50, 70);
-    me.hand = 'hand-type';
-    me.hold = (p) => p.sprite('pencil', 9, 4, 30, 1.25);
-    const down: Partial<Pose> = { ...STAND, hy: -45, tilt: 38, curve: 28, head: 12, up: 0, ax: -12, bx: 16, nx: 26, ny: -40, na: 20, smile: 0.4 };
-    me.to({ ...down, mx: 58, my: -22, ma: 34 }, 0.6);
-    yield 0.7;
-    this.want = 1;
-    for (let i = 0; this.line < 0.97; i++) {
-      me.to({ mx: 58 + (i % 2) * 9, my: -20 - (i % 2) * 4, tilt: 38 + (i % 2) * 2 }, 0.13);
-      yield 0.12;
-    }
-    yield 0.2;
-    me.hold = null;
-    me.to({ ...STAND, smile: 0.6, head: 2 }, 0.6); // 일어나 자리를 비켜 줍니다
-    yield 0.4;
-    me.face = 1;
-    yield* this.walk(me, 418, 62);
-    me.face = -1;
-    while (this.safe < 0) yield 0.1;
-    me.to({ head: -4, smile: 1, mx: 36, my: -108, ma: -56 }, 0.35, 0.2);
-    me.hand = 'hand-open';
-    yield 1.6;
-    me.hand = 'hand-type';
-    me.to({ ...STAND, smile: 0.8 }, 0.5);
-  }
-  /** 뒤이어 오는 사람들은 멈추지 않고 건넙니다. */
-  private *follows(): Script {
-    while (this.safe < 0) yield 0.1;
-    for (const o of this.more) {
-      o.to({ ...STAND, smile: 0.7, up: 1 }, 0.1);
-      o.pace = 68;
-      yield 0.3;
-    }
-  }
-  protected tick(dt: number) {
-    this.line = Math.min(1, Math.max(this.line, this.line + (Math.min(0.62, this.drawn * 0.62) - this.line) * (1 - Math.exp(-dt * 16))) + this.want * dt * 0.42);
-  }
-  under(c: Ctx) {
-    const y = lerp(-90, -262, ease(this.u * 1.2));
-    glow(c, 330, y, 260, LAMP, 0.7);
-    bit(c, 'sun', 330, y, 1.05, this.t * 2);
-  }
-  light(c: Ctx) {
-    // 다리 아래까지 물이 이어집니다.
-    c.fillStyle = mix(TOON.dawn[1], TOON.dawn[0], 0.3);
-    c.fillRect(-300, 1, 1200, 200);
-    for (let i = 0; i < 34; i++) {
-      const k = (0.35 + seed(i) * 0.6) * (0.75 + 0.25 * Math.sin(this.t * 1.6 + i));
-      const y = i < 16 ? -86 + i * 5 : 4 + (i - 16) * 5;
-      bit(c, (['glint-0', 'glint-1', 'glint-2'] as const)[i % 3], 330 + (seed(i, 2) - 0.5) * (30 + i * 9), y, k, 0, 0.4 + 0.3 * Math.sin(this.t * 2 + i * 1.7));
-    }
-  }
-  protected paint(p: Painter) {
-    const WOOD: [number, number, number] = [0.62, 0.42, 0.32];
-    for (const x of [SHORE - 216, SHORE - 114, SHORE - 12, FAR + 12, FAR + 114, FAR + 216]) {
-      const pts: Pt[] = [[x, 90], [x + 1, 30], [x, DECK + 6]];
-      p.ribbon('edge', pts, 5, { grow: 1.3 });
-      p.ribbon('paper', pts, 5, { tint: WOOD });
-    }
-    for (const x of [SHORE - 255, SHORE - 153, SHORE - 51, FAR + 51, FAR + 153, FAR + 255]) this.put(p, 'plank', x, DECK + 7, 0, 0.76);
-    // 색연필로 그은 다리. 바닥이 먼저 이어지고, 난간이 따라 그려집니다.
-    if (this.line > 0.01) {
-      const sag = (n: number) => Math.sin(n * Math.PI) * 9;
-      const run = (upTo: number, lift: number, wob: number): Pt[] => Array.from({ length: 40 }, (_, i) => {
-        const n = (i / 39) * upTo;
-        return [this.left && !lift ? lerp(SHORE - 1, FAR - 1, n) : lerp(FAR - 1, SHORE - 1, n), DECK + 3 - lift + sag(n) * (lift ? 1.2 : 1) + Math.sin(n * 23 + wob) * 0.9];
-      });
-      const deck = clamp(this.line / 0.62);
-      const rail = clamp((this.line - 0.5) / 0.5);
-      if (rail > 0.02) {
-        for (let i = 0; i <= 6; i++) {
-          const n = i / 6;
-          if (n > rail + 0.02) continue;
-          const x = lerp(FAR - 4, SHORE + 2, n);
-          p.ribbon('cord', [[x, DECK + sag(n)], [x + 0.8, DECK - 22 + sag(n)], [x, DECK - 42 + sag(n)]], 1.9);
-        }
-        p.ribbon('cord', run(rail, 42, 2), 2.1);
-      }
-      p.ribbon('edge', run(deck, 0, 0), 4.6, { grow: 1 });
-      p.ribbon('cord', run(deck, 0, 0), 4.6);
-    }
-    p.group(0, DECK, 0, 1, 1, () => {
-      for (const o of this.more) p.group(0, this.dip(o.x), 0, 1, 1, () => o.draw(p));
-      p.group(0, this.dip(this.first.x), 0, 1, 1, () => this.first.draw(p));
-      this.cat!.draw(p);
-      this.me.draw(p);
-      const s = this.t - this.stuck;
-      if (this.stuck > 0) this.put(p, 'bubble-ask', this.first.x + 26, -186 + wave(this.t, 1.6) * 2, 4, pop(s, 0.1, 0.35) * (1 - span(this.line, 0.1, 0.3)) * 1.15);
-      burst(p, this.first.x + 6, -196, (this.t - this.safe) / 0.8, 5, 14, LIGHT);
-    });
-  }
-  /** 그린 다리는 가운데가 살짝 처집니다. */
-  private dip(x: number) {
-    return Math.sin(clamp((x - SHORE) / (FAR - SHORE)) * Math.PI) * 9;
-  }
-}
-
 /** 그때 그 자리. 연습장에 긋던 색연필 선이 바닥을 건너 지금 내 노트북까지 이어집니다. */
 class Twice extends Scene {
   private kid = this.add(OUTFIT.kid, 88, 1.0, KID);
@@ -916,6 +735,7 @@ export const PANELS: Record<string, Spec> = {
   share: { make: () => new Share(), set: 'hall', sky: TOON.stage, cam: (u) => box(lerp(236, 246, u), lerp(-150, -146, u), lerp(470, 430, ease(u)), 400) },
   puzzle: { make: () => new Puzzle(), sky: (s) => duo(TOON.grey, TOON.town, (s as Puzzle).warm), cam: () => box(260, -140, 500, 330) },
   talk: { make: () => new Talk(), set: 'night', sky: TOON.town, cam: (u) => box(270, lerp(-190, -160, u), 580, 380) },
-  bridge: { make: () => new Dawn(), set: 'dawn', sky: TOON.dawn, cam: (u) => box(lerp(236, 250, u), -150, lerp(480, 450, ease(u)), 340) },
+  beside: { make: () => new Beside(), set: 'table', sky: TOON.dawn, cam: (u) => pan(box(224, -138, 400, 320), box(268, -146, 452, 340), ease(u * 2)) },
+  reach: { make: () => new Reach(), sky: TOON.dawn, cam: () => box(0, 4, 112, 204) },
   twice: { make: () => new Twice(), set: 'classroom', sky: (s) => duo(TOON.noon, TOON.dusk, 0.15 + 0.5 * s.u), cam: (u) => pan(box(270, -120, 590, 330), box(290, -150, 600, 390), ease(u)) },
 };

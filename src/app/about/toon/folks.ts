@@ -237,7 +237,7 @@ export class Script_ extends Scene {
     for (let i = 0; this.fell < 0; i++) {
       const q = 1 - this.ease_;
       me.to({ mx: 30 + (i % 2) * 1.8 * q, my: -104 - (i % 3) * 1.4 * q, nx: 38 + ((i + 1) % 2) * 1.6 * q, head: 20 - 8 * this.ease_ + (i % 2) * 1.6 * q, eye: i % 24 < 3 ? 0.2 : 0.9, neck: 1.5 }, 0.08 + 0.3 * this.ease_, 0);
-      if (this.u > (this.tame ? 0.4 : 0.66)) this.calm = Math.min(1, this.calm + 0.03);
+      if (this.u > 0.66) this.calm = Math.min(1, this.calm + 0.03);
       if (this.ease_ > 0.96) this.fell = this.t;
       yield 0.09;
     }

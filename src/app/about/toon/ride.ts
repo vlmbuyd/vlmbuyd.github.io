@@ -440,7 +440,7 @@ export class Bus extends Scene {
     return true;
   };
   done = () => this.wiped > 900;
-  target = () => (this.wiped || this.tame || this.t < 1.6 ? null : { x: 300, y: -270, r: 40, path: [[262, -300], [330, -268], [280, -254], [356, -226], [318, -210]] as Pt[] });
+  target = () => (this.wiped || this.t < 1.6 ? null : { x: 300, y: -270, r: 40, path: [[262, -300], [330, -268], [280, -254], [356, -226], [318, -210]] as Pt[] });
   private clean(x: number, y: number, r: number) {
     const c = this.fog!.getContext('2d')!;
     const k = PANE.k;
@@ -505,8 +505,7 @@ export class Bus extends Scene {
     scenery(c, 0, -160, -318, 780, 142, go * 0.35, 0.7);
     scenery(c, 1, -160, -384, 780, 214, go * 3.4);
     if (this.fog) {
-      c.globalAlpha = this.wiped || this.tame ? 1 - 0.55 * span(this.u, 0.6, 1) : 1 - 0.8 * span(this.u, 0.45, 0.8); // 닦지 않아도 햇볕에 조금씩 갭니다
-      if (this.tame) c.globalAlpha *= 0.4;
+      c.globalAlpha = this.wiped ? 1 - 0.55 * span(this.u, 0.6, 1) : 1 - 0.8 * span(this.u, 0.45, 0.8); // 닦지 않아도 햇볕에 조금씩 갭니다
       c.drawImage(this.fog, PANE.x, PANE.y0, PANE.w, PANE.y1 - PANE.y0);
       c.globalAlpha = 1;
     }
@@ -605,7 +604,7 @@ export class Pad extends Scene {
     return (this.rubbed = true);
   };
   private get drawing() {
-    return clamp((this.tame ? this.u * 1.25 : this.u * 0.5) + this.more + span(this.u, 0.7, 1));
+    return clamp(this.u * 0.5 + this.more + span(this.u, 0.7, 1));
   }
   done = () => this.drawing >= 1;
   target = () => (this.rubbed || this.t < 1.2 ? null : { x: 0, y: 0, r: 30, path: [[-70, 6], [-20, -34], [0, 26], [52, -30], [84, 20]] as Pt[] });

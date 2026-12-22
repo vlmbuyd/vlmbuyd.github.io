@@ -4,14 +4,15 @@
  * 좌표는 puppet 과 같은 낙서 칸이고 바닥이 y = 0, 위쪽이 음수입니다. 무대 그림은 (-60, -430)부터 640 x 470 칸을 담습니다.
  */
 import { INK, PAPER, PENCILS } from '@ds/tokens';
-import { loadImage } from '@/lib/repaint';
+import { versionOf } from '../puppet/sheets';
+import { loadImage } from '@/lib/loadImage';
 import { clamp, lerp, type Lit, type Tint } from '../puppet/painter';
 import type { Scene } from '../puppet/scenes';
 import atlas from './bits.json';
 import crowd from './crowd.json';
 import fans from './fans.json';
 
-export type SetName = 'classroom' | 'dorm' | 'laundry' | 'myroom' | 'festival' | 'campus' | 'hall' | 'night' | 'dawn' | 'subway' | 'bus';
+export type SetName = 'classroom' | 'dorm' | 'laundry' | 'myroom' | 'festival' | 'campus' | 'hall' | 'night' | 'table' | 'subway' | 'bus';
 export const SET = { x: -60, y: -430, w: 640, h: 470 };
 export type Duo = readonly [string, string];
 /** 꼭 보여야 하는 자리. 칸의 모양이 달라져도 이 네모는 잘리지 않습니다. */
@@ -103,12 +104,12 @@ export function bit(c: Ctx, name: Bit, x: number, y: number, k = 1, deg = 0, a =
 export type Rider = keyof typeof crowd;
 export type Fan = keyof typeof fans;
 type Sheet = { im: HTMLImageElement | null; at: Record<string, number[]>; washed: Map<string, HTMLCanvasElement>; tall: number };
-/** 등굣길의 사람들(crowd)과, 이쪽을 보거나 등을 보인 사람들(fans). tall 은 색을 배게 할 사람 그림이 놓인 높이입니다. */
-const RIDERS: Sheet = { im: null, at: crowd, washed: new Map(), tall: 2080 / 2630 };
-const FANS: Sheet = { im: null, at: fans, washed: new Map(), tall: 1 };
+/** 등굣길의 사람들(crowd)과, 이쪽을 보거나 등을 보인 사람들(fans). tall 은 색을 배게 할 사람 그림이 끝나는 높이(픽셀)입니다. */
+const RIDERS: Sheet = { im: null, at: crowd, washed: new Map(), tall: Math.max(...Object.entries(crowd).map(([name, [, y, , h]]) => (name.startsWith('rider') ? y + h : 0))) };
+const FANS: Sheet = { im: null, at: fans, washed: new Map(), tall: Infinity };
 let road: HTMLImageElement | null = null;
 export const loadRide = () => {
-  loadImage('/about/toon/crowd.webp').then((im) => (RIDERS.im = im)).catch(() => {});
+  loadImage(`/about/toon/crowd.webp?v=${versionOf(crowd)}`).then((im) => (RIDERS.im = im)).catch(() => {});
   loadImage('/about/toon/set-road.webp').then((im) => (road = im)).catch(() => {});
 };
 export const loadFans = () => loadImage('/about/toon/fans.webp').then((im) => void (FANS.im = im)).catch(() => {});
@@ -117,7 +118,7 @@ const soak = (sheet: Sheet, color: string, a: number) => {
   const key = `${color}/${a}`;
   const had = sheet.washed.get(key);
   if (had || !sheet.im) return had ?? null;
-  const cv = Object.assign(document.createElement('canvas'), { width: sheet.im.width, height: Math.round(sheet.im.height * sheet.tall) });
+  const cv = Object.assign(document.createElement('canvas'), { width: sheet.im.width, height: Math.min(sheet.im.height, sheet.tall) });
   const c = cv.getContext('2d')!;
   c.drawImage(sheet.im, 0, 0);
   c.globalCompositeOperation = 'source-atop';

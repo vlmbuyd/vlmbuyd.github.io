@@ -29,7 +29,8 @@ export const OUTFIT = {
   speaker: suit('cloth', 'sky', { neck: 'collar', inner: [1, 1, 1] }),
   puzzle: suit('hood', 'ochre', { neck: 'hoodie' }),
   roof: suit('denim', 'navy', { scarf: true }),
-  bridge: suit('check', 'sage', { scarf: true }),
+  /** 사용자와 마주 앉은 자리 */
+  beside: suit('check', 'sage', { neck: 'collar', inner: [1, 1, 1] }),
   now: ME,
 } satisfies Record<string, Wear | Wear[]>;
 
@@ -44,8 +45,8 @@ export const wave = (t: number, sec: number, off = 0) => Math.sin((t / sec + off
 export const LIGHT: Tint = [9, 8.2, 6.4];
 export const burst = (p: Painter, x: number, y: number, u: number, n = 5, r = 9, tint: Tint = LIGHT) => spark(p, x, y, u, n, r, { tint, w: 1.3 });
 
-/** path 가 있으면 누르는 대신 그 길을 따라 문지르거나 긋는 자리입니다. */
-export type Target = { x: number; y: number; r: number; path?: Pt[] };
+/** path 가 있으면 누르는 대신 그 길을 따라 문지르거나 긋는 자리입니다. above 는 아래에 얼굴이 있어 안내 글을 위에 둘 때 켭니다. */
+export type Target = { x: number; y: number; r: number; path?: Pt[]; above?: boolean };
 
 export abstract class Scene implements Show {
   t = 0;
@@ -61,8 +62,6 @@ export abstract class Scene implements Show {
   rub?(x: number, y: number, dx: number, dy: number, pressed: boolean): boolean;
   /** 장면 소리의 크기(0에서 1) */
   air?(): number;
-  /** 첫 화면의 그림책처럼 만지는 안내가 없는 자리. 기다리지 않고 스스로 흘러갑니다. */
-  tame = false;
   /** 독자가 이 칸에서 할 일을 다 마쳤는지 */
   done?(): boolean;
   /** 지금 누르면 이야기가 움직이는 자리 */
@@ -180,7 +179,7 @@ export class Game extends Scene {
       while (this.at < ROAD.length - 1) {
         if (this.play_) {
           this.waiting = true;
-          for (let s = 0; s < (this.tame ? 1 : 6) && !this.asked; s += 0.04) yield 0.04;
+          for (let s = 0; s < 6 && !this.asked; s += 0.04) yield 0.04;
           this.waiting = this.asked = false;
         }
         this.rolled = this.t;
@@ -254,6 +253,7 @@ const SEAT = 186;
 export class Laundry extends Scene {
   private me = this.add(OUTFIT.dorm, SEAT, 1.2, BENCH);
   private nap = -1;
+  private nod = false; // 꾸벅거리기 시작했는지
   private wake = -9;
   private busy = 1;
   constructor() {
@@ -266,13 +266,28 @@ export class Laundry extends Scene {
   tap = () => {
     this.wake = this.t;
     this.nap = -1;
+    this.nod = false;
     this.me.to({ head: -14, tilt: 0, eye: 1, up: 1 }, 0.2, 0.3);
   };
-  target = () => (this.nap > 0 ? { x: 410, y: -76, r: 58 } : null);
+  target = () => (this.nod ? { x: 410, y: -76, r: 58 } : null);
   private *write(): Script {
     for (let i = 0; ; i++) {
       if (this.busy) doodle(this.me, 45, -68, 10, i);
       yield 0.13;
+    }
+  }
+  /** 졸음에 빠져듭니다. 세탁기를 두드리면 그 자리에서 깹니다. */
+  private *doze(): Script {
+    const { me } = this;
+    const steps: [Partial<Pose>, number, number][] = [[{ head: 14, eye: 0.3 }, 1.1, 1], [{ head: 2, eye: 0.7 }, 0.45, 0.6], [{ head: 25, tilt: 15, eye: 0 }, 1.6, 1.3], [{ head: 29, tilt: 17 }, 1.3, 1.6], [{ head: 26, tilt: 15 }, 1.2, 1.5]];
+    this.nod = true;
+    for (const [i, [pose, secs, wait]] of steps.entries()) {
+      if (i === 3) this.nap = this.t;
+      me.to(pose, secs);
+      for (let s = 0; s < wait; s += 0.05) {
+        if (!this.nod) return;
+        yield 0.05;
+      }
     }
   }
   private *study(): Script {
@@ -280,21 +295,12 @@ export class Laundry extends Scene {
     for (;;) {
       this.busy = 1;
       me.to({ ...BENCH, eye: 1, up: 0, yawn: 0 }, 0.6);
-      yield 3.4;
+      yield 2.6;
       this.busy = 0;
-      me.to({ head: 14, eye: 0.3 }, 1.1);
-      yield 1;
-      me.to({ head: 2, eye: 0.7 }, 0.45, 0.25);
-      yield 0.6;
-      me.to({ head: 25, tilt: 15, eye: 0 }, 1.6);
-      yield 1.3;
-      this.nap = this.t;
-      me.to({ head: 29, tilt: 17 }, 1.3);
-      yield 1.3;
-      me.to({ head: 26, tilt: 15 }, 1.2);
-      yield 1.1;
-      this.nap = -1; // 세탁기가 덜컹거리는 소리에 깹니다
-      this.wake = this.t;
+      yield* this.doze();
+      if (this.nod) this.wake = this.t; // 두드리지 않으면 세탁기가 덜컹거리는 소리에 깹니다
+      this.nap = -1;
+      this.nod = false;
       me.to({ head: -14, tilt: 0, eye: 1, up: 1 }, 0.2, 0.3);
       yield 0.7;
       for (const h of [-6, -18, -6, -16]) {
@@ -504,7 +510,7 @@ export class Together extends Scene {
   };
   target = () => (this.slot >= 0 ? { x: SLOT[this.slot][0], y: SLOT[this.slot][1], r: 40 } : null);
   private *wait(i: number): Script {
-    if (!this.play_ || this.tame) return;
+    if (!this.play_) return;
     this.slot = i;
     for (let s = 0; s < 3.4 && !this.asked; s += 0.04) yield 0.04;
     this.slot = -1;

@@ -174,7 +174,6 @@ SCENES = {
     'heart': (heart, 1.25),
     'subway': (subway, 1.05),
     'bus': (bus, 1.05),
-    'water': (lambda: band(take('stream', 60), 240, 4200) * slow(6, 8, 0.35) + 0.3 * band(take('birds', 100), 1400, 6000), 0.7),
 }
 
 

@@ -135,6 +135,11 @@ export class Person {
     return this.s.v;
   }
 
+  /** 몸의 너비. 돌아서는 도중에 종이처럼 얇아지지 않게, 반쯤 돌면 바로 반대쪽을 봅니다. */
+  private get flip() {
+    return Math.sign(this.turned || 1) * Math.max(0.6, Math.abs(this.turned));
+  }
+
   step(dt: number) {
     this.t += dt;
     this.s.step(dt);
@@ -246,8 +251,7 @@ export class Person {
 
   draw(p: Painter) {
     const k = this.k;
-    const flip = Math.sign(this.turned || 1) * Math.max(0.16, Math.abs(this.turned));
-    p.group(this.x, 0, 0, k * flip, k, () => this.body(p));
+    p.group(this.x, 0, 0, k * this.flip, k, () => this.body(p));
   }
 
   /** 윗옷이 엉덩이를 덮지 않는 옷으로 앉은 정도. 표지의 긴 스웨터는 바닥까지 덮으므로 빼 둡니다. */
@@ -511,7 +515,7 @@ export class Person {
     const on = this.around(b);
     const root = on(9, 5);
     this.follow(root, b.run);
-    const pts: Pt[] = [root, ...this.tail.map((q): Pt => [(q.x - this.x) / (this.k * (this.turned || 1)), q.y / this.k])];
+    const pts: Pt[] = [root, ...this.tail.map((q): Pt => [(q.x - this.x) / (this.k * this.flip), q.y / this.k])];
     // 두 자락. 뒤 자락은 조금 짧고, 앞 자락 위에 매듭이 놓입니다.
     const drape = (line: Pt[], w: number) => {
       const width = (s: number) => lerp(w * 0.78, w, clamp(s * 2.4));
@@ -614,7 +618,7 @@ export class Person {
 
   /** 목도리 자락. 몸이 움직이면 뒤늦게 끌려옵니다. */
   private follow(root: Pt, run: number) {
-    const f = this.k * (this.turned || 1);
+    const f = this.k * this.flip;
     const [rx, ry] = [this.x + root[0] * f, root[1] * this.k];
     const L = 6.4 * this.k;
     if (this.tail.length === 0 || Math.abs(rx - this.lastX) > 60 * this.k) this.tail = Array.from({ length: 5 }, (_, i) => ({ x: rx, y: ry + L * (i + 1), px: rx, py: ry + L * (i + 1) }));

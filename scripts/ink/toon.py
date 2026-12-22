@@ -9,13 +9,110 @@ from concurrent.futures import ProcessPoolExecutor
 
 import cv2
 import numpy as np
+from PIL import Image
 
-from desk import ROOT, Room, books, over, save, sheet
+from brush import INK, PAPER, Sheet, spline
+from puppet import ROOT
 
 SIZE = (1664, 1222)
 BASE = 1118
 SETS = {}
 FINE = 0.6  # 배경의 선은 인물의 선보다 가늘어야 뒤로 물러납니다
+
+
+def save(im, path, quality=50, alpha=45):
+    """투명도까지 눌러 담아야 가볍습니다."""
+    Image.fromarray(cv2.cvtColor(im, cv2.COLOR_BGRA2RGBA)).save(ROOT / path, quality=quality, alpha_quality=alpha, method=6)
+
+
+def over(im, bg):
+    a = im[..., 3:].astype(np.float32) / 255
+    return (np.array(bg, np.float32) * (1 - a) + im[..., :3] * a).astype(np.uint8)
+
+
+class Room(Sheet):
+    """먹선에 그늘과 빛을 얹는 한 겹. veil 이 양수면 그늘, 음수면 빛입니다."""
+
+    def __init__(self, size=(2400, 1350), seed=21):
+        super().__init__((0, 0, *size), 1.0, seed)
+        self.veil = np.zeros((self.h, self.w), np.float32)
+
+    def wash(self, pts, v, smooth=False, add=False):
+        m = np.zeros_like(self.ink)
+        self._poly(m, spline([*pts, pts[0]]) if smooth else np.array(pts, float), 255)
+        a = m.astype(np.float32) / 255
+        self.veil = self.veil + a * v if add else self.veil * (1 - a) + a * v
+
+    def solid(self, pts, v, w=5, smooth=False):
+        """뒤에 있던 선을 가리고 그늘을 칠한 뒤 둘레를 긋습니다."""
+        o = spline([*pts, pts[0]]) if smooth else np.array(pts, float)
+        self._poly(self.ink, o, 0)
+        self.wash(pts, v, smooth)
+        if w:
+            q = np.vstack([o, o[:1]])
+            if smooth:
+                self.line(q, w, taper=(0.02, 0.03), press=0.35, wobble=1.0)
+            else:
+                for a, b in zip(q, q[1:]):
+                    self.line([a, b], w, taper=(0.03, 0.05), press=0.35, wobble=1.0)
+
+    def rect(self, x0, y0, x1, y1, v, w=5, skew=0, tilt=0):
+        c = np.array([(x0, y0), (x1, y0 + skew), (x1, y1 + skew), (x0, y1)], float)
+        if tilt:
+            m, a = c.mean(0), np.deg2rad(tilt)
+            c = m + (c - m) @ np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]])
+        self.solid(c, v, w)
+        return c
+
+    def stroke(self, pts, w=4, **kw):
+        self.line(pts, w, **{'taper': (0.1, 0.15), 'press': 0.35, 'wobble': 1.0, **kw})
+
+    def out(self):
+        soft = lambda m, g: np.clip((cv2.GaussianBlur(m, (0, 0), 2.4) - 0.5 + self.edge * 0.12) * g + 0.5, 0, 1)
+        a = soft(self.ink.astype(np.float32) / 255, 3.2) * (cv2.GaussianBlur(self.ink, (0, 0), 2.4) > 8)
+        a *= 1 - np.clip((self.grain - np.quantile(self.grain[::7, ::7], 0.92)) * 2.2, 0, 1) * 0.6
+        brush = np.clip(1 - np.clip(self.streak(24) * 1.5, -0.4, 1) * 0.36, 0, 1.2)  # 그늘에도 마른 붓결이 돕니다
+        v = cv2.GaussianBlur(self.veil, (0, 0), 1.6) * brush
+        lit = (v < 0)[..., None]
+        v = np.abs(v).clip(0, 0.96)
+        alpha = a + (1 - a) * v
+        ink_, light = np.array(INK[::-1], np.float32) * 0.6, np.array(PAPER[::-1], np.float32)
+        body = np.where(lit, light, ink_)
+        rgb = (ink_ * a[..., None] + body * ((1 - a) * v)[..., None]) / np.maximum(alpha, 1e-3)[..., None]
+        size = (self.w // self.ss, self.h // self.ss)
+        im = np.dstack([rgb * alpha[..., None], alpha * 255])
+        im = cv2.resize(im, size, interpolation=cv2.INTER_AREA)
+        im[..., :3] /= np.maximum(im[..., 3:] / 255, 1e-3)
+        return im.clip(0, 255).round().astype(np.uint8)
+
+
+def books(s, x0, x1, y, tall, rng, lean=True):
+    """선반 위의 책들"""
+    x = x0
+    while x < x1 - 14:
+        w, h = rng.uniform(15, 34), tall * rng.uniform(0.62, 1)
+        if x + w > x1:
+            break
+        if lean and rng.random() < 0.1 and x + w + 34 < x1:
+            s.solid([(x + 26, y - h), (x + 26 + w * 0.9, y - h + 8), (x + w, y), (x, y)], rng.uniform(0.3, 0.62), 4)
+            x += w + 28
+            continue
+        s.rect(x, y - h, x + w, y, rng.choice([0.2, 0.36, 0.52, 0.7, -0.14]), 4)
+        for d in (0.16, 0.8):
+            if rng.random() < 0.7:
+                s.stroke([(x + 4, y - h * d), (x + w - 4, y - h * d)], 2.4)
+        x += w + 1
+
+
+def sheet(s, x, y, w, h, tilt, rng, v=-0.2, lines=5):
+    """벽에 붙인 종이"""
+    c = s.rect(x, y, x + w, y + h, v, 3.8, tilt=tilt)
+    for i in range(lines):
+        f = (i + 1) / (lines + 1)
+        a, b = c[0] + (c[3] - c[0]) * f, c[1] + (c[2] - c[1]) * f
+        s.stroke([a + (b - a) * 0.14, a + (b - a) * rng.uniform(0.5, 0.86)], 2.2)
+    m = (c[0] + c[1]) / 2
+    s.solid(m + np.array([(-13, -9), (13, -7), (12, 6), (-13, 5)]), -0.4, 0)
 
 
 class Wall(Room):
@@ -376,25 +473,44 @@ def night(s, r):
 
 
 @scene
-def dawn(s, r):
-    """동이 트는 물가"""
-    for x, y, w in ((90, 250, 460), (760, 180, 380), (1160, 330, 420), (420, 390, 280)):
-        s.stroke([(x, y), (x + w * 0.35, y - 16), (x + w * 0.7, y - 4), (x + w, y)], 5, taper=(0.4, 0.5))
-        s.stroke([(x + 40, y + 18), (x + w * 0.76, y + 15)], 3.2, taper=(0.4, 0.5))
-    hill = lambda *p: s.solid([*p, (1700, 1240), (-40, 1240)], 0, 0)
-    for pts, v in (([(-40, 800), (180, 720), (380, 690), (560, 742), (800, 650), (1010, 610), (1230, 700), (1460, 668), (1700, 740)], 0.26), ([(-40, 850), (240, 800), (520, 836), (860, 780), (1180, 830), (1480, 780), (1700, 820)], 0.42)):
-        s.solid([*pts, (1700, 1240), (-40, 1240)], v, 0)
-        s.stroke(pts, 5, taper=(0, 0))
-        for i in range(24):
-            x = r.uniform(0, 1600)
-            y = np.interp(x, [p[0] for p in pts], [p[1] for p in pts])
-            s.stroke([(x, y + 10), (x + 14, y + r.uniform(24, 54))], 2.6, taper=(0.1, 0.6))
-    s.solid([(-40, 880), (1700, 872), (1700, 1240), (-40, 1240)], 0.1, 5)
-    for _ in range(90):
-        x, y = r.uniform(-20, 1600), r.uniform(896, 1100)
-        w = r.uniform(20, 110) * (y - 800) / 200
-        s.stroke([(x, y), (x + w / 2, y - 3), (x + w, y)], 2.8, taper=(0.4, 0.4))
-    s.solid([(-40, BASE - 14), (420, BASE - 26), (900, BASE - 12), (1700, BASE - 22), (1700, 1240), (-40, 1240)], 0.6, 6)
+def table(s, r):
+    """해가 기우는 창가 자리. 탁자와 의자, 두 사람은 화면이 놓습니다."""
+    bricks(s, r, 26)
+    # 창. 바깥에는 나무와 건너편 지붕이 보입니다.
+    s.rect(330, 90, 1120, 640, 0.34, 7)
+    s.rect(356, 116, 1094, 614, -0.5, 5)
+    s.solid([(360, 470), (360, 420), (520, 340), (690, 424), (690, 470)], 0.02, 4)
+    s.solid([(400, 612), (400, 440), (650, 440), (650, 612)], -0.2, 4)
+    for x in (440, 540):
+        s.rect(x, 480, x + 50, 546, 0.3, 3.6)
+    bush(s, r, 800, 520, 300, 250, 0.14, 26)
+    bush(s, r, 1010, 560, 210, 200, 0.26, 18)
+    s.rect(716, 116, 734, 614, 0.3, 4)
+    s.rect(356, 330, 1094, 344, 0.3, 4)
+    s.rect(300, 634, 1150, 666, 0.24, 6)
+    # 창턱의 화분
+    s.solid([(944, 566), (1016, 566), (1006, 636), (954, 636)], 0.5, 5)
+    for a in range(7):
+        dx = (a - 3) * 19
+        s.stroke([(980, 568), (980 + dx * 0.5, 524), (980 + dx * 1.3, 500 + abs(a - 3) * 13)], 6, taper=(0, 0.5))
+    # 오른쪽 선반과 액자
+    for y, row in ((300, ((1226, 52, 60, 0.44), (1300, 44, 78, -0.24), (1364, 60, 46, 0.2), (1450, 40, 84, 0.56))), (520, ((1236, 66, 72, -0.22), (1330, 40, 96, 0.4), (1376, 34, 84, 0.14), (1416, 38, 100, 0.54), (1486, 60, 50, -0.3)))):
+        s.rect(1190, y, 1590, y + 18, 0.5, 6)
+        for x, w, h, v in row:
+            s.rect(x, y - h, x + w, y, v, 4.6)
+            s.stroke([(x + 8, y - h * 0.62), (x + w - 8, y - h * 0.62)], 3)
+    s.rect(110, 210, 262, 410, 0.4, 6)
+    s.rect(128, 228, 244, 392, -0.4, 4)
+    s.solid(oval(186, 300, 30), 0.12, 4, smooth=True)
+    s.stroke([(140, 366), (176, 336), (206, 352), (234, 330)], 5)
+    # 허리께의 띠벽
+    s.wash([(0, 760), (1664, 756), (1664, BASE - 60), (0, BASE - 60)], 0.2)
+    s.stroke([(0, 760), (820, 752), (1664, 758)], 5, taper=(0, 0))
+    for x in range(60, 1664, 118):
+        s.stroke([(x, 764), (x + 1, BASE - 62)], 2.6)
+    planks(s, r, 0.42)
+    # 창에서 든 빛이 바닥에 놓입니다.
+    s.wash([(420, BASE - 24), (820, BASE - 24), (980, 1200), (520, 1200)], 0.1, False)
 
 
 def hole(s, x0, y0, x1, y1, w=6):
