@@ -134,6 +134,7 @@ dialog.photo-reader {
   cursor: zoom-in;
   user-select: none;
 }
+.reader-stage[data-moving] { overflow: visible; }
 .reader-stage[data-large] { touch-action: auto; }
 .reader-stage[data-large] .reader-clip {
   width: min(210vw,calc(var(--fit) * var(--ratio,1.5) * 2.3));
@@ -159,6 +160,11 @@ dialog.photo-reader {
   overflow-wrap: anywhere;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .photo-reader[open] { animation: photo-in var(--t-fast) var(--ease); }
-  @keyframes photo-in { from { opacity: 0; } }
+  /* 배경만 어두워지고, 사진은 누른 자리에서 커집니다(photoReader.ts 의 fromPlace). 설명과 도구는 사진이 자리를 잡은 뒤에 나타납니다. */
+  .photo-reader[open] { animation: photo-in var(--t-base) var(--ease); }
+  .photo-reader :is(.reader-caption, .reader-controls) { animation: photo-tools 260ms var(--ease) 220ms backwards; }
+  .photo-reader[data-leaving] { background: transparent; transition: background-color 260ms var(--ease); }
+  .photo-reader[data-leaving] :is(.reader-caption, .reader-controls) { opacity: 0; transition: opacity 120ms var(--ease); }
+  @keyframes photo-in { from { background-color: transparent; } }
+  @keyframes photo-tools { from { opacity: 0; transform: translateY(8px); } }
 }

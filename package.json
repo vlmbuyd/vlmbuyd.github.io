@@ -4,7 +4,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/photo-previews.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/photo-previews.mjs",
     "build": "next build",
     "portfolio:pdf": "node scripts/portfolio-pdf.mjs",
     "start": "npx serve out",

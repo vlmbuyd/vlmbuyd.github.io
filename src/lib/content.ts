@@ -225,6 +225,8 @@ export type PostSummary = {
   category: Post['data']['category'];
   date: string;
   tags: string[];
+  /** 카드에 다는 핵심 태그. 두 개까지이고 없을 수도 있습니다. */
+  coreTags: string[];
   art: ReturnType<typeof artFor>;
   logo?: string;
   photo?: string;
@@ -253,6 +255,7 @@ export function toSummary(post: Post): PostSummary {
     category: d.category,
     date: d.date.toISOString(),
     tags: d.tags,
+    coreTags: d.coreTags,
     art: postArt(post),
     logo: d.logo,
     photo: d.photo,

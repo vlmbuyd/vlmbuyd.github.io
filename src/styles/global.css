@@ -138,26 +138,6 @@ main {
 .accent {
   color: var(--accent);
 }
-/*
- * 색연필로 넓게 칠한 종이. --topic 에 색연필 색을 주면 그 색을 먹으로 한 톤 누른 바탕과, 그 위에 적을 먹색이 정해집니다.
- * 색은 밝은 화면과 어두운 화면에서 같습니다. 글 서랍의 묶음 표지와 글 탭의 모두 보기 띠가 함께 씁니다.
- */
-.crayon-sheet {
-  --cover-ink: color-mix(in oklab, var(--topic) 14%, var(--ink));
-  --cover-tint: color-mix(in oklab, var(--topic) 62%, var(--ink));
-  --cover-accent: color-mix(in oklab, var(--topic) 44%, var(--ink));
-  --sketch-fill: color-mix(in oklab, var(--topic) 84%, var(--ink));
-}
-/* 덧칠한 결. 글자가 놓이는 왼쪽은 비우고 오른쪽으로 갈수록 진해집니다. */
-.crayon-strokes {
-  --crayon-wide: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 260' preserveAspectRatio='none'%3E%3Cfilter id='c' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.01 .04' numOctaves='2' seed='4' result='w'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='w' scale='7' xChannelSelector='R' yChannelSelector='G' result='e'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .34' numOctaves='3' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.7 1.72'/%3E%3CfeComposite in2='e' operator='in'/%3E%3C/filter%3E%3Cg filter='url(%23c)'%3E%3Cpath fill='none' d='M0 0h1200v260H0z'/%3E%3Cpath d='M0 6h1200v248H0z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
-  position: absolute;
-  inset: 2px 4px;
-  background: linear-gradient(90deg, transparent 8%, var(--topic) 62%, var(--topic) 80%, transparent 99%);
-  -webkit-mask: var(--crayon-wide);
-  mask: var(--crayon-wide);
-}
-
 /* 머리글 아래에 연필로 그은 줄. 자로 그은 1px 선 대신 씁니다. */
 .pencil-rule {
   position: relative;
@@ -256,17 +236,24 @@ main {
    data-reveal: 아래에서 살짝 떠오르며 나타납니다. (모든 페이지 공통)
    data-draw  : 안의 선이 펜으로 그려집니다. (개인적인 공간에서만 씁니다)
 */
+/* 글자가 스크립트를 기다리느라 비어 보이지 않도록, 첫 화면의 등장은 CSS만으로 HTML이 도착하자마자 시작합니다.
+   화면 아래에 있는 것만 스크립트가 감춰 두었다가(.is-below) 스크롤로 다가가면 띄웁니다(src/scripts/site.ts). */
 [data-reveal] {
-  opacity: 0;
-  transform: translateY(14px);
-  transition:
-    opacity 640ms var(--ease),
-    transform 640ms var(--ease);
-  transition-delay: calc(var(--d, 0) * 55ms);
+  animation: reveal-in 560ms var(--ease) calc(var(--d, 0) * 45ms) backwards;
 }
-[data-reveal].is-in {
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+[data-reveal].is-below {
+  animation: none;
+  opacity: 0;
+}
+[data-reveal].is-below.is-in {
+  animation: reveal-in 640ms var(--ease) calc(var(--d, 0) * 55ms) backwards;
   opacity: 1;
-  transform: none;
 }
 
 [data-draw] .draw {
@@ -308,10 +295,6 @@ main {
 }
 
 /* 스크립트가 꺼져 있어도 내용은 보이도록 */
-.no-js [data-reveal] {
-  opacity: 1;
-  transform: none;
-}
 .no-js [data-draw] .draw {
   stroke-dashoffset: 0;
 }
@@ -327,10 +310,6 @@ main {
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
     scroll-behavior: auto !important;
-  }
-  [data-reveal] {
-    opacity: 1;
-    transform: none;
   }
 }
 
@@ -543,33 +522,54 @@ main {
 }
 
 /* ───────────────────────── 그림 불러오기 ─────────────────────────
-   받는 중에는 그림 자리에 작은 밤하늘 창이 열립니다. 색연필 빛이 번진 어두운 하늘에 먼지 별이 깔리고,
-   연필로 그린 우주선 하나가 비스듬히 슉 지나갑니다. 다 받으면 흐릿했다가 또렷해집니다.
-   받지 못한 그림은 src/scripts/images.ts 가 손그림 안내 그림으로 바꿉니다.
-   색과 시간은 design-system/tokens.ts 의 COSMOS. 움직임 줄이기 설정이면 우주선이 가운데 멈춰 있습니다. */
+   글자는 그림을 기다리지 않습니다. 그림 자리에는 그 그림을 아주 작게 줄인 흐린 미리보기(--preview, scripts/photo-previews.mjs)가 먼저 깔리고,
+   그 위로 먼지 별이 옅게 비치며 은하수 같은 빛이 천천히 한 번씩 지나갑니다. 미리보기가 없는 바깥 그림은 옅은 밤안개만 둡니다.
+   다 받으면 받은 차례대로 인화되듯 떠오릅니다. 형태가 먼저 잡히고, 밝기와 색이 뒤따라 차오릅니다.
+   받지 못한 그림은 src/scripts/images.ts 가 손그림 안내 그림으로 바꿉니다. 움직임 줄이기 설정이면 빛이 멈춰 있습니다. */
+:root {
+  --wait-bg: color-mix(in srgb, var(--surface) 55%, var(--cosmos-sky));
+  --wait-light: color-mix(in srgb, var(--cosmos-star) 11%, transparent);
+}
+:root[data-theme='light'] {
+  --wait-bg: color-mix(in srgb, var(--surface-2) 82%, var(--pencil-lavender));
+  --wait-light: color-mix(in srgb, var(--photo-paper) 60%, transparent);
+}
+img:not([data-img]) {
+  background: var(--preview, none) center / cover no-repeat;
+}
 img[data-img='loading'] {
-  background-color: var(--cosmos-sky);
-  background-image:
-    url('/cosmos/ship.svg'),
-    url('/cosmos/dust.svg'),
-    radial-gradient(120% 90% at 12% 0%, var(--cosmos-glow), transparent 62%),
-    radial-gradient(90% 80% at 100% 100%, var(--cosmos-glow-2), transparent 58%);
+  --mist: radial-gradient(120% 90% at 12% 0%, var(--cosmos-glow), transparent 62%), radial-gradient(90% 80% at 100% 100%, var(--cosmos-glow-2), transparent 58%);
+  background-color: var(--wait-bg);
+  background-image: linear-gradient(102deg, transparent 30%, var(--wait-light) 50%, transparent 70%), url('/cosmos/dust.svg'), var(--preview, var(--mist));
   background-repeat: no-repeat, repeat, no-repeat, no-repeat;
-  background-size: min(22%, 96px) auto, 220px 220px, 100% 100%, 100% 100%;
-  background-position: -40% 72%, 0 0, 0 0, 0 0;
-  animation: ship-fly var(--t-ship) var(--ease-in-out) infinite;
+  background-size: 260% 100%, 220px 220px, cover, cover;
+  background-position: 130% 0, 0 0, center, center;
+  animation: img-wait var(--t-wait) var(--ease-in-out) infinite;
 }
-@keyframes ship-fly {
+@keyframes img-wait {
   0% {
-    background-position: -40% 72%, 0 0, 0 0, 0 0;
+    background-position: 130% 0, 0 0, center, center;
   }
-  58%,
+  80%,
   100% {
-    background-position: 140% 28%, -14px 6px, 0 0, 0 0;
+    background-position: -30% 0, 0 0, center, center;
   }
 }
+/* 그림마다 이미 걸어 둔 필름 색(filter)이 있을 수 있어, 그 위에 더해 가며(add) 풀어 줍니다. */
 img[data-img='ready'] {
-  animation: img-reveal 520ms var(--ease) both;
+  animation: img-develop 960ms var(--ease) var(--img-delay, 0ms) both;
+  animation-composition: add;
+}
+@keyframes img-develop {
+  from {
+    filter: blur(12px) brightness(0.72) saturate(0.1);
+  }
+  55% {
+    filter: blur(0) brightness(0.94) saturate(0.45);
+  }
+  to {
+    filter: blur(0) brightness(1) saturate(1);
+  }
 }
 img[data-img='broken'] {
   object-fit: contain !important;
@@ -577,12 +577,6 @@ img[data-img='broken'] {
   background: var(--surface);
   outline: 1px dashed var(--line);
   outline-offset: -1px;
-}
-@keyframes img-reveal {
-  from {
-    opacity: 0;
-    filter: blur(10px);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   img[data-img='loading'],

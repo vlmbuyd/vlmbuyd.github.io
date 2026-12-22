@@ -6,6 +6,7 @@
 import Link from 'next/link';
 import clsx from 'clsx';
 import Doodle from './Doodle';
+import HashTags from './HashTags';
 import { formatDate } from '@/lib/format';
 import { vars } from '@/lib/css';
 import { journalPhotoStyle } from '@/lib/journalPhoto';
@@ -43,6 +44,8 @@ type CardProps = {
   art: BentoArt;
   /** 사진이 있는 회고처럼 낙서 대신 작은 사진을 붙입니다. */
   photo?: string;
+  /** 왼쪽 아래에 적는 핵심 태그. 두 개까지만 씁니다. */
+  tags?: string[];
   size: BentoSize;
   tone: BentoTone;
   className?: string;
@@ -50,7 +53,7 @@ type CardProps = {
 };
 
 /** 카드 한 장. 처음 화면의 글 묶음과 프로젝트 페이지의 더 읽기가 함께 씁니다. */
-export function BentoCard({ href, external, title, desc, kind, badge, date, meta, art, photo, size, tone, className, ph }: CardProps) {
+export function BentoCard({ href, external, title, desc, kind, badge, date, meta, art, photo, tags = [], size, tone, className, ph }: CardProps) {
   const inner = (
     <>
       <p className={s.top}>
@@ -64,6 +67,7 @@ export function BentoCard({ href, external, title, desc, kind, badge, date, meta
         <h3 className={s.title}>{title}</h3>
         {desc && <p className={s.desc}>{desc}</p>}
       </div>
+      <HashTags tags={tags.slice(0, 2)} label="핵심 태그" size="sm" className={s.tags} />
       {photo ? (
         <span className={clsx(s.photo, 'torn-print')} style={journalPhotoStyle(photo)} aria-hidden="true">
           <img src={photo} alt="" loading="lazy" decoding="async" />

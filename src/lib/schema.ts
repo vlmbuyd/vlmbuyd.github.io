@@ -14,6 +14,11 @@ export const postSchema = z.object({
   updated: z.coerce.date().optional(),
   category: z.enum(CATEGORIES),
   tags: z.array(z.string()).default([]),
+  /**
+   * 전체 글 카드 왼쪽 아래에 다는 핵심 태그. 이 글이 무엇에 관한 글인지 바로 알려 주는 말만 한두 개 적습니다.
+   * 제목이나 시리즈 이름에 이미 있는 말, 묶음 이름은 적지 않고, 마땅한 말이 없으면 비워 둡니다.
+   */
+  coreTags: z.array(z.string()).max(2).default([]),
   /** 시리즈(책장) 이름. content/series 의 파일 이름과 같아야 합니다. */
   series: z.string().optional(),
   seriesOrder: z.number().optional(),

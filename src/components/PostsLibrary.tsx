@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * 글 서랍(/posts/all). 글 탭의 더 보기가 여는 넓은 페이지입니다.
+ * 전체 글(/posts/all). 개발 글과 회고를 한꺼번에 펼쳐 보는 넓은 페이지입니다. 글 탭 목차의 전체 글과 묶음 끝의 모두 보기가 엽니다.
  * 위에는 최근에 올린 글과 많이 읽힌 글을 책꽂이처럼 한 장씩 꺼내 보는 자리(Spotlight)를 두고,
  * 그 아래에는 모든 글을 같은 크기의 카드로 최근 글부터 계속 이어 놓습니다(Feed). 묶음은 왼쪽 독에서 골라 거르는 이름표입니다.
  * 글 탭에서 묶음의 더 보기를 눌러 오면(?s=묶음) 책꽂이와 태그를 걷고 그 묶음의 표지(TopicCover)와 글만 화면 맨 위부터 펼칩니다.
@@ -16,6 +16,7 @@ import HashTags from './HashTags';
 import { BentoCard, titleOf } from './WritingBento';
 import { lineBreaks } from './Lines';
 import SketchFrame from './sketch/SketchFrame';
+import PaintSwash from './PaintSwash';
 import { CATEGORY_META } from '@/data/site';
 import { formatDate } from '@/lib/format';
 import { journalPhotoStyle } from '@/lib/journalPhoto';
@@ -25,18 +26,20 @@ import type { PostSummary } from '@/lib/content';
 import s from './PostsLibrary.module.css';
 
 type Copy = Record<string, string>;
-const VIEWS: PostSection[] = ['article', 'journal'];
+type View = PostSection | 'all';
+const VIEWS: View[] = ['all', 'article', 'journal'];
+const SECTIONS: PostSection[] = ['article', 'journal'];
+const viewLabel = (view: View) => (view === 'all' ? '전체' : CATEGORY_META[view].label);
 /** 자주 쓴 태그를 접어 둘 때 보이는 수 */
 const TAG_PREVIEW = 8;
 
 const sectionLabel = (post: PostSummary) => CATEGORY_META[post.category as PostSection]?.label ?? '글';
 
-/** 작은 카드 머리 줄: 연재 글이면 몇 편인지, 아니면 묶음 이름과 겹치지 않는 첫 태그 */
-const GENERIC_TAGS = ['회고'];
+/** 묶음을 열었을 때의 카드 머리 줄: 연재 글이면 몇 편인지, 아니면 묶음 이름이나 카드 아래 핵심 태그와 겹치지 않는 첫 태그 */
+const GENERIC_TAGS = ['회고', '감상'];
 function kindLabel(post: PostSummary, skip: readonly string[] = []) {
   if (post.episode) return post.episode;
-  const tag = post.tags.find((t) => !skip.includes(t) && !GENERIC_TAGS.includes(t)) ?? post.tags[0];
-  return tag ? '#' + tag : sectionLabel(post);
+  return post.tags.find((t) => !skip.includes(t) && !GENERIC_TAGS.includes(t) && !post.coreTags.includes(t)) ?? sectionLabel(post);
 }
 
 /** 사진이 있는 회고와 감상평은 찢어 낸 인화지처럼, 나머지는 글의 낙서 썸네일을 씁니다. */
@@ -68,7 +71,7 @@ function FeatureCard({ post, label }: { post: PostSummary; label: string }) {
           {post.episode && <p className={s.featureEpisode}>{post.episode}</p>}
           <h3 className={s.featureTitle}>{titleOf(post)}</h3>
           {post.description && <p className={s.featureDesc}>{post.description}</p>}
-          <HashTags tags={post.tags.slice(0, 3)} size="sm" className={s.featureTags} />
+          <HashTags tags={post.coreTags} size="sm" className={s.featureTags} />
         </div>
         <Media post={post} className={s.featureMedia} />
       </div>
@@ -272,6 +275,7 @@ function Feed({ id, items, label, kindOf, end }: { id: string; items: PostSummar
               date={post.date}
               art={post.art}
               photo={post.category === 'journal' ? post.photo : undefined}
+              tags={post.coreTags}
               size="small"
               tone="plain"
             />
@@ -309,14 +313,13 @@ function End({ children }: { children: string }) {
 }
 
 /**
- * 묶음을 열었을 때 맨 위에 펼치는 표지. 묶음마다 정해 둔 색연필 색을 넓게 칠하고 그 위에 낙서를 그려,
+ * 묶음을 열었을 때 맨 위에 펼치는 표지. 테두리 없이 묶음 색을 붓으로 쓱 칠하고 그 위에 낙서를 그려,
  * 지금 무엇을 모아 보고 있는지 한눈에 알게 합니다. 색과 낙서는 src/data/site.ts 의 묶음 목록에서 고릅니다.
  */
 function TopicCover({ topic, section, phase }: { topic: PostTopic; section: PostSection; phase: 'in' | 'out' }) {
   return (
-    <section id="cover" className={clsx(s.cover, 'crayon-sheet')} data-phase={phase} aria-labelledby="cover-title">
-      <SketchFrame seed={'cover:' + topic.key} radius={22} fill className={s.coverPaper} />
-      <span className={clsx(s.coverCrayon, 'crayon-strokes')} aria-hidden="true" />
+    <section id="cover" className={s.cover} data-phase={phase} aria-labelledby="cover-title">
+      <PaintSwash seed={topic.key} className={s.coverPaint} />
       <div className={s.coverText}>
         <p className={s.coverKind}>
           {CATEGORY_META[section].label} 글 {topic.items.length}편
@@ -327,7 +330,7 @@ function TopicCover({ topic, section, phase }: { topic: PostTopic; section: Post
         <p className={clsx(s.coverHint, 'hand')}>{lineBreaks(topic.hint)}</p>
       </div>
       <div className={clsx(s.coverArt, 'is-in')} data-draw aria-hidden="true">
-        <Doodle name={topic.motif} draw delay={260} weight={3.6} ink="var(--cover-ink)" paper="var(--paper)" tint="var(--cover-tint)" accent="var(--cover-accent)" />
+        <Doodle name={topic.motif} draw delay={260} weight={3.6} ink="var(--text)" paper="var(--paper-raised)" tint="color-mix(in oklab, var(--topic) 72%, var(--ink))" accent="var(--topic)" />
       </div>
     </section>
   );
@@ -339,7 +342,7 @@ const SCRIBBLE_PATH =
 
 export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; copy: Copy }) {
   const groups = useMemo(() => groupPosts(posts), [posts]);
-  const [view, setView] = useState<PostSection>('article');
+  const [view, setView] = useState<View>('all');
   const [topic, setTopic] = useState<string>();
   const [tag, setTag] = useState<string>();
   const [allTags, setAllTags] = useState(false);
@@ -348,9 +351,9 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
   const chipsRef = useRef<HTMLDivElement>(null);
   const swapTimer = useRef<number>(undefined);
 
-  const topics: PostTopic[] = groups[view];
+  const topics: PostTopic[] = useMemo(() => (view === 'all' ? SECTIONS.flatMap((v) => groups[v]) : groups[view]), [groups, view]);
   const open = topics.find((t) => t.key === topic);
-  const mine = useMemo(() => posts.filter((post) => post.category === view).sort((a, b) => b.date.localeCompare(a.date)), [posts, view]);
+  const mine = useMemo(() => posts.filter((post) => view === 'all' || post.category === view).sort((a, b) => b.date.localeCompare(a.date)), [posts, view]);
   const tags = useMemo(() => {
     const count = new Map<string, number>();
     for (const post of mine) for (const t of post.tags) count.set(t, (count.get(t) ?? 0) + 1);
@@ -374,8 +377,8 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
     const read = () => {
       const query = new URLSearchParams(location.search);
       const key = query.get('s') ?? decodeURIComponent(location.hash.slice(1));
-      const owner = VIEWS.find((v) => groups[v].some((t) => t.key === key));
-      setView(owner ?? (query.get('v') === 'journal' ? 'journal' : 'article'));
+      const owner = SECTIONS.find((v) => groups[v].some((t) => t.key === key));
+      setView(owner ?? SECTIONS.find((v) => v === query.get('v')) ?? 'all');
       setTopic(owner && key);
       setTag(undefined);
     };
@@ -437,8 +440,8 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
     setPhase('out');
     swapTimer.current = window.setTimeout(done, 190);
   };
-  /** 개발과 회고, 묶음 고르기. 묶음을 고르지 않으면 그 갈래의 글을 모두 봅니다. */
-  const choose = (nextView: PostSection, nextTopic?: string) => {
+  /** 전체, 개발, 회고와 묶음 고르기. 묶음을 고르지 않으면 그 갈래의 글을 모두 봅니다. */
+  const choose = (nextView: View, nextTopic?: string) => {
     if (nextView === view && nextTopic === topic && !tag) return;
     swap(() => {
       setView(nextView);
@@ -448,7 +451,8 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
     });
     const url = new URL(location.href);
     url.hash = '';
-    url.searchParams.set('v', nextView);
+    if (nextView === 'all') url.searchParams.delete('v');
+    else url.searchParams.set('v', nextView);
     if (nextTopic) url.searchParams.set('s', nextTopic);
     else url.searchParams.delete('s');
     history.pushState(null, '', url);
@@ -479,25 +483,25 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
 
       {!open && sets.length > 0 && <Spotlight sets={sets} copy={copy} />}
 
-      {open && <TopicCover key={open.key} topic={open} section={view} phase={phase} />}
+      {open && <TopicCover key={open.key} topic={open} section={SECTIONS.find((v) => groups[v].includes(open))!} phase={phase} />}
 
       <div className={s.drawer}>
         {/* 독: 넓은 화면에서는 글 왼쪽에 붙어 따라 내려오고, 좁은 화면에서는 아래 가운데에 뜹니다.
-          개발과 회고를 바꾸고 묶음을 고릅니다. 연필로 두른 쪽지에 담고, 고른 자리는 형광펜 밑줄이 미끄러져 가리킵니다. */}
+          전체, 개발, 회고를 바꾸고 묶음을 고릅니다. 연필로 두른 쪽지에 담고, 고른 자리는 형광펜 밑줄이 미끄러져 가리킵니다. */}
         <nav className={s.dock} data-shown={docked || undefined} aria-label="글 고르기">
           <SketchFrame seed="posts-dock" radius={20} fill className={clsx(s.dockFrame, s.dockFrameWide)} />
           <SketchFrame seed="posts-dock:pill" radius={999} fill className={clsx(s.dockFrame, s.dockFrameNarrow)} />
           <div className={s.switch} role="tablist" aria-label="글 종류">
             {VIEWS.map((v) => (
               <button key={v} type="button" role="tab" aria-selected={v === view} className={s.switchItem} onClick={() => v !== view && choose(v)}>
-                {CATEGORY_META[v].label}
+                {viewLabel(v)}
               </button>
             ))}
           </div>
           <div ref={chipsRef} className={s.chips} data-phase={phase}>
             <span className={s.chipPill} aria-hidden="true" />
-            {[{ key: undefined, title: '전체', items: mine }, ...topics].map((t, i) => (
-              <button key={view + t.key} type="button" className={s.chip} style={vars({ '--i': i })} aria-pressed={!tag && topic === t.key} onClick={() => choose(view, t.key)}>
+            {[...(view === 'all' ? [] : [{ key: undefined, title: `${viewLabel(view)} 전체`, items: mine }]), ...topics].map((t, i) => (
+              <button key={view + t.key} type="button" className={s.chip} style={vars({ '--i': i })} aria-pressed={!tag && topic === t.key} onClick={() => choose(SECTIONS.find((v) => groups[v].some((g) => g.key === t.key)) ?? view, t.key)}>
                 <span className={s.chipLabel} data-word>
                   {t.title}
                 </span>
@@ -512,9 +516,9 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
             {!open && (
               <div className={s.viewHead}>
                 <h2 className={s.viewTitle}>
-                  {tag ? `#${tag}` : `${CATEGORY_META[view].label} 글`} <span className="mono">{items.length}</span>
+                  {tag ? `#${tag}` : `${viewLabel(view)} 글`} <span className="mono">{items.length}</span>
                 </h2>
-                <p className={clsx(s.viewHint, 'faint')}>{lineBreaks(CATEGORY_META[view].hint)}</p>
+                <p className={clsx(s.viewHint, 'faint')}>{view === 'all' ? '개발 글과 회고를 최근에 쓴 순서대로 이어 두었어요.' : lineBreaks(CATEGORY_META[view].hint)}</p>
               </div>
             )}
 
@@ -552,9 +556,9 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
             <Feed
               id={`${view}:${topic ?? ''}:${tag ?? ''}`}
               items={items}
-              label={`${open?.title ?? (tag ? '#' + tag : CATEGORY_META[view].label)} 글`}
+              label={`${open?.title ?? (tag ? '#' + tag : viewLabel(view))} 글`}
               kindOf={(post) => (open ? kindLabel(post, open.tags) : (post.episode ?? topicTitle(post)))}
-              end={`${open?.title ?? (tag ? '#' + tag : CATEGORY_META[view].label)} 글은 여기까지예요`}
+              end={`${open?.title ?? (tag ? '#' + tag : viewLabel(view))} 글은 여기까지예요`}
             />
           </div>
         </div>
