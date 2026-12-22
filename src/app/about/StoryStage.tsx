@@ -5,7 +5,7 @@
  * 장마다 그 이야기에서 벌어진 일을 작은 사람들이 되풀이해 보여 줍니다(puppet/scenes.ts).
  * 표지에서 '이야기 보러 가기'로 넘어올 때는(TAKE) 무대가 잠시 화면에 붙어 표지 종이 위에 첫 장을 칠하고, 다 칠하면 제자리로 스크롤을 옮겨 놓습니다.
  * 배경 그림은 scripts/paint/scenes.py 가 만든 public/about/bg-*.webp 입니다. 칠하는 붓은 그 그림을 물감 삼아 캔버스에 긋습니다.
- * 스크립트가 없으면 일곱 장이 아래로 이어지고, 움직임 줄이기 설정이면 배경이 바로 바뀌고 멈춘 그림이 보입니다.
+ * 스크립트가 없으면 모든 장이 아래로 이어지고, 움직임 줄이기 설정이면 배경이 바로 바뀌고 멈춘 그림이 보입니다.
  */
 import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import clsx from 'clsx';

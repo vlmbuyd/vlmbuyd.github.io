@@ -79,7 +79,7 @@ a.next:hover svg {
   transform: translateY(4px);
 }
 
-/* 일곱 장을 같은 자리에 겹쳐 두어, 넘겨도 높이가 바뀌지 않습니다. */
+/* 모든 장을 같은 자리에 겹쳐 두어, 넘겨도 높이가 바뀌지 않습니다. */
 .pages {
   flex: 1;
   display: grid;
@@ -351,6 +351,18 @@ button.next:hover svg {
     font-size: 21px;
   }
 }
+/* 좁은 화면에서는 별 여덟 개를 윗줄에 따로 두고, 화살표와 다음 이야기를 아랫줄에 둡니다. */
+@media (max-width: 440px) {
+  .nav {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .stars {
+    order: -1;
+    flex-basis: 100%;
+    justify-content: center;
+  }
+}
 @media (max-width: 360px) {
   .next svg {
     display: none;
@@ -363,7 +375,7 @@ button.next:hover svg {
   }
 }
 
-/* 스크립트가 없으면 일곱 장을 아래로 이어 보여 줍니다. */
+/* 스크립트가 없으면 모든 장을 아래로 이어 보여 줍니다. */
 :global(.no-js) .pages {
   display: block;
 }
