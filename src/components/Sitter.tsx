@@ -2,7 +2,7 @@
  * 목도리를 두른 작은 사람. 낙서 같은 연필 선 그대로, 자리마다 다른 일을 하며 앉아 있습니다.
  * - laptop: 노트북을 두드리다 고개를 들어 잠깐 생각합니다. (바닥글)
  * - read  : 책장을 두어 번 넘기고 고개를 들어 여운에 잠깁니다. (서재 서평)
- * - write : 공책에 몇 줄 적다가 고개를 들면 생각 구름이 피어오릅니다. (서재 생각들)
+ * - write : 엎드려 두 발을 까딱이며 공책에 몇 줄 적다가 고개를 들면 생각 구름이 피어오릅니다. (서재 생각들)
  * 서재 감상평에서 뒤돌아 앉아 영화를 보는 모습은 FilmNight.tsx 에 있습니다.
  * 손을 올리면 다른 몸짓을 보여 줍니다. 감싼 요소 전체로 반응하게 하려면 그 요소에 sitter-host 클래스를 답니다.
  * 고개, 팔, 소품을 겹으로 나눠 움직이는 겹만 다시 칠합니다. 움직임은 Sitter.module.css 에 있습니다.
@@ -17,23 +17,33 @@ export type Doing = 'laptop' | 'read' | 'write';
 
 const HAIR = 'M66 -110C60 -109 56 -112 54 -117C52 -110 47 -105 41 -103C40 -98 38 -94 34 -90C24 -92 19 -101 21 -111C23 -124 36 -133 50 -131C60 -130 67 -122 66 -110Z';
 
-const ARM = 'M25 -62C27 -45 36 -32 50 -31C62 -34 74 -45 85 -56L78 -65C69 -57 60 -51 53 -49C47 -52 44 -60 42 -67';
-/** 자판까지 뻗은 팔 */
-const ARM_LONG = 'M25 -62C27 -45 36 -32 50 -31C64 -34 80 -48 96 -62L89 -70C77 -60 63 -51 53 -49C47 -52 44 -60 42 -67';
+const CLOUDS = [
+  <Stroke key="a" d="M168 -72a4 4 0 1 1 -8 0a4 4 0 1 1 8 0Z" w={0.65} fill="paper" />,
+  <Stroke key="b" d="M185 -84a6 6 0 1 1 -12 0a6 6 0 1 1 12 0Z" w={0.7} fill="paper" />,
+  <g key="c" transform="translate(76 40)">
+    <Stroke d="M106 -134C94 -135 93 -150 105 -151C106 -162 121 -165 126 -157C136 -162 146 -154 143 -146C151 -142 147 -131 138 -133C131 -127 113 -127 106 -134Z" w={0.85} fill="paper" />
+    <Stroke d={sparkle(123, -145, 9)} w={0.5} fill="ochre" />
+  </g>,
+].map((puff, i) => (
+  <g key={i} className={s.puff}>
+    {puff}
+  </g>
+));
 
+const ARM = 'M25 -62C27 -45 36 -32 50 -31C62 -34 74 -45 85 -56L78 -65C69 -57 60 -51 53 -49C47 -52 44 -60 42 -67';
 /** 넘어가는 책장 한 장. 책등(0, 0)에서 deg 방향으로 뻗고 bow 만큼 휩니다. */
 function page(deg: number, bow: number) {
   const a = (deg * Math.PI) / 180;
-  const [x, y] = [Math.cos(a) * 25, Math.sin(a) * 25];
+  const [x, y] = [Math.cos(a) * 28, Math.sin(a) * 28];
   const [mx, my] = [x * 0.5 - y * bow, y * 0.5 + x * bow];
   return `M0 0Q${n(mx)} ${n(my)} ${n(x)} ${n(y)}L${n(x + 10)} ${n(y - 8)}Q${n(mx + 10)} ${n(my - 8)} 10 -8Z`;
 }
-const TURN = [page(-48, -0.12), page(-68, -0.24), page(-90, -0.24), page(-112, -0.16), page(-130, 0.04)];
+const TURN = [page(-44, -0.14), page(-58, -0.26), page(-74, -0.3), page(-92, -0.28), page(-110, -0.18), page(-126, -0.04), page(-138, 0.08)];
 
 /** 앉은 바닥의 왼쪽 끝이 (0, 0)입니다. */
-function Layer({ className, children }: { className?: string; children: ReactNode }) {
+function Layer({ lying, className, children }: { lying?: boolean; className?: string; children: ReactNode }) {
   return (
-    <svg className={clsx(s.layer, className)} viewBox="-6 -146 160 154">
+    <svg className={clsx(s.layer, className)} viewBox={lying ? '-16 -134 244 142' : '-6 -146 160 154'}>
       <g filter="url(#pencil)">{children}</g>
     </svg>
   );
@@ -42,12 +52,20 @@ function Layer({ className, children }: { className?: string; children: ReactNod
 function Head() {
   return (
     <Layer className={s.head}>
+      <Face />
+    </Layer>
+  );
+}
+
+function Face() {
+  return (
+    <>
       <Stroke d="M30 -100C30 -116 42 -124 54 -121C62 -119 66 -113 65 -106L70 -99L65 -96C65 -88 59 -83 50 -84C41 -85 32 -90 30 -100Z" w={0.9} fill="paper" />
       <path className={s.hair} d={HAIR} strokeWidth={LINE * 0.8} />
       <Stroke d="M22 -104L15 -101M25 -96L19 -91M46 -131L42 -138M52 -131L53 -137" w={0.7} />
       <Stroke d="M56 -100Q59 -98 62 -100" w={0.75} className={s.eyeDown} />
       <Stroke d="M57 -102L61 -103" w={0.75} className={s.eyeUp} />
-    </Layer>
+    </>
   );
 }
 
@@ -61,20 +79,13 @@ const Book = () => (
 );
 const Laptop = () => (
   <>
-    <Stroke d="M78 -60L109 -61L131 -76L101 -76Z" w={0.85} fill="paper" />
-    <Stroke d="M101 -71L118 -71M97 -67L111 -67" w={0.45} />
-    <Stroke d="M109 -61L131 -76L143 -112C144 -116 141 -117 138 -115L122 -104C120 -102 119 -100 118 -97Z" w={0.85} fill="blue" />
+    <Stroke d="M60 -58L99 -59L114 -71L77 -70Z" w={0.85} fill="paper" />
+    <Stroke d="M84 -66L102 -66" w={0.45} />
+    <Stroke d="M99 -59L114 -71L125 -106C126 -110 123 -111 120 -109L111 -102C109 -100 108 -98 107 -95Z" w={0.85} fill="blue" />
   </>
 );
-const Notebook = () => (
-  <>
-    <Stroke d="M92 -60L66 -68L80 -82L107 -73Z" w={0.85} fill="paper" />
-    <Stroke d="M80 -74L95 -69M84 -78L98 -73" w={0.45} />
-  </>
-);
-
 /** 옆모습으로 무릎을 세우고 앉은 사람 */
-function Side({ doing }: { doing: Doing }) {
+function Side({ doing }: { doing: 'laptop' | 'read' }) {
   return (
     <>
       <Layer>
@@ -87,7 +98,7 @@ function Side({ doing }: { doing: Doing }) {
       <Layer>
         <Stroke d="M26 -84C32 -92 50 -92 60 -84C64 -78 60 -72 52 -72C42 -71 30 -73 26 -84Z" fill="ochre" />
         <Stroke d="M46 -73L58 -74C62 -64 63 -54 62 -45L51 -44C52 -54 50 -64 46 -73Z" w={0.9} fill="ochre" />
-        {doing === 'read' ? <Book /> : doing === 'laptop' ? <Laptop /> : <Notebook />}
+        {doing === 'read' ? <Book /> : <Laptop />}
       </Layer>
       {doing === 'read' && (
         <Layer>
@@ -100,31 +111,53 @@ function Side({ doing }: { doing: Doing }) {
       )}
       {doing === 'laptop' && (
         <Layer>
-          {['M117 -75L124 -80', 'M120 -84L132 -92', 'M123 -93L130 -98'].map((d, i) => (
+          {['M105 -73L111 -78', 'M108 -82L117 -89', 'M111 -91L116 -95'].map((d, i) => (
             <path key={d} className={s.code} style={vars({ '--k': i })} d={d} strokeWidth={LINE * 0.6} />
           ))}
-          {['M126 -115L120 -124', 'M138 -124L140 -134', 'M150 -118L158 -124'].map((d, i) => (
+          {['M110 -113L104 -122', 'M122 -119L124 -129', 'M133 -113L141 -119'].map((d, i) => (
             <path key={d} className={s.idea} style={vars({ '--k': i })} d={d} strokeWidth={LINE * 0.85} />
           ))}
         </Layer>
       )}
-      {doing === 'write' && (
-        <Layer>
-          <g className={s.puff} style={vars({ '--k': 0 })}>
-            <Stroke d="M80 -118a4 4 0 1 1 -8 0a4 4 0 1 1 8 0Z" w={0.65} fill="paper" />
-          </g>
-          <g className={s.puff} style={vars({ '--k': 1 })}>
-            <Stroke d="M97 -128a6 6 0 1 1 -12 0a6 6 0 1 1 12 0Z" w={0.7} fill="paper" />
-          </g>
-          <g className={s.puff} style={vars({ '--k': 2 })}>
-            <Stroke d="M106 -134C94 -135 93 -150 105 -151C106 -162 121 -165 126 -157C136 -162 146 -154 143 -146C151 -142 147 -131 138 -133C131 -127 113 -127 106 -134Z" w={0.85} fill="paper" />
-            <Stroke d={sparkle(123, -145, 9)} w={0.5} fill="ochre" />
-          </g>
-        </Layer>
-      )}
       <Layer className={s.arm}>
-        {doing === 'write' && <Stroke d="M80 -67L79 -73L91 -99C94 -101 98 -99 98 -96L85 -70Z" w={0.65} fill="blue" />}
-        <Stroke d={doing === 'laptop' ? ARM_LONG : ARM} fill="paper" />
+        <Stroke d={ARM} fill="paper" />
+      </Layer>
+    </>
+  );
+}
+
+/** 배를 깔고 엎드려 공책에 적는 사람. 두 발을 까딱이고, 고개를 들면 생각 구름이 피어오릅니다. */
+function Lying() {
+  return (
+    <>
+      <Layer lying>
+        <Stroke d="M-10 1C50 -2 120 3 170 0S205 1 218 -1" w={0.7} className={s.ground} />
+        <Stroke d="M146 -2L153 -13L194 -13L188 -2Z" w={0.85} fill="paper" />
+        <Stroke d="M171 -13L167 -2M175 -9L187 -9M174 -6L183 -6" w={0.45} />
+      </Layer>
+      {[1, 0].map((k) => (
+        <Layer key={k} lying className={clsx(s.shin, k === 1 && s.far)}>
+          <Stroke d="M10 -8L4 -44L17 -47L26 -14Z" fill="paper" />
+          <Stroke d="M3 -43L18 -46L17 -57C11 -62 0 -65 -9 -62C-13 -57 -8 -52 1 -51Z" w={0.9} fill="paper" />
+        </Layer>
+      ))}
+      <Layer lying>
+        <Stroke d="M120 -50C102 -46 84 -33 64 -29C46 -28 28 -24 14 -17C5 -12 6 -2 16 -1L112 -1C116 -14 128 -26 139 -38Z" fill="paper" />
+        <Stroke d="M64 -29C60 -22 60 -14 63 -8" w={0.6} />
+      </Layer>
+      <Layer lying className={s.headLying}>
+        <g transform="translate(84 36)">
+          <Face />
+        </g>
+      </Layer>
+      <Layer lying>
+        <Stroke d="M114 -52C102 -51 94 -45 84 -39L89 -29C99 -34 108 -39 119 -42Z" w={0.9} fill="ochre" />
+        <Stroke d="M110 -49C116 -57 134 -57 144 -48C148 -42 143 -36 135 -36C125 -36 113 -38 110 -49Z" w={0.95} fill="ochre" />
+        {CLOUDS}
+      </Layer>
+      <Layer lying className={s.pen}>
+        <Stroke d="M152 -12L149 -6L156 -8L169 -31C170 -35 165 -37 162 -34Z" w={0.65} fill="blue" />
+        <Stroke d="M110 -36C104 -22 104 -8 112 -1L146 -1C156 -1 158 -12 149 -13L125 -12C122 -18 124 -26 129 -33" fill="paper" />
       </Layer>
     </>
   );
@@ -133,7 +166,7 @@ function Side({ doing }: { doing: Doing }) {
 export default function Sitter({ doing, className }: { doing: Doing; className?: string }) {
   return (
     <span className={clsx(tones.sheet, s.sitter, s[doing], className)} aria-hidden="true">
-      <Side doing={doing} />
+      {doing === 'write' ? <Lying /> : <Side doing={doing} />}
     </span>
   );
 }

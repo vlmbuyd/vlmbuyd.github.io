@@ -6,6 +6,10 @@
   width: 80px;
   aspect-ratio: 160 / 154;
 }
+.write {
+  width: 122px;
+  aspect-ratio: 244 / 142;
+}
 .layer {
   position: absolute;
   inset: 0;
@@ -23,9 +27,15 @@
  * 14초에 한 바퀴: 하던 일을 하다가(0~50%), 고개를 들고(55~88%), 다시 돌아옵니다.
  * 고개, 눈, 책장, 손, 생각 구름이 같은 시계를 씁니다. 길이는 --cycle 한 곳에서 바꿉니다.
  */
+.headLying {
+  transform-origin: 59% 62%;
+}
 .head {
-  transform: rotate(6deg);
   transform-origin: 30% 40.3%;
+}
+.head,
+.headLying {
+  transform: rotate(6deg);
   animation: gaze var(--cycle) var(--ease-in-out) infinite;
   will-change: transform;
 }
@@ -69,30 +79,63 @@
   }
 }
 
-/* 책장은 손그림 만화처럼 다섯 장면으로 톡톡 넘어갑니다. */
+/* 책장은 손그림 만화처럼 일곱 장면으로 넘어갑니다. 읽는 동안 네 장을 넘기고, 넘길 때마다 손이 책장을 따라 들립니다. */
+/* 칠(paper)이 윤곽선을 지우지 않게 선 색을 다시 줍니다. */
+.sitter.read .turn {
+  stroke: var(--text);
+}
 .turn {
   opacity: 0;
-  animation: turn var(--cycle) steps(1) calc(1.4s + var(--k) * 90ms) infinite;
+  animation: turn var(--cycle) steps(1) calc(0.9s + var(--k) * 98ms) infinite;
 }
 @keyframes turn {
   0%,
-  24% {
+  12%,
+  24%,
+  36% {
     opacity: 1;
   }
-  0.65%,
-  24.65%,
+  0.7%,
+  12.7%,
+  24.7%,
+  36.7%,
   100% {
     opacity: 0;
   }
 }
-:is(.sitter, :global(.sitter-host)):hover .turn {
-  animation: riffle 550ms steps(1) calc((var(--k) - 5) * 110ms) infinite;
+.read .arm {
+  animation: flip var(--cycle) ease-in-out 0.8s infinite;
+}
+@keyframes flip {
+  0%,
+  6%,
+  12%,
+  18%,
+  24%,
+  30%,
+  36%,
+  42%,
+  100% {
+    transform: rotate(0);
+  }
+  2.4%,
+  14.4%,
+  26.4%,
+  38.4% {
+    transform: rotate(-7deg);
+  }
+}
+.read:hover .turn {
+  animation: riffle 770ms steps(1) calc((var(--k) - 7) * 110ms) infinite;
+}
+.read:hover .arm {
+  animation: none;
 }
 @keyframes riffle {
   0% {
     opacity: 1;
   }
-  20%,
+  14.29%,
   100% {
     opacity: 0;
   }
@@ -194,8 +237,30 @@
   }
 }
 
+/* 엎드린 두 발은 서로 엇갈려 까딱입니다. 뒤쪽 발은 조금 뉘어 둡니다. */
+.shin {
+  transform-origin: 13.5% 87%;
+  animation: kick 2.6s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.far {
+  rotate: 14deg;
+  animation-delay: -2.6s;
+}
+@keyframes kick {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(13deg);
+  }
+}
+.write:hover .shin {
+  animation-duration: 900ms;
+}
+
 /* 공책에 적는 손. 고개를 들면 생각 구름이 하나씩 피어오릅니다. */
-.write .arm {
+.pen {
   animation: write var(--cycle) steps(1) infinite;
 }
 @keyframes write {
@@ -221,7 +286,7 @@
     transform: translate(-1px, -1.5px);
   }
 }
-.write:hover .arm {
+.write:hover .pen {
   animation: write 2.4s steps(1) infinite;
 }
 .puff {

@@ -1,7 +1,7 @@
 'use client';
 
 import { lineBreaks } from '@/components/Lines';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
 import PostCard from './PostCard';
 import Floaters from './Floaters';
@@ -20,6 +20,31 @@ import s from './PostsBrowser.module.css';
 
 const sections = ['article', 'journal'] as const;
 type Section = (typeof sections)[number];
+
+/**
+ * 목차에서 고르지 않은 분류 앞에 두는 그림. 전체 글의 서랍(PostsMore)과 같은 크기, 같은 선입니다. 고르면 그 자리에 화살표가 들어섭니다.
+ * 손을 올리면 개발은 창에 명령이 한 줄 적히고, 회고는 일기장 표지가 열리며 적어 둔 글줄이 보입니다.
+ */
+const ICONS: Record<Section, ReactNode> = {
+  article: (
+    <>
+      <path d="M3.2 4.4C9.8 3.9 16.4 4 22.9 4.3C23.3 10 23.3 16 22.8 21.7C16.2 22.1 9.8 22.1 3.3 21.8C2.8 16 2.8 10.2 3.2 4.4Z" />
+      <path d="M3.1 8.9C9.7 8.6 16.4 8.6 23 8.8" />
+      <path className={s.prompt} d="M6.8 12.2C8 13 9 13.9 9.9 14.9C9 15.8 8 16.8 6.9 17.7" />
+      <path className={s.typed} pathLength={1} d="M12.4 17.800C14.6 17.6 16.8 17.6 19 17.8" />
+    </>
+  ),
+  journal: (
+    <>
+      <path d="M5.4 3.6C10.6 3.1 15.8 3.1 21 3.5C21.4 9.8 21.4 16.3 20.9 22.5C15.7 22.9 10.6 22.9 5.5 22.600C5 16.3 5 9.9 5.4 3.6Z" />
+      <path d="M12.5 9.200C14.2 9 16 9 17.7 9.200M12.5 13C14.2 12.8 16 12.8 17.7 13M12.5 16.800C13.6 16.7 14.7 16.7 15.8 16.8" />
+      <g className={s.cover}>
+        <path d="M5.4 3.6C10.6 3.1 15.8 3.1 21 3.5C21.4 9.8 21.4 16.3 20.9 22.5C15.7 22.9 10.6 22.9 5.5 22.600C5 16.3 5 9.9 5.4 3.6Z" />
+        <path d="M8.9 3.500C8.6 9.8 8.6 16.4 8.9 22.700M12.6 8.400C14.3 8.2 16 8.2 17.7 8.4" />
+      </g>
+    </>
+  ),
+};
 
 /** 하위 묶음 앞에 연필로 그은 가지. 자로 그은 세로 선 대신, 줄기가 조금씩 휘며 내려오다 묶음마다 옆으로 뻗습니다. */
 function Branch({ seed, last }: { seed: string; last: boolean }) {
@@ -147,9 +172,14 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                     className={s.item}
                     onClick={() => choose(category)}
                   >
-                    <svg className={s.arrow} viewBox="0 0 24 14" aria-hidden="true">
-                      <path pathLength={1} d="M2 7.4C7 6.6 12.5 7.6 20.5 6.9M15.2 2.6C17.4 4.6 19.2 6 21.2 7.1C19 8.4 17.2 9.8 15.6 11.6" />
-                    </svg>
+                    <span className={s.lead} aria-hidden="true">
+                      <svg className={s.arrow} viewBox="0 0 24 14">
+                        <path pathLength={1} d="M2 7.4C7 6.6 12.5 7.6 20.5 6.9M15.2 2.6C17.4 4.6 19.2 6 21.2 7.1C19 8.4 17.2 9.8 15.6 11.6" />
+                      </svg>
+                      <svg className={s.icon} viewBox="0 0 26 26">
+                        {ICONS[category]}
+                      </svg>
+                    </span>
                     <span className={s.label}>{CATEGORY_META[category].label}</span>
                     <span className={clsx(s.count, 'mono')}>{groups[category].length}</span>
                   </button>

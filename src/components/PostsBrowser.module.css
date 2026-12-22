@@ -72,6 +72,65 @@
 .item[aria-current] {
   color: var(--text);
 }
+/* 화살표와 분류 그림이 번갈아 서는 자리. 그림 높이가 글줄을 밀지 않게 위아래로 조금 겹칩니다. */
+.lead {
+  display: grid;
+  place-items: center;
+  flex: none;
+  align-self: center;
+  width: 22px;
+  margin-block: -3px;
+}
+.lead > * {
+  grid-area: 1 / 1;
+}
+.icon {
+  width: 22px;
+  height: 22px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil-fine);
+  transition:
+    opacity 260ms var(--ease),
+    transform 420ms var(--ease);
+}
+.item[aria-current] .icon {
+  opacity: 0;
+  transform: translateX(6px);
+}
+.prompt {
+  transition: transform 380ms var(--spring);
+}
+.typed {
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 0.55;
+}
+.item:is(:hover, :focus-visible) .prompt {
+  transform: translateX(1.4px);
+}
+.item:is(:hover, :focus-visible) .typed {
+  animation: typed 620ms steps(5) both;
+}
+@keyframes typed {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.cover {
+  fill: var(--bg);
+  transform-origin: 5.4px 13px;
+  transition: transform 460ms var(--spring);
+}
+.item:is(:hover, :focus-visible) .cover {
+  transform: scaleX(0.34) skewY(-9deg);
+}
 /* 지금 분류 앞에 연필로 그어 넣는 화살표. 바뀔 때마다 펜으로 다시 긋듯 나타납니다. */
 .arrow {
   flex: none;
@@ -179,7 +238,7 @@
     gap: 6px;
   }
   .sticky :global(.eyebrow),
-  .arrow {
+  .lead {
     display: none;
   }
   .title {
@@ -407,6 +466,16 @@
   from {
     opacity: 0;
     transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon,
+  .cover,
+  .prompt {
+    transition: none;
+  }
+  .item .typed.typed {
+    animation: none;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
