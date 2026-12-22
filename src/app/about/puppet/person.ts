@@ -83,6 +83,8 @@ export class Person {
   hop = 0;
   load = 0; // 짐을 들어 걸을 때 팔을 흔들지 않는 정도
   type = 0; // 자판을 두드리는 정도
+  /** 글쇠를 하나 누를 때마다 부릅니다. */
+  struck: (() => void) | null = null;
   breathe = 1;
   /** 무릎 위에 얹힌 것(노트북, 책). 다리와 팔 사이에 그립니다. */
   lap: ((p: Painter) => void) | null = null;
@@ -156,6 +158,7 @@ export class Person {
       } else {
         this.down = Math.random() < 0.78 ? 1 - this.lastHand : this.lastHand;
         this.finger[this.down] = Math.floor(rand(0, 4));
+        this.struck?.();
         this.key = rand(0.05, 0.08);
         if (Math.random() < 0.35) this.driftGoal[this.down] = rand(-1, 1);
       }
@@ -557,15 +560,15 @@ export const onKeys = ({ x, y, slope }: Rest) => {
 };
 
 /** 떠오르는 글자 z */
-export function zzz(p: Painter, x: number, y: number, t: number) {
+export function zzz(p: Painter, x: number, y: number, t: number, tint?: Tint) {
   for (let i = 0; i < 3; i++) {
     const u = (t / 2.7 + i / 3) % 1;
     const a = during(u, 0, 1, 0.28);
     const r = 2.2 + u * 3.4;
     const [cx, cy] = [x + u * 13 + Math.sin(u * 7 + i) * 2, y - u * 25];
-    p.ink([[cx - r, cy - r], [cx + r, cy - r]], 0.55, { alpha: a, taper: 0.2 });
-    p.ink([[cx + r, cy - r], [cx - r, cy + r]], 0.55, { alpha: a, taper: 0.2 });
-    p.ink([[cx - r, cy + r], [cx + r, cy + r]], 0.55, { alpha: a, taper: 0.2 });
+    p.ink([[cx - r, cy - r], [cx + r, cy - r]], 0.55, { alpha: a, taper: 0.2, tint });
+    p.ink([[cx + r, cy - r], [cx - r, cy + r]], 0.55, { alpha: a, taper: 0.2, tint });
+    p.ink([[cx - r, cy + r], [cx + r, cy + r]], 0.55, { alpha: a, taper: 0.2, tint });
   }
 }
 

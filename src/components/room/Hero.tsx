@@ -7,7 +7,7 @@ import SocialLinks from '../SocialLinks';
 import Room from './Room';
 import s from './room.module.css';
 
-/** 첫 화면에 들어서자마자 보이는 밤 작업실과 자기소개. 사진은 벽에, 천칭자리는 창밖 하늘에 있습니다. */
+/** 첫 화면에 들어서자마자 보이는 작업실과 자기소개. 사진은 벽에, 천칭자리는 창밖 하늘에 있습니다. */
 export default function Hero() {
   return (
     <section className={s.hero} aria-labelledby="intro-title" data-libra-zone style={tornClip(undefined, 17)}>

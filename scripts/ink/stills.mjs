@@ -43,25 +43,10 @@ const save = (name, data) => writeFileSync(new URL(`still-${name}.webp`, out), B
 await page.waitForSelector('[data-live]');
 save('cover', await shot('header > canvas', 0.2, { x: -21, y: -880 / 6, w: 195, h: 920 / 6 }, [1170, 920]));
 
-// 첫 화면: 방 안의 사람, 고양이, 모니터 속 화면을 한 장으로 겹치고, 이야기 맛보기 여덟 장을 이어서 뽑습니다.
+// 첫 화면: 작업실의 사람과 책상을 뽑고, 이야기 맛보기 여덟 장을 이어서 뽑습니다.
 await page.goto(`${base}/`, { waitUntil: 'networkidle' });
 await page.waitForSelector('[data-live] canvas');
-const room = await page.evaluate(
-  () =>
-    new Promise((ok) => {
-      const [glass, actors] = document.querySelectorAll('[data-live] canvas');
-      const done = (url) => {
-        const im = new Image();
-        im.onload = () => {
-          const to = Object.assign(document.createElement('canvas'), { width: 1420, height: 1230 });
-          for (const layer of [glass, im]) to.getContext('2d').drawImage(layer, 0, 0, 1420, 1230);
-          ok(to.toDataURL('image/webp', 0.86).split(',')[1]);
-        };
-        im.src = url;
-      };
-      actors.dispatchEvent(new CustomEvent('ink-still', { detail: { seconds: 0.6, done } }));
-    }),
-);
+const room = await shot('[data-mood] canvas', 0.6, { x: (640 - 1150) / 4.2, y: (30 - 1200) / 4.2, w: 1760 / 4.2, h: 1260 / 4.2 }, [1760, 1260]);
 writeFileSync(new URL('../../public/home/room-still.webp', import.meta.url), Buffer.from(room, 'base64'));
 await page.evaluate(() => document.querySelector('[data-awake]').scrollIntoView());
 for (const [i, seconds] of AT.entries()) {
