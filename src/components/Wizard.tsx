@@ -9,6 +9,7 @@
 import type { CSSProperties } from 'react';
 import clsx from 'clsx';
 import { LINE, Stroke, sparkle, tones } from './sketch/PencilStroke';
+import { COSMOS } from '@ds/tokens';
 import s from './Wizard.module.css';
 
 /** 지나간 자리에 흩날리는 별가루와, 마법이 터질 때 퍼지는 낙서 조각 수 */
@@ -32,6 +33,10 @@ const LOOP = 'M-2 -12C8 -13 13 -6 12 2C11 10 3 13 -4 12C-11 10 -13 3 -11 -4C-9 -
 const TRAIL = 'M2 6C14 2 22 9 34 5C46 1 54 8 66 4C76 1 86 6 98 4';
 /** 터질 때 튀는 작은 낙서 조각: 반짝임, 십자, 동그라미, 짧은 빗금을 돌려 씁니다. */
 const BIT_SHAPES = [sparkle(0, 0, 8), 'M0 -7L0 7M-7 0L7 0', 'M-4 -4C1 -7 6 -2 4 3C2 7 -4 6 -5 2C-6 -1 -5 -3 -4 -4Z', 'M-6 4L6 -4'];
+
+/** 연필 칠(tones)이 쓰는 색을 마법사만 한 톤 짙은 색으로 바꿔 끼우고, 바탕색과 섞지 않습니다. 값은 tokens.ts 의 COSMOS.wizard */
+const W = COSMOS.wizard;
+const PAINT = { '--press': '100%', '--pencil-lavender': W.hat, '--pencil-blue': W.robe, '--pencil-ochre': W.scarf, '--pencil-clay': W.wood } as CSSProperties;
 
 const box = `${WIZARD_BOX.x} ${WIZARD_BOX.y} ${WIZARD_BOX.w} ${WIZARD_BOX.h}`;
 
@@ -80,7 +85,7 @@ export default function Wizard() {
           </g>
         </svg>
       ))}
-      <div data-p="figure" className={clsx(tones.sheet, s.figure)}>
+      <div data-p="figure" className={clsx(tones.sheet, s.figure)} style={PAINT}>
         <svg viewBox={box} className={s.svg}>
           <g filter="url(#pencil)">
             {/* 목도리 끝이 뒤로 나부낍니다. 날 때만 펄럭입니다. */}
