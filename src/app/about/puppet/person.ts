@@ -61,8 +61,6 @@ export const lapOf = (v: Pose): Rest => {
   return onLap(hip, reach(hip, [v.ax, v.ay], v.thigh, v.shin, -v.ak).joint, v.fold);
 };
 
-/** 먼 손의 손가락을 앞으로 내민 만큼. 손등 그림(puppet.py 의 hand-far)이 여기에 맞춰 이어집니다. */
-const FAR: Pt = [2.2, 3.6];
 /** 손목은 팔뚝(fore)에서 사람이 꺾을 수 있는 만큼만 돌아갑니다. */
 const bendWrist = (a: number, fore: number, loose = 0) => {
   const bend = ((((a - fore) % 360) + 540) % 360) - 180;
@@ -299,11 +297,9 @@ export class Person {
         for (let n = 0; n < 4; n++) {
           const m = front ? 3 - n : n; // 가까운 손은 새끼손가락이, 먼 손은 검지가 앞에 옵니다
           const lift = m === this.finger[i] ? lerp(-15, 9, this.tap[i]) : -3 + 3 * Math.sin(this.t * 2.1 + n * 1.7 + i * 2);
-          // 먼 손은 가까운 손과 노트북 사이에 끼어 손가락이 손등에 묻히기 쉬우므로, 손끝까지 보이게 조금 더 내밉니다.
-          const [ox, oy] = front ? [0, 0] : FAR;
-          p.sprite('finger', 12.4 - n * 1.55 + ox, -6.2 + n * 2.3 + oy, 2 + n * 3 + on * lift, [1, 1.06, 1, 0.84][front ? n : 3 - n], 1);
+          p.sprite('finger', 12.4 - n * 1.55, -6.2 + n * 2.3, 2 + n * 3 + on * lift, [1, 1.06, 1, 0.84][front ? n : 3 - n], 1);
         }
-        p.sprite(front ? 'hand-type' : 'hand-far', 0, 0); // 두 손 모두 엄지는 그리지 않고 손가락 네 개만 둡니다
+        p.sprite('hand-type', 0, 0); // 두 손 모두 같은 손등과 손가락 네 개로 그립니다
       }
     });
     const rim = (s: number) => w(s) + 0.85 * clamp((s - 0.06) * (root ? 2.4 : 6));
