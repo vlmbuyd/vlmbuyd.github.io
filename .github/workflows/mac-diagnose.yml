@@ -35,11 +35,27 @@ jobs:
           J
           v() { plutil -extract CFBundleShortVersionString raw -o - /Applications/Blog.app/Contents/Info.plist; }
           echo "installed $(v)"
-          open /Applications/Blog.app --args --remote-debugging-port=9222; sleep 10
+          open --stdout /tmp/app.log --stderr /tmp/app.log /Applications/Blog.app --args --remote-debugging-port=9222; sleep 10
           old=$(pgrep -f "Applications/Blog.app/Contents/MacOS/Blog"); echo "pid $old"
           limits() { curl -s -D - -o body.json 'https://api.github.com/repos/vlmbuyd/vlmbuyd.github.io/releases?per_page=20' | grep -iE '^HTTP|ratelimit-(limit|remaining|reset)'; head -c 200 body.json; echo; }
           limits
-          node click.mjs
+          node click.mjs || true
+          echo "APP LOG"; grep -v "preload" /tmp/app.log | cut -c1-600; echo "APP LOG END"
+          cat > probe.cjs <<'J'
+          const { app, net } = require('electron');
+          app.whenReady().then(async () => {
+            for (let i = 0; i < 8; i++) for (const [name, get] of [['net', net.fetch], ['node', fetch]]) {
+              const t = Date.now(); let n = 0;
+              try {
+                const r = await get('https://github.com/vlmbuyd/vlmbuyd.github.io/releases/download/desktop-v0.4.0/blog-editor-0.4.0-arm64.zip', { cache: 'no-store' });
+                for await (const c of r.body) { n += c.length; if (n > 2e7) break; }
+                console.log('PROBE', name, i, r.status, n, Date.now() - t, new URL(r.url).host);
+              } catch (e) { console.log('PROBE', name, i, 'FAILED', n, Date.now() - t, e.message, e.cause?.message ?? ''); }
+            }
+            app.exit(0);
+          });
+          J
+          desktop/node_modules/.bin/electron probe.cjs 2>&1 | grep PROBE
           limits
           sleep 15
           echo "RESULT now $(v)"; pgrep -fl "Applications/Blog.app/Contents/MacOS/Blog"
