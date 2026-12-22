@@ -61,14 +61,14 @@ function Media({ post, className }: { post: PostSummary; className?: string }) {
 }
 
 /**
- * 책등 색으로 칠한 그 글의 낙서를 그린 쪽지. 책등에 손을 올리면 책에서 툭 튀어나오고, 사진을 쓰는 회고는 펼친 카드의 사진 귀퉁이에도 붙습니다.
+ * 책등 색으로 칠한 그 글의 낙서를 그린 쪽지. 책등에 손을 올렸을 때만 책에서 툭 튀어나옵니다. 펼친 카드의 사진 위에는 올리지 않습니다.
  * 선이 펜으로 그려진 뒤에는 포인트 색 획(화살표, 새싹, 물결처럼 글의 핵심이 되는 획)만 따로 움직입니다.
  */
-function Peek({ post, on = true, className }: { post: PostSummary; on?: boolean; className?: string }) {
+function Peek({ post }: { post: PostSummary }) {
   const color = { ink: 'var(--graphite)', paper: 'var(--peek-paper)', tint: 'var(--spine)', accent: 'var(--accent)', weight: 4.6 };
   return (
-    <span className={clsx(s.peek, className, on && 'is-in')} data-draw aria-hidden="true">
-      <SketchFrame seed={'peek:' + post.id} radius={26} fill drawn={on} />
+    <span className={clsx(s.peek, 'is-in')} data-draw aria-hidden="true">
+      <SketchFrame seed={'peek:' + post.id} radius={26} fill />
       <Doodle name={post.art.motif} draw part="plain" delay={120} {...color} />
       <Doodle name={post.art.motif} draw part="accent" delay={520} className={s.peekAccent} {...color} />
     </span>
@@ -76,8 +76,7 @@ function Peek({ post, on = true, className }: { post: PostSummary; on?: boolean;
 }
 
 /** 책꽂이에서 꺼낸 글. 가로로 긴 카드로, 왼쪽에 글, 오른쪽에 그림을 둡니다. */
-function FeatureCard({ post, label, on }: { post: PostSummary; label: string; on: boolean }) {
-  const photo = (post.category === 'journal' || post.category === 'review') && post.photo;
+function FeatureCard({ post, label }: { post: PostSummary; label: string }) {
   return (
     <Link href={`/posts/${post.id}`} className={clsx(s.feature, s.spot, 'boil-on-hover dance-on-hover')}>
       <p className={s.featureTop}>
@@ -91,10 +90,7 @@ function FeatureCard({ post, label, on }: { post: PostSummary; label: string; on
           {post.description && <p className={s.featureDesc}>{post.description}</p>}
           <HashTags tags={post.coreTags} size="sm" className={s.featureTags} />
         </div>
-        <div className={s.featureMedia}>
-          <Media post={post} />
-          {photo && <Peek key={String(on)} post={post} on={on} className={s.sticker} />}
-        </div>
+        <Media post={post} className={s.featureMedia} />
       </div>
     </Link>
   );
@@ -207,7 +203,7 @@ function Spotlight({ sets, copy }: { sets: { key: string; title: string; items: 
     return (
       <div key={item.id} className={s.slot} data-slot="" data-active={on || undefined} style={vars({ '--spine': spineColor(i), '--n': i })}>
         <div className={s.slotCard} inert={!on} aria-hidden={!on || undefined}>
-          <FeatureCard post={item} label={label(i)} on={on} />
+          <FeatureCard post={item} label={label(i)} />
         </div>
         <button
           type="button"

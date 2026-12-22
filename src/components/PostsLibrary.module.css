@@ -136,11 +136,6 @@
 .featureTags {
   margin-top: 4px;
 }
-.featureMedia {
-  position: relative;
-  display: grid;
-  min-height: 0;
-}
 .media {
   position: relative;
   display: block;
@@ -417,21 +412,9 @@
   height: auto;
   overflow: visible;
 }
-/* 사진을 쓰는 회고의 카드에서는 사진 귀퉁이에 같은 쪽지를 붙입니다. 사진은 그대로 주인공입니다. */
-.sticker {
-  position: absolute;
-  left: -30px;
-  bottom: 6px;
-  z-index: 1;
-  width: 104px;
-  padding: 12px;
-}
 @media (prefers-reduced-motion: no-preference) {
   .peekSpot .peek {
     animation: peek-out 460ms var(--spring) backwards;
-  }
-  .slot[data-active] .sticker {
-    animation: peek-out 560ms var(--spring) 620ms backwards;
   }
   .peek:global(.is-in) .peekAccent {
     animation: peek-nod 1.7s var(--ease-in-out) 1.2s infinite alternate;
@@ -1247,10 +1230,6 @@
   .featureMedia {
     order: -1;
     aspect-ratio: 16 / 10;
-  }
-  .sticker {
-    left: 8px;
-    width: 92px;
   }
   .media > :global(:is(.thumb, .torn-print)),
   .spot .media > :global(:is(.thumb, .torn-print)) {
