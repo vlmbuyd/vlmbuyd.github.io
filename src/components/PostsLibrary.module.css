@@ -923,11 +923,6 @@
   aspect-ratio: auto;
   margin: 0;
 }
-/* 변주 2. 비워 둔 한 칸: 왼쪽 카드에 등을 기대도록 카드 사이 틈만큼 왼쪽으로 뺍니다. */
-.cellScene {
-  margin-left: -20px;
-}
-
 /* 글이 끝난 자리. 카드로 채우지 않고 작은 낙서와 한 줄만 남깁니다. */
 .end {
   display: grid;
@@ -1390,7 +1385,7 @@
   .cellWide [data-card-part='art']:not(:global(.torn-print)) {
     aspect-ratio: auto;
   }
-  /* 한 줄에 카드가 하나뿐이면 기댈 카드가 없으므로 그림 칸을 두지 않습니다. */
+  /* 한 줄에 카드가 하나뿐이면 그림이 글 사이를 크게 벌리므로 두지 않습니다. */
   .cellScene {
     display: none;
   }

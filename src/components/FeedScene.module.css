@@ -1,125 +1,250 @@
+/* 칠하는 색은 카드 낙서와 같은 색연필입니다. 어두운 화면에서는 면이 넓은 만큼 한 톤 눌러 은은하게 둡니다. */
 .scene {
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
-  --dust: #d9cdb4;
+  --press: 86%;
 }
 :global([data-theme='light']) .scene {
-  --dust: #8a7550;
+  --press: 92%;
 }
-.stars {
+/* 칸이 넓어도 그림 크기는 그대로, 가운데 아래에 놓습니다. */
+.layer {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  fill: var(--dust);
+  inset: auto 0 0;
+  width: min(100%, 290px);
+  aspect-ratio: 580 / 656;
+  margin-inline: auto;
+  overflow: visible;
+  fill: none;
+  stroke: var(--text);
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.glint {
-  animation: glint 5.4s ease-in-out calc(var(--k) * -1.8s) infinite;
+.paper,
+.ochre,
+.sage,
+.clay,
+.ink {
+  stroke: none;
 }
-@keyframes glint {
+.paper {
+  fill: var(--surface);
+}
+.ochre {
+  fill: color-mix(in oklab, var(--pencil-ochre) var(--press), var(--surface));
+}
+.sage {
+  fill: color-mix(in oklab, var(--pencil-sage) var(--press), var(--surface));
+}
+.clay {
+  fill: color-mix(in oklab, var(--pencil-clay) var(--press), var(--surface));
+}
+.ink {
+  fill: var(--text);
+}
+.lavender {
+  stroke: var(--pencil-lavender);
+}
+.blue {
+  stroke: var(--pencil-blue);
+}
+.grass {
+  stroke: var(--pencil-sage);
+  opacity: 0.4;
+}
+/* 연필 필터를 자주 다시 칠하지 않도록, 별은 몇 장면으로 끊어 가며 반짝입니다. */
+.star {
+  animation: twinkle 7s steps(3) calc(var(--k) * -1.15s) infinite;
+}
+@keyframes twinkle {
+  0%,
+  60%,
+  100% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.35;
+  }
+}
+/* 목도리는 열두 장면을 140ms 씩 차례로 보여 줍니다. 장면 수는 FeedScene 의 FRAMES 와 같아야 합니다. */
+.wave {
+  opacity: 0;
+  animation: wave 1680ms steps(1) calc((var(--k) - 12) * 140ms) infinite;
+}
+.wave:first-child {
+  opacity: 1;
+}
+@keyframes wave {
+  0% {
+    opacity: 1;
+  }
+  8.333%,
+  100% {
+    opacity: 0;
+  }
+}
+.tail {
+  transform-origin: 37.6% 83.8%;
+  animation: tail 3.4s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes tail {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+/* 고개는 커서 쪽을 조금 늦게 따라갑니다(--turn: 왼쪽 끝 -1, 오른쪽 끝 1). 평소 움직임은 transform, 손을 올린 반응은 rotate 와 translate 로 나눠 겹칩니다. */
+.head,
+.nod {
+  rotate: calc(var(--turn, 0) * 11deg);
+  transition: rotate 520ms var(--ease);
+}
+.head {
+  transform-origin: 55.2% 75%;
+  animation: sway 5.8s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes sway {
+  from {
+    transform: rotate(-2.4deg);
+  }
+  to {
+    transform: rotate(2.6deg);
+  }
+}
+.flower {
+  transform-origin: 73.4% 92.5%;
+  animation: flower 3.1s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes flower {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(8deg);
+  }
+}
+/* 여우는 한참 하늘을 보다가 이따금 아이 쪽으로 고개를 기울입니다. */
+.nod {
+  transform-origin: 40% 78.4%;
+  animation: nod 11s var(--ease-in-out) infinite;
+  will-change: transform;
+}
+@keyframes nod {
+  0%,
+  52%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  60%,
+  90% {
+    transform: rotate(5deg);
+  }
+}
+/* 손을 올리면: 아이가 하늘을 가리키고, 바람이 세지고, 여우가 폴짝 뛰어 꼬리를 흔듭니다. */
+.arm {
+  opacity: 0;
+  transform: rotate(96deg);
+  transform-origin: 59.3% 77.4%;
+  transition:
+    transform 460ms var(--ease),
+    opacity 120ms 300ms;
+}
+.scene:hover .arm {
+  opacity: 1;
+  transform: rotate(0);
+  transition:
+    transform 620ms var(--spring) 160ms,
+    opacity 100ms 160ms;
+}
+.scene:hover .wave {
+  animation-duration: 960ms;
+  animation-delay: calc((var(--k) - 12) * 80ms);
+}
+.scene:hover .fox {
+  animation: hop 620ms var(--ease-in-out);
+}
+.scene:hover .tail {
+  animation:
+    tail 3.4s ease-in-out infinite alternate,
+    hop 620ms var(--ease-in-out),
+    wag 380ms ease-in-out 200ms infinite;
+}
+.scene:hover .nod {
+  animation:
+    nod 11s var(--ease-in-out) infinite,
+    hop 620ms var(--ease-in-out);
+}
+@keyframes hop {
+  0%,
+  72%,
+  100% {
+    translate: 0 0;
+  }
+  34% {
+    translate: 0 -9px;
+  }
+  86% {
+    translate: 0 -2px;
+  }
+}
+@keyframes wag {
   0%,
   100% {
-    opacity: 0.9;
+    rotate: 0deg;
   }
-  50% {
-    opacity: 0.2;
+  30% {
+    rotate: 9deg;
   }
-}
-/* 사람은 왼쪽 아래에 작게 앉히고, 발치에는 바닥에 드리운 옅은 그늘만 둡니다. */
-.reader {
-  position: absolute;
-  bottom: 18px;
-  left: -6px;
-  width: 142px;
-}
-.scene::after {
-  position: absolute;
-  content: '';
-  bottom: 17px;
-  left: 0;
-  width: 190px;
-  height: 7px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, #000 34%, transparent), transparent);
-  z-index: 0;
-}
-.moon,
-.planet,
-.galaxy {
-  position: absolute;
-  display: block;
-  animation: drift 11s ease-in-out infinite alternate;
-}
-:is(.moon, .planet, .galaxy) > span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: var(--art) center / contain no-repeat;
-}
-@keyframes drift {
-  from {
-    transform: translateY(-3px);
-  }
-  to {
-    transform: translateY(4px);
+  75% {
+    rotate: -7deg;
   }
 }
-.moon {
-  --art: url('/cosmos/feed/moon-dark.webp');
-  top: 30px;
-  right: 24px;
-  width: 128px;
-  height: 128px;
+/* 별똥별은 한 번 긋고 사라집니다. */
+.meteor {
+  --way: 1;
+  opacity: 0;
+  pointer-events: none;
+  animation: meteor 1100ms cubic-bezier(0.3, 0.1, 0.5, 1) both;
 }
-:global([data-theme='light']) .moon {
-  --art: url('/cosmos/feed/moon-light.webp');
+.left {
+  --way: -1;
 }
-.planet {
-  --art: url('/cosmos/feed/planet-dark.webp');
-  top: 30px;
-  right: 4px;
-  width: 196px;
-  height: 128px;
-}
-:global([data-theme='light']) .planet {
-  --art: url('/cosmos/feed/planet-light.webp');
-}
-.galaxy {
-  --art: url('/cosmos/feed/galaxy-dark.webp');
-  top: -8px;
-  right: -8px;
-  width: 232px;
-  height: 232px;
-}
-:global([data-theme='light']) .galaxy {
-  --art: url('/cosmos/feed/galaxy-light.webp');
-}
-/* 은하수는 정면으로 그린 그림을 비스듬히 눕힌 채 아주 천천히 돌립니다. 한 바퀴에 5분쯤 걸립니다. */
-.galaxy > span {
-  animation: spin 300s linear infinite;
-}
-@keyframes spin {
-  from {
-    transform: rotate(-24deg) scaleY(0.46) rotate(0deg);
+@keyframes meteor {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--way) * -30px), -15px);
   }
-  to {
-    transform: rotate(-24deg) scaleY(0.46) rotate(-360deg);
+  18%,
+  62% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--way) * 96px), 48px);
   }
 }
-:global([data-settling]) :is(.glint, .moon, .planet, .galaxy, .galaxy > span) {
+:global([data-settling]) :is(.star, .wave, .tail, .nod, .head, .flower) {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
-  .glint,
-  .moon,
-  .planet,
-  .galaxy {
+  .scene :is(.star, .wave, .fox, .head, .flower),
+  .scene:hover :is(.wave, .fox) {
     animation: none;
   }
-  .galaxy > span {
-    animation: none;
-    transform: rotate(-24deg) scaleY(0.46);
+  .scene :is(.head, .nod) {
+    rotate: none;
+  }
+  .scene .arm {
+    transition: none;
+  }
+  .meteor {
+    display: none;
   }
 }
