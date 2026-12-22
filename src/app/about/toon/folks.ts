@@ -206,7 +206,7 @@ const SEATS: Seat[] = [4, 3, 2, 1, 0].flatMap((r) => {
   const gap = 80 * k;
   return Array.from({ length: Math.ceil(620 / gap) }, (_, i) => ({ x: 262 - r * 5 + (i + (r % 2) * 0.5) * gap + (seed(i, r) - 0.5) * 9, y: [58, -28, -98, -156, -204][r] + seed(i, r + 9) * 6, k, who: `fan-${(i * 2 + r * 3 + (i % 5 === 4 ? 1 : 0)) % 5}` as Fan, lag: seed(i, r + 20) }));
 });
-/** 대본을 쥔 떨리는 손. 어둠 속의 눈들만 보이다가, 대본을 내려놓으면 불이 켜지고 평범한 얼굴들이 보입니다. */
+/** 대본을 쥔 떨리는 손. 손을 천천히 쓸어 주면 떨림이 가라앉아 대본을 내려놓고, 어둠 속의 눈들이 평범한 얼굴로 바뀝니다. */
 export class Script_ extends Scene {
   private me = this.add(OUTFIT.script, 166, 1.84, READ);
   private fell = -1;
@@ -215,20 +215,30 @@ export class Script_ extends Scene {
     super();
     this.me.hand = this.me.farHand = 'hand-fist';
     this.me.hold = (p) => {
-      if (this.fell < 0) p.sprite('doc', 12, -6, -this.me.v.ma - 6 + Math.sin(this.t * 41) * 4, 2.3);
+      if (this.fell < 0) p.sprite('doc', 12, -6, -this.me.v.ma - 6 + Math.sin(this.t * 41) * 4 * (1 - this.ease_), 2.3);
     };
     this.play(this.stand());
   }
+  private calm = 0; // 떨림이 가라앉은 정도
+  private ease_ = 0;
   tap = () => {
-    if (this.fell < 0) this.fell = this.t;
+    this.calm = Math.min(1, this.calm + 0.5);
+  };
+  rub = (x: number, y: number, dx: number, dy: number) => {
+    if (this.fell > 0 || Math.hypot(x - this.me.x - 70, y + 200) > 120) return false;
+    this.calm = Math.min(1, this.calm + Math.hypot(dx, dy) / 620);
+    return true;
   };
   done = () => this.color > 0.97;
-  target = () => (this.fell < 0 && this.u > 0.24 ? { x: this.me.x + 86, y: -206, r: 56 } : null);
+  air = () => 1 - Math.max(this.ease_ * 0.6, this.color);
+  target = () => (this.fell < 0 && !this.calm && this.t > 2.4 ? { x: this.me.x + 86, y: -206, r: 56, path: [[204, -186], [262, -214], [214, -196], [272, -226]] as Pt[] } : null);
   private *stand(): Script {
     const { me } = this;
     for (let i = 0; this.fell < 0; i++) {
-      me.to({ mx: 30 + (i % 2) * 1.8, my: -104 - (i % 3) * 1.4, nx: 38 + ((i + 1) % 2) * 1.6, head: 20 + (i % 2) * 1.6, eye: i % 24 < 3 ? 0.2 : 0.9, neck: 1.5 }, 0.08, 0);
-      if (this.u > 0.7) this.tap();
+      const q = 1 - this.ease_;
+      me.to({ mx: 30 + (i % 2) * 1.8 * q, my: -104 - (i % 3) * 1.4 * q, nx: 38 + ((i + 1) % 2) * 1.6 * q, head: 20 - 8 * this.ease_ + (i % 2) * 1.6 * q, eye: i % 24 < 3 ? 0.2 : 0.9, neck: 1.5 }, 0.08 + 0.3 * this.ease_, 0);
+      if (this.u > (this.tame ? 0.4 : 0.66)) this.calm = Math.min(1, this.calm + 0.03);
+      if (this.ease_ > 0.96) this.fell = this.t;
       yield 0.09;
     }
     me.hand = me.farHand = 'hand-open';
@@ -244,7 +254,8 @@ export class Script_ extends Scene {
     }
   }
   protected tick(dt: number) {
-    this.color += (+(this.fell > 0) - this.color) * (1 - Math.exp(-dt * 1.8));
+    this.ease_ += (this.calm - this.ease_) * (1 - Math.exp(-dt * 5));
+    this.color += (Math.max(+(this.fell > 0), this.ease_ * 0.12) - this.color) * (1 - Math.exp(-dt * 1.8));
   }
   light(c: Ctx) {
     glow(c, 330, -330, 380, LAMP, this.color * 0.5);

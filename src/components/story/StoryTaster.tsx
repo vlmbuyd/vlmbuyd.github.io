@@ -114,7 +114,7 @@ export default function StoryTaster() {
     let dead = false;
     Promise.all([import('@/app/about/toon/engine'), import('@/app/about/toon/panels')]).then(async ([{ mount }, { PANELS }]) => {
       if (dead) return;
-      const st = mount(el, PANELS, () => {});
+      const st = mount(el, PANELS, () => {}, true);
       stage.current = st;
       if ((await st.ready()) && !dead) setDrawn(true);
     });

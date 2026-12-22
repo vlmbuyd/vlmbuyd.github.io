@@ -2,7 +2,7 @@
  * 이야기의 칸들. 이야기에서 되풀이하던 토막극(puppet/scenes.ts)을 다시 쓰거나, 그 앞뒤에 벌어진 일을 새로 그립니다.
  * 글쓴이가 이미 적은 이야기에 있는 일만 그립니다. 장마다 색은 한 계열만 쓰고, 이야기를 끄는 것은 목도리 색입니다.
  */
-import { PAPER, TOON } from '@ds/tokens';
+import { PAPER, PHOTO, TOON } from '@ds/tokens';
 import { Cat } from '../puppet/cat';
 import { clamp, during, ease, lerp, span, type Painter, type Pt, type Script } from '../puppet/painter';
 import { SIT, STAND, laptop, type Person, type Pose } from '../puppet/person';
@@ -141,10 +141,22 @@ class Nights extends Scene {
     this.me.lap = (p) => laptop(p, { ...this.me.rest, glow: 0.9 });
     this.play(this.code(), this.naps());
   }
-  /** 0 에서 3 까지, 세 번의 낮과 밤 */
+  private pushed = 0; // 독자가 밀어 넘긴 날
+  private seen = 0;
+  /** 0 에서 3 까지, 세 번의 낮과 밤. 창밖을 옆으로 밀면 그만큼 빨리 지나갑니다. */
   private get days() {
-    return this.u * 3.4 + this.t * 0.012;
+    return this.u * 3.4 + this.t * 0.012 + this.seen;
   }
+  rub = (_x: number, y: number, dx: number) => {
+    if (y > -40 || !dx) return false;
+    this.pushed += Math.abs(dx) / 240;
+    return true;
+  };
+  target = () => {
+    if (this.pushed || this.t < 1.6) return null;
+    const [[x0, y], [x1]] = [at(700, 380), at(1190, 380)];
+    return { x: x0, y, r: 30, path: [[x0, y + 6], [(x0 + x1) / 2, y - 7], [x1, y + 3]] as Pt[] };
+  };
   get dark() {
     return 0.5 + 0.5 * Math.cos(this.days * Math.PI * 2);
   }
@@ -205,13 +217,15 @@ class Nights extends Scene {
     }
     c.restore();
   }
-  protected tick() {
+  protected tick(dt: number) {
+    this.seen += (this.pushed - this.seen) * (1 - Math.exp(-dt * 6));
     // 밤이 가장 깊을 때 하루가 넘어가고, 그때마다 다른 옷을 입고 있습니다.
     this.me.wear = OUTFIT.nights[Math.floor(this.days) % OUTFIT.nights.length];
   }
   protected paint(p: Painter) {
-    const n = Math.floor(this.u * 15);
-    for (let i = 0; i < n; i++) this.put(p, 'doc', 402 + seed(i, 5) * 22 + (i % 3) * 34, -7 - Math.floor(i / 3) * 5, 78 + seed(i, 6) * 24, pop(this.u * 15, i, 0.8) * 0.8);
+    const work = this.u + this.seen / 3.4;
+    const n = Math.min(22, Math.floor(work * 15));
+    for (let i = 0; i < n; i++) this.put(p, 'doc', 402 + seed(i, 5) * 22 + (i % 3) * 34, -7 - Math.floor(i / 3) * 5, 78 + seed(i, 6) * 24, pop(work * 15, i, 0.8) * 0.8);
     this.cat!.draw(p);
     this.me.draw(p);
     if (this.me.type)
@@ -260,9 +274,18 @@ class Lights extends Scene {
       }
     }
   }
-  hover = (x: number, y: number) => {
-    for (const f of this.folk) if (!f.hop && Math.hypot(f.x - x, (f.y - 12 * f.k - y) * 1.3) < 34) [f.lit, f.hop] = [1, 0.001];
+  private swept = false;
+  rub = (x: number, y: number) => {
+    let n = 0;
+    for (const f of this.folk)
+      if (!f.hop && Math.hypot(f.x - x, (f.y - 12 * f.k - y) * 1.3) < 34) {
+        n += +(f.lit < 0.5);
+        [f.lit, f.hop] = [1, 0.001];
+      }
+    this.swept ||= n > 0;
+    return n > 0;
   };
+  target = () => (this.swept || this.t < 1.4 || this.u > 0.5 ? null : { x: 240, y: -120, r: 30, path: [[246, -70], [300, -128], [352, -96], [410, -150]] as Pt[] });
   tap = (x = 330, y = -110) => {
     for (const f of this.folk) if (Math.hypot(f.x - x, f.y - y) < 110) [f.lit, f.hop] = [1, 0.001];
   };
@@ -274,7 +297,7 @@ class Lights extends Scene {
   }
   light(c: Ctx) {
     c.fillStyle = TOON.deep[0];
-    c.fillRect(-300, -250, 1200, 600);
+    c.fillRect(-900, -250, 2400, 600);
     for (const f of this.folk) {
       const { k } = f;
       const y = f.y - Math.sin(clamp(f.hop) * Math.PI) * 9 * k + Math.sin(this.t * 1.7 + f.x) * 0.5 * k;
@@ -293,6 +316,8 @@ class Lights extends Scene {
 // ── 5. 파트장 ──
 /** 두 무릎을 접고 바닥에 앉은 자세 */
 const CROSS: Partial<Pose> = { ...SIT, rx: 13, ry: -14, ax: 62.2, ay: -14, aa: 0, bx: 80, by: -7.6, ba: 0, thigh: 52, shin: 36, far: 1.14, fold: 1 };
+/** 두 사람 사이 말풍선의 자리 */
+const BUB = { x: 226, y: -212 };
 /** 같은 나무 아래, 같은 워크북. 무릎을 맞대고 앉아 책 한 권을 함께 들여다봅니다. 첫 칸에서는 왼쪽에서 배우고, 다음 칸에서는 오른쪽에서 짚어 줍니다. */
 class Workbook extends Scene {
   private left: Person;
@@ -330,12 +355,114 @@ class Workbook extends Scene {
     }
     p.flat([[m - 32, -48.500], [m - 15, -50.500], [m - 13.500, -57], [m - 29, -55]], [0.62, 0.74, 0.6]);
   }
+  /** 물어볼 말이 두 조각으로 나뉘어 있습니다. 끌어다 맞추거나 누르면 이어지고, 그제야 묻습니다. 알려 주는 자리에서는 처음부터 한 조각입니다. */
+  private half: { x: number; y: number; deg: number } | null = null;
+  private go = false;
+  private joined = -9;
+  rub = (x: number, y: number, dx: number, dy: number, pressed: boolean) => {
+    const h = this.half;
+    if (!h || this.go || !pressed || Math.hypot(x - dx - BUB.x - 30 - h.x, y - dy - BUB.y - h.y) > 74) return false;
+    [h.x, h.y] = [h.x + dx, h.y + dy];
+    h.deg *= 0.96;
+    if (Math.hypot(h.x, h.y) < 26) this.go = true;
+    return true;
+  };
+  target = () => {
+    const h = this.half;
+    if (!h || this.go || this.t < 0.9) return null;
+    const from: Pt = [BUB.x + 30 + h.x, BUB.y + h.y];
+    return { x: from[0], y: from[1], r: 40, path: [from, [BUB.x + 46 + h.x * 0.5, BUB.y + h.y * 0.5 - 8], [BUB.x + 34, BUB.y]] as Pt[] };
+  };
   tap = () => {
+    if (this.half) {
+      this.go = true;
+      return;
+    }
     this.ask = this.t;
     this.ah = this.t + 1.7;
   };
+  protected tick(dt: number) {
+    const h = this.half;
+    if (!h) return;
+    if (!this.go && this.t > (this.tame ? 0.6 : 7)) this.go = true;
+    if (!this.go) return;
+    const f = Math.exp(-dt * 13);
+    [h.x, h.y, h.deg] = [h.x * f, h.y * f, h.deg * f];
+    if (Math.hypot(h.x, h.y) < 1.4) {
+      this.half = null;
+      this.joined = this.t;
+      this.tap();
+    }
+  }
+  over(c: Ctx) {
+    const hand = getComputedStyle(document.body).getPropertyValue('--font-hand');
+    const h = this.half;
+    const s = this.t - this.joined;
+    if (!h && s > 1.7) return;
+    const k = h ? pop(this.t, 0.3, 0.5) : (1 + Math.max(0, 0.16 - s) * 1.1) * (1 - span(s, 1.45, 1.7));
+    if (k < 0.02) return;
+    /** 말풍선 반쪽. 왼쪽 조각의 볼록한 자리가 오른쪽 조각의 오목한 자리에 들어갑니다. */
+    const piece = (side: 0 | 1) => {
+      const shell = () => {
+        c.moveTo(12, -47);
+        if (side) {
+          c.bezierCurveTo(40, -49, 60, -34, 58, -13);
+          c.bezierCurveTo(56, 9, 36, 20, 12, 19);
+        } else {
+          c.bezierCurveTo(-16, -48, -36, -33, -34, -12);
+          c.bezierCurveTo(-33, 2, -27, 10, -17, 15);
+          c.quadraticCurveTo(-20, 27, -31, 35);
+          c.quadraticCurveTo(-9, 33, 1, 19);
+          c.lineTo(12, 19);
+        }
+      };
+      const seam = () => {
+        c.lineTo(12.5, -7);
+        c.bezierCurveTo(10, 0, 30, 2, 29, -13);
+        c.bezierCurveTo(29, -28, 9, -27, 12, -19);
+        c.lineTo(12, -47);
+      };
+      c.beginPath();
+      shell();
+      seam();
+      c.fillStyle = PHOTO.white;
+      c.fill();
+      c.save();
+      c.clip();
+      c.fillStyle = BLACK;
+      c.font = `54px ${hand}`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('?', 14, -13);
+      c.restore();
+      c.strokeStyle = BLACK;
+      c.lineCap = c.lineJoin = 'round';
+      for (const [w, o] of [[3, 0], [1.4, 1]]) {
+        c.save();
+        c.translate(o, -o * 0.7);
+        c.lineWidth = w;
+        c.beginPath();
+        shell();
+        if (h) seam();
+        c.stroke();
+        c.restore();
+      }
+    };
+    for (const side of [0, 1] as const) {
+      c.save();
+      c.translate(BUB.x, BUB.y + wave(this.t, 1.8) * 2);
+      c.scale(k, k);
+      if (h && side) {
+        c.translate(h.x, h.y + wave(this.t, 2.3) * 3);
+        c.rotate((h.deg * Math.PI) / 180);
+      } else if (h) c.rotate(-0.06);
+      piece(side);
+      c.restore();
+    }
+  }
   private *learn(): Script {
     const { left } = this;
+    if (!this.lead) this.half = { x: 100, y: -12, deg: 17 };
     for (let i = 0; ; i++) {
       const s = this.t - this.ask;
       if (s < 1.6) {
@@ -347,7 +474,7 @@ class Workbook extends Scene {
           left.to({ up: 0, head: 13, smile: 0.2, tilt: 14, brow: 0 }, 0.6);
           doodle(left, 78, -51, 8, i);
         } else left.to({ up: 1, gx: 1, gy: 0.2, head: 2, tilt: 10 }, 0.5);
-        if (s > 9) this.tap();
+        if (s > 9 && !this.half) this.tap();
       }
       yield 0.13;
     }
@@ -371,7 +498,7 @@ class Workbook extends Scene {
       this.put(p, this.lead ? 'leaf-dry' : 'leaf', 20 + seed(i, 2) * 500 + Math.sin(q * 8 + i) * 26, lerp(-400, -6, q), Math.sin(q * 8 + i) * 44, 0.76 * during(q, 0, 1, 0.1));
     }
     const puff = (a: number, b: number) => pop(a, 0, 0.35) * (1 - span(a, b - 0.25, b));
-    this.put(p, 'bubble-ask', 214, -196 + wave(t, 1.6) * 2, 4, puff(t - this.ask, 1.7) * 1.1);
+    if (this.t - this.joined > 1.7) this.put(p, 'bubble-ask', 214, -196 + wave(t, 1.6) * 2, 4, puff(t - this.ask, 1.7) * 1.1);
     this.put(p, 'bubble-ah', 214, -196 + wave(t, 1.6) * 2, 4, puff(t - this.ah, 1.9) * 1.15);
   }
 }
@@ -522,11 +649,29 @@ class Dawn extends Scene {
     [this.cat.x, this.cat.k, this.cat.face, this.cat.turned] = [456, 0.9, -1, -1];
     this.play(this.crosses(), this.draws(), this.follows());
   }
+  private drawn = 0; // 독자가 손끝으로 그은 만큼
+  private from = 0; // 긋기 시작한 자리
+  private left = false; // 왼쪽 끝에서 긋기 시작했는지
+  private get ready() {
+    return this.stuck > 0 && !this.want && this.line < 0.62;
+  }
   tap = () => {
     this.asked = true;
   };
+  /** 끊긴 자리를 손끝으로 이으면 그대로 바닥이 되고, 나는 뒤따라가 난간을 그립니다. */
+  rub = (x: number, y: number, dx: number, _dy: number, pressed: boolean) => {
+    if (!pressed || !this.ready || this.tame || Math.abs(y - DECK) > 70 || x < SHORE - 50 || x > FAR + 50) return false;
+    if (!this.drawn) {
+      this.from = x - dx;
+      this.left = Math.abs(dx) > 0.01 ? dx > 0 : x < (SHORE + FAR) / 2;
+    }
+    const far = (this.left ? x - this.from : this.from - x) / (FAR - SHORE - 34);
+    if (far <= this.drawn) return false;
+    this.drawn = clamp(far);
+    return true;
+  };
   done = () => this.safe > 0;
-  target = () => (!this.asked && this.stuck > 0 && this.t - this.stuck > 1.4 && this.line < 0.05 ? { x: (SHORE + FAR) / 2, y: DECK, r: 44 } : null);
+  target = () => (!this.asked && !this.drawn && this.stuck > 0 && this.t - this.stuck > 1 ? { x: SHORE, y: DECK, r: 44, path: [[SHORE - 4, DECK], [(SHORE + FAR) / 2, DECK + 7], [FAR + 4, DECK]] as Pt[] } : null);
   private *walk(o: Person, x: number, pace: number): Script {
     o.face = x > o.x ? 1 : -1;
     o.pace = pace;
@@ -573,7 +718,11 @@ class Dawn extends Scene {
       yield 0.2;
     }
     me.to({ ...STAND, head: 8, tilt: 5, gy: 0.4, brow: 0.5 }, 0.5);
-    for (let s = 0; s < 3.4 && !this.asked; s += 0.05) yield 0.05;
+    const patience = this.tame ? 1.4 : 7;
+    for (let s = 0; s < patience && !this.asked && this.drawn < 0.97; s += 0.05) {
+      if (this.drawn) s = Math.min(s, patience - 2.4); // 긋는 동안에는 조금 더 기다립니다
+      yield 0.05;
+    }
     this.asked = true;
     me.to({ ...STAND, brow: 0 }, 0.3);
     yield* this.walk(me, FAR + 50, 70);
@@ -611,7 +760,7 @@ class Dawn extends Scene {
     }
   }
   protected tick(dt: number) {
-    this.line = Math.min(1, this.line + this.want * dt * 0.42);
+    this.line = Math.min(1, Math.max(this.line, this.line + (Math.min(0.62, this.drawn * 0.62) - this.line) * (1 - Math.exp(-dt * 16))) + this.want * dt * 0.42);
   }
   under(c: Ctx) {
     const y = lerp(-90, -262, ease(this.u * 1.2));
@@ -641,7 +790,7 @@ class Dawn extends Scene {
       const sag = (n: number) => Math.sin(n * Math.PI) * 9;
       const run = (upTo: number, lift: number, wob: number): Pt[] => Array.from({ length: 40 }, (_, i) => {
         const n = (i / 39) * upTo;
-        return [lerp(FAR - 1, SHORE - 1, n), DECK + 3 - lift + sag(n) * (lift ? 1.2 : 1) + Math.sin(n * 23 + wob) * 0.9];
+        return [this.left && !lift ? lerp(SHORE - 1, FAR - 1, n) : lerp(FAR - 1, SHORE - 1, n), DECK + 3 - lift + sag(n) * (lift ? 1.2 : 1) + Math.sin(n * 23 + wob) * 0.9];
       });
       const deck = clamp(this.line / 0.62);
       const rail = clamp((this.line - 0.5) / 0.5);
@@ -749,7 +898,7 @@ export const PANELS: Record<string, Spec> = {
   clock: { make: () => new Clock(), sky: TOON.late, cam: () => box(0, 2, 156, 106) },
   phone: { make: () => new Phone(), sky: TOON.joy, cam: () => box(0, -12, 104, 190) },
   subway: { make: () => new Subway(), set: 'subway', sky: TOON.wash, cam: (u) => box(262, lerp(-240, -230, u), lerp(480, 420, ease(u * 1.1)), 270), light: { dim: 0.42 } },
-  route: { make: () => new Route(), open: true, cam: () => box(310, -62, 640, 110) },
+  route: { make: () => new Route(), open: true, cam: () => box(320, -68, 676, 142) },
   bus: { make: () => new Bus(), set: 'bus', sky: BUS, cam: (u) => box(lerp(268, 250, u), -186, lerp(460, 410, ease(u)), 330) },
   screen: { make: () => new Screen(), sky: TOON.deep, cam: () => box(146, 108, 270, 196) },
   classroom: { make: () => new Classroom(), set: 'classroom', sky: TOON.noon, cam: (u) => pan(box(262, -200, 600, 420), box(330, -96, 380, 240), ease((u - 0.1) / 0.6)) },
@@ -761,8 +910,8 @@ export const PANELS: Record<string, Spec> = {
   watch: { make: () => new Watch(), open: true, cam: () => box(352, -198, 300, 400) },
   festival: { make: () => new Fair(), set: 'festival', sky: TOON.fair, cam: (u) => box(lerp(200, 310, ease(u)), lerp(-172, -168, u), 440, lerp(350, 334, ease(u))) },
   lights: { make: () => new Lights(), set: 'festival', place: { x: -52, y: -646, k: 0.94 }, sky: TOON.late, cam: (u) => pan(box(232, -120, 430, 500), box(258, -146, 500, 600), ease(u * 1.1)) },
-  learning: { make: () => new Workbook(false), set: 'campus', sky: TOON.green, cam: (u) => box(258, -112, lerp(440, 412, ease(u)), 268) },
-  leading: { make: () => new Workbook(true), set: 'campus', sky: TOON.fall, cam: (u) => box(258, -112, lerp(440, 412, ease(u)), 268) },
+  learning: { make: () => new Workbook(false), set: 'campus', sky: TOON.green, cam: (u) => box(258, -128, lerp(440, 416, ease(u)), 306) },
+  leading: { make: () => new Workbook(true), set: 'campus', sky: TOON.fall, cam: (u) => box(258, -128, lerp(440, 416, ease(u)), 306) },
   script: { make: () => new Script_(), sky: (s) => duo(TOON.grey, TOON.stage, (s as Script_).color), cam: (u) => box(lerp(286, 292, u), -210, 480, lerp(372, 350, u)) },
   share: { make: () => new Share(), set: 'hall', sky: TOON.stage, cam: (u) => box(lerp(236, 246, u), lerp(-150, -146, u), lerp(470, 430, ease(u)), 400) },
   puzzle: { make: () => new Puzzle(), sky: (s) => duo(TOON.grey, TOON.town, (s as Puzzle).warm), cam: () => box(260, -140, 500, 330) },

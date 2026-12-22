@@ -1,8 +1,9 @@
 """
 소개 페이지 이야기에 깔리는 음악. 직접 쓴 짧은 왈츠를 피아노와 현, 두 겹으로 나눠 만듭니다.
+산책하는 정도의 빠르기로, 콘트라베이스와 작은 기타처럼 뜯는 소리가 쿵작작을 받치고 셰이커와 마림바가 거듭니다. 애틋하기보다 평범한 하루처럼 들리게 둡니다.
 쓰는 법: python3 scripts/sound/theme.py 샘플폴더 [--wav 폴더]
-- 샘플폴더에는 VCSL 과 VSCO-2-CE 저장소(모두 CC0)를 받아 둡니다. 피아노는 Upright Piano, Knight, 현은 Cello Section 과 Violin Section, 하프는 KSHarp 를 씁니다.
-- 결과는 public/about/toon/theme-piano.m4a, theme-strings.m4a, note.m4a 입니다. 두 겹은 길이가 같아 함께 틀고, 장면에 따라 현의 크기만 바꿉니다(src/app/about/toon/music.ts).
+- 샘플폴더에는 VCSL 과 VSCO-2-CE 저장소(모두 CC0)를 받아 둡니다. 피아노는 Upright Piano, Knight, 뜯는 소리는 Strumstick 과 Solo Contrabass(Pizz), 마림바와 글로켄슈필과 Shaker, Small, 현은 Cello Section 과 Violin Section, 하프는 KSHarp 를 씁니다.
+- 결과는 public/about/toon/theme-piano.m4a, theme-strings.m4a, note.m4a 입니다. 앞의 것에는 현을 뺀 나머지가 모두 들어 있습니다. 두 겹은 길이가 같아 함께 틀고, 장면에 따라 현의 크기만 바꿉니다(src/app/about/toon/music.ts).
 - 되감는 자리가 튀지 않게 앞뒤로 PAD 만큼 서로의 소리를 덧댔습니다. LOOP 가 바뀌면 music.ts 의 숫자도 바꿉니다.
 필요한 것: numpy, scipy, ffmpeg
 """
@@ -18,7 +19,7 @@ from scipy.signal import butter, fftconvolve, sosfilt
 
 ROOT = Path(__file__).resolve().parents[2]
 SR = 44100
-BEAT = 60 / 84
+BEAT = 60 / 112
 PAD = 0.25
 rng = np.random.default_rng(3)
 STEP = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
@@ -67,7 +68,7 @@ def beat_at():
         bar, b = divmod(i, 3)
         slow = 1 + 0.05 * np.sin(np.pi * ((bar % 4) + b / 3) / 4) * -0.5
         if bar % 8 == 7:
-            slow += 0.05 + 0.05 * b
+            slow += 0.025 + 0.025 * b
         t += BEAT * slow
     return np.array(out)
 
@@ -104,7 +105,7 @@ class Voice:
     def __init__(self, files, shift=0, even=0.05):
         self.notes = {}
         for f in files:
-            m = re.search(r'([A-G]#?)(-?\d)(?:_|\.)', f.name)
+            m = re.search(r'_([A-G]#?)(-?\d)(?:_|\.)', f.name)
             rate, v = read(f)
             p = pitch(rate, v, midi(m[1] + m[2]) + shift)
             loud = np.sqrt((v[int(rate * 0.04):int(rate * 0.7)] ** 2).mean())
@@ -147,10 +148,10 @@ def room(seconds, dark, seed):
     return v / np.sqrt((v**2).sum(0))
 
 
-def finish(track, wet, dark, cut):
+def finish(track, wet, dark, cut, size=2.6):
     v = track.buf
     v = sosfilt(butter(1, cut, 'low', fs=SR, output='sos'), v, axis=0)
-    ir = room(2.6, dark, 5)
+    ir = room(size, dark, 5)
     rev = np.stack([fftconvolve(v[:, c], ir[:, c]) for c in (0, 1)], 1)[: len(v)]
     v = v + rev * wet
     n = int(round(LOOP * SR))
@@ -181,40 +182,68 @@ def main():
     cello = Voice(list((strings / 'Cello Section/susvib').glob('*_v1_1.wav')), 12)
     violin = Voice(list((strings / 'Violin Section/susVib').glob('*_v1.wav')), 12)
     harp = Voice(list((strings / 'Harp').glob('*_mf.wav')))
+    struck = src / 'VCSL/Idiophones/Struck Idiophones'
+    stick = Voice(list((src / 'VCSL/Chordophones/Composite Chordophones/Strumstick/Finger').glob('*Str*_vl2_*.wav')), 12)
+    bass = Voice(list((strings / 'Solo Contrabass/Pizz').glob('*_v1_rr1.wav')), 12)
+    marimba = Voice(list((struck / 'Marimba').glob('*_soft_01.wav')), 12)
+    bell = Voice(list((struck / 'Glockenspiel').glob('glock_soft_*.wav')), 12)
+    shakes = [[read(f) for f in sorted((struck / 'Shaker, Small').glob(f'Mid_ShakerLowFaster_{d}_*.wav'))] for d in ('Down', 'Up')]
     if '--tune' in sys.argv:
-        for n, v in (('piano', soft), ('cello', cello), ('violin', violin), ('harp', harp)):
+        for n, v in (('piano', soft), ('cello', cello), ('violin', violin), ('harp', harp), ('stick', stick), ('bass', bass), ('marimba', marimba), ('bell', bell)):
             print(n, [round(p, 2) for p in sorted(v.notes)])
 
     piano, bow = Track(), Track()
-    human = lambda s=0.011: rng.normal() * s
+    human = lambda s=0.009: rng.normal() * s
+    fold = lambda n, low, high: n + 12 * max(0, -((n - low) // 12)) if n < low else n - 12 * max(0, -((high - n) // 12)) if n > high else n
+
+    def shake(at, side, gain):
+        rate, v = shakes[side][int(rng.integers(2))]
+        n = min(int(len(v) * SR / rate), int(0.22 * SR))
+        s = np.stack([np.interp(np.arange(n) * rate / SR, np.arange(len(v)), v[:, c]) for c in (0, 1)], 1) / np.abs(v).max()
+        s *= np.linspace(1, 0, n)[:, None] ** 0.7
+        piano.put(at, s, gain, 0.34)
+
     for bar, (tune, chord, low, pad) in enumerate(zip(bars(TUNE), bars(CHORDS), bars(CELLO), bars(PADS))):
         part = bar // 8
-        swell = 0.86 + 0.2 * np.sin(np.pi * ((bar % 8) + 0.5) / 8) + (0.1 if part == 2 else 0)
-        # 오른손
+        last = bar % 8 == 7
+        swell = 0.9 + 0.14 * np.sin(np.pi * ((bar % 8) + 0.5) / 8)
+        root, mid, top = (midi(c) for c in chord)
+        # 노래. 피아노가 짧게 끊어 부르고, 셋째 줄에서는 마림바가 이어받습니다.
         b = bar * 3.0
         for x in tune:
             name, n = x.split(':')
             n = float(n)
-            top = midi(name)
-            strong = 1.0 if b % 3 == 0 else 0.84
-            piano.put(when(b) + human() + 0.012, soft.play(top, when(b + n) - when(b) + 1.5, 1.2), 0.92 * swell * strong * (1 + human(0.05)), 0.12)
-            if part == 2 and b % 3 == 0:
-                piano.put(when(b) + human(), soft.play(top - 12, when(b + n) - when(b) + 0.9, 0.8), 0.34 * swell, 0.05)
+            note = midi(name)
+            strong = 1.0 if b % 3 == 0 else 0.82
+            held = when(b + n) - when(b)
+            g = swell * strong * (1 + human(0.05))
+            piano.put(when(b) + human() + 0.008, soft.play(note, held * 0.9 + 0.35, 0.5), (0.4 if part == 2 else 0.86) * g, 0.1)
+            if part == 2 or (part == 3 and n < 2):
+                piano.put(when(b) + human(), marimba.play(note, 1.1, 0.6), (0.95 if part == 2 else 0.36) * g, -0.2)
             b += n
-        # 왼손. 첫 줄은 듬성듬성, 갈수록 물결처럼 이어집니다.
-        root, mid, top = (midi(c) for c in chord)
-        steps = [(0, root, 1), (1, mid, 0.62), (2, top, 0.66)] if part == 0 else [(0, root, 1), (0.5, mid, 0.5), (1, top, 0.62), (1.5, mid + 12 if mid + 12 < 64 else mid, 0.44), (2, top, 0.56), (2.5, mid, 0.42)]
-        if bar % 16 == 15:
-            steps = [(0, root, 1), (0.5, mid, 0.5), (1, top, 0.6), (1.5, root + 24, 0.5)]
-        for q, note, g in steps:
-            at = bar * 3 + q
-            piano.put(when(at) + human(), soft.play(note, when(min(bar * 3 + 3, at + 3)) - when(at) + 0.7, 0.7), 0.5 * g * swell * (1 + human(0.06)), -0.14)
+        # 쿵. 가끔 셋째 박에서 다음 마디로 걸어갑니다.
+        piano.put(when(bar * 3) + human(), bass.play(fold(root, 35, 47), 1.3, 0.5), 0.92 * swell, 0)
+        if bar % 4 == 3 and not last:
+            piano.put(when(bar * 3 + 2) + human(), bass.play(fold(mid, 36, 48), 0.8, 0.4), 0.55 * swell, 0)
+        # 작작. 뜯는 줄 두 가닥이 살짝 어긋나 울립니다.
+        for q, g in ((1, 0.6), (2, 0.5)) if not last else ((1, 0.5),):
+            for i, note in enumerate((fold(mid, 55, 66), fold(top, 59, 71))):
+                piano.put(when(bar * 3 + q) + i * 0.014 + human(0.006), stick.play(note, 0.9, 0.5), g * swell * (1 + human(0.08)), -0.32)
+        if part in (1, 3) and not last:
+            piano.put(when(bar * 3 + 2.5) + human(0.006), stick.play(fold(top, 62, 74), 0.6, 0.4), 0.3 * swell, -0.32)
+        # 셰이커는 둘째 줄부터
+        if part:
+            for i in range(6 if not last else 3):
+                shake(when(bar * 3 + i / 2) + human(0.005), i % 2, (0.034 if i % 2 == 0 and i else 0.018) * (1 + human(0.12)))
+        if bar % 16 == 15 or (part == 2 and bar % 2 == 1):
+            for i, note in enumerate((mid + 24, top + 24)):
+                piano.put(when(bar * 3 + 1.5 + i * 0.5) + human(), bell.play(fold(note, 74, 88), 1.6, 1.0), 0.17, 0.4)
         # 첼로
         b = bar * 3.0
         for x in low:
             name, n = x.split(':')
             n = float(n)
-            bow.put(when(b) - 0.06, cello.play(midi(name), when(b + n) - when(b) + 0.34, 0.36, 0.16, 0.05), 1.0 * swell * (1 + human(0.03)), -0.18)
+            bow.put(when(b) - 0.06, cello.play(midi(name), when(b + n) - when(b) + 0.34, 0.36, 0.16, 0.05), 0.8 * swell * (1 + human(0.03)), -0.18)
             b += n
         # 바이올린은 뒤에서 옅게
         for i, name in enumerate(pad):
@@ -227,11 +256,11 @@ def main():
             for q, note in ((0.5, top + 12), (1.5, mid + 24 if mid < 54 else mid + 12), (2.5, top + 12)):
                 bow.put(when(bar * 3 + q) + human(), harp.play(note, 2.4, 1.8), 0.2, 0.3)
 
-    a, b = finish(piano, 0.34, 4200, 5200), finish(bow, 0.5, 4800, 6500)
+    a, b = finish(piano, 0.2, 5200, 7600, 1.5), finish(bow, 0.42, 4800, 6500)
     # 두 겹의 크기를 맞춥니다. 함께 틀어도 넘치지 않습니다.
     rms = lambda v: float(np.sqrt((v**2).mean()))
     a *= 0.085 / rms(a)
-    b *= 0.062 / rms(b)
+    b *= 0.05 / rms(b)
     print('loop', LOOP, 'peaks', np.abs(a).max().round(3), np.abs(b).max().round(3), np.abs(a + b).max().round(3))
     save('theme-piano', loop(a), '80k', wavs)
     save('theme-strings', loop(b), '72k', wavs)

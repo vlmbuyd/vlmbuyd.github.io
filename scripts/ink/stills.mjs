@@ -13,15 +13,17 @@ const only = process.argv[3]?.split(',');
 const out = new URL('../../public/about/', import.meta.url);
 /** 첫 화면의 그림책(StoryTaster)에 실리는 칸. 차례는 src/data/about.ts 의 CHAPTERS 와 같습니다. */
 const BOOK = ['classroom', 'laundry', 'watch', 'festival', 'leading', 'script', 'puzzle', 'bridge'];
+/** 그림책에서는 독자를 기다리지 않고 저절로 흐르므로 더 이른 순간을 씁니다. */
+const QUICK = { puzzle: [0.5, 10], bridge: [0.6, 10.6] };
 /** 좋아하는 일 다섯 칸의 순간(초) */
 const LIKES = [1.6, 3.5, 8, 5.5, 4.8];
 
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 // 소개 페이지의 이야기. 칸마다 [장면이 흘러간 정도, 흘려보낼 초]이고, 세로로 긴 화면의 그림은 -s 로 한 장 더 뽑습니다.
 const TOON = {
-  classroom: [0.5, 5], pad: [0.72, 5], game: [0.5, 9], faces: [0.7, 7], dorm: [0.62, 6], laundry: [0.5, 5], clock: [0.45, 2.2], nights: [0.5, 2], watch: [0.5, 1.2],
-  festival: [0.3, 4], phone: [0.8, 4], lights: [0.58, 4], learning: [0.5, 7], leading: [0.5, 2.6], script: [1, 12], share: [0.5, 3.6],
-  subway: [0.62, 8], route: [0.7, 5.6], bus: [0.4, 4.7], screen: [0.4, 4.9], puzzle: [0.5, 17], talk: [0.5, 1.7], bridge: [0.6, 10], twice: [0.6, 6],
+  classroom: [0.5, 5], pad: [0.98, 5], game: [0.5, 9], faces: [0.7, 7], dorm: [0.62, 6], laundry: [0.5, 5], clock: [0.45, 2.2], nights: [0.5, 2], watch: [0.5, 1.2],
+  festival: [0.3, 4], phone: [0.8, 4], lights: [0.58, 4], learning: [0.5, 9.5], leading: [0.5, 2.6], script: [1, 12], share: [0.5, 3.6],
+  subway: [0.24, 3.9], route: [0.97, 21], bus: [0.9, 4.7], screen: [0.4, 4.9], puzzle: [0.5, 17], talk: [0.5, 1.7], bridge: [0.6, 13.4], twice: [0.6, 6],
 };
 /** 칸 하나를 정한 만큼 흘려보낸 뒤 webp 로 돌려받습니다. */
 const drawn = (p, name, u, seconds) =>
@@ -46,7 +48,7 @@ const book = async () => {
   await p.goto(`${base}/`, { waitUntil: 'load' });
   await p.evaluate(() => document.getElementById('story').scrollIntoView());
   await p.waitForSelector('#story[data-drawn="true"]', { timeout: 60000 });
-  for (const [i, name] of BOOK.entries()) writeFileSync(new URL(`still-${i + 1}.webp`, out), Buffer.from(await drawn(p, name, ...TOON[name]), 'base64'));
+  for (const [i, name] of BOOK.entries()) writeFileSync(new URL(`still-${i + 1}.webp`, out), Buffer.from(await drawn(p, name, ...(QUICK[name] ?? TOON[name])), 'base64'));
   await p.close();
 };
 const toons = async (width, height, tail) => {

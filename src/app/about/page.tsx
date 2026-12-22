@@ -184,7 +184,7 @@ export default function AboutPage() {
     <div className={s.about}>
       {/* 스크롤하면 나타나는 머리말도 표지와 같은 찢은 종이로 덮습니다. */}
       <style>{`body{--torn:clamp(30px,4vw,56px);--header-tear:calc(var(--torn) * -.7);--header-paper:var(--bg);--header-cover:1;--header-clip:${tornClip(undefined, 71).clipPath}}`}</style>
-      <Cover style={tornClip(57, 93)} paper={<><Torn seed={57} side="top" /><Torn seed={93} side="bottom" /></>} label={<T field="이야기 단추" />}>
+      <Cover style={tornClip(57, 93)} paper={<><Torn seed={57} side="top" /><Torn seed={93} side="bottom" /></>} label={<T field="이야기 단추" />} note={<T field="음악 안내" />}>
         <p className={s.hi}>
           <T field="인사" />
         </p>

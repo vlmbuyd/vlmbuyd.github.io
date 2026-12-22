@@ -175,6 +175,25 @@
 .start:hover .startArrow {
   transform: translateX(6px);
 }
+/* 이야기를 시작하기 전에 소리가 난다고 알려 둡니다. */
+.music {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 0 0 4px;
+  font-size: 13.5px;
+  letter-spacing: -0.01em;
+  color: color-mix(in srgb, var(--ink) 68%, transparent);
+}
+.music svg {
+  width: 17px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 /* 달려 나간 바람에 글자가 차례로 쓸려 갑니다. */
 .word span {
   display: inline-block;

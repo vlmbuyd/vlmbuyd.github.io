@@ -311,7 +311,7 @@ export class Person {
     const inset = top === 'varsity'; // 소매 색이 몸통과 다른 옷은 어깨에 박음질 선이 있습니다
     const thick = top === 'coat' ? shape([0, 7.4], [0.18, 9], [0.5, 8.6], [1, 6.2]) : contour([0, inset ? 10.6 : 9.4], [0.22, 9.7], [0.5, 8.5], [0.75, 7.9], [1, 6.5]);
     const long = 60 * this.v.arm;
-    const w = (s: number) => thick(lerp(from0, 1, s)) * cap(s * long * (1 - from0) + (root ? 0.4 : 1.2), inset ? 11 : 7); // 어깨는 둥글게 몸에 묻힙니다
+    const w = (s: number) => thick(lerp(from0, 1, s)) * (root && front ? 1 : cap(s * long * (1 - from0) + (root ? 0.4 : 1.2), inset ? 11 : 7)); // 어깨는 둥글게 몸에 묻힙니다
     const dark = !PAPER_TOPS.has(top);
     const fore = Math.atan2(end[1] - joint[1], end[0] - joint[0]) / DEG;
     const g = this.gait * (1 - this.load);
@@ -333,10 +333,10 @@ export class Person {
     });
     if (front) {
       const raised = span(from[1] - end[1], 4, 30); // 팔을 들면 어깨 위로 목과 머리칼이 비치지 않게 바로 짙어집니다
-      const soft = under || inset ? () => 1 : (s: number) => ease((s - 0.03 * (1 - raised)) / lerp(0.17, 0.05, raised));
-      const start = (s: number) => (under ? 1 : inset ? lerp(0.45, 1, ease(s * 4)) : ease((s - lerp(0.2, 0.08, raised)) / 0.34));
+      const soft = under || inset ? () => 1 : root ? (s: number) => ease(s / 0.12) : (s: number) => ease((s - 0.03 * (1 - raised)) / lerp(0.17, 0.05, raised));
+      const start = (s: number) => (under ? 1 : root ? ease((s - 0.08) / 0.3) : inset ? lerp(0.45, 1, ease(s * 4)) : ease((s - lerp(0.2, 0.08, raised)) / 0.34));
       p.ribbon(dark && !under ? 'paper' : 'edge', pts, w, { grow: (s) => (dark && !under ? 0.85 : dark ? 0.25 : 1.1) * start(s), alpha: (s) => (soft(s) > 0.97 ? 1 : 0) });
-      p.ribbon(this.wear.sleeve ?? 'sleeve', pts, w, { tint: this.wear.tint, alpha: soft });
+      p.ribbon(this.wear.sleeve ?? 'sleeve', pts, w, { tint: this.wear.tint, alpha: soft, from: from0 });
       if (under) return;
       if (!dark) this.creases(p, from, joint, end, k);
     } else {
@@ -344,7 +344,7 @@ export class Person {
     p.ribbon(dark ? 'paper' : 'edge', pts, rim, { grow: dark ? 0 : 0.25 });
     p.ribbon(this.wear.sleeve ?? 'sleeve', pts, w, { tint: this.wear.tint, from: from0 });
     }
-    if (front && this.wear.patch) {
+    if (front && !root && this.wear.patch) {
       const [a, b] = [all[6], all[9]];
       p.sprite(this.wear.patch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (Math.atan2(b[1] - a[1], b[0] - a[0]) / DEG - 90) * 0.5, -1.16, 1.16); // 사자가 앞을 봅니다
     }
@@ -458,15 +458,26 @@ export class Person {
     this.wrist = bendWrist(v.ma, Math.atan2(elbow.end[1] - elbow.joint[1], elbow.end[0] - elbow.joint[0]) / DEG);
     this.top(p, b, mine);
     this.glasses(p, mine, false);
-    this.arm(p, b.shoulder, mine, v.ma + typing * (1 - this.tap[0] * 3), v.mk, this.hand, true);
+    const near = (root = 0) => this.arm(p, b.shoulder, mine, v.ma + typing * (1 - this.tap[0] * 3), v.mk, this.hand, true, root);
+    near();
+    if (wear.scarf) {
+      // 목도리는 어깨와 소매가 이어지는 자리 위로 늘어지고, 팔꿈치 아래와 손만 그 앞으로 나옵니다.
+      this.scarf(p, b);
+      near(0.46);
+    }
   }
 
-  /** 머리와 목도리 */
+  /** 목에서 on(x, y) 만큼 떨어진 자리 */
+  private around(b: ReturnType<Person['bones']>) {
+    const [c, s] = [Math.cos(b.lean), Math.sin(b.lean)];
+    return (x: number, y: number): Pt => [b.top[0] + x * c - y * s, b.top[1] + x * s + y * c];
+  }
+
+  /** 머리와 목둘레 */
   private top(p: Painter, b: ReturnType<Person['bones']>, hand: Pt) {
     const { v } = b;
     const { wear } = this;
-    const [c, s] = [Math.cos(b.lean), Math.sin(b.lean)];
-    const on = (x: number, y: number): Pt => [b.top[0] + x * c - y * s, b.top[1] + x * s + y * c];
+    const on = this.around(b);
     const neck = on(3.4, -3 + v.neck);
     const turn = b.lean / DEG * 0.4 + b.head;
     const big = wear.big ?? 1;
@@ -493,25 +504,28 @@ export class Person {
     if (wear.tie && !wear.scarf) p.sprite('tie', ...on(1.6, 3.6), b.lean / DEG);
     const collar = wear.neck ?? (wear.top === 'cloth' || wear.top === 'stripe' ? 'crew' : null);
     if (collar && !wear.scarf) p.sprite(collar, ...on(1.6, collar === 'collar' ? 3.6 : collar === 'crew' ? 2.4 : 1.4), b.lean / DEG + v.head * 0.03, 1, 1, { tint: wear.inner ?? wear.tint });
-    if (wear.scarf) {
-      const root = on(9, 5);
-      this.follow(root, b.run);
-      const pts: Pt[] = [root, ...this.tail.map((q): Pt => [(q.x - this.x) / (this.k * (this.turned || 1)), q.y / this.k])];
-      // 두 자락. 뒤 자락은 조금 짧고, 앞 자락 위에 매듭이 놓입니다.
-      const drape = (line: Pt[], w: number) => {
-        const width = (s: number) => lerp(w * 0.78, w, clamp(s * 2.4));
-        p.ribbon('edge', line, width, { grow: 1.1 });
-        p.ribbon('scarf', line, width);
-        const [q, e] = [line[line.length - 2], line[line.length - 1]];
-        const low = clamp((e[1] + 12) / 6); // 바닥에 닿으면 술도 눕습니다
-        const deg = Math.atan2(e[1] - q[1], e[0] - q[0]) / DEG;
-        p.sprite('fringe', e[0], e[1], lerp(deg, deg > 90 || deg < -90 ? 180 : 0, low), 1, w / 6.2);
-      };
-      if (b.lean / DEG < 35) drape(pts.slice(0, 5).map(([x, y], i): Pt => [x - 5.4 - i * 0.7, y - i * 0.5]), 5.4);
-      drape(pts, 6.2);
-      p.sprite('wrap', ...on(1.6, 0.6), b.lean / DEG + v.head * 0.18);
-      p.sprite('knot', ...on(9.4, 7.4), (b.lean / DEG) * 0.7 + v.head * 0.12, 0.92, 0.92);
-    }
+  }
+
+  private scarf(p: Painter, b: ReturnType<Person['bones']>) {
+    const { v } = b;
+    const on = this.around(b);
+    const root = on(9, 5);
+    this.follow(root, b.run);
+    const pts: Pt[] = [root, ...this.tail.map((q): Pt => [(q.x - this.x) / (this.k * (this.turned || 1)), q.y / this.k])];
+    // 두 자락. 뒤 자락은 조금 짧고, 앞 자락 위에 매듭이 놓입니다.
+    const drape = (line: Pt[], w: number) => {
+      const width = (s: number) => lerp(w * 0.78, w, clamp(s * 2.4));
+      p.ribbon('edge', line, width, { grow: 1.1 });
+      p.ribbon('scarf', line, width);
+      const [q, e] = [line[line.length - 2], line[line.length - 1]];
+      const low = clamp((e[1] + 12) / 6); // 바닥에 닿으면 술도 눕습니다
+      const deg = Math.atan2(e[1] - q[1], e[0] - q[0]) / DEG;
+      p.sprite('fringe', e[0], e[1], lerp(deg, deg > 90 || deg < -90 ? 180 : 0, low), 1, w / 6.2);
+    };
+    if (b.lean / DEG < 35) drape(pts.slice(0, 5).map(([x, y], i): Pt => [x - 5.4 - i * 0.7, y - i * 0.5]), 5.4);
+    drape(pts, 6.2);
+    p.sprite('wrap', ...on(1.6, 0.6), b.lean / DEG + v.head * 0.18);
+    p.sprite('knot', ...on(9.4, 7.4), (b.lean / DEG) * 0.7 + v.head * 0.12, 0.92, 0.92);
   }
 
   /**
@@ -525,14 +539,14 @@ export class Person {
     const look = { alpha: ease(clamp(u * 1.6)) };
     const [shell, pad, band] = [[0.5, 0.51, 0.55], [0.7, 0.71, 0.74], [0.6, 0.61, 0.65]] as const;
     const [cx, cy] = [-4, -15 + drop];
-    const arc: Pt[] = Array.from({ length: 16 }, (_, i) => {
-      const f = i / 15; // 고리 위에서 뒤로 살짝 부풀며 정수리를 넘어갑니다
-      return [lerp(lerp(-4, -7.5, f), lerp(-7.5, -9.5, f), f), lerp(lerp(-27, -40, f), lerp(-40, -48.5, f), f) + drop];
+    // 고리에서 시작해 머리카락 위를 지나 정수리(x -9, y -55.5)를 살짝 넘어가 얹힙니다. 머리 그림이 바뀌면 이 끝자리도 맞춥니다.
+    const arc: Pt[] = [...Array.from({ length: 18 }, (_, i) => i / 19), 0.94, 0.965, 0.985, 1].map((f): Pt => {
+      return [lerp(lerp(-4, -5.4, f), lerp(-5.4, -10, f), f), lerp(lerp(-27, -44, f), lerp(-44, -57.4, f), f) + drop];
     });
-    const thin = (s: number) => lerp(3.2, 1.9, ease(s)); // 정수리를 넘어가며 가늘어 보입니다
+    const thin = (s: number) => lerp(3.3, 2.5, ease(s)) * cap((1 - s) * 31 + 0.35, 2.8); // 정수리를 넘어가며 가늘어지고 둥글게 말려 넘어갑니다
     p.ribbon('edge', arc, thin, { grow: 1, ...look });
     p.ribbon('paper', arc, thin, { tint: band, ...look });
-    p.ink(arc.slice(2, 12).map(([x, y]): Pt => [x + 1.4, y]), 0.32, { taper: 0.4, ...look });
+    p.ink(arc.slice(2, 16).map(([x, y]): Pt => [x + 1.5, y]), 0.32, { taper: 0.4, ...look });
     const yoke: Pt[] = [[cx, cy - 13], [cx, cy - 9]];
     p.ribbon('edge', yoke, 1.6, { grow: 0.9, ...look });
     p.ribbon('paper', yoke, 1.6, { tint: shell, ...look });

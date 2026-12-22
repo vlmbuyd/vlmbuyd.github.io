@@ -44,6 +44,9 @@ export const wave = (t: number, sec: number, off = 0) => Math.sin((t / sec + off
 export const LIGHT: Tint = [9, 8.2, 6.4];
 export const burst = (p: Painter, x: number, y: number, u: number, n = 5, r = 9, tint: Tint = LIGHT) => spark(p, x, y, u, n, r, { tint, w: 1.3 });
 
+/** path 가 있으면 누르는 대신 그 길을 따라 문지르거나 긋는 자리입니다. */
+export type Target = { x: number; y: number; r: number; path?: Pt[] };
+
 export abstract class Scene implements Show {
   t = 0;
   /** 웹툰 칸에서는 바닥과 별을 무대 그림이 대신합니다. */
@@ -54,11 +57,16 @@ export abstract class Scene implements Show {
   tap?(x?: number, y?: number): void;
   /** 글이 그림 위에 얹힐 때, 이 자리부터 오른쪽은 비워 둡니다. */
   clear = Infinity;
-  hover?(x: number, y: number): void;
+  /** 손끝(누른 채, 마우스는 누르지 않아도)이 칸 위를 지나갈 때. dx, dy 는 움직인 만큼이고, 무언가 바뀌었으면 true 를 돌려줍니다. */
+  rub?(x: number, y: number, dx: number, dy: number, pressed: boolean): boolean;
+  /** 장면 소리의 크기(0에서 1) */
+  air?(): number;
+  /** 첫 화면의 그림책처럼 만지는 안내가 없는 자리. 기다리지 않고 스스로 흘러갑니다. */
+  tame = false;
   /** 독자가 이 칸에서 할 일을 다 마쳤는지 */
   done?(): boolean;
   /** 지금 누르면 이야기가 움직이는 자리 */
-  target?(): { x: number; y: number; r: number } | null;
+  target?(): Target | null;
   /** 무대 그림의 뒤와 앞, 인물의 앞에 까는 빛 */
   under?(c: CanvasRenderingContext2D): void;
   light?(c: CanvasRenderingContext2D): void;
@@ -172,16 +180,16 @@ export class Game extends Scene {
       while (this.at < ROAD.length - 1) {
         if (this.play_) {
           this.waiting = true;
-          for (let s = 0; s < 6 && !this.asked; s += 0.04) yield 0.04;
+          for (let s = 0; s < (this.tame ? 1 : 6) && !this.asked; s += 0.04) yield 0.04;
           this.waiting = this.asked = false;
         }
         this.rolled = this.t;
         yield 0.62;
-        const n = this.at === 0 || this.at === 4 ? 1 : 2;
+        const n = this.play_ ? (this.at ? 3 : 4) : this.at === 0 || this.at === 4 ? 1 : 2; // 독자는 두 번만 굴려도 끝까지 갑니다
         for (let i = 0; i < n; i++) {
           this.from = this.at++;
           this.jump = 0;
-          yield 0.46;
+          yield 0.44;
         }
         this.pal.to({ head: lerp(4, -26, this.at / 7) }, 0.4);
         yield 0.5;
@@ -496,7 +504,7 @@ export class Together extends Scene {
   };
   target = () => (this.slot >= 0 ? { x: SLOT[this.slot][0], y: SLOT[this.slot][1], r: 40 } : null);
   private *wait(i: number): Script {
-    if (!this.play_) return;
+    if (!this.play_ || this.tame) return;
     this.slot = i;
     for (let s = 0; s < 3.4 && !this.asked; s += 0.04) yield 0.04;
     this.slot = -1;
@@ -532,8 +540,7 @@ export class Together extends Scene {
       yield* this.fit(me, 0);
       this.turn = 1;
       yield* this.come(low, this.play_ ? 416 : 392);
-      yield* this.wait(3);
-      if (this.play_) yield* this.come(low, 392);
+      if (this.play_) yield* this.come(low, 392); // 가운데 조각은 친구가 알아서 끼웁니다
       this.set[3] = this.t;
       low.to({ tilt: 22 }, 0.12);
       me.to({ head: 6 }, 0.4);

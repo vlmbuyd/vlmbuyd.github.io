@@ -2,7 +2,7 @@
 .play {
   --paper: var(--paper-dusk);
   --bleed: 28px; /* 캔버스가 칸 밖으로 더 나온 폭. toon/engine.ts 의 BLEED 와 같습니다 */
-  --padX: max(20px, 5vw, calc((100vw - 1340px) / 2));
+  --padX: max(62px, 5vw, calc((100vw - 1340px) / 2)); /* 양옆 단추가 글을 가리지 않을 만큼 */
   --padT: clamp(58px, 9vh, 92px);
   --padB: clamp(66px, 10vh, 100px);
   position: fixed;
@@ -35,7 +35,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  touch-action: manipulation;
+  touch-action: pan-y pinch-zoom; /* 옆으로 미는 손짓은 앞뒤로 넘기기에 씁니다 */
   -webkit-tap-highlight-color: transparent;
 }
 /* 넓은 종이 한 장 위를 카메라가 미끄러져 갑니다. */
@@ -60,7 +60,6 @@
 }
 .cut,
 .head,
-.note,
 .say {
   --x: var(--lx);
   --y: var(--ly);
@@ -107,6 +106,7 @@
   position: absolute;
   inset: 0;
   width: 100%;
+  touch-action: none; /* 손끝으로 문지르고 그을 수 있게 */
 }
 .box button:focus-visible {
   outline: 2px dashed currentColor;
@@ -123,7 +123,7 @@
     transform: translateY(0.42em) rotate(1.2deg);
     filter: blur(3px);
   }
-  .page[data-here] :is(.head, .note) .w,
+  .page[data-here] .head .w,
   .say p[data-on] .w {
     opacity: 1;
     transform: none;
@@ -131,7 +131,7 @@
     transition: opacity 620ms var(--ease), transform 820ms cubic-bezier(0.2, 0.9, 0.25, 1), filter 520ms var(--ease);
     transition-delay: calc(var(--i) * 62ms);
   }
-  .page[data-here] :is(.head, .note) .w {
+  .page[data-here] .head .w {
     transition-delay: calc(var(--i) * 80ms + 700ms);
   }
 }
@@ -143,11 +143,6 @@
   font-size: clamp(27px, 3.1vw, 46px);
   line-height: 1.32;
   letter-spacing: -0.055em;
-}
-.note {
-  font-size: clamp(15.5px, 1.27vw, 19px);
-  line-height: 1.75;
-  letter-spacing: -0.02em;
 }
 .say {
   font-size: clamp(15.5px, 1.27vw, 19px);
@@ -175,6 +170,9 @@
 }
 .say[data-low] {
   top: calc(var(--y) + var(--h));
+}
+.say[data-low] .hint {
+  margin-top: 0.3em;
 }
 .play[data-calm] .hint,
 .whole {
@@ -265,14 +263,14 @@
 
 /* ── 단추 ── */
 .top,
-.low {
+.stars {
   position: absolute;
   z-index: 2;
   display: flex;
   align-items: center;
   transition: color 700ms var(--ease) 300ms, opacity 420ms var(--ease);
 }
-.play[data-idle] :is(.top, .low) {
+.play[data-idle] :is(.top:not([data-told]), .stars) {
   opacity: 0;
   transition: color 700ms var(--ease) 300ms, opacity 1100ms var(--ease);
 }
@@ -283,13 +281,84 @@
   top: max(10px, env(safe-area-inset-top));
   right: calc(var(--padX) - 11px);
 }
-.low {
+.stars {
   bottom: max(12px, env(safe-area-inset-bottom));
-  left: calc(var(--padX) - 11px);
-  right: calc(var(--padX) - 11px);
-  justify-content: space-between;
+  left: 50%;
+  transform: translateX(-50%);
 }
-:is(.top, .low) button {
+/* 앞뒤로 넘기는 단추. 화면 양옆 가운데에 늘 보이게 두고, 그림 위에서도 읽히게 종이를 옅게 깝니다. */
+.side {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 112px;
+  margin-top: -56px;
+  color: var(--ink);
+  transition: opacity 500ms var(--ease), transform 300ms var(--spring);
+}
+.side::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 48px;
+  height: 48px;
+  border-radius: 52% 48% 50% 50% / 48% 52% 48% 52%;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 34%, transparent);
+  transition: background-color var(--t-base) var(--ease);
+}
+.side[data-to='back'] {
+  left: max(2px, calc(var(--padX) / 2 - 30px));
+}
+.side[data-to='next'] {
+  right: max(2px, calc(var(--padX) / 2 - 30px));
+}
+.side svg {
+  width: 25px;
+}
+.side:hover {
+  transform: scale(1.08);
+}
+.side:hover::before {
+  background: var(--pencil-ochre);
+}
+.side:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+.play[data-idle] .side:not(:disabled) {
+  opacity: 0.72;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-ready] .side[data-to='next'] svg {
+    animation: nudge 2.8s var(--ease) 1.2s infinite;
+  }
+}
+@keyframes nudge {
+  0%,
+  46%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(4px);
+  }
+}
+/* 음악이 나온다는 말. 소리 단추 곁에 잠깐 떴다가 사라집니다. */
+.told {
+  margin-right: 6px;
+  font: 400 clamp(17px, 1.5vw, 23px)/1.3 var(--font-hand);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 700ms var(--ease);
+}
+[data-told] .told {
+  opacity: 0.8;
+}
+:is(.top, .stars) button {
   display: grid;
   place-items: center;
   min-width: 46px;
@@ -297,21 +366,22 @@
   opacity: 0.78;
   transition: opacity var(--t-base) var(--ease), transform 300ms var(--spring);
 }
-:is(.top, .low) button:hover {
+:is(.top, .stars) button:hover {
   opacity: 1;
   transform: scale(1.08) rotate(-2deg);
 }
-:is(.top, .low) button:disabled {
+:is(.top, .stars) button:disabled {
   opacity: 0.2;
   transform: none;
   cursor: default;
 }
-.play :is(.top, .low, .go) button:focus-visible {
+.play :is(.top, .stars, .go) button:focus-visible,
+.side:focus-visible {
   outline: 1.5px dashed currentColor;
   outline-offset: -3px;
   border-radius: 14px;
 }
-:is(.top, .low, .go) svg:not(.goFrame) {
+:is(.top, .stars, .side, .go) svg:not(.goFrame) {
   overflow: visible;
   fill: none;
   stroke: currentColor;
@@ -320,13 +390,10 @@
   stroke-linejoin: round;
   filter: url(#pencil);
 }
-:is(.top, .low) svg {
+:is(.top, .stars) svg {
   width: 25px;
 }
-.stars {
-  display: flex;
-}
-.low .stars button {
+.stars button {
   min-width: clamp(28px, 3vw, 36px);
 }
 .stars svg {
@@ -348,8 +415,13 @@
     height: 100dvh;
   }
   .page[data-dark] :is(.head, .say),
-  .play[data-dark] :is(.top, .low) {
+  .play[data-dark] :is(.top, .stars) {
     color: var(--photo-white);
+  }
+  .say[data-full] .hint {
+    position: absolute;
+    top: -2.1em;
+    left: 0;
   }
   .play[data-dark]::after {
     content: '';
@@ -365,14 +437,27 @@
 }
 /* 세로로 긴 화면 */
 @media (max-aspect-ratio: 1.1), (max-width: 859px) {
+  .play {
+    --padX: max(20px, 5vw);
+  }
   .cut,
   .head,
-  .note,
   .say {
     --x: var(--px);
     --y: var(--py);
     --w: var(--pw);
     --h: var(--ph);
+  }
+  .side {
+    top: 42%;
+    width: 48px;
+  }
+  .side::before {
+    width: 40px;
+    height: 40px;
+  }
+  .side svg {
+    width: 21px;
   }
   .say {
     line-height: 1.68;
@@ -399,10 +484,10 @@
   width: auto;
   height: auto;
 }
-:is([data-page-editing]) .play:not([open]) :is(.top, .low, .say, .cut, .go) {
+:is([data-page-editing]) .play:not([open]) :is(.top, .stars, .side, .told, .say, .cut, .go) {
   display: none;
 }
-:is([data-page-editing]) .play:not([open]) :is(.stage, .sheet, .page, .inner, .head, .note) {
+:is([data-page-editing]) .play:not([open]) :is(.stage, .sheet, .page, .inner, .head) {
   position: static;
   display: block;
   width: auto;
@@ -412,7 +497,7 @@
 :is([data-page-editing]) .play:not([open]) .page {
   padding: 34px max(20px, calc((100vw - var(--wrap)) / 2));
 }
-:is([data-page-editing]) .play:not([open]) .page:not(:has(.head, .note, .whole, h2)) {
+:is([data-page-editing]) .play:not([open]) .page:not(:has(.head, .whole, h2)) {
   display: none;
 }
 :is([data-page-editing]) .play:not([open]) .whole {
@@ -431,10 +516,10 @@
     width: auto;
     height: auto;
   }
-  .play :is(.top, .low, .say, .go, .cut) {
+  .play :is(.top, .stars, .side, .told, .say, .go, .cut) {
     display: none;
   }
-  .play :is(.stage, .sheet, .page, .inner, .head, .note) {
+  .play :is(.stage, .sheet, .page, .inner, .head) {
     position: static;
     display: block;
     width: auto;
@@ -444,7 +529,7 @@
   .play .page {
     padding: 34px max(20px, calc((100vw - var(--wrap)) / 2));
   }
-  .play .page:not(:has(.head, .note, .whole, h2)) {
+  .play .page:not(:has(.head, .whole, h2)) {
     display: none;
   }
   .play .page .cut:first-child {

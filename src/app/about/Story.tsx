@@ -103,6 +103,7 @@ export default function Story() {
   const [auto, setAuto] = useState(true);
   const [calm, setCalm] = useState(false);
   const [sound, setSound] = useState(true);
+  const [told, setTold] = useState(false); // 음악이 나온다고 알리는 말
 
   const put = useCallback((next: At | null) => {
     now.current = next;
@@ -128,6 +129,7 @@ export default function Story() {
         }, from + (p.head && !cut ? 350 : 0));
         music.current?.play(c.mood);
         PAGES.slice(page, page + 3).forEach((q) => stage.current?.warm(...q.cuts.map((v) => v.name)));
+        PAGES.slice(page, page + 2).forEach((q) => q.cuts.forEach((v) => music.current?.warm(v.mood)));
         if (was?.page !== page && FIRST.includes(page)) track('about_story_page', { page: p.ch, how: 'play' });
       } else {
         music.current?.play({ strings: 0.8 });
@@ -183,6 +185,8 @@ export default function Story() {
       document.documentElement.dataset.story = document.documentElement.dataset.focus = '';
       music.current ??= new Music();
       setSound(music.current.on);
+      setTold(music.current.on);
+      setTimeout(() => setTold(false), 5600);
       void music.current.start();
       stage.current?.hold(false);
       now.current = null;
@@ -228,8 +232,14 @@ export default function Story() {
       Promise.all([import('./toon/engine'), import('./toon/panels')])
         .then(async ([{ mount }, { PANELS }]) => {
           if (gone || stage.current) return;
-          const made = mount(el, PANELS, () => {
+          // 문지르는 동안에는 손끝을 따라 음이 하나씩 이어집니다.
+          let [rubbed, rang] = [0, 0];
+          const made = mount(el, PANELS, (_, far) => {
             clock.current.touched = clock.current.t;
+            rubbed += far;
+            if (!far || rubbed < 90 || performance.now() - rang < 130) return;
+            [rubbed, rang] = [0, performance.now()];
+            music.current?.pluck(0.4);
           });
           stage.current = made;
           PAGES.slice(0, 3).forEach((q) => made.warm(...q.cuts.map((v) => v.name)));
@@ -294,11 +304,12 @@ export default function Story() {
       const k = clock.current;
       k.t += dt;
       const c = p.cuts[a.cut];
+      music.current?.level(stage.current?.air(c.name) ?? 1);
       const times = whenOf(p.ch, c, !!p.head && !a.cut);
       const lines = times.filter((t) => t <= k.t).length;
       if (lines !== a.lines && lines > a.lines) return put({ ...a, lines });
       const said = times.length ? times.at(-1)! + read(linesOf(p.ch, c).at(-1)!.text) + 1.5 : 0;
-      let until = Math.max(c.secs * 0.86, said);
+      let until = Math.max(c.stay ?? c.secs * 0.86, said);
       if (c.touch) {
         const st = stage.current;
         if (k.touched >= 0) until = Math.max(said, k.touched + (st?.done(c.name) ? 2.8 : c.rest ?? 4));
@@ -353,6 +364,8 @@ export default function Story() {
   const page = at?.page ?? 0;
   const ch = PAGES[page]?.ch ?? 9;
   const { x, y } = PLACE[page];
+  const cut = PAGES[page]?.cuts[at?.cut ?? 0];
+  const ready = !!at && !!cut && at.lines >= linesOf(ch, cut).length; // 글이 다 나와 넘겨도 좋을 때
 
   return (
     <dialog
@@ -374,12 +387,17 @@ export default function Story() {
         onPointerDown={(e) => {
           swipe.current = e.pointerType === 'mouse' || (e.target as HTMLElement).dataset.touch ? null : e.clientX;
         }}
-        onClick={(e) => {
-          const el = e.target as HTMLElement;
+        onPointerUp={(e) => {
+          // 손가락으로 민 것은 누르기(click)로 이어지지 않으므로 떼는 순간에 넘깁니다.
           const from = swipe.current;
           swipe.current = null;
+          if (from === null || Math.abs(e.clientX - from) < 48) return;
+          if (e.clientX > from) back();
+          else next('tap');
+        }}
+        onClick={(e) => {
+          const el = e.target as HTMLElement;
           if (el.closest('a, button:not([data-touch])')) return;
-          if (from !== null && Math.abs(e.clientX - from) > 40) return e.clientX > from ? back() : next('tap');
           if (!auto && !calm) setAuto(true);
           if (el.dataset.touch) {
             music.current?.pluck();
@@ -394,7 +412,7 @@ export default function Story() {
           {PAGES.map((p, i) => {
             const here = at?.page === i;
             // 글 없는 컷이 뒤이어 나와도, 앞 컷의 글은 그대로 남아 있습니다.
-            const told = here ? p.cuts.findLastIndex((c, j) => j <= at.cut && (c.text || c.touch)) : -1;
+            const spoken = here ? p.cuts.findLastIndex((c, j) => j <= at.cut && c.text) : -1;
             return (
               <section
                 key={p.cuts[0].name}
@@ -432,33 +450,26 @@ export default function Story() {
                       </h2>
                     </header>
                   )}
-                  {p.cuts.map(
-                    (c, j) =>
-                      (c.text || c.touch) && (
-                        <div key={c.name} className={s.say} style={rect(c.text ?? c.at)} data-on={told === j || undefined} data-low={!c.text || undefined}>
-                          {linesOf(p.ch, c).map((l, k) => (
-                            <p key={k} data-gap={l.gap || undefined} data-on={(told === j && (at!.cut > j || at!.lines > k)) || undefined}>
-                              <Words line={l.text} />
-                            </p>
-                          ))}
-                          {c.touch && (
-                            <p className={s.hint} data-on={(told === j && at!.cut === j && at!.lines >= linesOf(p.ch, c).length) || undefined} aria-hidden="true">
-                              {c.touch}
-                            </p>
-                          )}
-                        </div>
-                      ),
-                  )}
-                  {p.note && (
-                    <p className={s.note} style={rect(p.note.at)} data-page-field={p.note.field}>
-                      {text[p.note.field].split('\n').map((l, k) => (
-                        <Fragment key={k}>
-                          {k > 0 && <br />}
-                          <Words line={l} from={k * 6} />
-                        </Fragment>
-                      ))}
-                    </p>
-                  )}
+                  {p.cuts.map((c, j) => {
+                    const lines = linesOf(p.ch, c);
+                    const hint = c.touch && (
+                      <p className={s.hint} data-on={(here && at.cut === j && at.lines >= lines.length) || undefined} aria-hidden="true">
+                        {c.touch}
+                      </p>
+                    );
+                    // 글이 없는 칸의 안내는 그 칸 바로 아래에 둡니다.
+                    if (!c.text) return hint && <div key={c.name} className={s.say} style={rect(c.at)} data-low="" data-full={c.full === undefined ? undefined : ''} data-on={(here && at.cut === j) || undefined}>{hint}</div>;
+                    return (
+                      <div key={c.name} className={s.say} style={rect(c.text)} data-on={spoken === j || undefined}>
+                        {lines.map((l, k) => (
+                          <p key={k} data-gap={l.gap || undefined} data-on={(spoken === j && (at!.cut > j || at!.lines > k)) || undefined}>
+                            <Words line={l.text} />
+                          </p>
+                        ))}
+                        {hint}
+                      </div>
+                    );
+                  })}
                   {/* 스크립트가 없거나 글을 고칠 때 보이는 온전한 글 */}
                   {(i + 1 === END || PAGES[i + 1].ch !== p.ch) && (
                     <p className={s.whole} data-page-field={field(p.ch, '이야기')}>
@@ -499,7 +510,10 @@ export default function Story() {
         </div>
       </div>
 
-      <div className={s.top} data-tools="">
+      <div className={s.top} data-tools="" data-told={(told && sound) || undefined}>
+        <p className={s.told} data-page-field="음악 끄는 법">
+          {text['음악 끄는 법']}
+        </p>
         <button
           type="button"
           aria-pressed={sound}
@@ -520,9 +534,9 @@ export default function Story() {
           <Icon d="M6 6q8 7 16 16M22 5.500Q13 14 6 22.500" />
         </button>
       </div>
-      <nav className={s.low} aria-label="이야기 넘기기">
-        <button type="button" aria-label="이전" onClick={back} disabled={!page && !at?.cut}>
-          <Icon d="M25 14.500q-10-3-21-.500M11 6l-8 8 9 7" />
+      <nav aria-label="이야기 넘기기" data-ready={ready || undefined}>
+        <button type="button" className={s.side} data-to="back" aria-label="이전" onClick={back} disabled={!page && !at?.cut}>
+          <Icon d="M18.500 3.500q-9 6-10 10.500 2 5 10.500 10.500" />
         </button>
         <span className={s.stars}>
           {CHAPTERS.map((c, i) => (
@@ -533,8 +547,8 @@ export default function Story() {
             </button>
           ))}
         </span>
-        <button type="button" aria-label="다음" onClick={() => next('tap')} disabled={page >= END}>
-          <Icon d="M3 14.500q10-3 21-.500M17 6l8 8-9 7" />
+        <button type="button" className={s.side} data-to="next" aria-label="다음" onClick={() => next('tap')} disabled={page >= END}>
+          <Icon d="M9.500 3.500q9 6 10 10.500-2 5-10.500 10.500" />
         </button>
       </nav>
     </dialog>

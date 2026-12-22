@@ -24,7 +24,7 @@ export const TAKE = 'about:take';
 export const BACK = 'about:back';
 type Phase = 'here' | 'packing' | 'swept';
 
-export default function Cover({ style, paper, label, children }: { style: CSSProperties; paper: ReactNode; label: ReactNode; children: ReactNode }) {
+export default function Cover({ style, paper, label, note, children }: { style: CSSProperties; paper: ReactNode; label: ReactNode; note: ReactNode; children: ReactNode }) {
   const cover = useRef<HTMLElement>(null);
   const spot = useRef<HTMLDivElement>(null);
   const word = useRef<HTMLParagraphElement>(null);
@@ -137,6 +137,12 @@ export default function Cover({ style, paper, label, children }: { style: CSSPro
               <path d="M2 14q11-6 34-2M26 4l10 8-12 7" />
             </svg>
           </a>
+          <p className={s.music}>
+            <svg viewBox="0 0 28 28" aria-hidden="true">
+              <path d="M10 21.500a3.500 3 0 1 1-1.500-2.500V6l13-2.500v14.500a3.500 3 0 1 1-1.500-2.500M8.500 10l13-2.500" />
+            </svg>
+            {note}
+          </p>
         </div>
         <div ref={spot} className={s.ink} data-live={live || undefined}>
           <img src="/about/still-cover.webp" data-img="done" width={1170} height={920} fetchPriority="high" decoding="sync" alt="노란 목도리를 두르고 무릎을 세워 앉아 사과 로고가 빛나는 검은 노트북을 보는 사람과, 곁에 앉은 검은 고양이를 붓으로 그린 그림" />

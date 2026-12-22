@@ -5,8 +5,8 @@
  */
 import { loadImage } from '@/lib/repaint';
 import { DUSK_PAPER, INK, PAPER } from '@ds/tokens';
-import { Painter, clamp, ease } from '../puppet/painter';
-import type { Scene } from '../puppet/scenes';
+import { Painter, clamp, ease, type Pt } from '../puppet/painter';
+import type { Scene, Target } from '../puppet/scenes';
 import { BLACK, SET, deep, grain, lit, loadBits, loadFans, loadRide, seed, type Duo, type Spec } from './set';
 
 /** 캔버스가 칸 밖으로 더 나온 폭. story.module.css 의 --bleed 와 같습니다. */
@@ -99,14 +99,55 @@ export type Stage = {
   hold: (still: boolean) => void;
   done: (name: string) => boolean;
   target: (name: string) => boolean;
+  /** 장면 소리의 크기 */
+  air: (name: string) => number;
   stop: () => void;
 };
 
-export function mount(root: HTMLElement, specs: Record<string, Spec>, touched: (name: string) => void): Stage {
+/** 문지르거나 그을 자리. 연필 자국이 그 길을 천천히 오가며 손짓을 보여 줍니다. */
+function beckon(c: CanvasRenderingContext2D, { path }: { path: Pt[] }, t: number, k: number, ink: string) {
+  const at = (n: number): Pt => {
+    const q = clamp(n) * (path.length - 1);
+    const i = Math.min(path.length - 2, Math.floor(q));
+    return [path[i][0] + (path[i + 1][0] - path[i][0]) * (q - i), path[i][1] + (path[i + 1][1] - path[i][1]) * (q - i)];
+  };
+  const q = (t % 2.6) / 2.6;
+  const head = ease(clamp(q / 0.62));
+  const a = clamp(q * 9) * clamp((1 - q) * 4);
+  const w = 1 / Math.max(k, 0.8);
+  c.save();
+  c.strokeStyle = c.fillStyle = ink;
+  c.lineCap = c.lineJoin = 'round';
+  for (let j = 0; j < 3; j++) {
+    c.globalAlpha = a * (0.62 - j * 0.16);
+    c.lineWidth = (4.4 - j) * w;
+    c.beginPath();
+    for (let n = 0; n <= head + 0.001; n += 0.02) {
+      const [x, y] = at(n);
+      c.lineTo(x + Math.sin(n * 40 + j * 2) * w * 1.6, y + (j - 1) * 3 * w + Math.cos(n * 31 + j) * w);
+    }
+    c.stroke();
+  }
+  const [x, y] = at(head);
+  c.globalAlpha = a * 0.9;
+  c.beginPath();
+  c.ellipse(x, y, 9 * w, 8.2 * w, 0.4, 0, Math.PI * 2);
+  c.fill();
+  c.globalAlpha = a * 0.5;
+  c.lineWidth = 2 * w;
+  c.beginPath();
+  c.arc(x, y, (15 + 3 * Math.sin(t * 7)) * w, 0, Math.PI * 2);
+  c.stroke();
+  c.restore();
+}
+
+/** touched 는 독자가 칸을 만질 때마다 불립니다. far 는 문질러서 무언가 바뀐 거리(화면 픽셀)이고, 누른 것이면 0 입니다. */
+export function mount(root: HTMLElement, specs: Record<string, Spec>, touched: (name: string, far: number) => void, tame = false): Stage {
   const paper = document.createElement('canvas');
   let painter: Painter | null = null;
   let opening: Promise<boolean> | null = null;
   let dead = false;
+  let shot = false;
   let held = false;
   let raf = 0;
   let last = 0;
@@ -130,7 +171,7 @@ export function mount(root: HTMLElement, specs: Record<string, Spec>, touched: (
     const { spec, ctx, cv, box } = c;
     if (!painter) return;
     if (spec.set && !c.set) return;
-    c.scene ??= Object.assign(spec.make(), { bare: true });
+    c.scene ??= Object.assign(spec.make(), { bare: true, tame });
     const s = c.scene;
     c.u = clamp(c.u + dt / c.secs);
     s.u = c.u;
@@ -201,8 +242,9 @@ export function mount(root: HTMLElement, specs: Record<string, Spec>, touched: (
     // 붓결을 인물 위까지 한 겹 덮어, 배경과 사람이 한 장에 그려진 듯 보이게 합니다.
     if (!spec.open) grain(ctx, { x: -x / k - 20, y: -y / k - 20, w: fw / k + 40, h: fh / k + 40 }, spec.brush ?? 0.06);
     s.over?.(ctx);
-    const spot = s.target?.();
-    if (spot) {
+    const spot: Target | null = tame || shot ? null : (s.target?.() ?? null);
+    if (spot?.path) beckon(ctx, { path: spot.path }, s.t, k, spec.open ? INK : PAPER);
+    else if (spot) {
       // 누를 자리. 점선이 천천히 돕니다.
       ctx.strokeStyle = spec.open ? INK : PAPER;
       ctx.lineCap = 'round';
@@ -294,19 +336,37 @@ export function mount(root: HTMLElement, specs: Record<string, Spec>, touched: (
     const r = c.box.getBoundingClientRect();
     return [(e.clientX - r.left - c.x) / c.k, (e.clientY - r.top - c.y) / c.k];
   };
+  let finger: { id: number; x: number; y: number; far: number } | null = null; // 문지르는 손끝
   const click = (e: MouseEvent) => {
     const c = cellOf(e);
-    if (!c?.on || !c.scene?.tap) return;
+    const dragged = (finger?.far ?? 0) > 14;
+    finger = null;
+    if (!c?.on || !c.scene?.tap || (dragged && c.scene.rub)) return; // 문지르고 뗀 것은 누른 것으로 치지 않습니다
     if (e.detail) c.scene.tap(...spotOf(c, e));
     else c.scene.tap(); // 키보드로 누르면 자리가 없습니다
-    touched(c.name);
+    touched(c.name, 0);
+  };
+  const down = (e: PointerEvent) => {
+    finger = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 };
   };
   const move = (e: PointerEvent) => {
     const c = cellOf(e);
-    if (!c?.on || !c.scene?.hover) return;
-    c.scene.hover(...spotOf(c, e));
-    touched(c.name);
+    const was = finger?.id === e.pointerId ? finger : { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 };
+    const [dx, dy] = [e.clientX - was.x, e.clientY - was.y];
+    const far = Math.hypot(dx, dy);
+    finger = { id: e.pointerId, x: e.clientX, y: e.clientY, far: was.far + (e.buttons ? far : 0) };
+    if (!c?.on || !c.scene?.rub || !far) return;
+    // 빠르게 움직여도 지나간 자리가 끊기지 않게 잘게 나눠 건넵니다.
+    const [x, y] = spotOf(c, e);
+    const n = Math.min(12, Math.ceil(far / 14));
+    let did = false;
+    for (let i = 1; i <= n; i++) {
+      const left = (1 - i / n) / c.k;
+      did = c.scene.rub(x - dx * left, y - dy * left, dx / n / c.k, dy / n / c.k, !!e.buttons) || did;
+    }
+    if (did) touched(c.name, far);
   };
+  root.addEventListener('pointerdown', down, { passive: true });
   root.addEventListener('click', click);
   root.addEventListener('pointermove', move, { passive: true });
   document.addEventListener('visibilitychange', wake);
@@ -320,7 +380,7 @@ export function mount(root: HTMLElement, specs: Record<string, Spec>, touched: (
     if (c) warm(c.name);
     for (let i = 0; i < 200 && (!painter || (c?.spec.set && !c.set)); i++) await new Promise((ok) => setTimeout(ok, 50));
     if (!c || !painter) return done('');
-    [scale, held] = [1, true];
+    [scale, held, shot] = [1, true, true]; // 손짓 안내는 멈춘 그림에 넣지 않습니다
     c.scene = null;
     c.secs = 1e9;
     c.u = 0;
@@ -331,6 +391,7 @@ export function mount(root: HTMLElement, specs: Record<string, Spec>, touched: (
     }
     c.born = -99;
     render(c, 0.001);
+    shot = false;
     done(c.cv.toDataURL('image/png'));
   };
   root.addEventListener('ink-still', still, true);
@@ -346,9 +407,11 @@ export function mount(root: HTMLElement, specs: Record<string, Spec>, touched: (
     },
     done: (name) => !!find(name)?.scene?.done?.(),
     target: (name) => !!find(name)?.scene?.target?.(),
+    air: (name) => find(name)?.scene?.air?.() ?? 1,
     stop: () => {
       dead = true;
       cancelAnimationFrame(raf);
+      root.removeEventListener('pointerdown', down);
       root.removeEventListener('click', click);
       root.removeEventListener('pointermove', move);
       root.removeEventListener('ink-still', still, true);

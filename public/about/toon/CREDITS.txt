@@ -1,0 +1,13 @@
+Sounds in the story on /about/
+
+Music (theme-piano, theme-strings, note): written for this site.
+Instruments: Versilian Community Sample Library and VSCO 2 Community Edition, CC0.
+
+Scene sounds (amb-*), edited and mixed with sounds made for this site:
+- Train by SDLx, CC BY 3.0, https://freesound.org/people/SDLx/sounds/259988/
+- Birds by kvgarlic, CC0, https://freesound.org/people/kvgarlic/sounds/156826/
+- Boat by Falcet, CC0, https://freesound.org/people/Falcet/sounds/439365/
+- Stream by gluckose, CC0, https://freesound.org/people/gluckose/sounds/333987/
+- Wind by felix.blume, CC0, https://freesound.org/people/felix.blume/sounds/217506/
+- Coffee shop by stephan, public domain, https://soundbible.com/1664-Restaurant-Ambiance.html
+- Crickets by Lisa Redfern, public domain, https://soundbible.com/2083-Crickets-Chirping-At-Night.html
