@@ -216,25 +216,12 @@
     width: auto;
     margin: 0;
   }
-  .drawerLink > svg {
-    width: 58px;
-  }
-  .drawerLink :global(.hand) {
-    display: none;
-  }
 }
 @media (max-width: 600px) {
   /* 휴대폰에서는 소개 글을 가리지 않게 분류 줄의 오른쪽 끝에 둡니다. */
   .drawerLink {
     top: auto;
-    bottom: 4px;
-    gap: 6px;
-  }
-  .drawerLink > svg {
-    width: 50px;
-  }
-  .drawerLink > span svg {
-    display: none;
+    bottom: 6px;
   }
   .columns,
   .board {
