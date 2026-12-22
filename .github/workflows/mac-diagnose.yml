@@ -1,0 +1,47 @@
+name: Mac diagnose
+on:
+  push:
+    branches: [claude/laughing-hamilton-mbogmj]
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: "package-lock.json\ndesktop/package-lock.json" }
+      - run: |
+          npm ci && npm ci --prefix desktop
+          npm --prefix desktop version 0.2.9 --no-git-tag-version
+          npm --prefix desktop run package
+          cp -R desktop/dist/mac-arm64/Blog.app /Applications/
+      - run: |
+          cat > click.mjs <<'J'
+          const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+          const page = (await (await fetch('http://127.0.0.1:9222/json')).json()).find((t) => t.url.startsWith('yuwol:'));
+          const ws = new WebSocket(page.webSocketDebuggerUrl);
+          await new Promise((r) => (ws.onopen = r));
+          let id = 0; const wait = new Map();
+          ws.onmessage = (e) => { const m = JSON.parse(e.data); wait.get(m.id)?.(m.result?.result?.value); };
+          const js = (expression) => new Promise((r) => { wait.set(++id, r); ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression } })); setTimeout(() => r('(no answer)'), 3000); });
+          const text = `document.getElementById('app-update').innerText.replace(/\\n/g, ' ') + ' | ' + (document.querySelector('nav [role=alert]')?.innerText ?? '')`;
+          console.log('before:', await js(text));
+          await js(`[...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === '새 페이지' || b.innerText.startsWith('새 페이지')).click()`);
+          await sleep(1500);
+          await js(`(() => { const f = document.getElementById('title-input'); f.focus(); document.execCommand('insertText', false, 'KEEP-ME'); })()`);
+          await js(`document.getElementById('app-update').click()`);
+          let last; for (let i = 0; i < 400 && ws.readyState === 1; i++) { const now = await js(text); if (now !== last) console.log(now); last = now; await sleep(150); }
+          console.log('window closed');
+          process.exit(0);
+          J
+          v() { plutil -extract CFBundleShortVersionString raw -o - /Applications/Blog.app/Contents/Info.plist; }
+          echo "installed $(v)"
+          open /Applications/Blog.app --args --remote-debugging-port=9222; sleep 10
+          old=$(pgrep -f "Applications/Blog.app/Contents/MacOS/Blog"); echo "pid $old"
+          node click.mjs
+          sleep 15
+          echo "RESULT now $(v)"; pgrep -fl "Applications/Blog.app/Contents/MacOS/Blog"
+          codesign --verify --deep --strict /Applications/Blog.app && echo signed
+          xattr -l /Applications/Blog.app; ls -la /Applications | grep -i blog
+          grep -rl KEEP-ME ~/Documents ~/Library/"Application Support"/블로그 2>/dev/null | head
+          [ "$(v)" = 0.3.0 ]
+          screencapture -x shot.png && sips -Z 1500 -s format jpeg -s formatOptions 60 shot.png --out shot.jpg >/dev/null && echo SHOTSTART && base64 -b 900 -i shot.jpg && echo SHOTEND
