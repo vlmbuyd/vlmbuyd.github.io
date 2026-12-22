@@ -313,7 +313,7 @@ export class Painter {
    * 점들을 따라 휘는 띠. width(s) 는 뿌리(0)에서 끝(1)까지의 반폭이고, 나아가는 방향의 오른쪽이 앞(+)입니다.
    * grow 는 둘레로 더 넓힐 폭, from..to 는 결 그림에서 쓸 구간입니다.
    */
-  ribbon(name: Name, pts: Pt[], width: number | ((s: number) => number | Pt), { tint = WHITE, alpha = 1, grow = 0, from = 0, to = 1 }: Look & { grow?: number; from?: number; to?: number } = {}) {
+  ribbon(name: Name, pts: Pt[], width: number | ((s: number) => number | Pt), { tint = WHITE, alpha = 1, grow = 0, from = 0, to = 1 }: Omit<Look, 'alpha'> & { alpha?: number | ((s: number) => number); grow?: number; from?: number; to?: number } = {}) {
     const { uv, core = 1 } = pieces[name];
     const n = pts.length;
     if (n < 2 || !this.room(n * 2)) return;
@@ -331,8 +331,9 @@ export class Painter {
       const [L, R] = [(l + grow) / core, (r + grow) / core];
       const [x, y] = [pts[i][0] + (i === 0 ? -dx * grow : i === n - 1 ? dx * grow : 0), pts[i][1] + (i === 0 ? -dy * grow : i === n - 1 ? dy * grow : 0)];
       const u = uv[0] + uv[2] * (from + (to - from) * s);
-      const a = this.vert(x + dy * L, y - dx * L, u, uv[1], tint, alpha, 0);
-      this.vert(x - dy * R, y + dx * R, u, uv[1] + uv[3], tint, alpha, 0);
+      const al = typeof alpha === 'number' ? alpha : alpha(s); // 띠를 따라 진하기를 바꿀 수 있습니다
+      const a = this.vert(x + dy * L, y - dx * L, u, uv[1], tint, al, 0);
+      this.vert(x - dy * R, y + dx * R, u, uv[1] + uv[3], tint, al, 0);
       if (i) this.quad(a - 2, a - 1, a, a + 1);
     }
   }

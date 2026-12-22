@@ -4,7 +4,7 @@
  * 숨, 눈 깜박임, 걸음, 목도리 자락은 자세와 상관없이 늘 몸이 알아서 합니다.
  * 앉은 자세의 숫자는 바닥글의 작은 사람(sketch/sitterParts.ts)에서 옮겼습니다. 오른쪽을 보고 있고, 바닥이 y = 0 입니다.
  */
-import { DEG, Springs, cap, clamp, during, ease, even, lerp, limb, rand, reach, shape, type Name, type Painter, type Pt, type Tint } from './painter';
+import { DEG, Springs, cap, clamp, during, ease, even, lerp, limb, rand, reach, shape, span, type Name, type Painter, type Pt, type Tint } from './painter';
 
 export const SIT = {
   hx: 33, hy: -1, tilt: 6, curve: 22, tall: 79, // 엉덩이, 몸통의 기울기와 굽음과 길이
@@ -275,7 +275,10 @@ export class Person {
     if (!far) this.rest = onLap(hip, joint, fold);
   }
 
-  /** root 는 그리기 시작할 자리. 먼 팔은 몸에 가린 윗부분을 빼고 자판 위에 한 번 더 그립니다. */
+  /**
+   * root 는 그리기 시작할 자리. 먼 팔은 몸에 가린 윗부분을 빼고 자판 위에 한 번 더 그립니다.
+   * 다시 그리는 팔은 시작하는 곳을 흐리게 이어, 몸 뒤로 그린 팔과 끊겨 보이지 않게 합니다.
+   */
   private arm(p: Painter, from: Pt, to: Pt, a: number, k: number, hand: Hand, front: boolean, root = 0) {
     const { joint, end } = reach(from, to, 29 * this.v.arm, 34 * this.v.arm, k);
     const all = even(limb(from, joint, end, 0.5), 24);
@@ -303,8 +306,9 @@ export class Person {
       }
     });
     const rim = (s: number) => w(s) + 0.85 * clamp((s - 0.06) * (root ? 2.4 : 6));
-    p.ribbon(dark ? 'paper' : 'edge', pts, rim, { grow: dark ? 0 : 0.25 });
-    p.ribbon(this.wear.sleeve ?? 'sleeve', pts, w, { tint: this.wear.tint });
+    const soft = root ? (s: number) => ease(clamp(s / 0.2)) : 1;
+    p.ribbon(dark ? 'paper' : 'edge', pts, rim, { grow: dark ? 0 : 0.25, alpha: soft });
+    p.ribbon(this.wear.sleeve ?? 'sleeve', pts, w, { tint: this.wear.tint, alpha: soft });
     if (front && this.wear.patch) {
       const [a, b] = [all[6], all[9]];
       p.sprite(this.wear.patch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (Math.atan2(b[1] - a[1], b[0] - a[0]) / DEG - 90) * 0.5, -1.16, 1.16); // 사자가 앞을 봅니다
@@ -355,7 +359,19 @@ export class Person {
     this.leg(p, hip(lerp(0, -3, stand)), b.near, v.ak, false);
     torso();
     this.lap?.(p);
-    if (this.lap && this.overLap && v.over < 0.5 && this.gait < 0.5) other(0.56);
+    if (this.lap && this.overLap && v.over < 0.5 && this.gait < 0.5) {
+      // 먼 손이 몸 앞(자판이나 머리 위)으로 나올 때만 앞에 다시 그립니다. 바닥을 짚거나 등 뒤로 가면 몸 뒤에 남깁니다.
+      // 손이 오가는 동안 서서히 나타나고 사라져, 자세가 바뀔 때 팔이 툭 튀지 않습니다.
+      const [x, y] = b.theirs;
+      const show = Math.max(span(x, 46, 52), span(-y, 96, 100));
+      if (show > 0.01) {
+        // 자판 위에서는 팔꿈치 가까이부터 그려 가까운 팔 밑으로 자연스럽게 이어지고, 팔을 들면 목도리를 가리지 않게 더 바깥부터 그립니다.
+        const old = p.fade;
+        p.fade = old * show;
+        other(lerp(0.36, 0.56, span(-y, 90, 105)));
+        p.fade = old;
+      }
+    }
     const elbow = reach(b.shoulder, mine, 29 * v.arm, 34 * v.arm, v.mk);
     this.wrist = bendWrist(v.ma, Math.atan2(elbow.end[1] - elbow.joint[1], elbow.end[0] - elbow.joint[0]) / DEG);
     this.top(p, b, mine);
@@ -535,7 +551,7 @@ export function laptop(p: Painter, { x, y, slope = 0, deg = 0, lid = 1, glow = 1
 export const onKeys = ({ x, y, slope }: Rest) => {
   const [c, s] = [Math.cos(slope * DEG), Math.sin(slope * DEG)];
   const at = (u: number, v: number, lift: number): Pt => [x - c * u + ACROSS[0] * v - s * lift, y + s * u + ACROSS[1] * v - c * lift];
-  const [[mx, my], [nx, ny]] = [at(34, 0.16, 5), at(29, 0.86, 4)];
+  const [[mx, my], [nx, ny]] = [at(34, 0.16, 5), at(31, 0.86, 4)];
   return { mx, my, ma: -slope - 2, mk: 1, nx, ny, na: -slope, nk: 1 };
 };
 
