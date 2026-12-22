@@ -39,7 +39,7 @@ function latest(releases, current) {
 
 async function check(current, get = fetch) {
   const res = await get(LIST, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
-  if (!res.ok) throw new Error('GitHub에서 새 버전을 확인하지 못했어요. 잠시 뒤에 다시 눌러 주세요.');
+  if (!res.ok) throw new Error('GitHub에서 새 버전을 확인하지 못했어요. 잠시 뒤에 다시 눌러 주세요.', { cause: new Error(`list ${res.status}`) });
   return latest(await res.json(), current);
 }
 
@@ -63,7 +63,7 @@ async function download(file, to, get, progress) {
   try {
     alive();
     const res = await get(file.url, { signal: ctl.signal, cache: 'no-store' });
-    if (!res.ok || !res.body) throw new Error('download');
+    if (!res.ok || !res.body) throw new Error(`download ${res.status}`);
     const hash = createHash('sha256');
     let size = 0;
     let shown = -1;
@@ -78,7 +78,7 @@ async function download(file, to, get, progress) {
     }
     if (size !== file.size || hash.digest('hex') !== file.sha) throw new Error('mismatch');
   } catch (error) {
-    throw new Error(error.message === 'mismatch' ? '받은 파일이 릴리즈와 달라서 설치하지 않았어요. 다시 눌러 주세요.' : '새 버전을 받지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');
+    throw new Error(error.message === 'mismatch' ? '받은 파일이 릴리즈와 달라서 설치하지 않았어요. 다시 눌러 주세요.' : '새 버전을 받지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.', { cause: error });
   } finally {
     clearTimeout(timer);
     await out.close();
@@ -113,7 +113,7 @@ async function prepare(release, bundle, get, progress) {
     await download(release.file, zip, get, progress);
     let next;
     try { next = await exports.unpack(zip, work, release.version); }
-    catch { throw new Error('받은 앱이 온전하지 않아서 설치하지 않았어요. 다시 눌러 주세요.'); }
+    catch (cause) { throw new Error('받은 앱이 온전하지 않아서 설치하지 않았어요. 다시 눌러 주세요.', { cause }); }
     return { bundle, next, previous: path.join(work, 'previous.app') };
   } catch (error) {
     await clear(bundle).catch(() => {});
