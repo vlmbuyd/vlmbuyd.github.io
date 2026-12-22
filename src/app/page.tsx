@@ -1,11 +1,12 @@
 import copy from '@/data/page-copy.json';
 import { lineBreaks } from '@/components/Lines';
 import Link from 'next/link';
-import HeroStory from '@/components/HeroStory';
+import Hero from '@/components/room/Hero';
+import StoryTaster from '@/components/story/StoryTaster';
 import WritingBento, { type BentoItem } from '@/components/WritingBento';
 import ProjectCard from '@/components/ProjectCard';
 import NightClosing from '@/app/about/NightClosing';
-import Torn from '@/app/about/Torn';
+import Torn, { tornClip } from '@/app/about/Torn';
 import Journey from '@/components/Journey';
 import { artFor, getPosts, getProjects, toSummary, type PostSummary } from '@/lib/content';
 import { getBooks } from '@/lib/books';
@@ -85,7 +86,10 @@ export default function Home() {
 
   return (
     <div className="home">
-      <HeroStory />
+      <Hero />
+      <StoryTaster style={tornClip(undefined, 93)}>
+        <Torn seed={93} side="bottom" />
+      </StoryTaster>
       {featured && (
         <section className="wrap section" id="work">
           <div className="section-head" data-reveal="">

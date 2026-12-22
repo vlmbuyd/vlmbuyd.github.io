@@ -6,18 +6,21 @@
  * 좌표는 바닥글의 작은 사람(Sitter)과 같은 낙서 칸이고, 위쪽이 음수입니다.
  */
 import atlas from './atlas.json';
+import type room from '@/components/room/atlas.json';
 import { DUSK_PAPER } from '@ds/tokens';
 import { sheetUrl } from './sheets';
 
 type Piece = { uv: number[]; box?: number[]; core?: number; on?: number }; // on 이 1이면 물건 장
-export type Name = keyof typeof atlas;
+/** 조각 이름. 먹그림 인형(atlas.json)과 첫 화면의 방(components/room/atlas.json) */
+export type Name = keyof typeof atlas | keyof typeof room;
 export type Pt = [number, number];
 type Mat = [number, number, number, number, number, number];
 export type Tint = readonly [number, number, number];
 type Look = { tint?: Tint; alpha?: number };
 
-const pieces = atlas as unknown as Record<string, Piece>;
-const SHEETS = ['people', 'things'] as const;
+/** 조각 자리와 조각 그림 두 장. 따로 주지 않으면 먹그림 인형을 씁니다. 그림이 한 장이면 두 번째는 비워 둡니다. */
+export type Kit = { atlas: Record<string, Piece>; sheets: string[] };
+const PUPPETS: Kit = { atlas: atlas as unknown as Record<string, Piece>, sheets: [sheetUrl('people'), sheetUrl('things')] };
 const WHITE: Tint = [1, 1, 1];
 /** 소개 페이지 종이 위에 오려 붙인 인형의 테두리 색 */
 export const DUSK = [1, 3, 5].map((i) => parseInt(DUSK_PAPER.lift.slice(i, i + 2), 16) / 255) as unknown as Tint;
@@ -41,6 +44,7 @@ const PASTE = `#version 300 es
 precision mediump float; in vec2 uv; out vec4 o; uniform sampler2D art; uniform vec2 px; uniform float ring, fall; uniform vec3 paper;
 void main() {
   vec4 q = texture(art, uv); float h = 0., d = 0.;
+  if (ring <= 0.) { o = q; return; }
   for (int i = 0; i < 16; i++) {
     float a = float(i) * .3927; vec2 v = vec2(cos(a), sin(a)) * px;
     h = max(h, texture(art, uv + v * ring).a);
@@ -139,6 +143,7 @@ export class Painter {
     private paper: Tint,
     private ring: number,
     private fall: number,
+    private pieces: Record<string, Piece>,
   ) {
     this.fbo = gl.createFramebuffer()!;
     this.sheet = gl.createTexture()!;
@@ -160,13 +165,13 @@ export class Painter {
   }
 
   /** WebGL2 가 없거나 그림을 못 받으면 null 입니다. 그때는 밑에 깔린 멈춘 그림이 보입니다. */
-  static async open(canvas: HTMLCanvasElement, { paper = [0.984, 0.972, 0.945] as Tint, ring = 2.4, fall = 0 } = {}) {
+  static async open(canvas: HTMLCanvasElement, { paper = [0.984, 0.972, 0.945] as Tint, ring = 2.4, fall = 0, kit = PUPPETS } = {}) {
     const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false, alpha: true });
     if (!gl) return null;
     try {
-      const images = await Promise.all(SHEETS.map((s) => image(sheetUrl(s))));
+      const images = await Promise.all(kit.sheets.map(image));
       const prog = link(gl, VERT, FRAG);
-      const p = new Painter(gl, prog, link(gl, FULL, PASTE), paper, ring, fall);
+      const p = new Painter(gl, prog, link(gl, FULL, PASTE), paper, ring, fall, kit.atlas);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       gl.useProgram(prog);
       images.forEach((im, i) => {
@@ -298,7 +303,7 @@ export class Painter {
   }
   /** 조각을 아무 평행사변형에나 눕힙니다. */
   plate(name: Name, m: Mat, { tint = WHITE, alpha = 1, warp }: Look & { warp?: (x: number, y: number) => Pt } = {}) {
-    const { uv, box, on = 0 } = pieces[name];
+    const { uv, box, on = 0 } = this.pieces[name];
     if (!box || !this.room(120)) return;
     const [x0, y0, x1, y1] = box;
     const n = warp ? 9 : 1;
@@ -317,7 +322,7 @@ export class Painter {
    * grow 는 둘레로 더 넓힐 폭, from..to 는 결 그림에서 쓸 구간입니다.
    */
   ribbon(name: Name, pts: Pt[], width: number | ((s: number) => number | Pt), { tint = WHITE, alpha = 1, grow = 0, from = 0, to = 1 }: Omit<Look, 'alpha'> & { alpha?: number | ((s: number) => number); grow?: number; from?: number; to?: number } = {}) {
-    const { uv, core = 1 } = pieces[name];
+    const { uv, core = 1 } = this.pieces[name];
     const n = pts.length;
     if (n < 2 || !this.room(n * 2)) return;
     const len = [0];

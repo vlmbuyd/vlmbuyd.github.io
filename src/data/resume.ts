@@ -1,4 +1,3 @@
-import copy from '@/data/page-copy.json';
 /**
  * 이력 데이터.
  * 나중에 모아(moa-career)에서 관리하는 이력과 맞출 수 있도록 화면과 분리해 두었습니다.
@@ -7,46 +6,6 @@ import copy from '@/data/page-copy.json';
 
 /** 걸어온 길 끝에 붙는 학력. 활동은 content/activities 에서 읽습니다. */
 export const EDUCATION = { period: '2020.03 ~ 2026.02', title: '한양대학교 ERICA', detail: 'ICT융합학부 미디어테크놀로지 전공', mark: 'hanyang' } as const;
-
-/** 그림책 한 장마다 제목의 한 구절에 연필로 표시합니다. link 가 있으면 본문 아래에 이어 읽을 글을 붙입니다. */
-export const STORY_PAGES: readonly {
-  art: 'paper' | 'watch' | 'code' | 'phone' | 'bug' | 'compass';
-  title: readonly [string, string, string];
-  text: string;
-  link?: { href: string; label: string };
-}[] = [
-  {
-    art: 'paper',
-    title: ['종이 한 장', '에', '게임을 그렸습니다.'],
-    text: copy['/']['만드는 사람이 되기까지 1'],
-  },
-  {
-    art: 'watch',
-    title: ['처음', '으로', '서비스를 만들었습니다.'],
-    text: copy['/']['만드는 사람이 되기까지 2'],
-    link: { href: '/posts/processing-watch-face-디자인/', label: '워치 페이스를 만든 이야기' },
-  },
-  {
-    art: 'code',
-    title: ['코드', '로', '만드는 재미를 알았습니다.'],
-    text: copy['/']['만드는 사람이 되기까지 3'],
-  },
-  {
-    art: 'phone',
-    title: ['실제 사용자', '에게', '건네 봤습니다.'],
-    text: copy['/']['만드는 사람이 되기까지 4'],
-  },
-  {
-    art: 'bug',
-    title: ['버그', '를 따라', '기본기를 파고들었습니다.'],
-    text: copy['/']['만드는 사람이 되기까지 5'],
-  },
-  {
-    art: 'compass',
-    title: ['왜', ' 만드는지를', '먼저 묻습니다.'],
-    text: copy['/']['만드는 사람이 되기까지 6'],
-  },
-];
 
 /** 소개 페이지 끝에 작게 적는 도구. 묶음마다 한 줄입니다. */
 export const SKILLS = [

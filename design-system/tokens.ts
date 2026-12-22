@@ -174,6 +174,9 @@ export const PHOTO = { paper: '#EFE9DC', white: '#FBF8F1', ink2: '#5A554B', ink3
  */
 export const HILL = { sky: '#0B1322', mid: '#12304A', low: '#3C7A80', star: '#FFE2A0', text: '#F4EDDD', text2: '#C3CCD2' } as const;
 
+/** 첫 화면의 밤 작업실(src/components/room). dark 는 방의 가장 어두운 곳, screen 은 켜진 모니터, game 은 공룡 게임 화면이고 far 는 그 가장자리입니다. */
+export const ROOM = { dark: '#070B14', screen: '#1E3A63', screenFar: '#101F3A', game: '#2C3160', gameFar: '#171A38' } as const;
+
 /**
  * 우주 낙서 포인트. 어두운 스케치북 무드를 그대로 두고, 작은 순간에만 행성, 궤도, 별, 망원경, 우주선 낙서를 얹습니다.
  * - 화면에서: 테마 전환 버튼(고리 행성과 궤도 달), 그림을 불러오는 동안의 밤하늘과 우주선, 글 카드 썸네일의 별똥별, 404 의 망원경, 맨 위로 버튼의 궤적.

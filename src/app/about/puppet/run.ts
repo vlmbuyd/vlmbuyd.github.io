@@ -1,7 +1,7 @@
-import { Painter, type Box, type Tint } from './painter';
+import { Painter, type Box, type Kit, type Tint } from './painter';
 
 export type Show = { step(dt: number): void; draw(p: Painter): void };
-type Setup = { canvas: HTMLCanvasElement; frame: () => Box | null; show: () => Show | null; ready?: () => void; lost?: () => void; paper?: Tint; ring?: number; fall?: number };
+type Setup = { canvas: HTMLCanvasElement; frame: () => Box | null; show: () => Show | null; ready?: () => void; lost?: () => void; paper?: Tint; ring?: number; fall?: number; kit?: Kit };
 
 /**
  * 장면을 화면 주사율에 맞춰 돌립니다. 화면 밖이거나 탭이 가려지면 쉬고, 느린 기기에서는 그림을 조금 성기게 그려 매끄러움을 지킵니다.

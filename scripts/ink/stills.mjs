@@ -1,6 +1,6 @@
 /**
- * 소개 페이지의 멈춘 그림을 뽑습니다. 움직임 줄이기 설정, WebGL 이 없는 기기, 스크립트가 없을 때, 그리고 첫 화면이 뜨는 순간에 보이는 그림입니다.
- * 인형(src/app/about/puppet)이나 장면을 고친 뒤 사이트를 띄워 두고 다시 뽑습니다.
+ * 소개 페이지와 첫 화면의 멈춘 그림을 뽑습니다. 움직임 줄이기 설정, WebGL 이 없는 기기, 스크립트가 없을 때, 그리고 첫 화면이 뜨는 순간에 보이는 그림입니다.
+ * 인형(src/app/about/puppet), 첫 화면의 방(src/components/room)이나 장면을 고친 뒤 사이트를 띄워 두고 다시 뽑습니다.
  * 쓰는 법: node scripts/ink/stills.mjs [주소, 기본 http://localhost:3000]
  */
 import { writeFileSync } from 'node:fs';
@@ -42,12 +42,34 @@ const save = (name, data) => writeFileSync(new URL(`still-${name}.webp`, out), B
 
 await page.waitForSelector('[data-live]');
 save('cover', await shot('header > canvas', 0.2, { x: -21, y: -880 / 6, w: 195, h: 920 / 6 }, [1170, 920]));
+
+// 첫 화면: 방 안의 사람, 고양이, 모니터 속 화면을 한 장으로 겹치고, 이야기 맛보기 여덟 장을 이어서 뽑습니다.
+await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+await page.waitForSelector('[data-live] canvas');
+const room = await page.evaluate(
+  () =>
+    new Promise((ok) => {
+      const [glass, actors] = document.querySelectorAll('[data-live] canvas');
+      const done = (url) => {
+        const im = new Image();
+        im.onload = () => {
+          const to = Object.assign(document.createElement('canvas'), { width: 1420, height: 1230 });
+          for (const layer of [glass, im]) to.getContext('2d').drawImage(layer, 0, 0, 1420, 1230);
+          ok(to.toDataURL('image/webp', 0.86).split(',')[1]);
+        };
+        im.src = url;
+      };
+      actors.dispatchEvent(new CustomEvent('ink-still', { detail: { seconds: 0.6, done } }));
+    }),
+);
+writeFileSync(new URL('../../public/home/room-still.webp', import.meta.url), Buffer.from(room, 'base64'));
 await page.evaluate(() => document.querySelector('[data-awake]').scrollIntoView());
 for (const [i, seconds] of AT.entries()) {
   await page.locator('[data-awake] nav span button').nth(i).click();
   await page.waitForTimeout(1700);
   save(i + 1, await shot('[data-awake] > canvas', seconds, { x: 0, y: 0, w: 520, h: 420 }, [1040, 840]));
 }
+await page.goto(`${base}/about/`, { waitUntil: 'networkidle' });
 const likes = page.locator('[data-cell]');
 for (const [i, seconds] of LIKES.entries()) {
   await likes.nth(i).scrollIntoViewIfNeeded();
