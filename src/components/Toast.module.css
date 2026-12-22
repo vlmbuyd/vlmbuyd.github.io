@@ -1,0 +1,89 @@
+.area {
+  position: fixed;
+  z-index: 180;
+  inset: auto 0 calc(26px + env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.note {
+  --sketch-fill: var(--photo-paper);
+  --sketch-ink: var(--ink);
+  --sketch-width: 2.2;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100vw - 32px);
+  padding: 14px 24px 14px 18px;
+  color: var(--ink);
+  filter: drop-shadow(0 10px 18px #0005);
+  opacity: 0;
+  transform: translateY(26px) rotate(-1.6deg) scale(0.95);
+  transition: opacity 260ms var(--ease), transform 380ms var(--ease);
+}
+.note[data-open='true'] {
+  opacity: 1;
+  transform: rotate(-0.4deg);
+  animation: rise 620ms var(--spring) backwards;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(42px) rotate(-3deg) scale(0.92);
+  }
+}
+.frame {
+  z-index: -1;
+}
+.check {
+  flex: none;
+  width: 34px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--pencil-blue);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil);
+}
+.check path {
+  stroke-dasharray: 1 2;
+  animation: draw 460ms var(--ease) 180ms backwards;
+}
+.check path:last-child {
+  stroke: var(--ink);
+  stroke-width: 3.8;
+  animation-duration: 300ms;
+  animation-delay: 520ms;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1.05;
+  }
+}
+.note p {
+  margin: 0;
+  color: inherit;
+  line-height: 1.4;
+}
+.note strong {
+  display: block;
+  color: inherit;
+  font-size: 15.5px;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+}
+.note span {
+  font-size: 13.5px;
+  color: var(--photo-ink-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .note,
+  .note[data-open='true'],
+  .check path {
+    animation: none;
+    transform: none;
+  }
+}

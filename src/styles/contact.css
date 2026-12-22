@@ -24,6 +24,10 @@
   font-size: clamp(25px, 2.3vw, 32px);
   font-weight: 400;
 }
+.contact .channels > p {
+  margin-top: 8px;
+  color: var(--text-2);
+}
 .contact .networks {
   display: flex;
   gap: 8px;

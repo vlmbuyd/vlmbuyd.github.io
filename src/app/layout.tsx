@@ -25,6 +25,7 @@ import ScrollMemory from '@/components/ScrollMemory';
 import SkyVisitors from '@/components/SkyVisitors';
 import QuickNote from '@/components/QuickNote';
 import NavProgress from '@/components/NavProgress';
+import Toaster from '@/components/Toast';
 import { DEFAULT_OPEN_GRAPH, SITE } from '@/data/site';
 import { THEMES } from '@ds/tokens';
 import { ASSET_FALLBACK_STYLE, ASSET_RECOVERY_SCRIPT } from '@/lib/asset-recovery';
@@ -89,6 +90,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteEffects />
         <ScrollMemory />
         <SkyVisitors />
+        <Toaster />
       </body>
     </html>
   );
