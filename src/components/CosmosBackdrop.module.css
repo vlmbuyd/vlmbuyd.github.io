@@ -280,6 +280,9 @@
     animation: sky-pass var(--t-sky-2) linear calc(var(--t-sky-2) * -0.35) infinite;
   }
 }
+:global([data-settling]) :is(.float, .flame, .flameIn, .bloom, .spark, .motes path, .meteor, .meteor2) {
+  animation-play-state: paused;
+}
 @keyframes drift {
   from {
     translate: 0 0;

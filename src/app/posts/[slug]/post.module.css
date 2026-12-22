@@ -119,6 +119,10 @@
     pointer-events: none;
   }
 }
+/* 펼친 시리즈 카드는 본문 그림 위에 놓입니다. */
+.meta:has([data-peek]) {
+  z-index: 5;
+}
 .meta dl {
   margin: 0;
   display: grid;

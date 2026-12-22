@@ -7,43 +7,14 @@
  * 카드에는 data-card 를, 그 안의 글 칸과 그림에는 data-card-part="text" 와 "art" 를 답니다. 새 카드 모양을 만들면 이 표시부터 답니다.
  * 하나라도 어긋나면 배포를 멈춥니다. 핵심 태그가 말줄임으로 잘리는 것은 모양이 깨진 게 아니라서 알려 주기만 합니다.
  */
-import { once } from 'node:events';
-import { globSync, existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import { homedir } from 'node:os';
-import { extname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright-core';
-
-const out = fileURLToPath(new URL('../out/', import.meta.url));
-if (!existsSync(join(out, 'index.html'))) throw new Error('out 폴더가 없습니다. npm run build를 먼저 실행해 주세요.');
+import { globSync } from 'node:fs';
+import { join } from 'node:path';
+import { openSite, out } from './out-site.mjs';
 
 const project = globSync(join(out, 'projects/*/index.html')).map((f) => f.slice(out.length - 1).replace(/index\.html$/, ''));
 const PAGES = ['/', '/posts/', '/posts/all/', '/posts/all/?s=woowa', ...project];
 /** 카드 칸 수가 바뀌는 폭의 앞뒤를 함께 봅니다. */
 const WIDTHS = [1440, 1180, 1101, 1024, 820, 721, 390, 340];
-
-function chromePath() {
-  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
-  const cache = process.env.PLAYWRIGHT_BROWSERS_PATH || join(homedir(), process.platform === 'darwin' ? 'Library/Caches' : '.cache', 'ms-playwright');
-  return globSync(join(cache, 'chromium_headless_shell-*/*/{chrome-headless-shell,headless_shell}')).sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))[0];
-}
-
-const mime = {
-  '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2', '.woff': 'font/woff', '.txt': 'text/plain',
-  '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.json': 'application/json',
-};
-const server = createServer(async (req, res) => {
-  try {
-    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    const file = resolve(out, '.' + path, path.endsWith('/') ? 'index.html' : '');
-    if (!file.startsWith(out)) return res.writeHead(404).end();
-    res.writeHead(200, { 'Content-Type': mime[extname(file)] ?? 'application/octet-stream' }).end(await readFile(file));
-  } catch {
-    res.writeHead(404).end();
-  }
-});
 
 /** 브라우저 안에서 카드를 잽니다. */
 function measure(stress) {
@@ -96,22 +67,17 @@ function measure(stress) {
   return { seen, problems: [...new Set(problems)], cut: [...cut] };
 }
 
-const executablePath = chromePath();
-const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
+const site = await openSite();
 const problems = [];
 const cut = new Set();
 let total = 0;
 try {
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const origin = 'http://127.0.0.1:' + server.address().port;
   const queue = [...PAGES];
   const run = async () => {
-    const page = await browser.newPage({ reducedMotion: 'reduce', locale: 'ko-KR' });
-    await page.route('**/*', (route) => (new URL(route.request().url()).origin === origin ? route.continue() : route.abort()));
+    const page = await site.newPage({ reducedMotion: 'reduce' });
     for (let path; (path = queue.shift()); ) {
       await page.setViewportSize({ width: WIDTHS[0], height: 900 });
-      await page.goto(origin + path);
+      await page.goto(site.origin + path);
       await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important}' });
       // 더 꺼내야 나오는 글까지 모두 펼친 뒤에 잽니다.
       await page.evaluate(async () => {
@@ -137,8 +103,7 @@ try {
   };
   await Promise.all([run(), run(), run()]);
 } finally {
-  server.close();
-  await browser.close();
+  await site.close();
 }
 if (cut.size) console.warn(`말줄임으로 잘리는 핵심 태그가 있습니다. 짧은 말로 바꿔 주세요: ${[...cut].join(', ')}`);
 if (problems.length) {

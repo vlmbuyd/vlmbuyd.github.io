@@ -143,6 +143,9 @@
 .count {
   align-self: end;
   margin-bottom: 7px;
+  padding: 1px 8px;
+  border-radius: 9px;
+  background: rgb(28 27 25 / 0.5);
   color: rgb(236 230 213 / 0.72);
   font-family: var(--font-mono);
   font-size: 11.5px;
@@ -206,6 +209,12 @@
   font-weight: 650;
   letter-spacing: -0.02em;
   color: var(--accent);
+}
+.reading {
+  color: var(--text-3);
+  font-weight: 500;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
 }
 .go > span {
   position: relative;
@@ -313,32 +322,32 @@
   :global(body:has([data-quick-dock])) .card {
     bottom: calc(76px + env(safe-area-inset-bottom));
   }
-  .sheet {
+  .card .sheet {
     grid-template-columns: 104px minmax(0, 1fr);
     align-items: start;
     column-gap: 14px;
     padding: 12px 14px 10px;
   }
-  .lead {
+  .card .lead {
     grid-column: 1 / -1;
     margin-bottom: 8px;
     font-size: 13px;
     line-height: 20px;
   }
-  .art :global(.thumb) {
+  .card .art :global(.thumb) {
     aspect-ratio: 4 / 3;
   }
-  .link {
+  .card .link {
     grid-row: 2;
     grid-column: 2;
     gap: 8px;
     margin: 0;
   }
-  .label,
-  .desc {
+  .card .label,
+  .card .desc {
     display: none;
   }
-  .title {
+  .card .title {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -346,12 +355,12 @@
     font-size: 16px;
     line-height: 1.4;
   }
-  .go {
+  .card .go {
     height: 40px;
     font-size: 13.5px;
   }
   /* 그림이 작아 화살표를 얹을 수 없으니 아래 줄 왼쪽에 모아 둡니다. */
-  .pager {
+  .card .pager {
     grid-row: 3;
     grid-column: 1 / -1;
     justify-content: flex-start;
@@ -360,19 +369,21 @@
     margin-top: 10px;
     padding: 0;
   }
-  .pager button {
+  .card .pager button {
     width: 36px;
     height: 34px;
   }
-  .count {
+  .card .count {
     align-self: center;
     margin: 0;
+    padding: 0;
+    background: none;
     color: var(--text-3);
   }
-  .count b {
+  .card .count b {
     color: var(--text);
   }
-  .rest {
+  .card .rest {
     grid-row: 3;
     grid-column: 1 / -1;
     justify-self: end;

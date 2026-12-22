@@ -12,7 +12,8 @@
     "test": "NEXT_PUBLIC_DESKTOP=1 node --experimental-transform-types --import ../skills/blog-visuals/scripts/register.mjs --test tests/*.test.mjs",
     "package": "npm run prepare:ui && npm run bundle",
     "bundle": "node -e \"require('electron')\" && electron-builder --mac dmg zip --arm64 --publish never",
-    "smoke": "electron tests/smoke.cjs"
+    "smoke": "electron tests/smoke.cjs",
+    "shots": "electron tests/shots.cjs"
   },
   "devDependencies": {
     "electron": "45.4.1",

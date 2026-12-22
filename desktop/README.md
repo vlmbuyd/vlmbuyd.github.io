@@ -65,6 +65,7 @@ npm ci --prefix desktop
 npm --prefix desktop run package   # desktop/dist 에 앱과 dmg 를 만듭니다
 npm --prefix desktop test          # 규칙 검사
 npm --prefix desktop run smoke     # 가짜 GitHub 에 이어 앱을 끝까지 써 봅니다
+npm --prefix desktop run shots     # README 의 앱 그림을 다시 찍습니다
 ```
 
 앱을 만들면 `out/`에 앱용 파일이 남습니다. 웹용 파일이 필요하면 `npm run build`를 다시 실행합니다.

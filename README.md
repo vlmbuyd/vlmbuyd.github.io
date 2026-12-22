@@ -2,12 +2,12 @@
 
 # vlmbuyd.github.io
 
-유월(김예안)의 블로그 겸 포트폴리오입니다.<br />
-연필로 그린 낙서와 손글씨로, 만든 것과 생각한 것을 한곳에 모아 두었습니다.
+제가 만든 것과 그동안 쓴 글, 떠오른 생각들을 모아 놓은 곳입니다.<br />
+우주에 연필로 낙서하듯 하나씩 그려 넣고 있습니다.
 
 **[블로그 보러 가기](https://vlmbuyd.github.io)**
 
-<img src="docs/blog.webp" width="840" alt="블로그 첫 화면을 아래로 내려 보며 소개, 프로젝트, 글, 활동을 차례로 보는 모습" />
+<img src="docs/blog.webp" width="840" alt="블로그 첫 화면을 아래로 내려 보며 소개, 프로젝트, 글, 걸어온 길을 차례로 보는 모습" />
 
 </div>
 
@@ -15,10 +15,10 @@
 
 | | |
 | --- | --- |
-| **[프로젝트](https://vlmbuyd.github.io/projects/)** | knot, 한자리, FAll:ing, OUCH!, 팀매니저처럼 직접 만든 서비스와 실제 사용자를 만난 이야기입니다. |
-| **[활동](https://vlmbuyd.github.io/activities/)** | 우아한테크코스, UMC, 멋쟁이사자처럼에서 보낸 시간과 레벨마다 남긴 회고입니다. |
-| **[글](https://vlmbuyd.github.io/posts/)** | 개발하며 부딪힌 문제와 결정, 그리고 지나온 날의 회고입니다. |
-| **[서재](https://vlmbuyd.github.io/shelf/)** | 책과 주제별로 엮은 학습 노트, 서평과 감상평, 짧은 생각들입니다. |
+| **[프로젝트](https://vlmbuyd.github.io/projects/)** | 직접 만든 서비스와 그 안에서 고민한 과정입니다. |
+| **[활동](https://vlmbuyd.github.io/activities/)** | 함께 배우고 만들며 지나온 자리입니다. |
+| **[글](https://vlmbuyd.github.io/posts/)** | 개발하며 부딪힌 문제와 결정, 그리고 회고입니다. |
+| **[서재](https://vlmbuyd.github.io/shelf/)** | 책처럼 엮은 학습 노트와 감상평, 짧은 생각들입니다. |
 
 <table>
   <tr>
@@ -55,6 +55,7 @@ npm run dev
 | `npm run build` | 정적 파일을 `out/`에 만듭니다. |
 | `npm test` | 편집기와 그림, 글 링크를 검사합니다. |
 | `npm run check:design` | 색과 간격이 디자인 시스템을 따르는지 검사합니다. |
+| `npm run readme:shots` | 빌드한 화면으로 이 문서의 블로그 그림을 다시 찍습니다. |
 
 `main`에 올리면 GitHub Actions가 빌드해서 GitHub Pages에 배포합니다.
 
