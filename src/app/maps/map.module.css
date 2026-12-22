@@ -130,6 +130,35 @@
   min-width: 0;
   min-height: 0;
 }
+.hint {
+  position: absolute;
+  z-index: 4;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 16px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  color: var(--accent-strong);
+  font-size: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+@media (min-width: 881px) {
+  .hint {
+    top: auto;
+    bottom: 26px;
+  }
+}
+.stage[data-concepts] {
+  overflow: clip;
+}
+.stage[data-concepts] :global(.atlas-node--text) {
+  cursor: pointer;
+}
+.stage[data-concepts] :global(.atlas-node--text:hover) {
+  border-color: var(--accent);
+}
 .frame:focus-visible {
   outline-offset: -2px;
 }

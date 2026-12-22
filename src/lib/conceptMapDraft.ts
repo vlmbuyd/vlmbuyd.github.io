@@ -62,7 +62,8 @@ export const MAP_COLORS: Record<string, string> = {
 
 /** 배치에 쓰는 간격. 블로그 지도 격자(20)에 맞춥니다. */
 const GRID = 20;
-const GAP = { rank: 120, sibling: 40, lane: 80, groupPad: 30, mindRank: 150, mindSibling: 40, step: 100, stack: 20, stepLane: 70 };
+const GAP = { rank: 120, sibling: 40, lane: 80, groupPad: 30, mindRank: 70, mindFan: 230, mindSibling: 14, mindBranch: 34, pathCard: 50, pathRow: 36 };
+const KEYWORD = { minW: 100, padX: 30, height: 44 };
 const CARD = { minW: 140, maxW: 320, minH: 60, padX: 28, padY: 12, font: 16, line: 1.42 };
 
 /* ───────────────────────── 초안 모양 ───────────────────────── */
@@ -72,7 +73,7 @@ const color = z.string().regex(/^(?:[1-6]|#[a-f0-9]{6})$/i, '색은 "1"~"6" 이�
 
 export const draftSchema = z.object({
   title: z.string().optional(),
-  layout: z.enum(['flow', 'mind', 'steps', 'keep']).optional(),
+  layout: z.enum(['flow', 'mind', 'path', 'keep']).optional(),
   direction: z.enum(['right', 'down']).optional(),
   groups: z.array(z.object({ id, label: z.string(), color })).optional(),
   nodes: z.array(
@@ -170,6 +171,13 @@ export function cardSize(text: string): { width: number; height: number } {
     else h += Math.max(1, Math.ceil(l.w / inner)) * CARD.font * CARD.line * l.scale;
   }
   return { width, height: Math.max(CARD.minH, snap(h + CARD.padY + 14)) };
+}
+
+/** 마인드맵의 키워드 카드. 한 줄짜리는 글자에 꼭 맞게 작게 잡아, 전체를 한눈에 봐도 글자가 읽히게 합니다. */
+function keywordSize(text: string) {
+  const line = plainLine(text);
+  if (text.includes('\n') || lineScale(text) > 1) return cardSize(text);
+  return { width: Math.max(KEYWORD.minW, snap([...line].reduce((a, c) => a + charWidth(c), 0) + KEYWORD.padX)), height: KEYWORD.height };
 }
 
 /* ───────────────────────── 검사 ───────────────────────── */
@@ -275,49 +283,37 @@ export function checkDraft(draft: MapDraft, opts: DraftOptions = {}): Issue[] {
     if (lost.length) out.push(warn('mind-lost', `mind 배치는 첫 카드(${root})에서 뻗어 나갑니다. 첫 카드와 이어지지 않은 카드는 아래에 따로 놓입니다: ${lost.join(', ')}.`));
     if (groups.length) out.push(warn('mind-groups', 'mind 배치에서는 그룹 상자가 다른 카드와 겹치기 쉽습니다. 그룹이 필요하면 flow 배치를 씁니다.'));
   }
-  if (draft.layout === 'steps' && draft.nodes.length) {
-    const { heads, lost } = stepColumns(draft);
-    if (heads.length < 2) out.push(warn('steps-few', 'steps 배치는 단계 카드를 화살표로 차례대로 잇고, 나머지 카드는 "plain": true 로 단계에 매답니다. 지금은 단계가 하나뿐입니다.'));
-    if (lost.length) out.push(warn('steps-lost', `어느 단계에도 매달리지 않은 카드는 첫 단계 아래에 놓입니다: ${lost.join(', ')}.`));
+  if (draft.layout === 'path' && draft.nodes.length) {
+    const { rows, lost } = pathRows(draft);
+    if (rows.length < 2) out.push(warn('path-few', 'path 배치는 줄머리 카드끼리 "plain": true 로 잇고, 줄머리에서 화살표로 카드를 차례로 잇습니다. 지금은 줄이 하나뿐입니다.'));
+    if (lost.length) out.push(warn('path-lost', `어느 줄에도 이어지지 않은 카드는 맨 아래에 따로 놓입니다: ${lost.join(', ')}.`));
+    if (groups.length) out.push(warn('path-groups', 'path 배치에서는 줄머리가 묶음 이름을 대신하므로 그룹을 쓰지 않습니다.'));
   }
   return out;
 }
 
 /**
- * steps 배치의 세로줄. 화살표로 이어진 카드가 단계이고, 화살표 없는 선("plain")으로 이어진 카드는 그 단계에 매달립니다.
- * 매달린 카드에 또 매달린 카드도 같은 세로줄에 들어갑니다.
+ * path 배치의 줄. 첫 카드가 첫 줄머리이고, 줄머리끼리는 화살표 없는 선("plain")으로 잇습니다.
+ * 줄머리에서 화살표를 따라가며 닿는 카드가 그 줄에 차례대로 들어갑니다.
  */
-function stepColumns(draft: MapDraft) {
+function pathRows(draft: MapDraft) {
   const known = new Set(draft.nodes.map((n) => n.id));
   const edges = (draft.edges ?? []).filter((e) => e.from !== e.to && known.has(e.from) && known.has(e.to));
-  const arrows = edges.filter((e) => !e.plain);
-  const inFlow = new Set(arrows.flatMap((e) => [e.from, e.to]));
-  const heads: string[] = [];
-  const visit = (v: string) => {
-    if (heads.includes(v)) return;
-    heads.push(v);
-    arrows.filter((e) => e.from === v).forEach((e) => visit(e.to));
-  };
-  draft.nodes.filter((n) => inFlow.has(n.id) && !arrows.some((e) => e.to === n.id)).forEach((n) => visit(n.id));
-  draft.nodes.filter((n) => inFlow.has(n.id)).forEach((n) => visit(n.id));
-  if (!heads.length) heads.push(draft.nodes[0].id);
-  const column = new Map(heads.map((h, i) => [h, i]));
-  const plain = edges.filter((e) => e.plain);
-  for (let grew = true; grew; ) {
-    grew = false;
-    for (const e of plain)
-      for (const [a, b] of [
-        [e.from, e.to],
-        [e.to, e.from],
-      ])
-        if (column.has(a) && !column.has(b)) {
-          column.set(b, column.get(a)!);
-          grew = true;
+  const heads = [draft.nodes[0].id];
+  for (const h of heads) for (const e of edges) if (e.plain && e.from === h && !heads.includes(e.to)) heads.push(e.to);
+  const seen = new Set(heads);
+  const rows = heads.map((h) => {
+    const row = [h];
+    for (const v of row)
+      for (const e of edges)
+        if (!e.plain && e.from === v && !seen.has(e.to)) {
+          seen.add(e.to);
+          row.push(e.to);
         }
-  }
-  const lost = draft.nodes.filter((n) => !column.has(n.id)).map((n) => n.id);
-  lost.forEach((id) => column.set(id, 0));
-  return { heads, column, lost };
+    return row;
+  });
+  const lost = draft.nodes.filter((n) => !seen.has(n.id)).map((n) => n.id);
+  return { rows, lost };
 }
 
 function reachable(root: string, edges: { from: string; to: string }[]) {
@@ -356,8 +352,8 @@ export function sidesFor(a: Box, b: Box, sideways = false): [Side, Side] {
   return dy >= 0 ? ['bottom', 'top'] : ['top', 'bottom'];
 }
 
-/** 단계 배치: 같은 세로줄이면 위아래로, 아니면 옆으로 잇습니다. 폭이 넓은 카드 사이에서도 면이 흔들리지 않습니다. */
-function stepSides(a: Box, b: Box): [Side, Side] {
+/** path 배치: 줄머리끼리는 위아래로, 같은 줄의 카드는 옆으로 잇습니다. */
+function pathSides(a: Box, b: Box): [Side, Side] {
   if (Math.abs(centerOf(a).x - centerOf(b).x) < 1) return a.y <= b.y ? ['bottom', 'top'] : ['top', 'bottom'];
   return sidesFor(a, b, true);
 }
@@ -536,12 +532,24 @@ function layoutMind(draft: MapDraft, size: Map<string, { width: number; height: 
   };
   const placeSide = (side: string[], dir: 1 | -1) => {
     const widths = depthWidth(side);
+    // 가지가 위아래로 넓게 벌어지는 단은 옆 간격도 넓힙니다. 간격이 좁으면 휘어진 선끼리 엇갈립니다.
+    const fans: number[] = [];
+    const fan = (list: string[], gap: number, d: number) => {
+      const all = list.reduce((a, v) => a + span(v), 0) + Math.max(0, list.length - 1) * gap;
+      let at = -all / 2;
+      for (const v of list) {
+        fans[d] = Math.max(fans[d] ?? 0, Math.abs(at + span(v) / 2));
+        at += span(v) + gap;
+        fan(kids.get(v) ?? [], GAP.mindSibling, d + 1);
+      }
+    };
+    fan(side, GAP.mindBranch, 0);
     const colX = (d: number) => {
-      let x = r.width / 2 + GAP.mindRank;
-      for (let i = 0; i < d; i++) x += widths[i] + GAP.mindRank;
+      let x = r.width / 2;
+      for (let i = 0; i <= d; i++) x += Math.min(GAP.mindFan, Math.max(GAP.mindRank, fans[i] * 1.2)) + (i < d ? widths[i] : 0);
       return x;
     };
-    const total = side.reduce((a, v) => a + span(v), 0) + Math.max(0, side.length - 1) * GAP.mindSibling;
+    const total = side.reduce((a, v) => a + span(v), 0) + Math.max(0, side.length - 1) * GAP.mindBranch;
     const put = (v: string, d: number, top: number) => {
       const s = size.get(v)!;
       const h = span(v);
@@ -560,7 +568,7 @@ function layoutMind(draft: MapDraft, size: Map<string, { width: number; height: 
     let at = -total / 2;
     for (const v of side) {
       put(v, 0, at);
-      at += span(v) + GAP.mindSibling;
+      at += span(v) + GAP.mindBranch;
     }
   };
   placeSide(right, 1);
@@ -582,44 +590,29 @@ function layoutMind(draft: MapDraft, size: Map<string, { width: number; height: 
 }
 
 /**
- * 단계 배치: 단계 카드를 위쪽에 한 줄로 놓고, 딸린 카드는 그 아래로 가운데를 맞춰 쌓습니다.
- * 선이 가로 한 줄과 단계마다 세로 한 줄뿐이라 카드가 늘어도 엇갈리지 않습니다.
- * 그룹은 모든 단계를 가로지르는 띠가 되고, 띠는 groups 에 적은 차례대로 아래로 이어집니다.
+ * 따라가기 배치: 글을 읽듯 왼쪽에서 오른쪽으로, 한 줄이 끝나면 아래 줄로 이어집니다.
+ * 카드 폭을 모두 같게 맞춰 세로로도 줄이 맞습니다. 선은 이웃한 카드 사이에만 있어서 카드가 늘어도 엇갈리지 않습니다.
  */
-function layoutSteps(draft: MapDraft, size: Map<string, { width: number; height: number }>): Placed {
+function layoutPath(draft: MapDraft, size: Map<string, { width: number; height: number }>): Placed {
   const placed: Placed = new Map();
-  const { heads, column } = stepColumns(draft);
-  const own = heads.map((_, c) => Math.max(...draft.nodes.filter((n) => column.get(n.id) === c).map((n) => size.get(n.id)!.width)));
-  // 폭이 비슷하면 모두 같은 폭으로 맞춥니다. 코드나 그림 때문에 한 줄만 넓을 때는 저마다의 폭을 둡니다.
-  const widest = Math.max(...own);
-  const width = widest - Math.min(...own) <= GAP.sibling ? own.map(() => widest) : own;
-  const left: number[] = [];
-  width.reduce((x, w, i) => ((left[i] = x), x + w + GAP.step), 0);
-  const put = (id: string, y: number) => {
-    const n = draft.nodes.find((v) => v.id === id)!;
-    const c = column.get(id)!;
-    const s = size.get(id)!;
-    // 글 카드는 세로줄의 폭에 맞춰 양쪽 끝을 가지런히 합니다. 그림은 비율을 지킵니다.
-    const w = n.file === undefined ? width[c] : s.width;
-    placed.set(id, { x: left[c] + (width[c] - w) / 2, y, width: w, height: s.height });
-    return y + s.height;
-  };
-  const headHeight = Math.max(...heads.map((h) => size.get(h)!.height));
-  heads.forEach((h) => size.set(h, { ...size.get(h)!, height: headHeight }));
-  let y = Math.max(...heads.map((h) => put(h, 0)));
-  for (const lane of [undefined, ...(draft.groups ?? []).map((g) => g.id)]) {
-    const members = draft.nodes.filter((n) => !heads.includes(n.id) && (draft.groups?.some((g) => g.id === n.group) ? n.group : undefined) === lane);
-    if (!members.length) continue;
-    const top = y + (lane === undefined ? GAP.sibling : GAP.stepLane + GAP.groupPad);
-    y = Math.max(
-      ...heads.map((_, c) => {
-        let at = top;
-        for (const n of members) if (column.get(n.id) === c) at = put(n.id, at) + GAP.stack;
-        return at - GAP.stack;
-      }),
-    );
-    if (lane !== undefined) y += GAP.groupPad;
-  }
+  const { rows, lost } = pathRows(draft);
+  const all = lost.length ? [...rows, lost] : rows;
+  const widest = (ids: string[]) => Math.max(0, ...ids.map((id) => size.get(id)!.width));
+  const head = widest(rows.map((r) => r[0]));
+  const card = widest([...rows.flatMap((r) => r.slice(1)), ...lost]);
+  const height = Math.max(...all.flat().map((id) => size.get(id)!.height));
+  all.forEach((row, r) => {
+    const own = row === lost;
+    row.forEach((id, i) => {
+      const at = own ? i + 1 : i;
+      placed.set(id, {
+        x: at ? head + GAP.pathCard + (at - 1) * (card + GAP.pathCard) : 0,
+        y: r * (height + GAP.pathRow),
+        width: at ? card : head,
+        height,
+      });
+    });
+  });
   return placed;
 }
 
@@ -663,10 +656,10 @@ export function layoutDraft(draft: MapDraft, previous?: ConceptMap): ConceptMap 
         return [n.id, { width: n.width ?? MAP_RULES.imageW, height: n.height ?? MAP_RULES.imageH }];
       }
       if (layout === 'keep' && p?.type === 'text' && (p.text ?? '').trim() === n.text.trim()) return [n.id, { width: p.width, height: p.height }];
-      return [n.id, cardSize(n.text.trim())];
+      return [n.id, layout === 'mind' ? keywordSize(n.text.trim()) : cardSize(n.text.trim())];
     }),
   );
-  const placed = layout === 'mind' ? layoutMind(draft, size) : layout === 'steps' ? layoutSteps(draft, size) : layout === 'keep' ? layoutKeep(draft, size) : layoutFlow(draft, size, draft.direction === 'down');
+  const placed = layout === 'mind' ? layoutMind(draft, size) : layout === 'path' ? layoutPath(draft, size) : layout === 'keep' ? layoutKeep(draft, size) : layoutFlow(draft, size, draft.direction === 'down');
   // 자리는 격자에 맞추지 않고 정수로만 둡니다. 격자에 맞추면 높이가 다른 카드의 가운데가 어긋납니다.
   const snapped = (b: Box): Box => ({ x: Math.round(b.x), y: Math.round(b.y), width: b.width, height: b.height });
 
@@ -677,11 +670,9 @@ export function layoutDraft(draft: MapDraft, previous?: ConceptMap): ConceptMap 
     const p = prev.get(g.id);
     const keepBox = layout === 'keep' && p?.type === 'group' && members.every((b) => b.x >= p.x && b.y >= p.y && b.x + b.width <= p.x + p.width && b.y + b.height <= p.y + p.height);
     const pad = GAP.groupPad;
-    // 단계 배치의 띠는 카드가 없는 단계까지 가로지릅니다.
-    const across = layout === 'steps' ? [...placed.values()] : members;
-    const x = Math.min(...across.map((b) => b.x)) - pad;
+    const x = Math.min(...members.map((b) => b.x)) - pad;
     const y = Math.min(...members.map((b) => b.y)) - pad;
-    const box = keepBox ? p : { x, y, width: Math.max(...across.map((b) => b.x + b.width)) + pad - x, height: Math.max(...members.map((b) => b.y + b.height)) + pad - y };
+    const box = keepBox ? p : { x, y, width: Math.max(...members.map((b) => b.x + b.width)) + pad - x, height: Math.max(...members.map((b) => b.y + b.height)) + pad - y };
     nodes.push({ id: g.id, type: 'group', label: g.label.trim(), x: box.x, y: box.y, width: box.width, height: box.height, color: g.color });
   }
   for (const n of draft.nodes) {
@@ -705,7 +696,7 @@ export function layoutDraft(draft: MapDraft, previous?: ConceptMap): ConceptMap 
         return p && p.x === n.x && p.y === n.y && p.width === n.width && p.height === n.height;
       };
       const mind = layout === 'mind';
-      const [fromSide, toSide] = !mind && layout !== 'steps' && old && same(e.from) && same(e.to) ? [old.fromSide, old.toSide] : layout === 'steps' ? stepSides(a, b) : sidesFor(a, b, mind);
+      const [fromSide, toSide] = !mind && layout !== 'path' && old && same(e.from) && same(e.to) ? [old.fromSide, old.toSide] : layout === 'path' ? pathSides(a, b) : sidesFor(a, b, mind);
       let eid = old?.id ?? `${e.from}-${e.to}`.slice(0, 40);
       for (let k = 2; used.has(eid); k++) eid = `${e.from}-${e.to}-${k}`.slice(0, 40);
       used.add(eid);
@@ -881,11 +872,11 @@ ${colorLines}
 - "flow": 화살표를 따라 단계별로 놓습니다. 과정, 순서, 원인과 결과, 층이 있는 구조. 그룹을 쓸 때도 flow 를 씁니다.
   - "direction": "right"(기본, 왼쪽에서 오른쪽) 또는 "down"(위에서 아래). 단계가 많으면(5단계 이상) down 이 글 폭에 잘 맞습니다.
 - "mind": 첫 카드를 가운데 두고 가지를 좌우로 뻗습니다. 한 개념을 여러 갈래로 풀어 볼 때. 첫 카드에서 모든 카드에 닿도록 잇습니다.
-- "steps": 단계 카드를 위쪽에 한 줄로 놓고, 단계마다 딸린 카드를 아래로 쌓습니다. 선이 엇갈리지 않아서 카드를 계속 더해 가는 지도에 씁니다.
-  - 단계끼리는 화살표로 잇고, 딸린 카드는 단계 카드에서 "plain": true 로 잇습니다. 세로 순서는 nodes 에 적은 차례입니다.
-  - 그룹은 모든 단계를 가로지르는 띠입니다(예: "예시", "궁금했던 것"). 띠 이름은 7자 안쪽으로 짧게 적습니다. 색은 단계 카드에만 칠하는 것이 기본입니다.
+- "path": 글을 읽듯 왼쪽에서 오른쪽으로 개념을 하나씩 따라갑니다. 공부한 개념을 짧은 설명과 함께 차례로 짚는 지도에 씁니다.
+  - 줄마다 줄머리 카드("## 1. 주소" 처럼 제목과 한 줄)를 두고, 줄머리끼리 "plain": true 로 잇습니다. 줄머리는 파랑("5")으로 칠합니다.
+  - 줄머리에서 첫 카드로, 그 카드에서 다음 카드로 화살표를 잇습니다. 한 줄은 6장 안쪽이 한 화면에 잘 들어옵니다.
 - "keep": 지금 지도를 고칠 때 씁니다. 그대로 둘 카드는 받은 x, y 를 그대로 두고, 새 카드는 x, y 를 빼면 이어진 카드 옆에 놓입니다.
-  지도를 크게 바꾸거나 처음부터 다시 그리면 x, y 를 모두 빼고 flow, mind, steps 가운데 하나로 냅니다.
+  지도를 크게 바꾸거나 처음부터 다시 그리면 x, y 를 모두 빼고 flow, mind, path 가운데 하나로 냅니다.
 
 ## 지킬 것
 - 글쓴이의 말투로, 한국어로 씁니다. "·"(가운뎃점)과 "—"(줄표)는 쓰지 않습니다. 쉼표나 띄어쓰기로 바꿉니다.

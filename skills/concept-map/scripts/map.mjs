@@ -11,7 +11,7 @@
 //                                         N번째 지도를 바꾸거나, 그 문장이 든 문단 뒤(앞)에 새 지도를 넣습니다
 //   put <content/maps/이름.canvas> <초안.json|->
 //                                         시리즈 페이지에 붙는 지도 파일을 만들거나 고칩니다 (series 앞머리 maps 에 id 로 적습니다)
-//   request <글.md> [--after "…"] [--index N] [--hint "…"] [--layout flow|mind|steps|keep]
+//   request <글.md> [--after "…"] [--index N] [--hint "…"] [--layout flow|mind|path|keep]
 //                                         다른 AI 에게 줄 요청문 (편집기 AI 작업대와 같은 글)
 import { register } from 'node:module';
 import fs from 'node:fs';
