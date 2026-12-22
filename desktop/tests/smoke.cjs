@@ -138,7 +138,9 @@ app.once('browser-window-created', (_, win) => {
       await js(`document.querySelector('.ProseMirror').focus()`);
       await wc.insertText('바로 올리는 짧은 고침이에요. ');
       await wait(`document.querySelector('nav').innerText.includes('고치는 중')`);
-      command('publish');
+      const mods = [process.platform === 'darwin' ? 'meta' : 'control', 'shift'];
+      wc.sendInputEvent({ type: 'keyDown', keyCode: 'Enter', modifiers: mods });
+      wc.sendInputEvent({ type: 'keyUp', keyCode: 'Enter', modifiers: mods });
       await until('커밋', () => repo.commits.length === 1);
       assert.notEqual(repo.files.get(target), before);
       assert.match(repo.commits[0].message, /^Update post /);

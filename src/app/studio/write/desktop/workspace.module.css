@@ -322,7 +322,7 @@
   color: var(--text-3);
 }
 .account .warn {
-  color: var(--pencil-ochre);
+  color: color-mix(in srgb, var(--pencil-ochre) 60%, var(--text));
 }
 
 /* ── 홈 ── */

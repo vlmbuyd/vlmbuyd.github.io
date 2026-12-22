@@ -478,6 +478,11 @@ export default function Edit({
           return false;
         },
         handleKeyDown: (view: EditorView, event: KeyboardEvent) => {
+          // 본문의 Enter 는 편집기가 늘 먼저 받아서, 발행 단축키는 여기서 넘깁니다.
+          if (event.key === 'Enter' && event.shiftKey && mod(event) && !view.composing && !event.isComposing) {
+            void publishRef.current();
+            return true;
+          }
           // 노션처럼 본문 첫 줄에서 위로 가거나, 비어 있는 첫 블록에서 지우면 설명 칸으로 올라갑니다.
           const sel = view.state.selection;
           if (!sel.empty || view.composing || event.isComposing || event.keyCode === 229 || isSlashOpen() || event.metaKey || event.ctrlKey || event.altKey || sel.$from.index(0) !== 0) return false;
