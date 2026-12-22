@@ -227,6 +227,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                 className={clsx(s.section, category === 'journal' && s.journal)}
                 aria-label={CATEGORY_META[category].label}
               >
+                {category === 'journal' && <hr className={clsx('pencil-scribble', s.journalRule)} aria-hidden="true" />}
                 {category === 'journal' ? (
                   <header className={s.bookHead}>
                     <span className={clsx(s.bookKicker, 'mono')}>Journal / {groups.journal.length}</span>

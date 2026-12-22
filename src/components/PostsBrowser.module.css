@@ -339,11 +339,15 @@
   width: 98px;
 }
 
-/* 떠도는 생각들은 굵은 선 하나로 개발 이야기와 나누고, 안에서는 회고의 종류로 나눕니다. */
+/* 회고는 화면 폭 긴 선 대신 넉넉한 여백과 가운데 짧은 낙서 선 하나로 개발 이야기와 나눕니다.
+   바로 아래 묶음 머리에 연필 밑줄이 있어, 긴 선을 또 그으면 선이 되풀이되어 보입니다. */
 .section.journal {
-  margin-top: 88px;
-  padding-top: 40px;
-  border-top: 2px solid var(--line);
+  margin-top: 72px;
+  padding-top: 0;
+  border-top: 0;
+}
+.journalRule {
+  margin: 0 auto 56px;
 }
 .bookHead {
   display: grid;
