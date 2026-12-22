@@ -1,6 +1,6 @@
 'use client';
 /**
- * 소개 페이지의 표지. 목도리 두른 작은 사람이 노트북을 두드리다 졸고, 기지개를 켜고, 양반다리로 고쳐 앉고, 고양이도 제 할 일을 합니다(puppet/cover.ts).
+ * 소개 페이지의 표지. 목도리 두른 작은 사람이 노트북을 두드리다 졸고, 기지개를 켜고, 양반다리로 고쳐 앉고, 고양이는 큰 글자에 올라가 놀거나 나비를 쫓습니다(puppet/cover.ts).
  * 마우스를 움직이면 하던 일을 멈추고 눈이 먼저, 고개가 뒤따라 그쪽을 봅니다.
  * '이야기 보러 가기'를 누르면 가방을 싸서 달려 나가고, 고양이가 뒤따르고, 글자가 쓸려 나간 뒤 이야기 무대(StoryStage)가 이 종이 위에 칠해집니다.
  * 떠나는 동안 한 번 더 누르면 바로 이야기로 갑니다. WebGL 이 없거나 움직임 줄이기 설정이면 멈춘 그림이 보이고 단추는 여느 링크처럼 움직입니다.
@@ -11,6 +11,7 @@ import SketchFrame from '@/components/sketch/SketchFrame';
 import { vars } from '@/lib/css';
 import { track } from '@/scripts/analytics';
 import { Cover as Show, coverBox } from './puppet/cover';
+import { readLetters } from './puppet/letters';
 import { play } from './puppet/run';
 import s from './about.module.css';
 
@@ -22,6 +23,7 @@ type Phase = 'here' | 'packing' | 'swept';
 export default function Cover({ style, paper, label, children }: { style: CSSProperties; paper: ReactNode; label: ReactNode; children: ReactNode }) {
   const cover = useRef<HTMLElement>(null);
   const spot = useRef<HTMLDivElement>(null);
+  const word = useRef<HTMLParagraphElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const show = useRef<Show | null>(null);
   /** 떠나는 동안 한 번 더 눌러 먼저 이야기로 갔는지 */
@@ -32,14 +34,39 @@ export default function Cover({ style, paper, label, children }: { style: CSSPro
   useEffect(() => {
     const [el, box, cv] = [cover.current, spot.current, canvas.current];
     if (!el || !box || !cv || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    /** 고양이가 올라설 자리를 글자의 모양에서 읽습니다. */
+    const measure = () => {
+      const p = word.current;
+      if (!p || !show.current) return;
+      const c = document.createElement('canvas').getContext('2d')!;
+      const style = getComputedStyle(p);
+      const size = parseFloat(style.fontSize);
+      c.font = `400 ${size}px ${style.fontFamily}`;
+      const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: low } = c.measureText('a');
+      const [a, b] = [box.getBoundingClientRect(), el.getBoundingClientRect()];
+      const place = coverBox(a.left - b.left, a.top - b.top, a.width);
+      const glyphs = [...p.children].map((span) => {
+        const r = span.getBoundingClientRect();
+        return { ch: span.textContent!, left: r.left - b.left, base: r.top - b.top + (r.height - up - low) / 2 + up, size };
+      });
+      show.current.place(readLetters(glyphs, style.fontFamily, place), -place.x / place.k, (b.width - place.x) / place.k);
+    };
     const fresh = () => {
       hurried.current = false;
       show.current = new Show({
         sweep: () => setPhase('swept'),
         gone: () => !hurried.current && window.dispatchEvent(new CustomEvent(TAKE)),
+        // 고양이가 디딘 글자는 살짝 눌렸다 돌아옵니다.
+        touch: (n, force) => {
+          const at = (y: number, deg: number) => ({ transform: `translateY(${y * force}em) rotate(${deg * force}deg)` });
+          word.current?.children[n]?.animate([at(0, 0), at(0.012, 0.7), at(-0.004, -0.4), at(0.002, 0.15), at(0, 0)], { duration: 620, easing: 'ease-out' });
+        },
       });
+      measure();
     };
     fresh();
+    const ro = new ResizeObserver(measure);
+    document.fonts.ready.then(() => word.current && ro.observe(el));
     const frame = () => {
       const [a, b] = [box.getBoundingClientRect(), cv.getBoundingClientRect()];
       return coverBox(a.left - b.left, a.top - b.top, a.width);
@@ -68,6 +95,7 @@ export default function Cover({ style, paper, label, children }: { style: CSSPro
     return () => {
       stop();
       io.disconnect();
+      ro.disconnect();
       window.removeEventListener('pointermove', onMove);
     };
   }, []);
@@ -87,7 +115,7 @@ export default function Cover({ style, paper, label, children }: { style: CSSPro
   return (
     <header ref={cover} className={s.cover} style={style} data-swept={phase === 'swept' || undefined}>
       {paper}
-      <p className={s.word} aria-hidden="true">
+      <p ref={word} className={s.word} aria-hidden="true">
         {[...'about'].map((ch, i) => (
           <span key={i} style={vars({ '--i': i })}>
             {ch}

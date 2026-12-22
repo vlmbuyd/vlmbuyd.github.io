@@ -34,6 +34,13 @@ export const CAT = {
   stretch: { ...SIDE, rx: -14, ry: -22, cx: 8, cy: -9, arch: 22, wr: 7.8, wm: 6.6, wc: 6.4, th: 7, tx: 0.5, ty: 2, hx: 8, hy: -4, ha: -12, yaw: 36, ears: 0.4, eye: 0, happy: 1, legs: 1, ax: 27, ay: 0, bx: 23, by: 0, ex: -14, ey: 0, fx: -18, fy: 0, ta: -80, tc: -52, tl: 33 } as P,
   crouch: { ...SIDE, rx: -12, ry: -13, cx: 7, cy: -9, arch: -4, wr: 8.4, wm: 7.6, wc: 7, th: 7.6, tx: 1, ty: 1.5, hx: 8, hy: -4, pitch: 0.6, eye: 1.35, legs: 1, ax: 15, ay: 0, bx: 11, by: 0, ex: -7, ey: 0, fx: -11, fy: 0, ta: 178, tc: -8 } as P,
   roll: { ...SIDE, rx: -10, ry: -9, cx: 8, cy: -8.4, arch: 9, wr: 9.2, wm: 9.4, wc: 8, th: 6.4, tx: 1, ty: -4, hx: 14, hy: -8, ha: 112, yaw: 10, eye: 0, happy: 1, legs: 1, ax: 9, ay: -24, bx: 14, by: -20, ex: -6, ey: -25, fx: -12, fy: -21, ta: 176, tc: -34 } as P,
+  /** 뛰어오르며 몸을 쭉 편 자세, 가장 높은 데서 네 발을 모은 자세, 앞발부터 내려딛는 자세 */
+  leap: { ...SIDE, rx: -12, ry: -17, cx: 8, cy: -20, arch: 5, wr: 7.6, wm: 6.8, wc: 6.5, th: 6.6, tx: 0.5, ty: 2, hx: 8.4, hy: -5, eye: 1.2, ears: 0.35, legs: 1, ax: 23, ay: -11.5, bx: 19, by: -10, ex: -24, ey: -5, fx: -28, fy: -3, ta: 178, tc: -16 } as P,
+  tuck: { ...SIDE, rx: -9, ry: -17, cx: 7, cy: -18.6, arch: -14, wr: 8, wm: 7.6, wc: 6.8, th: 7, tx: 1, ty: 2, hx: 8.4, hy: -5, eye: 1.2, ears: 0.2, legs: 1, ax: 14, ay: -7, bx: 10, by: -8, ex: -2, ey: -8, fx: -6, fy: -7, ta: 196, tc: 28 } as P,
+  reach: { ...SIDE, rx: -12, ry: -20, cx: 8, cy: -18, arch: 3, wr: 7.6, wm: 7, wc: 6.7, th: 6.6, tx: 0.5, ty: 2, hx: 8.4, hy: -5, eye: 1.1, ears: 0.1, pitch: 0.8, legs: 1, ax: 17, ay: 1, bx: 13, by: -1, ex: -14, ey: -9, fx: -18, fy: -7, ta: 206, tc: 30 } as P,
+  /** 앞발로 매달린 자세와 앞발을 치켜든 자세 */
+  hang: { ...SIDE, rx: -5, ry: -6, cx: -1.5, cy: -24, arch: 2, wr: 8, wm: 6.8, wc: 6.2, th: 6.4, tx: 1, ty: 2, hx: 0, hy: -4, eye: 1.25, ears: 0.3, pitch: -1.2, legs: 1, ax: 13.5, ay: -46, bx: 19, by: -45.4, ex: 1, ey: 8, fx: -5, fy: 9, ta: 100, tc: 20 } as P,
+  bat: { ...SIDE, rx: -5, ry: -10.4, cx: 2.4, cy: -25, arch: -7, wr: 9.2, wm: 8.2, wc: 6.4, th: 8, tx: 1.5, ty: 1.6, hx: 1.8, hy: -5.4, eye: 1.3, pitch: -1.4, ha: -8, legs: 1, ax: 14, ay: -36, bx: 9, by: -20, ex: 5, ey: 0, fx: 0, fy: 0, ta: 168, tc: 60 } as P,
 };
 export type CatPoseName = keyof typeof CAT;
 /** 부위마다 걸리는 시간의 비율. 고개가 앞서고 꼬리가 뒤처집니다. */
@@ -55,6 +62,14 @@ export class Cat {
   turned = 1;
   pace = 0;
   wag = 1; // 꼬리를 흔드는 세기
+  /** 걸으면서 따라갈 윗선. 글자 위를 걸을 때 씁니다. */
+  track: ((x: number) => number) | null = null;
+  /** 눈으로 좇는 것 */
+  prey: Pt | null = null;
+  /** 코끝의 자리 */
+  nose: Pt = [0, 0];
+  private flight: { vx: number; vy: number; g: number; left: number; to: Pt } | null = null;
+  private lean = new Springs({ deg: 0 });
   lick = 0;
   wiggle = 0;
   private speed = 0;
@@ -108,6 +123,29 @@ export class Cat {
   press(v: number) {
     this.squashSpeed -= v;
   }
+  /** 포물선을 그리며 뛰어 (x, y)에 내려앉습니다. over 는 높은 쪽보다 더 솟는 높이이고, 걸리는 시간을 돌려줍니다. */
+  leap(x: number, y: number, over = 12, g = 760) {
+    const top = Math.min(this.y, y) - over;
+    const [rise, fall] = [Math.sqrt((2 * (this.y - top)) / g), Math.sqrt((2 * (y - top)) / g)];
+    const sec = rise + fall;
+    this.track = null;
+    this.pace = this.speed = 0;
+    this.flight = { vx: (x - this.x) / sec, vy: -g * rise, g, left: sec, to: [x, y] };
+    return sec;
+  }
+  get flying() {
+    return !!this.flight;
+  }
+  private fly(dt: number) {
+    const f = this.flight!;
+    this.x += f.vx * dt;
+    this.y += f.vy * dt + 0.5 * f.g * dt * dt;
+    f.vy += f.g * dt;
+    this.lean.to({ deg: clamp((Math.atan2(f.vy, Math.abs(f.vx) + 90) / DEG) * 0.62, -46, 40) }, 0.16);
+    if ((f.left -= dt) > 0) return;
+    [this.x, this.y] = f.to;
+    this.flight = null;
+  }
   greet() {
     this.slow = true;
     this.blink = 0;
@@ -121,6 +159,14 @@ export class Cat {
     this.speed += (this.pace - this.speed) * (1 - Math.exp(-dt * (this.pace > this.speed ? 7 : 12)));
     this.gait += (clamp(this.speed / 14) - this.gait) * (1 - Math.exp(-dt * 12));
     this.x += this.speed * this.face * dt;
+    if (this.flight) this.fly(dt);
+    else this.lean.to({ deg: 0 }, 0.2);
+    this.lean.step(dt);
+    if (this.track) this.y += (this.track(this.x) - this.y) * (1 - Math.exp(-dt * 26));
+    if (this.prey) {
+      const [px, py] = [(this.prey[0] - this.x) * this.face, this.prey[1] - this.y + 30 * this.k];
+      this.s.to({ yaw: clamp(px * 0.9, -22, 34), pitch: clamp(py / 26, -1.8, 1.1), ha: clamp(py * 0.26, -17, 9) }, 0.26, 0.05);
+    }
     const run = clamp((this.speed - 70) / 80);
     this.step_ += (this.speed * dt) / lerp((2 * 7) / 0.62, (2 * 17) / 0.34, run); // 디딘 발이 미끄러지지 않는 보폭
     this.squashSpeed += (-this.squash * 420 - this.squashSpeed * 22) * dt;
@@ -143,7 +189,7 @@ export class Cat {
     }
     // 가끔 다른 데를 봅니다. 고양이는 휙 보고 한참 멈춥니다.
     if ((this.nextGaze -= dt) <= 0) {
-      const on = this.gait < 0.3 && this.s.v.eye > 0.5 && this.lick < 0.5;
+      const on = this.gait < 0.3 && !this.prey && this.s.v.eye > 0.5 && this.lick < 0.5;
       this.gaze.to({ yaw: on ? rand(-24, 12) : 0, pitch: on ? rand(-0.8, 0.7) : 0 }, 0.55, 0.05);
       this.nextGaze = rand(1.1, 3.6);
     }
@@ -171,13 +217,17 @@ export class Cat {
   draw(p: Painter) {
     const flip = Math.sign(this.turned || 1) * Math.max(0.24, Math.abs(this.turned));
     const s = clamp(this.squash, -0.3, 0.3);
-    p.group(this.x, this.y, 0, this.k * (1 - s * 0.7), this.k * (1 + s), () => {
-      let head: Pt = [0, 0];
-      p.group(0, 0, 0, flip, 1, () => (head = this.body(p)));
-      this.head(p, [head[0] * flip, head[1]], flip);
-      if (this.raised) p.group(0, 0, 0, flip, 1, this.raised);
-      this.raised = null;
-    });
+    // 뛰는 동안에는 몸통 가운데를 축으로 나아가는 쪽을 향해 기웁니다.
+    const mid = 16 * this.k;
+    p.group(this.x, this.y - mid, this.lean.v.deg * flip, 1, 1, () =>
+      p.group(0, mid, 0, this.k * (1 - s * 0.7), this.k * (1 + s), () => {
+        let head: Pt = [0, 0];
+        p.group(0, 0, 0, flip, 1, () => (head = this.body(p)));
+        this.head(p, [head[0] * flip, head[1]], flip);
+        if (this.raised) p.group(0, 0, 0, flip, 1, this.raised);
+        this.raised = null;
+      }),
+    );
   }
 
   /** 몸을 그리고 머리가 놓일 자리를 돌려줍니다. */
@@ -310,7 +360,7 @@ export class Cat {
       fore[0][0] += Math.sin(this.t * 6.2) * 0.8;
       fore[0][1] += Math.sin(this.t * 6.2 + 1) * 1.6;
     }
-    if (fore[0][1] < -15 && this.y === 0 && v.ha < 60) this.raised = () => foreleg(shoulder, fore);
+    if (fore[0][1] < -15 && !this.flight && v.ha < 60) this.raised = () => foreleg(shoulder, fore);
     else foreleg(shoulder, fore);
     p.blob('edge', shoulder[0] - 0.4, shoulder[1] - 2.4, 3.9, 4.4);
     this.scarf(p, c, head, [ux, uy]);
@@ -370,7 +420,7 @@ export class Cat {
     const lap = this.lick * Math.sin(this.t * 6.2);
     // 눈길을 돌리면 고개가 통째로 그쪽으로 기울며 따라갑니다.
     const turn = this.gaze.v.yaw * calm;
-    p.group(x + turn * side * 0.05, y + this.gaze.v.pitch * calm * 0.5, (v.ha + lap * 4 + turn * 0.16) * side, 1, 1, () => {
+    p.group(x + turn * side * 0.05, y + this.gaze.v.pitch * calm * 0.5, (v.ha - this.lean.v.deg * 0.6 + lap * 4 + turn * 0.16) * side, 1, 1, () => {
       const front = ease((Math.cos(yaw * DEG) + 0.25) / 0.6);
       const back = clamp(v.ears + v.yawn * 0.6 + clamp((this.speed - 90) / 90) * 0.8);
       const warp = (a: number, b: number): Pt => {
@@ -406,6 +456,7 @@ export class Cat {
       }
       const [nx, ny, see] = on(0, -1.9);
       const w = clamp(see, 0.35);
+      this.nose = [this.x + (x + nx * 1.1) * this.k, this.y + (y + ny - 1.6) * this.k];
       // 작고 동그란 세모 코
       p.ribbon('paper', [[nx, ny - 0.75], [nx, ny - 0.35], [nx, ny + 0.2], [nx, ny + 0.7]], (s) => lerp(1.12, 0.3, s) * w * cap(s * 1.5 + 0.35, 0.8), { tint: CLAY, alpha: front, from: 0.2, to: 0.8 });
       if (v.yawn > 0.08) {

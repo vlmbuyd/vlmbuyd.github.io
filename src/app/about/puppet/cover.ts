@@ -4,6 +4,7 @@
  * leave 를 부르면 노트북을 덮어 가방에 넣고 일어나 달려 나가고, 고양이가 뒤따라갑니다.
  */
 import { Cat, type CatPoseName } from './cat';
+import type { Ledge, Letters } from './letters';
 import { Player, Springs, clamp, during, lerp, pick, rand, type Box, type Painter, type Script } from './painter';
 import { Person, SIT, STAND, lapOf, laptop, onKeys, spark, zzz, type Pose } from './person';
 
@@ -13,6 +14,7 @@ const CROSS: Partial<Pose> = { rx: 13, ry: -13, ax: 62, ay: -8.6, aa: -3, bx: 90
 /** 두 자세에서 노트북이 놓이는 무릎과 자판 위의 손 */
 const KEYS = [LEGS, CROSS].map((legs) => onKeys(lapOf({ ...SIT, ...legs })));
 const CUP = -8;
+const SITUP = { ha: 0, pitch: 0, yaw: 27, eye: 1 };
 const HOME = 150; // 고양이가 앉는 자리
 
 export class Cover {
@@ -37,12 +39,17 @@ export class Cover {
   private slip = -1; // 다 떠난 뒤 남은 컵과 바닥 선이 쓸려 나가는 정도
   private queue: string[] = ['stretch', 'doze', 'cross', 'aha'];
   private last = '';
-  private catQueue: string[] = ['groom', 'pounce'];
+  private catQueue: string[] = ['climb', 'hunt', 'groom'];
   private moth = new Springs({ x: 0, y: 0, on: 0 });
   private look = 0;
   private edge = 400;
+  /** 고양이가 올라가 놀 글자와, 화면의 왼쪽과 오른쪽 끝 */
+  private letters: Letters | null = null;
+  private wall = -20;
+  private right = 999;
+  private darts = 0; // 나비가 놀라 파닥이는 정도
 
-  constructor(private on: { sweep?: () => void; gone?: () => void } = {}) {
+  constructor(private on: { sweep?: () => void; gone?: () => void; touch?: (letter: number, force: number) => void } = {}) {
     this.cat.x = HOME;
     this.me.type = 1;
     this.me.lap = (p) => {
@@ -73,7 +80,7 @@ export class Cover {
     const all: Record<string, () => Script> = { doze: () => this.doze(), stretch: () => this.stretch(), cross: () => this.cross(), sip: () => this.sip(), aha: () => this.aha(), think: () => this.think(), scratch: () => this.scratch(), hum: () => this.hum(), pet: () => this.pet() };
     let name = this.queue.shift();
     if (!name) {
-      const names = Object.keys(all).filter((n) => n !== this.last && !(n === 'pet' && this.crossed));
+      const names = Object.keys(all).filter((n) => n !== this.last && !(n === 'pet' && (this.crossed || this.playing)));
       name = pick(names);
       this.queue = names.filter((n) => n !== name).sort(() => Math.random() - 0.5).slice(0, 4);
     }
@@ -309,6 +316,7 @@ export class Cover {
   }
 
   // ── 고양이 ──
+  private perched = false; // 나비가 코에 앉은 동안
   private *pose(name: CatPoseName, sec: number, hold: number): Script {
     this.cat.to(name, sec);
     yield hold;
@@ -342,6 +350,335 @@ export class Cover {
     }
     cat.pace = 0;
     yield 0.25;
+  }
+  private get playing() {
+    const { cat } = this;
+    return cat.flying || cat.y < -1 || !!cat.prey || this.moth.v.on > 0.1 || Math.abs(cat.x - HOME) > 12;
+  }
+  /** 화면 폭이 바뀌면 글자의 자리도 바뀝니다. 올라가 있던 고양이는 제자리로 돌아옵니다. */
+  place(letters: Letters | null, wall: number, right = 999) {
+    const tops = letters?.tops.filter((l) => l.x < right - 26) ?? []; // 화면 밖으로 몸이 나가는 자리는 뺍니다
+    this.letters = letters && tops.length ? { ...letters, tops } : null;
+    [this.wall, this.right] = [wall, right];
+    if (this.leaving || this.cat.y > -1) return;
+    this.calm();
+    this.cat.leap(HOME, 0, 4);
+    this.its.run(this.rest(3));
+  }
+  private calm() {
+    const { cat } = this;
+    cat.prey = cat.track = null;
+    cat.lick = cat.wiggle = cat.pace = 0;
+    cat.wag = 1;
+    this.moth.to({ on: 0 }, 0.3);
+  }
+  /** 고개부터 돌리고 몸이 따라 돕니다. */
+  private *turn(to: number): Script {
+    const { cat } = this;
+    const face = to > cat.x ? 1 : -1;
+    if (face === cat.face) return;
+    cat.to({ yaw: 4 }, 0.2);
+    yield 0.12;
+    cat.face = face;
+    cat.to({ yaw: 27 }, 0.35);
+    yield 0.2;
+  }
+  /** 웅크렸다가 뛰어 내려앉습니다. 몸을 펴고, 모으고, 앞발부터 딛는 순서가 뛰는 시간에 맞춰 이어집니다. */
+  private *hop(x: number, y: number, { over = 12, ready = 0.3, letter = -1 } = {}): Script {
+    const { cat } = this;
+    if (Math.abs(x - cat.x) > 4) yield* this.turn(x);
+    cat.track = null;
+    cat.to('crouch', ready);
+    cat.to({ pitch: y < cat.y - 8 ? -1.5 : 0.9 }, ready * 0.7);
+    yield ready;
+    cat.press(2.2);
+    yield 0.09;
+    cat.press(-3);
+    cat.to('leap', 0.17);
+    const sec = cat.leap(x, y, over);
+    yield sec * 0.44;
+    cat.to('tuck', sec * 0.42);
+    yield sec * 0.26;
+    cat.to('reach', 0.2);
+    yield sec * 0.3 + 0.01;
+    cat.press(2.8);
+    cat.to('crouch', 0.17, 0.12);
+    if (letter >= 0) this.on.touch?.(letter, 1);
+    yield 0.2;
+  }
+  /** 앞발로 허공을 휙 할큅니다. */
+  private *swat(n: number, letter = -1): Script {
+    const { cat } = this;
+    cat.to('bat', 0.28);
+    yield 0.26;
+    for (let i = 0; i < n; i++) {
+      cat.to(i % 2 ? { ax: 9, ay: -20, bx: 15, by: -36, cx: 3.4 } : { ax: 18, ay: -22, bx: 8, by: -24, cx: 4.4 }, 0.13);
+      this.darts = 1;
+      if (letter >= 0) this.on.touch?.(letter, 0.4);
+      yield 0.15;
+      cat.to({ ax: 13, ay: -38, bx: 9, by: -26, cx: 2 }, 0.2);
+      yield 0.24;
+    }
+  }
+  private *home(): Script {
+    const { cat } = this;
+    if (cat.y < -1) {
+      yield* this.turn(HOME);
+      cat.to('stand', 0.35);
+      cat.to({ pitch: 1.2, ha: 9, cy: -16.5, hy: -3 }, 0.4); // 아래를 내려다보고
+      yield 0.6;
+      cat.to({ ax: 14, ay: 2 }, 0.25); // 앞발을 슬쩍 뻗어 본 뒤
+      yield 0.35;
+      yield* this.hop(HOME, 0, { over: 7, ready: 0.24 });
+    }
+    yield* this.walk(HOME, 30);
+  }
+  /** 글자 안에 쏙 들어가 앉았다가, 글자 끝에 매달려 기어오르고, 꼭대기에서 꼬리를 늘어뜨립니다. */
+  private *climb(): Script {
+    const { cat, letters } = this;
+    if (!letters) return;
+    const bowl = letters.bowls.find((b) => b.r - b.l > 20);
+    const tops = letters.tops;
+    yield* this.pose('sit', 0.5, 0.5);
+    cat.prey = [(bowl ?? tops[0]).x, (bowl ?? tops[0]).y - 30]; // 저기 올라가 볼까
+    yield 0.9;
+    cat.flick();
+    yield 0.4;
+    cat.prey = null;
+    cat.to('crouch', 0.4);
+    cat.to({ pitch: -1.4 }, 0.3);
+    yield 0.4;
+    cat.wiggle = 0.9;
+    yield 0.8;
+    cat.wiggle = 0;
+    if (bowl) {
+      const x = bowl.x - 1.5;
+      yield* this.hop(x, bowl.y, { over: 16, ready: 0.12, letter: bowl.n });
+      yield* this.pose('sit', 0.5, 0.8);
+      cat.to({ yaw: -30 }, 0.5); // 글자 틀 사이로 이쪽저쪽 내다봅니다
+      yield 0.9;
+      cat.to({ yaw: 30, ha: -6 }, 0.45);
+      yield 0.6;
+      yield* this.swat(3, bowl.n);
+      yield* this.pose('wrap', 0.6, 0.8);
+      cat.greet();
+      yield 1.4;
+    }
+    const at = bowl ? tops.filter((l) => l.n > bowl.n) : tops.slice(0, 1);
+    const top = at[0] ?? tops[0];
+    yield* this.hang(top);
+    yield* this.pose('sit', 0.5, 0.7);
+    cat.to({ ha: 12, eye: 0.6 }, 0.4);
+    yield 0.5;
+    cat.to({ ha: 0, eye: 1 }, 0.3);
+    const rest = tops[tops.length - 1];
+    if (rest !== top) yield* this.across(tops.slice(tops.indexOf(top) + 1));
+    yield* this.lounge();
+    yield* this.home();
+  }
+  /** 조금 모자라게 뛰어 앞발로 매달렸다가, 뒷발을 버둥거리며 올라섭니다. */
+  private *hang(to: Ledge): Script {
+    const { cat } = this;
+    yield* this.turn(to.x);
+    cat.to('crouch', 0.3);
+    cat.to({ pitch: -1.6 }, 0.25);
+    yield 0.34;
+    cat.press(2.4);
+    yield 0.09;
+    cat.press(-3);
+    cat.to('leap', 0.15);
+    const sec = cat.leap(to.x - 5 * cat.face, to.y + 41, 3);
+    yield sec * 0.55;
+    cat.to('hang', 0.24);
+    yield sec * 0.45 + 0.01;
+    this.on.touch?.(to.n, 1.3);
+    cat.press(-2.2);
+    for (let i = 0; i < 5; i++) {
+      cat.to(i % 2 ? { ex: 5, ey: 4, fx: -9, fy: 10, rx: -6.5 } : { ex: -7, ey: 10, fx: 2, fy: 5, rx: -3 }, 0.2);
+      yield 0.2;
+    }
+    cat.press(1.4);
+    cat.to({ cy: -29, ry: -13, ex: 4, ey: -2, fx: -1, fy: 0 }, 0.2);
+    yield 0.18;
+    cat.to('tuck', 0.3);
+    cat.leap(to.x, to.y, 5, 420);
+    yield 0.5;
+    cat.to('crouch', 0.2);
+    cat.press(1.8);
+    this.on.touch?.(to.n, 0.7);
+    yield 0.34;
+  }
+  /** 글자 꼭대기를 징검다리처럼 건넙니다. */
+  private *across(steps: Ledge[], quick = false): Script {
+    const { cat } = this;
+    for (const to of steps) {
+      if (to.r - to.l > 26 && !quick) {
+        yield* this.hop(lerp(to.l, to.r, 0.3), to.at(lerp(to.l, to.r, 0.3)), { over: 12, ready: 0.22, letter: to.n });
+        cat.track = to.at;
+        yield* this.walk(lerp(to.l, to.r, 0.62), 24);
+        cat.track = null;
+      } else yield* this.hop(to.x, to.y, { over: quick ? 9 : 13, ready: quick ? 0.1 : 0.26, letter: to.n });
+    }
+  }
+  /** 꼭대기에 엎드려 꼬리를 아래로 늘어뜨리고 까딱입니다. */
+  private *lounge(): Script {
+    const { cat } = this;
+    cat.to('loaf', 0.7);
+    cat.to({ ta: 98, tc: 34, tl: 36, legs: 0.36 }, 0.8);
+    yield 0.8;
+    yield* this.yawn();
+    cat.wag = 1.7;
+    cat.greet();
+    yield 1.6;
+    cat.to({ ha: 12, hy: -3.4, eye: 0.35 }, 1);
+    yield 2.2;
+    cat.flick();
+    cat.to({ ha: -6, hy: -6.4, eye: 1, yaw: -24 }, 0.35);
+    yield 0.9;
+    cat.wag = 1;
+  }
+  private follow() {
+    const { cat, moth } = this;
+    cat.prey = [moth.v.x, moth.v.y];
+  }
+  private *watch(sec: number): Script {
+    for (let t = 0; t < sec; t += 0.03) {
+      this.follow();
+      yield 0.03;
+    }
+  }
+  /** 나비가 날아갈 곳. 좁은 화면에서도 밖으로 나가지 않게 합니다. */
+  private drift(x: number, y: number, sec: number) {
+    this.moth.to({ x: clamp(x, this.wall + 14, this.right - 16), y }, sec);
+  }
+  /** 전속력으로 달리다가 앞발로 버티며 미끄러져 멈춥니다. */
+  private *dash(to: number, pace = 230): Script {
+    const { cat } = this;
+    yield* this.turn(to);
+    cat.to('stand', 0.16);
+    cat.press(1.2);
+    const side = cat.face;
+    while ((to - cat.x) * side > 18) {
+      cat.pace = Math.min(pace, cat.pace + 14);
+      this.follow();
+      yield 0.03;
+    }
+    cat.to('crouch', 0.16);
+    cat.to({ ax: 21, bx: 17, rx: -13, ears: 0.5 }, 0.16);
+    cat.pace = 0;
+    yield 0.32;
+  }
+  /** 갑자기 날아든 나비를 쫓아 바닥과 글자 위를 뛰어다닙니다. */
+  private *hunt(): Script {
+    const { cat, moth, letters } = this;
+    const tops = letters?.tops ?? [];
+    moth.set({ x: HOME + 130, y: -150, on: 0 });
+    moth.to({ on: 1 }, 0.4);
+    this.drift(HOME + 34, -74, 2);
+    yield* this.pose('sit', 0.6, 0.7);
+    cat.flick(0);
+    cat.flick(1);
+    cat.to({ eye: 1.35 }, 0.2);
+    this.pop(cat.x + 4, -50);
+    this.glance();
+    yield* this.watch(0.8);
+    for (const [x, y] of [[20, -58], [-8, -62], [26, -52]]) {
+      this.drift(HOME + x, y, 0.8);
+      yield* this.watch(0.55);
+    }
+    cat.prey = null;
+    yield* this.swat(3);
+    // 바닥에서 덮치기
+    this.drift(HOME + 34, -44, 0.7);
+    cat.to('crouch', 0.35);
+    yield* this.watch(0.45);
+    cat.wiggle = 1;
+    yield* this.watch(0.7);
+    cat.wiggle = 0;
+    cat.prey = null;
+    this.drift(HOME - 40, -104, 0.8);
+    this.darts = 1;
+    yield* this.hop(Math.min(HOME + 20, this.right - 30), 0, { over: 34, ready: 0.06 });
+    yield* this.watch(0.35);
+    // 내 앞을 가로질러 끝까지 달려갔다가
+    const far = Math.max(this.wall + 16, -26);
+    this.drift(far + 6, -66, 1.5);
+    yield* this.dash(far + 14);
+    cat.prey = null;
+    this.drift(far + 40, -112, 0.7);
+    this.darts = 1;
+    yield* this.hop(far + 24, 0, { over: 44, ready: 0.08 });
+    yield* this.watch(0.4);
+    if (tops.length > 1) {
+      // 글자 위까지 따라 올라갑니다.
+      const first = tops[0];
+      this.drift(first.x + 4, first.y - 34, 1.6);
+      yield* this.dash(clamp(first.x - 26, far + 30, HOME + 10));
+      yield* this.watch(0.3);
+      cat.prey = null;
+      yield* this.hop(first.x, first.y, { over: 18, ready: 0.16, letter: first.n });
+      for (const [i, to] of tops.slice(1).entries()) {
+        this.drift(to.x + 12, to.y - 40 - (i % 2) * 8, 0.7);
+        yield* this.watch(0.16);
+        cat.prey = null;
+        yield* this.hop(to.x, to.y, { over: 16, ready: 0.12, letter: to.n });
+      }
+      const last = tops[tops.length - 1];
+      this.drift(last.x + 8, last.y - 58, 0.6);
+      yield* this.watch(0.35);
+      cat.prey = null;
+      yield* this.swat(4, last.n);
+      this.darts = 1;
+      const back = tops[Math.max(0, tops.length - 3)];
+      this.drift(back.x + 6, back.y - 52, 1);
+      yield* this.across(tops.slice(Math.max(0, tops.length - 3), -1).reverse(), true);
+    } else {
+      this.drift(HOME, -70, 1.4);
+      yield* this.dash(HOME - 6);
+    }
+    // 지쳐 앉으면 나비가 코끝에 내려앉습니다.
+    cat.to('sit', 0.45);
+    yield* this.watch(0.8);
+    cat.prey = null;
+    cat.to({ pitch: 0.2, ha: 0, yaw: 24, eye: 1 }, 0.4);
+    for (let t = 0; t < 1.1; t += 0.03) {
+      this.drift(cat.nose[0] + 1, cat.nose[1] - 3, 0.8);
+      yield 0.03;
+    }
+    this.perched = true;
+    cat.wag = 0.3;
+    cat.to({ eye: 1.3, pitch: 0.5, yaw: 12 }, 0.3);
+    yield 1.5;
+    cat.to({ eye: 0.3, ha: -10, pitch: -0.9, ears: 0.5 }, 0.45); // 에
+    yield 0.55;
+    this.perched = false;
+    this.darts = 1;
+    moth.set({ x: cat.nose[0], y: cat.nose[1] - 4 });
+    this.drift(cat.x + 40, cat.y - 70, 0.5);
+    cat.press(2.6);
+    cat.to({ eye: 0, ha: 17, hy: -2.4, pitch: 1.1, ears: 1 }, 0.09, 0.25); // 취
+    this.pop(cat.x + 16 * cat.face, cat.y - 22);
+    yield 0.4;
+    cat.to({ eye: 1, ha: 0, hy: -5, ears: 0, pitch: 0 }, 0.35);
+    cat.wag = 1;
+    yield* this.watch(0.5);
+    moth.to({ x: cat.x + 150, y: cat.y - 130 }, 2.6);
+    yield* this.watch(1.7);
+    moth.to({ on: 0 }, 0.6);
+    cat.prey = null;
+    cat.to({ ...SITUP }, 0.4);
+    yield 0.5;
+    cat.to({ ax: 15, ay: -20, ha: 9, pitch: 1.2, eye: 0, happy: 1 }, 0.4); // 아무 일 없었다는 듯
+    yield 0.4;
+    cat.lick = 1;
+    yield 1.5;
+    cat.lick = 0;
+    yield* this.pose('sit', 0.4, 0.4);
+    yield* this.home();
+  }
+  /** 두드리던 손을 멈추고 나비 쪽을 올려다봅니다. */
+  private glance() {
+    this.gaze(-13, 0.8, -0.7);
   }
   private *come(): Script {
     const { cat } = this;
@@ -498,8 +835,12 @@ export class Cover {
     yield 1.6;
   }
   private nextCat() {
-    const all: Record<string, () => Script> = { groom: () => this.groom(), nap: () => this.nap(), tumble: () => this.tumble(), pounce: () => this.pounce(), peek: () => this.peek(), stretch: () => this.catStretch() };
-    if (!this.catQueue.length) this.catQueue = Object.keys(all).sort(() => Math.random() - 0.5);
+    const all: Record<string, () => Script> = { climb: () => this.climb(), hunt: () => this.hunt(), groom: () => this.groom(), nap: () => this.nap(), tumble: () => this.tumble(), pounce: () => this.pounce(), peek: () => this.peek(), stretch: () => this.catStretch() };
+    if (!this.catQueue.length) {
+      // 놀기와 쉬기를 번갈아 합니다.
+      const [play, calm] = [['climb', 'hunt', 'pounce'], ['groom', 'nap', 'tumble', 'peek', 'stretch']].map((l) => l.sort(() => Math.random() - 0.5));
+      this.catQueue = play.flatMap((n, i) => [calm[i], n]);
+    }
     const name = this.catQueue.shift()!;
     const self = this;
     return (function* (): Script {
@@ -517,11 +858,19 @@ export class Cover {
     this.petting = false;
     this.me.hold = null;
     this.cupIn = 'ground';
-    this.cat.lick = this.cat.wiggle = this.cat.pace = this.cat.y = 0;
-    this.moth.to({ on: 0 }, 0.3);
-    this.cat.wag = 1;
+    this.perched = false;
+    this.calm();
     this.mine.run(this.pack());
-    this.its.run(this.chase());
+    const self = this;
+    const far = this.cat.y < -1 || this.cat.flying || Math.abs(this.cat.x - HOME) > 24;
+    this.its.run(
+      (function* (): Script {
+        while (self.cat.flying) yield 0.02;
+        if (self.cat.y < -1) yield* self.hop(HOME, 0, { over: 7, ready: 0.12 }); // 글자가 쓸려 나가기 전에 내려옵니다
+        else if (far) yield* self.dash(HOME);
+        yield* self.chase();
+      })(),
+    );
   }
   private *pack(): Script {
     const { me, lap, bag } = this;
@@ -652,6 +1001,7 @@ export class Cover {
       if (!this.mine.busy) this.mine.run(this.next());
       if (!this.its.busy) this.its.run(this.nextCat());
     }
+    this.darts = Math.max(0, this.darts - dt * 1.4);
     for (const s of [this.lap, this.bag, this.moth, this.me, this.cat]) s.step(dt);
   }
 
@@ -683,17 +1033,18 @@ export class Cover {
   }
   private flutter(p: Painter) {
     const { x, y, on } = this.moth.v;
-    const { t } = this;
-    const flap = 0.35 + 0.65 * Math.abs(Math.sin(t * 13));
-    p.group(x + Math.sin(t * 2.3) * 4, y + Math.sin(t * 3.7) * 3 + flap * 1.5, Math.sin(t * 1.9) * 16, on, on, () => {
-      for (const side of [-1, 1]) {
-        for (const [dx, dy, rx, ry] of [[3.1, -1.8, 2.9, 2.7], [2.4, 1.9, 2, 1.8]]) {
-          p.blob('edge', side * dx * flap, dy, rx * flap, ry, { grow: 0.5 });
-          p.blob('cord', side * dx * flap, dy, rx * flap, ry);
-        }
-        p.ink([[0, -2], [side * 1.6, -5]], 0.25);
-      }
-      p.dot(0, 0, 0.7, 2.6);
+    const { t, darts, perched } = this;
+    // 날 때는 빠르게 치다 잠깐 미끄러지고, 앉으면 천천히 접었다 폅니다.
+    const beat = perched ? 0.5 + 0.5 * Math.sin(t * 3.4) : 0.5 + 0.5 * Math.sin(t * (17 + darts * 9) + Math.sin(t * 1.7) * 2);
+    const flap = lerp(0.16, 1, perched ? beat * 0.8 : beat);
+    const [ox, oy] = perched ? [0, 0] : [Math.sin(t * 2.3) * 5 + Math.sin(t * 5.1) * 2, Math.sin(t * 3.7) * 4 - beat * 2.4];
+    const [nx, ny] = perched ? [this.cat.nose[0] + 1, this.cat.nose[1] - 1.6] : [x, y];
+    const k = (perched ? 0.52 : 0.62) * on;
+    p.group(nx + ox, ny + oy, perched ? -8 : Math.sin(t * 1.9) * 20 + 12, k, k, () => {
+      p.sprite('wing', 0.4, 0, -6 * (1 - beat), -flap, 1);
+      p.sprite('wing', 0, 0, 6 * (1 - beat), flap, 1);
+      p.dot(0, 0.6, 1.15, 4.8);
+      for (const side of [-1, 1]) p.ink([[side * 0.3, -3.6], [side * 1.4, -6.4], [side * 3, -8]], 0.42, { taper: 0.3 });
     });
   }
   private tune(p: Painter, t: number) {

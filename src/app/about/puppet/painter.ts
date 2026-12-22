@@ -395,7 +395,7 @@ export class Springs<T extends Record<string, number>> {
   to(goal: Partial<T>, sec = 0.6, bounce = 0) {
     for (const k in goal) {
       (this.goal as Record<string, number>)[k] = goal[k]!;
-      this.w[k] = 5.4 / sec;
+      this.w[k] = Math.min(5.4 / sec, 48); // 이보다 빠르면 한 걸음(1/120초) 안에서 튀어 오릅니다
       this.damp[k] = 1 - bounce;
     }
   }
