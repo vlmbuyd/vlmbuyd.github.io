@@ -81,15 +81,12 @@ function page(deg: number, bow: number) {
   const [mx, my] = [x * 0.5 - y * bow, y * 0.5 + x * bow];
   return `M0 0Q${n(mx)} ${n(my)} ${n(x)} ${n(y)}L${n(x + 10)} ${n(y - 8)}Q${n(mx + 10)} ${n(my - 8)} 10 -8Z`;
 }
-const TURN = [
-  page(-44, -0.14),
-  page(-58, -0.26),
-  page(-74, -0.3),
-  page(-92, -0.28),
-  page(-110, -0.18),
-  page(-126, -0.04),
-  page(-138, 0.08),
-];
+/** 책장이 넘어가는 사이사이. 처음과 끝은 천천히, 가운데는 빠르게 지나갑니다. */
+const TURN = Array.from({ length: 16 }, (_, i) => {
+  const u = i / 15;
+  const e = u * u * (3 - 2 * u);
+  return page(-44 - 94 * e, -0.14 - Math.sin(e * Math.PI) * 0.22 + e * 0.22);
+});
 
 /** 앉은 바닥의 왼쪽 끝이 (0, 0)입니다. */
 function Layer({
@@ -162,7 +159,7 @@ const Laptop = () => (
     <Stroke
       d={SITTER.lid}
       w={0.85}
-      fill="blue"
+      className={s.lid}
     />
   </>
 );
@@ -221,7 +218,7 @@ function Trouble() {
 function Side({ doing }: { doing: "laptop" | "read" }) {
   return (
     <>
-      <Layer>
+      <Layer className={s.breathe}>
         <Stroke
           d="M2 1C40 -2 80 3 112 0S140 1 150 -1"
           w={0.7}
@@ -271,18 +268,9 @@ function Side({ doing }: { doing: "laptop" | "read" }) {
       )}
       {doing === "laptop" && (
         <Layer>
+          {/* 쓰는 노트북과 같은 까만 뒤판. 한입 베어 문 사과만 은은하게 빛납니다. */}
           <g className={s.busy}>
-            {["M114 -72L120 -77", "M117 -81L126 -88", "M120 -90L125 -94"].map(
-              (d, i) => (
-                <path
-                  key={d}
-                  className={s.code}
-                  style={vars({ "--k": i })}
-                  d={d}
-                  strokeWidth={LINE * 0.6}
-                />
-              ),
-            )}
+            <path className={s.apple} d={SITTER.apple} />
           </g>
           <g className={s.busy}>
             {[

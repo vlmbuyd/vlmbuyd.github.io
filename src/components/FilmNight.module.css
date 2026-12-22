@@ -41,7 +41,7 @@
   stroke: none;
 }
 
-/* 한 컷의 길이. 끝나면 FilmNight 가 다음 컷으로 넘깁니다. 안의 움직임은 필름처럼 끊어 갑니다. */
+/* 한 컷의 길이. 끝나면 FilmNight 가 다음 컷으로 넘깁니다. 사람의 몸짓은 부드럽게 잇고, 빗줄기와 불꽃 같은 배경만 필름처럼 끊어 갑니다. */
 .reel {
   --reel: 7s;
   animation: reel var(--reel) linear;
@@ -106,7 +106,7 @@
 
 .fly {
   transform: translate(126px, 64px);
-  animation: fly var(--reel) steps(56) both;
+  animation: fly var(--reel) linear both;
 }
 @keyframes fly {
   from {
@@ -126,7 +126,7 @@
 }
 .bow {
   transform-origin: 216px 128px;
-  animation: bow 2.8s steps(8) infinite alternate;
+  animation: bow 2.8s ease-in-out infinite alternate;
 }
 @keyframes bow {
   from {
@@ -149,7 +149,7 @@
 }
 .swing {
   transform-origin: 80px 90px;
-  animation: swing 1.7s steps(8) infinite alternate;
+  animation: swing 1.7s ease-in-out infinite alternate;
 }
 @keyframes swing {
   from {
@@ -191,7 +191,7 @@
   }
 }
 .swim {
-  animation: swim 1.8s steps(9) infinite alternate;
+  animation: swim 1.8s ease-in-out infinite alternate;
 }
 @keyframes swim {
   from {
@@ -247,7 +247,7 @@
   }
 }
 .hover {
-  animation: hover 2.2s steps(12) infinite alternate;
+  animation: hover 2.2s ease-in-out infinite alternate;
 }
 @keyframes hover {
   from {
@@ -260,7 +260,7 @@
 /* 고릴라는 지나가는 비행기를 향해 팔을 휘두릅니다. */
 .swat {
   transform-origin: 102px 40px;
-  animation: swat 1.5s steps(8) infinite alternate;
+  animation: swat 1.5s var(--ease-in-out) infinite alternate;
 }
 @keyframes swat {
   from {

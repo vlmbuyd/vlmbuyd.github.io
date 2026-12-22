@@ -1,6 +1,6 @@
 """
 소개 페이지 첫머리의 그림. 바닥글과 서재에 앉아 있는 목도리 두른 작은 사람(src/components/Sitter.tsx)을 붓으로 크게 옮겼습니다.
-얼굴과 손을 자세히 그리지 않습니다. 둥근 머리, 노란 목도리, 세운 무릎, 파란 노트북이라는 실루엣이면 충분합니다.
+얼굴과 손을 자세히 그리지 않습니다. 둥근 머리, 노란 목도리, 세운 무릎, 사과가 빛나는 검은 노트북이라는 실루엣이면 충분합니다.
 대신 질감을 살립니다. 머리는 가마에서 흘러내리는 마른 붓 자국으로 채우고, 빛이 앉은 자리에 종이를 남기고, 둘레에 가는 올을 띄웁니다.
 고개, 목도리 자락, 팔, 고양이 꼬리는 움직이므로 겹을 나눕니다. (src/app/about/InkPortrait.tsx)
 쓰는 법: python3 scripts/ink/portrait.py [미리보기.png]
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
-from brush import BLUE, OCHRE, Sheet, bezier, spline, svg  # noqa: E402
+from brush import OCHRE, Sheet, bezier, spline, svg  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / 'public/about'
 BOX = (0, -30, 1080, 890)
@@ -43,8 +43,8 @@ TORSO = 'M27 -80C13 -68 5 -38 7 -2L58 -2C63 -30 62 -60 53 -78Z'
 LEG = 'M30 -1C46 -14 68 -43 83 -56C91 -62 100 -58 102 -48L111 -10L94 -8C92 -20 90 -30 86 -37L58 -1Z'
 FAR = 'M70 -36C80 -46 88 -56 96 -61C104 -66 112 -60 114 -51L125 -11L112 -9L100 -44Z'
 SHOE = 'M93 -9L110 -11C116 -10 126 -8 128 -1L92 -1Z'
-LAPTOP = 'M62 -58L101 -59L116 -71L79 -70Z'
-LID = 'M101 -59L116 -71L128 -106C129 -110 126 -111 123 -109L113 -102C111 -100 110 -98 109 -95Z'
+LAPTOP = 'M62 -58L101 -59L116 -69.5L79 -70Z'
+LID = 'M101 -59L117 -70L129 -106C130 -110 127 -111 124 -109.500L113.500 -103C111 -101.500 110 -99 109.500 -96Z'
 ARM = 'M24 -62C25 -45 34 -31 49 -30C62 -33 74 -44 84 -54L77 -64C69 -57 60 -51 53 -49C47 -52 45 -60 43 -68C36 -72 26 -70 24 -62Z'
 
 
@@ -73,13 +73,33 @@ def body(s):
     s.line(at([(93, -4), (110, -4.2), (126, -4)]), 3)
 
 
+APPLE = [((0, .56), (.2, .8), (.6, .84), (.86, .5)), ((.86, .5), (.4, .34), (.38, -.16), (.92, -.3)), ((.92, -.3), (.78, -.72), (.5, -1.04), (.24, -.98)), ((.24, -.98), (.12, -.92), (-.1, -.92), (-.22, -.98)),
+         ((-.22, -.98), (-.62, -1.06), (-1.02, -.34), (-.94, .14)), ((-.94, .14), (-.86, .74), (-.36, .84), (0, .56))]
+LEAF = [((-.04, .84), (-.12, 1.2), (.1, 1.5), (.46, 1.58)), ((.46, 1.58), (.56, 1.22), (.34, .9), (-.04, .84))]
+
+
+def apple(curves, corner=(101, -59), across=(16, -6.5), up=(7.5, -37), size=(0.3, 0.142), center=(0.53, 0.53)):
+    """노트북 뒤판에 비스듬히 누운 사과. 뒤판의 두 모서리 방향(across, up)을 따라 눕힙니다."""
+    q = np.concatenate([bezier(np.array(c, float), np.linspace(0, 1, 16)) for c in curves])
+    u, v = center[0] + q[:, 0] * size[0], center[1] + q[:, 1] * size[1]
+    return np.array(corner) + u[:, None] * np.array(across) + v[:, None] * np.array(up)
+
+
 def laptop(s):
     shape(s, LAPTOP, 5.5)
     s.line(at([(82, -66), (105, -67)]), 3)
     s.line(at([(77, -62.5), (101, -63.5)]), 3)
-    shape(s, LID, 6.5, color=BLUE)
-    for a, b in (((107, -73), (113, -78)), ((109.5, -81), (118, -87.5)), ((112.5, -90), (117, -93.5)), ((115, -98), (122, -103))):
-        s.line(at([a, b]), 4, taper=(0.1, 0.2))
+    lid = svg(LID, at)
+    s.line(lid, 17, white=True, taper=(0, 0), press=0)  # 뒤의 검은 글자와 붙어 보이지 않게 종이를 남깁니다
+    s.fill(lid, black=True, smooth=False)
+    s.line(lid, 6, taper=(0, 0), press=0.2)
+    s.hatch(at([(103, -61), (106, -74), (110, -92), (115, -103)]), at([(115, -70), (119, -82), (124, -97), (127, -108)]), 24, 1.1, trim=1.0, white=True, jitter=4)
+    s.line(at([(103.4, -62), (107, -76), (111.4, -95), (115, -101.4), (124.5, -107.4)]), 2.2, white=True, taper=(0.2, 0.3), press=0.4)
+    for part in (APPLE, LEAF):  # 한입 베어 문 사과. 또렷하게 보이도록 둘레의 긁힌 자국을 덮고, 빛은 화면에서 얹습니다.
+        s.fill(at(apple(part)), black=True, smooth=False)
+        s.line(at(apple(part)), 22, taper=(0, 0), press=0, wobble=0)
+    for part in (APPLE, LEAF):
+        s.fill(at(apple(part)), smooth=False)
 
 
 def arm(s):

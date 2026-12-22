@@ -7,6 +7,7 @@
 /* ── 표지: 먹으로 그린 종이 한 장 ── */
 .cover {
   position: relative;
+  z-index: 1; /* 아래 이야기 무대와 겹친 2px 를 덮어 실금을 가립니다 */
   isolation: isolate;
   overflow: hidden;
   padding-top: 30px;
@@ -44,11 +45,34 @@
   padding-bottom: clamp(56px, 5.4vw, 84px);
 }
 .ink {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1080 / 920;
+}
+.ink > * {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
   overflow: visible;
-  --nod: 0deg;
+}
+.ink:not([data-on]) canvas,
+.ink[data-on] > svg:first-child {
+  visibility: hidden;
+}
+.eye {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 5.6;
+  stroke-linecap: round;
+}
+.eye ellipse {
+  fill: var(--ink);
+  stroke: none;
+}
+.lit {
+  stop-color: var(--photo-white);
 }
 .hello {
   order: 1;
@@ -67,53 +91,6 @@
   font-size: 15.5px;
   line-height: 1.75;
 }
-.head {
-  transform-origin: 306px 356px;
-  transform: rotate(var(--nod));
-  transition: transform 520ms var(--ease);
-}
-.head :is(path, ellipse) {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 5.6;
-  stroke-linecap: round;
-}
-.head .up {
-  fill: var(--ink);
-  stroke: none;
-}
-.ink:not([data-look]) :is(.up, .shut),
-.ink[data-look=''] :is(.down, .shut),
-.ink[data-look='shut'] :is(.up, .down) {
-  visibility: hidden;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .arm {
-    transform-origin: 230px 480px;
-    animation: tap 4.6s steps(1) infinite;
-  }
-  .ribbon {
-    transform-origin: 350px 400px;
-    animation: sway 3.2s steps(8) infinite alternate;
-  }
-  .catTail {
-    transform-origin: 966px 836px;
-    animation: sway 3.6s steps(9) -1.4s infinite alternate;
-  }
-  .ink:not([data-live='true']) image,
-  :global([data-settling]) .ink image {
-    animation-play-state: paused;
-  }
-}
-@keyframes tap {
-  0%, 8%, 16%, 27%, 60%, 71%, 100% { transform: none; }
-  4%, 12%, 21%, 64%, 75% { transform: rotate(-1.5deg); }
-}
-@keyframes sway {
-  from { transform: rotate(-3.5deg); }
-  to { transform: rotate(6deg); }
-}
-
 /* ── 찢은 종이 끝. 구역 자체를 찢긴 모양으로 오려 내므로(Torn.tsx) 뒤 바탕의 결이 끊기지 않습니다. ── */
 .torn {
   position: absolute;
