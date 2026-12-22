@@ -1,0 +1,110 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px 20px;
+  margin-top: 14px;
+}
+.action {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 194px;
+  min-height: 52px;
+  padding: 12px 22px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  transition: transform 320ms var(--spring);
+}
+.action:active {
+  transform: translateY(2px) rotate(-0.6deg);
+}
+.action:focus-visible {
+  outline: 1.5px dashed var(--accent);
+  outline-offset: 6px;
+  border-radius: 16px;
+}
+.frame {
+  --sketch-fill: var(--surface);
+  --sketch-ink: var(--text-2);
+  --sketch-width: 2;
+  z-index: -2;
+}
+.icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil);
+}
+/* 손을 올리면 상자 안을 색연필로 한 번에 지그재그로 칠합니다. 떼면 빠르게 옅어집니다. */
+.hatch {
+  position: absolute;
+  z-index: -1;
+  inset: 3px 5px;
+  width: calc(100% - 10px);
+  height: calc(100% - 6px);
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  filter: url(#pencil);
+  transition: opacity 220ms var(--ease);
+}
+.hatch path {
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1.05;
+  transition: stroke-dashoffset 0s 220ms;
+}
+.action:is(:hover, :focus-visible) .hatch {
+  opacity: 0.28;
+}
+.action:is(:hover, :focus-visible) .hatch path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 620ms var(--ease);
+}
+.turn {
+  transform-origin: 14px 14px;
+  transition: transform 720ms var(--spring);
+}
+.action:is(:hover, :focus-visible) .turn {
+  transform: rotate(360deg);
+}
+.door {
+  transform-origin: 11.6px 20px;
+  transition: transform 420ms var(--spring);
+}
+.action:is(:hover, :focus-visible) .door {
+  transform: scaleX(0.45) skewY(12deg);
+}
+@media (max-width: 460px) {
+  .actions {
+    width: 100%;
+    max-width: 300px;
+    flex-direction: column;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .action,
+  .turn,
+  .door,
+  .hatch path {
+    transition: none;
+  }
+}
