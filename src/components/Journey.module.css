@@ -5,6 +5,13 @@
   gap: 12px;
   padding-bottom: 34px;
 }
+/* 오른쪽 새싹 소행성이 밑동까지 다 보이도록 자리를 줍니다. */
+@media (min-width: 721px) {
+  .head {
+    align-content: start;
+    min-height: 236px;
+  }
+}
 .head h2 {
   font-size: clamp(28px, 3.6vw, 44px);
   letter-spacing: -0.045em;
