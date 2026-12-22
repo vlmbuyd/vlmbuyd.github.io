@@ -51,7 +51,7 @@ const onLap = (hip: Pt, knee: Pt, fold: number): Rest => {
   const a = Math.atan2(knee[1] - hip[1], knee[0] - hip[0]);
   const [c, s] = [Math.cos(a), Math.sin(a)];
   const at = lerp(1.5, -7, fold); // 양반다리에서는 두 무릎 사이, 몸에 가까운 쪽에 얹습니다
-  return { x: knee[0] + s * 11.4 + c * at, y: knee[1] - c * lerp(11.4, 12.4, fold) + s * at, slope: -a / DEG - lerp(2, 1, fold) };
+  return { x: knee[0] + s * 11.4 + c * at + lerp(6, 0, fold), y: knee[1] - c * lerp(5.2, 12.4, fold) + s * at, slope: (-a / DEG) * lerp(0.3, 0.5, fold) };
 };
 /** 자세만 보고 미리 구한 무릎 자리. 손을 먼저 보내 둘 때 씁니다. */
 export const lapOf = (v: Pose): Rest => {
@@ -86,6 +86,7 @@ export class Person {
   private tap = [0, 0]; // 가까운 손, 먼 손
   private down = -1; // 지금 자판을 누르는 손
   private lastHand = 0;
+  private finger = [1, 2]; // 손마다 지금 자판을 누르는 손가락
   private key = 0.4;
   private left = 8;
   private drift = [0, 0];
@@ -144,6 +145,7 @@ export class Person {
         }
       } else {
         this.down = Math.random() < 0.78 ? 1 - this.lastHand : this.lastHand;
+        this.finger[this.down] = Math.floor(rand(0, 4));
         this.key = rand(0.05, 0.08);
         if (Math.random() < 0.35) this.driftGoal[this.down] = rand(-1, 1);
       }
@@ -275,7 +277,19 @@ export class Person {
     const g = this.gait * (1 - this.load);
     p.group(end[0], end[1], lerp(a, fore, g), 1, 1, () => {
       if (front) this.hold?.(p);
-      p.sprite(g > 0.6 ? 'hand-fist' : hand, 0, 0);
+      if (g > 0.6 || hand !== 'hand-type') p.sprite(g > 0.6 ? 'hand-fist' : hand, 0, 0);
+      else {
+        // 검지부터 새끼손가락까지, 먼 것부터 겹쳐 놓습니다. 누르는 손가락만 내려가고 나머지는 자판 위에 살짝 떠 있습니다.
+        const i = front ? 0 : 1;
+        const on = this.type;
+        for (let n = 0; n < 4; n++) {
+          const m = front ? 3 - n : n; // 가까운 손은 새끼손가락이, 먼 손은 검지가 앞에 옵니다
+          const lift = m === this.finger[i] ? lerp(-15, 9, this.tap[i]) : -3 + 3 * Math.sin(this.t * 2.1 + n * 1.7 + i * 2);
+          p.sprite('finger', 12.4 - n * 1.55, -6.2 + n * 2.3, 2 + n * 3 + on * lift, [1, 1.06, 1, 0.84][front ? n : 3 - n], 1);
+        }
+        p.sprite('hand-type', 0, 0);
+        if (!front) p.sprite('finger', 6.4, 2.6, 16, 0.74, 0.86); // 먼 손은 엄지가 이쪽에 있습니다
+      }
     });
     const rim = (s: number) => w(s) + 0.85 * clamp((s - 0.06) * (root ? 2.4 : 6));
     p.ribbon(dark ? 'paper' : 'edge', pts, rim, { grow: dark ? 0 : 0.25 });
@@ -291,9 +305,9 @@ export class Person {
     const { v } = b;
     const { wear } = this;
     const typing = this.type * (1 - this.gait);
-    const press = ([x, y]: Pt, i: number): Pt => [x + typing * this.drift[i] * 1.3, y - typing * (1.5 - this.tap[i] * 2.1)];
+    const press = ([x, y]: Pt, i: number): Pt => [x + typing * this.drift[i] * 1.3, y - typing * (0.6 - this.tap[i] * 0.9)];
     const mine = press(b.mine, 0);
-    const other = (root = 0) => this.arm(p, b.at(0.79, 7), press(b.theirs, 1), v.na + typing * (5 - this.tap[1] * 14), v.nk, this.farHand, false, root);
+    const other = (root = 0) => this.arm(p, b.at(0.79, 7), press(b.theirs, 1), v.na + typing * (1 - this.tap[1] * 3), v.nk, this.farHand, false, root);
     other();
     const hip = (dx: number): Pt => [b.hip[0] + v.rx + dx, b.hip[1] + v.ry];
     const torso = () => {
@@ -333,7 +347,7 @@ export class Person {
     if (this.lap && v.over < 0.5 && this.gait < 0.5) other(0.56);
     this.top(p, b, mine);
     this.glasses(p, mine, false);
-    this.arm(p, b.shoulder, mine, v.ma + typing * (5 - this.tap[0] * 14), v.mk, this.hand, true);
+    this.arm(p, b.shoulder, mine, v.ma + typing * (1 - this.tap[0] * 3), v.mk, this.hand, true);
   }
 
   /** 머리와 목도리 */
@@ -459,14 +473,14 @@ export class Person {
  * lid 1이면 펼친 채, 0이면 덮은 채입니다. 뒤판은 까맣고 사과만 은은하게 빛납니다.
  */
 const DECK = 37;
-const ACROSS: Pt = [15, -10];
+const ACROSS: Pt = [19, -18]; // 노트북의 너비가 뒤로 물러나는 방향. 위에서 살짝 내려다보아 자판이 보입니다
 export function laptop(p: Painter, { x, y, slope = 0, deg = 0, lid = 1, glow = 1, k = 1 }: Rest & { deg?: number; lid?: number; glow?: number; k?: number }) {
   p.group(x, y, deg, k, k, () => {
     const [c, s] = [Math.cos(slope * DEG) * DECK, Math.sin(slope * DEG) * DECK];
-    p.plate('keys', [-c / 40, s / 40, -ACROSS[0] / 18, -ACROSS[1] / 18, 0, 0]);
+    p.plate('keys', [-c / 40, s / 40, -ACROSS[0] / 24, -ACROSS[1] / 24, 0, 0]);
     p.ribbon('edge', [[1, 0.6], [-c * 0.5, s * 0.5 + 0.6], [-c - 0.6, s + 0.6]], 1.35); // 본체의 두께
     const a = lerp(-181.5 - slope, -76, lid) * DEG;
-    const L = lerp(DECK, 45, lid);
+    const L = lerp(DECK, 42, lid);
     const up: Pt = [Math.cos(a) * L, Math.sin(a) * L];
     const m: [number, number, number, number, number, number] = [ACROSS[0] / 24, ACROSS[1] / 24, -up[0] / 44, -up[1] / 44, 0, 0];
     p.plate('lid', m);
@@ -478,7 +492,7 @@ export function laptop(p: Painter, { x, y, slope = 0, deg = 0, lid = 1, glow = 1
 export const onKeys = ({ x, y, slope }: Rest) => {
   const [c, s] = [Math.cos(slope * DEG), Math.sin(slope * DEG)];
   const at = (u: number, v: number, lift: number): Pt => [x - c * u + ACROSS[0] * v - s * lift, y + s * u + ACROSS[1] * v - c * lift];
-  const [[mx, my], [nx, ny]] = [at(25, 0.1, 4), at(24, 0.95, 3)];
+  const [[mx, my], [nx, ny]] = [at(34, 0.16, 5), at(33, 0.8, 4)];
   return { mx, my, ma: -slope - 2, mk: 1, nx, ny, na: -slope, nk: 1 };
 };
 

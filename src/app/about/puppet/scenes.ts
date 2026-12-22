@@ -3,7 +3,7 @@
  * 좌표는 520 x 420 그림이고, 바닥(y = 402)을 0으로 삼아 위쪽이 음수입니다. 물건은 여기 크기에 맞춰 2.2배로 찍습니다.
  */
 import { Cat } from './cat';
-import { DEG, Player, clamp, during, ease, lerp, span, type Name, type Painter, type Pt, type Script, type Tint } from './painter';
+import { DEG, Player, Springs, clamp, during, ease, lerp, span, type Name, type Painter, type Pt, type Script, type Tint } from './painter';
 import { Person, SIT, STAND, laptop, spark, zzz, type Pose, type Wear } from './person';
 import type { Show } from './run';
 
@@ -780,140 +780,310 @@ class Together extends Scene {
 // ── 7. 만든 뒤에도 들여다보는 일 ──────────────────────────────────────
 const TOP = -186;
 const WOOD: Tint = [0.62, 0.42, 0.32];
+const [GAP, DOOR] = [222, 462]; // 다리가 끊긴 자리와 잠긴 문
+const LOOK: Partial<Pose> = { ...STAND, mx: 40, my: -126, ma: -92, mk: 1, nx: 6, ny: -75, head: -21, up: 1, gx: 1, gy: -1, tilt: -3, smile: 0 };
+/**
+ * 다리 위의 두 사람이 저마다 다른 이유로 멈춰 있습니다. 두 사람은 물음표만 띄우고, 무엇이 필요한지는 아래에서 들여다본 내가 알아냅니다.
+ * 잠긴 문의 열쇠는 고양이가 물어 오고, 끊긴 자리의 널빤지는 내가 받쳐 줍니다. 둘 다 문을 지나 문서에 닿으면 끝납니다.
+ */
 class Bridge extends Scene {
-  private me = this.add(ME, 268, 0.8, { ...STAND });
-  private user = this.add(friend('head-bob', 'clay'), -30, 0.42, STAND);
-  private plank = { x: 330, y: -8, deg: 0 };
-  private held = 0;
-  private laid = 0;
-  private ask = -9;
+  private me = this.add(ME, 296, 0.8, { ...STAND });
+  private crosser = this.add(friend('head-bob', 'clay'), -30, 0.42, STAND);
+  private knocker = this.add(friend('head-curl', 'sage', { legs: 'slacks' }), 412, 0.42, STAND);
+  private plank = { x: 330, y: -8 };
+  private held = 0; // 널빤지: 0 바닥, 1 손, 2 다리 위
+  private key = { x: 0, y: 0, deg: 0, at: 'none' as 'none' | 'cat' | 'me' | 'user' | 'lock' };
+  private open = new Springs({ door: 0 });
+  private stuck = { gap: -9, door: -9 }; // 물음표가 뜬 때
+  private thought: { name: 'think-plank' | 'think-key'; at: number; side: number } | null = null;
+  private crossed = false;
+  private through = false;
   private got = -9;
+  private fetch = false;
+  private back = false; // 고양이가 열쇠를 물고 곁에 왔습니다
+  private stand = 0.5; // 문 앞 사람이 일어선 때
   private lens = 1;
+  private gone = new Map<Person, number>(); // 문 안으로 들어선 때
   constructor() {
     super();
     this.me.hold = (p) => {
       if (this.lens > 0.5) p.sprite('lens', 8, 0, 108, 1.7); // 손잡이를 쥐고 알을 얼굴 앞에 세웁니다
     };
     this.cat = new Cat();
-    this.cat.x = 74;
-    this.cat.k = 0.82;
-    this.play(this.build(), this.walk(), this.pet());
+    this.cat.x = 190;
+    this.cat.k = 0.92;
+    this.play(this.help(), this.cross(), this.knock(), this.pet());
   }
+  private *until(done: () => boolean): Script {
+    while (!done()) yield 0.04;
+  }
+  private *go(o: Person, to: number, pace: number): Script {
+    o.face = to > o.x ? 1 : -1;
+    o.pace = pace;
+    while ((to - o.x) * o.face > 0) yield 0.03;
+    o.pace = 0;
+  }
+  /** 돋보기로 이리저리 들여다봅니다. */
+  private *watch(sec: number): Script {
+    this.lens = 1;
+    this.me.hand = 'hand-type';
+    this.me.to(LOOK, 0.55);
+    for (let i = 0; i < sec / 0.6; i++) {
+      yield 0.6;
+      this.me.to({ mx: i % 2 ? 38 : 45, my: i % 2 ? -124 : -131, head: i % 2 ? -18 : -25 }, 0.6);
+    }
+  }
+  private *notice(name: 'think-plank' | 'think-key'): Script {
+    this.lens = 0;
+    this.me.to({ mx: 22, my: -130, ma: -50, head: 4, gx: 0.5, gy: 0 }, 0.4); // 턱을 짚고 생각하다
+    yield 0.55;
+    this.thought = { name, at: this.t, side: -this.me.face };
+    this.me.to({ head: -10, smile: 1, mx: 26, my: -98 }, 0.25);
+    yield 0.9;
+  }
+  /** 고양이. 부탁을 받으면 달려가 열쇠를 물어 옵니다. */
   private *pet(): Script {
     const cat = this.cat!;
     for (;;) {
-      cat.to('sit', 0.6);
-      yield 3;
-      cat.to({ ha: -14, hy: -3 }, 0.5);
-      yield 2.4;
-      cat.to({ ax: 12, ay: -21, ha: 10, eye: 0, happy: 1 }, 0.5);
+      cat.face = 1;
+      cat.to('sit', 0.5);
+      cat.to({ pitch: -0.9 }, 0.5); // 나처럼 위를 올려다봅니다
+      yield* this.until(() => this.fetch);
+      cat.flick(0);
+      cat.flick(1);
+      cat.to({ yaw: 20, eye: 1.3, pitch: -0.5 }, 0.2);
+      yield 0.55;
+      cat.to({ yaw: 4 }, 0.15);
+      yield 0.12;
+      cat.face = -1;
+      cat.to('crouch', 0.2);
+      yield 0.25;
+      cat.press(-2.4);
+      cat.to('stand', 0.16);
+      cat.pace = 190;
+      yield* this.until(() => cat.x < -70);
+      cat.pace = 0;
+      yield* this.until(() => this.held === 2);
+      this.key.at = 'cat';
+      cat.face = 1;
+      cat.to('stand', 0.1);
+      cat.pace = 150;
+      yield* this.until(() => cat.x > this.me.x - 92);
+      cat.pace = 60;
+      yield* this.until(() => cat.x > this.me.x - 66);
+      cat.pace = 0;
+      cat.to('sit', 0.4);
+      cat.to({ pitch: -0.9, ha: -8 }, 0.4);
+      yield 0.35;
+      this.back = true;
+      yield* this.until(() => this.key.at !== 'cat');
+      cat.to({ happy: 1, eye: 0, hy: -3.4, ha: 6 }, 0.35); // 머리를 쓰다듬으면 눈을 감습니다
+      yield 1.5;
+      cat.to({ happy: 0, eye: 1, ha: 0, pitch: -0.9 }, 0.4);
+      yield* this.until(() => this.got > 0);
+      for (let i = 0; i < 3; i++) {
+        cat.press(-3);
+        yield 0.42;
+      }
+      cat.to('wrap', 0.7);
+      cat.to({ happy: 1, eye: 0 }, 0.4);
+      yield* this.until(() => this.got < 0);
+      yield* this.trot(190);
+    }
+  }
+  private *trot(to: number): Script {
+    const cat = this.cat!;
+    cat.to('stand', 0.4);
+    yield 0.2;
+    cat.face = to > cat.x ? 1 : -1;
+    cat.pace = 40;
+    yield* this.until(() => (to - cat.x) * cat.face < 1);
+    cat.pace = 0;
+  }
+  /** 끊긴 자리에서 멈추는 사람 */
+  private *cross(): Script {
+    const one = this.crosser;
+    yield 1.4;
+    for (;;) {
+      one.to(STAND, 0.2);
+      yield* this.go(one, GAP, 52);
+      one.to({ head: 16, tilt: 9, up: 1, gy: 1 }, 0.4);
+      this.stuck.gap = this.t;
+      yield* this.until(() => this.held === 2);
       yield 0.4;
-      cat.lick = 1;
-      yield 2.4;
-      cat.lick = 0;
-      cat.to('loaf', 0.7);
-      yield 3;
+      one.to({ head: -4, tilt: 2, gy: 0, smile: 1 }, 0.3);
+      yield* this.go(one, 356, 50);
+      this.crossed = true;
+      one.to({ head: -8 }, 0.4);
+      yield* this.until(() => this.got > 0);
+      yield* this.cheer(one, 0.1);
+      yield 0.5;
+      yield* this.enterDoor(one);
+      this.through = true;
+      yield* this.until(() => this.got < 0);
+      one.x = -30;
+      this.gone.delete(one);
+      yield 2;
     }
   }
-  private *walk(): Script {
-    const one = this.user;
-    const home = one.x;
-    yield 0.8;
+  /** 잠긴 문 앞에서 멈춘 사람 */
+  private *knock(): Script {
+    const one = this.knocker;
     for (;;) {
-      one.pace = 42;
-      one.to({ ...STAND, smile: 0 }, 0.3);
-      while (one.x < 222) yield 0.03;
-      if (this.laid < 0.98) {
-        one.pace = 0;
-        one.to({ head: 16, tilt: 9, up: 1, gy: 1 }, 0.4);
-        this.ask = this.t;
-        while (this.laid < 0.98) yield 0.05;
-        yield 0.35;
-        one.to({ head: -4, tilt: 2, gy: 0, smile: 1 }, 0.3);
+      yield 0.7;
+      one.to({ mx: 40, my: -112, ma: -30, nx: 40, ny: -90, na: -20, tilt: 6 }, 0.3);
+      yield 0.35;
+      for (let i = 0; i < 4; i++) {
+        one.to({ mx: i % 2 ? 40 : 46, tilt: i % 2 ? 5 : 9 }, 0.12);
+        yield 0.17;
       }
-      one.pace = 50;
-      while (one.x < 446) yield 0.03;
-      one.pace = 0;
-      this.got = this.t;
-      one.to({ mx: 32, my: -156, nx: 6, ny: -164, head: -14, smile: 1 }, 0.28, 0.25);
-      one.hand = one.farHand = 'hand-open';
-      for (let j = 0; j < 4; j++) {
-        for (let u = 0; u < 1; u += 0.1) {
-          one.hop = Math.sin(u * Math.PI) * 26;
-          yield 0.03;
-        }
-        one.hop = 0;
-        yield 0.1;
-      }
-      one.hand = one.farHand = 'hand-type';
-      one.to(STAND, 0.3);
-      one.pace = 60;
-      while (one.x < 580) yield 0.05;
-      one.pace = 0;
-      while (this.laid > 0.02) yield 0.1;
-      one.x = home;
-    }
-  }
-  private *build(): Script {
-    const { me } = this;
-    for (;;) {
-      // 돋보기를 들고 어디서 멈추는지 지켜봅니다.
-      this.lens = 1;
-      me.face = -1;
-      me.to({ ...STAND, mx: 40, my: -126, ma: -92, mk: 1, nx: 6, ny: -75, head: -21, up: 1, gx: 1, gy: -1, tilt: -3 }, 0.6);
-      yield 1.8;
-      for (let i = 0; i < 4 || this.t - this.ask > 60 || this.ask < 0; i++) {
-        me.to({ mx: i % 2 ? 38 : 45, my: i % 2 ? -124 : -131, head: i % 2 ? -18 : -25 }, 0.6);
-        yield 0.6;
-      }
-      while (this.t - this.ask > 6) yield 0.1;
-      yield 1.1;
-      this.lens = 0;
-      me.to({ mx: 22, my: -130, ma: -50, head: 4, gx: 0.5, gy: 0 }, 0.45); // 턱을 짚고 생각하다
-      yield 1.3;
-      me.to({ head: -10, mx: 26, my: -96 }, 0.25);
+      one.to({ ...STAND, head: 14, tilt: 6 }, 0.4);
+      this.stuck.door = this.t;
+      yield* this.until(() => this.crossed);
+      one.face = -1;
+      one.to({ ...STAND, head: -4 }, 0.4); // 건너온 사람을 돌아봅니다
+      yield* this.until(() => this.key.at === 'user');
+      one.to({ ...STAND, smile: 1, mx: 30, my: -104, ma: -30 }, 0.35);
+      yield 0.5;
+      one.face = 1;
+      one.to({ mx: 52, my: -80, ma: 0, tilt: 5 }, 0.35);
+      yield 0.5;
+      this.key.at = 'lock';
+      yield 0.25;
+      one.to({ ma: 60 }, 0.2);
       yield 0.3;
+      this.key.at = 'none';
+      this.open.to({ door: 1 }, 0.7, 0.2);
+      one.to(STAND, 0.3);
+      yield 0.4;
+      this.got = this.t;
+      yield* this.cheer(one, 0);
+      yield* this.enterDoor(one);
+      yield* this.until(() => this.got < 0);
+      one.x = 412;
+      this.gone.delete(one);
+      this.stand = this.t + 0.4;
+      yield 0.8;
+    }
+  }
+  /** 불빛 안으로 걸어 들어갑니다. */
+  private *enterDoor(one: Person): Script {
+    yield* this.go(one, DOOR - 2, 62);
+    this.gone.set(one, this.t);
+    yield 0.6;
+  }
+  private *cheer(one: Person, late: number): Script {
+    yield late;
+    one.to({ mx: 32, my: -156, nx: 6, ny: -164, head: -14, smile: 1 }, 0.28, 0.25);
+    one.hand = one.farHand = 'hand-open';
+    for (let j = 0; j < 4; j++) {
+      for (let u = 0; u < 1; u += 0.1) {
+        one.hop = Math.sin(u * Math.PI) * 24;
+        yield 0.03;
+      }
+      one.hop = 0;
+      yield 0.1;
+    }
+    one.hand = one.farHand = 'hand-type';
+    one.to(STAND, 0.3);
+  }
+  private *help(): Script {
+    const { me } = this;
+    const stoop: Partial<Pose> = { hy: -42, tilt: 52, curve: 30, mx: 66, my: -14, ma: 40, nx: 92, ny: -14, na: 40, head: 2, ax: -10, bx: 14 };
+    for (;;) {
+      // 문 앞에 선 사람부터 들여다보고, 고양이에게 열쇠를 부탁합니다.
+      me.face = 1;
+      yield* this.watch(0.6);
+      yield* this.until(() => this.stuck.door > 0);
+      yield* this.watch(1.2);
+      yield* this.notice('think-key');
+      me.face = -1;
+      me.hand = 'hand-open';
+      me.to({ ...STAND, mx: 46, my: -62, ma: 14, head: 14, smile: 1, tilt: 6 }, 0.4); // 저기, 부탁해
+      yield 0.35;
+      this.fetch = true;
+      yield 1.1;
+      // 끊긴 자리 앞에 멈춘 사람을 들여다봅니다.
+      this.fetch = false;
+      yield* this.watch(0.6);
+      yield* this.until(() => this.stuck.gap > 0);
+      yield* this.watch(1.2);
+      yield* this.notice('think-plank');
       me.face = 1;
       yield 0.2;
       me.hand = me.farHand = 'hand-fist';
-      me.to({ hy: -42, tilt: 52, curve: 30, mx: 66, my: -14, ma: 40, nx: 92, ny: -14, na: 40, head: 2, ax: -10, bx: 14 }, 0.55); // 널빤지를 집어
-      yield 0.6;
-      this.held = 1;
-      me.to({ ...STAND, hy: -74, tilt: 8, mx: 24, my: -94, ma: -40, nx: 52, ny: -94, na: -40, head: -6 }, 0.6);
+      me.to(stoop, 0.5); // 널빤지를 집어
       yield 0.55;
-      me.to({ ...STAND, mx: -14, my: -212, ma: -88, mk: -1, nx: 40, ny: -212, na: -88, head: -22, gy: -1, arm: 1.3 }, 0.7, 0.1); // 빈자리에 받쳐 줍니다
-      yield 0.8;
-      this.laid = 1;
-      const from = this.got;
-      me.to({ smile: 1 }, 0.4);
-      for (let i = 0; this.got === from; i++) {
-        me.to({ hy: i % 2 ? -78 : -80, head: i % 2 ? -26 : -19 }, 0.5);
-        yield 0.5;
-      }
-      yield 2.6;
-      this.laid = 0;
-      this.ask = -9;
-      me.to({ ...STAND, mx: 24, my: -94, ma: -40, mk: 1, nx: 52, ny: -94, na: -40, arm: 1 }, 0.6);
+      this.held = 1;
+      me.to({ ...STAND, hy: -74, tilt: 8, mx: 24, my: -94, ma: -40, nx: 52, ny: -94, na: -40, head: -6 }, 0.55);
       yield 0.5;
-      me.to({ hy: -42, tilt: 52, curve: 30, mx: 66, my: -14, ma: 40, nx: 92, ny: -14, na: 40 }, 0.5);
-      yield 0.5;
-      this.held = 0;
+      me.to({ ...STAND, mx: -14, my: -212, ma: -88, mk: -1, nx: 40, ny: -212, na: -88, head: -22, gy: -1, arm: 1.3, smile: 1 }, 0.65, 0.1); // 빈자리에 받쳐 줍니다
+      yield 0.75;
+      this.held = 2;
+      yield* this.until(() => this.crossed && this.back);
+      // 고양이가 물어 온 열쇠를 받고, 머리를 쓰다듬습니다.
+      me.to({ ...STAND, arm: 1 }, 0.45);
       me.hand = me.farHand = 'hand-type';
+      yield 0.2;
+      me.face = -1;
+      const down: Partial<Pose> = { ...STAND, hy: -46, tilt: 34, curve: 26, head: 8, ax: -12, bx: 16, smile: 1, nx: 34, ny: -44, na: 10 };
+      me.to({ ...down, mx: 56, my: -28, ma: 24, mk: 1 }, 0.5);
+      yield 0.55;
+      this.key.at = 'me';
+      me.to({ mx: 34, my: -52, nx: 62, ny: -46, na: 20 }, 0.35);
+      yield 0.35;
+      for (let i = 0; i < 4; i++) {
+        me.to({ nx: i % 2 ? 58 : 70, ny: i % 2 ? -47 : -44 }, 0.26);
+        yield 0.26;
+      }
+      me.to({ ...STAND, smile: 1 }, 0.4);
+      yield 0.25;
+      yield* this.go(me, 384, 74);
+      me.to({ ...STAND, mx: 10, my: -218, ma: -86, mk: -1, head: -24, gy: -1, arm: 1.36, smile: 1 }, 0.55, 0.1); // 위로 건넵니다
+      yield 0.7;
+      this.key.at = 'user';
+      yield 0.3;
+      me.to({ ...STAND, arm: 1, head: -20, smile: 1 }, 0.5);
+      yield* this.until(() => this.got > 0);
+      me.to({ mx: 40, my: -150, ma: -64, nx: 4, ny: -156, na: -104, head: -18, smile: 1 }, 0.3, 0.25);
+      me.hand = me.farHand = 'hand-open';
+      yield 1.3;
+      me.to({ ...STAND, head: -18, smile: 1 }, 0.5);
+      me.hand = me.farHand = 'hand-type';
+      yield* this.until(() => this.through);
+      yield 0.6;
+      // 다음 사람을 맞을 자리로 돌아갑니다.
+      this.stuck = { gap: -9, door: -9 };
+      this.crossed = this.through = this.back = false;
+      this.got = -9;
+      this.held = 0;
+      this.open.to({ door: 0 }, 0.6);
+      yield* this.go(me, 296, 60);
     }
   }
   protected tick(dt: number) {
-    const { me, plank } = this;
+    const { me, plank, key } = this;
+    this.open.step(dt);
     const k = me.k;
+    const hand = (o: Person, far = false): Pt => [o.x + (far ? o.v.nx : o.v.mx) * o.k * o.turned, (far ? o.v.ny : o.v.my) * o.k];
     const [ax, ay, bx, by] = [me.v.mx, me.v.my, me.v.nx, me.v.ny].map((v) => v * k);
-    const goal = this.laid ? { x: 290, y: TOP + 7 } : this.held ? { x: me.x + ((ax + bx) / 2) * me.turned, y: (ay + by) / 2 - 12 } : { x: 336, y: -9 };
-    const f = 1 - Math.exp(-dt * (this.held ? 22 : 9));
+    const goal = this.held === 2 ? { x: 290, y: TOP + 7 } : this.held ? { x: me.x + ((ax + bx) / 2) * me.turned, y: (ay + by) / 2 - 12 } : { x: 362, y: -9 };
+    const f = 1 - Math.exp(-dt * (this.held ? 22 : 7));
     plank.x += (goal.x - plank.x) * f;
     plank.y += (goal.y - plank.y) * f;
+    // 열쇠는 쥔 쪽을 따라갑니다.
+    if (key.at === 'none') return;
+    const [hx, hy] = hand(key.at === 'user' ? this.knocker : me);
+    const to = { cat: [key.x, key.y, 12], me: [hx + 8 * me.turned, hy + (hy < -120 ? -8 : 2), hy < -120 ? -90 : 70], user: [hx + 5 * this.knocker.turned, TOP + hy, -8], lock: [DOOR + 13, TOP - 30, 90] }[key.at];
+    const g = key.at === 'cat' ? 1 : 1 - Math.exp(-dt * 16);
+    key.x += (to[0] - key.x) * g;
+    key.y += (to[1] - key.y) * g;
+    key.deg += (to[2] - key.deg) * (1 - Math.exp(-dt * 12));
   }
   protected paint(p: Painter) {
-    const { t } = this;
+    const { t, key, cat } = this;
     this.floor(p);
-    this.stars(p, [96, -350], [330, -366], [214, -318]);
+    this.stars(p, [96, -350], [330, -372], [214, -330]);
     // 널빤지를 이어 만든 다리. 가운데 한 장이 비어 있습니다.
     const post = (x: number, i: number) => {
       const up = pop(t, 0.1 + i * 0.09);
@@ -924,16 +1094,43 @@ class Bridge extends Scene {
     };
     [35, 137, 239, 341, 443].forEach(post);
     [[35, 137], [341, 443]].forEach(([a, b]) => p.ink([[a + 5, TOP + 50], [(a + b) / 2, TOP + 72], [b - 5, TOP + 94]], 2, { alpha: ease(t - 0.6), tint: [4, 2.6, 2] }));
+    // 문. 열리면 안쪽의 불빛과 문서가 보입니다.
+    const up = pop(t, 0.9);
+    const door = this.open.v.door;
+    const lift = clamp((t - this.got) / 0.9) * (this.got > 0 ? 1 : 0);
+    if (up > 0.01) {
+      p.sprite('glow', DOOR, TOP - 34, 0, 11, 11, { alpha: 0.5 * clamp(door), tint: [1, 0.86, 0.56] });
+      this.put(p, 'doorway', DOOR, TOP, 0, up);
+      this.put(p, 'doc', DOOR, TOP - 28, 0, (1 - ease(lift * 1.4)) * 0.9 * clamp(door * 2));
+      p.sprite('door', DOOR - 23, TOP, 0, Q * up * lerp(1, 0.16, door), Q * up, {});
+    }
     [-16, 86, 188, 392, 494].forEach((x, i) => this.put(p, 'plank', x, TOP + 7 - 50 * (1 - ease((t - 0.3 - i * 0.1) * 3)), 0, 0.76 * ease((t - 0.3 - i * 0.1) * 3)));
-    const lift = clamp(1 - (t - this.got) / 0.7);
-    this.put(p, 'doc', 488, TOP - 34 - lift * 12 + wave(t, 3) * 3, wave(t, 4) * 5, pop(t, 0.9) * 1.25);
     this.put(p, 'plank', this.plank.x, this.plank.y, 0, pop(t, 0.7) * 0.76);
-    p.group(0, TOP, 0, 1, 1, () => this.enter(p, this.user));
+    this.put(p, 'doc', DOOR - 4, TOP - 44 - ease(lift) * 62 + wave(t, 3) * 3, wave(t, 4) * 5, ease(lift * 2) * 1.3 * (1 - span(t - this.got, 4.6, 5)));
+    p.group(0, TOP, 0, 1, 1, () => {
+      const inside = (o: Person, up: number, draw: () => void) => {
+        const k = 1 - ease((t - (this.gone.get(o) ?? 1e9)) / 0.45);
+        if (k * up > 0.01) p.group(DOOR, -20 * (1 - k), 0, k, k * up, () => p.group(-DOOR, 0, 0, 1, 1, draw));
+      };
+      inside(this.knocker, pop(t, this.stand), () => this.knocker.draw(p));
+      inside(this.crosser, 1, () => this.enter(p, this.crosser));
+    });
     this.show(p, this.me, 0.4);
-    if (this.cat) this.cat.draw(p);
-    const a = t - this.ask;
-    this.put(p, 'bubble-ask', 232, TOP - 78, 4, pop(a, 0.2, 0.35) * (1 - span(a, 4.6, 5)) * 0.95);
-    burst(p, 440, TOP - 92, (t - this.got) / 0.8, 5, 13);
+    if (cat) cat.draw(p);
+    if (key.at === 'cat') [key.x, key.y, key.deg] = [cat!.nose[0] + 4 * cat!.turned, cat!.nose[1] + 5, 8]; // 입에 물었습니다
+    if (key.at !== 'none') this.put(p, 'key', key.x, key.y, key.deg, key.at === 'cat' ? 0.72 : 0.94);
+    const ask = (x: number, at: number, gone: number) => {
+      const a = at > 0 ? t - at : 0;
+      this.put(p, 'bubble-ask', x, TOP - 78, 4, pop(a, 0.2, 0.35) * gone * 0.95);
+    };
+    ask(GAP + 10, this.stuck.gap, this.held === 2 ? 0 : 1);
+    ask(404, this.stuck.door, key.at === 'none' && !this.crossed ? 1 : 0);
+    const { thought } = this;
+    if (thought) {
+      const a = t - thought.at;
+      this.put(p, thought.name, this.me.x + thought.side * 66, -106 + wave(t, 3) * 1.5, 0, pop(a, 0, 0.4) * (1 - span(a, 1.9, 2.2)) * 1.25);
+    }
+    burst(p, DOOR - 4, TOP - 126, (t - this.got) / 0.8, 5, 13);
   }
 }
 
