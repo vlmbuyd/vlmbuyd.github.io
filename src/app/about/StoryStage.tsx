@@ -193,7 +193,6 @@ export default function StoryStage({ style, children }: { style?: CSSProperties;
       show: () => scene.current,
       ready: () => setLive(true),
       lost: () => setLive(false),
-      ring: 2.6,
       fall: 5,
     });
     opener.current = open;

@@ -263,34 +263,27 @@ def cloth(s, poly, radius, lines, seed, ang, n, wind=None, smooth=True):
         s.wind[..., 0] = np.where(m > 0, (255 * np.clip((xx - wind[0]) / (wind[1] - wind[0]), 0, 1) ** 1.2).astype(np.uint8), s.wind[..., 0])
 
 
-def knit(s, line, half, ribs, step=11.0, seed=1):
-    """뜨개 결. 목도리 길이를 따라 골을 파고, 골과 골 사이에 V 자 코를 한 코씩 얹습니다. half 는 길이에 따른 반폭입니다."""
+def brushed(s, line, half, creases, stripes=(), seed=1):
+    """붓으로 그은 천의 결. 목도리 길이를 따라 굵고 옅은 주름 몇 줄만 긋고, 자락 끝에는 흰 줄 두 개를 두릅니다. half 는 길이에 따른 반폭입니다."""
     r = np.random.default_rng(seed)
     q = np.asarray(spline(line))
     d = np.gradient(q, axis=0)
     d /= np.linalg.norm(d, axis=1)[:, None] + 1e-6
     nr = np.c_[-d[:, 1], d[:, 0]]
     w = np.interp(np.linspace(0, 1, len(q)), np.linspace(0, 1, len(half)), half)
-    run = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
-    on = cv2.erode(s.last, np.ones((3, 3), np.uint8))
-    base = cv2.inpaint(s.im[..., :3].copy(), cv2.bitwise_not(on) & cv2.dilate(on, np.ones((61, 61), np.uint8)), 3, cv2.INPAINT_TELEA).astype(float)  # 천 밖으로 나간 코도 천의 색을 씁니다
     keep = s.im.copy()
-    lanes = np.linspace(-1, 1, ribs + 1)
-    for u in lanes[1:-1]:
-        p = q + nr * (w * u)[:, None]
-        for i in range(0, len(p) - 6, 5):
-            v = at(base, p[i])
-            s.stroke(p[i:i + 7], 2.6, (v * 0.42, v * 0.42), taper=9)
-    for a, b in zip(lanes, lanes[1:]):
-        mid = (a + b) / 2
-        for x in np.arange(r.uniform(0, step), run[-1], step):
-            i = min(len(q) - 2, int(np.searchsorted(run, x)))
-            for side in (-1, 1):  # 코 하나는 양쪽에서 모이는 두 가닥
-                o = q[i] + nr[i] * w[i] * (mid + side * (b - a) * 0.4)
-                e = q[i] + nr[i] * w[i] * (mid + side * (b - a) * 0.06) + d[i] * step * 1.05
-                c0 = (o + e) / 2 + nr[i] * side * w[i] * (b - a) * 0.1
-                v = at(base, o) * (1.2 if side < 0 else 1.02) * r.uniform(0.92, 1.1)
-                s.stroke(spline([o, c0, e], 2.0), min(5.6, w[i] * (b - a) * 0.4), (v * 0.72, np.minimum(v + (c('#ffeec2') - v) * r.uniform(0.18, 0.34), 255)), taper=5)
+    for u, a, b, wide in creases:  # (폭에서의 자리, 시작, 끝, 굵기)
+        k = slice(int(a * len(q)), int(b * len(q)))
+        p = (q + nr * (w * u)[:, None])[k]
+        for _ in range(7):
+            o = p + r.normal(0, wide * 0.5, 2) + nr[k] * r.normal(0, wide * 0.4)
+            s.stroke(o, wide * r.uniform(0.4, 0.9), (c('#7a4c1f'), c('#5d3816')), taper=5)
+        s.stroke(p + nr[k] * wide * 1.5, wide * 0.8, (c('#f6dc9d'), c('#e2b364')), taper=5)
+    for t in stripes:
+        i = int(t * (len(q) - 1))
+        for v in np.linspace(-1, 1, 26):  # 짧은 붓질을 나란히 쌓은 흰 줄
+            o = q[i] + nr[i] * w[i] * v * 0.96
+            s.stroke(np.array([o - d[i] * 3.6, o, o + d[i] * 3.6]) + r.normal(0, 0.5, 2), 4.6, (c('#d9cba6'), c('#fff6dc') * r.uniform(0.9, 1)), taper=9)
     s.im[...] = np.where(s.last[..., None] > 127, s.im, keep)
 
 
@@ -314,58 +307,56 @@ def scarf_tail(s):
     ang = lambda p: np.arctan2(*d[int(np.argmin(((q - p) ** 2).sum(1)))][::-1])
     fringe(s, q[-1], nr[-1], d[-1], 9, 34, (2, 1, 1))
     cloth(s, [*(q + nr), *(q - nr)[::-1]], 24, [], 41, ang, 1100, (1150, 1440), smooth=False)
-    knit(s, line, (24, 33), 6, 10, 3)
+    brushed(s, line, (24, 33), [(-0.35, 0.06, 0.7, 3.4), (0.3, 0.2, 0.62, 2.6)], (0.8, 0.89), 3)
 
 
 def scarf(s):
     """목을 두 번 두른 목도리. 아래 겹을 먼저 놓고 위 겹을 비스듬히 얹습니다."""
     ang = lambda p: 0.08 + (p[0] - 1084) / 900
     cloth(s, [(976, 540), (1010, 532), (1086, 540), (1160, 534), (1192, 530), (1196, 560), (1160, 584), (1092, 594), (1022, 588), (982, 568)], 30, [], 43, ang, 900)
-    knit(s, [(972, 548), (1026, 564), (1092, 570), (1158, 562), (1202, 542)], (20, 25, 26, 25, 20), 5, 11, 4)
+    brushed(s, [(972, 548), (1026, 564), (1092, 570), (1158, 562), (1202, 542)], (20, 25, 26, 25, 20), [(0.3, 0.1, 0.75, 2.8)], seed=4)
     top = [(964, 512), (988, 474), (1052, 454), (1124, 456), (1184, 476), (1206, 512), (1190, 546), (1130, 556), (1052, 556), (988, 546)]
     under = s.mask([(x, y + 9) for x, y in top])  # 위 겹이 아래 겹에 드리우는 그늘
     a = (cv2.GaussianBlur(under, (0, 0), 5 * K).astype(np.float32) / 255 * 0.55)[..., None] * (s.im[..., 3:] > 0)
     s.im[..., :3] = (s.im[..., :3] * (1 - a)).astype(np.uint8)
     cloth(s, top, 44, [([(980, 520), (1060, 530), (1140, 526), (1196, 508)], 13, 6)], 42, ang, 1500)
-    knit(s, [(960, 506), (1022, 502), (1090, 504), (1156, 502), (1210, 508)], (34, 46, 50, 46, 34), 8, 11, 5)
+    brushed(s, [(960, 506), (1022, 502), (1090, 504), (1156, 502), (1210, 508)], (34, 46, 50, 46, 34), [(-0.42, 0.12, 0.55, 3), (0.02, 0.35, 0.94, 3.4), (0.5, 0.08, 0.66, 3.2)], seed=5)
 
 
 def hair(s):
-    """둥글고 부스스한 까만 머리. 가마에서 사방으로 흘러 뭉치 끝이 조금씩 뻗칩니다."""
-    crown, mid = np.array([1064, 292.0]), np.array([1084, 374.0])
-    m = s.mask([mid + np.array([np.cos(a) * 122, np.sin(a) * 112 + (12 if np.sin(a) > 0.3 else 0)]) for a in np.linspace(0, 2 * np.pi, 15)[:-1]])
+    """짧게 다듬은 까만 머리. 가마에서 아래로 가지런히 흐르고, 목덜미로 갈수록 좁아집니다."""
+    crown = np.array([1070, 272.0])
+    m = s.mask([(1084, 260), (1140, 268), (1186, 302), (1206, 356), (1200, 408), (1182, 446), (1160, 478), (1084, 490), (1010, 478), (986, 446), (968, 408), (962, 356), (982, 302), (1028, 268)])
     s.over(np.broadcast_to(c('#06090f'), (s.h, s.w, 3)), m)
     lo, md, hi, gold = c('#05070c'), c('#131b28'), c('#5b738c'), c('#ffdf9c')
-    tufts = []
-    for _ in range(400):
-        a, k = rng.uniform(0, 2 * np.pi), rng.uniform(0, 1) ** 0.6
-        tufts.append(mid + np.array([np.cos(a) * 110, np.sin(a) * 102]) * k)
-    tufts.sort(key=lambda p: -np.hypot(*(p - crown)))
-    for root in tufts:
-        out = root - crown
-        far = np.hypot(*out) / 130
-        rim = np.clip((np.hypot(*((root - mid) / (122, 112))) - 0.62) / 0.38, 0, 1)
-        side = (root[0] - mid[0]) / 118
-        a0 = np.arctan2(out[1] + 34, out[0] + 6 * side) + rim * 0.55 * np.clip(side * 3, -1, 1)  # 둘레에서는 두상을 감싸며 돕니다
-        ln = rng.uniform(34, 58)
-        curl = rng.normal(0.5 * np.clip(side * 3, -1, 1), 0.22)
-        flip = rim * rng.uniform(-0.5, 0.5)
-        gloss = np.exp(-((np.hypot(*(out / (1.15, 1))) - 70) / 24) ** 2)
-        lit = np.clip(0.16 + 0.6 * gloss + 0.34 * max(side, 0) - 0.14 * far, 0.05, 1)
-        tone = rng.uniform(0.5, 1.25)
-        for j in range(40):
-            u = rng.normal(0, 1)
-            p = root + np.array([-np.sin(a0), np.cos(a0)]) * u * 7 + rng.normal(0, 2, 2)
-            v = np.exp(-(u - 0.4) ** 2 / 0.6)
-            b = md + (hi - md) * np.clip(lit * v * tone, 0, 1) * rng.uniform(0.35, 1)
-            if side > 0.55 and rim > 0.4 and u > 0 and rng.random() < 0.45:
-                b = b + (gold - b) * rng.uniform(0.25, 0.9)
-            s.stroke(bend(p, a0 - u * 0.16, ln * rng.uniform(0.7, 1.1), curl + flip, 8), rng.uniform(1.3, 2.8), (lo + (md - lo) * lit, b), (0, 0.25 + 0.6 * rim, 0.02))
-    for a, ln, curl in ((-2.0, 58, -0.9), (-1.72, 50, 0.7), (-2.75, 50, -0.7), (-0.6, 46, 0.8), (-1.3, 40, 1.0)):  # 작은 사람에게도 있는, 가볍게 뜬 몇 올
-        p = mid + np.array([np.cos(a) * 112, np.sin(a) * 104])
-        for j in range(7):
-            u = rng.normal(0, 1)
-            s.stroke(bend(p + np.array([-np.sin(a), np.cos(a)]) * u * 3, a - u * 0.12, ln * rng.uniform(0.7, 1.1), curl, 9), rng.uniform(1.4, 2.4), (lo, hi if rng.random() < 0.6 else gold * 0.8), (0, 1, 0.05))
+    keep = s.im.copy()
+    n = 260
+    for j, i in enumerate(rng.permutation(n * 3)):  # 가마에서 목덜미까지 이어지는 긴 머릿결
+        a = (i % n) / n * 2 * np.pi + rng.normal(0, 0.02)
+        rad = np.array([np.cos(a), np.sin(a)])
+        side = np.clip(rad[0], -1, 1)
+        low = 490 - 30 * abs(side) ** 2
+        end = np.array([1084 + side * (118 if rad[1] < 0.2 else 100), max(low - 8, 380)]) if rad[1] > -0.35 else np.array([1084 + side * 128, 400 + 30 * rng.uniform()])
+        c1 = np.array([1084, 352]) + rad * np.array([172, 128])
+        c2 = np.array([1084 + side * 128, 380.0])
+        t = np.linspace(0.02, 1, 26)[:, None]
+        p = (1 - t) ** 3 * crown + 3 * (1 - t) ** 2 * t * c1 + 3 * (1 - t) * t ** 2 * c2 + t ** 3 * end
+        for u in rng.normal(0, 3.2, 3):
+            q = p + (u, u * 0.3)
+            f = rng.uniform(0, 0.45)
+            q = q[int(f * 26):int((f + rng.uniform(0.35, 0.6)) * 26)]
+            if len(q) < 4:
+                continue
+            gloss = np.exp(-((q[len(q) // 2][1] - 344 - 10 * abs(side)) / 26) ** 2)
+            lit = np.clip(0.1 + 0.62 * gloss + 0.3 * max(side, 0), 0.04, 1) * rng.uniform(0.4, 1.2)
+            b = md + (hi - md) * np.clip(lit, 0, 1)
+            if side > 0.72 and rng.random() < 0.3:
+                b = b + (gold - b) * rng.uniform(0.2, 0.7)
+            s.stroke(q, rng.uniform(1.3, 2.7), (lo + (md - lo) * min(lit, 1), b), taper=5)
+    s.im[...] = np.where(m[..., None] > 127, s.im, keep)
+    for x in np.linspace(1000, 1168, 60):  # 목덜미의 짧은 머리 끝
+        y = 478 + 10 * (1 - ((x - 1084) / 90) ** 2)
+        s.stroke(bend(np.array([x, y - 10]) + rng.normal(0, 2, 2), np.pi / 2 + (1084 - x) / 420, rng.uniform(12, 22), 0, 5), rng.uniform(1.6, 2.8), (lo, md))
 
 
 # ── 고양이 ────────────────────────────────────────────────────────────
@@ -417,7 +408,7 @@ def cat(s):
     band = [(1398, 678), (1432, 700), (1474, 708), (1516, 700), (1548, 676)]
     q = np.asarray(spline(band))
     cloth(s, [*(q + (0, -21)), *(q + (0, 23))[::-1]], 22, [], 44, lambda p: 0, 500, smooth=False)
-    knit(s, band, (18, 22, 22, 22, 18), 4, 13, 7)
+    brushed(s, band, (18, 22, 22, 22, 18), [(0.1, 0.1, 0.7, 2.6)], seed=7)
 
 
 TAIL = 380  # 곧게 편 꼬리의 길이. 그림에서는 CAT 배율만큼 줄어듭니다.

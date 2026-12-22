@@ -37,7 +37,7 @@ export class Cover {
   private petting = false;
   leaving = false;
   private slip = -1; // 다 떠난 뒤 남은 컵과 바닥 선이 쓸려 나가는 정도
-  private queue: string[] = ['stretch', 'doze', 'cross', 'aha'];
+  private queue: string[] = ['push', 'stretch', 'glasses', 'doze', 'cross', 'aha'];
   private last = '';
   private catQueue: string[] = ['climb', 'hunt', 'groom'];
   private moth = new Springs({ x: 0, y: 0, on: 0 });
@@ -52,6 +52,7 @@ export class Cover {
   constructor(private on: { sweep?: () => void; gone?: () => void; touch?: (letter: number, force: number) => void } = {}) {
     this.cat.x = HOME;
     this.me.type = 1;
+    this.me.s.set({ specs: 1 });
     this.me.lap = (p) => {
       if (this.packed) return;
       const { lid, deg, k, free, x, y } = this.lap.v;
@@ -77,7 +78,7 @@ export class Cover {
     yield sec;
   }
   private next() {
-    const all: Record<string, () => Script> = { doze: () => this.doze(), stretch: () => this.stretch(), cross: () => this.cross(), sip: () => this.sip(), aha: () => this.aha(), think: () => this.think(), scratch: () => this.scratch(), hum: () => this.hum(), pet: () => this.pet() };
+    const all: Record<string, () => Script> = { doze: () => this.doze(), stretch: () => this.stretch(), cross: () => this.cross(), sip: () => this.sip(), aha: () => this.aha(), think: () => this.think(), scratch: () => this.scratch(), push: () => this.push(), glasses: () => this.glasses(), hum: () => this.hum(), pet: () => this.pet() };
     let name = this.queue.shift();
     if (!name) {
       const names = Object.keys(all).filter((n) => n !== this.last && !(n === 'pet' && (this.crossed || this.playing)));
@@ -260,6 +261,44 @@ export class Cover {
     yield 1.2;
     me.to({ up: 0, head: 9 }, 0.5);
     yield 1;
+  }
+
+  /** 흘러내린 안경을 손끝으로 밀어 올립니다. */
+  private *push(): Script {
+    const { me } = this;
+    if (me.v.specs < 0.5) return yield* this.glasses();
+    me.type = 0;
+    me.to({ mx: 81, my: -86, ma: -128, head: 3 }, 0.55);
+    yield 0.6;
+    me.to({ mx: 79.5, my: -89, head: -3 }, 0.2);
+    yield 0.45;
+    me.to({ mx: 86, my: -78, ma: -90, head: 0 }, 0.35);
+    yield 0.25;
+  }
+
+  /** 안경을 벗었다가, 다음 차례에는 다시 씁니다. */
+  private *glasses(): Script {
+    const { me } = this;
+    const on = me.v.specs > 0.5;
+    me.type = 0;
+    if (on) {
+      me.to({ mx: 81, my: -87, ma: -128, up: 1, head: 2 }, 0.55);
+      yield 0.62;
+      me.to({ specs: 0 }, 0.5);
+      me.to({ mx: 90, my: -72, ma: -104, eye: 0 }, 0.5);
+      yield 0.7;
+      me.to({ eye: 1, head: -6 }, 0.4); // 눈을 꼭 감았다 뜨고 먼 데를 봅니다
+      yield 0.9;
+    } else {
+      me.to({ mx: 90, my: -72, ma: -104, up: 1 }, 0.45);
+      yield 0.45;
+      me.to({ specs: 1 }, 0.55);
+      me.to({ mx: 80, my: -88, ma: -128, head: 3 }, 0.5);
+      yield 0.7;
+      me.to({ head: -2 }, 0.3);
+      yield 0.35;
+    }
+    me.to({ head: 0, up: 0 }, 0.4);
   }
 
   private *scratch(): Script {

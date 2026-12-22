@@ -9,6 +9,7 @@
 import type { CSSProperties } from 'react';
 import clsx from 'clsx';
 import { LINE, Stroke, sparkle, tones } from './sketch/PencilStroke';
+import { SITTER } from './sketch/sitterParts';
 import { COSMOS } from '@ds/tokens';
 import s from './Wizard.module.css';
 
@@ -91,7 +92,7 @@ export default function Wizard() {
             {/* 목도리 끝이 뒤로 나부낍니다. 날 때만 펄럭입니다. */}
             <g className={s.tail}>
               <Stroke d="M30 -82C18 -86 4 -82 -10 -90C-6 -82 -2 -76 -10 -68C4 -68 16 -72 30 -74Z" w={0.85} fill="ochre" />
-              <Stroke d="M-4 -84L-12 -80M-2 -76L-10 -72" w={0.45} />
+              <path className={tones.light} d="M4 -85.5L6 -70M-1.5 -85.5L0.5 -69" strokeWidth={LINE * 0.55} />
             </g>
             {/* 지팡이 꼬리에 묶은 리본 두 가닥 */}
             <g className={s.ribbons}>
@@ -107,11 +108,11 @@ export default function Wizard() {
             <Stroke d="M56 -15L66 -12C72 -12 78 -10 79 -5C72 -4 62 -4 54 -6Z" w={0.9} fill="paper" />
           </g>
           <g filter="url(#pencil)">
-            {/* Sitter 와 같은 얼굴. 머리 위 삐친 머리카락만 모자 아래로 숨깁니다. */}
-            <Stroke d="M30 -100C30 -116 42 -124 54 -121C62 -119 66 -113 65 -106L70 -99L65 -96C65 -88 59 -83 50 -84C41 -85 32 -90 30 -100Z" w={0.9} fill="paper" />
-            <path className={s.hair} d="M66 -110C60 -109 56 -112 54 -117C52 -110 47 -105 41 -103C40 -98 38 -94 34 -90C24 -92 19 -101 21 -111C23 -124 36 -133 50 -131C60 -130 67 -122 66 -110Z" strokeWidth={LINE * 0.8} />
-            <Stroke d="M22 -104L15 -101M25 -96L19 -91" w={0.7} />
-            <Stroke d="M57 -102Q60 -104 62 -102" w={0.75} />
+            {/* Sitter 와 같은 얼굴. 머리 위쪽은 모자 아래로 숨깁니다. */}
+            <Stroke d={SITTER.face} w={0.9} fill="paper" />
+            <path className={s.hair} d={SITTER.hair} strokeWidth={LINE * 0.8} />
+            <Stroke d={SITTER.ear} w={0.6} fill="paper" />
+            <Stroke d="M57.6 -103L57.8 -99.4" w={0.85} />
             {/* 끝이 뒤로 휜 고깔모자와 챙. 모자에는 겨자색 반짝임을 하나 꿰매 달았습니다. */}
             <g className={s.hat}>
               <Stroke d="M27 -118C30 -132 22 -150 2 -162C26 -160 48 -148 59 -129C62 -124 64 -121 64 -118Z" w={0.9} fill="lavender" />

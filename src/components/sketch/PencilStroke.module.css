@@ -33,3 +33,7 @@
 .ink {
   fill: var(--text);
 }
+/* 까만 머리나 칠한 목도리 위에 긋는 밝은 획 */
+.light {
+  stroke: var(--surface);
+}

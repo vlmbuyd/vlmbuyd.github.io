@@ -17,9 +17,6 @@ import s from "./Sitter.module.css";
 
 export type Doing = "laptop" | "read" | "write";
 
-const HAIR =
-  SITTER.hair;
-
 const CLOUDS = [
   <Stroke
     key="a"
@@ -111,12 +108,12 @@ function Layer({
 function Head({ moody }: { moody?: boolean }) {
   return (
     <Layer className={s.head}>
-      <Face moody={moody} />
+      <Face moody={moody} glasses />
     </Layer>
   );
 }
 
-function Face({ moody }: { moody?: boolean }) {
+function Face({ moody, glasses }: { moody?: boolean; glasses?: boolean }) {
   return (
     <>
       <Stroke
@@ -124,23 +121,22 @@ function Face({ moody }: { moody?: boolean }) {
         w={0.9}
         fill="paper"
       />
-      <path className={s.hair} d={HAIR} strokeWidth={LINE * 0.8} />
-      <Stroke
-        d={SITTER.strays}
-        w={0.7}
-      />
-      <Stroke d={SITTER.eye} w={0.75} className={s.eyeDown} />
-      <Stroke d="M57 -102L61 -103" w={0.75} className={s.eyeUp} />
+      <path className={s.hair} d={SITTER.hair} strokeWidth={LINE * 0.8} />
+      <path className={tones.light} d={SITTER.shine} strokeWidth={LINE * 0.6} />
+      <Stroke d={SITTER.ear} w={0.6} fill="paper" />
+      <Stroke d={SITTER.eye} w={0.7} className={s.eyeDown} />
+      <Stroke d="M57.6 -103L57.8 -99.4" w={0.85} className={s.eyeUp} />
       {moody && (
         <>
-          <Stroke d="M55 -104L61 -101L55 -98" w={0.7} className={s.eyeStuck} />
+          <Stroke d="M55 -103.4L60.4 -100.8L55 -98.4" w={0.6} className={s.eyeStuck} />
           <Stroke
-            d="M55 -100Q58.5 -105 62 -100"
-            w={0.75}
+            d="M54.8 -99.6Q57.8 -104 60.8 -99.6"
+            w={0.7}
             className={s.eyeSolved}
           />
         </>
       )}
+      {glasses && <Stroke d={SITTER.glasses} w={0.42} />}
     </>
   );
 }
@@ -249,6 +245,8 @@ function Side({ doing }: { doing: "laptop" | "read" }) {
           w={0.9}
           fill="ochre"
         />
+        <Stroke d={SITTER.scarfFold} w={0.5} />
+        <path className={tones.light} d={SITTER.stripes} strokeWidth={LINE * 0.55} />
         {doing === "read" ? <Book /> : <Laptop />}
       </Layer>
       {doing === "read" && (

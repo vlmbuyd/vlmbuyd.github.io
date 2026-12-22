@@ -32,6 +32,7 @@
   text-align: center;
   font: 400 min(33vw, 500px)/0.86 var(--font-serif);
   letter-spacing: -0.045em;
+  color: color-mix(in oklab, var(--ink), var(--paper) 24%); /* 까만 머리와 고양이가 글자에 묻히지 않게 한 톤 옅습니다 */
   pointer-events: none;
   user-select: none;
 }

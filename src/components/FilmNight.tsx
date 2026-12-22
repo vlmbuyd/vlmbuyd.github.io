@@ -248,7 +248,8 @@ const CUTS: { name: string; scene: ReactNode }[] = [
   },
 ];
 
-const HAIR = 'M29 -88C21 -98 21 -118 33 -128C46 -139 72 -138 83 -124C92 -112 91 -96 83 -88C76 -80 38 -79 29 -88Z';
+/** Sitter 와 같은, 목덜미까지 짧게 다듬은 머리 */
+const HAIR = 'M34 -84C29 -90 24 -96 22 -104C18 -122 32 -139 56 -139C80 -139 94 -122 90 -104C88 -96 83 -90 78 -84C70 -79 42 -79 34 -84Z';
 /** 머리와 몸의 크기는 옆모습으로 앉은 Sitter 의 비율(머리 너비가 몸 높이의 절반 남짓)에 맞춥니다. */
 const HEAD = 'translate(56 -80) scale(0.72) translate(-56 80)';
 const BODY = 'translate(56 0) scale(0.88 1) translate(-56 0)';
@@ -310,12 +311,13 @@ export default function FilmNight() {
       <Layer className={s.head}>
         <g transform={HEAD}>
           <path className={s.hair} d={HAIR} strokeWidth={LINE} />
-          <Stroke d="M27 -101L18 -99M29 -92L20 -87M52 -136L47 -144M60 -137L61 -145M87 -98L96 -95M85 -91L92 -85" w={0.9} />
+          <path className={tones.light} d="M36 -124C31 -117 30 -109 32 -101M46 -127C43 -121 42 -114 43 -108" strokeWidth={LINE * 0.9} />
         </g>
       </Layer>
       <Layer className={s.back}>
         <g transform={BODY}>
           <Stroke d="M61 -66L76 -68C80 -56 80 -46 78 -34L65 -34C67 -46 65 -56 61 -66Z" w={0.9} fill="ochre" />
+          <path className={tones.light} d="M67.5 -48L78 -48.5M67 -42.5L77.5 -43" strokeWidth={LINE * 0.55} />
           <Stroke d="M34 -85C46 -77 68 -77 79 -85C85 -80 84 -70 78 -67C66 -62 46 -62 35 -67C29 -71 29 -80 34 -85Z" w={1} fill="ochre" />
         </g>
       </Layer>
