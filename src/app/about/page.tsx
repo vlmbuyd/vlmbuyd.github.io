@@ -5,6 +5,7 @@ import clsx from 'clsx';
 import BrandIcon from '@/components/BrandIcon';
 import CopyMail from '@/components/CopyMail';
 import { lineBreaks } from '@/components/Lines';
+import Screen from '@/components/Screen';
 import SketchFrame from '@/components/sketch/SketchFrame';
 import SocialLinks from '@/components/SocialLinks';
 import { TRAITS } from '@/data/about';
@@ -13,6 +14,7 @@ import { SKILLS } from '@/data/resume';
 import { SITE } from '@/data/site';
 import { getArchive } from '@/lib/content';
 import Cover from './Cover';
+import LikesStage from './LikesStage';
 import NightHill from './NightHill';
 import NightSky from './NightSky';
 import StoryStage from './StoryStage';
@@ -30,29 +32,37 @@ const text = copy['/about'];
 type Field = keyof typeof text;
 const T = ({ field }: { field: Field }) => <span data-page-field={field}>{lineBreaks(text[field])}</span>;
 
-/** 기능 제안 25건. 팀원이 직접 쓴 21건에 색을 칠합니다. */
-function Proposals() {
+/** 배포 직전 이틀 동안 실제로 끝낸 일 67가지 가운데 열 가지 */
+const TWO_DAYS: [kind: string, tone: 'plan' | 'draw' | 'code' | 'test', what: string][] = [
+  ['기획', 'plan', '전역 에러 정책에서 빠진 부분 반영'],
+  ['개발', 'code', 'Sentry 연결, 오류 안내 화면 구현'],
+  ['QA', 'test', 'QA 체크리스트를 E2E 테스트로 작성'],
+  ['개발', 'code', '탐색 마지막 대화 복원 구현'],
+  ['디자인', 'draw', 'Figma 텍스트 글꼴을 Pretendard로 변경'],
+  ['기획', 'plan', '데모데이 사용성 테스트 피드백 정리'],
+  ['디자인', 'draw', '약관 화면 상태와 흐름도 정리'],
+  ['QA', 'test', '홈 화면 E2E 테스트 정리'],
+  ['기획', 'plan', '스프린트 의사결정 확정, 문서 반영'],
+  ['개발', 'code', '릴리스 PR, 버전 태그 정리'],
+];
+
+/** 기능 제안 25건을 쪽지로 붙입니다. 팀원이 쓴 21장은 색이 있고, 나머지는 비어 있습니다. */
+function Notes() {
   const rnd = seeded(12);
   return (
-    <svg viewBox="0 0 250 250" className={s.dots} aria-hidden="true">
+    <svg viewBox="0 0 420 250" className={s.notes} aria-hidden="true">
       {Array.from({ length: 25 }, (_, i) => {
-        const [x, y] = [25 + (i % 5) * 50 + rnd() * 6 - 3, 25 + Math.floor(i / 5) * 50 + rnd() * 6 - 3];
-        const [a, b] = [15 + rnd() * 3, 15 + rnd() * 3];
-        return <path key={i} className={i < 21 ? s.theirs : undefined} d={`M${(x - a).toFixed(1)} ${y.toFixed(1)}C${(x - a).toFixed(1)} ${(y - b * 1.3).toFixed(1)} ${(x + a).toFixed(1)} ${(y - b * 1.4).toFixed(1)} ${(x + a).toFixed(1)} ${y.toFixed(1)}S${(x - a).toFixed(1)} ${(y + b * 1.4).toFixed(1)} ${(x - a).toFixed(1)} ${y.toFixed(1)}Z`} />;
+        const mine = i > 20;
+        const [x, y] = [14 + (i % 7) * 57 + rnd() * 6, 10 + Math.floor(i / 7) * 60 + rnd() * 6];
+        const [w, h] = [45 + rnd() * 4, 44 + rnd() * 4];
+        const lines = Array.from({ length: 3 }, (_, k) => `M${x + 9} ${y + 14 + k * 9}q${w * 0.2} ${rnd() * 3 - 1.5} ${w * (0.36 + rnd() * 0.26)} ${rnd() * 2 - 1}`).join('');
+        return (
+          <g key={i} className={mine ? undefined : s.theirs} transform={`rotate(${(rnd() * 14 - 7).toFixed(1)} ${x + w / 2} ${y + h / 2})`}>
+            <path d={`M${x} ${y}L${x + w} ${y + 1}L${x + w - 1} ${y + h - 10}L${x + w - 11} ${y + h}L${x + 1} ${y + h - 1}Z`} />
+            <path d={`M${x + w - 1} ${y + h - 10}L${x + w - 10} ${y + h - 9}L${x + w - 11} ${y + h}${lines}`} />
+          </g>
+        );
       })}
-    </svg>
-  );
-}
-
-/** 이어지던 답변이 끊겼다가, 끊긴 자리에서 다시 이어집니다. */
-function Resume() {
-  return (
-    <svg viewBox="0 0 360 170" className={s.resume} aria-hidden="true">
-      <path pathLength={1} className={s.got} d="M14 42C48 36 74 47 108 41S150 38 176 43" />
-      <path className={s.cut} d="M188 28l9 11-7 8 10 12M212 30l-5 12 8 6-6 10" />
-      <path pathLength={1} className={s.more} d="M176 43C196 66 150 76 112 82S30 84 20 98S70 106 118 101S232 106 252 101" />
-      <path pathLength={1} className={clsx(s.more, s.last)} d="M18 136C70 130 118 141 170 135S292 131 338 137" />
-      <circle className={s.pen} r="6" cx="338" cy="137" />
     </svg>
   );
 }
@@ -60,30 +70,49 @@ function Resume() {
 type N = keyof typeof TRAITS;
 const PROOFS: Record<N, React.ReactNode> = {
   1: (
-    <div className={clsx(s.print, s.tilt)}>
-      <img src="/archive/knot/knot-home.webp" alt="회의와 문서가 모이는 knot의 팀 홈 화면" loading="lazy" decoding="async" />
+    <div className={clsx(s.memo, s.tilt)}>
       <figcaption>
         <T field="1 사진" />
       </figcaption>
+      <ul>
+        {TWO_DAYS.map(([kind, tone, what]) => (
+          <li key={what}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 13q4 3 6 7Q14 9 21 4" />
+            </svg>
+            <b data-tone={tone}>{kind}</b>
+            {what}
+          </li>
+        ))}
+      </ul>
+      <p>
+        <T field="1 나머지" />
+      </p>
     </div>
   ),
   2: (
     <>
+      <div className={s.shot}>
+        <img src="/archive/knot/record-button.webp" width={1896} height={1216} alt="바꾸기 전에는 유령과 마이크 그림만 있던 독이, 바꾼 뒤에는 채팅으로 기록 찾기와 회의 녹음하기를 알려 줍니다." loading="lazy" decoding="async" />
+      </div>
+      <figcaption className={s.note}>
+        <T field="2 사진" />
+      </figcaption>
       <p className={s.big}>
+        <span className={s.what}>
+          <T field="2 숫자" />
+        </span>
         <small>9%</small>
         <svg viewBox="0 0 40 24" role="img" aria-label="에서">
           <path d="M2 14q11-6 34-2M26 4l10 8-12 7" />
         </svg>
         26%
       </p>
-      <figcaption className={s.note}>
-        <T field="2 숫자" />
-      </figcaption>
     </>
   ),
   3: (
     <>
-      <Resume />
+      <Screen src="/archive/knot/knot-answer-resume.mp4" alt="AI 답변을 받다가 새로고침해도 받던 자리부터 답변이 이어지는 knot의 탐색 화면" frame="bare" className={s.shot} />
       <figcaption className={s.note}>
         <T field="3 숫자" />
       </figcaption>
@@ -97,9 +126,12 @@ const PROOFS: Record<N, React.ReactNode> = {
   ),
   5: (
     <>
-      <Proposals />
+      <Notes />
       <figcaption className={s.note}>
         <T field="5 숫자" />
+        <strong>
+          <T field="5 팀원" />
+        </strong>
       </figcaption>
     </>
   ),
@@ -141,19 +173,8 @@ function Trait({ n }: { n: N }) {
   );
 }
 
-function Aside({ n, href, label }: { n: 1 | 2 | 3 | 4; href?: string; label?: string }) {
-  return (
-    <p className={s.aside} data-reveal="">
-      <T field={`취미 ${n}` as Field} />
-      {href && (
-        <>
-          <br />
-          <Link href={href}>{label}</Link>
-        </>
-      )}
-    </p>
-  );
-}
+/** 좋아하는 일 다섯 가지. 그림은 LikesStage 가 그립니다. */
+const LIKES: { n: 1 | 2 | 3 | 4 | 5; href?: string; label?: string }[] = [{ n: 1 }, { n: 2 }, { n: 3, href: '/shelf', label: '서재 구경하기' }, { n: 4, href: '/diary', label: '생각들 읽기' }, { n: 5 }];
 
 const TOLD = ['knot', 'hanjari', 'ouch'];
 
@@ -188,33 +209,15 @@ export default function AboutPage() {
             <h2 id="me-title">
               <T field="나 제목" />
             </h2>
-            <p>
-              <T field="나 소개" />
-            </p>
-            <ul className={s.index}>
-              {([1, 2, 3, 4] as const).map((n) => (
-                <li key={n}>
-                  <a href={`#me-${n}`} data-ph="about_trait" data-ph-trait={n}>
-                    <PencilUnderline seed={`me-${n}`}>
-                      <T field={`${n} 이름`} />
-                    </PencilUnderline>
-                  </a>
-                </li>
-              ))}
-            </ul>
           </div>
           <figure className={clsx(s.print, s.tilt)} data-reveal="">
             <img src="/photos/yean-and-cat.webp" width={960} height={1200} alt="창가에서 삼색 고양이와 나란히 앉은 김예안" loading="lazy" decoding="async" />
           </figure>
         </div>
         <Trait n={1} />
-        <Aside n={1} />
         <Trait n={2} />
-        <Aside n={2} />
         <Trait n={3} />
-        <Aside n={3} href="/shelf" label="서재 구경하기" />
         <Trait n={4} />
-        <Aside n={4} href="/diary" label="생각들 읽기" />
         <div className={s.pair}>
           <Trait n={5} />
           <Trait n={6} />
@@ -249,8 +252,40 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className={s.night} id="contact" aria-label="맺음말" style={tornClip(29, 64)}>
-        <Torn seed={29} side="top" />
+      <section className={s.off} aria-labelledby="off-title" style={tornClip(38)}>
+        <Torn seed={38} side="top" />
+        <div className="wrap">
+          <p className={s.name} data-reveal="">
+            <T field="밖 이름" />
+          </p>
+          <h2 id="off-title" data-reveal="">
+            <T field="밖 제목" />
+          </h2>
+          <LikesStage>
+            {LIKES.map(({ n, href, label }) => (
+              <article key={n} data-reveal="">
+                <div data-cell="" className={s.cell}>
+                  <img src={`/about/still-like-${n}.webp`} width={680} height={540} alt="" loading="lazy" decoding="async" />
+                </div>
+                <h3>
+                  <T field={`좋아 ${n} 제목`} />
+                </h3>
+                <p>
+                  <T field={`좋아 ${n}`} />
+                </p>
+                {href && (
+                  <Link href={href} className="arrow-link" data-ph="about_door" data-ph-to={href}>
+                    {label} <span className="arrow">→</span>
+                  </Link>
+                )}
+              </article>
+            ))}
+          </LikesStage>
+        </div>
+      </section>
+
+      <section className={s.night} id="contact" aria-label="맺음말" style={tornClip(undefined, 64)}>
+        <Torn seed={29} side="top" over />
         <NightSky />
         <div className={s.closing} data-reveal="">
           <h2>

@@ -348,11 +348,17 @@ button.next:hover svg {
     display: none;
   }
   .nav .next {
-    font-size: 21px;
+    font-size: 19px;
+  }
+  .stars {
+    margin-right: 8px;
+  }
+  .stars svg {
+    width: 13px;
   }
 }
-/* 좁은 화면에서는 별 여덟 개를 윗줄에 따로 두고, 화살표와 다음 이야기를 아랫줄에 둡니다. */
-@media (max-width: 440px) {
+/* 한 줄에 다 들어가지 않는 아주 좁은 화면에서는 별 여덟 개를 윗줄에 따로 두고, 화살표와 다음 이야기를 아랫줄에 둡니다. */
+@media (max-width: 370px) {
   .nav {
     flex-wrap: wrap;
     row-gap: 4px;
@@ -360,6 +366,7 @@ button.next:hover svg {
   .stars {
     order: -1;
     flex-basis: 100%;
+    margin-right: 0;
     justify-content: center;
   }
 }

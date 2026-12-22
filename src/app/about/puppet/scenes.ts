@@ -10,7 +10,7 @@ import type { Show } from './run';
 export const VIEW = { w: 520, h: 420, ground: 402 };
 const Q = 2.2;
 const TONE: Record<'clay' | 'sage' | 'blue' | 'lav' | 'ochre' | 'sky' | 'oat', Tint> = { clay: [0.83, 0.62, 0.5], sage: [0.67, 0.78, 0.65], blue: [0.6, 0.69, 0.95], lav: [0.75, 0.69, 0.88], ochre: [0.9, 0.75, 0.5], sky: [0.65, 0.8, 0.92], oat: [0.92, 0.87, 0.78] };
-const ME: Wear = { head: 'head', scarf: true };
+export const ME: Wear = { head: 'head', scarf: true };
 const friend = (head: Name, tone: keyof typeof TONE, more: Partial<Wear> = {}): Wear => ({ head, top: 'cloth', sleeve: 'sleeve-cloth', tint: TONE[tone], ...more });
 
 /** 톡 튀어나오며 자리에 섭니다. */
@@ -18,13 +18,13 @@ const pop = (t: number, at = 0, sec = 0.55) => {
   const u = clamp((t - at) / sec) - 1;
   return t <= at ? 0 : 1 + 2.4 * u ** 3 + 1.4 * u ** 2;
 };
-const wave = (t: number, sec: number, off = 0) => Math.sin((t / sec + off) * Math.PI * 2);
+export const wave = (t: number, sec: number, off = 0) => Math.sin((t / sec + off) * Math.PI * 2);
 
 /** 어두운 배경 위에서 보이도록 밝게 뻗는 선 */
 const LIGHT: Tint = [9, 8.2, 6.4];
 const burst = (p: Painter, x: number, y: number, u: number, n = 5, r = 9) => spark(p, x, y, u, n, r, { tint: LIGHT, w: 1.3 });
 
-abstract class Scene implements Show {
+export abstract class Scene implements Show {
   t = 0;
   people: Person[] = [];
   cat: Cat | null = null;
@@ -47,8 +47,8 @@ abstract class Scene implements Show {
   }
   protected tick(_: number) {}
   protected abstract paint(p: Painter): void;
-  draw(p: Painter) {
-    p.group(0, VIEW.ground, 0, 1, 1, () => this.paint(p));
+  draw(p: Painter, ground = VIEW.ground) {
+    p.group(0, ground, 0, 1, 1, () => this.paint(p));
   }
   protected put(p: Painter, name: Name, x: number, y: number, deg = 0, k = 1, alpha = 1, ky = k) {
     if (k > 0.01) p.sprite(name, x, y, deg, Q * k, Q * ky, { alpha });
@@ -73,7 +73,7 @@ const on = ease(this.t * 1.4);
   }
 }
 
-const doodle = (one: Person, x: number, y: number, wide: number, i: number) => one.to({ mx: x + Math.abs(((i * 0.37) % 2) - 1) * wide, my: y - (i % 2) * 1.6 }, 0.13);
+export const doodle = (one: Person, x: number, y: number, wide: number, i: number) => one.to({ mx: x + Math.abs(((i * 0.37) % 2) - 1) * wide, my: y - (i % 2) * 1.6 }, 0.13);
 
 // ── 1. 연습장에 그린 게임 ─────────────────────────────────────────────
 /** 엎드려 무릎을 굽혔을 때의 발. 무릎은 바닥에 있고, 발바닥이 하늘을 보고, 발끝은 뒤로 넘어갑니다. */
@@ -188,7 +188,7 @@ class Game extends Scene {
 }
 
 // ── 2. 새벽의 세탁실 ─────────────────────────────────────────────────
-const BENCH: Partial<Pose> = { hx: 0, hy: -48, tilt: 9, curve: 26, tall: 70, wb: 20, wm: 20, wt: 19, rx: 7, ry: -2, thigh: 46, shin: 40, far: 1.02, ax: 50, ay: -9, bx: 60, by: -9, mx: 48, my: -68, ma: 24, nx: 62, ny: -66, na: 8, head: 6 };
+export const BENCH: Partial<Pose> = { hx: 0, hy: -48, tilt: 9, curve: 26, tall: 70, wb: 20, wm: 20, wt: 19, rx: 7, ry: -2, thigh: 46, shin: 40, far: 1.02, ax: 50, ay: -9, bx: 60, by: -9, mx: 48, my: -68, ma: 24, nx: 62, ny: -66, na: 8, head: 6 };
 const SCHOOL: Partial<Wear> = { top: 'uniform', sleeve: 'sleeve-uniform', legs: 'slacks' };
 
 const SEAT = 186;
@@ -744,8 +744,8 @@ class Share extends Scene {
       scrawl(-94, 4.4, 5.4, 70, TONE.sage);
       scrawl(-74, 5.2, 6.2, 110, TONE.blue);
       const ring = span(s, 9.1, 9.8);
-      if (ring > 0.02) p.ink(Array.from({ length: 22 }, (_, i): Pt => [62 + Math.cos((i / 21) * 6.6 * ring - 1.4) * 15, -96 + Math.sin((i / 21) * 6.6 * ring - 1.4) * 12]), 2.2, { taper: 0.2, alpha: off });
-      burst(p, 62, -96, (s - 9.6) / 0.7, 5, 18);
+      if (ring > 0.02) p.ink(Array.from({ length: 22 }, (_, i): Pt => [46 + Math.cos((i / 21) * 6.6 * ring - 1.4) * 15, -96 + Math.sin((i / 21) * 6.6 * ring - 1.4) * 12]), 2.2, { taper: 0.2, alpha: off });
+      burst(p, 46, -96, (s - 9.6) / 0.7, 5, 18);
     });
     // 내려놓은 대본은 팔랑이며 바닥에 내려앉았다가 사라집니다.
     const f = t - this.fell;
@@ -776,7 +776,7 @@ class Share extends Scene {
 /** 넷을 맞추면 웃는 얼굴이 되는 조각그림. 저마다 한 조각씩 들고 와 빈자리에 끼웁니다. */
 const TILE = 84;
 const SLOT: Pt[] = [[260 - TILE / 2, -TILE * 1.5], [260 + TILE / 2, -TILE * 1.5], [260 - TILE / 2, -TILE / 2], [260 + TILE / 2, -TILE / 2]];
-const LIFT: Partial<Pose> = { ...STAND, mx: -8, my: -198, ma: -88, mk: -1, nx: 34, ny: -198, na: -88, arm: 1.2, head: -6 };
+export const LIFT: Partial<Pose> = { ...STAND, mx: -8, my: -198, ma: -88, mk: -1, nx: 34, ny: -198, na: -88, arm: 1.2, head: -6 };
 /** 걸음을 미리 떼어 두어, 앞사람이 끼우고 나면 바로 다음 사람이 도착합니다. */
 const PACE = 95;
 const FROM = { me: -80, low: 392 + PACE * 4.4, high: 390 + PACE * 6.7 };

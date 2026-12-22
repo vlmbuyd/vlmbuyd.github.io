@@ -209,29 +209,6 @@
   line-height: 1.36;
   letter-spacing: -0.052em;
 }
-.meHead h2 + p {
-  margin-top: 18px;
-  font-size: clamp(16px, 1.4vw, 18px);
-  line-height: 1.85;
-  color: var(--text-2);
-}
-.index {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 26px;
-  margin: 26px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: clamp(16.5px, 1.4vw, 19px);
-  font-weight: 620;
-  letter-spacing: -0.035em;
-}
-.index a {
-  display: inline-block;
-  padding: 8px 0;
-  color: var(--text);
-  --pencil-underline: var(--accent);
-}
 .print {
   position: relative;
   margin: 0;
@@ -302,20 +279,25 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 18px;
-  font: 400 clamp(62px, 8vw, 112px)/1 var(--font-serif);
+  gap: 14px;
+  margin-top: 30px;
+  font: 400 clamp(48px, 5.4vw, 76px)/1 var(--font-serif);
   letter-spacing: -0.03em;
 }
 .big small {
   font: 400 0.62em/1 var(--font-serif);
   color: var(--text-3);
 }
+.what {
+  font: 400 clamp(21px, 1.8vw, 25px)/1.3 var(--font-hand);
+  letter-spacing: 0;
+  color: var(--text-2);
+}
 .big svg {
   width: 0.62em;
   overflow: visible;
 }
-.big svg,
-.dots {
+.big svg {
   fill: none;
   stroke: var(--accent);
   stroke-width: 2.6;
@@ -330,16 +312,102 @@
   color: var(--text-2);
   text-wrap: balance;
 }
-.dots {
+/* 쪽지 스물다섯 장 */
+.notes {
   display: block;
-  width: min(100%, 330px);
+  width: min(100%, 400px);
   margin-inline: auto;
   overflow: visible;
+  fill: none;
   stroke: var(--text-3);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
 }
-.dots .theirs {
-  stroke: var(--accent);
-  fill: color-mix(in srgb, var(--accent) 78%, var(--bg));
+.notes g:not(.theirs),
+.notes .theirs path:last-child {
+  filter: url(#pencil);
+}
+.notes .theirs {
+  stroke: var(--ink);
+}
+.notes .theirs path:first-child {
+  fill: var(--pencil-ochre);
+}
+/* 할 일을 적은 종이 */
+.memo {
+  position: relative;
+  padding: 26px 26px 20px;
+  color: var(--ink);
+  background: repeating-linear-gradient(transparent 0 35px, color-mix(in srgb, var(--pencil-blue) 34%, transparent) 35px 36px) 0 58px, var(--photo-paper);
+  border-radius: 2px;
+  box-shadow: 0 7px 14px #0003;
+}
+.memo figcaption {
+  height: 36px;
+  font: 400 25px/36px var(--font-hand);
+}
+.memo ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.memo li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 36px;
+  overflow: hidden;
+  font-size: 14.5px;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+}
+.memo li svg {
+  flex: none;
+  width: 16px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil);
+}
+.memo b {
+  flex: none;
+  min-width: 46px;
+  padding: 2px 0;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 640;
+  border-radius: 40% 60% 46% 54% / 60% 48% 52% 40%;
+  background: color-mix(in srgb, var(--tone) 34%, transparent);
+}
+.memo b[data-tone='plan'] { --tone: var(--pencil-ochre); }
+.memo b[data-tone='draw'] { --tone: var(--pencil-rose); }
+.memo b[data-tone='code'] { --tone: var(--pencil-blue); }
+.memo b[data-tone='test'] { --tone: var(--pencil-sage); }
+.memo > p {
+  margin: 0;
+  height: 36px;
+  text-align: right;
+  font: 400 21px/38px var(--font-hand);
+  color: var(--photo-ink-2);
+}
+.shot {
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: 0 7px 18px #0004;
+}
+.shot :is(img, video) {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.note strong {
+  display: block;
+  font-weight: 400;
+  color: var(--accent);
 }
 .tilt {
   rotate: 2deg;
@@ -365,49 +433,6 @@
   margin: 34px 0 0 -4%;
   rotate: 4deg;
 }
-.resume {
-  display: block;
-  width: min(100%, 400px);
-  margin-inline: auto;
-  overflow: visible;
-  fill: none;
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: url(#pencil);
-}
-.got {
-  stroke: var(--text-3);
-}
-.cut {
-  stroke: var(--pencil-rose);
-  stroke-width: 3;
-}
-.more {
-  stroke: var(--accent);
-}
-.pen {
-  fill: var(--accent);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .resume path[pathLength] {
-    stroke-dasharray: 1 2;
-  }
-  .resume :is(path, circle) {
-    animation: 7s var(--ease-in-out) infinite both;
-  }
-  .resume .got { animation-name: got; }
-  .resume .cut { animation-name: cut; }
-  .resume .more { animation-name: more; }
-  .resume .last { animation-name: last; }
-  .resume .pen { animation-name: pen; }
-  .proof[data-reveal]:not(:global(.is-in)) .resume :is(path, circle) { animation-play-state: paused; }
-}
-@keyframes got { 0% { stroke-dashoffset: 1.05; } 16%, 100% { stroke-dashoffset: 0; } }
-@keyframes cut { 0%, 16% { opacity: 0; } 19%, 27% { opacity: 1; } 23% { opacity: 0.4; } 40%, 100% { opacity: 0.45; } }
-@keyframes more { 0%, 32% { stroke-dashoffset: 1.05; } 56%, 100% { stroke-dashoffset: 0; } }
-@keyframes last { 0%, 54% { stroke-dashoffset: 1.05; } 72%, 100% { stroke-dashoffset: 0; } }
-@keyframes pen { 0%, 71% { opacity: 0; } 74%, 82%, 90%, 98% { opacity: 1; } 78%, 86%, 94%, 100% { opacity: 0.15; } }
 /* 나란히 놓는 둘 */
 .pair {
   display: grid;
@@ -431,27 +456,8 @@
 .pair .trait h3 {
   font-size: clamp(25px, 2.4vw, 32px);
 }
-.pair .dots {
-  width: 220px;
-}
-/* 사이사이에 한 줄씩 끼워 둔 취미 */
-.aside {
-  margin: clamp(70px, 8vw, 110px) auto 0;
-  text-align: center;
-  font: 400 clamp(24px, 2.4vw, 32px)/1.55 var(--font-hand);
-  color: var(--accent);
-  text-wrap: balance;
-}
-.aside a {
-  display: inline-block;
-  margin-top: 6px;
-  color: var(--text-2);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 5px;
-}
-.aside a:hover {
-  color: var(--text);
+.pair .notes {
+  width: 100%;
 }
 .rest {
   display: grid;
@@ -497,9 +503,78 @@
   text-wrap: balance;
 }
 
+/* ── 개인적인 이야기: 표지와 같은 종이 위에 따로 적습니다 ── */
+.off {
+  position: relative;
+  z-index: 1; /* 밤 언덕과 맞닿은 실금을 덮습니다 */
+  padding-block: clamp(110px, 12vw, 170px) clamp(110px, 12vw, 170px);
+  color: var(--ink);
+  background: var(--paper);
+}
+.off .name {
+  color: var(--ink-2);
+}
+.off h2 {
+  margin-top: 8px;
+  font-size: clamp(28px, 3.5vw, 46px);
+  line-height: 1.36;
+  letter-spacing: -0.052em;
+}
+.likes {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(54px, 6vw, 86px) clamp(20px, 4vw, 60px);
+  margin-top: clamp(30px, 4vw, 54px);
+}
+.likes article {
+  grid-column: span 2;
+}
+.likes article:nth-of-type(-n + 2) {
+  grid-column: span 3;
+}
+.cell {
+  width: min(100%, 420px);
+  aspect-ratio: 340 / 270;
+}
+.cell img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.likes[data-live] .cell img {
+  visibility: hidden;
+}
+.likesInk {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.likes h3 {
+  margin-top: 16px;
+  font-size: clamp(21px, 1.9vw, 25px);
+  letter-spacing: -0.045em;
+}
+.likes article > p {
+  margin-top: 8px;
+  font-size: clamp(15.5px, 1.2vw, 16.5px);
+  line-height: 1.85;
+  color: var(--ink-2);
+}
+.likes article > a {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 6px 0;
+  font-weight: 620;
+  color: var(--ink);
+}
+
 /* ── 밤 언덕 ── */
 .night {
   position: relative;
+  margin-top: -2px;
   isolation: isolate;
   overflow: hidden;
   color: var(--hill-text);
@@ -702,5 +777,32 @@
   }
   .trait:nth-of-type(even) .proof {
     order: 0;
+  }
+  .pair .trait .proof {
+    order: 1;
+    min-height: 0;
+  }
+}
+@media (max-width: 820px) {
+  .likes article:nth-of-type(n) {
+    grid-column: span 3;
+  }
+}
+@media (max-width: 560px) {
+  .memo {
+    padding-inline: 18px;
+  }
+  .memo li {
+    gap: 7px;
+    font-size: 13.5px;
+  }
+  .likes {
+    gap: 58px;
+  }
+  .likes article:nth-of-type(n) {
+    grid-column: 1 / -1;
+  }
+  .cell {
+    width: min(100%, 330px);
   }
 }

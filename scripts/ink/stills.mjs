@@ -11,6 +11,8 @@ const base = process.argv[2] ?? 'http://localhost:3000';
 const out = new URL('../../public/about/', import.meta.url);
 /** 장면마다 이야기가 가장 잘 보이는 순간(초) */
 const AT = [11.6, 4, 4.4, 5, 8.6, 9.9, 10.6, 4];
+/** 좋아하는 일 다섯 칸의 순간(초) */
+const LIKES = [1.6, 3.5, 8, 5.5, 4.8];
 
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
@@ -45,5 +47,21 @@ for (const [i, seconds] of AT.entries()) {
   await page.locator('[data-awake] nav span button').nth(i).click();
   await page.waitForTimeout(1700);
   save(i + 1, await shot('[data-awake] > canvas', seconds, { x: 0, y: 0, w: 520, h: 420 }, [1040, 840]));
+}
+const likes = page.locator('[data-cell]');
+for (const [i, seconds] of LIKES.entries()) {
+  await likes.nth(i).scrollIntoViewIfNeeded();
+  await page.waitForSelector('[data-live] > canvas');
+  await page.waitForTimeout(400);
+  const cut = await likes.nth(i).evaluate(
+    (cell, [i, seconds]) => {
+      const canvas = cell.closest('[data-live]').querySelector(':scope > canvas');
+      canvas.dispatchEvent(new CustomEvent('ink-pose', { detail: [i, seconds] }));
+      const [a, b] = [cell.getBoundingClientRect(), canvas.getBoundingClientRect()];
+      return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height };
+    },
+    [i, seconds],
+  );
+  save(`like-${i + 1}`, await shot('[data-live]:has([data-cell]) > canvas', 0, cut, [680, 540]));
 }
 await browser.close();
