@@ -40,6 +40,57 @@ const CUTS: { name: string; scene: ReactNode }[] = [
     ),
   },
   {
+    name: '뱃머리에서 팔 벌린 두 사람',
+    scene: (
+      <>
+        <path className={tones.clay} d={SCREEN} opacity="0.7" />
+        <Stroke d="M80 84A29 29 0 1 1 22 84A29 29 0 1 1 80 84Z" w={0.6} fill="ochre" />
+        <path d="M96 24q14 -6 30 -1M20 32q12 -5 26 -1M160 30q12 -4 24 0" strokeWidth={LINE * 0.45} opacity="0.6" />
+        <path className={tones.blue} d="M0 88L217 86L217 128L0 129Z" />
+        <g className={s.wave}>
+          <path d="M-24 100q8 -5 16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0M-16 114q8 -5 16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0" strokeWidth={LINE * 0.45} opacity="0.75" />
+        </g>
+        <g className={clsx(s.dark, s.bow)}>
+          <path className={s.shade} d="M94 72L218 58L218 132L134 132Z" />
+          <path d="M90 60L218 45M101 70L99 59M130 67L128 56M160 63L158 52M190 60L188 49" strokeWidth="2.6" />
+          <path className={s.shade} d="M94 70L103 41L114 69ZM114 36L127 35L131 67L115 69ZM108 33A5 5 0 1 1 98 33A5 5 0 1 1 108 33ZM126 25A5.5 5.5 0 1 1 115 25A5.5 5.5 0 1 1 126 25Z" />
+          <path d="M103 45L80 38M106 45L118 42L138 36M107 30q5 0 8 4" strokeWidth="3.4" />
+        </g>
+      </>
+    ),
+  },
+  {
+    name: '비 오는 가로등에 매달린 사람',
+    scene: (
+      <>
+        <path className={tones.blue} d={SCREEN} opacity="0.62" />
+        <path d="M150 112L150 62L182 60L182 112M182 78L217 76M160 74h8M160 90h8M192 90h9M18 112L18 52L52 50L52 112M28 66h9M28 84h9" strokeWidth={LINE * 0.4} opacity="0.45" />
+        <circle className={clsx(tones.ochre, s.lamp)} cx="78" cy="22" r="25" opacity="0.4" />
+        <g className={s.dark}>
+          <path d="M78 114L78 32M70 114L86 114M71 32L85 32" strokeWidth="4" />
+        </g>
+        <Stroke d="M71 31L68 14L88 14L85 31ZM68 14L78 6L88 14" w={0.6} fill="ochre" />
+        <g className={clsx(s.dark, s.swing)}>
+          <path d="M80 110L97 88M88 112L98 88" strokeWidth="4.5" />
+          <path d="M98 88L109 63" strokeWidth="9" />
+          <path d="M108 66L79 60M109 66L132 70" strokeWidth="3.8" />
+          <path className={s.shade} d="M119 53A6 6 0 1 1 107 53A6 6 0 1 1 119 53ZM103 47L124 51L123 48L119 47L120 41L110 39L109 45L104 44Z" />
+          <path d="M130 76L148 46" strokeWidth="2.4" />
+          <path className={tones.clay} d="M126 36C136 22 162 30 170 58C163 52 157 53 154 57C152 47 146 44 139 48C139 40 133 36 126 36Z" />
+          <path d="M126 36C136 22 162 30 170 58C163 52 157 53 154 57C152 47 146 44 139 48C139 40 133 36 126 36Z" strokeWidth="2.4" />
+        </g>
+        <path d="M0 115L217 113M40 122h22M112 122h30M176 121h18" strokeWidth={LINE * 0.5} opacity="0.7" />
+        <g className={s.rain}>
+          <path
+            d={Array.from({ length: 40 }, (_, i) => `M${(i * 47) % 224} ${((i * 29) % 6) * 24 - 24 + ((i * 7) % 17)}l-3 11`).join('')}
+            strokeWidth={LINE * 0.35}
+            opacity="0.7"
+          />
+        </g>
+      </>
+    ),
+  },
+  {
     name: '헤엄치는 사람 밑에서 솟는 상어',
     scene: (
       <>
@@ -68,26 +119,6 @@ const CUTS: { name: string; scene: ReactNode }[] = [
           <path d="M64 122l7 3M62 132l7 2M152 122l-7 3M154 132l-7 2" strokeWidth={LINE * 0.4} opacity="0.6" />
         </g>
         <path className={s.bubbles} d="M44 70a3 3 0 1 1 -6 0a3 3 0 1 1 6 0ZM36 92a2 2 0 1 1 -4 0a2 2 0 1 1 4 0ZM180 78a3 3 0 1 1 -6 0a3 3 0 1 1 6 0ZM190 100a2 2 0 1 1 -4 0a2 2 0 1 1 4 0Z" strokeWidth={LINE * 0.4} />
-      </>
-    ),
-  },
-  {
-    name: '뱃머리에서 팔 벌린 두 사람',
-    scene: (
-      <>
-        <path className={tones.clay} d={SCREEN} opacity="0.7" />
-        <Stroke d="M80 84A29 29 0 1 1 22 84A29 29 0 1 1 80 84Z" w={0.6} fill="ochre" />
-        <path d="M96 24q14 -6 30 -1M20 32q12 -5 26 -1M160 30q12 -4 24 0" strokeWidth={LINE * 0.45} opacity="0.6" />
-        <path className={tones.blue} d="M0 88L217 86L217 128L0 129Z" />
-        <g className={s.wave}>
-          <path d="M-24 100q8 -5 16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0M-16 114q8 -5 16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0" strokeWidth={LINE * 0.45} opacity="0.75" />
-        </g>
-        <g className={clsx(s.dark, s.bow)}>
-          <path className={s.shade} d="M94 72L218 58L218 132L134 132Z" />
-          <path d="M90 60L218 45M101 70L99 59M130 67L128 56M160 63L158 52M190 60L188 49" strokeWidth="2.6" />
-          <path className={s.shade} d="M94 70L103 41L114 69ZM114 36L127 35L131 67L115 69ZM108 33A5 5 0 1 1 98 33A5 5 0 1 1 108 33ZM126 25A5.5 5.5 0 1 1 115 25A5.5 5.5 0 1 1 126 25Z" />
-          <path d="M103 45L80 38M106 45L118 42L138 36M107 30q5 0 8 4" strokeWidth="3.4" />
-        </g>
       </>
     ),
   },
@@ -148,37 +179,6 @@ const CUTS: { name: string; scene: ReactNode }[] = [
             <path d="M55 23L45 28" strokeWidth="7.5" />
             <path d="M45 28L33 33M46 30L35 37M55 24L62 32M53 21L44 18" strokeWidth="3.6" />
           </g>
-        </g>
-      </>
-    ),
-  },
-  {
-    name: '비 오는 가로등에 매달린 사람',
-    scene: (
-      <>
-        <path className={tones.blue} d={SCREEN} opacity="0.62" />
-        <path d="M150 112L150 62L182 60L182 112M182 78L217 76M160 74h8M160 90h8M192 90h9M18 112L18 52L52 50L52 112M28 66h9M28 84h9" strokeWidth={LINE * 0.4} opacity="0.45" />
-        <circle className={clsx(tones.ochre, s.lamp)} cx="78" cy="22" r="25" opacity="0.4" />
-        <g className={s.dark}>
-          <path d="M78 114L78 32M70 114L86 114M71 32L85 32" strokeWidth="4" />
-        </g>
-        <Stroke d="M71 31L68 14L88 14L85 31ZM68 14L78 6L88 14" w={0.6} fill="ochre" />
-        <g className={clsx(s.dark, s.swing)}>
-          <path d="M80 110L97 88M88 112L98 88" strokeWidth="4.5" />
-          <path d="M98 88L109 63" strokeWidth="9" />
-          <path d="M108 66L79 60M109 66L132 70" strokeWidth="3.8" />
-          <path className={s.shade} d="M119 53A6 6 0 1 1 107 53A6 6 0 1 1 119 53ZM103 47L124 51L123 48L119 47L120 41L110 39L109 45L104 44Z" />
-          <path d="M130 76L148 46" strokeWidth="2.4" />
-          <path className={tones.clay} d="M126 36C136 22 162 30 170 58C163 52 157 53 154 57C152 47 146 44 139 48C139 40 133 36 126 36Z" />
-          <path d="M126 36C136 22 162 30 170 58C163 52 157 53 154 57C152 47 146 44 139 48C139 40 133 36 126 36Z" strokeWidth="2.4" />
-        </g>
-        <path d="M0 115L217 113M40 122h22M112 122h30M176 121h18" strokeWidth={LINE * 0.5} opacity="0.7" />
-        <g className={s.rain}>
-          <path
-            d={Array.from({ length: 40 }, (_, i) => `M${(i * 47) % 224} ${((i * 29) % 6) * 24 - 24 + ((i * 7) % 17)}l-3 11`).join('')}
-            strokeWidth={LINE * 0.35}
-            opacity="0.7"
-          />
         </g>
       </>
     ),
