@@ -11,6 +11,7 @@ import { readMeta } from '../lib/frontmatter';
 import type { PostIndex } from '../Writer';
 import type { Place } from '../lib/place';
 import { grow, type Branch, type Tree } from './tree';
+import { vars } from '@/lib/css';
 import Icon, { type IconName } from './icons';
 import s from './workspace.module.css';
 
@@ -26,6 +27,9 @@ export const SCREENS = [
   { to: '/diary/', label: '생각들' },
 ] as const;
 
+export type UpdateState = { phase: 'idle' | 'check' | 'download' | 'restart' | 'latest' | 'error'; percent: number; message: string; version: string };
+const RELEASES = 'https://github.com/vlmbuyd/vlmbuyd.github.io/releases';
+
 type Props = {
   pages: Draft[];
   editing: Draft[];
@@ -36,8 +40,10 @@ type Props = {
   busy: string;
   status: { github: string; claude: string; ok: boolean; list: string; loading: boolean };
   release: Release | null;
+  update: UpdateState;
   on: {
     hide: () => void;
+    update: () => void;
     home: () => void;
     search: () => void;
     create: (preset?: Record<string, string>, parent?: string) => void;
@@ -76,7 +82,7 @@ function Fold({ open, label, onClick }: { open: boolean; label: string; onClick:
   );
 }
 
-export default function Sidebar({ pages, editing, index, places, tree, current, busy, status, release, on }: Props) {
+export default function Sidebar({ pages, editing, index, places, tree, current, busy, status, release, update, on }: Props) {
   const [menu, setMenu] = useState('');
   const [over, setOver] = useState('');
   const roots = useMemo(() => grow(pages, tree), [pages, tree]);
@@ -262,7 +268,28 @@ export default function Sidebar({ pages, editing, index, places, tree, current, 
       </div>
 
       <footer className={s.foot}>
-        {release && <a className={s.release} href={release.url} target="_blank" rel="noopener noreferrer">새 버전 {release.version}이 나왔어요</a>}
+        <button
+          type="button"
+          id="app-update"
+          className={clsx(s.release, release && s.ready)}
+          style={vars({ '--done': `${update.phase === 'download' ? update.percent : 0}%` })}
+          disabled={update.phase === 'check' || update.phase === 'download' || update.phase === 'restart'}
+          title="새 버전을 확인하고, 있으면 받아서 바로 설치해요. 쓰던 글은 저장한 뒤 다시 켜요."
+          onClick={on.update}
+        >
+          <Icon name={release || update.phase === 'download' ? 'inbox' : 'refresh'} size={15} />
+          <span aria-live="polite">
+            {update.phase === 'check' ? '새 버전을 확인하는 중' :
+              update.phase === 'download' ? `새 버전을 받는 중 ${update.percent}%` :
+              update.phase === 'restart' ? '저장하고 다시 켜는 중' :
+              update.phase === 'latest' ? '가장 새로운 버전이에요' :
+              release ? `${release.version} 버전으로 업데이트` : '업데이트 확인'}
+          </span>
+          {update.version && <small>{update.version}</small>}
+        </button>
+        {update.phase === 'error' && (
+          <p className={s.updateError} role="alert">{update.message} <a href={release?.url ?? RELEASES} target="_blank" rel="noopener noreferrer">릴리즈 페이지</a></p>
+        )}
         <button type="button" id="desktop-settings" className={s.account} onClick={on.settings} title={`${status.github}\n${status.claude}`}>
           <Icon name="gear" />
           <span>

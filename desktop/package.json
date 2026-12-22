@@ -3,7 +3,7 @@
   "productName": "블로그",
   "description": "Mac에서 쓰는 블로그 글쓰기 앱",
   "author": "vlmbuyd",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "main": "main.cjs",
   "scripts": {

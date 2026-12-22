@@ -9,7 +9,7 @@ function template(send, releases) {
       label: '블로그',
       submenu: [
         { role: 'about', label: '블로그에 관하여' },
-        { label: '새 버전 확인', click: () => send('update') },
+        { label: '업데이트 확인하고 설치', click: () => send('update') },
         { type: 'separator' },
         command('설정', 'settings', 'Command+,'),
         { type: 'separator' },

@@ -31,5 +31,7 @@ if (process.isMainFrame && location.protocol === 'yuwol:' && location.host === '
     },
     version: () => ipcRenderer.invoke('studio:version'),
     update: () => ipcRenderer.invoke('studio:update'),
+    install: () => ipcRenderer.invoke('studio:update-install'),
+    onInstall: run => on('update-progress', run),
   });
 }
