@@ -1,5 +1,5 @@
 """
-소개 페이지에서 이야기마다 새로 칠해지는 배경 여섯 장. 밤 언덕(hill.py)과 같은 붓결입니다.
+소개 페이지에서 이야기마다 새로 칠해지는 배경 일곱 장. 밤 언덕(hill.py)과 같은 붓결입니다.
 빛과 형태만 간단히 잡은 밑그림을 먼저 만들고, 그 색을 따라가며 큰 붓에서 작은 붓 순서로 수만 번 칠합니다.
 왼쪽 절반에는 글이, 오른쪽 가운데에는 연필 그림이 놓이므로 그 자리는 어둡고 잔잔하게 둡니다.
 쓰는 법: python3 scripts/paint/scenes.py [이름 ...] [--view 폴더]   public/about/bg-이름.webp 를 만듭니다.
@@ -97,7 +97,7 @@ def stars(im, n, seed, top=0.0, bottom=0.6, bright=1.0):
     return o
 
 
-# ── 여섯 장면 ─────────────────────────────────────────────────────────
+# ── 일곱 장면 ─────────────────────────────────────────────────────────
 def classroom():
     """해 질 녘 교실. 창에서 들어온 빛이 벽을 비스듬히 지납니다."""
     im = ramp(X / W + 0.12 * Y / H, (0, '#1d1518'), (0.45, '#33211d'), (0.8, '#6b3d28'), (1.1, '#8a5230'))
@@ -229,7 +229,27 @@ def starry():
     return stars(paint(im, a, 6, detail=np.clip((Y - 640) / 200, 0, 0.8)), 260, 8, 0, 0.72, 1.2)
 
 
-SCENES = {f.__name__: f for f in (classroom, dorm, sunset, festival, tree, starry)}
+def dawn():
+    """동트기 직전의 강가. 밤새 켜 둔 하늘 끝이 밝아 옵니다."""
+    t = np.clip(Y / 640, 0, 1.4) + 0.16 * (X / W - 0.6) + 0.07 * (noise(300, 21, 4, 2.6) - 0.5)
+    im = ramp(t, (0, '#101a38'), (0.4, '#2b3966'), (0.66, '#6b5a86'), (0.85, '#c27f7c'), (1.0, '#eab27f'), (1.2, '#f4cf95'))
+    im = mix(im, c('#f2b7a0'), np.clip(noise(150, 22, 4, 4) - 0.54, 0, 1) * 3 * np.clip((Y - 180) / 300, 0, 1) * np.clip((X - 300) / 900, 0.15, 1))
+    im = mix(im, c('#fbdca4'), glow(1300, 640, 330) * 0.55)
+    for y0, amp, col, sd in ((600, 44, '#5d527c', 0.8), (634, 30, '#3b3c62', 2.2)):
+        ridge = y0 + amp * np.sin(X / 230 + sd) + amp * 0.4 * np.sin(X / 80 + sd * 2)
+        im = mix(im, c(col), np.clip((Y - ridge) / 4, 0, 1))
+    water = np.clip((Y - 672) / 5, 0, 1)
+    im = im * (1 - water[..., None]) + ramp((Y - 672) / 228, (0, '#a77482'), (0.3, '#55517c'), (1, '#1a2445')) * water[..., None]
+    r = np.random.default_rng(23)
+    for _ in range(90):  # 물에 비친 빛
+        y = 682 + 200 * r.random() ** 1.5
+        x = 1300 + r.normal() * (60 + (y - 672) * 1.3)
+        im = mix(im, c('#ffd9a0'), np.exp(-(((X - x) / r.uniform(16, 60)) ** 2 + ((Y - y) / r.uniform(1.6, 4)) ** 2)) * r.uniform(0.3, 0.75))
+    im = mix(im, c('#141a33'), poly([(0, 760), (260, 742), (560, 800), (760, 900), (0, 900)], 8) * 0.9)
+    return stars(paint(im, np.where(Y > 672, 0.02, -0.12 + 0.5 * (noise(280, 24) - 0.5)), 7), 80, 25, 0, 0.34, 0.9)
+
+
+SCENES = {f.__name__: f for f in (classroom, dorm, sunset, festival, tree, starry, dawn)}
 
 if __name__ == '__main__':
     args = sys.argv[1:]

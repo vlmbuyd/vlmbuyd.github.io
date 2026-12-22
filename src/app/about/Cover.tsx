@@ -1,0 +1,118 @@
+'use client';
+/**
+ * 소개 페이지의 표지. 목도리 두른 작은 사람이 노트북을 두드리다 졸고, 기지개를 켜고, 양반다리로 고쳐 앉고, 고양이도 제 할 일을 합니다(puppet/cover.ts).
+ * 마우스를 움직이면 하던 일을 멈추고 눈이 먼저, 고개가 뒤따라 그쪽을 봅니다.
+ * '이야기 보러 가기'를 누르면 가방을 싸서 달려 나가고, 고양이가 뒤따르고, 글자가 쓸려 나간 뒤 이야기 무대(StoryStage)가 이 종이 위에 칠해집니다.
+ * 떠나는 동안 한 번 더 누르면 바로 이야기로 갑니다. WebGL 이 없거나 움직임 줄이기 설정이면 멈춘 그림이 보이고 단추는 여느 링크처럼 움직입니다.
+ */
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import clsx from 'clsx';
+import SketchFrame from '@/components/sketch/SketchFrame';
+import { vars } from '@/lib/css';
+import { track } from '@/scripts/analytics';
+import { Cover as Show, coverBox } from './puppet/cover';
+import { play } from './puppet/run';
+import s from './about.module.css';
+
+/** 표지와 이야기 무대가 주고받는 신호 */
+export const LEAVING = 'about:leaving';
+export const TAKE = 'about:take';
+type Phase = 'here' | 'packing' | 'swept';
+
+export default function Cover({ style, paper, label, children }: { style: CSSProperties; paper: ReactNode; label: ReactNode; children: ReactNode }) {
+  const cover = useRef<HTMLElement>(null);
+  const spot = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const show = useRef<Show | null>(null);
+  /** 떠나는 동안 한 번 더 눌러 먼저 이야기로 갔는지 */
+  const hurried = useRef(false);
+  const [live, setLive] = useState(false);
+  const [phase, setPhase] = useState<Phase>('here');
+
+  useEffect(() => {
+    const [el, box, cv] = [cover.current, spot.current, canvas.current];
+    if (!el || !box || !cv || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const fresh = () => {
+      hurried.current = false;
+      show.current = new Show({
+        sweep: () => setPhase('swept'),
+        gone: () => !hurried.current && window.dispatchEvent(new CustomEvent(TAKE)),
+      });
+    };
+    fresh();
+    const frame = () => {
+      const [a, b] = [box.getBoundingClientRect(), cv.getBoundingClientRect()];
+      return coverBox(a.left - b.left, a.top - b.top, a.width);
+    };
+    const { stop } = play({ canvas: cv, frame, show: () => (document.querySelector('[data-settling]') ? null : show.current), ready: () => setLive(true), lost: () => setLive(false) });
+
+    let seen = true;
+    const io = new IntersectionObserver(([e]) => {
+      seen = e.isIntersecting;
+      // 떠난 뒤 표지가 화면을 벗어나면 처음 모습으로 돌려놓습니다. 찢긴 끝이 무대와 겹치는 만큼은 벗어난 것으로 봅니다.
+      if (!seen && show.current?.leaving) {
+        fresh();
+        setPhase('here');
+      }
+    }, { rootMargin: '-72px 0px 0px' });
+    io.observe(el);
+    const onMove = (e: PointerEvent) => {
+      if (!seen || e.pointerType === 'touch') return;
+      const r = box.getBoundingClientRect();
+      const k = r.width / 1080;
+      const [dx, dy] = [e.clientX - (r.left + 392 * k), e.clientY - (r.top + 278 * k)];
+      const far = Math.hypot(dx, dy) || 1;
+      show.current?.gaze(Math.max(-19, Math.min(9, (Math.atan2(dy, Math.abs(dx) + 120) * 180) / Math.PI * 0.42 - 3)), dx / far, dy / far);
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      stop();
+      io.disconnect();
+      window.removeEventListener('pointermove', onMove);
+    };
+  }, []);
+
+  const start = (e: MouseEvent) => {
+    track('about_story_start', { how: phase === 'here' ? 'button' : 'again' });
+    hurried.current = phase !== 'here';
+    if (!live || phase !== 'here' || !show.current || !cover.current) return;
+    e.preventDefault();
+    const [a, b] = [spot.current!.getBoundingClientRect(), cover.current.getBoundingClientRect()];
+    const { x, k } = coverBox(a.left - b.left, 0, a.width);
+    window.dispatchEvent(new CustomEvent(LEAVING));
+    setPhase('packing');
+    show.current.leave((b.width - x) / k);
+  };
+
+  return (
+    <header ref={cover} className={s.cover} style={style} data-swept={phase === 'swept' || undefined}>
+      {paper}
+      <p className={s.word} aria-hidden="true">
+        {[...'about'].map((ch, i) => (
+          <span key={i} style={vars({ '--i': i })}>
+            {ch}
+          </span>
+        ))}
+      </p>
+      <div className={clsx('wrap', s.stage)}>
+        <div className={s.hello}>
+          {children}
+          <a href="#story" className={s.start} onClick={start}>
+            <SketchFrame seed="about:start" radius={16} fill className={s.startFrame} />
+            <svg className={s.startHatch} viewBox="0 0 200 50" preserveAspectRatio="none" aria-hidden="true">
+              <path pathLength={1} d="M7 38L24 11L25 41L46 9L46 42L68 9L68 42L90 8L91 42L113 9L113 41L135 8L136 42L157 9L158 41L178 10L178 40L193 14" />
+            </svg>
+            {label}
+            <svg className={s.startArrow} viewBox="0 0 40 24" aria-hidden="true">
+              <path d="M2 14q11-6 34-2M26 4l10 8-12 7" />
+            </svg>
+          </a>
+        </div>
+        <div ref={spot} className={s.ink} data-live={live || undefined}>
+          <img src="/about/still-cover.webp" width={1170} height={920} fetchPriority="high" alt="노란 목도리를 두르고 무릎을 세워 앉아 사과 로고가 빛나는 검은 노트북을 보는 사람과, 곁에 앉은 삼색 고양이를 붓으로 그린 그림" />
+        </div>
+      </div>
+      <canvas ref={canvas} className={s.players} aria-hidden="true" />
+    </header>
+  );
+}

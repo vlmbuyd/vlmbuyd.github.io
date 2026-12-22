@@ -10,7 +10,7 @@ import { SKILLS } from '@/data/resume';
 import { SITE } from '@/data/site';
 import { getArchive } from '@/lib/content';
 import { vars } from '@/lib/css';
-import InkPortrait from './InkPortrait';
+import Cover from './Cover';
 import NightHill from './NightHill';
 import StoryStage from './StoryStage';
 import PencilUnderline from '@/components/PencilUnderline';
@@ -129,29 +129,21 @@ function Aside({ n, href, label }: { n: 1 | 2 | 3 | 4; href?: string; label?: st
 const TOLD = ['knot', 'hanjari', 'ouch'];
 
 export default function AboutPage() {
-  for (const name of ['base', 'head', 'arm', 'wrap']) preload(`/about/me-${name}.webp`, { as: 'image', fetchPriority: name === 'base' ? 'high' : undefined });
+  preload('/about/still-cover.webp', { as: 'image', fetchPriority: 'high' });
+  for (const name of ['people', 'things']) preload(`/about/ink-${name}.webp`, { as: 'image' });
   return (
     <div className={s.about}>
       {/* 스크롤하면 나타나는 머리말도 표지와 같은 찢은 종이로 덮습니다. */}
       <style>{`body{--torn:clamp(30px,4vw,56px);--header-tear:calc(var(--torn) * -.7);--header-paper:var(--bg);--header-cover:1;--header-clip:${tornClip(undefined, 71).clipPath}}`}</style>
-      <header className={s.cover} style={tornClip(57)}>
-        <Torn seed={57} side="top" />
-        <p className={s.word} aria-hidden="true">
-          about
+      <Cover style={tornClip(57)} paper={<Torn seed={57} side="top" />} label={<T field="이야기 단추" />}>
+        <p className={s.hi}>
+          <T field="인사" />
         </p>
-        <div className={clsx('wrap', s.stage)}>
-          <div className={s.hello}>
-            <p className={s.hi}>
-              <T field="인사" />
-            </p>
-            <h1>{SITE.name}입니다.</h1>
-            <p className={s.lead}>
-              <T field="소개" />
-            </p>
-          </div>
-          <InkPortrait />
-        </div>
-      </header>
+        <h1>{SITE.name}입니다.</h1>
+        <p className={s.lead}>
+          <T field="소개" />
+        </p>
+      </Cover>
 
       <StoryStage style={tornClip(undefined, 93)}>
         <Torn seed={41} side="top" over />

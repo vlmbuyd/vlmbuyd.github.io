@@ -1,0 +1,742 @@
+"""
+소개 페이지에서 움직이는 먹그림 인형의 부위들. 표지의 나와 고양이, 이야기 일곱 장의 사람과 물건이 모두 여기서 나옵니다.
+팔, 다리, 몸통, 꼬리처럼 휘는 것은 곧게 편 띠(ribbon)로, 머리와 손과 물건처럼 모양이 굳은 것은 조각(sprite)으로 그려 두 장에 모읍니다.
+띠를 관절을 따라 휘고 조각을 얹어 사람으로 세우는 일은 화면(src/app/about/puppet)이 합니다.
+쓰는 법: python3 scripts/ink/puppet.py [미리보기 폴더]
+  public/about/ink-people.webp, ink-things.webp 와 src/app/about/puppet/atlas.json 을 만듭니다.
+좌표는 바닥글의 작은 사람(Sitter)과 같은 낙서 칸입니다. 한 칸은 표지 그림에서 6, 여기서는 RES 픽셀입니다.
+"""
+import json
+import re
+import sys
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).parent))
+import portrait as me  # noqa: E402
+from brush import OCHRE, PAPER, Sheet, bezier, svg  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+K = 6
+CLAY, SAGE, LAV, BLUE, SKY, NAVY, BROWN, OAT = (207, 151, 122), (162, 188, 156), (183, 168, 219), (143, 166, 236), (156, 195, 228), (52, 62, 92), (142, 98, 72), (226, 216, 195)
+u = lambda p: np.asarray(p, float) * K
+
+
+def path(d, at=u):
+    """M 이 여러 번 나오는 길을 획마다 나눕니다. 가로선 H 는 L 로 풉니다."""
+    d = re.sub(r'(-?[\d.]+) (-?[\d.]+)H(-?[\d.]+)', r'\1 \2L\3 \2', d)
+    return [svg('M' + part, at) for part in d.split('M')[1:]]
+
+
+def ink(s, d, w=6, at=u, **kw):
+    for p in path(d, at):
+        s.line(p, w, **{'taper': (0.08, 0.12), 'press': 0.3, 'wobble': 0.9, **kw})
+
+
+def block(s, d, color=None, w=6.5, black=False, at=u, dry=0.13, shift=(3, 3)):
+    if d.endswith('Z'):  # 첫 점까지 또박또박 돌아와야 모서리가 삐치지 않습니다
+        d = d[:-1] + 'L' + ' '.join(re.findall(r'-?[\d.]+', d)[:2]) + 'Z'
+    p = svg(d, at)
+    s.fill(p, black=black, smooth=False)
+    if color:
+        s.tint(p, color, smooth=False, shift=shift, dry=dry)
+    if w:
+        s.line(p, w, taper=(0.02, 0.03), press=0.3, wobble=0.9)
+    return p
+
+
+def shade(s, a, b, n, w=1.9, **kw):
+    s.hatch(u(a), u(b), n, w, **{'trim': 0.6, 'jitter': 2.5, **kw})
+
+
+# ── 휘는 띠. 가로가 길이, 세로가 폭입니다. 가운데 CORE 만큼이 몸이고 바깥은 거친 가장자리가 놓일 자리입니다. ──
+CORE = 0.8
+RIBBONS = {}
+SPRITES = {}
+
+
+def ribbon(name, length, half, sheet='people', seed=3):
+    def wrap(f):
+        RIBBONS[name] = (length, half, sheet, seed, f)
+        return f
+    return wrap
+
+
+def sprite(name, box, pivot, sheet='things', seed=5, at=None):
+    def wrap(f):
+        SPRITES[name] = (box, pivot, sheet, seed, f)
+        return f
+    return wrap
+
+
+def bar(s, L, H, black=False, color=None):
+    p = u([(-6, -H), (L + 6, -H), (L + 6, H), (-6, H)])
+    s.fill(p, black=black, smooth=False)
+    if color:
+        s.tint(p, color, smooth=False, dry=0.13)
+
+
+def long(s, L, H, n, w, white=False, lo=-1.0, hi=1.0, a=0.0, b=1.0, **kw):
+    """띠의 길이 방향으로 흐르는 결. a..b 구간, lo..hi 폭 사이에 긋습니다."""
+    xs = np.linspace(a, b, 4) * L
+    s.hatch(u([(x, lo * H) for x in xs]), u([(x, hi * H) for x in xs]), n, w, white=white, **{'trim': 0.9, 'jitter': 3, **kw})
+
+
+@ribbon('edge', 70, 8)
+def _(s, L, H):
+    bar(s, L, H, black=True)
+
+
+@ribbon('line', 90, 2.6)
+def _(s, L, H):
+    bar(s, L, H, black=True)
+
+
+@ribbon('cord', 90, 2.6)
+def _(s, L, H):
+    bar(s, L, H, color=OCHRE)
+    long(s, L, H, 5, 1.6, trim=1.0)
+
+
+@ribbon('paper', 30, 8)
+def _(s, L, H):
+    bar(s, L, H)
+
+
+@ribbon('leg', 98, 10)
+def _(s, L, H):
+    bar(s, L, H)
+    long(s, L, H, 13, 2.1, lo=0.25, hi=0.95, a=0.05, b=0.52, trim=0.6)
+    long(s, L, H, 10, 2.0, lo=-0.85, hi=-0.1, a=0.6, b=0.95, trim=0.55)
+    long(s, L, H, 3, 1.8, lo=0.4, hi=0.8, a=0.7, b=0.95, trim=0.5)
+
+
+@ribbon('slacks', 98, 10)
+def _(s, L, H):
+    bar(s, L, H, color=(120, 122, 132))
+    long(s, L, H, 26, 1.9, lo=-0.9, hi=0.95, trim=1.0)
+    s.line(u([(0, 0.05 * H), (L * 0.5, 0), (L, 0.02 * H)]), 2.4, taper=(0, 0))
+
+
+@ribbon('skin', 98, 10)
+def _(s, L, H):
+    """반바지 아래로 나온 맨다리와 양말"""
+    bar(s, L, H)
+    s.tint(u([(-6, -H), (L * 0.5, -H), (L * 0.5, H), (-6, H)]), NAVY, smooth=False, dry=0.12)
+    long(s, L, H, 12, 1.8, a=0.0, b=0.46, trim=0.9)
+    s.line(u([(L * 0.5, -H), (L * 0.505, 0), (L * 0.5, H)]), 5, taper=(0, 0))
+    for x in (0.86, 0.9):
+        s.line(u([(L * x, -H), (L * x, H)]), 4.5, taper=(0, 0))
+
+
+@ribbon('sleeve', 62, 7)
+def _(s, L, H):
+    bar(s, L, H, black=True)
+    long(s, L, H, 34, 1.5, white=True, trim=0.9)
+    long(s, L, H, 8, 2.2, white=True, lo=-0.2, hi=0.6, a=0.1, b=0.5, trim=0.5)
+
+
+@ribbon('sleeve-cloth', 62, 7)
+def _(s, L, H):
+    bar(s, L, H)
+    long(s, L, H, 12, 1.9, lo=0.1, hi=0.95, trim=0.8)
+    s.line(u([(L * 0.94, -H), (L * 0.94, H)]), 3.4, taper=(0, 0))
+
+
+@ribbon('sleeve-stripe', 62, 7)
+def _(s, L, H):
+    bar(s, L, H)
+    for i in range(9):
+        s.line(u([(3 + i * 7, -H - 1), (4 + i * 7, 0), (3 + i * 7, H + 1)]), 17, taper=(0, 0), wobble=1.2)
+
+
+@ribbon('sleeve-uniform', 62, 7)
+def _(s, L, H):
+    bar(s, L, H, color=NAVY)
+    long(s, L, H, 18, 1.5, white=True, trim=1.0)
+    s.fill(u([(L * 0.95, -H - 1), (L + 6, -H - 1), (L + 6, H + 1), (L * 0.95, H + 1)]), smooth=False)
+
+
+@ribbon('coat', 80, 27)
+def _(s, L, H):
+    bar(s, L, H, black=True)
+    long(s, L, H, 92, 1.6, white=True, trim=1.0, jitter=4)
+    long(s, L, H, 16, 2.2, white=True, lo=-0.95, hi=-0.55, a=0.05, b=0.7, trim=0.6)
+
+
+@ribbon('cloth', 80, 27)
+def _(s, L, H):
+    bar(s, L, H)
+    long(s, L, H, 26, 2.0, lo=-0.95, hi=-0.35, a=0.02, b=0.8, trim=0.6)
+    long(s, L, H, 12, 1.8, lo=0.1, hi=0.8, a=0.0, b=0.4, trim=0.5)
+
+
+@ribbon('stripe', 80, 27)
+def _(s, L, H):
+    bar(s, L, H)
+    for i in range(9):
+        x = 5 + i * 9
+        s.line(u([(x, -H - 1), (x + 1.4, 0), (x, H + 1)]), 24, taper=(0, 0), wobble=1.6, press=0.12)
+
+
+@ribbon('uniform', 80, 27)
+def _(s, L, H):
+    """교복 윗옷. 셔츠 깃과 넥타이, 단추와 가슴 주머니가 앞(+)쪽에 옵니다."""
+    bar(s, L, H, color=NAVY)
+    long(s, L, H, 60, 1.5, white=True, trim=1.0, jitter=4)
+    shirt = u([(L * 0.5, H * 0.62), (L * 1.04, H * 0.05), (L * 1.04, H * 1.05)])
+    s.fill(shirt, smooth=False)
+    s.line(shirt[:2], 6, taper=(0, 0))
+    s.line(shirt[[0, 2]], 6, taper=(0, 0))
+    tie = u([(L * 1.02, H * 0.5), (L * 0.9, H * 0.42), (L * 0.6, H * 0.52), (L * 0.55, H * 0.64), (L * 0.6, H * 0.74), (L * 0.9, H * 0.7), (L * 1.02, H * 0.66)])
+    s.fill(tie, smooth=False)
+    s.tint(tie, CLAY, smooth=False, dry=0.1)
+    s.line(tie, 4.5, taper=(0, 0))
+    for x in (0.4, 0.26, 0.12):
+        o = u([(L * x + 1.5 * np.cos(a), H * 0.6 + 1.5 * np.sin(a)) for a in np.linspace(0, 6.3, 14)])
+        s.fill(o, color=OCHRE)
+        s.line(o, 3, taper=(0, 0))
+    s.line(u([(L * 0.62, -H * 0.05), (L * 0.63, H * 0.26)]), 6, white=True, taper=(0, 0))
+
+
+@ribbon('scarf', 36, 7)
+def _(s, L, H):
+    bar(s, L, H, color=OCHRE)
+    for y in (-0.42, 0.05, 0.5):
+        s.line(u([(2, y * H), (L * 0.5, y * H + 0.4), (L * 0.82, y * H)]), 3.2, taper=(0.2, 0.4), press=0.5)
+    s.line(u([(L * 0.86, -H), (L * 0.87, H)]), 3.4, taper=(0, 0))
+
+
+@ribbon('fur', 44, 12, seed=12)
+def _(s, L, H):
+    """삼색 고양이의 등. 왼쪽 끝이 엉덩이입니다."""
+    bar(s, L, H)
+    s.tint(u([(L * 0.3, -H * 1.1), (L * 0.6, -H * 1.1), (L * 0.63, -H * 0.1), (L * 0.5, H * 0.3), (L * 0.34, H * 0.1)]), OCHRE, dry=0.14)
+    s.rough(u([(-3, H * 1.2), (L * 0.27, H * 1.2), (L * 0.25, H * 0.45), (L * 0.1, H * 0.25), (-3, H * 0.4)]), 0.05)
+    s.tint(u([(L * 0.84, H * 0.2), (L * 1.05, 0), (L * 1.05, H * 1.2), (L * 0.88, H * 1.1)]), OCHRE, dry=0.14)
+
+
+@ribbon('paw', 24, 3.4, seed=13)
+def _(s, L, H):
+    bar(s, L, H)
+
+
+@ribbon('paw-black', 24, 3.4, seed=14)
+def _(s, L, H):
+    bar(s, L, H, black=True)
+    s.fill(u([(L * 0.8, -H - 1), (L + 6, -H - 1), (L + 6, H + 1), (L * 0.8, H + 1)]), smooth=False)
+
+
+# ── 머리. 원래 머리(portrait.py)와 같은 자리에 그리고, 목이 붙는 (45, -84)를 축으로 삼습니다. ──
+HEAD_BOX, NECK = (6, -147, 74, -80), (45, -84)
+RAW = lambda q: np.asarray(q, float) * K
+
+
+def from_me(draw):
+    """portrait.py 는 바닥 왼쪽을 (36, 850)에 두므로 잠깐 옮겨 그립니다."""
+    def run(s):
+        keep = s.box
+        s.box = (keep[0] + 36, keep[1] + 850, keep[2] + 36, keep[3] + 850)
+        draw(s)
+        s.box = keep
+    return run
+
+
+sprite('head', HEAD_BOX, NECK, 'people', 9)(from_me(me.head))
+sprite('wrap', (22, -93, 66, -68), (43, -80), 'people', 10)(from_me(me.wrap))
+
+
+def other(name, hair, color, extra=None, dark=False, seed=20, n=60):
+    @sprite(name, HEAD_BOX, NECK, 'people', seed)
+    def _(s):
+        r = s.rng
+        p = svg(me.FACE, u)
+        s.fill(p, smooth=False)
+        s.line(p[13:], 6, taper=(0.05, 0.2), press=0.3, wobble=0.8)
+        if extra:
+            block(s, extra, None if dark else color, black=dark)
+        p = svg(hair, u)
+        s.fill(p, black=dark, smooth=False)
+        if not dark:
+            s.tint(p, color, smooth=False, dry=0.1)
+        for _ in range(n):  # 가마에서 흘러내리는 결
+            c = (me.strand(r.random() * 0.999, r) - (36, 850))
+            a = r.uniform(0.12, 0.5)
+            s.line(bezier(c, np.linspace(a, a + r.uniform(0.18, 0.34), 40)), r.uniform(1, 2.6), white=dark, taper=(0.4, 0.5), wobble=0.5, press=0.5)
+        s.line(p, 6, taper=(0.02, 0.03), press=0.3, wobble=0.9)
+
+
+other('head-long', 'M66 -108C60 -112 56 -114 53 -118C50 -108 42 -104 38 -101C41 -92 40 -86 38 -81C24 -80 14 -84 15 -104C17 -127 34 -136 50 -134C63 -131 68 -121 66 -108Z', CLAY)
+other('head-short', 'M66 -110C60 -108 53 -112 49 -116C47 -110 43 -106 40 -104C41 -99 38 -96 34 -93C24 -94 17 -102 18 -112C19 -127 34 -137 49 -135C61 -133 69 -122 66 -110Z', BROWN, seed=21)
+other('head-bob', 'M66 -107C60 -110 56 -112 54 -116C50 -109 45 -105 41 -103C43 -95 43 -88 39 -82C28 -80 15 -84 15 -106C16 -127 33 -138 49 -136C62 -134 69 -122 66 -107Z', None, dark=True, seed=22)
+other('head-bun', 'M66 -109C61 -110 57 -113 55 -118C51 -110 45 -106 40 -103C40 -96 37 -92 33 -89C23 -92 16 -100 17 -112C18 -127 34 -137 49 -135C62 -133 69 -122 66 -109Z', BROWN, 'M9 -132C9 -146 30 -147 31 -133C31 -120 10 -120 9 -132Z', seed=23)
+other('head-curl', 'M66 -109C63 -106 58 -108 56 -112C53 -106 48 -108 47 -104C44 -100 41 -104 40 -99C42 -93 36 -88 32 -90C26 -86 20 -90 20 -95C13 -97 12 -104 16 -108C11 -114 14 -121 20 -122C20 -130 28 -134 34 -131C38 -139 48 -139 52 -133C60 -135 67 -129 65 -122C71 -119 71 -112 66 -109Z', CLAY, seed=24)
+
+
+# ── 손과 신발 ─────────────────────────────────────────────────────────
+@sprite('hand-type', (-3, -13, 20, 9), (0, 0), 'people')
+def _(s):
+    block(s, 'M-1 -5C4 -9 11 -11 15 -9C17 -7 16 -5 13 -4C16 -3 15 0 11 1C8 4 4 6 -1 5Z', w=6)
+
+
+@sprite('hand-open', (-3, -14, 24, 10), (0, 0), 'people')
+def _(s):
+    block(s, 'M-1 -5C2 -6 4 -9 6 -12C9 -13 10 -10 9 -6C13 -8 20 -8 21 -5C22 -3 19 -2 17 -2C21 -1 21 2 18 3C16 6 7 7 -1 5Z', w=6)
+
+
+@sprite('hand-fist', (-3, -10, 19, 10), (0, 0), 'people')
+def _(s):
+    block(s, 'M-1 -5C3 -8 12 -9 15 -5C18 0 15 7 8 7C4 7 2 6 -1 5Z', w=6)
+    ink(s, 'M8 -6C12 -5 13 -3 12 -1M9 0C12 0 13 2 11 3', 3.4)
+
+
+@sprite('shoe', (-12, -6, 32, 11), (0, 0), 'people')
+def _(s):
+    block(s, 'M-9 -1L9 -3C16 -2 27 0 28 8L-10 8Z', w=7)
+    ink(s, 'M-8 5L10 4.8L26 5', 3)
+
+
+@sprite('ground', (-6, -4, 176, 8), (0, 0), 'people', 6)
+def _(s):
+    s.line(u([(-2, 0.6), (30, 0.1), (74, 0.8), (120, 0.1), (172, 0.6)]), 6, taper=(0.1, 0.12), press=0.45, wobble=1.4)
+    s.hatch(u([(20, 2.2), (40, 2.6), (60, 2.2), (80, 2.6)]), u([(34, 3.8), (58, 4.2), (90, 3.8), (118, 4.2)]), 7, 2, trim=0.4)
+
+
+# ── 노트북. 네모난 판 두 장을 화면에서 비스듬히 눕힙니다. 왼쪽 아래(0, 0)가 경첩입니다. ──
+@sprite('keys', (-2.5, -20.5, 42.5, 2.5), (0, 0), 'people')
+def _(s):
+    block(s, 'M0 0L40 0L40 -18L0 -18Z', w=5.5)
+    for y in (-13.5, -9.5, -5.5):
+        ink(s, f'M6 {y}L35 {y}', 2.8)
+
+
+@sprite('lid', (-3, -47, 27, 3), (0, 0), 'people')
+def _(s):
+    p = svg('M0 0L24 0L24 -39C24 -43 23 -44 20 -44L4 -44C1 -44 0 -43 0 -39Z', u)
+    s.fill(p, black=True, smooth=False)
+    s.line(p, 6, taper=(0, 0), press=0.2)
+    s.hatch(u([(2, -2), (2, -14), (2, -28), (2, -41)]), u([(22, -2), (22, -14), (22, -28), (22, -41)]), 24, 1.1, trim=1.0, white=True, jitter=4)
+    s.line(u([(1.6, -3), (1.6, -38), (4, -42), (19, -42.4)]), 2.4, white=True, taper=(0.2, 0.3), press=0.4)
+    for grow in (True, False):  # 한입 베어 문 사과. 둘레의 긁힌 자국을 덮은 뒤 오려 냅니다.
+        for part in (me.APPLE, me.LEAF):
+            q = np.concatenate([bezier(np.array(c, float), np.linspace(0, 1, 16)) for c in part])
+            q = u(np.stack([12.4 + q[:, 0] * 7.3, -21 - q[:, 1] * 6.3], 1))
+            if grow:
+                s.fill(q, black=True, smooth=False)
+                s.line(q, 20, taper=(0, 0), press=0, wobble=0)
+            else:
+                s.fill(q, smooth=False)
+
+
+# ── 가방, 컵 ──────────────────────────────────────────────────────────
+@sprite('bag', (-24, -50, 24, 4), (0, -46), 'people')
+def _(s):
+    block(s, 'M-18 0C-22 -14 -21 -34 -15 -42C-8 -48 8 -48 15 -42C21 -34 22 -14 18 0Z', CLAY, 7)
+    block(s, 'M-16 -30C-8 -26 8 -26 16 -30C18 -40 12 -45 0 -45.500C-12 -45 -18 -40 -16 -30Z', CLAY, 5.5)
+    block(s, 'M-11 -4C-12 -12 -11 -18 -9 -20L9 -20C11 -18 12 -12 11 -4Z', CLAY, 5)
+    block(s, 'M-3 -31L3 -31L3 -23L-3 -23Z', OAT, 4)
+    shade(s, [(-16, -3), (-18, -12), (-18, -22), (-16, -28)], [(-9, -22), (-10, -24), (-10, -26), (-9, -28)], 12)
+    shade(s, [(12, -3), (13, -10), (14, -18), (14, -26)], [(18, -3), (19, -10), (19, -18), (17, -26)], 9)
+
+
+@sprite('bag-hole', (-20, -52, 20, -30), (0, -46), 'people')
+def _(s):
+    block(s, 'M-16 -38C-16 -50 16 -50 16 -38C16 -33 -16 -33 -16 -38Z', black=True, w=5)
+
+
+@sprite('cup', (-8, -13, 14, 3), (0, 0), 'people')
+def _(s):
+    block(s, 'M-6 -11L6 -11L5 1L-5 1Z', OAT, 5.5)
+    ink(s, 'M6 -8.500C12 -9 12 -2 5.500 -2.500', 5)
+    ink(s, 'M-6 -11C-3 -9 3 -9 6 -11', 3)
+
+
+# ── 고양이 머리. 뒤통수와 얼굴 ────────────────────────────────────────
+def cat_head(s, face):
+    d = 'M-9 -5L-10 -17L-5 -13.500C-2 -14.600 2 -14.600 5 -13.500L10 -17L9 -5C9 1 4 3 0 3C-4 3 -9 1 -9 -5Z'
+    p = svg(d, u)
+    s.fill(p, smooth=False)
+    s.tint(svg('M-9.500 -16L-5 -13.500L-1 -14C-1 -9 -3 -5 -8 -5C-9 -8 -10 -12 -9.500 -16Z', u), OCHRE, dry=0.16)
+    s.rough(svg('M5 -13.500L10 -17L9 -5C6 -5 3 -8 5 -13.500Z', u), 0.05)
+    s.line(p, 5.6, taper=(0.02, 0.02), press=0.3, wobble=0.6)
+    if face:
+        s.tint(u([(-1.6, -3), (1.6, -3), (0, -1.4)]), CLAY, smooth=False)
+        ink(s, 'M-1.600 -3L1.600 -3L0 -1.400Z', 2.6)
+        ink(s, 'M0 -1.400C0 0.600 -2.600 0.800 -3 -0.600M0 -1.400C0 0.600 2.600 0.800 3 -0.600', 2.8)
+        ink(s, 'M-7 -2.500L-14 -3.500M-7 -1L-13.500 0M7 -2.500L14 -3.500M7 -1L13.500 0', 1.8, taper=(0.02, 0.6))
+
+
+sprite('cat-back', (-15, -19, 15, 5), (0, 0), 'people', 6)(lambda s: cat_head(s, False))
+sprite('cat-face', (-15, -19, 15, 5), (0, 0), 'people', 6)(lambda s: cat_head(s, True))
+
+
+# ── 이야기의 물건들. 여기 좌표는 520 x 420 그림을 그대로 쓰므로 한 칸이 2.4배 작습니다. ──────
+Q = 1 / 2.2
+q = lambda p: np.asarray(p, float) * K * Q
+
+
+def prop(name, box, pivot, seed=5):
+    b = tuple(v * Q for v in box)
+    return sprite(name, b, (pivot[0] * Q, pivot[1] * Q), 'things', seed)
+
+
+def circle(x, y, r, n=40):
+    return ' '.join(f"{'M' if i == 0 else 'L'}{x + r * np.cos(a):.2f} {y + r * np.sin(a):.2f}" for i, a in enumerate(np.linspace(0, 2 * np.pi, n)))
+
+
+def pb(s, d, color=None, w=6, **kw):
+    return block(s, d, color, w, at=q, **kw)
+
+
+def pi(s, d, w=5, **kw):
+    ink(s, d, w, at=q, **kw)
+
+
+def ph(s, a, b, n, w=1.8, **kw):
+    s.hatch(q(a), q(b), n, w, **{'trim': 0.6, 'jitter': 2, **kw})
+
+
+@prop('monster', (228, 14, 316, 104), (271, 98))
+def _(s):
+    pb(s, 'M247 46L238 22L262 40Z', LAV, 5)
+    pb(s, 'M286 40L306 20L296 48Z', LAV, 5)
+    pb(s, 'M240 58C234 88 246 98 271 98C298 98 310 88 303 58C299 34 246 32 240 58Z', LAV)
+    ph(s, [(244, 86), (256, 92), (270, 94), (286, 92)], [(244, 68), (252, 78), (268, 84), (290, 82)], 12)
+    for x in (259, 284):
+        s.fill(q([(x + 4 * np.cos(a), 61 + 6 * np.sin(a)) for a in np.linspace(0, 6.2, 14)]), black=True)
+    s.fill(svg('M258 74C266 80 280 80 288 74C286 88 262 90 258 74Z', q), black=True, smooth=False)
+    s.fill(q([(263, 76), (268, 77.5), (266, 82)]), smooth=False)
+    s.fill(q([(276, 77.8), (282, 77), (280, 82)]), smooth=False)
+
+
+for i, tone in enumerate((None, BLUE, CLAY, SAGE, OCHRE)):
+    prop(f'tile-{i}', (-26, -22, 26, 22), (0, 0), 30 + i)(lambda s, tone=tone: pb(s, 'M-19 -14L18 -15L19 14L-18 15Z', tone))
+
+
+@prop('flag', (-6, -44, 34, 6), (0, 0))
+def _(s):
+    pb(s, 'M1 -38L28 -30L2 -20Z', CLAY, 5)
+    pi(s, 'M0 0L1 -40', 6)
+
+
+@prop('dice', (-22, -22, 22, 22), (0, 0))
+def _(s):
+    pb(s, 'M-15 -14L15 -15L16 14L-14 16Z')
+    for x, y in ((-6, -6), (0, 0), (7, 7)):
+        s.fill(q([(x + 2.6 * np.cos(a), y + 2.6 * np.sin(a)) for a in np.linspace(0, 6.2, 12)]), black=True)
+
+
+@prop('pad', (-52, -14, 52, 8), (0, 0))
+def _(s):
+    pb(s, 'M-46 2L-34 -9L46 -9L40 2Z')
+    pi(s, 'M-24 -3C-18 -8 -12 0 -6 -5M2 -4L14 -4M20 -5L30 -5', 3)
+    pi(s, 'M-46 2L-46 5L40 5L40 2', 4)
+
+
+@prop('pencil', (-6, -48, 10, 6), (0, 0))
+def _(s):
+    pb(s, 'M0 0L-3 -8L-2 -42L5 -42L4 -8Z', OCHRE, 4.6)
+    pi(s, 'M-3 -8L4 -8', 3)
+    s.fill(q([(0, 0), (-1.4, -3.6), (1.8, -3.6)]), black=True, smooth=False)
+
+
+@prop('crayons', (-26, -26, 26, 6), (0, 0))
+def _(s):
+    for x, c in ((-14, CLAY), (-5, SAGE), (4, BLUE), (13, OCHRE)):
+        pb(s, f'M{x - 3} -6L{x - 3} -18L{x} -22L{x + 3} -18L{x + 3} -6Z', c, 3.6)
+    pb(s, 'M-20 -10L20 -10L19 2L-19 2Z', OAT, 5)
+
+
+@prop('washer', (306, 202, 492, 416), (398, 402))
+def _(s):
+    pb(s, 'M318 214C360 211 440 211 478 215C481 270 481 340 478 400L320 401C316 340 316 270 318 214Z', None, 7)
+    ph(s, [(324, 392), (322, 350), (322, 300), (323, 260)], [(342, 394), (338, 350), (336, 300), (340, 262)], 16)
+    ph(s, [(462, 392), (464, 350), (466, 300), (464, 262)], [(474, 392), (475, 350), (475, 300), (474, 262)], 11)
+    pi(s, 'M319 250C370 247 430 248 479 251', 5)
+    pi(s, 'M334 226H376M334 237H362', 4)
+    pb(s, circle(441, 232, 8), OCHRE, 5)
+    pb(s, circle(464, 232, 4), CLAY, 4)
+    pb(s, circle(398, 326, 60), OAT, 7)
+    pb(s, circle(398, 326, 48), NAVY, 6)
+
+
+@prop('laundry', (346, 274, 450, 378), (398, 326))
+def _(s):
+    pb(s, 'M362 338C366 318 384 320 392 332C402 346 382 362 370 354Z', CLAY, 5)
+    pb(s, 'M398 300C410 288 432 296 432 312C430 326 408 326 402 314Z', OCHRE, 5)
+    pb(s, 'M404 346C414 334 434 336 434 344C428 360 410 364 404 356Z', None, 5)
+    pb(s, 'M366 306C368 294 384 288 390 296C392 306 378 314 370 312Z', SKY, 5)
+
+
+@prop('glass', (344, 272, 452, 380), (398, 326))
+def _(s):
+    s.line(svg('M362 322C362 304 374 292 392 288', q), 7, white=True, taper=(0.2, 0.3))
+    s.line(svg('M366 340C365 336 364 334 364 332', q), 6, white=True, taper=(0.2, 0.3))
+
+
+@prop('lamp', (360, -8, 432, 140), (396, 0))
+def _(s):
+    pi(s, 'M396 -6L396 84', 5, taper=(0, 0))
+    pb(s, 'M384 82L408 82L426 112L366 112Z', CLAY)
+    pb(s, 'M386 113C386 126 406 126 406 113Z', OCHRE, 5)
+
+
+@prop('stool', (-44, -8, 44, 66), (0, 0))
+def _(s):
+    pi(s, 'M-26 4L-34 60M26 4L34 60M-30 36L30 36', 8, taper=(0, 0))
+    pb(s, 'M-38 -4L38 -4L37 7L-37 7Z', BROWN)
+
+
+@prop('basket', (-44, -46, 44, 8), (0, 0))
+def _(s):
+    pb(s, 'M-28 -26C-24 -42 -8 -42 -2 -32C8 -44 26 -40 28 -26Z', None, 5)
+    pb(s, 'M-37 -27L37 -27L30 3L-30 3Z', BLUE)
+    for x in (-18, -4, 10, 22):
+        pi(s, f'M{x} -20L{x * 0.86:.1f} -4', 4.4)
+
+
+@prop('book', (-40, -34, 40, 10), (0, 0))
+def _(s):
+    pb(s, 'M0 0C-10 -8 -24 -8 -34 -4L-34 -26C-24 -30 -10 -28 0 -20C10 -28 24 -30 34 -26L34 -4C24 -8 10 -8 0 0Z')
+    pi(s, 'M0 -20L0 0', 4)
+    pi(s, 'M-28 -20C-22 -22 -14 -21 -7 -17M-28 -13C-22 -15 -14 -14 -7 -10M28 -20C22 -22 14 -21 7 -17M28 -13C22 -15 14 -14 7 -10', 2.6)
+
+
+@prop('phones', (-24, -24, 24, 14), (0, 0))
+def _(s):
+    """헤드폰. 머리 위에 걸칩니다."""
+    pi(s, 'M-16 6C-18 -22 18 -22 16 6', 7)
+
+
+@prop('strap', (300, -2, 396, 416), (348, 200))
+def _(s):
+    pb(s, 'M286 104C290 66 296 36 304 4L392 4C400 36 406 66 410 104Z', CLAY)
+    pb(s, 'M286 304C290 344 296 374 304 408L392 408C400 374 406 344 410 304Z', CLAY)
+    ph(s, [(296, 30), (292, 50), (290, 70), (288, 90)], [(316, 20), (314, 44), (312, 66), (312, 88)], 10)
+    ph(s, [(296, 330), (300, 350), (303, 370), (308, 394)], [(316, 330), (320, 350), (323, 370), (328, 394)], 10)
+
+
+SPRITES['strap'] = ((276 * Q, -6 * Q, 420 * Q, 416 * Q), *SPRITES['strap'][1:])
+
+
+@prop('watch', (200, 58, 504, 350), (348, 204))
+def _(s):
+    pb(s, 'M484 188L500 190L500 218L484 220Z', OAT)
+    pb(s, circle(348, 204, 137), None, 8)
+    s.fill(svg(circle(348, 204, 129), q), black=True, smooth=False)
+    s.fill(svg(circle(348, 204, 119), q), erase=True, smooth=False)
+
+
+@prop('dino', (246, 168, 374, 266), (322, 258))
+def _(s):
+    pb(s, 'M284 256C292 236 304 226 318 220L320 190C320 176 352 174 366 184L366 200L344 204L345 211L357 213L343 218C345 236 340 250 330 257L304 257C298 254 290 256 284 256Z', None, 5.5, black=True)
+    s.fill(q([(332 + 2.6 * np.cos(a), 189 + 2.6 * np.sin(a)) for a in np.linspace(0, 6.2, 12)]))
+
+
+@prop('cactus', (392, 226, 436, 280), (411, 274))
+def _(s):
+    s.line(q([(411, 274), (411, 236)]), 17, taper=(0, 0.05))
+    s.line(svg('M411 262C400 262 400 256 400 248', q), 11, taper=(0, 0.05))
+    s.line(svg('M411 256C424 256 424 250 424 242', q), 11, taper=(0, 0.05))
+
+
+prop('sun', (-24, -24, 24, 24), (0, 0))(lambda s: pb(s, circle(0, 0, 18), OCHRE, 5))
+
+
+@prop('moon', (-24, -24, 24, 24), (0, 0))
+def _(s):
+    pb(s, 'M4 -17C-10 -16 -18 -4 -14 7C-10 18 4 21 14 13C2 13 -5 4 -4 -4C-3 -11 0 -15 4 -17Z', PAPER, 5)
+
+
+@prop('phone', (186, 4, 364, 292), (273, 284))
+def _(s):
+    pb(s, 'M196 34C196 24 204 18 214 18L322 14C332 14 340 20 341 30L350 262C350 272 344 280 334 280L222 284C212 284 205 278 204 268Z', None, 8)
+    pi(s, 'M250 29L286 28', 6)
+    pb(s, 'M212 46L332 42L335 134L215 138Z', SAGE, 5)
+    s.tint(svg('M213 104C240 92 262 118 286 100C304 88 320 96 334 86L335 134L215 138Z', q), SKY, smooth=False)
+    pi(s, 'M232 134C240 104 262 112 280 92C292 80 312 74 324 48', 4.4)
+    pi(s, 'M220 156H266M221 200H254', 6)
+    pi(s, 'M220 172H296M221 184H280M221 216H304M222 228H290M222 252H268', 3.4)
+    pb(s, 'M308 152L332 151L333 174L309 175Z', OCHRE, 4.4)
+    pb(s, 'M312 200L336 199L337 222L313 223Z', CLAY, 4.4)
+
+
+@prop('pin', (252, 56, 298, 108), (272, 102))
+def _(s):
+    pb(s, 'M272 102C256 82 260 62 275 62C290 62 294 82 272 102Z', CLAY, 5)
+    s.fill(q([(275 + 4.4 * np.cos(a), 76 + 4.4 * np.sin(a)) for a in np.linspace(0, 6.2, 12)]))
+
+
+@prop('picket', (-36, -128, 36, 6), (0, 0))
+def _(s):
+    s.fill(q([(-3, 0), (3, 0), (3, -72), (-3, -72)]), smooth=False)
+    pi(s, 'M0 2L0 -70', 9, taper=(0, 0))
+    pb(s, 'M-29 -122L29 -124L30 -66L-28 -65Z', None, 6)
+    r = np.random.default_rng(3)
+    cell = lambda x, y, k=6, b=True: s.fill(q([(x, y), (x + k, y), (x + k, y + k), (x, y + k)]), black=b, smooth=False)
+    for i in range(7):
+        for j in range(7):
+            if (i < 3 and j < 3) or (i > 3 and j < 3) or (i < 3 and j > 3):
+                continue
+            if r.random() < 0.55:
+                cell(-20.5 + i * 6, -116 + j * 6)
+    for x, y in ((-20.5, -116), (3.5, -116), (-20.5, -92)):
+        cell(x, y, 17)
+        cell(x + 3.4, y + 3.4, 10.2, False)
+        cell(x + 5.6, y + 5.6, 5.8)
+
+
+prop('mini-phone', (-9, -14, 9, 14), (0, 0))(lambda s: (pb(s, 'M-6 -11L6 -11L6 11L-6 11Z', None, 5), s.tint(q([(-4, -8), (4, -8), (4, 6), (-4, 6)]), SAGE, smooth=False)))
+
+
+@prop('board', (186, 6, 376, 164), (286, 152))
+def _(s):
+    pb(s, 'M196 40C194 26 204 18 218 18L338 14C352 14 360 22 361 36L364 106C364 120 356 128 342 128L300 130L286 152L274 131L216 132C204 132 198 124 198 112Z', None, 7)
+
+
+for name, tone in (('node', None), ('node-blue', BLUE), ('node-clay', CLAY), ('node-ochre', OCHRE), ('node-sage', SAGE)):
+    prop(name, (-13, -13, 13, 13), (0, 0))(lambda s, tone=tone: pb(s, circle(0, 0, 8), tone, 5))
+for name, tone in (('leaf', SAGE), ('leaf-dry', OCHRE)):
+    prop(name, (-22, -14, 22, 14), (0, 0))(lambda s, tone=tone: (pb(s, 'M-16 1C-6 -13 9 -10 16 2C4 13 -8 11 -16 1Z', tone, 4.4), pi(s, 'M-16 1L12 2', 3)))
+for name, tone in (('bubble-ask', CLAY), ('bubble-ah', OCHRE)):
+    @prop(name, (-22, -46, 22, 6), (0, 0))
+    def _(s, ask=name == 'bubble-ask', tone=tone):
+        pb(s, 'M-16 -26C-16 -42 16 -42 16 -26C16 -14 6 -12 2 -12L-3 -2L-6 -13C-12 -14 -16 -18 -16 -26Z', None, 5)
+        pi(s, 'M-4 -29C-4 -36 6 -35 5 -29C4 -25 0 -26 0 -22' if ask else 'M0 -36L0 -24', 5)
+        s.fill(q([(2.0 * np.cos(a), -18 + 2.0 * np.sin(a)) for a in np.linspace(0, 6.2, 10)]), black=True)
+
+
+@prop('star', (-15, -15, 15, 15), (0, 0))
+def _(s):
+    pb(s, 'M0 -12C1 -4 4 -1 12 0C4 1 1 4 0 12C-1 4 -4 1 -12 0C-4 -1 -1 -4 0 -12Z', OCHRE, 3.4)
+
+
+for i, tone in enumerate((CLAY, BLUE, OCHRE, SAGE)):
+    prop(f'bit-{i}', (-10, -7, 10, 7), (0, 0))(lambda s, tone=tone: pb(s, 'M-6 -3L6 -4L7 3L-5 4Z', tone, 3))
+
+
+@prop('sock', (-16, -24, 20, 16), (0, 0))
+def _(s):
+    pb(s, 'M-6 -18L6 -18L6 0C14 2 16 8 12 10L-2 9C-8 6 -6 0 -6 -18Z', SKY, 4.6)
+    pi(s, 'M-6 -13L6 -13', 3)
+
+
+@prop('stone', (-40, -10, 40, 120), (0, 0))
+def _(s):
+    pb(s, 'M-32 -2C-20 -6 20 -6 32 -2L29 112L-29 112Z', OAT, 6)
+    ph(s, [(-28, 104), (-28, 70), (-29, 40), (-30, 8)], [(-14, 104), (-15, 70), (-16, 40), (-18, 8)], 11)
+    pi(s, 'M-31 6C-12 2 14 2 31 6', 3.6)
+
+
+@prop('plank', (-64, -12, 64, 14), (0, 0))
+def _(s):
+    pb(s, 'M-56 -5L56 -6L57 6L-55 7Z', BROWN)
+    pi(s, 'M-46 0C-20 -2 10 3 44 0', 3)
+
+
+@prop('doc', (-18, -24, 18, 24), (0, 0))
+def _(s):
+    pb(s, 'M-13 -18L7 -18L13 -11L13 18L-13 18Z', None, 5)
+    pi(s, 'M-7 -8H4M-7 -1H7M-7 6H7M-7 12H2', 3)
+
+
+@prop('lens', (-24, -24, 40, 44), (0, 0))
+def _(s):
+    s.line(q([(12, 13), (30, 34)]), 14, taper=(0, 0))
+    s.line(svg(circle(0, 0, 16), q), 9, taper=(0, 0))
+
+
+# ── 두 장에 모으기 ────────────────────────────────────────────────────
+SCALE = {'people': 1.16, 'things': 1.0}  # 그림 좌표 한 칸을 몇 픽셀로 둘지
+
+
+def halo(n=150):
+    """사과 둘레에 얹는 부드러운 빛"""
+    y, x = np.mgrid[-1:1:n * 1j, -1:1:n * 1j]
+    a = np.clip(1 - np.hypot(x, y), 0, 1) ** 2.2 * 255
+    return np.dstack([np.full((n, n), v, float) for v in PAPER[::-1]] + [a]).astype(np.uint8)
+
+
+SPRITES['glow'] = ((-10, -10, 10, 10), (0, 0), 'people', 0, None)
+
+
+def render(job):
+    kind, name = job
+    if name == 'glow':
+        return name, halo()
+    if kind == 'ribbon':
+        L, H, sheet, seed, f = RIBBONS[name]
+        s = Sheet((0, -H / CORE * K, L * K, H / CORE * K), SCALE[sheet], seed)
+        f(s, L, H)
+        return name, s.layer()
+    box, pivot, sheet, seed, f = SPRITES[name]
+    s = Sheet(tuple(v * K for v in box), SCALE[sheet], seed)
+    f(s)
+    return name, s.layer()
+
+
+def pack(images, width):
+    """키가 큰 것부터 줄을 채웁니다."""
+    x = y = row = 0
+    spot = {}
+    for name in sorted(images, key=lambda n: -images[n].shape[0]):
+        h, w = images[name].shape[:2]
+        if x + w + 4 > width:
+            x, y, row = 0, y + row + 4, 0
+        spot[name] = (x, y)
+        x, row = x + w + 4, max(row, h)
+    height = y + row
+    out = np.zeros((height, width, 4), np.uint8)
+    for name, (a, b) in spot.items():
+        h, w = images[name].shape[:2]
+        out[b:b + h, a:a + w] = images[name]
+    return out, spot
+
+
+def bleed(im):
+    """줄여 그릴 때 투명한 자리의 검은색이 번지지 않게 둘레 색을 밀어 둡니다."""
+    a = im[..., 3:].astype(np.float32) / 255
+    rgb = im[..., :3].astype(np.float32)
+    soft, w = cv2.GaussianBlur(rgb * a, (0, 0), 3), cv2.GaussianBlur(a, (0, 0), 3)
+    fill = soft / np.maximum(w, 1e-3)[..., None]
+    return np.dstack([np.where(a > 0.02, rgb, fill), im[..., 3:]]).clip(0, 255).astype(np.uint8)
+
+
+def main():
+    jobs = [('ribbon', n) for n in RIBBONS] + [('sprite', n) for n in SPRITES]
+    with ProcessPoolExecutor() as pool:
+        done = dict(pool.map(render, jobs))
+    data = {}
+    for sheet, width in (('people', 2048), ('things', 1536)):
+        names = [n for n in done if (RIBBONS.get(n) or SPRITES[n])[2] == sheet]
+        im, spot = pack({n: done[n] for n in names}, width)
+        im = bleed(im)
+        H, W = im.shape[:2]
+        for n in names:
+            on = {'on': 1} if sheet == 'things' else {}
+            (x, y), (h, w) = spot[n], done[n].shape[:2]
+            uv = [round(v, 5) for v in (x / W, y / H, w / W, h / H)]
+            if n in RIBBONS:
+                data[n] = {'uv': [round((x + 1) / W, 5), uv[1], round((w - 2) / W, 5), uv[3]], 'core': CORE, **on}
+            else:
+                box, pivot = SPRITES[n][:2]
+                data[n] = {'uv': uv, 'box': [round(box[0] - pivot[0], 2), round(box[1] - pivot[1], 2), round(box[2] - pivot[0], 2), round(box[3] - pivot[1], 2)], **on}
+        print(sheet, im.shape)
+        if len(sys.argv) > 1:
+            b = np.full((H, W, 3), (120, 130, 110), np.float32)
+            a = im[..., 3:].astype(np.float32) / 255
+            cv2.imwrite(f'{sys.argv[1]}/{sheet}.png', (b * (1 - a) + im[..., :3] * a).astype(np.uint8))
+        else:
+            cv2.imwrite(str(ROOT / f'public/about/ink-{sheet}.webp'), im, [cv2.IMWRITE_WEBP_QUALITY, 60])
+            data[f'#{sheet}'] = [W, H]
+    if len(sys.argv) <= 1:
+        out = ROOT / 'src/app/about/puppet/atlas.json'
+        out.parent.mkdir(exist_ok=True)
+        out.write_text(json.dumps(data, separators=(',', ':')).replace('},"', '},\n"') + '\n')
+
+
+if __name__ == '__main__':
+    main()

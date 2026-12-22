@@ -49,30 +49,25 @@
   width: 100%;
   aspect-ratio: 1080 / 920;
 }
-.ink > * {
+.ink img {
   position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
+  right: 0;
+  width: calc(100% * 1170 / 1080); /* 왼쪽으로 컵 자리만큼 더 그린 그림입니다 */
+  max-width: none;
   height: 100%;
-  overflow: visible;
 }
-.ink:not([data-on]) canvas,
-.ink[data-on] > svg:first-child {
+.ink[data-live] img,
+.cover:not(:has([data-live])) .players {
   visibility: hidden;
 }
-.eye {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 5.6;
-  stroke-linecap: round;
-}
-.eye ellipse {
-  fill: var(--ink);
-  stroke: none;
-}
-.lit {
-  stop-color: var(--photo-white);
+/* 표지를 다 덮는 종이. 일어서서 화면 밖으로 달려 나가도 잘리지 않습니다. */
+.players {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 .hello {
   order: 1;
@@ -90,6 +85,84 @@
 .lead {
   font-size: 15.5px;
   line-height: 1.75;
+}
+/* 이야기로 가는 단추. 연필로 두른 상자이고, 손을 올리면 목도리 색으로 슥 칠해집니다. */
+.start {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  margin-top: 24px;
+  padding: 12px 24px;
+  font-size: 16.5px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  transition: transform 320ms var(--spring);
+}
+.start:active {
+  transform: translateY(2px) rotate(-0.6deg);
+}
+.start:focus-visible {
+  outline: 1.5px dashed var(--ink);
+  outline-offset: 6px;
+  border-radius: 16px;
+}
+.startFrame {
+  --sketch-fill: var(--paper);
+  --sketch-ink: var(--ink);
+  --sketch-width: 2.2;
+  z-index: -2;
+}
+.startHatch {
+  position: absolute;
+  z-index: -1;
+  inset: 3px 5px;
+  width: calc(100% - 10px);
+  height: calc(100% - 6px);
+  fill: none;
+  stroke: var(--hill-star);
+  stroke-width: 12;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil);
+}
+.startHatch path {
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1.05;
+  transition: stroke-dashoffset 420ms var(--ease);
+}
+.start:is(:hover, :focus-visible) .startHatch path {
+  stroke-dashoffset: 0;
+  transition-duration: 620ms;
+}
+.startArrow {
+  width: 30px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil);
+  transition: transform var(--t-base) var(--ease);
+}
+.start:hover .startArrow {
+  transform: translateX(6px);
+}
+/* 달려 나간 바람에 글자가 차례로 쓸려 갑니다. */
+.word span {
+  display: inline-block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cover[data-swept] :is(.word span, .hello > *) {
+    transform: translateX(118vw) rotate(9deg) skewX(-16deg);
+    transition: transform 620ms cubic-bezier(0.6, -0.12, 0.86, 0.36) calc((4 - var(--i, 2)) * 60ms);
+  }
+  .cover[data-swept] .hello > :nth-child(2) { --i: 1; }
+  .cover[data-swept] .hello > :nth-child(3) { --i: 0; }
 }
 /* ── 찢은 종이 끝. 구역 자체를 찢긴 모양으로 오려 내므로(Torn.tsx) 뒤 바탕의 결이 끊기지 않습니다. ── */
 .torn {

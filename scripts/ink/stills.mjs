@@ -1,0 +1,49 @@
+/**
+ * 소개 페이지의 멈춘 그림을 뽑습니다. 움직임 줄이기 설정, WebGL 이 없는 기기, 스크립트가 없을 때, 그리고 첫 화면이 뜨는 순간에 보이는 그림입니다.
+ * 인형(src/app/about/puppet)이나 장면을 고친 뒤 사이트를 띄워 두고 다시 뽑습니다.
+ * 쓰는 법: node scripts/ink/stills.mjs [주소, 기본 http://localhost:3000]
+ */
+import { writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const base = process.argv[2] ?? 'http://localhost:3000';
+const out = new URL('../../public/about/', import.meta.url);
+/** 장면마다 이야기가 가장 잘 보이는 순간(초) */
+const AT = [11.6, 4, 4.4, 6.4, 8.6, 7.2, 13.6];
+
+const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
+await page.goto(`${base}/about/`, { waitUntil: 'networkidle' });
+
+/** 흘려보낸 뒤 그림 칸(w x h, 낙서 칸 기준 왼쪽 위가 x, y)만 잘라 webp 로 돌려받습니다. */
+const shot = (selector, seconds, cut, size) =>
+  page.evaluate(
+    ([selector, seconds, cut, size]) =>
+      new Promise((ok) => {
+        const canvas = document.querySelector(selector);
+        const done = (url, box) => {
+          const im = new Image();
+          im.onload = () => {
+            const r = canvas.width / canvas.clientWidth;
+            const to = Object.assign(document.createElement('canvas'), { width: size[0], height: size[1] });
+            to.getContext('2d').drawImage(im, (box.x + cut.x * box.k) * r, (box.y + cut.y * box.k) * r, cut.w * box.k * r, cut.h * box.k * r, 0, 0, size[0], size[1]);
+            ok(to.toDataURL('image/webp', 0.82).split(',')[1]);
+          };
+          im.src = url;
+        };
+        canvas.dispatchEvent(new CustomEvent('ink-still', { detail: { seconds, done } }));
+      }),
+    [selector, seconds, cut, size],
+  );
+const save = (name, data) => writeFileSync(new URL(`still-${name}.webp`, out), Buffer.from(data, 'base64'));
+
+await page.waitForSelector('[data-live]');
+save('cover', await shot('header > canvas', 0.2, { x: -21, y: -880 / 6, w: 195, h: 920 / 6 }, [1170, 920]));
+await page.evaluate(() => document.querySelector('[data-awake]').scrollIntoView());
+for (const [i, seconds] of AT.entries()) {
+  await page.locator('[data-awake] nav span button').nth(i).click();
+  await page.waitForTimeout(1700);
+  save(i + 1, await shot('[data-awake] > canvas', seconds, { x: 0, y: 0, w: 520, h: 420 }, [1040, 840]));
+}
+await browser.close();

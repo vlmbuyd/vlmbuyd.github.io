@@ -3,7 +3,7 @@
  */
 type Door = { label: string; href: string };
 
-/** 이야기 여섯 장. bg 는 public/about/bg-이름.webp (scripts/paint/scenes.py) 입니다. */
+/** 이야기 일곱 장. bg 는 public/about/bg-이름.webp (scripts/paint/scenes.py) 입니다. */
 export const CHAPTERS: { bg: string; links: Door[] }[] = [
   { bg: 'classroom', links: [{ label: '화면 위에 그림을 그리는 일', href: '/posts/ai-시대에-이렇게-죽을-순-없어' }] },
   { bg: 'dorm', links: [{ label: '세탁실에서 공부하던 이야기', href: '/posts/이-정도는-다-하는-거지' }] },
@@ -11,6 +11,7 @@ export const CHAPTERS: { bg: string; links: Door[] }[] = [
   { bg: 'festival', links: [{ label: '멋쟁이사자처럼에서 보낸 해', href: '/activities/likelion' }] },
   { bg: 'tree', links: [{ label: 'UMC에서 보낸 세 기수', href: '/activities/umc' }] },
   { bg: 'starry', links: [{ label: '우아한테크코스에서 보낸 해', href: '/activities/woowacourse' }] },
+  { bg: 'dawn', links: [{ label: '사용자의 84%는 어디서 떠났을까', href: '/posts/사용자의-84는-어디서-떠났을까' }, { label: 'knot', href: '/projects/knot' }] },
 ];
 
 /** '저는 이런 사람입니다' 네 가지에서 이어 볼 곳 */
