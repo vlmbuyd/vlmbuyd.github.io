@@ -123,26 +123,26 @@
 
 :root[data-theme='navy'], [data-writing-theme='navy'] {
   /* 화면: 남색 밤하늘 */
-  --bg: #0d1526;
-  --bg-soft: #121c31;
-  --surface: #17223b;
-  --surface-2: #1f2c4a;
-  --line: rgba(214, 224, 246, 0.11);
-  --line-strong: rgba(214, 224, 246, 0.22);
+  --bg: #11151f;
+  --bg-soft: #151a25;
+  --surface: #1b202d;
+  --surface-2: #232836;
+  --line: rgba(214, 220, 234, 0.1);
+  --line-strong: rgba(214, 220, 234, 0.2);
   --text: #ece6d8;
-  --text-2: #b3b9c9;
-  --text-3: #7f89a2;
-  --graphite: #cbcfdc;
-  --accent: #9fb7f8;
-  --accent-strong: #bccdfc;
-  --accent-soft: rgba(159, 183, 248, 0.15);
-  --on-accent: #0e1526;
-  --quote-bg: rgba(159, 183, 248, 0.085);
-  --quote-glow: rgba(159, 183, 248, 0.18);
-  --paper-raised: #35425f;
-  --night-bg: #0a101d;
-  --night-paper: #1a2439;
-  --cosmos-sky: #0a101d;
+  --text-2: #b6bbc8;
+  --text-3: #8b92a4;
+  --graphite: #ced1d9;
+  --accent: #a8b9e6;
+  --accent-strong: #c2cef0;
+  --accent-soft: rgba(168, 185, 230, 0.14);
+  --on-accent: #111622;
+  --quote-bg: rgba(168, 185, 230, 0.08);
+  --quote-glow: rgba(168, 185, 230, 0.17);
+  --paper-raised: #3d4457;
+  --night-bg: #0d1019;
+  --night-paper: #1f2330;
+  --cosmos-sky: #0d1019;
   --grain-screen: 0.07;
   /* 인용문, 콜아웃, 접기 */
   --writing-blue: var(--accent);
@@ -152,8 +152,8 @@
   --writing-clay: var(--pencil-clay);
   --writing-blue-line: var(--accent);
   --writing-quote-line: 100%;
-  --writing-quote-glow: 18%;
-  --writing-quote-bg: 8.5%;
+  --writing-quote-glow: 17%;
+  --writing-quote-bg: 8%;
   --writing-callout-label: 100%;
   --writing-fold-tag: 100%;
 

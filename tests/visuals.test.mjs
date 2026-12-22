@@ -152,6 +152,21 @@ test('토큰 CSS, JSON 이 tokens.ts 와 같다', () => {
   execFileSync(process.execPath, ['design-system/scripts/tokens.mjs', '--check'], { stdio: 'pipe' });
 });
 
+test('남색 밤은 눈이 편할 만큼 차분하고, 글자는 모든 면에서 AA 대비를 넘는다', () => {
+  const N = tokens.THEMES.navy;
+  const hsl = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+    return { s: d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1)), l };
+  };
+  // 사용자 피드백: 너무 퍼런 남색은 눈이 아픕니다. 바탕과 면의 채도를 낮게 둡니다.
+  for (const k of ['bg', 'bgSoft', 'surface', 'surface2']) assert.ok(hsl(N[k]).s <= 0.35, `${k} 가 너무 퍼렇습니다`);
+  // 그래도 먹빛과는 구분되게 남색 기운은 남깁니다.
+  assert.ok(hsl(N.bg).s >= hsl(tokens.THEMES.dark.bg).s + 0.15, '먹빛과 너무 비슷합니다');
+  for (const t of ['text', 'text2', 'text3', 'accent'])
+    for (const b of ['bg', 'surface', 'surface2']) assert.ok(v.contrast(N[t], N[b]) >= 4.5, `${t} on ${b}`);
+});
+
 test('블로그 CSS 는 토큰 값을 따로 적지 않고 tokens.css 변수만 쓴다', () => {
   const global = fs.readFileSync('src/styles/global.css', 'utf8');
   for (const name of ['--bg', '--text', '--accent', '--paper-raised', '--font-sans', '--ease', '--radius'])

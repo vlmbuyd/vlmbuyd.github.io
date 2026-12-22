@@ -47,23 +47,24 @@ export const THEMES = {
   },
   /** 남색 밤하늘. 글자는 따뜻한 달빛 상아색으로 남겨 색연필 색과 이어지고, 볼펜 파랑은 남색에 묻히지 않게 한 톤 밝힙니다. */
   navy: {
-    bg: '#0d1526',
-    bgSoft: '#121c31',
-    surface: '#17223b',
-    surface2: '#1f2c4a',
-    line: 'rgba(214, 224, 246, 0.11)',
-    lineStrong: 'rgba(214, 224, 246, 0.22)',
+    // 먹색에 남색 기운만 섞은 깊은 밤하늘. 채도를 낮춰(바탕 30% 안팎, 면은 그보다 낮게) 오래 봐도 눈이 편하게 둡니다.
+    bg: '#11151f',
+    bgSoft: '#151a25',
+    surface: '#1b202d',
+    surface2: '#232836',
+    line: 'rgba(214, 220, 234, 0.1)',
+    lineStrong: 'rgba(214, 220, 234, 0.2)',
     text: '#ece6d8',
-    text2: '#b3b9c9',
-    text3: '#7f89a2',
-    graphite: '#cbcfdc',
-    accent: '#9fb7f8',
-    accentStrong: '#bccdfc',
-    accentSoft: 'rgba(159, 183, 248, 0.15)',
-    onAccent: '#0e1526',
-    quoteBg: 'rgba(159, 183, 248, 0.085)',
-    quoteGlow: 'rgba(159, 183, 248, 0.18)',
-    paperRaised: '#35425f',
+    text2: '#b6bbc8',
+    text3: '#8b92a4',
+    graphite: '#ced1d9',
+    accent: '#a8b9e6',
+    accentStrong: '#c2cef0',
+    accentSoft: 'rgba(168, 185, 230, 0.14)',
+    onAccent: '#111622',
+    quoteBg: 'rgba(168, 185, 230, 0.08)',
+    quoteGlow: 'rgba(168, 185, 230, 0.17)',
+    paperRaised: '#3d4457',
   },
   light: {
     bg: '#f6f2e9',
@@ -127,7 +128,7 @@ export function writingColor(theme: ThemeName, key: WritingColor) {
 /** 색연필을 섞는 비율입니다. 기본 파랑 인용문은 위의 테마별 잉크와 번짐을 그대로 씁니다. */
 export const WRITING_MIX = {
   dark:  { quoteLine: 1,    quoteGlow: 0.19, quoteBg: 0.085, calloutLabel: 1,   foldTag: 1 },
-  navy:  { quoteLine: 1,    quoteGlow: 0.18, quoteBg: 0.085, calloutLabel: 1,   foldTag: 1 },
+  navy:  { quoteLine: 1,    quoteGlow: 0.17, quoteBg: 0.08,   calloutLabel: 1,   foldTag: 1 },
   light: { quoteLine: 0.82, quoteGlow: 0.22, quoteBg: 0.12,  calloutLabel: 0.4, foldTag: 0.6 },
 } as const;
 
@@ -157,7 +158,7 @@ export const LOOKS = {
 } as const;
 
 /** 남색 테마에서 밤하늘 카드와 사진을 기다리는 창의 바탕. 카드가 남색 화면보다 한 뼘 더 깊은 밤으로 가라앉습니다. */
-export const NAVY_SKY = { bg: '#0a101d', paper: '#1a2439' } as const;
+export const NAVY_SKY = { bg: '#0d1019', paper: '#1f2330' } as const;
 
 /**
  * 사진 인화지. 회고 사진(폴라로이드), 글 속 사진 액자, 그림책 속 사진처럼 테마와 상관없이 늘 밝은 종이 위에 놓는 것들.
