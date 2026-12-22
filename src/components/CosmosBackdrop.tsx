@@ -1,6 +1,7 @@
 /**
  * 인터랙션이 없는 페이지 머리 뒤에 깔아 두는 옅은 우주 장면. 오른쪽 위 테마 버튼의 행성, 첫 화면의 천칭자리와 겹치지 않게 다른 모티프를 둡니다.
  * - rocket : 프로젝트. 만든 것을 쏘아 올리는 로켓.
+ * - shelf  : 서재와 생각들. 우주에 뜬 선반에 기대어 꽂힌 책들과 책 버팀대가 된 고리 행성.
  * - sprout : 첫 화면의 걸어온 길. 소행성 위 유리 돔에서 자라는 새싹.
  * 평소에는 옅게 두둥실 떠 있고, 머리에 마우스를 올리면 진해지며 그림에 맞는 움직임이 살아납니다. 별똥별 두 개가 서로 다른 주기로 가끔 지나갑니다.
  * 마우스를 떼도 움직임이 끊기지 않도록 호버 변화는 모두 전환(transition)으로 되돌아갑니다. 움직임 줄이기 설정이면 멈춰 있습니다.
@@ -69,12 +70,50 @@ function Sprout() {
   );
 }
 
-export default function CosmosBackdrop({ scene }: { scene: 'rocket' | 'sprout' }) {
+/** 서재: 선반에 꽂힌 책 네 권. 마우스를 올리면 가운데 책이 쏙 뽑혀 올라오고, 기대 있던 책이 몸을 세웁니다. */
+function Bookshelf() {
+  return (
+    <svg viewBox="0 0 240 240" className={s.art}>
+      <g filter="url(#pencil)" className={s.wobble}>
+        <g className={s.book}>
+          <path d="M48 98 L70 97 L71 171 L49 172 Z" fill="var(--pencil-blue)" />
+          <path d="M49 112 L70 111 M49 118 L70 117" className={s.seam} />
+        </g>
+        <g className={`${s.book} ${s.pulled}`}>
+          <path d="M74 76 L100 75 L101 171 L75 172 Z" fill="var(--pencil-ochre)" />
+          <path d="M75 154 L101 153 M87 90 L87.5 116" className={s.seam} />
+        </g>
+        <g className={s.book}>
+          <path d="M104 90 L123 90 L124 171 L105 171 Z" fill="var(--pencil-sage)" />
+          <path d="M105 104 L123 104" className={s.seam} />
+        </g>
+        <g className={`${s.book} ${s.leaning}`}>
+          <path d="M127 92 L148 91 L149 170 L128 171 Z" fill="var(--pencil-clay)" />
+          <path d="M128 150 L149 149 M128 156 L149 155" className={s.seam} />
+        </g>
+        <g className={s.bookend}>
+          <circle cx="186" cy="150" r="19" className={s.rock} />
+          <path d="M168 157 C150 166 156 171 176 164 C198 157 222 141 214 135 C211 133 207 135 203 138" className={s.seam} />
+          <circle cx="180" cy="143" r="3.5" className={s.crater} />
+        </g>
+        <path d="M30 173 C90 171 150 172 214 170 L214 181 C150 183 90 182 30 184 Z" className={s.nozzle} />
+        <path d="M58 184 L58 204 L76 184 M184 182 L184 202 L166 183" className={s.seam} />
+        <path d="M34 60 L34 72 M28 66 L40 66" className={s.spark} />
+        <path d="M168 70 L168 78 M164 74 L172 74" className={s.spark} />
+        <path d="M206 98 L206 108 M201 103 L211 103" className={s.spark} />
+      </g>
+    </svg>
+  );
+}
+
+const SCENES = { rocket: <Rocket />, sprout: <Sprout />, shelf: <Bookshelf /> };
+
+export default function CosmosBackdrop({ scene }: { scene: keyof typeof SCENES }) {
   return (
     <div className={s.backdrop} aria-hidden="true">
       <span className={s.dust} />
       <span className={s.scene} data-scene={scene}>
-        <span className={s.float}>{scene === 'rocket' ? <Rocket /> : <Sprout />}</span>
+        <span className={s.float}>{SCENES[scene]}</span>
       </span>
       <span className={s.meteor} />
       <span className={s.meteor2} />

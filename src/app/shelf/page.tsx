@@ -14,6 +14,7 @@ import Shelves from './Shelves';
 import BookList from './BookList';
 import HangingSpider from './HangingSpider';
 import IntroNote from './IntroNote';
+import ShelfIntro from './ShelfIntro';
 import SisyphusArt from './SisyphusArt';
 import JournalRail, { type RailEntry } from './JournalRail';
 import ReviewCards from './ReviewCards';
@@ -154,6 +155,7 @@ export default function ShelfPage() {
 
   return (
     <div className="wrap">
+      <ShelfIntro editable />
       <Shelves dev={dev} records={records} reviews={reviewsPanel} />
     </div>
   );

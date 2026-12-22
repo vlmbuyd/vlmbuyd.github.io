@@ -24,10 +24,9 @@ const writing: Record<Panel, WritePreset> = {
 };
 
 // 일기는 날짜별 주소와 검색 제외 설정을 유지하도록 별도 페이지에서 같은 탭을 씁니다.
-export function ShelfHeader({ active, choose }: { active: Shelf; choose?: (id: Panel) => void }) {
+export function ShelfTabs({ active, choose }: { active: Shelf; choose?: (id: Panel) => void }) {
   return (
-    <header className={s.top}>
-      <h1>서재</h1>
+    <div className={s.top}>
       <div role="tablist" aria-label="서재 분류" className={s.tabs}>
         {shelves.map(({ id, title, path }, i) => (
           <Link
@@ -68,7 +67,7 @@ export function ShelfHeader({ active, choose }: { active: Shelf; choose?: (id: P
           </Link>
         ))}
       </div>
-    </header>
+    </div>
   );
 }
 
@@ -96,7 +95,7 @@ export default function Shelves(panels: Record<Panel, ReactNode>) {
   return (
     <>
       <OwnerEdit write={writing[active]} from={'/shelf/#' + active} />
-      <ShelfHeader active={active} choose={choose} />
+      <ShelfTabs active={active} choose={choose} />
       {shelves.map(({ id }) => id !== 'diary' && (
         <section key={id} id={'panel-' + id} role="tabpanel" aria-labelledby={'tab-' + id} hidden={active !== id} className={s.panel}>
           {panels[id]}

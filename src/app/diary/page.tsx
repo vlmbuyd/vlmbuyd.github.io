@@ -7,7 +7,8 @@ import { journalPhotoStyle } from '@/lib/journalPhoto';
 import { PENCILS } from '@ds/tokens';
 import { vars } from '@/lib/css';
 import Doodle from '@/components/Doodle';
-import { ShelfHeader } from '../shelf/Shelves';
+import { ShelfTabs } from '../shelf/Shelves';
+import ShelfIntro from '../shelf/ShelfIntro';
 import DiaryShelf from './DiaryShelf';
 import IntroNote from '../shelf/IntroNote';
 import s from './diary.module.css';
@@ -46,7 +47,8 @@ export default function DiaryPage() {
 
   return (
     <div className={clsx('wrap', s.archive)}>
-      <ShelfHeader active="diary" />
+      <ShelfIntro />
+      <ShelfTabs active="diary" />
       <section id="panel-diary" role="tabpanel" aria-labelledby="tab-diary">
         {years.length > 0 && (
           <IntroNote label="생각들 소개" seed="diary" doing="write" art={<Doodle name="loopencil" ink="var(--text-2)" paper="var(--surface-2)" tint={PENCILS.blue} accent={PENCILS.blue} draw className="dancer" />}>

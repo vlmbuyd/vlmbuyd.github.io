@@ -9,14 +9,41 @@
 .detail {
   align-items: flex-start;
 }
-.top {
-  gap: 48px;
-  padding-block: clamp(40px, 6vw, 78px) 28px;
-  border-bottom: 1px solid var(--line);
+/* 머리. 글자 크기와 결은 프로젝트 페이지의 머리와 같고, 책이 첫 화면에 걸리도록 위아래 간격만 조금 좁힙니다. */
+.head {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  padding-top: clamp(40px, 5vw, 72px);
 }
-.top h1 {
-  font: 600 clamp(38px, 4vw, 56px)/1.2 var(--font-serif);
-  letter-spacing: -0.06em;
+.head h1 {
+  display: grid;
+  gap: 6px;
+}
+.headLine {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(48px, 6.4vw, 88px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.headName {
+  font-size: clamp(22px, 2.6vw, 32px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: var(--text-2);
+}
+.head p {
+  max-width: 42em;
+  letter-spacing: -0.025em;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.top {
+  padding-block: clamp(26px, 3vw, 40px) 18px;
+  border-bottom: 1px solid var(--line);
 }
 .top .tabs a {
   text-decoration: none;
@@ -376,12 +403,7 @@
     gap: 28px 6%;
   }
   .top {
-    justify-content: space-between;
-    gap: 14px;
-    padding-block: 28px 20px;
-  }
-  .top h1 {
-    font-size: 30px;
+    padding-block: 24px 14px;
   }
   .tabs {
     gap: 18px;
@@ -433,12 +455,6 @@
   }
 }
 @media (max-width: 600px) {
-  .top {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-    padding-bottom: 14px;
-  }
   .top .tabs {
     width: 100%;
     justify-content: space-between;
