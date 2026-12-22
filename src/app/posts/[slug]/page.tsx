@@ -4,6 +4,7 @@ import { postPath, presetFromPost } from '@/lib/ownerEdit';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { preload } from 'react-dom';
 import clsx from 'clsx';
 import BrandIcon from '@/components/BrandIcon';
 import Thumbnail from '@/components/Thumbnail';
@@ -13,12 +14,12 @@ import PluckLine from '@/components/PluckLine';
 import PostCard from '@/components/PostCard';
 
 import TocRail from '@/components/TocRail';
-import ReadingDeck from '@/components/ReadingDeck';
-import { readingDeck, relatedPosts } from '@/lib/related';
+import NextRead from '@/components/NextRead';
+import { nextReads } from '@/lib/related';
 import SpoilerGate from '@/components/SpoilerGate';
 import { CATEGORY_META, DEFAULT_OPEN_GRAPH, REVIEW_KIND_LABEL } from '@/data/site';
 import { getPost, getPosts, getSeries, isNote, makeLinkResolver, postArt, readingMinutes, toSummary } from '@/lib/content';
-import { renderMarkdown } from '@/lib/markdown';
+import { photoSize, renderMarkdown } from '@/lib/markdown';
 import { underlineImage } from '@/lib/handmark';
 import { chapterNumber } from '@/lib/shelf';
 import { vars } from '@/lib/css';
@@ -47,6 +48,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   };
 }
 
+/**
+ * 첫머리 그림은 loading="lazy" 로 두고 미리 받기만 부탁합니다.
+ * React 는 화면을 옮길 때 lazy 가 아닌 그림을 다 받을 때까지 새 화면을 붙잡아 두므로, 글자가 그림을 기다리지 않게 하려는 것입니다.
+ */
+const preloadHead = (src?: string) => src?.startsWith('/') && preload(src, { as: 'image', fetchPriority: 'high' });
+
 export default async function PostPage({ params }: Params) {
   const post = getPost((await params).slug);
   if (!post) notFound();
@@ -66,6 +73,8 @@ export default async function PostPage({ params }: Params) {
   const headPhoto = category === 'journal' || category === 'review' ? photo : undefined;
   const cover = velogThumbnail && !opensWithImage && velogThumbnail !== headPhoto ? velogThumbnail : undefined;
 
+  preloadHead(headPhoto ?? cover);
+
   const all = getPosts();
   const series = post.data.series ? getSeries().find((x) => x.id === post.data.series) : undefined;
   const note = isNote(post);
@@ -83,16 +92,12 @@ export default async function PostPage({ params }: Params) {
     newer = idx > 0 ? same[idx - 1] : undefined;
     older = idx < same.length - 1 ? same[idx + 1] : undefined;
   }
-  // 오른쪽 읽을거리 카드: 시리즈 글이면 시리즈를, 아니면 골라 둔 비슷한 글을 놓습니다.
-  // 감상평은 극장 화면 머리가 길어 옆 칸이 없으므로 카드도 두지 않습니다.
-  const deck = category === 'review' ? undefined : readingDeck(post, all, series);
-  // 글 끝의 이어서 읽기도 같은 비슷한 글을 먼저 씁니다. 시리즈 글은 시리즈 상자가 따로 있으니 예전처럼 태그와 종류로 고릅니다.
-  const picks = deck?.kind === 'related' && !note ? relatedPosts(post, all) : [];
-  const related = picks.length
-    ? picks.slice(0, 2)
-    : note
-      ? []
-      : realm.filter((p) => p.id !== post.id && (p.data.tags.some((t) => tags.includes(t)) || p.data.category === category)).slice(0, 2);
+  // 끝까지 읽으면 왼쪽 아래에 뜨는 추천: 시리즈 글이면 시리즈를, 아니면 골라 둔 비슷한 글을 놓습니다.
+  const next = nextReads(post, all, series);
+  // 추천이 뜨지 않는 글에만 예전처럼 글 끝에 이어서 읽기 카드를 둡니다. 같은 추천을 두 번 보여 주지 않습니다.
+  const related = next || note
+    ? []
+    : realm.filter((p) => p.id !== post.id && (p.data.tags.some((t) => tags.includes(t)) || p.data.category === category)).slice(0, 2);
   // 감상평과 서평은 개발 글과 다른 머리(극장 화면과 관람권)를 쓰고, 옆 칸 없이 본문만 가운데에 둡니다.
   const isReview = category === 'review';
   const back = category === 'review'
@@ -144,7 +149,7 @@ export default async function PostPage({ params }: Params) {
                   <figure className={s.photo} style={journalPhotoStyle(headPhoto)}>
                     <span className={s.tape} aria-hidden="true" />
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={headPhoto} alt="" />
+                    <img src={headPhoto} {...photoSize(headPhoto)} alt="" loading="lazy" decoding="async" />
                   </figure>
                 ) : (
                   <Thumbnail art={postArt(post)} logo={logo} shape="wide" bare />
@@ -183,7 +188,7 @@ export default async function PostPage({ params }: Params) {
                   </div>
                 )}
                 {series && (
-                  <div className={clsx(deck?.kind === 'series' && s.seriesRow)}>
+                  <div>
                     <dt>시리즈</dt>
                     <dd>
                       <Link className="link-line" href={`/shelf/${series.id}`}>
@@ -207,7 +212,7 @@ export default async function PostPage({ params }: Params) {
             {cover && (
               <figure className={s.cover}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={cover} alt={title + ' 대표 이미지'} />
+                <img src={cover} {...photoSize(cover)} alt={title + ' 대표 이미지'} loading="lazy" decoding="async" />
               </figure>
             )}
             {spoiler ? <SpoilerGate html={html} /> : <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />}
@@ -261,10 +266,10 @@ export default async function PostPage({ params }: Params) {
             </nav>
           </div>
 
-          {deck && <ReadingDeck key={post.id} deck={deck} className={s.deck} />}
         </div>
         <TocRail headings={toc} />
       </article>
+      {next && <NextRead key={post.id} reads={next} />}
 
       {related.length > 0 && (
         <section className={clsx('wrap', s.related)}>

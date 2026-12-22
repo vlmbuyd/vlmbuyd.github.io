@@ -47,7 +47,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
   const { article: topics, journal: journalTopics } = groupPosts(posts);
   /** 묶음 끝의 모두 보기. 숨은 글이 있는 묶음에만 두고, 편 수와 문구는 빌드할 때 글 수로 정해지므로 글을 더하면 저절로 바뀝니다. */
   const more = (section: Section, t: PostTopic) =>
-    t.items.length > PREVIEW_COUNT[section] && <PostsMore section={section} topic={t} shown={PREVIEW_COUNT[section]} />;
+    t.items.length > PREVIEW_COUNT[section] && <PostsMore section={section} topic={t} />;
 
   useLayoutEffect(() => {
     const target = journal.current;
@@ -176,7 +176,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
             })}
           </nav>
           {/* 글 서랍 맨 위부터 차례로 보는 입구. 묶음 끝의 더 보기는 그 묶음 자리로 바로 갑니다. */}
-          <PostsDrawerLink topics={[...topics, ...journalTopics]} total={groups.article.length + groups.journal.length} className={s.drawerLink} />
+          <PostsDrawerLink total={groups.article.length + groups.journal.length} className={s.drawerLink} />
           {/* 개발에서는 노트북과 고양이, 회고에서는 종이비행기와 별 병. 두 장면을 겹쳐 두고 천천히 바꿔 끼웁니다. */}
           <div className={s.scenes}>
             <Floaters scene="posts" className={clsx(s.floaters, value !== 'article' && s.sceneOff)} />

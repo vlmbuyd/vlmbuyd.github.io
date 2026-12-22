@@ -8,6 +8,7 @@ import '@fontsource/gowun-batang/400.css';
 import '@fontsource-variable/jetbrains-mono';
 import '@ds/tokens.css';
 import '@/styles/global.css';
+import '@/styles/photo-previews.css';
 import '@/styles/torn-paper.css';
 import '@/styles/prose.css';
 import '@/styles/photo-reader.css';

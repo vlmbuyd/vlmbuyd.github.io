@@ -161,7 +161,7 @@ export type ThumbOptions = {
   shape?: ThumbShape;
   /** 글 상세 머리처럼 바탕 없이 그림만. 선 색은 화면 테마를 따릅니다. */
   bare?: boolean;
-  /** 색연필 한 색만 칠한 바탕 위의 같은 그림. 읽을거리 카드에 씁니다. */
+  /** 색연필 한 색만 칠한 바탕 위의 같은 그림. 글씨와 나란히 놓는 작은 자리에 씁니다. */
   solid?: boolean;
   /** 연필 필터 정의까지 넣어 파일 하나로도 보이게 합니다. 사이트 안에서는 false 로 둡니다. */
   standalone?: boolean;

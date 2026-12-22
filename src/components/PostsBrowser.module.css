@@ -445,7 +445,7 @@
 
 /* 분류 목록 아래 빈 여백에 노트북에서 떠오른 헬멧 쓴 고양이 장면. 하위 분류 목록과 같은 안쪽 선에 맞춥니다. */
 .drawerLink {
-  margin-top: 14px;
+  margin-top: -4px;
 }
 .scenes {
   display: grid;

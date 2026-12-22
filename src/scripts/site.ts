@@ -29,7 +29,10 @@ function initReveal() {
     // 이미 화면 안에 있는 것은 기다리지 않고 바로 보여 줍니다. 클릭하자마자 내용이 보이도록.
     const r = t.getBoundingClientRect();
     if (r.top < window.innerHeight && r.bottom > 0) requestAnimationFrame(() => t.classList.add('is-in'));
-    else io!.observe(t);
+    else {
+      if (t.hasAttribute('data-reveal')) t.classList.add('is-below');
+      io!.observe(t);
+    }
   });
 }
 

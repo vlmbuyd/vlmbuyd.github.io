@@ -322,6 +322,16 @@
   max-height: min(64svh, 520px);
   object-fit: contain;
 }
+/* 아직 받지 못한 그림도 제 크기만큼 자리를 비워 두어, 그림이 뜰 때 읽던 줄이 밀리지 않게 합니다.
+   크기를 모르는 바깥 그림은 흔한 비율로 잡아 둡니다. */
+.prose :is(p, figure) > img[data-size]:not([data-img='broken']) {
+  width: min(100%, 640px, var(--w) * 1px, min(64svh, 520px) * var(--w) / var(--h));
+  aspect-ratio: var(--w) / var(--h);
+}
+.prose img[data-img='loading']:not([data-size]) {
+  width: min(100%, 640px);
+  aspect-ratio: 16 / 10;
+}
 /* 글 속 그림은 한 장씩 줄을 차지하고, 앞뒤 그림이나 글과 맞닿지 않게 띄웁니다. */
 .prose img {
   display: block;

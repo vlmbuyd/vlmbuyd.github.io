@@ -147,7 +147,7 @@ export const PHOTO = { paper: '#EFE9DC', ink2: '#5A554B', ink3: '#7C776C' } as c
  * - 움직임 줄이기 설정이면 모두 멈춘 그림으로 보입니다.
  */
 export const COSMOS = {
-  /** 그림을 불러오는 동안 깔리는 밤하늘. 밤하늘 썸네일 카드와 같은 바탕에 색연필 빛 번짐 둘 */
+  /** 우주 포인트의 밤하늘. 밤하늘 썸네일 카드와 같은 바탕에 색연필 빛 번짐 둘 */
   sky: LOOKS.night.bg,
   glow: 'rgba(143, 166, 236, 0.18)',
   glow2: 'rgba(183, 168, 219, 0.1)',
@@ -155,6 +155,8 @@ export const COSMOS = {
   star: LOOKS.night.ink,
   /** 우주선이 화면을 한 번 가로지르는 시간, 별똥별이 지나가는 시간, 위성이 궤도를 한 바퀴 도는 시간 */
   shipDur: '2.8s',
+  /** 그림을 기다리는 동안 은하수 같은 빛이 그림 자리를 한 번 지나가는 시간 */
+  waitDur: '2.6s',
   meteorDur: '900ms',
   orbitDur: '3.2s',
   /** 우주선 낙서의 너비(그림 칸 짧은 변에 대한 비율, 최소와 최대 px) */
@@ -395,7 +397,7 @@ export const COMPOSITION = {
     marks: 3,
   },
   bare: { scale: 0.86, logo: 0.84, tilt: 8 },
-  /** 단색 카드: 색연필 한 색만 칠한 바탕 가운데에 낙서를 작게. 읽을거리 카드처럼 작은 자리에 씁니다. */
+  /** 단색 카드: 색연필 한 색만 칠한 바탕 가운데에 낙서를 작게. 글씨와 나란히 놓는 작은 자리에 씁니다. */
   solid: { scale: 0.6, logo: 0.58, tilt: 6 },
 } as const;
 

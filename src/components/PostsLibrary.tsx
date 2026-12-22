@@ -314,9 +314,9 @@ function End({ children }: { children: string }) {
  */
 function TopicCover({ topic, section, phase }: { topic: PostTopic; section: PostSection; phase: 'in' | 'out' }) {
   return (
-    <section id="cover" className={clsx(s.cover, 'crayon-sheet')} data-phase={phase} aria-labelledby="cover-title">
+    <section id="cover" className={s.cover} data-phase={phase} aria-labelledby="cover-title">
       <SketchFrame seed={'cover:' + topic.key} radius={22} fill className={s.coverPaper} />
-      <span className={clsx(s.coverCrayon, 'crayon-strokes')} aria-hidden="true" />
+      <span className={s.coverCrayon} aria-hidden="true" />
       <div className={s.coverText}>
         <p className={s.coverKind}>
           {CATEGORY_META[section].label} 글 {topic.items.length}편
@@ -327,7 +327,7 @@ function TopicCover({ topic, section, phase }: { topic: PostTopic; section: Post
         <p className={clsx(s.coverHint, 'hand')}>{lineBreaks(topic.hint)}</p>
       </div>
       <div className={clsx(s.coverArt, 'is-in')} data-draw aria-hidden="true">
-        <Doodle name={topic.motif} draw delay={260} weight={3.6} ink="var(--cover-ink)" paper="var(--paper)" tint="var(--cover-tint)" accent="var(--cover-accent)" />
+        <Doodle name={topic.motif} draw delay={260} weight={3.6} ink="var(--text)" paper="var(--paper-raised)" tint="color-mix(in oklab, var(--topic) 72%, var(--ink))" accent="var(--topic)" />
       </div>
     </section>
   );

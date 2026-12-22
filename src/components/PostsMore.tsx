@@ -1,13 +1,11 @@
 /**
- * 글 탭에서 글 서랍(/posts/all)으로 넘어가는 입구 두 가지.
- * - PostsMore: 묶음 끝의 "모두 보기" 띠. 묶음마다 정한 색과 낙서를 쓰고, 손을 올리면 글 서랍의 표지처럼 색이 칠해집니다.
- * - PostsDrawerLink: 왼쪽 목차 아래의 글 서랍 입구. 글 서랍 맨 위(최근 글, 많이 읽힌 글)부터 봅니다.
+ * 글 탭에서 글 서랍(/posts/all)으로 넘어가는 입구 두 가지. 둘 다 상자나 색칠 없이 목차와 같은 글줄로 조용히 둡니다.
+ * - PostsMore: 묶음 끝의 "모두 보기". 묶음마다 정한 낙서를 작게 곁들이고, 손을 올릴 때만 묶음 색이 드러납니다.
+ * - PostsDrawerLink: 왼쪽 목차 아래의 글 서랍. 목차 항목과 같은 크기의 한 줄이고, 손을 올리면 서랍 한 칸이 살짝 열립니다.
  */
 import Link from 'next/link';
 import clsx from 'clsx';
 import Doodle from './Doodle';
-import SketchFrame from './sketch/SketchFrame';
-import { titleOf } from './WritingBento';
 import { ALL_POSTS_HREF, topicHref, type PostSection, type PostTopic } from '@/lib/postGroups';
 import { vars } from '@/lib/css';
 import s from './PostsMore.module.css';
@@ -18,68 +16,42 @@ const Go = () => (
   </svg>
 );
 
-export default function PostsMore({ section, topic, shown }: { section: PostSection; topic: PostTopic; shown: number }) {
+export default function PostsMore({ section, topic }: { section: PostSection; topic: PostTopic }) {
   const total = topic.items.length;
-  const rest = total - shown;
   return (
     <Link
       href={topicHref(section, topic.key)}
-      className={clsx(s.more, 'crayon-sheet boil-on-hover dance-on-hover')}
+      className={clsx(s.more, 'boil-on-hover')}
       style={vars({ '--topic': `var(--pencil-${topic.color})` })}
       data-ph="posts_more"
       data-ph-topic={topic.key}
       aria-label={`${topic.title} 글 ${total}편을 글 서랍에서 모두 보기`}
     >
-      <SketchFrame seed={'more:' + topic.key} radius={18} className={s.frame} />
-      <span className={s.paint} aria-hidden="true">
-        <SketchFrame seed={'more:' + topic.key} radius={18} fill />
-        <span className="crayon-strokes" />
+      <Doodle name={topic.motif} className={s.motif} ink="currentColor" paper="transparent" tint="var(--motif-tint)" accent="currentColor" weight={6} offset={3} boil="hover" />
+      <span className={s.label}>
+        <b>{topic.title}</b> 모두 보기
       </span>
-      <span className={s.art} aria-hidden="true">
-        <svg viewBox="0 0 200 200">
-          <g className="dancer">
-            <Doodle name={topic.motif} asGroup ink="var(--cover-ink)" paper="var(--paper)" tint="var(--cover-tint)" accent="var(--cover-accent)" weight={5} offset={3} boil="hover" />
-          </g>
-        </svg>
-      </span>
-      <span className={s.text}>
-        <span className={s.title}>
-          {topic.title} 글 {total}편 모두 보기
-        </span>
-        <span className={clsx(s.note, 'hand')}>
-          <span>{titleOf(topic.items[shown])}</span>
-          {rest > 1 ? ` 외 ${rest - 1}편이 더 있어요` : ' 글이 더 있어요'}
-        </span>
-      </span>
+      <span className={clsx(s.count, 'mono')}>{total}</span>
       <Go />
     </Link>
   );
 }
 
-/** 서랍 뒤로 보이는 색인 카드의 수. 글 제목은 적지 않습니다. 제목이 보이면 서랍 입구가 아니라 글 추천으로 읽힙니다. */
-const FILED = 3;
-
-/**
- * 왼쪽 목차 아래의 글 서랍 입구. 서랍 앞판 뒤로 빈 색인 카드의 끝만 살짝 보이고, 카드마다 묶음 색 이름표가 하나씩 달려 있습니다.
- * 손을 올리면 카드가 뒤에서부터 차례로 밀려 올라옵니다.
- */
-export function PostsDrawerLink({ topics, total, className }: { topics: PostTopic[]; total: number; className?: string }) {
+/** 글 수는 빌드할 때 정해지므로 글을 더해도 따로 고치지 않습니다. */
+export function PostsDrawerLink({ total, className }: { total: number; className?: string }) {
   return (
-    <Link href={ALL_POSTS_HREF + '/'} className={clsx(s.open, className)} data-ph="posts_drawer" aria-label={`글 서랍 열기: 모든 글 ${total}편을 넓은 화면에서 보기`}>
-      <span className={s.file} aria-hidden="true">
-        {topics.slice(0, FILED).map((topic, i) => (
-          <span key={topic.key} className={s.filed} style={vars({ '--i': i, '--back': FILED - 1 - i, '--topic': `var(--pencil-${topic.color})` })}>
-            <SketchFrame seed={'filed:' + topic.key} radius={9} fill />
-          </span>
-        ))}
-      </span>
-      <span className={s.front}>
-        <SketchFrame seed="drawer:front" radius={12} fill />
-        <span className={s.openTitle}>글 서랍</span>
-        <span className={clsx(s.openCount, 'mono')}>{total}편</span>
-        <span className={s.openNote}>모든 글 한자리에서 보기</span>
-        <Go />
-      </span>
+    <Link href={ALL_POSTS_HREF + '/'} className={clsx(s.open, className)} data-ph="posts_drawer" aria-label={`글 서랍: 모든 글 ${total}편을 넓은 화면에서 보기`}>
+      <svg className={s.drawer} viewBox="0 0 26 26" aria-hidden="true">
+        <path d="M4.2 3.4C10 2.9 16 3 21.8 3.3C22.2 9.6 22.2 16.4 21.7 22.6C15.8 23 10 23 4.3 22.7C3.8 16.4 3.8 9.8 4.2 3.4Z" />
+        <path d="M11 17.9C12.4 17.7 13.7 17.7 15 17.9" />
+        <g className={s.tray}>
+          <path d="M4.1 3.4C10 2.9 16 3 21.9 3.3C22.1 6.6 22.1 9.8 21.9 12.9C16 13.2 10 13.2 4 12.9C3.8 9.7 3.8 6.6 4.1 3.4Z" />
+          <path d="M11 8.1C12.4 7.9 13.7 7.9 15 8.1" />
+        </g>
+      </svg>
+      <span className={s.label}>글 서랍</span>
+      <span className={clsx(s.count, 'mono')}>{total}</span>
+      <Go />
     </Link>
   );
 }

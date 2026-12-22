@@ -61,7 +61,7 @@ export default function ReviewHero({ id, art, back, title, description, date, ph
         <div className={clsx(s.screen, !photo && s.screenBare)} data-reveal={reveal}>
           {photo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={photo} alt="" />
+            <img src={photo} alt="" loading="lazy" decoding="async" />
           ) : (
             <Thumbnail art={art} shape="wide" bare />
           )}
