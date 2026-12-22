@@ -180,16 +180,16 @@
   filter: drop-shadow(0 0 3px var(--c));
 }
 .flare {
-  width: 34px;
+  width: 44px;
 }
 .bit,
 .comet {
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--photo-paper) 0 28%, var(--c) 46%);
+  background: radial-gradient(circle, var(--photo-paper) 0 32%, var(--c) 52%);
   box-shadow:
     0 0 0 1px color-mix(in oklab, var(--c) 55%, var(--graphite)),
-    0 0 7px 1px var(--c);
+    0 0 9px 2px var(--c);
 }
 .comet {
   width: 11px;
@@ -207,7 +207,7 @@
   background: linear-gradient(90deg, transparent, var(--c));
 }
 .ring {
-  width: 40px;
+  width: 50px;
   fill: none;
   stroke: var(--c);
   stroke-width: 2.4;

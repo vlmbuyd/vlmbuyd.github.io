@@ -29,7 +29,7 @@ export default function Wizard() {
   return (
     <>
       {Array.from({ length: SPARKS }, (_, i) => (
-        <svg key={'s' + i} data-p="spark" className={`${s.svg} ${s.spark}`} style={{ ...tint(i), width: 6 + ((i * 5) % 6) }} viewBox="-11 -11 22 22">
+        <svg key={'s' + i} data-p="spark" className={`${s.svg} ${s.spark}`} style={{ ...tint(i), width: 8 + ((i * 5) % 7) }} viewBox="-11 -11 22 22">
           <path d={TWINKLE} />
         </svg>
       ))}
@@ -48,7 +48,7 @@ export default function Wizard() {
         <path d={TWINKLE} transform="rotate(45) scale(.55)" />
       </svg>
       {Array.from({ length: BITS }, (_, i) => (
-        <span key={'b' + i} data-p="bit" className={s.bit} style={{ ...tint(i), width: 4 + (i % 3) * 1.5 }} />
+        <span key={'b' + i} data-p="bit" className={s.bit} style={{ ...tint(i), width: 5 + (i % 3) * 2 }} />
       ))}
       <div data-p="figure" className={s.figure}>
         <svg viewBox={box} className={s.svg}>

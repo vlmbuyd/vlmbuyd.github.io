@@ -21,7 +21,7 @@ const SWING_W = 58;
 const HANG_W = 54;
 const CAT_W = 54;
 /** 마법사는 지팡이까지 쳐도 다른 손님만큼 작게 둡니다. */
-const MAGE_W = 66;
+const MAGE_W = 80;
 /** 처음 들어왔을 때 첫 손님이 오기까지, 그리고 책이 다 넘어간 뒤 다음 손님이 오기까지 기다리는 시간(ms) */
 const FIRST = 120;
 const AFTER_TURN = 1300;
@@ -194,7 +194,7 @@ export default function ShelfPlay({ row, turn, seen, onVisit }: { row: RefObject
         const easeIn = (t: number) => t * t * t;
 
         // 바깥에서 지팡이를 타고 크게 휘어 들어와, 닫힌 책들 위에 멈춰 섭니다.
-        const hover: Pt = [Math.max(MAGE_W * 0.7, room * 0.26), -(high - YARD) + 4];
+        const hover: Pt = [Math.max(MAGE_W * 0.7, room * 0.26), -(high - YARD) + 46];
         await fly(bez([-MAGE_W, -high + 18], [hover[0] * 0.3, -high * 0.12], [hover[0] * 0.9, hover[1] + 50], hover), 1150, easeInOut);
         await play(figure, [0, -5, 0, -3, 0].map((dy) => pose([hover[0], hover[1] + dy], 0)), { duration: 620, easing: 'ease-in-out' });
         if (gone) return;
