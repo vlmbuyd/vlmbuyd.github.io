@@ -38,7 +38,7 @@ void main() {
   o = vec4(q.rgb * col.rgb, q.a) * col.a;
 }`;
 const FULL = `#version 300 es
-out vec2 uv; void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); uv = p; gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
+out vec2 uv; uniform vec2 part; void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); uv = p * part; gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
 /* 둘레 스물네 곳을 살펴 종이 테두리를 넓히고, 조금 아래에 그림자를 깝니다. */
 const PASTE = `#version 300 es
 precision mediump float; in vec2 uv; out vec4 o; uniform sampler2D art; uniform vec2 px; uniform float ring, fall; uniform vec3 paper;
@@ -131,7 +131,9 @@ export class Painter {
   private fbo: WebGLFramebuffer;
   private sheet: WebGLTexture;
   private vao: WebGLVertexArrayObject;
-  private size = [0, 0];
+  private size = [0, 0]; // 종이의 크기
+  private used = [1, 1]; // 그 가운데 이번 장이 쓰는 크기
+  private ratio = 1;
   private area = [1, 1, -1, -1]; // 이번 장에서 붓이 닿은 자리
   fade = 1;
   scale = 1;
@@ -189,12 +191,17 @@ export class Painter {
     }
   }
 
-  /** 화면 크기를 맞추고 새 장을 폅니다. */
-  begin({ x, y, k }: Box) {
+  /**
+   * 화면 크기를 맞추고 새 장을 폅니다.
+   * view 를 주면 화면에 없는 종이에 그 크기만큼만 그립니다. 종이는 가장 큰 칸에 맞춰 한 번만 늘리고, 그림은 왼쪽 아래 구석에 놓입니다.
+   */
+  begin({ x, y, k }: Box, view?: { w: number; h: number; ratio: number }) {
     const cv = this.gl.canvas as HTMLCanvasElement;
-    const [w, h] = [cv.clientWidth, cv.clientHeight];
-    const r = Math.min(devicePixelRatio || 1, 2, 3000 / Math.max(w, h, 1)) * this.scale;
-    const [W, H] = [Math.max(1, Math.round(w * r)), Math.max(1, Math.round(h * r))];
+    const [w, h] = view ? [view.w, view.h] : [cv.clientWidth, cv.clientHeight];
+    const r = view?.ratio ?? Math.min(devicePixelRatio || 1, 2, 3000 / Math.max(w, h, 1)) * this.scale;
+    const [uw, uh] = (this.used = [Math.max(1, Math.round(w * r)), Math.max(1, Math.round(h * r))]);
+    this.ratio = uw / Math.max(1, w);
+    const [W, H] = view ? [Math.max(uw, this.size[0]), Math.max(uh, this.size[1])] : [uw, uh];
     const { gl } = this;
     if (cv.width !== W || cv.height !== H || this.size[0] !== W || this.size[1] !== H) {
       [cv.width, cv.height] = [W, H];
@@ -217,8 +224,8 @@ export class Painter {
   /** 모아 둔 것을 한 번에 찍어 화면에 붙입니다. */
   end(k = 1) {
     const { gl } = this;
-    const [W, H] = this.size;
-    const r = W / Math.max(1, (gl.canvas as HTMLCanvasElement).clientWidth);
+    const [W, H] = this.used;
+    const r = this.ratio;
     gl.viewport(0, 0, W, H);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.clearColor(0, 0, 0, 0);
@@ -241,7 +248,8 @@ export class Painter {
     gl.scissor(x0, y0, x1 - x0, y1 - y0);
     const at = (n: string) => gl.getUniformLocation(this.paste, n);
     gl.uniform1i(at('art'), 2);
-    gl.uniform2f(at('px'), 1 / W, 1 / H);
+    gl.uniform2f(at('px'), 1 / this.size[0], 1 / this.size[1]);
+    gl.uniform2f(at('part'), W / this.size[0], H / this.size[1]);
     gl.uniform1f(at('ring'), this.ring * r * k);
     gl.uniform1f(at('fall'), this.fall * r * k);
     gl.uniform3f(at('paper'), ...this.paper);

@@ -2,7 +2,7 @@
 /**
  * 소개 페이지의 표지. 목도리 두른 작은 사람이 노트북을 두드리다 졸고, 기지개를 켜고, 양반다리로 고쳐 앉고, 고양이는 큰 글자에 올라가 놀거나 나비를 쫓습니다(puppet/cover.ts).
  * 마우스를 움직이면 하던 일을 멈추고 눈이 먼저, 고개가 뒤따라 그쪽을 봅니다.
- * '이야기 보러 가기'를 누르면 가방을 싸서 달려 나가고, 고양이가 뒤따르고, 글자가 쓸려 나간 뒤 이야기 무대(StoryStage)가 이 종이 위에 칠해집니다.
+ * '이야기 보러 가기'를 누르면 가방을 싸서 달려 나가고, 고양이가 뒤따르고, 글자가 쓸려 나간 뒤 이 종이에 이어진 웹툰(Toon)의 첫 칸으로 내려갑니다.
  * 누르는 순간 단추와 인사말이 먼저 사라지고, 다 떠나기 전까지는 다시 눌러도 아무 일도 일어나지 않습니다. WebGL 이 없거나 움직임 줄이기 설정이면 멈춘 그림이 보이고 단추는 여느 링크처럼 움직입니다.
  */
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
@@ -16,7 +16,7 @@ import { play } from './puppet/run';
 import { DUSK } from './puppet/painter';
 import s from './about.module.css';
 
-/** 표지와 이야기 무대가 주고받는 신호 */
+/** 표지가 이야기에 보내는 신호 */
 export const LEAVING = 'about:leaving';
 export const TAKE = 'about:take';
 type Phase = 'here' | 'packing' | 'swept';

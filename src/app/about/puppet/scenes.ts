@@ -11,21 +11,34 @@ export const VIEW = { w: 520, h: 420, ground: 402 };
 const Q = 2.2;
 const TONE: Record<'clay' | 'sage' | 'blue' | 'lav' | 'ochre' | 'sky' | 'oat', Tint> = { clay: [0.83, 0.62, 0.5], sage: [0.67, 0.78, 0.65], blue: [0.6, 0.69, 0.95], lav: [0.75, 0.69, 0.88], ochre: [0.9, 0.75, 0.5], sky: [0.65, 0.8, 0.92], oat: [0.92, 0.87, 0.78] };
 export const ME: Wear = { head: 'head', scarf: true };
-const friend = (head: Name, tone: keyof typeof TONE, more: Partial<Wear> = {}): Wear => ({ head, top: 'cloth', sleeve: 'sleeve-cloth', tint: TONE[tone], ...more });
+export const friend = (head: Name, tone: keyof typeof TONE, more: Partial<Wear> = {}): Wear => ({ head, top: 'cloth', sleeve: 'sleeve-cloth', tint: TONE[tone], ...more });
 
 /** 톡 튀어나오며 자리에 섭니다. */
-const pop = (t: number, at = 0, sec = 0.55) => {
+export const pop = (t: number, at = 0, sec = 0.55) => {
   const u = clamp((t - at) / sec) - 1;
   return t <= at ? 0 : 1 + 2.4 * u ** 3 + 1.4 * u ** 2;
 };
 export const wave = (t: number, sec: number, off = 0) => Math.sin((t / sec + off) * Math.PI * 2);
 
 /** 어두운 배경 위에서 보이도록 밝게 뻗는 선 */
-const LIGHT: Tint = [9, 8.2, 6.4];
-const burst = (p: Painter, x: number, y: number, u: number, n = 5, r = 9) => spark(p, x, y, u, n, r, { tint: LIGHT, w: 1.3 });
+export const LIGHT: Tint = [9, 8.2, 6.4];
+export const burst = (p: Painter, x: number, y: number, u: number, n = 5, r = 9, tint: Tint = LIGHT) => spark(p, x, y, u, n, r, { tint, w: 1.3 });
 
 export abstract class Scene implements Show {
   t = 0;
+  /** 웹툰 칸에서는 바닥과 별을 무대 그림이 대신합니다. */
+  bare = false;
+  /** 웹툰 칸이 화면을 지나온 정도(0에서 1). 몇몇 장면은 이 값을 따라 움직입니다. */
+  u = 0;
+  /** 독자가 칸을 누를 때. 자리를 모르면(키보드) 비워 둡니다. */
+  tap?(x?: number, y?: number): void;
+  hover?(x: number, y: number): void;
+  /** 지금 누르면 이야기가 움직이는 자리 */
+  target?(): { x: number; y: number; r: number } | null;
+  /** 무대 그림의 뒤와 앞, 인물의 앞에 까는 빛 */
+  under?(c: CanvasRenderingContext2D): void;
+  light?(c: CanvasRenderingContext2D): void;
+  over?(c: CanvasRenderingContext2D): void;
   people: Person[] = [];
   cat: Cat | null = null;
   private players: Player[] = [];
@@ -54,12 +67,14 @@ export abstract class Scene implements Show {
     if (k > 0.01) p.sprite(name, x, y, deg, Q * k, Q * ky, { alpha });
   }
   protected floor(p: Painter, from = 4, to = 516) {
-const on = ease(this.t * 1.4);
+    if (this.bare) return;
+    const on = ease(this.t * 1.4);
     const line = (a: number, b: number, y: number, w: number) => p.ink(Array.from({ length: 30 }, (_, i): Pt => [lerp(a, a + (b - a) * on, i / 29), y + Math.sin(i * 0.9 + a) * 0.7]), w, { taper: 0.6 });
     line(from, to, 0, 1.5);
     line(lerp(from, to, 0.2), lerp(from, to, 0.62), 6.5, 1);
   }
   protected stars(p: Painter, ...all: Pt[]) {
+    if (this.bare) return;
     all.forEach(([x, y], i) => this.put(p, 'star', x, y, wave(this.t, 5, i * 0.3) * 12, pop(this.t, 0.5 + i * 0.12) * (0.82 + 0.24 * wave(this.t, 2.3 + i * 0.4, i * 0.37))));
   }
   /** 그림 칸의 양 끝에서는 팝업 책처럼 일어서고 눕습니다. */
@@ -78,14 +93,14 @@ export const doodle = (one: Person, x: number, y: number, wide: number, i: numbe
 // ── 1. 연습장에 그린 게임 ─────────────────────────────────────────────
 /** 엎드려 무릎을 굽혔을 때의 발. 무릎은 바닥에 있고, 발바닥이 하늘을 보고, 발끝은 뒤로 넘어갑니다. */
 const KNEE: Pt = [-31, -8];
-const heel = (deg: number) => ({ x: KNEE[0] + Math.sin(deg * DEG) * 30, y: KNEE[1] - Math.cos(deg * DEG) * 30, a: deg - 142 });
+export const heel = (deg: number) => ({ x: KNEE[0] + Math.sin(deg * DEG) * 30, y: KNEE[1] - Math.cos(deg * DEG) * 30, a: deg - 142 });
 const [HEEL_A, HEEL_B] = [heel(-8), heel(24)];
-const KID: Partial<Pose> = { hx: 0, hy: -13, tilt: 74, curve: -46, tall: 54, hem: 8, wb: 12.5, wm: 12.6, wt: 12, rx: 1, ry: 2.6, thigh: 32.5, shin: 30, far: 1, ax: HEEL_A.x, ay: HEEL_A.y, aa: HEEL_A.a, ak: 1, bx: HEEL_B.x, by: HEEL_B.y, ba: HEEL_B.a, bk: 1, mx: 74, my: -9, ma: 30, nx: 64, ny: -6, na: 10, nk: -1, arm: 0.78, head: -10, over: 1 };
+export const KID: Partial<Pose> = { hx: 0, hy: -13, tilt: 74, curve: -46, tall: 54, hem: 8, wb: 12.5, wm: 12.6, wt: 12, rx: 1, ry: 2.6, thigh: 32.5, shin: 30, far: 1, ax: HEEL_A.x, ay: HEEL_A.y, aa: HEEL_A.a, ak: 1, bx: HEEL_B.x, by: HEEL_B.y, ba: HEEL_B.a, bk: 1, mx: 74, my: -9, ma: 30, nx: 64, ny: -6, na: 10, nk: -1, arm: 0.78, head: -10, over: 1 };
 const ROAD: [number, number, number][] = [[268, -78, -6], [318, -96, -22], [366, -122, -32], [408, -162, -52], [428, -212, -80], [414, -262, -120], [372, -294, -158], [320, -304, -184]];
 const FLOOR: Partial<Pose> = { ...SIT, mx: 74, my: -46, ma: 20, nx: 78, ny: -48, eye: 1, up: 1 };
 
 const ME_X = 98;
-class Game extends Scene {
+export class Game extends Scene {
   private me = this.add({ ...ME, top: 'stripe', sleeve: 'sleeve-stripe', legs: 'skin', big: 1.02 }, ME_X, 1.42, KID);
   private pal = this.add(friend('head-short', 'sage', { big: 1.12 }), 492, 0.86, FLOOR, -1);
   private at = -1; // 괴물이 선 칸
@@ -93,7 +108,10 @@ class Game extends Scene {
   private jump = 0;
   private rolled = 0;
   private win = -9;
-  constructor() {
+  private asked = false; // 독자가 주사위를 눌렀는지
+  private waiting = false;
+  /** play 면 독자가 주사위를 굴립니다. 한참 누르지 않으면 스스로 굴러갑니다. */
+  constructor(private play_ = false) {
     super();
     this.me.hold = (p) => p.sprite('pencil', 8, 3, 28, 0.92);
     this.play(this.draws(), this.kicks(), this.turns());
@@ -128,6 +146,11 @@ class Game extends Scene {
       this.jump = 0;
       yield 1.2;
       while (this.at < ROAD.length - 1) {
+        if (this.play_) {
+          this.waiting = true;
+          for (let s = 0; s < 6 && !this.asked; s += 0.04) yield 0.04;
+          this.waiting = this.asked = false;
+        }
         this.rolled = this.t;
         yield 0.62;
         const n = this.at === 0 || this.at === 4 ? 1 : 2;
@@ -156,6 +179,10 @@ class Game extends Scene {
   protected tick(dt: number) {
     this.jump = Math.min(1, this.jump + dt / 0.42);
   }
+  tap = () => {
+    this.asked = this.waiting;
+  };
+  target = () => (this.play_ && this.waiting ? { x: 331, y: -17, r: 30 } : null);
   protected paint(p: Painter) {
     const { t } = this;
     this.floor(p);
@@ -182,7 +209,7 @@ class Game extends Scene {
       const k = this.from < 0 ? ease(u * 1.5) : 1;
       p.sprite('monster', lerp(x0, x1, u), y, Math.sin(u * Math.PI) * 12 + wave(t, 0.5) * 9 * cheer, Q * 0.82 * k * (1 + land * 0.16 - Math.sin(u * Math.PI) * 0.06), Q * 0.82 * k * (1 - land * 0.18 + Math.sin(u * Math.PI) * 0.1));
       if (this.at === 7) this.put(p, 'flag', ex + lerp(-8, 30, ease(u)), y - 14, wave(t, 0.5) * 16 * cheer + 8, 0.95); // 도착하면 깃발을 흔듭니다
-      burst(p, ex, ey - 78, (t - this.win) / 0.9, 7, 24);
+      burst(p, ex, ey - 78, (t - this.win) / 0.9, 7, 24, this.play_ ? [1, 1, 1] : LIGHT);
     }
   }
 }
@@ -192,7 +219,7 @@ export const BENCH: Partial<Pose> = { hx: 0, hy: -48, tilt: 9, curve: 26, tall: 
 const SCHOOL: Partial<Wear> = { top: 'uniform', sleeve: 'sleeve-uniform', legs: 'slacks' };
 
 const SEAT = 186;
-class Laundry extends Scene {
+export class Laundry extends Scene {
   private me = this.add({ ...ME, ...SCHOOL }, SEAT, 1.2, BENCH);
   private nap = -1;
   private wake = -9;
@@ -203,6 +230,13 @@ class Laundry extends Scene {
     this.me.lap = (p) => p.sprite('book', 58, -57, -6, 1.5, 1.35);
     this.play(this.study(), this.write());
   }
+  /** 세탁기를 두드리면 덜컹거리고, 졸던 내가 화들짝 깹니다. */
+  tap = () => {
+    this.wake = this.t;
+    this.nap = -1;
+    this.me.to({ head: -14, tilt: 0, eye: 1, up: 1 }, 0.2, 0.3);
+  };
+  target = () => (this.nap > 0 ? { x: 410, y: -76, r: 58 } : null);
   private *write(): Script {
     for (let i = 0; ; i++) {
       if (this.busy) doodle(this.me, 45, -68, 10, i);
@@ -285,7 +319,7 @@ const SKY: [Tint, Tint][] = [[[0.6, 0.77, 0.9], [0.66, 0.76, 0.6]], [[0.87, 0.6,
 const CACTI = [2.1, 4.4, 6, 8.9, 11.3];
 const DAY = 14;
 
-class Watch extends Scene {
+export class Watch extends Scene {
   private me = this.add(ME, 2, 1.14, { ...SIT });
   private beats = 0;
   private won = -9;
@@ -295,6 +329,11 @@ class Watch extends Scene {
     this.me.lap = (p) => laptop(p, { ...this.me.rest, glow: 0.8 + 0.2 * Math.sin(this.t * 1.2) });
     this.play(this.code());
   }
+  private leapt = -9;
+  tap = () => {
+    if (this.t - this.leapt > 0.6) this.leapt = this.t;
+  };
+  target = () => (this.leapt < 0 ? { x: 322, y: -178, r: 46 } : null);
   private *code(): Script {
     const { me } = this;
     for (;;) {
@@ -361,6 +400,7 @@ class Watch extends Scene {
         if (Math.abs(x) < 118) this.put(p, 'cactus', x, 42, 0, 0.8 * clamp((116 - Math.abs(x)) / 14));
         if (Math.abs(s) < 0.36) jump = Math.max(jump, 1 - (s / 0.36) ** 2);
       }
+      jump = Math.max(jump, 1 - ((t - this.leapt - 0.36) / 0.36) ** 2);
       const q = t * 15;
       const air = jump > 0;
       p.group(-34, 32 - jump * 44, air ? lerp(-9, 4, jump) : Math.sin(q) * 2.4, 0.86, 0.86, () => {
@@ -373,6 +413,7 @@ class Watch extends Scene {
       });
       this.put(p, 'watch', 0, 0);
     });
+    if (this.bare) return; // 웹툰에서는 시계만 크게 보입니다
     this.show(p, this.me, 0.2);
     // 두드린 글자가 화면으로 날아갑니다.
     if (this.me.type) {
@@ -387,7 +428,7 @@ class Watch extends Scene {
 }
 
 // ── 4. 축제 ──────────────────────────────────────────────────────────
-class Festival extends Scene {
+export class Festival extends Scene {
   private me = this.add({ ...ME, top: 'varsity', sleeve: 'sleeve-varsity', patch: 'lion' }, 372, 1.06, { ...STAND, mx: 46, my: -104, ma: -84, nx: 46, ny: -88, na: -84, up: 1, smile: 1 });
   /** 한 번에 한 사람씩 번갈아 다녀갑니다. */
   private crowd = [this.add(friend('head-short', 'sage', { legs: 'slacks' }), -90, 0.92, STAND), this.add(friend('head-bun', 'lav'), -90, 0.88, STAND)];
@@ -471,8 +512,8 @@ class Festival extends Scene {
   protected paint(p: Painter) {
     const { t } = this;
     this.floor(p);
-    const k = pop(t, 0.1);
-    p.group(236, 0, wave(t, 5.6) * 0.9, k, k, () => {
+    const k = pop(t, 0.1) * +!this.bare;
+    if (k) p.group(236, 0, wave(t, 5.6) * 0.9, k, k, () => {
       this.put(p, 'phone', 0, -6);
       const hit = Math.max(0, ...this.glad.map((g) => clamp(1 - (t - g) / 0.8)));
       const up = Math.abs(wave(t, 1.9)) * 9 + hit * 16;
@@ -626,9 +667,9 @@ class Study extends Scene {
 // ── 6. 배운 것을 나누는 자리 ──────────────────────────────────────────
 /** 대본을 쥐고 떨다가, 내려놓고 칠판을 짚으며 이야기합니다. 듣던 사람들이 손을 들고, 셋이 한참 주고받습니다. */
 const TALK = 12.4;
-const HEAR: Partial<Pose> = { ...SIT, mx: 74, my: -46, ma: 20, nx: 78, ny: -48, head: -8, up: 1, gx: 1, gy: -1, tilt: 4 };
-const READ: Partial<Pose> = { ...STAND, mx: 30, my: -104, ma: -84, mk: 1, nx: 38, ny: -106, na: -84, head: 22, up: 0, eye: 0.8, smile: 0 };
-class Share extends Scene {
+export const HEAR: Partial<Pose> = { ...SIT, mx: 74, my: -46, ma: 20, nx: 78, ny: -48, head: -8, up: 1, gx: 1, gy: -1, tilt: 4 };
+export const READ: Partial<Pose> = { ...STAND, mx: 30, my: -104, ma: -84, mk: 1, nx: 38, ny: -106, na: -84, head: 22, up: 0, eye: 0.8, smile: 0 };
+export class Share extends Scene {
   private sit = this.add(friend('head-bob', 'ochre'), 486, 0.94, HEAR, -1);
   private stand = this.add(friend('head-curl', 'lav', { legs: 'slacks' }), 340, 0.9, { ...STAND, head: -6, up: 1, gx: 1, gy: -1 }, -1);
   private me = this.add(ME, 124, 1.02, READ);
@@ -639,7 +680,8 @@ class Share extends Scene {
   private ask = -9;
   private ah = -9;
   private talk = [-9, -9, -9]; // 주고받는 말이 튀어 오른 때
-  constructor() {
+  /** calm 이면 대본을 내려놓은 뒤부터 이야기합니다. */
+  constructor(private calm = false) {
     super();
     this.me.hand = this.me.farHand = 'hand-fist';
     this.me.hold = (p) => {
@@ -647,28 +689,38 @@ class Share extends Scene {
     };
     this.play(this.speak(), this.listen());
   }
+  /** 대본을 쥐고 떨다가 내려놓습니다. */
+  private *letGo(): Script {
+    const { me } = this;
+    this.paper = 1;
+    me.hand = me.farHand = 'hand-fist';
+    me.to(READ, 0.5);
+    this.shiver = 1;
+    for (let i = 0; i < 12; i++) {
+      me.to({ mx: 30 + (i % 2) * 1.6, my: -104 - (i % 3) * 1.2, head: 22 + (i % 2) * 1.5 }, 0.08, 0);
+      yield 0.18;
+    }
+    me.to({ head: 4, up: 1, gx: 1, gy: 0, eye: 1 }, 0.4); // 대본에서 눈을 떼고
+    yield 0.5;
+    this.shiver = 0;
+    me.to({ mx: 44, my: -70, ma: -10, nx: 40, ny: -76, na: -20 }, 0.35);
+    yield 0.35;
+    this.paper = 0; // 내려놓습니다
+    this.fell = this.t;
+    me.hand = me.farHand = 'hand-open';
+    me.to({ ...STAND, smile: 1, head: -4, up: 1, gx: 1, gy: 0 }, 0.45);
+    yield 0.6;
+  }
   private *speak(): Script {
     const { me } = this;
     for (;;) {
-      this.start = this.t;
-      this.paper = 1;
-      me.hand = me.farHand = 'hand-fist';
-      me.to(READ, 0.5);
-      this.shiver = 1;
-      for (let i = 0; i < 12; i++) {
-        me.to({ mx: 30 + (i % 2) * 1.6, my: -104 - (i % 3) * 1.2, head: 22 + (i % 2) * 1.5 }, 0.08, 0);
-        yield 0.18;
-      }
-      me.to({ head: 4, up: 1, gx: 1, gy: 0, eye: 1 }, 0.4); // 대본에서 눈을 떼고
-      yield 0.5;
-      this.shiver = 0;
-      me.to({ mx: 44, my: -70, ma: -10, nx: 40, ny: -76, na: -20 }, 0.35);
-      yield 0.35;
-      this.paper = 0; // 내려놓습니다
-      this.fell = this.t;
-      me.hand = me.farHand = 'hand-open';
-      me.to({ ...STAND, smile: 1, head: -4, up: 1, gx: 1, gy: 0 }, 0.45);
-      yield 0.6;
+      this.start = this.t - (this.calm ? 3.4 : 0);
+      if (this.calm) {
+        this.paper = 0;
+        me.hand = me.farHand = 'hand-open';
+        me.to({ ...STAND, smile: 1, head: -4, up: 1, gx: 1, gy: 0 }, 0.45);
+        yield 0.5;
+      } else yield* this.letGo();
       for (const [x, y] of [[46, -168], [60, -178], [52, -162]]) {
         me.to({ mx: x, my: y, ma: -62, mk: -1, head: -14, gy: -1, smile: 0.6 }, 0.4);
         yield 0.75;
@@ -696,7 +748,7 @@ class Share extends Scene {
       stand.hand = stand.farHand = 'hand-type';
       sit.to(HEAR, 0.5);
       stand.to({ ...STAND, head: -6, up: 1, gx: 1, gy: -1 }, 0.5);
-      yield 6.6;
+      yield this.calm ? 3.2 : 6.6;
       this.ask = this.t;
       sit.hand = 'hand-open';
       sit.to({ up: 1, head: -8, gx: 1, gy: -0.4, mx: 72, my: -116, ma: -74, tilt: 6 }, 0.35, 0.2); // 손을 듭니다
@@ -781,7 +833,7 @@ export const LIFT: Partial<Pose> = { ...STAND, mx: -8, my: -198, ma: -88, mk: -1
 const PACE = 95;
 const FROM = { me: -80, low: 392 + PACE * 4.4, high: 390 + PACE * 6.7 };
 const PUSH: Partial<Pose> = { ...STAND, tilt: 17, curve: 12, mx: 50, my: -54, ma: -8, nx: 50, ny: -76, na: -12, head: 2 };
-class Together extends Scene {
+export class Together extends Scene {
   private me = this.add(ME, FROM.me, 0.9, LIFT);
   private low = this.add(friend('head-short', 'sage', { legs: 'slacks' }), FROM.low, 0.86, PUSH, -1);
   private high = this.add(friend('head-curl', 'blue'), FROM.high, 0.86, LIFT, -1);
@@ -791,13 +843,32 @@ class Together extends Scene {
   private whole = -9;
   private round = 0; // 새로 시작한 때
   private away = -9;
-  constructor() {
+  private asked = false;
+  private turn = 0; // 몇 번째 사람까지 차례가 왔는지
+  private slot = -1; // 독자가 누르기를 기다리는 자리
+  /** play 면 독자가 조각을 끼웁니다. 한참 누르지 않으면 스스로 끼워집니다. */
+  constructor(private play_ = false) {
     super();
     for (const o of [this.me, this.high, this.low]) {
       o.load = 1;
       o.hand = o.farHand = 'hand-open';
     }
     this.play(this.build());
+  }
+  /** 맞춘 조각의 수 */
+  get done() {
+    return this.away > 0 ? 0 : this.set.filter((s, i) => i !== 2 && s > 0).length;
+  }
+  tap = () => {
+    this.asked = this.slot >= 0;
+  };
+  target = () => (this.slot >= 0 ? { x: SLOT[this.slot][0], y: SLOT[this.slot][1], r: 40 } : null);
+  private *wait(i: number): Script {
+    if (!this.play_) return;
+    this.slot = i;
+    for (let s = 0; s < 5 && !this.asked; s += 0.04) yield 0.04;
+    this.slot = -1;
+    this.asked = false;
   }
   /** 걸어와 멈춥니다. */
   private *come(o: Person, to: number): Script {
@@ -823,9 +894,14 @@ class Together extends Scene {
     yield 0.5;
     for (;;) {
       low.pace = high.pace = PACE;
+      this.turn = 0;
       yield* this.come(me, 130);
+      yield* this.wait(0);
       yield* this.fit(me, 0);
-      yield* this.come(low, 392);
+      this.turn = 1;
+      yield* this.come(low, this.play_ ? 416 : 392);
+      yield* this.wait(3);
+      if (this.play_) yield* this.come(low, 392);
       this.set[3] = this.t;
       low.to({ tilt: 22 }, 0.12);
       me.to({ head: 6 }, 0.4);
@@ -838,7 +914,9 @@ class Together extends Scene {
       yield* this.come(low, 466);
       low.face = -1;
       me.to({ head: -12 }, 0.4);
+      this.turn = 2;
       yield* this.come(high, 390);
+      yield* this.wait(1);
       yield* this.fit(high, 1);
       this.whole = this.t;
       const all = [me, high, low];
@@ -878,6 +956,9 @@ class Together extends Scene {
     }
   }
   protected tick(dt: number) {
+    // 독자를 기다리는 동안 뒷사람은 제 차례 앞에서 멈춥니다.
+    if (this.play_ && this.turn < 1 && this.low.x < 456) this.low.pace = 0;
+    if (this.play_ && this.turn < 2 && this.high.x < 548) this.high.pace = 0;
     this.crew.forEach((o, i) => {
       const at = this.at[i];
       let goal = { x: SLOT[i][0], y: SLOT[i][1] };
@@ -935,7 +1016,7 @@ const LOOK: Partial<Pose> = { ...STAND, mx: 40, my: -126, ma: -92, mk: 1, nx: 6,
  * 다리 위의 두 사람이 저마다 다른 이유로 멈춰 있습니다. 두 사람은 물음표만 띄우고, 무엇이 필요한지는 아래에서 들여다본 내가 알아냅니다.
  * 잠긴 문의 열쇠는 고양이가 물어 오고, 끊긴 자리의 널빤지는 내가 받쳐 줍니다. 둘 다 문을 지나 문서에 닿으면 끝납니다.
  */
-class Bridge extends Scene {
+export class Bridge extends Scene {
   private me = this.add(ME, 296, 0.8, { ...STAND });
   private crosser = this.add(friend('head-bob', 'clay'), -30, 0.42, STAND);
   private knocker = this.add(friend('head-curl', 'sage', { legs: 'slacks' }), 412, 0.42, STAND);

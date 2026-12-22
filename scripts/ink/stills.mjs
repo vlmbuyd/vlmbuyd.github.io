@@ -54,6 +54,45 @@ for (const [i, seconds] of AT.entries()) {
   await page.waitForTimeout(1700);
   save(i + 1, await shot('[data-awake] > canvas', seconds, { x: 0, y: 0, w: 520, h: 420 }, [1040, 840]));
 }
+
+// 소개 페이지의 웹툰. 칸마다 [내려 본 만큼, 흘려보낼 초]이고, 좁은 화면에서 모양이 달라지는 칸은 -s 로 한 장 더 뽑습니다.
+const TOON = {
+  classroom: [0.5, 5], game: [0.5, 9], faces: [0.62, 3], dorm: [0.62, 6], laundry: [0.5, 5], nights: [0.5, 2], watch: [0.5, 1.2], festival: [0.62, 5], lights: [0.58, 4],
+  learning: [0.5, 1], leading: [0.5, 2.6], script: [0.5, 2], share: [0.5, 4], puzzle: [0.5, 17], talk: [0.5, 1.7], bridge: [0.5, 5], twice: [0.6, 6],
+};
+const toons = async (width, height, tail) => {
+  const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: tail ? 2 : 1.25 });
+  await p.goto(`${base}/about/`, { waitUntil: 'networkidle' });
+  for (const [name, [u, seconds]] of Object.entries(TOON)) {
+    const cell = p.locator(`[data-panel="${name}"]`);
+    if (tail && !(await cell.locator('source').count())) continue;
+    await cell.evaluate((el, u) => {
+      const r = el.getBoundingClientRect();
+      window.scrollTo({ top: scrollY + r.top - innerHeight + u * (innerHeight + r.height), behavior: 'instant' });
+    }, u);
+    await p.waitForSelector(`[data-panel="${name}"][data-live]`);
+    const data = await cell.locator('canvas').evaluate(
+      (canvas, seconds) =>
+        new Promise((ok) => {
+          const done = (url) => {
+            const im = new Image();
+            im.onload = () => {
+              const to = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height });
+              to.getContext('2d').drawImage(im, 0, 0);
+              ok(to.toDataURL('image/webp', 0.76).split(',')[1]);
+            };
+            im.src = url;
+          };
+          canvas.dispatchEvent(new CustomEvent('ink-still', { detail: { seconds, done } }));
+        }),
+      seconds,
+    );
+    writeFileSync(new URL(`toon/still-${name}${tail}.webp`, out), Buffer.from(data, 'base64'));
+  }
+  await p.close();
+};
+await Promise.all([toons(1280, 860, ''), toons(390, 844, '-s')]);
+
 await page.goto(`${base}/about/`, { waitUntil: 'networkidle' });
 const likes = page.locator('[data-cell]');
 for (const [i, seconds] of LIKES.entries()) {

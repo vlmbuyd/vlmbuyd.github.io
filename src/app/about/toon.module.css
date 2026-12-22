@@ -1,0 +1,259 @@
+/* ── 세로로 읽는 웹툰. 표지의 종이가 그대로 이어집니다. ── */
+.toon {
+  --bleed: 28px; /* 캔버스가 칸 밖으로 더 나온 폭. toon/engine.ts 의 BLEED 와 같습니다 */
+  position: relative;
+  padding-block: clamp(40px, 5vw, 80px) clamp(70px, 8vw, 120px);
+  background-color: var(--paper);
+  color: var(--ink);
+}
+.strip {
+  position: relative;
+}
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px clamp(30px, 6vw, 84px);
+  scroll-margin-top: 90px;
+}
+.thread {
+  grid-area: thread;
+  display: block;
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.thread + .thread {
+  display: none;
+}
+.pull {
+  stroke: #fff;
+  stroke-width: 19;
+  stroke-dasharray: 1 1.1;
+  stroke-dashoffset: calc(1.02 - var(--p, 1) * 1.02);
+}
+.yarnInk {
+  stroke: var(--ink);
+  stroke-width: 15;
+}
+.yarn {
+  stroke: var(--pencil-ochre);
+  stroke-width: 10.5;
+}
+.twist {
+  stroke: color-mix(in srgb, var(--ink) 62%, var(--pencil-ochre));
+  stroke-width: 8;
+  stroke-linecap: butt;
+  stroke-dasharray: 1.8 9;
+}
+.head p {
+  margin: 0;
+  font: 400 clamp(25px, 2.2vw, 31px)/1.2 var(--font-hand);
+}
+.head h2 {
+  margin-top: 8px;
+  font-size: clamp(30px, 3.9vw, 52px);
+  line-height: 1.3;
+  letter-spacing: -0.055em;
+}
+.tale > p:first-child {
+  font-size: clamp(16px, 1.36vw, 18.5px);
+  line-height: 1.95;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+.doors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 22px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.doors a {
+  padding-block: 4px;
+  color: inherit;
+  background: linear-gradient(var(--pencil-ochre), var(--pencil-ochre)) 0 calc(100% - 3px) / 100% 6px no-repeat;
+  transition: background-size var(--t-base) var(--ease);
+}
+.doors a:hover {
+  background-size: 100% 70%;
+}
+
+/* ── 칸 ── */
+.cut {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+}
+.box {
+  position: relative;
+  aspect-ratio: 16 / 10.4;
+}
+.cut[data-shape='tall'] .box {
+  aspect-ratio: 4 / 5;
+}
+.cut[data-shape='square'] .box {
+  aspect-ratio: 1.1;
+}
+.cut[data-shape='strip'] .box {
+  aspect-ratio: 21 / 9.6;
+}
+.box img,
+.box canvas {
+  position: absolute;
+  top: calc(var(--bleed) * -1);
+  left: calc(var(--bleed) * -1);
+  width: calc(100% + var(--bleed) * 2);
+  max-width: none;
+  height: calc(100% + var(--bleed) * 2);
+  object-fit: fill;
+  pointer-events: none;
+}
+.box:not([data-live]) canvas {
+  visibility: hidden;
+}
+/* 붓이 준비되면 멈춘 그림은 내려받지도 않습니다. 무대 그림을 못 받은 칸만 멈춘 그림으로 남습니다. */
+.toon[data-on] .box:not([data-still]) img {
+  display: none;
+}
+.box button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.box button:focus-visible {
+  outline: 2px dashed var(--ink);
+  outline-offset: 7px;
+}
+.cut figcaption {
+  margin-top: 12px;
+  text-align: center;
+  font: 400 clamp(21px, 1.7vw, 25px)/1.3 var(--font-hand);
+  color: color-mix(in srgb, var(--ink) 74%, transparent);
+}
+.toon:not([data-on]) figcaption {
+  visibility: hidden; /* 멈춘 그림은 눌러도 움직이지 않습니다 */
+}
+.skip {
+  position: absolute;
+  z-index: 2;
+  top: clamp(10px, 2vw, 26px);
+  right: max(20px, calc((100% - var(--wrap)) / 2));
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  font: 400 21px/1.2 var(--font-hand);
+  color: color-mix(in srgb, var(--ink) 74%, transparent);
+}
+.skip:hover {
+  color: var(--ink);
+}
+.skip svg {
+  width: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── 짜임. 좁은 화면에서는 제목, 첫 칸, 글, 나머지 칸으로 한 줄로 이어집니다. ── */
+.page {
+  grid-template-areas: 'thread' 'head' 'one' 'tale' 'two' 'three';
+}
+.head {
+  grid-area: head;
+}
+.tale {
+  grid-area: tale;
+}
+@media (max-width: 859px) {
+  .thread {
+    width: 124%;
+    margin-inline: -12%;
+  }
+  .cut {
+    margin-inline: -8px;
+  }
+  .cut[data-shape='wide'] .box {
+    aspect-ratio: 1.12;
+  }
+  .cut[data-shape='strip'] .box {
+    aspect-ratio: 1.7;
+  }
+  .pull {
+    stroke-width: 28;
+  }
+  .yarnInk {
+    stroke-width: 24;
+  }
+  .yarn {
+    stroke-width: 16;
+  }
+  .twist {
+    stroke-width: 12;
+    stroke-dasharray: 3 14;
+  }
+}
+@media (min-width: 860px) {
+  .page {
+    row-gap: clamp(34px, 4vw, 56px);
+  }
+  .thread {
+    margin-block: 8px -10px;
+  }
+  .head {
+    align-self: end;
+  }
+  .page[data-lay='a'],
+  .page[data-lay='e'] {
+    grid-template-columns: minmax(0, 0.86fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas: 'thread thread' 'one one' 'head two' 'tale two' 'three three';
+  }
+  .page[data-lay='b'] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.86fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: 'thread thread' 'one head' 'one tale' 'two two';
+  }
+  .page[data-lay='f'] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.86fr);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas: 'thread thread' 'one one' 'two head' 'two tale';
+  }
+  .page[data-lay='c'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'thread thread' 'head tale' 'one two';
+    column-gap: clamp(20px, 2.4vw, 34px);
+  }
+  .page[data-lay='c'] .tale {
+    align-self: end;
+  }
+  .page[data-lay='d'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'thread thread' 'one one' 'head tale' 'two two';
+  }
+  .page:is([data-lay='a'], [data-lay='e'], [data-lay='b'], [data-lay='f']) .head {
+    padding-top: clamp(20px, 7vw, 110px);
+  }
+  .page[data-lay='d'] {
+    row-gap: clamp(44px, 5vw, 72px);
+  }
+  .page[data-lay='d'] .head {
+    align-self: start;
+  }
+  .page[data-lay='d'] .tale {
+    padding-top: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doors a {
+    transition: none;
+  }
+}

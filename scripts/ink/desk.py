@@ -290,6 +290,11 @@ def props(preview=None):
     out.write_text(json.dumps(data, separators=(',', ':')).replace('},"', '},\n"') + '\n')
 
 
+def save(im, path, quality=50, alpha=45):
+    """투명도까지 눌러 담아야 가볍습니다."""
+    Image.fromarray(cv2.cvtColor(im, cv2.COLOR_BGRA2RGBA)).save(ROOT / path, quality=quality, alpha_quality=alpha, method=6)
+
+
 def over(im, bg):
     a = im[..., 3:].astype(np.float32) / 255
     return (np.array(bg, np.float32) * (1 - a) + im[..., :3] * a).astype(np.uint8)
@@ -299,8 +304,8 @@ def over(im, bg):
 class Room(Sheet):
     """먹선에 그늘과 빛을 얹는 한 겹. veil 이 양수면 그늘, 음수면 빛입니다."""
 
-    def __init__(self):
-        super().__init__((0, 0, 2400, 1350), 1.0, 21)
+    def __init__(self, size=(2400, 1350), seed=21):
+        super().__init__((0, 0, *size), 1.0, seed)
         self.veil = np.zeros((self.h, self.w), np.float32)
 
     def wash(self, pts, v, smooth=False, add=False):
@@ -345,7 +350,7 @@ class Room(Sheet):
         ink_, light = np.array(INK[::-1], np.float32) * 0.6, np.array(PAPER[::-1], np.float32)
         body = np.where(lit, light, ink_)
         rgb = (ink_ * a[..., None] + body * ((1 - a) * v)[..., None]) / np.maximum(alpha, 1e-3)[..., None]
-        size = (2400, 1350)
+        size = (self.w // self.ss, self.h // self.ss)
         im = np.dstack([rgb * alpha[..., None], alpha * 255])
         im = cv2.resize(im, size, interpolation=cv2.INTER_AREA)
         im[..., :3] /= np.maximum(im[..., 3:] / 255, 1e-3)
@@ -501,8 +506,7 @@ def room(preview=None):
     if preview:
         cv2.imwrite(preview, over(im, (142, 98, 86)))
     else:
-        # 투명도까지 눌러 담아야 가볍습니다
-        Image.fromarray(cv2.cvtColor(im, cv2.COLOR_BGRA2RGBA)).save(ROOT / 'public/home/room.webp', quality=50, alpha_quality=45, method=6)
+        save(im, 'public/home/room.webp')
 
 
 if __name__ == '__main__':

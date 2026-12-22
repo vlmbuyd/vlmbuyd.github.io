@@ -15,7 +15,7 @@ import { sheetUrl } from './puppet/sheets';
 import Cover from './Cover';
 import LikesStage from './LikesStage';
 import NightClosing from './NightClosing';
-import StoryStage from './StoryStage';
+import Toon from './Toon';
 import PencilUnderline from '@/components/PencilUnderline';
 import Torn, { seeded, tornClip } from './Torn';
 import s from './about.module.css';
@@ -193,10 +193,9 @@ export default function AboutPage() {
         </p>
       </Cover>
 
-      <StoryStage style={tornClip(undefined, 93)}>
-        <Torn seed={41} side="top" over />
+      <Toon style={tornClip(undefined, 93)}>
         <Torn seed={93} side="bottom" />
-      </StoryStage>
+      </Toon>
 
       <section className={clsx('wrap', s.me)} id="me" aria-labelledby="me-title">
         <div className={s.meHead}>
