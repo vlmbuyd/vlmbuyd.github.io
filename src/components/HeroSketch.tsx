@@ -6,23 +6,25 @@ const blue = 'var(--accent)';
 const paper = 'var(--paper-raised)';
 const wash = 'var(--sketch-wash)';
 
-/** 종이 한 장. 연필로 그은 사다리 게임과 그 위를 따라 내려간 한 갈래, 옆에 놓인 연필 */
+/** 종이 한 장과 연필 한 자루. 두 사람이 두 색으로 번갈아 둔 삼목 게임에서, 방금 한 줄이 이어졌습니다. */
 function Paper() {
   return (
     <>
-      <path d="M140 352l324-20-6-250" strokeWidth="13" opacity=".15" />
-      <path d="M112 86q172-16 334-8l8 246q-166 14-332 12Z" fill={paper} />
-      <path d="M172 112h36m24 0h36m24 0h36m24 0h36" strokeWidth="3" opacity=".4" />
-      <path d="M190 128v170M250 128v170M310 128v170M370 128v170" opacity=".55" />
-      <path d="M190 160h60m-60 86h60m0-46h60m0-28h60m-60 90h60" opacity=".55" />
-      <path className={s.draw} pathLength={1} d="M190 128v32h60v40h60v62h60v36" stroke={blue} strokeWidth="5" />
-      <circle cx="370" cy="312" r="7" fill={blue} stroke={blue} />
-      <g transform="translate(26 10) rotate(-34 420 300)">
-        <path d="M400 291h112v18H400Z" fill={paper} />
-        <path d="M400 291l-28 9 28 9Z" fill={wash} />
-        <path d="M380 297.4l-8 2.6 8 2.6Z" fill="currentColor" />
-        <path d="M494 291v18" />
-        <path d="M494 291h18v18h-18Z" fill={blue} opacity=".85" />
+      <g transform="rotate(-5 250 210)">
+        <path d="M118 62h262v300H118Z" fill={paper} stroke="none" />
+        <path d="M106 50q130-5 262-2l3 254-48 48-216 2Z" strokeWidth="5" />
+        <path d="M371 302l-45 3-3 45" strokeWidth="5" />
+        <path d="M200 92q3 104 0 212M274 90q-3 106 1 212M134 164q104-4 208 0M133 236q106 3 210-1" strokeWidth="5" opacity=".8" />
+        <path d="M147 107l36 38m1-39-38 40M291 255l34 34m1-36-37 38M221 256l34 34m0-35-35 36" strokeWidth="5.5" />
+        <path d="M308 106q-21 0-21 21t21 21 21-21-20-22M238 178q-22 0-22 22t22 21 21-21-20-23M168 251q-21 0-21 21t21 21 21-21-20-22" stroke={blue} strokeWidth="6" />
+        <path className={s.draw} pathLength={1} d="M138 302Q240 206 338 98" stroke={blue} strokeWidth="6" />
+      </g>
+      <g transform="translate(336 76) rotate(38)">
+        <path d="M34-15H196V15H34L0 0Z" fill={paper} stroke="none" />
+        <path d="M34-15H176V15H34L0 0Z" fill={blue} stroke="none" />
+        <path d="M34-15L0 0 34 15Z" fill={paper} />
+        <path d="M12-5L0 0l12 5Z" fill="currentColor" />
+        <path d="M34-15H200q6 15 0 30H34M176-15q4 15 0 30" strokeWidth="5" />
       </g>
     </>
   );
