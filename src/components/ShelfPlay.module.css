@@ -23,7 +23,9 @@
 }
 .swing,
 .hang,
-.cat {
+.cat,
+.shade,
+.night {
   position: absolute;
   opacity: 0;
 }
@@ -44,6 +46,18 @@
   left: 0;
   bottom: -3px;
   transform-origin: 50% 90%;
+}
+/* 밤손님은 책꽂이 바닥에 섭니다. 줄 밖으로 날아간 새와 표창은 줄 끝에서 가려집니다. */
+.ground {
+  position: absolute;
+  inset: 0 -14px 0 0;
+  overflow: hidden;
+}
+.night {
+  bottom: 0;
+}
+.shade {
+  bottom: 0;
 }
 @media (max-width: 720px), (prefers-reduced-motion: reduce) {
   .stage {

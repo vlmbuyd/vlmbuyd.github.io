@@ -17,19 +17,20 @@ export default function PostCard({ post, index = 0, showDescription = true }: { 
       href={`/posts/${post.id}`}
       className={`${s.card} dance-on-hover`}
       data-reveal=""
+      data-card=""
       data-sky={sky.kind}
       style={vars({ '--d': index % 4, ...sky.style })}
     >
       <SharedThumb id={post.id}>
         {(post.category === 'journal' || post.category === 'review') && post.photo ? (
-          <div className={s.print}>
+          <div className={s.print} data-card-part="art">
             <img src={post.photo} style={journalPhotoStyle(post.photo)} alt="" loading="lazy" decoding="async" />
           </div>
         ) : (
           <Thumbnail art={post.art} logo={post.logo} />
         )}
       </SharedThumb>
-      <div className={s.body}>
+      <div className={s.body} data-card-part="text">
         {post.review && (
           <p className={s.reviewOf}>
             {post.review.title}

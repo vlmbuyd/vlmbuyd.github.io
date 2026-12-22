@@ -32,9 +32,6 @@ type View = PostSection | 'all';
 const VIEWS: View[] = ['all', 'article', 'journal'];
 const SECTIONS: PostSection[] = ['article', 'journal'];
 const viewLabel = (view: View) => (view === 'all' ? '전체' : CATEGORY_META[view].label);
-/** 자주 쓴 태그를 접어 둘 때 보이는 수 */
-const TAG_PREVIEW = 8;
-
 const sectionLabel = (post: PostSummary) => CATEGORY_META[post.category as PostSection]?.label ?? '글';
 
 /** 묶음을 열었을 때의 카드 머리 줄: 연재 글이면 몇 편인지, 아니면 묶음 이름이나 카드 아래 핵심 태그와 겹치지 않는 첫 태그 */
@@ -48,7 +45,7 @@ function kindLabel(post: PostSummary, skip: readonly string[] = []) {
 function Media({ post, className }: { post: PostSummary; className?: string }) {
   const photo = (post.category === 'journal' || post.category === 'review') && post.photo;
   return (
-    <span className={clsx(s.media, photo && s.mediaPhoto, className)} aria-hidden="true">
+    <span className={clsx(s.media, photo && s.mediaPhoto, className)} data-card-part="art" aria-hidden="true">
       {photo ? (
         <span className="torn-print" style={journalPhotoStyle(photo)}>
           <img src={photo} alt="" loading="lazy" decoding="async" />
@@ -78,13 +75,13 @@ function Peek({ post }: { post: PostSummary }) {
 /** 책꽂이에서 꺼낸 글. 가로로 긴 카드로, 왼쪽에 글, 오른쪽에 그림을 둡니다. */
 function FeatureCard({ post, label }: { post: PostSummary; label: string }) {
   return (
-    <Link href={`/posts/${post.id}`} className={clsx(s.feature, s.spot, 'boil-on-hover dance-on-hover')}>
+    <Link href={`/posts/${post.id}`} data-card="" className={clsx(s.feature, s.spot, 'boil-on-hover dance-on-hover')}>
       <p className={s.featureTop}>
         <span className={s.featureLabel}>{label}</span>
         <time dateTime={post.date}>{formatDate(new Date(post.date), 'short')}</time>
       </p>
       <div className={s.featureBody}>
-        <div className={s.featureText}>
+        <div className={s.featureText} data-card-part="text">
           {post.episode && <p className={s.featureEpisode}>{post.episode}</p>}
           <h3 className={s.featureTitle}>{titleOf(post)}</h3>
           {post.description && <p className={s.featureDesc}>{post.description}</p>}
@@ -203,6 +200,7 @@ function Spotlight({ sets, copy }: { sets: { key: string; title: string; items: 
     return (
       <div key={item.id} className={s.slot} data-slot="" data-active={on || undefined} style={vars({ '--spine': spineColor(i), '--n': i })}>
         <div className={s.slotCard} inert={!on} aria-hidden={!on || undefined}>
+          <SketchFrame seed={'spot:' + item.id} radius={16} fill className={s.slotFrame} />
           <FeatureCard post={item} label={label(i)} />
         </div>
         <button
@@ -392,7 +390,9 @@ function End({ children }: { children: string }) {
  * 묶음을 열었을 때 맨 위에 펼치는 표지. 테두리 없이 묶음 색을 붓으로 쓱 칠하고 그 위에 낙서를 그려,
  * 지금 무엇을 모아 보고 있는지 한눈에 알게 합니다. 색과 낙서는 src/data/site.ts 의 묶음 목록에서 고릅니다.
  */
-function TopicCover({ topic, section, phase }: { topic: PostTopic; section: PostSection; phase: 'in' | 'out' }) {
+function TopicCover({ topic, section, phase, top }: { topic: PostTopic; section: PostSection; phase: 'in' | 'out'; top: boolean }) {
+  // 책꽂이 없이 이 표지로 시작하는 화면에서만 페이지의 큰 제목이 됩니다.
+  const Title = top ? 'h1' : 'h2';
   return (
     <section id="cover" className={s.cover} data-phase={phase} aria-labelledby="cover-title">
       <PaintSwash seed={topic.key} className={s.coverPaint} />
@@ -400,9 +400,9 @@ function TopicCover({ topic, section, phase }: { topic: PostTopic; section: Post
         <p className={s.coverKind}>
           {CATEGORY_META[section].label} 글 {topic.items.length}편
         </p>
-        <h1 id="cover-title" className={s.coverTitle}>
+        <Title id="cover-title" className={s.coverTitle}>
           {topic.title}
-        </h1>
+        </Title>
         <p className={clsx(s.coverHint, 'hand')}>{lineBreaks(topic.hint)}</p>
       </div>
       <div className={clsx(s.coverArt, 'is-in')} data-draw aria-hidden="true">
@@ -413,6 +413,67 @@ function TopicCover({ topic, section, phase }: { topic: PostTopic; section: Post
         )}
       </div>
     </section>
+  );
+}
+
+/**
+ * 자주 쓴 태그. 접어 두면 한 줄만 보이고, 오른쪽 끝의 연필 더하기를 누르면 아래로 펼쳐집니다.
+ * 더하기는 그대로 돌아 곱하기(접기)가 됩니다. 몇 개가 더 있는지 글로 적지 않습니다.
+ */
+function TagCloud({ tags, chosen, open, onOpen, onPick, hint }: { tags: [string, number][]; chosen?: string; open: boolean; onOpen: (open: boolean) => void; onPick: (tag: string) => void; hint: string }) {
+  const list = useRef<HTMLUListElement>(null);
+  const [size, setSize] = useState<{ row: number; all: number }>();
+  /** 방금 눌러서 펼친 것인지. 다른 묶음을 골라 새로 그릴 때는 태그가 다시 쏟아지지 않게 합니다. */
+  const [unfold, setUnfold] = useState(false);
+  useEffect(() => {
+    const el = list.current!;
+    const ro = new ResizeObserver(() => setSize({ row: (el.firstElementChild as HTMLElement)?.offsetHeight ?? 0, all: el.offsetHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [tags]);
+  const toggle = (next: boolean) => {
+    setUnfold(next);
+    onOpen(next);
+  };
+  const more = !size || size.all > size.row * 1.5;
+  return (
+    <div className={s.tags}>
+      <div className={s.tagsHead}>
+        <h3>자주 쓴 태그</h3>
+        <span className={clsx(s.tagsHint, 'hand')} data-page-field="자주 쓴 태그">
+          {hint}
+        </span>
+        {more && (
+          <button type="button" className={s.tagsMore} aria-expanded={open} aria-controls="tag-cloud" aria-label={open ? '태그 접기' : '태그 모두 펼치기'} onClick={() => toggle(!open)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12.3 3.6C11.6 9 12.5 15 11.9 20.5M3.5 12.4C9 11.6 15 12.5 20.6 11.8" />
+            </svg>
+          </button>
+        )}
+      </div>
+      {/* 접힌 줄 아래에 숨은 태그로 글쇠를 옮기면 저절로 펼칩니다. */}
+      <div
+        className={s.tagsFold}
+        data-open={open || undefined}
+        data-unfold={unfold || undefined}
+        style={vars({ '--fold': size && (open ? size.all : size.row) + 'px' })}
+        onFocus={(e) => !open && (e.target.closest('li')?.offsetTop ?? 0) > (size?.row ?? 0) / 2 && toggle(true)}
+      >
+        <ul ref={list} id="tag-cloud" className={s.cloud}>
+          {tags.map(([name, n], i) => (
+            <li key={name} style={vars({ '--i': Math.min(i, 40) })}>
+              <button type="button" className={s.tag} aria-pressed={chosen === name} onClick={() => onPick(name)}>
+                <span className={s.hash} aria-hidden="true">
+                  #
+                </span>
+                {name}
+                <span className={clsx(s.tagCount, 'mono')}>{n}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   );
 }
 
@@ -427,9 +488,14 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
   const [tag, setTag] = useState<string>();
   const [allTags, setAllTags] = useState(false);
   const [docked, setDocked] = useState(false);
+  /** 글 탭의 모두 보기로 묶음을 바로 열고 들어온 화면. 머리말과 책꽂이 없이 표지부터 보여 줍니다. */
+  const [direct, setDirect] = useState(false);
   const [phase, setPhase] = useState<'in' | 'out'>('in');
   const chipsRef = useRef<HTMLDivElement>(null);
   const swapTimer = useRef<number>(undefined);
+  const drawer = useRef<HTMLDivElement>(null);
+  /** 보기를 바꾸기 직전 독이 놓여 있던 화면 높이. 바꾼 뒤에도 같은 높이에 둡니다. */
+  const hold = useRef<number>(undefined);
 
   const topics: PostTopic[] = useMemo(() => (view === 'all' ? SECTIONS.flatMap((v) => groups[v]) : groups[view]), [groups, view]);
   const open = topics.find((t) => t.key === topic);
@@ -439,7 +505,6 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
     for (const post of mine) for (const t of post.tags) count.set(t, (count.get(t) ?? 0) + 1);
     return [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
   }, [mine]);
-  const shownTags = allTags ? tags : tags.slice(0, TAG_PREVIEW);
   const items = open ? open.items : tag ? mine.filter((post) => post.tags.includes(tag)) : mine;
   const topicTitle = (post: PostSummary) => topics.find((t) => t.items.some((p) => p.id === post.id))?.title ?? sectionLabel(post);
 
@@ -454,13 +519,14 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
 
   // 주소(?v=journal&s=woowa)대로 엽니다. 뒤로 가기도 같은 길을 타고, 예전 주소(#woowa)도 그 묶음으로 엽니다.
   useLayoutEffect(() => {
-    const read = () => {
+    const read = (e?: Event) => {
       const query = new URLSearchParams(location.search);
       const key = query.get('s') ?? decodeURIComponent(location.hash.slice(1));
       const owner = SECTIONS.find((v) => groups[v].some((t) => t.key === key));
       setView(owner ?? SECTIONS.find((v) => v === query.get('v')) ?? 'all');
       setTopic(owner && key);
       setTag(undefined);
+      if (!e || !owner) setDirect(!!owner);
     };
     read();
     window.addEventListener('popstate', read);
@@ -502,19 +568,25 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
     return () => observer.disconnect();
   }, [view, topic, tag]);
 
+  // 책꽂이가 생기거나 글 수가 달라져도 누른 자리(독)가 화면에서 움직이지 않게, 그려지기 전에 스크롤을 맞춥니다.
+  useLayoutEffect(() => {
+    if (hold.current === undefined || !drawer.current) return;
+    const off = drawer.current.getBoundingClientRect().top - hold.current;
+    hold.current = undefined;
+    if (Math.abs(off) > 1) window.scrollBy({ top: off, behavior: 'instant' });
+  }, [view, topic, tag]);
+
   useEffect(() => () => window.clearTimeout(swapTimer.current), []);
 
   /** 보기를 바꿀 때는 지금 화면을 살짝 흐리며 내려 보낸 뒤, 새 글을 카드마다 조금씩 늦게 떠오르게 그립니다. */
   const swap = (change: () => void) => {
     window.clearTimeout(swapTimer.current);
     const done = () => {
+      // 목록을 읽어 내려간 뒤라면 새 목록의 첫 줄로, 아직 위쪽이라면 지금 높이 그대로 둡니다.
+      const box = drawer.current;
+      if (box) hold.current = Math.max(box.getBoundingClientRect().top, parseFloat(getComputedStyle(box).scrollMarginTop) || 0);
       change();
       setPhase('in');
-      // 새 목록은 늘 첫 줄부터 보이게 합니다.
-      requestAnimationFrame(() => {
-        const el = document.getElementById('cover') ?? document.getElementById('shelves');
-        if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: 'instant', block: 'start' });
-      });
     };
     if (still()) return done();
     setPhase('out');
@@ -524,6 +596,7 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
   const choose = (nextView: View, nextTopic?: string) => {
     if (nextView === view && nextTopic === topic && !tag) return;
     swap(() => {
+      if (!nextTopic) setDirect(false);
       setView(nextView);
       setTopic(nextTopic);
       setTag(undefined);
@@ -540,7 +613,7 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
   const pick = (next?: string) => swap(() => setTag(next === tag ? undefined : next));
 
   return (
-    <div className={s.page} data-topic={open?.key} style={vars({ '--topic': open ? `var(--pencil-${open.color})` : undefined })}>
+    <div className={s.page} data-direct={direct || undefined} style={vars({ '--topic': open ? `var(--pencil-${open.color})` : undefined })}>
       <header className={s.hero}>
         <Link href="/posts/" className={s.back}>
           <svg viewBox="0 0 24 14" aria-hidden="true">
@@ -548,7 +621,7 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
           </svg>
           글 탭으로 돌아가기
         </Link>
-        {!open && (
+        {!direct && (
           <>
             <span className="eyebrow">Archive</span>
             <h1 className={s.title} data-page-field="제목">
@@ -561,19 +634,17 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
         )}
       </header>
 
-      {!open && sets.length > 0 && <Spotlight sets={sets} copy={copy} />}
+      {!direct && sets.length > 0 && <Spotlight sets={sets} copy={copy} />}
 
-      {open && <TopicCover key={open.key} topic={open} section={SECTIONS.find((v) => groups[v].includes(open))!} phase={phase} />}
-
-      <div className={s.drawer}>
+      <div ref={drawer} className={s.drawer}>
         {/* 독: 넓은 화면에서는 글 왼쪽에 붙어 따라 내려오고, 좁은 화면에서는 아래 가운데에 뜹니다.
-          전체, 개발, 회고를 바꾸고 묶음을 고릅니다. 연필로 두른 쪽지에 담고, 고른 자리는 형광펜 밑줄이 미끄러져 가리킵니다. */}
+          전체, 개발, 회고를 누르면 그 갈래의 글을 모두, 묶음을 누르면 그 묶음만 봅니다. 연필로 두른 쪽지에 담고, 고른 자리는 형광펜 밑줄이 미끄러져 가리킵니다. */}
         <nav className={s.dock} data-shown={docked || undefined} aria-label="글 고르기">
           <SketchFrame seed="posts-dock" radius={20} fill className={clsx(s.dockFrame, s.dockFrameWide)} />
           <SketchFrame seed="posts-dock:pill" radius={999} fill className={clsx(s.dockFrame, s.dockFrameNarrow)} />
           <div className={s.switch} role="tablist" aria-label="글 종류">
             {VIEWS.map((v) => (
-              <button key={v} type="button" role="tab" aria-selected={v === view} className={clsx(s.switchItem, v === 'all' && s.switchAll)} onClick={() => v !== view && choose(v)}>
+              <button key={v} type="button" role="tab" aria-selected={v === view} className={clsx(s.switchItem, v === 'all' && s.switchAll)} onClick={() => choose(v)}>
                 <span className={s.switchWord}>{viewLabel(v)}</span>
                 {v === 'all' && <span className={clsx(s.chipNo, 'mono')}>{posts.length}</span>}
               </button>
@@ -581,8 +652,8 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
           </div>
           <div ref={chipsRef} className={s.chips} data-phase={phase}>
             <span className={s.chipPill} aria-hidden="true" />
-            {[...(view === 'all' ? [] : [{ key: undefined, title: `${viewLabel(view)} 전체`, items: mine }]), ...topics].map((t, i) => (
-              <button key={view + t.key} type="button" className={s.chip} style={vars({ '--i': i })} aria-pressed={!tag && topic === t.key} onClick={() => choose(SECTIONS.find((v) => groups[v].some((g) => g.key === t.key)) ?? view, t.key)}>
+            {topics.map((t, i) => (
+              <button key={view + t.key} type="button" className={s.chip} style={vars({ '--i': i })} aria-pressed={!tag && topic === t.key} onClick={() => choose(SECTIONS.find((v) => groups[v].includes(t)) ?? view, t.key)}>
                 <span className={s.chipLabel} data-word>
                   {t.title}
                 </span>
@@ -593,6 +664,7 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
         </nav>
 
         <div className={s.main}>
+          {open && <TopicCover key={open.key} topic={open} section={SECTIONS.find((v) => groups[v].includes(open))!} phase={phase} top={direct} />}
           <div id="shelves" key={view + (topic ?? '') + (tag ?? '')} className={s.shelves} data-phase={phase}>
             {!open && (
               <div className={s.viewHead}>
@@ -604,34 +676,7 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
             )}
 
             {!open && (
-              <div className={s.tags}>
-                <h3 className={s.tagsHead}>
-                  자주 쓴 태그
-                  <span className={clsx(s.tagsHint, 'hand')} data-page-field="자주 쓴 태그">
-                    {copy['자주 쓴 태그']}
-                  </span>
-                </h3>
-                <ul className={s.cloud}>
-                  {shownTags.map(([name, n]) => (
-                    <li key={name}>
-                      <button type="button" className={s.tag} aria-pressed={tag === name} onClick={() => pick(name)}>
-                        <span className={s.hash} aria-hidden="true">
-                          #
-                        </span>
-                        {name}
-                        <span className={clsx(s.tagCount, 'mono')}>{n}</span>
-                      </button>
-                    </li>
-                  ))}
-                  {tags.length > TAG_PREVIEW && (
-                    <li>
-                      <button type="button" className={s.tagMore} aria-expanded={allTags} onClick={() => setAllTags(!allTags)}>
-                        {allTags ? '접기' : `태그 ${tags.length - TAG_PREVIEW}개 더 보기`}
-                      </button>
-                    </li>
-                  )}
-                </ul>
-              </div>
+              <TagCloud tags={tags} chosen={tag} open={allTags} onOpen={setAllTags} onPick={pick} hint={copy['자주 쓴 태그']} />
             )}
 
             <Feed

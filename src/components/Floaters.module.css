@@ -62,7 +62,7 @@
     animation: tether-flow calc(var(--t-float) * 0.8) linear infinite;
   }
   .star {
-    animation: twinkle calc(var(--t-float) * 0.3) var(--ease-in-out) calc(var(--i) * var(--t-float) * -0.13) infinite alternate;
+    animation: twinkle calc(var(--t-float) * 0.3) steps(7) calc(var(--i) * var(--t-float) * -0.13) infinite alternate;
   }
 }
 @keyframes drift {

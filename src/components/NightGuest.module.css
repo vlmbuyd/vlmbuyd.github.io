@@ -1,0 +1,142 @@
+/* 밤손님. 색은 모두 사이트의 색연필 색에서 가져오고, 바탕이 어두워도 보이게 가장자리를 연필로 두릅니다. */
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.night,
+.straw,
+.scarf {
+  stroke: var(--graphite);
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+}
+.night {
+  fill: color-mix(in oklab, var(--pencil-lavender) 20%, var(--bg));
+}
+.straw {
+  fill: color-mix(in oklab, var(--pencil-ochre) 46%, var(--bg));
+}
+.scarf {
+  fill: color-mix(in oklab, var(--pencil-sage) 74%, var(--bg));
+}
+.line,
+.stitch {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+.stitch {
+  stroke: var(--pencil-ochre);
+  stroke-width: 1.2;
+}
+.sew {
+  fill: var(--pencil-ochre);
+}
+.moon {
+  fill: var(--pencil-ochre);
+  opacity: 0;
+}
+/* 눈빛은 그늘 속에서 가장 밝은 한 점입니다. */
+.eyes {
+  fill: color-mix(in oklab, var(--pencil-ochre) 78%, white);
+  opacity: 0;
+}
+.part,
+.arm {
+  transform-box: view-box;
+}
+.part {
+  transform-origin: 50% 88%;
+}
+.arm {
+  transform-origin: 80px 100px;
+}
+.tail {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+}
+.figure,
+.fire,
+.star,
+.birdBox {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+}
+.figure {
+  width: 100%;
+  transform-origin: 52% 100%;
+}
+/* 입김이 시작되는 자리는 삿갓 아래 얼굴 앞입니다. */
+.fire {
+  left: 78%;
+  top: 22%;
+  width: 200%;
+  transform-origin: 0 50%;
+}
+.flame {
+  stroke-linejoin: round;
+}
+.flameOut {
+  fill: color-mix(in oklab, var(--pencil-clay) 88%, var(--bg));
+}
+.flameIn {
+  fill: var(--pencil-ochre);
+}
+.star {
+  left: 86%;
+  top: 58%;
+  width: 17px;
+}
+.fold {
+  fill: var(--paper-raised);
+  stroke: var(--graphite);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.crease {
+  stroke: var(--graphite);
+  stroke-width: 0.8;
+}
+.birdBox {
+  left: 42%;
+  top: 46%;
+}
+.bird {
+  fill: var(--graphite);
+}
+.flap {
+  transform-origin: 0 2px;
+}
+/* 놀러 온 동안에만 목도리가 나부끼고 새가 날갯짓합니다. */
+[data-on] .tail {
+  animation: tail 900ms ease-in-out infinite alternate;
+}
+[data-on] .tail2 {
+  animation-delay: -420ms !important;
+}
+[data-on] .flap {
+  animation: flap 210ms ease-in-out infinite alternate;
+  animation-delay: inherit;
+}
+@keyframes tail {
+  from {
+    transform: rotate(-5deg) scaleX(0.96);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+@keyframes flap {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(-0.55);
+  }
+}

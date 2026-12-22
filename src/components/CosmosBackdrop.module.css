@@ -258,7 +258,7 @@
   }
   .spark,
   .motes path {
-    animation: twinkle 2.2s var(--ease-in-out) infinite alternate;
+    animation: twinkle 2.2s steps(7) infinite alternate;
   }
   :hover > .backdrop .smoke circle {
     animation: puff 2.4s var(--ease) infinite;

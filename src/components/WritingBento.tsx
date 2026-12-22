@@ -52,28 +52,34 @@ type CardProps = {
   ph?: Record<string, string>;
 };
 
-/** 카드 한 장. 처음 화면의 글 묶음과 프로젝트 페이지의 더 읽기가 함께 씁니다. */
+/**
+ * 카드 한 장. 처음 화면의 글 묶음, 전체 글, 프로젝트 페이지의 더 읽기가 함께 씁니다.
+ * 제목과 설명은 합쳐서 정한 줄 수(--card-lines)를 넘으면 말줄임으로 끝나고, 태그는 그림 옆 칸을 넘지 않습니다.
+ * 어떤 글이 들어와도 그림을 밀어내거나 겹치지 않는지 scripts/check-cards.mjs 가 배포 전에 실제 화면으로 잽니다.
+ */
 export function BentoCard({ href, external, title, desc, kind, badge, date, meta, art, photo, tags = [], size, tone, className, ph }: CardProps) {
   const inner = (
     <>
       <p className={s.top}>
         <span className={s.kind}>
           {badge && <span className={clsx(s.badge, badge === '새 글' && s.fresh)}>{badge}</span>}
-          {kind}
+          <span className={s.kindName}>{kind}</span>
         </span>
         {date ? <time dateTime={date}>{formatDate(new Date(date), 'short')}</time> : meta && <span className={s.meta}>{meta}</span>}
       </p>
       <div className={s.body}>
-        <h3 className={s.title}>{title}</h3>
-        {desc && <p className={s.desc}>{desc}</p>}
+        <div className={s.text} data-card-part="text">
+          <h3 className={s.title}>{title}</h3>
+          {desc && <p className={s.desc}>{desc}</p>}
+        </div>
       </div>
       <HashTags tags={tags.slice(0, 2)} label="핵심 태그" size="sm" className={s.tags} />
       {photo ? (
-        <span className={clsx(s.photo, 'torn-print')} style={journalPhotoStyle(photo)} aria-hidden="true">
+        <span className={clsx(s.photo, 'torn-print')} data-card-part="art" style={journalPhotoStyle(photo)} aria-hidden="true">
           <img src={photo} alt="" loading="lazy" decoding="async" />
         </span>
       ) : (
-        <span className={s.art} aria-hidden="true">
+        <span className={s.art} data-card-part="art" aria-hidden="true">
           <svg viewBox="-8 -8 216 216" className={s.svg}>
             <g className="dancer">
               <Doodle
@@ -95,7 +101,7 @@ export function BentoCard({ href, external, title, desc, kind, badge, date, meta
   );
   const cls = clsx(s.card, s[tone], s[size], 'boil-on-hover dance-on-hover', className);
   const style = vars({ '--tint': art.bg, '--tint-2': art.tint });
-  const data = Object.fromEntries(Object.entries(ph ?? {}).map(([k, v]) => [k === 'event' ? 'data-ph' : `data-ph-${k}`, v]));
+  const data: Record<string, string> = { 'data-card': '', ...Object.fromEntries(Object.entries(ph ?? {}).map(([k, v]) => [k === 'event' ? 'data-ph' : `data-ph-${k}`, v])) };
   return external ? (
     <a href={href} target="_blank" rel="noopener" className={cls} style={style} {...data}>
       {inner}
