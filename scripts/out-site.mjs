@@ -33,7 +33,9 @@ export async function openSite() {
       const data = await readFile(file);
       res.writeHead(200, { 'Content-Type': mime[extname(file)] ?? 'application/octet-stream' }).end(data);
     } catch {
-      res.writeHead(404).end();
+      // 응답을 이미 시작했다면 다시 머리를 쓰지 않고 끊기만 합니다. 두 번 답하면 서버가 꺼집니다.
+      if (res.headersSent) res.destroy();
+      else res.writeHead(404).end();
     }
   });
   const executablePath = chromePath();
