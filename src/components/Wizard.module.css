@@ -197,6 +197,18 @@
     0 0 0 1px color-mix(in oklab, var(--c) 55%, var(--graphite)),
     0 0 12px 4px var(--c);
 }
+/* 밝은 바탕에서는 흰 속이 묻히므로, 알갱이를 색연필 색보다 한 톤 짙게 칠하고 빛은 조금 줄입니다. */
+:global(:root[data-theme='light']) .bit,
+:global(:root[data-theme='light']) .comet {
+  background: radial-gradient(circle, var(--c) 0 40%, color-mix(in oklab, var(--c) 70%, var(--graphite)) 62%);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--c) 45%, var(--graphite)),
+    0 0 6px 1px var(--c);
+}
+:global(:root[data-theme='light']) .spark,
+:global(:root[data-theme='light']) .flare {
+  fill: color-mix(in oklab, var(--c) 82%, var(--graphite));
+}
 /* 빛 덩이의 꼬리. 앞으로 갈수록 밝습니다. */
 .streak {
   width: 100px;
