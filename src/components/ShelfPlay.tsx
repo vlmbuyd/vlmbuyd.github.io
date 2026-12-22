@@ -23,6 +23,9 @@ const SHADE_W = 66;
 const NIGHT_W = 78;
 /** 밤손님 그림의 세로 비율(NightGuest 의 viewBox) */
 const NIGHT_H = (NIGHT_W * 146) / 124;
+/** 처음 들어왔을 때 첫 손님이 오기까지, 그리고 책이 다 넘어간 뒤 다음 손님이 오기까지 기다리는 시간(ms) */
+const FIRST = 120;
+const AFTER_TURN = 1300;
 const TRICKS = ['stars', 'fire', 'flock'] as const;
 /** 책 위로 비워 둔 놀이터 높이(px). CSS 의 --yard 와 같습니다. */
 const YARD = 60;
@@ -39,6 +42,7 @@ export default function ShelfPlay({ row, turn, seen, onVisit }: { row: RefObject
   const trick = useRef(0);
   const last = useRef('');
   const visits = useRef(0);
+  const roped = useRef(false);
   const visit = useRef(onVisit);
 
   useEffect(() => {
@@ -310,18 +314,20 @@ export default function ShelfPlay({ row, turn, seen, onVisit }: { row: RefObject
     };
 
     (async () => {
-      // 책이 다 넘어간 뒤에 나옵니다. 처음에는 위쪽 안내 글을 읽을 틈을 두고, 그다음부터는 가끔 건너뜁니다.
-      await wait(visits.current ? 1300 : 3200);
+      // 처음에는 들어오자마자 나와 살아 있는 책꽂이라는 걸 알립니다. 그다음부터는 책이 다 넘어간 뒤에 나오고, 가끔 건너뜁니다.
+      await wait(visits.current ? AFTER_TURN : FIRST);
       while (!gone) {
         const where = side();
         if (where && !document.hidden && (visits.current === 0 || Math.random() < 0.7)) {
+          const first = visits.current++ === 0;
           const names = (['swing', 'hop', 'hang', 'shade', 'wander'] as const).filter((n) => n !== last.current && (n === 'hang' || n === 'shade' || where.books.length > 1) && (n !== 'wander' || where.right - where.left > NIGHT_W * 1.7));
           const name = names[Math.floor(Math.random() * names.length)] ?? 'hang';
           last.current = name;
-          // 안내 글이 옅어진 자리로 줄이 지나갑니다.
-          if (!visits.current++) {
+          // 안내 글이 옅어진 자리로 줄이 지나갑니다. 첫 손님은 기다리지 않고, 안내 글이 옅어지는 동안 함께 나옵니다.
+          if (!roped.current && (name === 'swing' || name === 'hang')) {
+            roped.current = true;
             visit.current();
-            await wait(420);
+            if (!first) await wait(420);
             if (gone) return;
           }
           await games[name](where);
