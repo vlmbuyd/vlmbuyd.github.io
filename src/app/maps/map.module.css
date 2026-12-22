@@ -153,6 +153,12 @@
 .stage[data-concepts] {
   overflow: clip;
 }
+.stage[data-concepts] :global(.atlas-edge-label) {
+  border-color: transparent;
+  color: var(--text-2);
+  font-size: 15px;
+  white-space: nowrap;
+}
 .stage[data-concepts] :global(.atlas-node--text) {
   cursor: pointer;
 }

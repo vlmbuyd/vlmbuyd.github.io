@@ -131,35 +131,47 @@ test('mind 배치의 선은 늘 옆면에서 뻗고, 시리즈 지도는 카드�
   for (const e of again.map.edges) assert.ok(['left', 'right'].includes(e.fromSide), e.id);
 });
 
-test('path 배치는 줄마다 카드를 차례대로 놓고 새 카드를 줄 끝에 붙인다', () => {
+test('road 배치는 길목을 아래로 잇고 가지를 좌우로 번갈아 뻗는다', () => {
   const draft = {
-    title: '따라가기 지도',
-    layout: 'path',
+    title: '로드맵',
+    layout: 'road',
     nodes: [
       { id: 'a', text: '## 1. 주소', color: '5' },
       { id: 'a1', text: '**URL**\n리소스의 주소' },
       { id: 'a2', text: '**상대 URL**' },
       { id: 'b', text: '## 2. 연결', color: '5' },
-      { id: 'b1', text: '**TCP**' },
+      { id: 'b1', text: '**IP**' },
+      { id: 'b2', text: '**TCP**' },
+      { id: 'b3', text: '**QUIC**' },
     ],
-    edges: [{ from: 'a', to: 'a1' }, { from: 'a1', to: 'a2' }, { from: 'a', to: 'b', plain: true }, { from: 'b', to: 'b1' }],
+    edges: [
+      { from: 'a', to: 'b', plain: true },
+      { from: 'a', to: 'a1' },
+      { from: 'a1', to: 'a2', label: '빠진 곳은?' },
+      { from: 'b', to: 'b1' },
+      { from: 'b1', to: 'b2' },
+      { from: 'b1', to: 'b3' },
+    ],
   };
   const r = d.parseMapReply(JSON.stringify(draft));
   assert.deepEqual(r.issues, []);
-  const at = (id) => r.map.nodes.find((n) => n.id === id);
-  assert.ok(at('a').y === at('a1').y && at('a1').y === at('a2').y);
-  assert.ok(at('a').x < at('a1').x && at('a1').x < at('a2').x);
-  assert.ok(at('b').x === at('a').x && at('b').y > at('a').y);
-  assert.equal(at('b1').x, at('a1').x, '세로로도 줄이 맞는다');
-  for (const e of r.map.edges) assert.deepEqual([e.fromSide, e.toSide], e.toNode === 'b' ? ['bottom', 'top'] : ['right', 'left'], e.id);
+  const on = (map) => (id) => map.nodes.find((n) => n.id === id);
+  const at = on(r.map);
+  assert.ok(at('b').y > at('a').y + at('a').height, '길은 아래로 이어진다');
+  assert.ok(at('a').x < at('a1').x && at('a1').x < at('a2').x, '첫 가지는 오른쪽으로 깊어진다');
+  assert.ok(at('b').x > at('b1').x && at('b1').x > at('b2').x, '다음 가지는 왼쪽으로 깊어진다');
+  const side = Object.fromEntries(r.map.edges.map((e) => [e.toNode, [e.fromSide, e.toSide]]));
+  assert.deepEqual(side.b, ['bottom', 'top']);
+  assert.deepEqual(side.a1, ['right', 'left']);
+  assert.deepEqual(side.b1, ['left', 'right']);
 
   const more = d.mapToDraft(r.map);
-  more.layout = 'path';
-  more.nodes.push({ id: 'b2', text: '**QUIC**' });
-  more.edges.push({ from: 'b1', to: 'b2' });
-  const again = d.parseMapReply(d.writeDraft(more), r.map).map;
-  const two = (id) => again.nodes.find((n) => n.id === id);
-  assert.ok(two('b2').y === two('b1').y && two('b2').x > two('b1').x);
+  more.layout = 'road';
+  more.nodes.push({ id: 'b4', text: '**UDP**' });
+  more.edges.push({ from: 'b3', to: 'b4' });
+  const again = d.parseMapReply(d.writeDraft(more), r.map);
+  assert.deepEqual(again.issues, []);
+  assert.ok(on(again.map)('b4').x < on(again.map)('b3').x);
 });
 
 test('시리즈 지도 파일은 모두 그릴 수 있다', () => {

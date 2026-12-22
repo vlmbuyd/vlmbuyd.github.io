@@ -66,9 +66,13 @@ function wholeCamera(view: View, nodes: Node[]): Camera {
 function homeCamera(view: View, nodes: Node[], explained = false): Camera {
   const whole = wholeCamera(view, nodes);
   const first = nodes.find((n) => n.type === 'text');
-  if (whole.k >= 0.35 || !first) return whole;
-  // 가운데에서 뻗는 지도는 가운데 카드부터 보여 줍니다.
-  if (explained && nodes.some((n) => n.x < first.x)) return look(view, center(first), 0.5);
+  if (!first || whole.k >= (explained ? 0.54 : 0.35)) return whole;
+  // 좌우로 뻗는 지도는 뿌리 카드부터 보여 줍니다. 뿌리가 맨 위에 있으면 위쪽에 붙입니다.
+  if (explained && nodes.some((n) => n.x < first.x)) {
+    const k = limit(view.width / 1600, 0.5, 0.8);
+    const root = look(view, center(first), k);
+    return nodes.some((n) => n.y < first.y) ? root : { ...root, y: (view.width <= 880 ? 64 : 28) - first.y * k };
+  }
   if (nodes.some((n) => n.type !== 'group' && (n.x < first.x || n.y < first.y))) return whole;
   const k = limit((view.width - 72) / first.width, 0.5, 1);
   return { k, x: 24 - first.x * k, y: (explained ? 64 : 24) - first.y * k };

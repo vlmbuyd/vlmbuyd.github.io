@@ -40,12 +40,12 @@ for (const file of files) {
     }
   });
 
-  test(`${file} 을 쓰는 지도는 줄머리 말고 모든 카드에 설명이 있다`, () => {
+  test(`${file} 을 쓰는 지도는 모든 카드에 설명이 있다`, () => {
     const ids = new Set(parseConcepts(fs.readFileSync(path.join(DIR, file), 'utf8')).map((c) => c.id));
     const used = new Set();
     for (const map of matter(fs.readFileSync(`content/series/${file}`, 'utf8')).data.maps) {
       for (const n of JSON.parse(fs.readFileSync(`content/maps/${map.id}.canvas`, 'utf8')).nodes) {
-        if (n.type === 'group' || n.text.startsWith('## ')) continue;
+        if (n.type === 'group') continue;
         assert.ok(ids.has(n.id), `${map.id}: ${n.id} 카드의 설명이 없습니다`);
         used.add(n.id);
       }

@@ -32,12 +32,12 @@ export type MapAITarget = {
   current?: ConceptMap;
 };
 
-type LayoutChoice = 'auto' | 'flow' | 'mind' | 'path' | 'keep';
+type LayoutChoice = 'auto' | 'flow' | 'mind' | 'road' | 'keep';
 const LAYOUTS: { id: LayoutChoice; label: string; title: string }[] = [
   { id: 'auto', label: '알아서', title: 'AI 가 글을 보고 고릅니다' },
   { id: 'flow', label: '흐름', title: '화살표를 따라 단계별로. 과정, 순서, 원인과 결과' },
   { id: 'mind', label: '마인드맵', title: '가운데 개념에서 가지를 좌우로' },
-  { id: 'path', label: '따라가기', title: '왼쪽에서 오른쪽으로 개념을 하나씩 따라가기' },
+  { id: 'road', label: '로드맵', title: '길을 따라 내려가며 가지마다 깊이 파고들기' },
   { id: 'keep', label: '자리 지키기', title: '지금 카드 자리는 두고 고칩니다' },
 ];
 
