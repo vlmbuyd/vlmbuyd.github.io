@@ -1,8 +1,8 @@
 /**
- * 글을 끝까지 읽었을 때 왼쪽 아래에 뜨는 추천(NextRead)에 무엇을 놓을지 정합니다.
- * - 같은 시리즈에 같은 갈래의 글이 둘 이상이면 그 시리즈를 놓습니다. 다음 편이 있으면 다음 편부터, 마지막 편이면 바로 앞 편부터 보여 줍니다.
- * - 아니면 src/data/related.ts 에 골라 둔 비슷한 글을 놓습니다. 시리즈도 골라 둔 글도 없으면 추천을 띄우지 않습니다.
- * 블로그에 올린 글과 혼자 정리한 노트(공부 노트, 감상평)는 서로 섞지 않습니다.
+ * 글을 끝까지 읽었을 때 왼쪽 아래에 뜨는 추천(NextRead)과, 글 왼쪽의 시리즈 이름을 누르면 펼쳐지는 시리즈 카드(SeriesPeek)에 무엇을 놓을지 정합니다.
+ * - 추천은 src/data/related.ts 에 골라 둔 글만 놓습니다. 같은 시리즈라는 까닭만으로는 띄우지 않습니다. 골라 둔 글이 없으면 뜨지 않습니다.
+ * - 공부 노트에는 그 노트에서 이어진 블로그 글이 있을 때만 띄웁니다. 노트끼리는 추천하지 않습니다.
+ * - 시리즈 카드는 읽는 사람이 직접 누른 것이므로 그 시리즈의 모든 편을 순서대로 놓습니다.
  */
 import { CATEGORY_META } from '@/data/site';
 import { RELATED_POSTS } from '@/data/related';
@@ -31,30 +31,22 @@ const item = (p: Post, label: string): NextItem => ({
   logo: p.data.logo,
 });
 
-/**
- * 비슷한 글. src/data/related.ts 에 골라 둔 글만 씁니다.
- * 태그 하나 겹친다고 끼워 넣으면 느슨하게 엮인 글까지 따라오므로, 골라 둔 글이 없으면 카드를 두지 않습니다.
- */
-export function relatedPosts(post: Post, all: Post[], limit = 3): Post[] {
-  const note = isNote(post);
-  const realm = all.filter((p) => p.id !== post.id && isNote(p) === note);
-  return (RELATED_POSTS[post.id] ?? [])
-    .map((id) => realm.find((p) => p.id === id))
-    .filter((p): p is Post => !!p)
-    .slice(0, limit);
+/** 추천에 놓을 글. 시리즈의 다른 편이면 몇 편인지, 아니면 글 종류를 제목 위에 적습니다. */
+export function nextReads(post: Post, all: Post[], series: Series[]): NextReads | undefined {
+  const picks = (RELATED_POSTS[post.id] ?? []).map((id) => all.find((p) => p.id === id)).filter((p): p is Post => !!p);
+  if (!picks.length) return undefined;
+  const label = (p: Post) => {
+    const own = p.data.series === post.data.series ? series.find((x) => x.id === p.data.series) : undefined;
+    const chapters = own?.posts.filter((x) => isNote(x) === isNote(p)) ?? [];
+    return own && chapters.length > 1 && !isNote(post) ? `${own.data.title} ${chapters.indexOf(p) + 1}편` : CATEGORY_META[p.data.category].label;
+  };
+  return {
+    lead: isNote(post) ? '이 노트에서 이어진 글' : '함께 읽으면 좋은 글',
+    items: picks.slice(0, 3).map((p) => item(p, label(p))),
+  };
 }
 
-export function nextReads(post: Post, all: Post[], series?: Series): NextReads | undefined {
-  const note = isNote(post);
-  const chapters = series?.posts.filter((p) => isNote(p) === note) ?? [];
-  if (series && chapters.length > 1) {
-    const at = chapters.findIndex((p) => p.id === post.id);
-    const label = (p: Post) => (note ? `노트 ${chapterNumber(p, chapters.indexOf(p))}` : `${series.data.title} ${chapters.indexOf(p) + 1}편`);
-    const after = chapters.slice(at + 1);
-    const before = chapters.slice(0, Math.max(0, at)).reverse();
-    return { lead: after.length ? '다음 편이 이어집니다' : '같은 시리즈의 다른 글', items: (after.length ? after : before).slice(0, 3).map((p) => item(p, label(p))) };
-  }
-  const picks = relatedPosts(post, all);
-  if (!picks.length) return undefined;
-  return { lead: '이어서 읽기 좋은 글', items: picks.map((p) => item(p, CATEGORY_META[p.data.category].label)) };
+/** 시리즈 카드에 넘겨 볼 모든 편 */
+export function seriesReads(series: Series, chapters: Post[], note: boolean): NextItem[] {
+  return chapters.map((p, i) => item(p, note ? `노트 ${chapterNumber(p, i)}` : `${series.data.title} ${i + 1}편`));
 }

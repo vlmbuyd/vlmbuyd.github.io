@@ -15,7 +15,8 @@ import PostCard from '@/components/PostCard';
 
 import TocRail from '@/components/TocRail';
 import NextRead from '@/components/NextRead';
-import { nextReads } from '@/lib/related';
+import SeriesPeek from '@/components/SeriesPeek';
+import { nextReads, seriesReads } from '@/lib/related';
 import SpoilerGate from '@/components/SpoilerGate';
 import { CATEGORY_META, DEFAULT_OPEN_GRAPH, REVIEW_KIND_LABEL } from '@/data/site';
 import { getPost, getPosts, getSeries, isNote, makeLinkResolver, postArt, readingMinutes, toSummary } from '@/lib/content';
@@ -76,7 +77,8 @@ export default async function PostPage({ params }: Params) {
   preloadHead(headPhoto ?? cover);
 
   const all = getPosts();
-  const series = post.data.series ? getSeries().find((x) => x.id === post.data.series) : undefined;
+  const shelf = getSeries();
+  const series = post.data.series ? shelf.find((x) => x.id === post.data.series) : undefined;
   const note = isNote(post);
   const chapters = series?.posts.filter((p) => isNote(p) === note) ?? [];
   const seriesIndex = chapters.findIndex((p) => p.id === post.id);
@@ -92,10 +94,10 @@ export default async function PostPage({ params }: Params) {
     newer = idx > 0 ? same[idx - 1] : undefined;
     older = idx < same.length - 1 ? same[idx + 1] : undefined;
   }
-  // 끝까지 읽으면 왼쪽 아래에 뜨는 추천: 시리즈 글이면 시리즈를, 아니면 골라 둔 비슷한 글을 놓습니다.
-  const next = nextReads(post, all, series);
+  // 끝까지 읽으면 왼쪽 아래에 뜨는 추천: 이어서 읽으면 정말 좋은 글을 골라 둔 글에만 있습니다(src/data/related.ts).
+  const next = nextReads(post, all, shelf);
   // 추천이 뜨지 않는 글에만 예전처럼 글 끝에 이어서 읽기 카드를 둡니다. 같은 추천을 두 번 보여 주지 않습니다.
-  const related = next || note
+  const related = next || note || chapters.length > 1
     ? []
     : realm.filter((p) => p.id !== post.id && (p.data.tags.some((t) => tags.includes(t)) || p.data.category === category)).slice(0, 2);
   // 감상평과 서평은 개발 글과 다른 머리(극장 화면과 관람권)를 쓰고, 옆 칸 없이 본문만 가운데에 둡니다.
@@ -191,12 +193,14 @@ export default async function PostPage({ params }: Params) {
                   <div>
                     <dt>시리즈</dt>
                     <dd>
-                      <Link className="link-line" href={`/shelf/${series.id}`}>
-                        {series.data.title}
-                      </Link>{' '}
-                      <span className="faint">
-                        {note ? `노트 ${chapterNumber(post, seriesIndex)}` : `${seriesIndex + 1} / ${chapters.length}`}
-                      </span>
+                      <SeriesPeek
+                        key={post.id}
+                        id={series.id}
+                        title={series.data.title}
+                        place={note ? `노트 ${chapterNumber(post, seriesIndex)}` : `${seriesIndex + 1} / ${chapters.length}`}
+                        reading={post.id}
+                        items={seriesReads(series, chapters, note)}
+                      />
                     </dd>
                   </div>
                 )}
