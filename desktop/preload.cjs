@@ -20,6 +20,7 @@ if (process.isMainFrame && location.protocol === 'yuwol:' && location.host === '
       open: path => ipcRenderer.send('studio:site-open', path),
       bounds: rect => ipcRenderer.send('studio:site-bounds', rect),
       go: action => ipcRenderer.send('studio:site-go', action),
+      shot: () => ipcRenderer.invoke('studio:site-shot'),
       onState: run => on('site-state', run),
     },
     vault: {

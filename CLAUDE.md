@@ -65,4 +65,5 @@
 
 - 앱은 웹 편집기(`/studio/write`)와 같은 코드를 쓰고, 앱에만 있는 화면은 `src/app/studio/write/desktop` 에 둡니다. 편집기를 고치면 `npm --prefix desktop run prepare:ui` 다음에 `npm --prefix desktop run smoke` 로 앱에서도 확인합니다.
 - 글 종류의 화면 틀(`src/app/posts/[slug]`)을 바꾸면 앱의 편집 화면도 같은 틀인지 확인합니다(`Edit.tsx` 의 `layout`).
+- 앱의 단추와 선택 표시는 무채색으로 두고, 글 속에서만 블로그의 포인트 색을 씁니다. 채팅과 퇴고는 오른쪽 아래의 작은 창으로 두고 글을 밀어내지 않습니다.
 - 앱에 보이는 변화가 있으면 `desktop/CHANGELOG.md` 와 `desktop/package.json` 버전을 함께 올립니다. `main` 에 올라가면 릴리즈가 저절로 만들어집니다.

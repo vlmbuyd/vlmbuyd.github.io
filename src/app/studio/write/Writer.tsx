@@ -281,8 +281,9 @@ export default function Writer({
     setReady(true);
     setQuery(null);
   }, []);
-  const create = useCallback(async (preset?: URLSearchParams) => {
+  const create = useCallback(async (preset?: URLSearchParams, page?: { title: string; body: string }) => {
     const d = blank(preset, seriesNext);
+    if (page) Object.assign(d, { title: page.title, body: page.body, doc: markdownToDoc(page.body), frontMatter: writeMeta({ ...readMeta(d.frontMatter), title: page.title }, d.frontMatter) });
     await putDraft(d);
     openDraft(d);
     return d;

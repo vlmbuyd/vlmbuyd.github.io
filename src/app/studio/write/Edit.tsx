@@ -33,7 +33,8 @@ import { useDropdown } from './editor/useDropdown';
 import PhotoTools from './editor/PhotoTools';
 import { BubbleBar, MobileBar } from './editor/Toolbars';
 import RevisePanel, { type ReviseRun } from './editor/RevisePanel';
-import AssistPanel, { type AssistTurn } from './editor/AssistPanel';
+import AssistPanel from './editor/AssistPanel';
+import { closeChat, useChat, useTalk } from './desktop/chat';
 import type { WorkbenchResult } from './editor/Workbench';
 import Settings from './editor/Settings';
 import Preview, { minutesOf } from './editor/Preview';
@@ -61,7 +62,6 @@ import { draftImageIds, storeImage } from './lib/images';
 import { ConflictError, fetchPost, publish, saveRepoDraft } from './lib/publish';
 import { liveAfterEdit, waitForLive } from '@/lib/waitForLive';
 import { slugify } from './lib/slug';
-import { assist, type Turn } from './lib/assist';
 import { keptPages } from './desktop/tree';
 import { cachedSkill, lint, modeFor, type Finding, type Mode, type Skill } from './lib/skill';
 import { revise, parseReviseReply, reviseRequestText, readSetting, API_KEY, MODEL_KEY, MODELS, ReviseError } from './lib/revise';
@@ -101,7 +101,7 @@ function costOf(model: string, u: Usage) {
 }
 
 type SaveState = { kind: 'saved'; at: number } | { kind: 'saving' } | { kind: 'error'; message: string };
-type Panel = null | 'revise' | 'assist' | 'settings' | 'preview' | 'history' | 'source' | 'publish' | 'help' | 'thumb' | 'sketch' | 'place' | 'saved';
+type Panel = null | 'revise' | 'settings' | 'preview' | 'history' | 'source' | 'publish' | 'help' | 'thumb' | 'sketch' | 'place' | 'saved';
 type PublishState =
   | { phase: 'idle' }
   | { phase: 'running'; step: string }
@@ -838,35 +838,31 @@ export default function Edit({
 
   /* ── Claude 와 이야기하기 (앱) ── */
 
-  const [turns, setTurns] = useState<AssistTurn[]>([]);
-  const [asking, setAsking] = useState(false);
-  const askAbort = useRef<AbortController | null>(null);
-  useEffect(() => () => askAbort.current?.abort(), []);
-  const askAssist = async (text: string) => {
+  const chat = useChat();
+  const talk = useTalk(initial.id);
+  // 퇴고 창과 같은 자리에 뜨므로 하나만 둡니다. 나중에 연 쪽이 남습니다.
+  useEffect(() => {
+    if (chat.open) setPanel((p) => (p === 'revise' ? null : p));
+  }, [chat]);
+  useEffect(() => {
+    if (panel === 'revise') closeChat();
+  }, [panel]);
+  const askAssist = (text: string) => {
     const ed = editorRef.current;
-    if (!ed || asking) return;
+    if (!ed) return;
     const { from, to, empty } = ed.state.selection;
     const picked = empty ? undefined : ed.state.doc.textBetween(from, to, '\n').trim() || undefined;
-    const id = Date.now();
     const body = docToMarkdown(ed.getJSON());
     const m = metaRef.current;
-    const history: Turn[] = turns.flatMap((t) => [{ role: 'me' as const, text: t.ask }, ...(t.reply ? [{ role: 'claude' as const, text: t.reply.reply }] : [])]);
-    const done = (patch: Partial<AssistTurn>) => setTurns((all) => all.map((t) => (t.id === id ? { ...t, ...patch } : t)));
-    setTurns((all) => [...all, { id, ask: text, picked }]);
-    setAsking(true);
-    const ctl = (askAbort.current = new AbortController());
-    try {
-      const reply = await assist({ category: unplacedRef.current ? undefined : m.category, kind: m.review?.kind === 'book' ? 'book' : undefined, title: m.title, description: m.description, tags: m.tags, body, picked, keep: keepList(body), skill: skill ?? (await cachedSkill()), history, ask: text }, ctl.signal);
-      if (ed.isDestroyed) return;
-      if (reply.edits.length) startRevision(ed.view, 0, ed.state.doc.content.size, reply.edits.map((e) => ({ id: newId(), ...e, status: 'pending' })));
-      done({ reply });
-    } catch (e) {
-      done({ error: ctl.signal.aborted ? '멈췄어요.' : e instanceof Error ? e.message : String(e) });
-    } finally {
-      setAsking(false);
-    }
+    void talk.ask(
+      text,
+      async () => ({ category: unplacedRef.current ? undefined : m.category, kind: m.review?.kind === 'book' ? 'book' : undefined, title: m.title, description: m.description, tags: m.tags, body, keep: keepList(body), skill: skill ?? (await cachedSkill()) }),
+      picked,
+      (reply) => {
+        if (reply.edits.length && !ed.isDestroyed) startRevision(ed.view, 0, ed.state.doc.content.size, reply.edits.map((e) => ({ id: newId(), ...e, status: 'pending' })));
+      },
+    );
   };
-  const useTurn = (t: AssistTurn, used: AssistTurn['used']) => setTurns((all) => all.map((x) => (x.id === t.id ? { ...x, used: { ...x.used, ...used } } : x)));
   const starters = useMemo(() => {
     if (unplaced) return ['이 메모를 읽기 좋게 정리해 줘', '이 내용으로 쓸 만한 글감을 골라 줘', '빠진 내용이나 더 찾아볼 것을 알려 줘'];
     if (meta.category === 'review') return ['스포일러가 있는지 봐 줘', '제목과 한 줄 감상을 지어 줘', '흐름이 끊기는 곳을 찾아 줘'];
@@ -1003,7 +999,7 @@ export default function Edit({
       if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.altKey) return;
       // 컨셉 맵 창이 떠 있으면 지도 편집기의 단축키에 맡깁니다. 저장(⌘S)만 그대로 받습니다.
       if (mapRef.current && !(mod(e) && e.key.toLowerCase() === 's' && !e.shiftKey)) return;
-      if (e.key === 'Escape' && panel && panel !== 'revise' && panel !== 'assist') return setPanel(null);
+      if (e.key === 'Escape' && panel && panel !== 'revise') return setPanel(null);
       if (e.key === 'Escape' && mapAIOpen.current) return setMapAI(null);
       if (!mod(e) || (panel === 'help' && e.key !== '/')) return;
       const k = e.key.toLowerCase();
@@ -1013,10 +1009,7 @@ export default function Edit({
       } else if (k === 'p' && !e.shiftKey) {
         e.preventDefault();
         setPanel((p) => (p === 'preview' ? null : 'preview'));
-      } else if (k === 'j' && e.shiftKey && desktop) {
-        e.preventDefault();
-        setPanel((p) => (p === 'assist' ? null : 'assist'));
-      } else if (k === 'j') {
+      } else if (k === 'j' && !(desktop && e.shiftKey)) {
         e.preventDefault();
         startRevise();
       } else if (k === 'k' && !e.shiftKey) {
@@ -1229,7 +1222,7 @@ export default function Edit({
   );
 
   return (
-    <div className={clsx(s.writer, (panel === 'revise' || panel === 'assist') && s.withPanel)}>
+    <div className={clsx(s.writer, !desktop && panel === 'revise' && s.withPanel)}>
       <header className={s.bar}>
         {!desktop && <>
         <button type="button" className={clsx(s.ghost, s.backBtn)} aria-label={backLabel} onClick={async () => (await flush(), onBack())}>
@@ -1256,7 +1249,6 @@ export default function Edit({
           </button>
           {desktop && (
             <>
-              <button type="button" id="editor-assist" className={clsx(s.ghost, panel === 'assist' && s.on)} onClick={() => setPanel(panel === 'assist' ? null : 'assist')} title={`Claude ${keyLabel('⌘⇧J')}`} aria-pressed={panel === 'assist'}>Claude</button>
               <button type="button" id="editor-sketch" className={s.ghost} onClick={openSketch}>본문 그림</button>
               <button type="button" id="editor-thumbnail" className={s.ghost} onClick={menu('thumb')}>썸네일</button>
             </>
@@ -1401,25 +1393,24 @@ export default function Edit({
           onClose={() => setPanel(null)}
         />
       )}
-      {panel === 'assist' && editor && (
+      {desktop && chat.open && panel !== 'revise' && editor && (
         <AssistPanel
           editor={editor}
-          turns={turns}
-          busy={asking}
+          talk={talk}
           starters={starters}
-          onAsk={(text) => void askAssist(text)}
-          onStop={() => askAbort.current?.abort()}
+          hint="지금 쓰는 글 전체를 보고 답해요. 글을 골라 두면 그 부분을 먼저 봐요. 받기 전에는 글이 바뀌지 않아요."
+          placeholder="이 글에 대해 부탁하기"
+          insertLabel="커서 자리에 넣기"
+          onAsk={askAssist}
           onInsert={(t) => {
             editor.chain().focus().insertContent(markdownToDoc(t.reply!.insert!).content ?? []).run();
-            useTurn(t, { insert: true });
+            talk.use(t, { insert: true });
           }}
           onMeta={(t) => {
             const { title, description, tags } = t.reply!;
             setMeta({ ...(title ? { title } : {}), ...(description ? { description } : {}), ...(tags?.length ? { tags } : {}) });
-            useTurn(t, { meta: true });
+            talk.use(t, { meta: true });
           }}
-          onClear={() => setTurns([])}
-          onClose={() => setPanel(null)}
         />
       )}
       {panel === 'settings' && <Settings skill={skill} setSkill={setSkill} onClose={() => setPanel(skill ? 'revise' : null)} />}

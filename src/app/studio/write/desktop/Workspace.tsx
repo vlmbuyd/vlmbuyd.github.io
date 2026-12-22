@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
+import { keyLabel } from '../editor/keys';
 import { useOwner } from '@/app/maps/github';
 import Doodle from '@/components/Doodle';
 import type { Release } from '@/lib/desktop';
@@ -21,6 +22,8 @@ import Sidebar, { SCREENS, titleOf } from './Sidebar';
 import QuickOpen, { type Entry } from './QuickOpen';
 import ImportSheet from './ImportSheet';
 import SiteView from './SiteView';
+import HomeChat from './HomeChat';
+import { closeChat, openChat, toggleChat, useChat } from './chat';
 import Icon from './icons';
 import { useIndex } from './useIndex';
 import { watchVault } from './vault';
@@ -47,7 +50,7 @@ type Props = {
   onDraft: (d: Draft) => void;
   onPost: (path: string) => void;
   onRepo: (path: string) => void;
-  onNew: (preset?: URLSearchParams) => Promise<Draft>;
+  onNew: (preset?: URLSearchParams, page?: { title: string; body: string }) => Promise<Draft>;
   onHome: () => void;
   children: ReactNode;
 };
@@ -79,6 +82,8 @@ export default function Workspace({ built, places, current, busy, error, onDraft
   const [release, setRelease] = useState<Release | null>(null);
   const [notice, setNotice] = useState('');
   const [vaultError, setVaultError] = useState('');
+
+  const chat = useChat();
 
   const loaded = useRef(false);
   const treeRef = useRef(tree);
@@ -192,6 +197,7 @@ export default function Workspace({ built, places, current, busy, error, onDraft
     if (name === 'new') void create();
     else if (name === 'home') go(onHome)(undefined);
     else if (name === 'sidebar') toggleSide();
+    else if (name === 'chat') toggleChat();
     else if (name === 'update') void update();
     else if (name === 'vault') void window.studio.vault.open();
     else if (name === 'search' || name === 'settings' || name === 'import') setSheet(name);
@@ -226,6 +232,7 @@ export default function Workspace({ built, places, current, busy, error, onDraft
     ...KINDS.map((k): Entry => ({ id: `new:${k.label}`, icon: 'plus', title: `새 ${k.label}`, hint: '만들기', run: () => void create(k.preset) })),
     ...index.items.filter((p) => p.path.startsWith('content/posts/')).map((p): Entry => ({ id: p.path, icon: 'page', title: p.title || p.slug, hint: '블로그 글', text: p.slug, run: () => go(onPost)(p.path) })),
     ...SCREENS.map((x): Entry => ({ id: x.to, icon: 'globe', title: x.label, hint: '블로그 화면', run: () => openSite(x.to) })),
+    { id: 'chat', icon: 'chat', title: 'Claude와 이야기하기', run: openChat },
     { id: 'settings', icon: 'gear', title: '설정', run: () => setSheet('settings') },
     { id: 'import', icon: 'inbox', title: '노션이나 마크다운에서 가져오기', run: () => setSheet('import') },
     { id: 'vault', icon: 'folder', title: '보관함 폴더 열기', run: () => void window.studio.vault.open() },
@@ -269,7 +276,7 @@ export default function Workspace({ built, places, current, busy, error, onDraft
         {error && <p className={clsx(w.callout, w.bad, s.error)} role="alert">{error}</p>}
         {vaultError && <p className={clsx(w.warn)} role="status">{vaultError}</p>}
         {site ? (
-          <SiteView path={site} covered={!!sheet} />
+          <SiteView path={site} covered={!!sheet || chat.open} onChat={toggleChat} onBack={closeChat} />
         ) : children ?? (
           <div className={s.homePage}>
             <div className={s.homeDrag} />
@@ -278,7 +285,7 @@ export default function Workspace({ built, places, current, busy, error, onDraft
               {KINDS.map((k) => (
                 <li key={k.label}>
                   <button type="button" onClick={() => void create(k.preset)}>
-                    <Doodle name={k.motif} ink="currentColor" paper="var(--paper-raised)" tint="var(--accent)" className={s.kindArt} />
+                    <Doodle name={k.motif} ink="currentColor" paper="var(--paper-raised)" tint="var(--line-strong)" className={s.kindArt} />
                     <b>{k.label}</b>
                     <small>{k.hint}</small>
                   </button>
@@ -316,6 +323,18 @@ export default function Workspace({ built, places, current, busy, error, onDraft
         )}
       </div>
 
+      {!chat.open && !site && (
+        <button type="button" id="open-chat" className={s.chatOpen} aria-label="Claude와 이야기하기" title={`Claude와 이야기하기 ${keyLabel('⌘⇧J')}`} onClick={openChat}><Icon name="chat" size={20} /></button>
+      )}
+      {chat.open && !current && (
+        <HomeChat
+          skill={skill}
+          onCreate={async (page) => {
+            setSite(null);
+            return (await onNew(undefined, page)).id;
+          }}
+        />
+      )}
       {sheet === 'search' && <QuickOpen entries={entries()} onClose={() => setSheet('')} />}
       {sheet === 'settings' && <Settings skill={skill} setSkill={setSkill} onClose={() => (setSheet(''), index.reload())} />}
       {sheet === 'help' && <Sheet title="단축키와 쓰는 법" onClose={() => setSheet('')}><ShortcutHelp /></Sheet>}

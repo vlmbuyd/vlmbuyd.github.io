@@ -23,15 +23,18 @@ export type AssistInput = {
   skill?: Skill | null;
   history: Turn[];
   ask: string;
+  /** 열어 둔 페이지 없이 이야기하는 중 */
+  home?: boolean;
 };
 export type AssistReply = { reply: string; edits: Edit[]; dropped: number; insert?: string; title?: string; description?: string; tags?: string[] };
 
 /** 글 종류마다 화면의 틀이 다릅니다. 그 틀에 맞는 구성만 권하게 합니다. */
-const LAYOUT: Record<Category | 'none', string> = {
+const LAYOUT: Record<Category | 'home' | 'none', string> = {
   article: '개발 글: 왼쪽에 제목과 정보 칸, 오른쪽에 본문과 목차가 놓인다. 목차가 되는 ##, ### 제목을 쓰고, 코드 블록과 본문 그림이 들어갈 자리를 살핀다.',
   study: '학습 노트: 개념을 다시 찾아보는 글이다. ##, ### 제목으로 나누고, 콜아웃(> [!question] 궁금한 점, > [!tip] 핵심, > [!warning] 헷갈리기 쉬운 점, > [!conclusion] 정리된 결론)과 표를 쓴다. > [!note] 는 글쓴이가 아니라 정리하며 덧붙인 설명에만 쓴다.',
   journal: '회고: 시간과 생각의 흐름대로 읽히는 글이다. 제목은 꼭 필요할 때만 두고, 원문에 없는 감정이나 정돈된 결론을 지어내지 않는다.',
   review: '감상평과 서평: 극장 화면 같은 머리 아래 가운데로 모은 본문만 있다. 옆 칸과 목차가 없으니 제목을 잘게 나누지 않는다. 줄거리, 결말, 인물의 생사를 밝히지 않는다.',
+  home: '지금은 열어 둔 페이지가 없다. 글을 써 달라고 하면 insert 에 글 전체를, title 에 제목을 넣는다. 글쓴이가 확인하면 그대로 새 페이지가 된다.',
   none: '아직 어디에 올릴지 정하지 않은 페이지다. 메모와 정리일 수 있으니 블로그 글처럼 꾸미지 않는다.',
 };
 
@@ -61,7 +64,7 @@ const SHAPE = `답은 아래 모양의 JSON 하나만 낸다. 쓰지 않는 칸�
 export function assistPrompt(i: AssistInput) {
   const history = i.history.slice(-8).map((t) => `${t.role === 'me' ? '글쓴이' : '너'}: ${t.text}`).join('\n');
   return [
-    `<지침>\n${RULES}\n\n글의 틀: ${LAYOUT[i.category ?? 'none']}${i.kind === 'book' ? ' 이 글은 책을 읽고 쓴 서평이다.' : ''}\n</지침>`,
+    `<지침>\n${RULES}\n\n글의 틀: ${LAYOUT[i.home ? 'home' : (i.category ?? 'none')]}${i.kind === 'book' ? ' 이 글은 책을 읽고 쓴 서평이다.' : ''}\n</지침>`,
     i.skill ? `<skill>\n${skillPrompt(i.skill, modeFor(i.category ?? 'journal'))}\n</skill>` : '',
     `<title>${i.title || '(없음)'}</title>\n<description>${i.description || '(없음)'}</description>\n<tags>${i.tags.join(', ') || '(없음)'}</tags>`,
     `<body>\n${i.body.trim() || '(아직 비어 있음)'}\n</body>`,

@@ -88,6 +88,12 @@ function createSite({ win, send, guard }) {
       else if (action === 'reload') view.webContents.reload();
       else if (action === 'browser') void shell.openExternal(siteTarget(view.webContents.getURL()).kind === 'site' ? view.webContents.getURL() : site);
     },
+    /** 앱의 창이 위에 뜰 동안 대신 보여 줄 사진 */
+    async shot() {
+      if (!view || view.webContents.isDestroyed()) return '';
+      const image = await view.webContents.capturePage().catch(() => null);
+      return image && !image.isEmpty() ? `data:image/jpeg;base64,${image.toJPEG(90).toString('base64')}` : '';
+    },
     /** 창을 닫기 전에 저장하지 않은 내용이 있는지 블로그 화면에 묻습니다. */
     async mayClose() {
       if (!view || view.webContents.isCrashed() || !view.webContents.getURL()) return true;

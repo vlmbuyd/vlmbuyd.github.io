@@ -458,23 +458,7 @@
   gap: var(--space-3);
   text-align: left;
 }
-/* 옆에 패널이나 사이드바가 있어 좁으면, 정보 칸을 본문 위에 가로로 놓고 본문 폭을 지킵니다. */
-.withPanel .laidHead {
-  grid-template-columns: 1fr;
-}
-.withPanel .laidHead .laidArt {
-  display: none;
-}
-.withPanel .laidBody {
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-5);
-}
-.withPanel .laid .laidMeta {
-  position: static;
-}
-.withPanel .laidMeta dl {
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-}
+/* 창이 좁으면 정보 칸을 본문 위에 가로로 놓고 본문 폭을 지킵니다. */
 @media (max-width: 1160px) {
   .laid .laidHead {
     grid-template-columns: 1fr;
@@ -1640,6 +1624,7 @@
   background: rgb(0 0 0 / 0.38);
 }
 .sheetCard {
+  outline: 0;
   width: min(520px, 100%);
   max-height: min(86dvh, 760px);
   display: flex;
@@ -2469,9 +2454,6 @@
 
 /* ── Claude 와 이야기하기 (앱) ── */
 
-.assist {
-  width: min(400px, 92vw);
-}
 .assist .panelHead .linkBtn {
   font-size: 13px;
 }
@@ -2613,10 +2595,33 @@
 :global(html[data-desktop='wide']) .bar {
   padding-left: 126px;
 }
-@media (min-width: 1180px) {
-  .withPanel:has(.assist) .page {
-    padding-right: 400px;
-  }
+/* 채팅과 퇴고는 오른쪽 아래에 작게 떠서 글을 밀어내지 않습니다. */
+:global(html[data-desktop]) .panel {
+  inset: auto 18px 18px auto;
+  z-index: 36;
+  width: 372px;
+  max-width: calc(100vw - 36px);
+  height: min(540px, calc(100dvh - var(--bar-h) - 36px));
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+}
+:global(html[data-desktop]) .page {
+  padding-bottom: 40vh;
+}
+/* 글 속 색은 블로그에 올라갈 모습 그대로 두고, 고치는 동안만 보이는 커서와 테두리는 앱의 무채색을 따릅니다. */
+:global(html[data-desktop]) :is(.editor, .preview, .laidArt) {
+  --accent: var(--post-accent);
+  --accent-strong: var(--post-accent-strong);
+  --accent-soft: var(--post-accent-soft);
+  --on-accent: var(--post-on-accent);
+}
+:global(html[data-desktop]) .editor {
+  caret-color: var(--text);
+}
+:global(html[data-desktop]) .editor :global(.ProseMirror-selectednode) {
+  outline-color: var(--text-3);
 }
 
 /* 사진을 나란히 놓은 문단에서는 편집기용 줄바꿈과 커서 자리가 폭을 차지하지 않게 합니다. */

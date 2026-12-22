@@ -94,6 +94,7 @@ function installBridge() {
   listen('site-open', pathname => blog?.open(pathname));
   listen('site-bounds', rect => blog?.bounds(rect));
   listen('site-go', action => blog?.go(action));
+  handle('site-shot', () => blog?.shot() ?? '');
   ipcMain.on('site:session', event => { event.returnValue = secret && event.senderFrame?.origin === site ? SESSION : ''; });
   handle('vault-save', note => vault.save(vaultPath(), note));
   handle('vault-image', (name, bytes) => vault.image(vaultPath(), name, bytes));
@@ -199,7 +200,8 @@ else {
     protocol.handle('yuwol', serve);
     session.defaultSession.setPermissionRequestHandler((_contents, permission, cb) => cb(permission === 'persistent-storage'));
     installBridge();
-    menu.install((...args) => { if (win) send('command', ...args); else createWindow(); }, releases);
+    // 블로그 화면에 커서가 있어도 메뉴로 연 창에 바로 쓸 수 있게 초점을 옮깁니다.
+    menu.install((...args) => { if (win) { win.webContents.focus(); send('command', ...args); } else createWindow(); }, releases);
     createWindow();
   });
   app.on('window-all-closed', () => app.quit());

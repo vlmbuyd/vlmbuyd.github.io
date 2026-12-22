@@ -100,7 +100,9 @@ app.once('browser-window-created', (_, win) => {
       await wait(`document.getElementById('title-input')?.value === 'TEST-TITLE' && document.querySelector('.ProseMirror').innerText.includes('TEST-PARAGRAPH')`);
       step('하위 페이지와 오가기');
 
-      await click('#editor-assist');
+      await click('#open-chat');
+      const box = await js(`(() => { const r = document.querySelector('[data-chat]').getBoundingClientRect(); return { w: r.width, h: r.height, right: innerWidth - r.right, bottom: innerHeight - r.bottom, full: innerHeight }; })()`);
+      assert(box.w < 400 && box.h < box.full * 0.7 && box.right < 40 && box.bottom < 40, JSON.stringify(box));
       await fill('assist-ask', '다듬어 줘');
       await click('aside form button[type="submit"]');
       await sees('TEST-REPLY');
@@ -117,9 +119,26 @@ app.once('browser-window-created', (_, win) => {
       await click('[aria-label="Claude 닫기"]');
       step('Claude의 제안, 넣기, 제목 바꾸기');
 
+      command('home');
+      await sees('무엇을 쓸까요');
+      command('chat');
+      await wait(`document.activeElement?.id === 'assist-ask'`);
+      await fill('assist-ask', '새 글을 써 줘');
+      await click('aside form button[type="submit"]');
+      await button('새 페이지로 만들기', 'aside');
+      await wait(`document.getElementById('title-input')?.value === 'TEST-NEW-TITLE' && document.querySelector('.ProseMirror').innerText.trim() === 'TEST-INSERT' && document.querySelector('[data-chat]')?.innerText.includes('새 글을 써 줘')`);
+      await js(`document.getElementById('assist-ask').focus()`);
+      command('chat');
+      await wait(`!document.querySelector('[data-chat]')`);
+      await fill('title-input', 'TEST-FROM-CHAT');
+      await wait(`document.querySelector('nav').innerText.includes('TEST-FROM-CHAT')`);
+      step('어디서든 여는 채팅창에서 새 페이지 만들기');
+
       await click('#editor-thumbnail');
       await sees('Claude Code로 그려요');
-      await click('[aria-label="썸네일 닫기"]');
+      wc.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+      wc.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+      await wait(`!document.querySelector('[role="dialog"]')`);
 
       command('search');
       await wait(`document.getElementById('quick-open')`);
@@ -156,6 +175,12 @@ app.once('browser-window-created', (_, win) => {
       let site;
       await until('블로그 화면', () => (site = webContents.getAllWebContents().find((c) => c.getURL().startsWith('https://vlmbuyd.github.io/diary'))));
       await until('블로그 화면 그리기', () => site.executeJavaScript(`document.readyState === 'complete' && localStorage.getItem('site-editor:github-token') === 'desktop-session'`).catch(() => false));
+      command('chat');
+      await wait(`document.querySelector('[data-chat]') && document.querySelector('section[aria-label="블로그 화면"] > div').style.backgroundImage.startsWith('url("data:image/jpeg')`);
+      assert.equal(win.contentView.children.some((v) => v.webContents === site), false);
+      await shot('site-chat');
+      await click('[aria-label="Claude 닫기"]');
+      await until('블로그 화면이 돌아오기', () => win.contentView.children.some((v) => v.webContents === site));
       await site.executeJavaScript(`location.assign('/studio/write/?new&category=journal')`, true);
       await wait(`document.getElementById('title-input')?.value === ''`);
       step('블로그 화면에서 앱의 편집기로');

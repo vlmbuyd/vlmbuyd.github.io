@@ -21,6 +21,8 @@ declare global {
         open(path: string): void;
         bounds(rect: { x: number; y: number; width: number; height: number } | null): void;
         go(action: SiteAction): void;
+        /** 보던 화면을 사진으로 받습니다. */
+        shot(): Promise<string>;
         onState(run: (state: SiteState) => void): () => void;
       };
       /** 쓰는 글의 마크다운 사본을 두는 폴더 */
