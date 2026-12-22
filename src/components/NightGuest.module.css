@@ -15,7 +15,7 @@
   stroke-linejoin: round;
 }
 .night {
-  fill: color-mix(in oklab, var(--pencil-blue) 34%, var(--ink));
+  fill: color-mix(in oklab, var(--pencil-blue) 20%, var(--ink));
 }
 .hair {
   fill: color-mix(in oklab, var(--pencil-lavender) 34%, var(--photo-paper));
@@ -26,7 +26,7 @@
   stroke: var(--guest-ink);
 }
 .pin {
-  fill: var(--pencil-ochre);
+  fill: var(--pencil-blue);
 }
 .line {
   fill: none;
@@ -41,7 +41,7 @@
 .fringe,
 .lock {
   fill: none;
-  stroke: var(--pencil-ochre);
+  stroke: color-mix(in oklab, var(--pencil-lavender) 34%, var(--photo-paper));
   stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -59,7 +59,7 @@
   fill: color-mix(in oklab, var(--pencil-lavender) 34%, var(--photo-paper));
 }
 .crest {
-  fill: var(--pencil-ochre);
+  fill: color-mix(in oklab, var(--pencil-lavender) 26%, var(--photo-paper));
 }
 .moon {
   fill: var(--pencil-ochre);
@@ -214,6 +214,10 @@
   stroke-width: 1.1;
   stroke-linejoin: round;
 }
+.tail {
+  transform-box: view-box;
+  transform-origin: 44px 60px;
+}
 .flap {
   transform-origin: 2px -1px;
 }
@@ -232,6 +236,17 @@
 [data-on] .flameIn {
   animation-duration: 140ms;
   animation-delay: -50ms;
+}
+[data-on] .tail {
+  animation: tail 1400ms ease-in-out infinite alternate;
+}
+@keyframes tail {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
 }
 @keyframes flap {
   from {

@@ -1,6 +1,6 @@
 /**
- * 책꽂이에 가끔 들르는 밤손님. 은빛 더벅머리에 초승달 핀을 꽂고 남색 두루마기를 여민, 이 블로그에서만 사는 닌자입니다.
- * 얼굴에서 가장 밝은 것은 눈입니다. 붉은 눈동자에 초승달과 별을 새겨 두었습니다. 옷자락에는 큼직한 초승달과 별 하나를 수놓았습니다.
+ * 책꽂이에 가끔 들르는 밤손님. 긴 은발을 한쪽으로 묶고 짙은 남색 두루마기를 여민, 이 블로그에서만 사는 닌자입니다.
+ * 얼굴에서 가장 밝은 것은 눈입니다. 붉은 눈동자에 초승달과 별을 새겨 두었습니다. 옷에는 큼직한 초승달과 별 하나를 은실로 수놓았습니다.
  * - Shade    : 책 위에 웅크린 그림자. 순식간에 나타났다가 순식간에 사라집니다.
  * - Wanderer : 까마귀 떼가 모여 나타나, 종이 표창을 날리거나, 까마귀 떼로 흩어지거나, 불을 뿜고 떠납니다.
  * 움직임은 ShelfPlay 가 data-p 로 조각을 찾아 붙입니다. 여기서는 그림만 그립니다.
@@ -13,15 +13,19 @@ export const STARS = 5;
 export const EMBERS = 16;
 export const FEATHERS = 7;
 
-/** 붉은 눈. 번지는 빛 위에 눈동자를 놓고, 그 안에 초승달과 별 하나를 새깁니다. 가운데가 (0, 0)입니다. */
+const ALMOND = 'M-7.2 .8C-3 -4 3 -6 8.8 -5.8C8 .4 3 4.4 -2.4 4C-4.8 3.8 -6.4 2.4 -7.2 .8Z';
+/** 붉은 눈. 바깥으로 치켜 올라간 가는 눈매 안에서 눈동자가 빛나고, 그 안에 초승달과 별 하나를 새깁니다. 가운데가 (0, 0)입니다. */
 function Eye({ x, size = 1, flip }: { x: number; size?: number; flip?: boolean }) {
   return (
     <g transform={`translate(${x} 0) scale(${flip ? -size : size} ${size})`}>
       <circle r="13" fill="url(#night-ember)" />
-      <circle className={s.iris} r="5.6" />
-      <path className={s.pupil} d="M1.8 -4.2C-3.4 -4 -5 1.6 -1.6 4.2C-2.4 1 -1.2 -2.4 1.8 -4.2Z" />
-      <path className={s.spark} d="M2 -2L2.7 -.3L4.4 .4L2.7 1.1L2 2.8L1.3 1.1L-.4 .4L1.3 -.3Z" />
-      <path className={s.lid} d="M-8 -2.4C-4 -6.6 3 -6.2 8 -3" />
+      <path className={s.pupil} d={ALMOND} />
+      <g clipPath="url(#night-eye)">
+        <circle className={s.iris} cx=".6" cy="-.6" r="5.4" />
+        <path className={s.pupil} d="M2.2 -4.4C-2.4 -4 -3.8 1 -.8 3.6C-1.6 .8 -.6 -2.6 2.2 -4.4Z" />
+        <path className={s.spark} d="M2.8 -2.4L3.4 -.9L4.9 -.3L3.4 .3L2.8 1.8L2.2 .3L.7 -.3L2.2 -.9Z" />
+      </g>
+      <path className={s.lid} d="M-7.4 .8C-3.4 -3.6 2.6 -5.8 9.6 -6.4" />
     </g>
   );
 }
@@ -33,6 +37,9 @@ const Ember = () => (
       <stop offset=".3" className={s.ember} stopOpacity=".55" />
       <stop offset="1" className={s.ember} stopOpacity="0" />
     </radialGradient>
+    <clipPath id="night-eye">
+      <path d={ALMOND} />
+    </clipPath>
   </defs>
 );
 
@@ -111,6 +118,7 @@ export function Wanderer() {
         <svg viewBox="0 6 124 146" className={s.svg}>
           <g filter="url(#pencil-fine)">
             {/* 뒷머리, 목, 두루마기, 얼굴, 앞머리 순서로 겹칩니다. */}
+            <path className={`${s.hair} ${s.tail}`} d="M40 56C27 66 20 82 5 92C14 95 23 93 30 87C28 97 23 104 15 111C30 109 41 98 45 82C47 74 47 66 46 60Z" />
             <path className={s.hair} d="M34 70C27 62 27 50 30 42C27 41 25 38 24 35C28 35 31 34 33 31C33 24 37 19 42 17C41 13 42 10 44 7C48 11 53 12 58 11C62 7 67 6 72 7C71 10 72 12 75 13C84 14 91 19 94 26C97 27 100 27 103 25C102 30 100 33 97 35C101 44 101 60 95 70C92 68 90 66 88 63L42 63C39 66 37 68 34 70Z" />
             <path className={s.skin} d="M57 74L56 90L66 98L75 90L74 74Z" />
             <path className={s.night} d="M56 85C44 89 37 98 34 112C31 126 27 138 22 147C35 143 44 150 54 146C64 150 74 144 84 148C92 144 100 149 108 146C102 134 99 124 97 112C94 98 87 89 75 85L65 99Z" />
@@ -119,7 +127,7 @@ export function Wanderer() {
             <path className={s.crest} d="M59 108C49 108 42 115 42 124C42 133 49 140 59 140C64 140 68 138 71 134C61 135 54 131 54 123C54 116 57 111 62 108.4C61 108 60 108 59 108Z" />
             <path className={s.crest} d="M66 115L68 120L73 122L68 124L66 129L64 124L59 122L64 120Z" />
             <path className={s.skin} d="M40 44C39 62 48 80 65 81C82 80 91 62 89 43C78 33 50 34 40 44Z" />
-            <path className={s.mouth} d="M61 72C64 73.4 67 73.2 70 71.4" />
+            <path className={s.mouth} d="M61 72.6C64 72 67 72 70 72.6" />
             <path className={s.bangs} d="M35 56C31 38 43 21 65 20C87 20 99 38 94 56C91 52 88 48 86 43C85 46 83 48 80 49C79 45 77 42 74 38C73 43 71 46 67 49C65 45 63 42 62 38C58 43 54 46 49 48C49 45 49 43 48 41C44 45 39 50 35 56Z" />
             {/* 앞머리는 아래쪽 끝에만 선을 그어, 정수리에 띠를 두른 듯 보이지 않게 합니다. */}
             <path className={s.fringe} d="M35 56C39 50 44 45 48 41C49 43 49 45 49 48C54 46 58 43 62 38C63 42 65 45 67 49C71 46 73 43 74 38C77 42 79 45 80 49C83 48 85 46 86 43C88 48 91 52 94 56" />
