@@ -613,15 +613,22 @@
   bottom: calc(var(--seat) - 14px);
 }
 
-/* 두 그림을 함께 둘 때: 책상에 툭툭 붙여 둔 스티커처럼 높이와 기울기를 엇갈려 둡니다. 서로 겹치지 않습니다. */
+/* 감상평 제목 곁의 작은 스티커 두 장. 제목 줄 높이 안에서 서로 반대로 기울여 붙입니다. */
+.reviewHead {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.panel .reviewHead h2 {
+  margin: 0;
+}
 .artPair {
-  position: absolute;
-  inset: 0;
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 .emblem,
 .band {
-  position: absolute;
   display: block;
   height: auto;
   transition:
@@ -629,22 +636,21 @@
     scale var(--t-slow) var(--ease);
 }
 .band {
-  left: 8%;
-  bottom: 8%;
-  width: 44%;
-  rotate: -8deg;
-  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.35));
+  width: 74px;
+  rotate: -7deg;
 }
 .emblem {
-  right: 6%;
-  top: 4%;
-  width: 28%;
-  rotate: 11deg;
-  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
+  width: 32px;
+  margin-block: -6px;
+  rotate: 10deg;
+}
+.band,
+.emblem {
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.3));
 }
 
-/* 활동, 프로젝트 머리 그림과 같은 움직임: 늘 천천히 떠다니고(drift) 선이 은은하게 꿈틀거립니다.
-   마우스를 올리면 살짝 떠오르고 선이 pencil-boil 만큼 꿈틀거립니다. */
+/* 활동, 프로젝트 머리 그림과 같은 움직임: 늘 천천히 떠다닙니다(drift).
+   크기가 작아 평소에는 윤곽을 흔들지 않고, 마우스를 올릴 때만 살짝 떠오르며 선이 꿈틀거립니다. */
 @media (prefers-reduced-motion: no-preference) {
   .band,
   .emblem {
@@ -653,21 +659,15 @@
   .emblem {
     animation-delay: calc(var(--t-drift) * -0.6);
   }
-  .band {
-    filter: url(#photo-boil) drop-shadow(0 6px 10px rgb(0 0 0 / 0.35));
-  }
-  .emblem {
-    filter: url(#photo-boil) drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
-  }
   .artPair:hover .band {
-    translate: 0 -5px;
-    scale: 1.03;
-    filter: url(#photo-boil-strong) drop-shadow(0 8px 12px rgb(0 0 0 / 0.35));
+    translate: 0 -3px;
+    scale: 1.08;
+    filter: url(#photo-boil) drop-shadow(0 3px 6px rgb(0 0 0 / 0.3));
   }
   .artPair:hover .emblem {
-    translate: 0 -6px;
-    scale: 1.03;
-    filter: url(#photo-boil-strong) drop-shadow(0 8px 12px rgb(0 0 0 / 0.3));
+    translate: 0 -3px;
+    scale: 1.08;
+    filter: url(#photo-boil) drop-shadow(0 3px 6px rgb(0 0 0 / 0.3));
   }
 }
 @keyframes sticker-drift {
@@ -675,7 +675,7 @@
     transform: translate(0, 0) rotate(-3deg);
   }
   to {
-    transform: translate(-6px, 5px) rotate(3deg);
+    transform: translate(-2px, 2px) rotate(3deg);
   }
 }
 @media (max-width: 900px) {

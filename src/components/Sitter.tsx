@@ -31,6 +31,11 @@ const CLOUDS = [
 ));
 
 const ARM = 'M25 -62C27 -45 36 -32 50 -31C62 -34 74 -45 85 -56L78 -65C69 -57 60 -51 53 -49C47 -52 44 -60 42 -67';
+/** 소매 끝에 나온 손. 손가락을 하나하나 그리지 않고, 벙어리장갑처럼 뭉뚱그린 윤곽에 엄지만 살짝 냅니다. */
+const HAND = {
+  laptop: 'M78 -65C81 -73 88 -78 94 -77C99 -77 103 -73 102 -69C100 -66 96 -68 93 -69C91 -64 88 -58 85 -56Z',
+  read: 'M78 -65C80 -70 84 -73 88 -72C92 -71 91 -67 89 -65L98 -70C103 -72 106 -67 102 -63C97 -57 91 -54 85 -56Z',
+};
 /** 넘어가는 책장 한 장. 책등(0, 0)에서 deg 방향으로 뻗고 bow 만큼 휩니다. */
 function page(deg: number, bow: number) {
   const a = (deg * Math.PI) / 180;
@@ -79,9 +84,8 @@ const Book = () => (
 );
 const Laptop = () => (
   <>
-    <Stroke d="M60 -58L99 -59L114 -71L77 -70Z" w={0.85} fill="paper" />
-    <Stroke d="M84 -66L102 -66" w={0.45} />
-    <Stroke d="M99 -59L114 -71L125 -106C126 -110 123 -111 120 -109L111 -102C109 -100 108 -98 107 -95Z" w={0.85} fill="blue" />
+    <Stroke d="M76 -57L108 -58L123 -70L92 -70Z" w={0.85} fill="paper" />
+    <Stroke d="M108 -58L123 -70L134 -105C135 -109 132 -110 129 -108L120 -101C118 -99 117 -97 116 -94Z" w={0.85} fill="blue" />
   </>
 );
 /** 옆모습으로 무릎을 세우고 앉은 사람 */
@@ -111,15 +115,16 @@ function Side({ doing }: { doing: 'laptop' | 'read' }) {
       )}
       {doing === 'laptop' && (
         <Layer>
-          {['M105 -73L111 -78', 'M108 -82L117 -89', 'M111 -91L116 -95'].map((d, i) => (
+          {['M114 -72L120 -77', 'M117 -81L126 -88', 'M120 -90L125 -94'].map((d, i) => (
             <path key={d} className={s.code} style={vars({ '--k': i })} d={d} strokeWidth={LINE * 0.6} />
           ))}
-          {['M110 -113L104 -122', 'M122 -119L124 -129', 'M133 -113L141 -119'].map((d, i) => (
+          {['M118 -112L112 -121', 'M130 -118L132 -128', 'M141 -112L149 -118'].map((d, i) => (
             <path key={d} className={s.idea} style={vars({ '--k': i })} d={d} strokeWidth={LINE * 0.85} />
           ))}
         </Layer>
       )}
       <Layer className={s.arm}>
+        <Stroke d={HAND[doing]} w={0.8} fill="paper" />
         <Stroke d={ARM} fill="paper" />
       </Layer>
     </>
@@ -156,8 +161,10 @@ function Lying() {
         {CLOUDS}
       </Layer>
       <Layer lying className={s.pen}>
-        <Stroke d="M152 -12L149 -6L156 -8L169 -31C170 -35 165 -37 162 -34Z" w={0.65} fill="blue" />
-        <Stroke d="M110 -36C104 -22 104 -8 112 -1L146 -1C156 -1 158 -12 149 -13L125 -12C122 -18 124 -26 129 -33" fill="paper" />
+        <Stroke d="M157 -9L163 -3L163 -12L155 -35C153 -39 148 -37 149 -33Z" w={0.65} fill="blue" />
+        <Stroke d="M139 -14C143 -20 152 -22 157 -18C162 -14 160 -7 154 -4C149 -2 143 -1 139 -1Z" w={0.8} fill="paper" />
+        <Stroke d="M147 -11C150 -13 153 -13 156 -11" w={0.6} />
+        <Stroke d="M110 -36C104 -22 104 -8 112 -1L140 -1L140 -14L125 -13C122 -18 124 -26 129 -33" fill="paper" />
       </Layer>
     </>
   );

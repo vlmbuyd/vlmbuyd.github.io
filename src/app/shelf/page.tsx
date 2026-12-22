@@ -102,7 +102,8 @@ export default function ShelfPage() {
       <p data-page-field="서평과 감상평 4">{lineBreaks(copy['/shelf']['서평과 감상평 4'])}</p>
     </>
   );
-  // 서평 곁에는 돌을 밀어 올리는 시지프스, 감상평 곁에는 뒤돌아 앉아 영화를 보는 사람. 자유의 날개 문장과 나뭇잎 머리띠는 감상평 목록 끝에 붙입니다.
+  // 서평 곁에는 돌을 밀어 올리는 시지프스, 감상평 곁에는 뒤돌아 앉아 영화를 보는 사람. 자유의 날개 문장과 나뭇잎 머리띠는 감상평 제목 곁에 작은 스티커로 붙입니다.
+  // 카드 칸이 아니라 제목 줄에 두어, 감상평이 몇 편이 되어도 자리가 바뀌지 않습니다.
   // 감상평 탭의 스파이더맨(HangingSpider)은 이 그림들을 피해 빈자리에만 매달립니다.
   const recordsIntro = (
     <IntroNote label="서평 소개" seed="records" doing="read" art={<SisyphusArt />}>
@@ -115,7 +116,7 @@ export default function ShelfPage() {
     </IntroNote>
   );
   const stickers = (
-    <span className={s.artPair}>
+    <span className={s.artPair} aria-hidden="true">
       {/* 보내 준 문장 그림과 머리띠 사진의 윤곽을 따라 블로그 낙서 결(분필 같은 연필 선, 거친 칠)로 다시 그린 그림.
           활동, 프로젝트 머리 그림처럼 늘 천천히 떠다니며 선이 꿈틀거리고, 마우스를 올리면 더 살아납니다. */}
       <img className={s.band} src="/photos/review-headband.webp" alt="" width={520} height={188} loading="lazy" decoding="async" />
@@ -137,12 +138,13 @@ export default function ShelfPage() {
       {reviewsIntro}
       {screenReviews.length ? (
         <>
-          <div className={s.shelfHead}>
+          <div className={clsx(s.shelfHead, s.reviewHead)}>
             <h2>
               감상평 <small>{screenReviews.length}편</small>
             </h2>
+            {stickers}
           </div>
-          <ReviewCards posts={[...screenReviews].sort((a, b) => b.data.date.getTime() - a.data.date.getTime())} tail={stickers} />
+          <ReviewCards posts={[...screenReviews].sort((a, b) => b.data.date.getTime() - a.data.date.getTime())} />
         </>
       ) : (
         <div className={s.emptyReviews}>
