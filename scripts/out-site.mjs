@@ -29,7 +29,9 @@ export async function openSite() {
       const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
       const file = resolve(out, '.' + path, path.endsWith('/') ? 'index.html' : '');
       if (!file.startsWith(out)) return res.writeHead(404).end();
-      res.writeHead(200, { 'Content-Type': mime[extname(file)] ?? 'application/octet-stream' }).end(await readFile(file));
+      // 다 읽은 뒤에 응답을 시작합니다. 없는 파일이면 아래에서 404로 답합니다.
+      const data = await readFile(file);
+      res.writeHead(200, { 'Content-Type': mime[extname(file)] ?? 'application/octet-stream' }).end(data);
     } catch {
       res.writeHead(404).end();
     }
