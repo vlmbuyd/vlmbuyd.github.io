@@ -29,9 +29,10 @@ export type Category = keyof typeof LOOK_BY_CATEGORY;
 /** 밤하늘 썸네일 카드의 색과 굵기. 글 목록의 카드 그대로입니다. */
 export const NIGHT = { ...LOOKS.night, weight: STROKE.night, offset: STROKE.offset.night } as const;
 
-/** 사이트의 밝은 화면과 어두운 화면 색. 본문 그림을 따로 파일로 뽑을 때 씁니다. */
+/** 먹빛 밤, 남색 밤, 밝은 종이 색. 본문 그림을 따로 파일로 뽑을 때 씁니다. */
 export const THEME = {
   dark: { bg: THEMES.dark.bg, paper: THEMES.dark.paperRaised, text: THEMES.dark.text, text2: THEMES.dark.text2, graphite: THEMES.dark.graphite, accent: THEMES.dark.accent, line: THEMES.dark.lineStrong },
+  navy: { bg: THEMES.navy.bg, paper: THEMES.navy.paperRaised, text: THEMES.navy.text, text2: THEMES.navy.text2, graphite: THEMES.navy.graphite, accent: THEMES.navy.accent, line: THEMES.navy.lineStrong },
   light: { bg: THEMES.light.bg, paper: THEMES.light.paperRaised, text: THEMES.light.text, text2: THEMES.light.text2, graphite: THEMES.light.graphite, accent: THEMES.light.accent, line: THEMES.light.lineStrong },
 } as const;
 

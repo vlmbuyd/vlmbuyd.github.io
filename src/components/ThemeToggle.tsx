@@ -14,7 +14,7 @@ export default function ThemeToggle({ className }: { className?: string }) {
     <button
       type="button"
       className={clsx(s.theme, className)}
-      aria-label="밝은 화면과 어두운 화면 전환"
+      aria-label="화면 색 바꾸기: 먹빛 밤과 남색 밤"
       onClick={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
         toggleTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 });

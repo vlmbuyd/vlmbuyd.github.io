@@ -24,10 +24,10 @@ export default function WritingColors({ samples }: { samples: Sample[] }) {
         <code>--writing-{color}</code>
       </div>
       <div className={s.writingPair}>
-        {(['dark', 'light'] as const).map(theme => (
+        {(['dark', 'navy'] as const).map(theme => (
           <div key={theme} data-writing-theme={theme} className={s.writingSample}>
             <div className={s.writingLabel}>
-              <h4>{theme === 'dark' ? '다크 모드' : '라이트 모드'}</h4>
+              <h4>{theme === 'dark' ? '먹빛 밤' : '남색 밤'}</h4>
               <code>{writingColor(theme, color).toUpperCase()}</code>
             </div>
             <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />

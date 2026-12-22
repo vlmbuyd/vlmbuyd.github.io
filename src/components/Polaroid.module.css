@@ -14,10 +14,6 @@
     box-shadow 500ms var(--ease),
     opacity 640ms var(--ease);
 }
-:global(:root[data-theme='light']) .card {
-  background: #fffdf8;
-  box-shadow: 0 16px 30px -20px rgba(60, 50, 30, 0.45);
-}
 .card:hover {
   transform: rotate(0deg) translateY(-8px) scale(1.02);
   box-shadow: 0 30px 50px -28px rgba(0, 0, 0, 0.95);

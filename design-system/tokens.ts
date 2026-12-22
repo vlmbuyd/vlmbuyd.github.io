@@ -13,7 +13,8 @@
 
 /**
  * 화면 테마. 키 이름이 그대로 CSS 변수가 됩니다(surface2 → --surface-2, paperRaised → --paper-raised).
- * 기본은 어두운 스케치북, 밝은 화면은 따뜻한 미색 종이입니다.
+ * 사이트는 늘 밤입니다. 기본은 먹빛 스케치북(dark), 테마 단추로 바꾸면 남색 밤하늘(navy)입니다.
+ * light 는 화면에 쓰지 않고, 종이에 인쇄하거나 그림을 밝은 바탕의 파일로 뽑을 때만 씁니다.
  */
 export const THEMES = {
   dark: {
@@ -43,6 +44,26 @@ export const THEMES = {
      * 글 머리 그림, 본문 그림, 활동 그림, 따로 뽑은 PNG 가 모두 이 색으로 칠합니다.
      */
     paperRaised: '#3b3833',
+  },
+  /** 남색 밤하늘. 글자는 따뜻한 달빛 상아색으로 남겨 색연필 색과 이어지고, 볼펜 파랑은 남색에 묻히지 않게 한 톤 밝힙니다. */
+  navy: {
+    bg: '#0d1526',
+    bgSoft: '#121c31',
+    surface: '#17223b',
+    surface2: '#1f2c4a',
+    line: 'rgba(214, 224, 246, 0.11)',
+    lineStrong: 'rgba(214, 224, 246, 0.22)',
+    text: '#ece6d8',
+    text2: '#b3b9c9',
+    text3: '#7f89a2',
+    graphite: '#cbcfdc',
+    accent: '#9fb7f8',
+    accentStrong: '#bccdfc',
+    accentSoft: 'rgba(159, 183, 248, 0.15)',
+    onAccent: '#0e1526',
+    quoteBg: 'rgba(159, 183, 248, 0.085)',
+    quoteGlow: 'rgba(159, 183, 248, 0.18)',
+    paperRaised: '#35425f',
   },
   light: {
     bg: '#f6f2e9',
@@ -106,6 +127,7 @@ export function writingColor(theme: ThemeName, key: WritingColor) {
 /** 색연필을 섞는 비율입니다. 기본 파랑 인용문은 위의 테마별 잉크와 번짐을 그대로 씁니다. */
 export const WRITING_MIX = {
   dark:  { quoteLine: 1,    quoteGlow: 0.19, quoteBg: 0.085, calloutLabel: 1,   foldTag: 1 },
+  navy:  { quoteLine: 1,    quoteGlow: 0.18, quoteBg: 0.085, calloutLabel: 1,   foldTag: 1 },
   light: { quoteLine: 0.82, quoteGlow: 0.22, quoteBg: 0.12,  calloutLabel: 0.4, foldTag: 0.6 },
 } as const;
 
@@ -133,6 +155,9 @@ export const LOOKS = {
   night: { bg: '#121315', ink: '#F4EDDD', tint: '#465E9A', paper: '#211F20', accent: '#99B6FF' },
   paper: { bg: PAPER, ink: INK, paper: PAPER },
 } as const;
+
+/** 남색 테마에서 밤하늘 카드와 사진을 기다리는 창의 바탕. 카드가 남색 화면보다 한 뼘 더 깊은 밤으로 가라앉습니다. */
+export const NAVY_SKY = { bg: '#0a101d', paper: '#1a2439' } as const;
 
 /**
  * 사진 인화지. 회고 사진(폴라로이드), 글 속 사진 액자, 그림책 속 사진처럼 테마와 상관없이 늘 밝은 종이 위에 놓는 것들.
@@ -320,8 +345,8 @@ export const GRAIN = {
   hatch: { size: 7, angle: 38, width: 4.2, color: PAPER },
   /** 파일 하나로 뽑는 종이 썸네일의 종이 결(사이트에서는 /textures/grain.png) */
   paperFile: { freq: 0.9, octaves: 2, seed: 4, alpha: 0.22 },
-  /** 화면 전체에 깔리는 아주 옅은 연필 가루. 어두운 화면 overlay, 밝은 화면 multiply */
-  screen: { dark: 0.07, light: 0.18 },
+  /** 화면 전체에 깔리는 아주 옅은 연필 가루. 종이(light)는 인쇄용입니다 */
+  screen: { dark: 0.07, navy: 0.07, light: 0.18 },
   /** 종이 썸네일 위 종이 결 사진(/textures/grain.png)의 진하기 */
   thumbPaper: 0.7,
 } as const;

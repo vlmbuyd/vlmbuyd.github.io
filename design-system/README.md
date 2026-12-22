@@ -45,7 +45,7 @@ design-system/
 | `src/lib/visuals` | 그림 엔진 전체를 다시 내보냄. 편집기와 마크다운이 씀 |
 | `skills/blog-visuals` | AI가 따르는 스킬. 이 폴더의 규칙, 틀, 검사기를 씀 |
 | `/studio/design` | 토큰, 틀, 좋은 예와 나쁜 예를 휴대폰, 태블릿, PC 폭으로 미리 보고 검사 |
-| [글 블록 색상](https://vlmbuyd.github.io/studio/design/#writing-colors) | 글에서 쓸 색을 골라 다크 모드와 라이트 모드에서 나란히 비교 |
+| [글 블록 색상](https://vlmbuyd.github.io/studio/design/#writing-colors) | 글에서 쓸 색을 골라 먹빛 밤과 남색 밤에서 나란히 비교 |
 
 블로그 코드는 `@ds/...` 경로로만 이 폴더를 부릅니다(`tsconfig.json` 의 paths). 이 폴더는 블로그 코드(`@/...`), React, Next 를 부르지 않습니다. `scripts/check.mjs` 가 지킵니다.
 

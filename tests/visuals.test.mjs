@@ -113,12 +113,13 @@ test('바탕 없이 놓는 그림의 칠한 면은 어두운 바탕에 묻히지
   // 예전처럼 바탕색 그대로 칠하면 걸리고, 한 단계 밝은 종이색은 통과합니다.
   assert.ok(v.contrast(THEME.dark.bg, THEME.dark.bg) < MIN_FILL_CONTRAST);
   assert.ok(v.contrast(THEME.dark.paper, THEME.dark.bg) >= MIN_FILL_CONTRAST);
+  assert.ok(v.contrast(THEME.navy.paper, THEME.navy.bg) >= MIN_FILL_CONTRAST);
   assert.ok(v.contrast(THEME.dark.paper, NIGHT.bg) >= MIN_FILL_CONTRAST);
   for (const [name, c] of Object.entries(PENCILS)) assert.deepEqual(v.checkFillColor(c), [], name);
-  // 사이트 색 토큰이 두 테마에 모두 있고 rules.ts 와 같은 값인지
+  // 사이트 색 토큰이 두 밤 테마와 인쇄용 종이에 모두 있고 rules.ts 와 같은 값인지
   const css = fs.readFileSync('design-system/tokens.css', 'utf8');
   const tokens = [...css.matchAll(/--paper-raised:\s*(#[0-9a-f]{6})/gi)].map((m) => m[1].toLowerCase());
-  assert.deepEqual(tokens, [THEME.dark.paper, THEME.light.paper]);
+  assert.deepEqual(tokens, [THEME.dark.paper, THEME.navy.paper, THEME.light.paper]);
 });
 
 test('본문 그림과 글 머리 그림은 바탕색이 아닌 종이색으로 칠한다', () => {
@@ -142,7 +143,7 @@ test('파일로 뽑는 그림에는 PNG 변환기가 못 읽는 color-mix 가 �
     }
   }
   const spec = JSON.parse(fs.readFileSync(path.join(EX, 'graph-fiber.json'), 'utf8'));
-  for (const theme of ['dark', 'light']) assert.doesNotMatch(v.sketchSvg(spec, { theme }), /color-mix|var\(--/, theme);
+  for (const theme of ['dark', 'navy', 'light']) assert.doesNotMatch(v.sketchSvg(spec, { theme }), /color-mix|var\(--/, theme);
 });
 
 // ───────────────────────── 디자인 시스템 ─────────────────────────

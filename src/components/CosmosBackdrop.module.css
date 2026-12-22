@@ -19,9 +19,6 @@
   opacity: 0.55;
   mask-image: radial-gradient(closest-side, black, transparent);
 }
-:global([data-theme='light']) .dust {
-  display: none;
-}
 
 /* 장면 자리 */
 .scene {
@@ -31,9 +28,6 @@
   width: clamp(180px, 20vw, 280px);
   opacity: 0.34;
   transition: opacity var(--t-slow) var(--ease);
-}
-:global([data-theme='light']) .scene {
-  opacity: 0.42;
 }
 :hover > .backdrop .scene {
   opacity: 0.9;

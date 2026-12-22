@@ -147,12 +147,12 @@ export default async function DesignSystemPage() {
         <h2>토큰</h2>
 
         <h3>화면 색</h3>
-        <p className={s.muted}>왼쪽은 어두운 화면, 오른쪽은 밝은 화면 값입니다. 숫자는 바탕(--bg)과의 밝기 대비입니다. 그림의 칠한 면(--paper-raised)은 {MIN_FILL_CONTRAST} 이상이어야 바탕에 묻히지 않습니다.</p>
+        <p className={s.muted}>왼쪽은 먹빛 밤(기본), 오른쪽은 남색 밤 값입니다. 숫자는 바탕(--bg)과의 밝기 대비입니다. 그림의 칠한 면(--paper-raised)은 {MIN_FILL_CONTRAST} 이상이어야 바탕에 묻히지 않습니다.</p>
         <div className={s.swatches}>
           {THEME_KEYS.map((k) => (
             <div key={k} className={s.swatch}>
               <div className={s.chips}>
-                {(['dark', 'light'] as ThemeName[]).map((t) => {
+                {(['dark', 'navy'] as ThemeName[]).map((t) => {
                   const c = THEMES[t][k];
                   return (
                     <span key={t} className={s.chip} style={{ background: c, color: THEMES[t].text, borderColor: THEMES[t].lineStrong }}>
@@ -163,7 +163,7 @@ export default async function DesignSystemPage() {
               </div>
               <code>--{kebab(k)}</code>
               <small>
-                {THEMES.dark[k]} / {THEMES.light[k]}
+                {THEMES.dark[k]} / {THEMES.navy[k]}
               </small>
             </div>
           ))}

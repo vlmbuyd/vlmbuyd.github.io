@@ -111,9 +111,6 @@
     transform 420ms var(--spring),
     visibility 0s linear 180ms;
 }
-:global(:where(:root[data-theme='light'])) .panel {
-  box-shadow: 0 22px 50px -32px rgba(60, 48, 30, 0.45);
-}
 .open .panel {
   opacity: 1;
   visibility: visible;
@@ -244,9 +241,6 @@
     border-radius: 50%;
     filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45));
     transition: transform 320ms var(--spring);
-  }
-  :global(:root[data-theme='light']) .toggle {
-    filter: drop-shadow(0 8px 12px rgba(60, 48, 30, 0.22));
   }
   .toggle:active {
     transform: scale(0.94) rotate(-3deg);

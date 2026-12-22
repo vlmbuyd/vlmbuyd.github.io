@@ -72,18 +72,12 @@
 .page,
 .paper {
   --ink: #d9b26a;
-  --sheet: #1e1c18;
+  --sheet: var(--surface);
   --rule: color-mix(in srgb, var(--text-3) 14%, transparent);
   --margin-line: color-mix(in srgb, var(--pencil-rose, #d98a8a) 34%, transparent);
 }
 .page {
   padding-block: var(--space-7) var(--space-8);
-}
-:global([data-theme='light']) :is(.page, .paper) {
-  --ink: #9a6b1c;
-  --sheet: #fcf9f1;
-  --rule: color-mix(in srgb, #6d8fb8 20%, transparent);
-  --margin-line: color-mix(in srgb, #d06a6a 40%, transparent);
 }
 
 .browser {
@@ -649,9 +643,6 @@
 .sheet[data-current] {
   transform: none;
   box-shadow: 0 22px 46px -30px rgba(0, 0, 0, 0.8);
-}
-:global([data-theme='light']) .sheet {
-  box-shadow: 0 16px 34px -28px rgba(60, 48, 30, 0.35);
 }
 /* 테두리는 자로 그은 선 대신 연필로 두른 선. 장마다 흔들림이 조금씩 다르고, 읽는 장은 일기장 색으로 진해집니다. */
 .sheet .sheetFrame {

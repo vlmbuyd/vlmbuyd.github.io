@@ -558,7 +558,7 @@
   }
 }
 
-/* atlas 지도를 블로그 색과 글꼴로 그립니다. 블로그의 밝은 테마와 어두운 테마를 그대로 따릅니다. */
+/* atlas 지도를 블로그 색과 글꼴로 그립니다. 블로그의 두 밤 테마를 그대로 따릅니다. */
 .stage :global(.atlas-root.atlas-viewport),
 .stage :global(.atlas-root.atlas-editor) {
   --atlas-bg: var(--bg);
@@ -599,18 +599,6 @@
   --hl-p: #89dceb;
   --hl-o: #94e2d5;
   --hl-u: #9399b2;
-}
-:global(:root[data-theme='light']) :is(.stage :global(.atlas-root), .example) {
-  --hl-text: #4c4f69;
-  --hl-k: #8839ef;
-  --hl-s: #40a02b;
-  --hl-n: #fe640b;
-  --hl-c: #8c8fa1;
-  --hl-f: #1e66f5;
-  --hl-t: #df8e1d;
-  --hl-p: #04a5e5;
-  --hl-o: #179299;
-  --hl-u: #7c7f93;
 }
 /* 묶음 이름표는 지도를 줄여도 화면에서 같은 크기로 남습니다. 묶음 안의 묶음은 멀어지면 숨깁니다(sections.ts). */
 .stage :global(.atlas-group-label) {

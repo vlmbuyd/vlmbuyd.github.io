@@ -36,11 +36,12 @@ function initReveal() {
   });
 }
 
-/** 새로 접속할 때마다 어두운 화면으로 시작하도록 현재 문서에서만 테마를 바꿉니다. */
+/** 먹빛 밤(dark)과 남색 밤(navy)을 오갑니다. 새로 접속할 때마다 먹빛으로 시작하도록 현재 문서에서만 바꿉니다. */
 export function toggleTheme(origin?: { x: number; y: number }) {
-  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  const next = document.documentElement.dataset.theme === 'navy' ? 'dark' : 'navy';
   const apply = () => {
     document.documentElement.dataset.theme = next;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
     track('theme_toggle', { theme: next });
   };
   if (origin) {

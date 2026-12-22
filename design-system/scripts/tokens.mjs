@@ -95,7 +95,22 @@ const css =
   `/*\n * 디자인 토큰 CSS 변수. design-system/tokens.ts 에서 만들어집니다. 이 파일은 손으로 고치지 않습니다.\n * 고칠 때: tokens.ts 를 고치고 node design-system/scripts/tokens.mjs\n */\n` +
   block(":root, [data-writing-theme='dark']", [['/* 화면: 어두운 스케치북 */'], ...themeVars(t.THEMES.dark), ...shared, ...writingVars('dark')], 'dark') +
   '\n' +
-  block(":root[data-theme='light'], [data-writing-theme='light']", [['/* 화면: 밝은 종이 */'], ...themeVars(t.THEMES.light), ['--grain-screen', t.GRAIN.screen.light], ...writingVars('light')], 'light');
+  block(
+    ":root[data-theme='navy'], [data-writing-theme='navy']",
+    [
+      ['/* 화면: 남색 밤하늘 */'],
+      ...themeVars(t.THEMES.navy),
+      ['--night-bg', t.NAVY_SKY.bg],
+      ['--night-paper', t.NAVY_SKY.paper],
+      ['--cosmos-sky', t.NAVY_SKY.bg],
+      ['--grain-screen', t.GRAIN.screen.navy],
+      ...writingVars('navy'),
+    ],
+    'dark',
+  ) +
+  '\n/* 종이에 인쇄할 때만 밝은 종이 색을 씁니다. */\n@media print {\n' +
+  block(':root, :root[data-theme]', [...themeVars(t.THEMES.light), ['--grain-screen', t.GRAIN.screen.light], ...writingVars('light')], 'light').replace(/^(?=.)/gm, '  ') +
+  '}\n';
 
 // ── tokens.json: W3C 디자인 토큰 형식($value, $type)을 따릅니다. Figma 토큰 도구나 다른 앱이 읽을 수 있습니다.
 const typed = (v, type) => ({ $value: v, $type: type });
@@ -107,11 +122,12 @@ const json = {
   $description: '디자인 토큰. design-system/tokens.ts 에서 만들어집니다. 손으로 고치지 않습니다.',
   color: {
     dark: colorGroup(t.THEMES.dark),
+    navy: colorGroup(t.THEMES.navy),
     light: colorGroup(t.THEMES.light),
     paper: typed(t.PAPER, 'color'),
     ink: typed(t.INK, 'color'),
     pencil: colorGroup(t.PENCILS),
-    writing: { dark: writingGroup('dark'), light: writingGroup('light') },
+    writing: { dark: writingGroup('dark'), navy: writingGroup('navy'), light: writingGroup('light') },
     night: colorGroup(t.LOOKS.night),
     photo: colorGroup(t.PHOTO),
     cosmos: colorGroup({ sky: t.COSMOS.sky, glow: t.COSMOS.glow, glow2: t.COSMOS.glow2, star: t.COSMOS.star }),

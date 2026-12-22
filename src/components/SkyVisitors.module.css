@@ -115,12 +115,6 @@
     0 0 6px 2px var(--cosmos-glow),
     0 0 14px 4px var(--cosmos-glow-2);
 }
-:global([data-theme='light']) .meteor {
-  background: linear-gradient(90deg, var(--text-2), color-mix(in srgb, var(--text-3) 50%, transparent) 18%, transparent);
-}
-:global([data-theme='light']) .meteor::before {
-  background: var(--text-2);
-}
 
 @media (prefers-reduced-motion: reduce) {
   .layer {

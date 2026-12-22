@@ -99,7 +99,8 @@ export default function Workspace({ built, places, current, busy, error, onDraft
 
   useEffect(() => {
     const saved = read('desktop:theme');
-    if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+    // 예전에 고른 밝은 화면은 남색 화면으로 이어 갑니다.
+    if (saved) document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'navy';
     const watch = new MutationObserver(() => store('desktop:theme', document.documentElement.dataset.theme ?? 'dark'));
     watch.observe(document.documentElement, { attributeFilter: ['data-theme'] });
     void readTree().then((t) => {

@@ -556,7 +556,7 @@ export function layout(spec: SketchSpec): Scene {
 
 // ───────────────────────── 색 ─────────────────────────
 
-export type SketchTheme = 'site' | 'dark' | 'light';
+export type SketchTheme = 'site' | 'dark' | 'navy' | 'light';
 
 type Paint = { ink: string; muted: string; paper: string; tint: string; accent: string; bg: string };
 
@@ -574,7 +574,7 @@ export function paintFor(pencil: string, theme: SketchTheme): Paint {
     };
   }
   const t = THEME[theme];
-  return { ink: t.text, muted: t.text2, paper: t.paper, tint: hexMix(pencil, t.bg, theme === 'dark' ? MIX.sketchTintDark : MIX.sketchTintLight), accent: hexMix(pencil, t.text, MIX.sketchAccent), bg: t.bg };
+  return { ink: t.text, muted: t.text2, paper: t.paper, tint: hexMix(pencil, t.bg, theme === 'light' ? MIX.sketchTintLight : MIX.sketchTintDark), accent: hexMix(pencil, t.text, MIX.sketchAccent), bg: t.bg };
 }
 
 // ───────────────────────── 그리기 ─────────────────────────

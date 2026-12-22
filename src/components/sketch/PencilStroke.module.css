@@ -2,9 +2,6 @@
 .sheet {
   --press: 86%;
 }
-:global([data-theme='light']) .sheet {
-  --press: 92%;
-}
 .sheet svg {
   overflow: visible;
   fill: none;

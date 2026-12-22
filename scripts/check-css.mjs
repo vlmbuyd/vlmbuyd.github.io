@@ -13,14 +13,14 @@ const block = (sel) => {
 };
 const vars = (text) => Object.fromEntries([...text.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
 const base = vars(block(':root'));
-const light = vars(block(":root[data-theme='light']"));
+const navy = vars(block(":root[data-theme='navy'], [data-writing-theme='navy']"));
 
 const norm = (v) => v.toLowerCase().replace(/\s+/g, '');
 const curves = new Map();
 const fixedColors = new Map();
 for (const [name, value] of Object.entries(base)) {
   if (/^cubic-bezier\(/.test(value)) curves.set(norm(value), name);
-  if (/^#[0-9a-f]{6}$/i.test(value) && !(name in light)) {
+  if (/^#[0-9a-f]{6}$/i.test(value) && !(name in navy)) {
     const v = value.toLowerCase();
     if (!fixedColors.has(v)) fixedColors.set(v, name);
   }

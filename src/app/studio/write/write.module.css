@@ -951,9 +951,6 @@
   border-bottom: 2px solid var(--ink);
   transform: translateY(-1px) rotate(-45deg);
 }
-:global([data-theme='light']) .boxColors button[aria-pressed='true']:first-child::after {
-  border-color: var(--paper);
-}
 /* 표 */
 .editor :global(.ed-table) {
   table-layout: fixed;

@@ -369,18 +369,12 @@
 .pquote {
   margin: 0;
   padding: 23px clamp(22px, 2.4vw, 32px);
-  color: #dfd9cd;
+  color: color-mix(in srgb, var(--text) 93%, var(--bg));
   background:
     repeating-linear-gradient(transparent 0 33px, #b5a78a17 33px 34px) 0 18px,
-    #24221f;
+    var(--surface-2);
   border-radius: 3px 3px 14px 3px;
   box-shadow: 0 9px 18px -12px #0004;
-}
-:global([data-theme='light']) .pquote {
-  color: #312b23;
-  background:
-    repeating-linear-gradient(transparent 0 33px, #7189ca25 33px 34px) 0 18px,
-    #f3edde;
 }
 .pquote blockquote {
   margin: 0;
@@ -590,8 +584,8 @@
   flex-direction: column;
   min-height: 360px;
   border-radius: 16px;
-  background: #262421;
-  color: #ece4d3;
+  background: var(--surface-2);
+  color: var(--text);
   box-shadow: inset 0 0 0 1px rgba(236, 228, 211, 0.08);
   overflow: hidden;
 }

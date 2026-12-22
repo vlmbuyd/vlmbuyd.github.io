@@ -1,6 +1,6 @@
 /**
  * 마크다운을 HTML로 바꿉니다. 빌드할 때와 글쓰기 편집기의 미리보기가 같은 코드를 씁니다.
- * - 코드 블록은 shiki로 칠합니다. 밝은 화면과 어두운 화면 색을 함께 넣어 두고 CSS로 고릅니다.
+ * - 코드 블록은 shiki로 칠합니다. 색은 CSS 변수(--shiki-dark)로 넣어 두고 prose.css 에서 칠합니다.
  * - 제목에는 목차에서 쓸 id를 붙입니다.
  * - 바깥 링크는 새 탭으로, 이미지는 화면에 들어올 때 불러옵니다.
  */
@@ -20,7 +20,7 @@ function urlAttribute(url: string) {
 
 export type Heading = { depth: number; slug: string; text: string };
 
-const THEMES = { light: 'catppuccin-latte', dark: 'catppuccin-mocha' } as const;
+const THEMES = { dark: 'catppuccin-mocha' } as const;
 
 /** velog에서 옮겨 온 코드 블록은 언어 표시가 없는 경우가 많아, 내용을 보고 언어를 짐작합니다. */
 function guessLang(code: string) {

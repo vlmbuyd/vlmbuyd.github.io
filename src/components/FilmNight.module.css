@@ -29,12 +29,9 @@
   opacity: 0.6;
 }
 
-/* 역광으로 비친 그림자. 두 테마 모두 어두운 쪽 색을 씁니다. */
+/* 역광으로 비친 그림자. 바탕의 어두운 색을 그대로 씁니다. */
 .film {
   --dark: var(--bg);
-}
-:global([data-theme='light']) .film {
-  --dark: var(--text);
 }
 .dark {
   stroke: var(--dark);
@@ -221,9 +218,6 @@
 .film .teeth {
   fill: var(--text);
   stroke: none;
-}
-:global([data-theme='light']) .film .teeth {
-  fill: var(--surface);
 }
 /* 불꽃이 도는 빛의 문. 번개와 추진 불꽃은 깜박입니다. */
 .film .portal {

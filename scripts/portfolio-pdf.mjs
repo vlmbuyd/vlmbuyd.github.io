@@ -54,7 +54,6 @@ async function print(browser, origin) {
   }
 
   const sizes = await page.evaluate(async (site) => {
-    document.documentElement.dataset.theme = 'light';
     for (const link of document.querySelectorAll('a[href]')) {
       if (link.origin === location.origin) link.href = site + link.pathname + link.search + link.hash;
     }

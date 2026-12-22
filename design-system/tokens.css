@@ -121,38 +121,79 @@
   color-scheme: dark;
 }
 
-:root[data-theme='light'], [data-writing-theme='light'] {
-  /* 화면: 밝은 종이 */
-  --bg: #f6f2e9;
-  --bg-soft: #efe9dc;
-  --surface: #fbf8f1;
-  --surface-2: #ebe4d4;
-  --line: rgba(40, 36, 30, 0.1);
-  --line-strong: rgba(40, 36, 30, 0.2);
-  --text: #23211d;
-  --text-2: #5a554b;
-  --text-3: #8d877a;
-  --graphite: #3a3732;
-  --accent: #3550c8;
-  --accent-strong: #2a41aa;
-  --accent-soft: rgba(53, 80, 200, 0.1);
-  --on-accent: #fbf8f1;
-  --quote-bg: rgba(53, 80, 200, 0.085);
-  --quote-glow: rgba(53, 80, 200, 0.145);
-  --paper-raised: #fbf8f1;
-  --grain-screen: 0.18;
+:root[data-theme='navy'], [data-writing-theme='navy'] {
+  /* 화면: 남색 밤하늘 */
+  --bg: #0d1526;
+  --bg-soft: #121c31;
+  --surface: #17223b;
+  --surface-2: #1f2c4a;
+  --line: rgba(214, 224, 246, 0.11);
+  --line-strong: rgba(214, 224, 246, 0.22);
+  --text: #ece6d8;
+  --text-2: #b3b9c9;
+  --text-3: #7f89a2;
+  --graphite: #cbcfdc;
+  --accent: #9fb7f8;
+  --accent-strong: #bccdfc;
+  --accent-soft: rgba(159, 183, 248, 0.15);
+  --on-accent: #0e1526;
+  --quote-bg: rgba(159, 183, 248, 0.085);
+  --quote-glow: rgba(159, 183, 248, 0.18);
+  --paper-raised: #35425f;
+  --night-bg: #0a101d;
+  --night-paper: #1a2439;
+  --cosmos-sky: #0a101d;
+  --grain-screen: 0.07;
   /* 인용문, 콜아웃, 접기 */
   --writing-blue: var(--accent);
   --writing-lavender: var(--pencil-lavender);
   --writing-sage: var(--pencil-sage);
   --writing-ochre: var(--pencil-ochre);
   --writing-clay: var(--pencil-clay);
-  --writing-blue-line: var(--accent-strong);
-  --writing-quote-line: 82%;
-  --writing-quote-glow: 22%;
-  --writing-quote-bg: 12%;
-  --writing-callout-label: 40%;
-  --writing-fold-tag: 60%;
+  --writing-blue-line: var(--accent);
+  --writing-quote-line: 100%;
+  --writing-quote-glow: 18%;
+  --writing-quote-bg: 8.5%;
+  --writing-callout-label: 100%;
+  --writing-fold-tag: 100%;
 
-  color-scheme: light;
+  color-scheme: dark;
+}
+
+/* 종이에 인쇄할 때만 밝은 종이 색을 씁니다. */
+@media print {
+  :root, :root[data-theme] {
+    --bg: #f6f2e9;
+    --bg-soft: #efe9dc;
+    --surface: #fbf8f1;
+    --surface-2: #ebe4d4;
+    --line: rgba(40, 36, 30, 0.1);
+    --line-strong: rgba(40, 36, 30, 0.2);
+    --text: #23211d;
+    --text-2: #5a554b;
+    --text-3: #8d877a;
+    --graphite: #3a3732;
+    --accent: #3550c8;
+    --accent-strong: #2a41aa;
+    --accent-soft: rgba(53, 80, 200, 0.1);
+    --on-accent: #fbf8f1;
+    --quote-bg: rgba(53, 80, 200, 0.085);
+    --quote-glow: rgba(53, 80, 200, 0.145);
+    --paper-raised: #fbf8f1;
+    --grain-screen: 0.18;
+    /* 인용문, 콜아웃, 접기 */
+    --writing-blue: var(--accent);
+    --writing-lavender: var(--pencil-lavender);
+    --writing-sage: var(--pencil-sage);
+    --writing-ochre: var(--pencil-ochre);
+    --writing-clay: var(--pencil-clay);
+    --writing-blue-line: var(--accent-strong);
+    --writing-quote-line: 82%;
+    --writing-quote-glow: 22%;
+    --writing-quote-bg: 12%;
+    --writing-callout-label: 40%;
+    --writing-fold-tag: 60%;
+
+    color-scheme: light;
+  }
 }

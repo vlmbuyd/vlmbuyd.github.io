@@ -28,12 +28,12 @@
     transform var(--t-spring) var(--spring),
     opacity var(--t-base) var(--ease);
 }
-/* 어두운 화면에서는 따뜻한 행성을 보여 줘 '밝게 바꾸기'를 알립니다. */
+/* 먹빛 밤에는 따뜻한 행성이, 남색 밤에는 달이 떠 있습니다. */
 :global(:root[data-theme='dark']) .moon {
   opacity: 0;
   transform: rotate(-70deg) scale(0.7);
 }
-:global(:root[data-theme='light']) .planet {
+:global(:root[data-theme='navy']) .planet {
   opacity: 0;
   transform: rotate(70deg) scale(0.7);
 }

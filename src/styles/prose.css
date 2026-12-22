@@ -106,7 +106,6 @@
   inset: -6px 2% -6px 0;
   background: radial-gradient(110% 70% at 0% 50%, var(--wash), var(--fade) 55%, transparent 100%);
 }
-/* 밝은 종이에서는 선에 먹을 조금 섞고 연한 색연필의 번짐을 진하게 합니다. */
 .prose blockquote[data-box-color]:not([data-box-color='blue']) {
   --quote-line: color-mix(in srgb, var(--c) var(--writing-quote-line), var(--ink));
   --wash: color-mix(in srgb, var(--c) var(--writing-quote-glow), transparent);
@@ -172,8 +171,7 @@
 .prose [data-box-color='clay'] { --c: var(--writing-clay); }
 .prose [data-box-color='sage'] { --c: var(--writing-sage); }
 .prose [data-box-color='ochre'] { --c: var(--writing-ochre); }
-.prose .callout:is(:not(.callout-question, .callout-quote), [data-box-color]) > .question-label,
-:root[data-theme='light'] .prose .callout-quote:not([data-box-color]) > .question-label {
+.prose .callout:is(:not(.callout-question, .callout-quote), [data-box-color]) > .question-label {
   color: color-mix(in srgb, var(--c) var(--writing-callout-label), var(--text));
 }
 .question-label svg {
@@ -537,10 +535,10 @@
   }
 }
 /* 블로그에서 가져온 그림 가운데 배경이 투명한 것은 어두운 화면에서 글자가 바탕에 묻힙니다.
-   그래서 어두운 테마에서는 그림 뒤에만 종이 색을 깝니다. 여백은 두지 않아서,
+   그래서 그림 뒤에만 종이 색을 깝니다. 여백은 두지 않아서,
    바탕이 있는 그림은 테두리 없이 그대로 보이고 투명한 부분에만 종이 색이 비칩니다.
    받는 중에는 종이 대신 global.css 의 밤하늘 창이 보이도록 이 바탕을 깔지 않습니다. */
-:root:not([data-theme='light']) .prose img:not([data-img='loading']) {
+:root[data-theme] .prose img:not([data-img='loading']) {
   background: var(--paper);
 }
 .prose figure {
@@ -597,11 +595,6 @@
   color: var(--shiki-dark);
   background-color: transparent !important;
   font-style: var(--shiki-dark-font-style);
-}
-:root[data-theme='light'] .shiki,
-:root[data-theme='light'] .shiki span {
-  color: var(--shiki-light);
-  font-style: var(--shiki-light-font-style);
 }
 
 /* 스포일러: 누르기 전까지 흐리게 가립니다. */
