@@ -57,7 +57,7 @@ export function play({ canvas, frame, show, ready, lost, ...look }: Setup) {
     if (seen) open();
     wake();
   });
-  /* 멈춘 그림을 뽑을 때(scripts/ink/stills.cjs) 쓰는 창구. 정한 만큼 시간을 흘려보내고 한 장을 돌려줍니다. */
+  /* 멈춘 그림을 뽑을 때(scripts/ink/stills.mjs) 쓰는 창구. 정한 만큼 시간을 흘려보내고 한 장을 돌려줍니다. */
   const still = (e: Event) => {
     const [s, box] = [show(), frame()];
     if (!s || !box || !painter) return;

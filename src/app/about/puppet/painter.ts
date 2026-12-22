@@ -83,6 +83,23 @@ export function limb(a: Pt, j: Pt, b: Pt, round = 0.42, n = 7): Pt[] {
   return out;
 }
 
+/** 점들을 고르게 다시 찍습니다. 양 끝은 촘촘하게 두어 둥글린 끝이 각지지 않습니다. */
+export function even(pts: Pt[], n = 26): Pt[] {
+  const len = [0];
+  for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = len[pts.length - 1];
+  let i = 1;
+  return Array.from({ length: n + 1 }, (_, k): Pt => {
+    const u = k / n;
+    const d = L * (0.35 * u + 0.65 * (0.5 - 0.5 * Math.cos(u * Math.PI)));
+    while (i < pts.length - 1 && len[i] < d) i++;
+    const f = (d - len[i - 1]) / (len[i] - len[i - 1] || 1);
+    return [lerp(pts[i - 1][0], pts[i][0], f), lerp(pts[i - 1][1], pts[i][1], f)];
+  });
+}
+/** 반지름이 반폭과 같은 둥근 끝. d 는 끝에서 들어온 거리, r 은 반지름입니다. */
+export const cap = (d: number, r: number) => Math.sqrt(clamp(1 - (1 - clamp(d / r)) ** 2, 0.004));
+
 /** 두 마디 관절이 a 에서 b 에 닿도록 가운데 관절을 구합니다. side 는 어느 쪽으로 굽힐지입니다. */
 export function reach(a: Pt, b: Pt, l1: number, l2: number, side: number): { joint: Pt; end: Pt } {
   const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
@@ -323,10 +340,16 @@ export class Painter {
   ink(pts: Pt[], w = 0.5, { taper = 0.5, ...look }: Look & { taper?: number } = {}) {
     this.ribbon('line', pts, (s) => w * (1 - taper + taper * Math.min(1, Math.min(s, 1 - s) * 5)), look);
   }
+  /** 동그란 덩어리. 결은 name 에서 가져옵니다. */
+  blob(name: Name, x: number, y: number, rx: number, ry = rx, { grow = 0, ...look }: Look & { grow?: number } = {}) {
+    const n = rx > 4 ? 20 : 10;
+    const [a, b] = [rx + grow, ry + grow];
+    const pts: Pt[] = Array.from({ length: n + 1 }, (_, i) => [x, y - b * Math.cos((i / n) * Math.PI)]);
+    this.ribbon(name, pts, (s) => a * Math.sqrt(Math.max(0.002, 1 - (2 * s - 1) ** 2)), { from: 0.15, to: 0.85, ...look });
+  }
   /** 먹으로 채운 동그라미 */
   dot(x: number, y: number, rx: number, ry = rx, look: Look = {}) {
-    const pts: Pt[] = Array.from({ length: 9 }, (_, i) => [x, y - ry * Math.cos((i / 8) * Math.PI)]);
-    this.ribbon('edge', pts, (s) => rx * Math.sqrt(Math.max(0.02, 1 - (2 * s - 1) ** 2)), look);
+    this.blob('edge', x, y, rx, ry, look);
   }
   /** 결 없이 고르게 칠한 다각형. 볼록한 모양만 받습니다. */
   flat(pts: Pt[], tint: Tint, alpha = 1) {

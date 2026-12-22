@@ -1,34 +1,47 @@
 /**
- * 곁에 있는 삼색 고양이. 뒷모습으로 앉아 있다가 옆으로 서고, 눕고, 달립니다.
- * 몸통은 엉덩이(r)에서 가슴(c)까지 휘는 띠 하나라, 어떤 자세로든 이어서 바뀝니다.
+ * 곁에 있는 삼색 고양이. 뒷모습으로 앉아 있다가 돌아보고, 걷고, 눕고, 달립니다.
+ * 고양이답게 보이는 것은 순서입니다. 눈과 고개가 먼저 가고, 가슴과 엉덩이가 따라가고, 꼬리가 맨 나중에 끌려옵니다.
+ * - 몸통, 허벅지, 목은 테두리를 먼저 모두 긋고 그 위를 칠해 한 덩어리로 이어집니다.
+ * - 고개는 공처럼 돕니다. 눈, 코, 수염이 얼굴 위를 미끄러져 뒤통수로 넘어갑니다.
+ * - 꼬리는 마디마다 스프링이 달려 뿌리의 움직임이 끝으로 흘러갑니다.
  */
-import { DEG, Springs, clamp, ease, lerp, limb, rand, reach, shape, type Painter, type Pt } from './painter';
+import { DEG, Springs, cap, clamp, ease, even, lerp, limb, rand, reach, shape, type Name, type Painter, type Pt, type Tint } from './painter';
 
 const BACK = {
-  rx: 0, ry: -7, cx: 0, cy: -25, arch: 0, // 엉덩이, 가슴, 등의 굽음
-  wr: 11.4, wm: 11.6, wc: 6.6, // 반폭
-  hx: 0, hy: 2, ha: 0, // 머리
+  rx: 0, ry: -9, cx: 0, cy: -25, arch: 0, // 엉덩이, 가슴, 등의 굽음(- 위로 둥글게)
+  wr: 12, wm: 11, wc: 6.4, // 반폭
+  th: 0, tx: 2, ty: 2, // 허벅지의 크기와 자리
+  hx: 0, hy: 1.5, ha: 0, // 머리의 자리와 갸웃한 각도
+  yaw: 180, pitch: 0, // 고개를 돌린 각도. 0이면 정면, 180이면 뒤통수
+  ears: 0, eye: 1, happy: 0, yawn: 0, // 귀를 눕힌 정도, 눈, 웃는 눈, 하품
   legs: 0, // 다리가 나온 정도
   ax: 12, ay: 0, bx: 8, by: 0, // 앞발 (가까운, 먼)
   ex: 2, ey: 0, fx: -2, fy: 0, // 뒷발
-  ta: 8, tc: -120, tl: 27, // 꼬리 각도, 말림, 길이
-  eye: 1, happy: 0,
+  bk: 1, // 뒷모습인 정도
+  ta: 4, tc: -112, tl: 31, // 꼬리 각도, 말림, 길이
 };
 export type CatPose = typeof BACK;
 type P = Partial<CatPose>;
+const SIDE: P = { bk: 0, yaw: 27, pitch: 0, ears: 0, eye: 1, happy: 0, yawn: 0, ha: 0, tl: 32 };
 /** 뒷모습이 기본이고, 나머지는 옆모습입니다. */
 export const CAT = {
   back: BACK as P,
-  sit: { rx: -4, ry: -10, cx: 6, cy: -23, arch: -10, wr: 10.6, wm: 9.4, wc: 6.8, hx: 3, hy: -1, ha: 0, legs: 1, ax: 12, ay: 0, bx: 8, by: 0, ex: 5, ey: 0, fx: 1, fy: 0, ta: 172, tc: 90, tl: 27, eye: 1, happy: 0 } as P,
-  stand: { rx: -13, ry: -17, cx: 9, cy: -18, arch: -6, wr: 7.6, wm: 7.6, wc: 7, hx: 8, hy: -5, ha: 0, legs: 1, ax: 12, ay: 0, bx: 6, by: 0, ex: -12, ey: 0, fx: -17, fy: 0, ta: -128, tc: 60, tl: 27, eye: 1, happy: 0 } as P,
-  loaf: { rx: -10, ry: -9, cx: 7, cy: -9.5, arch: -10, wr: 9.4, wm: 9.8, wc: 8.6, hx: 6, hy: -5, ha: 0, legs: 0, ax: 9, ay: 0, bx: 7, by: 0, ex: -8, ey: 0, fx: -9, fy: 0, ta: 176, tc: 40, tl: 24, eye: 1, happy: 0 } as P,
-  sleep: { rx: -9, ry: -9, cx: 6, cy: -7.5, arch: -24, wr: 9.8, wm: 10, wc: 8, hx: 9, hy: 2.6, ha: 12, legs: 0, ax: 12, ay: 0, bx: 7, by: 0, ex: -8, ey: 0, fx: -9, fy: 0, ta: 150, tc: -150, tl: 30, eye: 0, happy: 0 } as P,
-  stretch: { rx: -14, ry: -21, cx: 9, cy: -8, arch: 26, wr: 7.8, wm: 6.8, wc: 6.4, hx: 8, hy: -2, ha: -16, legs: 1, ax: 27, ay: 0, bx: 23, by: 0, ex: -14, ey: 0, fx: -18, fy: 0, ta: -86, tc: -40, tl: 28, eye: 0, happy: 1 } as P,
-  crouch: { rx: -13, ry: -15, cx: 7, cy: -8, arch: 10, wr: 8.2, wm: 7.6, wc: 7, hx: 8, hy: -2, ha: -4, legs: 1, ax: 15, ay: 0, bx: 12, by: 0, ex: -9, ey: 0, fx: -13, fy: 0, ta: -150, tc: 70, tl: 27, eye: 1, happy: 0 } as P,
-  roll: { rx: -11, ry: -8, cx: 8, cy: -8, arch: 22, wr: 9, wm: 9.2, wc: 8, hx: 11, hy: -7, ha: 158, legs: 1, ax: 8, ay: -24, bx: 13, by: -21, ex: -8, ey: -23, fx: -13, fy: -20, ta: 170, tc: -40, tl: 27, eye: 0, happy: 1 } as P,
-  up: { rx: -5, ry: -13, cx: 5, cy: -34, arch: -8, wr: 9.4, wm: 8, wc: 7, hx: 3, hy: -3, ha: -10, legs: 1, ax: 17, ay: -36, bx: 14, by: -30, ex: 2, ey: 0, fx: -4, fy: 0, ta: 176, tc: 40, tl: 27, eye: 1, happy: 0 } as P,
+  sit: { ...SIDE, rx: -5, ry: -9.6, cx: 4.6, cy: -21, arch: -9, wr: 9.8, wm: 9.2, wc: 6.6, th: 8, tx: 1.5, ty: 1.6, hx: 2.6, hy: -5, legs: 1, ax: 9.5, ay: 0, bx: 6.5, by: 0, ex: 5, ey: 0, fx: 0, fy: 0, ta: 168, tc: 74 } as P,
+  wrap: { ...SIDE, rx: -5, ry: -9.6, cx: 4.4, cy: -21.4, arch: -9, wr: 9.8, wm: 9.2, wc: 6.6, th: 8, tx: 1.5, ty: 1.6, hx: 2.4, hy: -5, legs: 1, ax: 8.5, ay: 0, bx: 6, by: 0, ex: 4, ey: 0, fx: 0, fy: 0, ta: 84, tc: -158, tl: 36 } as P,
+  stand: { ...SIDE, rx: -13, ry: -18.5, cx: 8, cy: -19.4, arch: 4, wr: 7.4, wm: 7.2, wc: 6.8, th: 6.6, tx: 0.5, ty: 2, hx: 8.6, hy: -6, legs: 1, ax: 10, ay: 0, bx: 6, by: 0, ex: -13, ey: 0, fx: -17, fy: 0, ta: -112, tc: 46 } as P,
+  loaf: { ...SIDE, rx: -8, ry: -9.4, cx: 6, cy: -10.6, arch: -12, wr: 9.4, wm: 9.6, wc: 8.4, th: 7.4, tx: 1, ty: 1.6, hx: 5.6, hy: -6.4, legs: 0.36, ax: 13, ay: 0, bx: 9, by: 0, ex: -1, ey: 0, fx: -4, fy: 0, ta: 84, tc: -140, tl: 34 } as P,
+  sleep: { ...SIDE, rx: -7, ry: -9, cx: 6, cy: -8.4, arch: -26, wr: 9.6, wm: 9.6, wc: 8, th: 7.6, tx: 0.5, ty: 1.6, hx: 8, hy: -0.4, ha: 14, yaw: 18, pitch: 1, legs: 0.42, ax: 16, ay: 0, bx: 12, by: 0, ex: 1, ey: 0, fx: -3, fy: 0, eye: 0, ta: 84, tc: -104, tl: 38 } as P,
+  stretch: { ...SIDE, rx: -14, ry: -22, cx: 8, cy: -9, arch: 22, wr: 7.8, wm: 6.6, wc: 6.4, th: 7, tx: 0.5, ty: 2, hx: 8, hy: -4, ha: -12, yaw: 36, ears: 0.4, eye: 0, happy: 1, legs: 1, ax: 27, ay: 0, bx: 23, by: 0, ex: -14, ey: 0, fx: -18, fy: 0, ta: -80, tc: -52, tl: 33 } as P,
+  crouch: { ...SIDE, rx: -12, ry: -13, cx: 7, cy: -9, arch: -4, wr: 8.4, wm: 7.6, wc: 7, th: 7.6, tx: 1, ty: 1.5, hx: 8, hy: -4, pitch: 0.6, eye: 1.35, legs: 1, ax: 15, ay: 0, bx: 11, by: 0, ex: -7, ey: 0, fx: -11, fy: 0, ta: 178, tc: -8 } as P,
+  roll: { ...SIDE, rx: -10, ry: -9, cx: 8, cy: -8.4, arch: 9, wr: 9.2, wm: 9.4, wc: 8, th: 6.4, tx: 1, ty: -4, hx: 13, hy: -13, ha: 142, yaw: 10, eye: 0, happy: 1, legs: 1, ax: 9, ay: -24, bx: 14, by: -20, ex: -6, ey: -25, fx: -12, fy: -21, ta: 176, tc: -34 } as P,
 };
 export type CatPoseName = keyof typeof CAT;
+/** 부위마다 걸리는 시간의 비율. 고개가 앞서고 꼬리가 뒤처집니다. */
+const LAG: Partial<Record<keyof CatPose, number>> = { yaw: 0.7, pitch: 0.7, eye: 0.5, happy: 0.5, ears: 0.6, hx: 0.86, hy: 0.86, ha: 0.86, rx: 1.12, ry: 1.12, wr: 1.12, th: 1.12, ta: 1.3, tc: 1.45, tl: 1.3 };
+const CLAY: Tint = [0.9, 0.62, 0.52];
+const JOINTS = 12;
+/** 꺾인 자리를 깎아 부드럽게 잇습니다. */
+const soften = (pts: Pt[]): Pt[] => [pts[0], ...pts.slice(1).flatMap((q, i): Pt[] => [[lerp(pts[i][0], q[0], 0.25), lerp(pts[i][1], q[1], 0.25)], [lerp(pts[i][0], q[0], 0.75), lerp(pts[i][1], q[1], 0.75)]]), pts[pts.length - 1]];
 
 export class Cat {
   s = new Springs<CatPose>(BACK);
@@ -37,152 +50,333 @@ export class Cat {
   k = 1;
   face = 1;
   turned = 1;
-  back = true; // 뒤통수가 보이는지
   pace = 0;
-  gait = 0;
   wag = 1; // 꼬리를 흔드는 세기
   lick = 0;
   wiggle = 0;
-  private shown = 1; // 뒤통수(1) 얼굴(-1)
+  private speed = 0;
+  private gait = 0;
   private t = rand(0, 50);
   private step_ = 0;
   private blink = 9;
   private nextBlink = 3;
-  private ear = 0;
-  private earSpeed = 0;
+  private slow = false; // 천천히 감았다 뜨는 눈인사
+  private ear = [0, 0];
+  private earSpeed = [0, 0];
   private nextEar = 4;
   private tip = 0;
-  private tipGoal = 0;
   private nextTip = 2;
+  private gaze = new Springs({ yaw: 0, pitch: 0 });
+  private nextGaze = 2;
+  private squash = 0;
+  private squashSpeed = 0;
+  private bend: number[] = Array.from({ length: JOINTS }, (_, i) => BACK.ta + BACK.tc * (i / (JOINTS - 1)) ** 1.2);
+  private bendSpeed: number[] = Array(JOINTS).fill(0);
+  private wrapped = false;
+  private raised: (() => void) | null = null; // 얼굴을 닦는 앞발은 머리보다 앞에 옵니다
 
-  to(pose: CatPoseName | P, sec = 0.6, bounce = 0.14) {
-    this.s.to(typeof pose === 'string' ? CAT[pose] : pose, sec, bounce);
-    if (typeof pose === 'string') this.back = pose === 'back';
+  to(pose: CatPoseName | P, sec = 0.6, bounce = 0.1) {
+    const goal = { ...(typeof pose === 'string' ? CAT[pose] : pose) };
+    if (goal.ta !== undefined) {
+      // 꼬리가 몸을 가로지르지 않고 늘 등 뒤로 돌아가도록 같은 각도 가운데 길을 고릅니다.
+      const now = this.s.v;
+      if (goal.bk === 1) {
+        if (now.ta < -230) this.spin(360);
+      } else {
+        if (goal.ta > 60) goal.ta -= 360;
+        if (now.bk > 0.5 && now.ta > -60 && goal.ta < -230) this.spin(-360);
+      }
+    }
+    for (const key in goal) {
+      const name = key as keyof CatPose;
+      this.s.to({ [name]: goal[name] } as P, sec * (LAG[name] ?? 1), name[0] === 't' && name !== 'th' ? bounce + 0.12 : bounce);
+    }
     return this;
   }
-  flick() {
-    this.earSpeed += 34;
+  private spin(deg: number) {
+    this.s.v.ta += deg;
+    this.bend = this.bend.map((a) => a + deg);
   }
+  /** 한쪽 귀를 쫑긋합니다. */
+  flick(side = Math.random() < 0.5 ? 0 : 1) {
+    this.earSpeed[side] += 36;
+  }
+  /** 몸이 눌렸다 펴집니다. 내려앉거나 뛰어오를 때 씁니다. */
+  press(v: number) {
+    this.squashSpeed -= v;
+  }
+  greet() {
+    this.slow = true;
+    this.blink = 0;
+  }
+
   step(dt: number) {
     this.t += dt;
     this.s.step(dt);
-    this.turned += (this.face - this.turned) * (1 - Math.exp(-dt * 12));
-    this.shown += ((this.back ? 1 : -1) - this.shown) * (1 - Math.exp(-dt * 13));
-    this.gait += ((this.pace ? 1 : 0) - this.gait) * (1 - Math.exp(-dt * 9));
-    this.x += this.pace * this.face * dt;
-    this.step_ += (this.pace * dt) / (this.pace > 80 ? 62 : 30);
-    this.blink += dt;
+    this.gaze.step(dt);
+    this.turned += (this.face - this.turned) * (1 - Math.exp(-dt * 9));
+    this.speed += (this.pace - this.speed) * (1 - Math.exp(-dt * (this.pace > this.speed ? 7 : 12)));
+    this.gait += (clamp(this.speed / 14) - this.gait) * (1 - Math.exp(-dt * 12));
+    this.x += this.speed * this.face * dt;
+    const run = clamp((this.speed - 70) / 80);
+    this.step_ += (this.speed * dt) / lerp((2 * 7) / 0.62, (2 * 17) / 0.34, run); // 디딘 발이 미끄러지지 않는 보폭
+    this.squashSpeed += (-this.squash * 420 - this.squashSpeed * 22) * dt;
+    this.squash += this.squashSpeed * dt;
+
+    this.blink += dt * (this.slow ? 0.14 : 1);
+    if (this.slow && this.blink > 0.3) this.slow = false;
     if ((this.nextBlink -= dt) <= 0) {
       this.blink = 0;
-      this.nextBlink = rand(2.5, 6);
+      this.slow = Math.random() < 0.3;
+      this.nextBlink = rand(2.8, 6.5);
     }
-    this.earSpeed += (-this.ear * 1400 - this.earSpeed * 22) * dt;
-    this.ear += this.earSpeed * dt;
+    for (const i of [0, 1]) {
+      this.earSpeed[i] += (-this.ear[i] * 1300 - this.earSpeed[i] * 20) * dt;
+      this.ear[i] += this.earSpeed[i] * dt;
+    }
     if ((this.nextEar -= dt) <= 0) {
       this.flick();
-      this.nextEar = Math.random() < 0.3 ? 0.25 : rand(4, 10);
+      this.nextEar = Math.random() < 0.35 ? 0.22 : rand(3, 8);
     }
-    this.tip += (this.tipGoal - this.tip) * (1 - Math.exp(-dt * 4));
+    // 가끔 다른 데를 봅니다. 고양이는 휙 보고 한참 멈춥니다.
+    if ((this.nextGaze -= dt) <= 0) {
+      const on = this.gait < 0.3 && this.s.v.eye > 0.5 && this.lick < 0.5;
+      this.gaze.to({ yaw: on ? rand(-34, 20) : 0, pitch: on ? rand(-1, 0.9) : 0 }, 0.34, 0.08);
+      this.nextGaze = rand(1.1, 3.6);
+    }
     if ((this.nextTip -= dt) <= 0) {
-      this.tipGoal = rand(-36, 34) * this.wag;
-      this.nextTip = rand(0.6, 2.6);
+      this.tip = this.tip ? 0 : rand(24, 58) * (Math.random() < 0.5 ? 1 : -1);
+      this.nextTip = this.tip ? 0.24 : rand(0.8, 3.4);
+    }
+    this.sway(dt, run);
+  }
+
+  /** 꼬리. 뿌리의 각도가 마디를 타고 끝으로 흘러갑니다. */
+  private sway(dt: number, run: number) {
+    const v = this.s.v;
+    const ph = this.step_ * Math.PI * 2;
+    for (let i = 0; i < JOINTS; i++) {
+      const s = i / (JOINTS - 1);
+      const idle = (Math.sin(this.t * 1.35 - s * 2.6) * 13 + Math.sin(this.t * 0.52 - s) * 9) * s * this.wag;
+      const goal = lerp(v.ta, -170, run) + lerp(v.tc, 22, run) * s ** 1.2 + idle + this.tip * s ** 3 * this.wag + run * Math.sin(ph - s * 3) * 20 + this.gait * (1 - run) * Math.sin(ph - s * 2) * 9 * s;
+      const k = lerp(210, 62, s);
+      this.bendSpeed[i] += ((goal - this.bend[i]) * k - this.bendSpeed[i] * 2 * 0.62 * Math.sqrt(k)) * dt;
+      this.bend[i] += this.bendSpeed[i] * dt;
     }
   }
 
   draw(p: Painter) {
-    const flip = Math.sign(this.turned || 1) * Math.max(0.2, Math.abs(this.turned));
-    p.group(this.x, this.y, 0, this.k * flip, this.k, () => this.body(p));
+    const flip = Math.sign(this.turned || 1) * Math.max(0.24, Math.abs(this.turned));
+    const s = clamp(this.squash, -0.3, 0.3);
+    p.group(this.x, this.y, 0, this.k * (1 - s * 0.7), this.k * (1 + s), () => {
+      let head: Pt = [0, 0];
+      p.group(0, 0, 0, flip, 1, () => (head = this.body(p)));
+      this.head(p, [head[0] * flip, head[1]], flip);
+      if (this.raised) p.group(0, 0, 0, flip, 1, this.raised);
+      this.raised = null;
+    });
   }
 
-  private body(p: Painter) {
+  /** 몸을 그리고 머리가 놓일 자리를 돌려줍니다. */
+  private body(p: Painter): Pt {
     const v = this.s.v;
     const g = this.gait;
-    const run = clamp((this.pace - 60) / 60) * g;
+    const run = clamp((this.speed - 70) / 80);
     const ph = this.step_ * Math.PI * 2;
-    const puff = 0.5 - 0.5 * Math.cos(this.t * 2.1);
-    // 달릴 때는 등을 굽혔다 폅니다.
-    const gather = Math.sin(ph);
-    const wig = this.wiggle * Math.sin(this.t * 17) * 1.4;
-    const lift = -run * Math.max(0, Math.sin(ph + 1.2)) * 7 + g * (1 - run) * Math.sin(ph * 2) * 0.7;
-    const r: Pt = [v.rx + wig + run * gather * 4, v.ry + lift - run * gather * 2.5];
-    const c: Pt = [v.cx - run * gather * 4, v.cy + lift + run * gather * 2.5];
+    const breath = 0.5 - 0.5 * Math.cos(this.t * lerp(1.5, 2.3, clamp(v.eye)));
+    // 걸을 때는 어깨와 엉덩이가 엇갈려 오르내리고, 달릴 때는 등을 굽혔다 폅니다.
+    const gather = Math.sin(ph) * run;
+    const wig = this.wiggle * Math.sin(this.t * 19);
+    const air = -run * (0.5 + 0.5 * Math.sin(ph + 1.9)) * 7;
+    const walk = g * (1 - run);
+    const r: Pt = [v.rx + wig * 1.1 + gather * 5, v.ry + air - Math.max(0, gather) * 2 + walk * Math.sin(ph * 2) * 0.8 - Math.abs(wig) * 0.7];
+    const c: Pt = [v.cx - gather * 3.5, v.cy + air + Math.max(0, -gather) * -1.5 + walk * Math.sin(ph * 2 + 1.6) * 0.8 - breath * 0.35];
     const [dx, dy] = [c[0] - r[0], c[1] - r[1]];
     const d = Math.hypot(dx, dy) || 1;
     const [ux, uy] = [dx / d, dy / d];
-    const arch = ((v.arch - run * gather * 24) / 100) * d;
-    const e = [v.wr * 0.72, v.wc * 0.5];
-    const pts: Pt[] = Array.from({ length: 13 }, (_, i) => {
-      const s = lerp(-e[0], d + e[1], i / 12);
-      const u = s / d;
-      const h = arch * 4 * u * (1 - u) * (u > 0 && u < 1 ? 1 : 0.3);
-      return [r[0] + ux * s - uy * h, r[1] + uy * s + ux * h];
-    });
-    const fat = 1 + puff * 0.022;
-    const w = (s: number) => lerp(shape([0, v.wr], [0.45, v.wm], [1, v.wc])(s), 0, 0) * Math.sqrt(clamp(Math.min(s * 5.2 + 0.1, (1 - s) * 7 + 0.42))) * fat;
+    const arch = ((v.arch - Math.max(0, gather) * 30 + Math.max(0, -gather) * 14 - breath * 1.6) / 100) * d;
+    const [e0, e1] = [v.wr * 0.78, v.wc * 0.7];
+    const L = d + e0 + e1;
+    const spine = even(
+      Array.from({ length: 25 }, (_, i): Pt => {
+        const s = lerp(-e0, d + e1, i / 24);
+        const h = arch * (1 - (2 * clamp(s / d, -0.4, 1.4) - 1) ** 2);
+        return [r[0] + ux * s - uy * h, r[1] + uy * s + ux * h];
+      }),
+      32,
+    );
+    const girth = shape([0, v.wr], [0.5, v.wm + breath * 0.3], [1, v.wc]);
+    const wide = (s: number) => girth(s) * cap(s * L, v.wr) * cap((1 - s) * L, v.wc);
+    const head: Pt = [c[0] + v.hx - gather * 1.5, c[1] + v.hy + gather * 1.2 - walk * Math.sin(ph * 2 + 1.2) * 0.5];
 
-    const paw = (x: number, y: number, off: number, front: boolean): Pt => {
-      if (g < 0.01) return [x, y];
-      const q = (((this.step_ + off) % 1) + 1) % 1;
-      const L = lerp(6, 14, run);
-      const [mid] = front ? c : r;
-      const plant = lerp(0.55, 0.32, run);
+    // 네 발. 걸을 때는 뒤, 앞, 뒤, 앞 순서로 하나씩, 달릴 때는 뒷발과 앞발이 짝지어 움직입니다.
+    const paw = (x: number, y: number, slow: number, fast: number, front: boolean): [Pt, number] => {
+      if (g < 0.01) return [[x, y], 0];
+      const q = (((this.step_ + lerp(slow, fast, run)) % 1) + 1) % 1;
+      const reachX = lerp(7, 17, run);
+      const plant = lerp(0.62, 0.34, run);
       const u = q < plant ? q / plant : (q - plant) / (1 - plant);
-      const fx = q < plant ? lerp(L, -L, u) : lerp(-L, L, ease(u));
-      const fy = q < plant ? 0 : -Math.sin(u * Math.PI) * lerp(4, 10, run);
-      return [lerp(x, mid + (front ? 3 : -1) + fx, g), lerp(y, fy, g)];
+      const fx = q < plant ? lerp(reachX, -reachX, u) : lerp(-reachX, reachX, ease(u));
+      const up = q < plant ? 0 : Math.sin(u * Math.PI) * lerp(4.4, 8, run);
+      const mid = front ? c[0] + 1.5 : r[0] - 0.5;
+      return [[lerp(x, mid + fx, g), lerp(y, -up, g)], q < plant ? 0 : up / 8];
     };
-    const leg = (root: Pt, foot: Pt, dark: boolean, bend: number) => {
+    /** 앞다리와 발 */
+    const foreleg = (root: Pt, [foot, lift]: [Pt, number]) => {
       if (v.legs < 0.08) return;
-      const end: Pt = [lerp(root[0], foot[0], v.legs), lerp(root[1], foot[1] - 1.8, v.legs)];
-      const l = Math.max(9, Math.hypot(end[0] - root[0], end[1] - root[1]) * 0.53);
-      const { joint } = reach(root, end, l, l, bend);
-      const q = limb(root, joint, end, 0.5, 5);
-      const f = shape([0, 4], [0.6, 2.7], [1, 2.8]);
-      const pw = (s: number) => f(s) * Math.sqrt(clamp((1 - s) * 7 + 0.35));
-      p.ribbon('edge', q, pw, { grow: 0.8 });
-      p.ribbon(dark ? 'paw-black' : 'paw', q, pw);
+      const end: Pt = [lerp(root[0], foot[0], clamp(v.legs * 1.6)), foot[1] - 2.2];
+      const l = Math.max(8, Math.hypot(end[0] - root[0], end[1] - root[1]) * 0.515);
+      const { joint } = reach(root, end, l, l, foot[1] < -12 ? -0.7 : 0.6 + lift);
+      this.limb(p, even(limb(root, joint, end, 0.6, 8), 14), shape([0, 4.4], [0.55, 2.9], [1, 2.6]), end, foot[1] < -12 ? 0 : 1);
     };
-    const [cf, rf]: Pt[] = [[c[0] + ux * 1, c[1] + 3], [r[0] - 1, r[1] + 2]];
-    // 꼬리
-    const tail: Pt[] = [];
-    let [x, y] = [r[0] - ux * v.wr * 0.75 * (this.back ? -0.2 : 1) + (this.back ? 6 : 0), r[1] - uy * v.wr * 0.4 + (this.back ? 4.4 : 0)];
-    for (let i = 0; i <= 9; i++) {
-      tail.push([x, y]);
-      const s = i / 9;
-      const sway = (Math.sin(this.t * 1.5 - s * 2.4) * 9 + Math.sin(this.t * 0.6) * 6) * this.wag * s * 1.4 + this.tip * s * s + run * Math.sin(ph - s * 3) * 22;
-      const a = (lerp(v.ta, -168, run) + lerp(v.tc, 20, run) * s + sway) * DEG;
-      [x, y] = [x + (Math.cos(a) * v.tl) / 9, Math.min(-1.6, y + (Math.sin(a) * v.tl) / 9)];
-    }
-    p.ribbon('paper', tail, 1.9, { grow: 0.6 });
-    p.ribbon('edge', tail, (s) => 1.75 * Math.sqrt(clamp((1 - s) * 9 + 0.2)));
-    leg(cf, paw(v.bx, v.by, run > 0.4 ? 0.12 : 0.5, true), false, 0.5);
-    leg(rf, paw(v.fx, v.fy, run > 0.4 ? 0.56 : 0.1, false), true, -0.8);
-    p.ribbon('edge', pts, w, { grow: 0.95 });
-    p.ribbon('fur', pts, w);
-    leg(rf, paw(v.ex, v.ey, run > 0.4 ? 0.46 : 0.6, false), false, -0.8);
-    const near = paw(v.ax, v.ay, run > 0.4 ? 0 : 0, true);
-    if (this.lick > 0.5) {
-      near[0] += Math.sin(this.t * 6.5) * 1.2;
-      near[1] += Math.sin(this.t * 6.5 + 1) * 2.4;
-    }
-    leg(cf, near, false, 0.5);
+    /** 뒷다리. 무릎은 앞으로, 뒤꿈치는 뒤로 꺾입니다. */
+    const hindleg = (root: Pt, [foot, lift]: [Pt, number]) => {
+      if (v.legs < 0.08) return;
+      const end: Pt = [foot[0], foot[1] - 2.2];
+      const tall = clamp((-root[1] - 11) / 6) * (foot[1] < -14 ? 0 : 1);
+      const heel: Pt = [end[0] - lerp(5, 3.2 + lift * 3, tall), end[1] - lerp(0.6, 5 - lift * 1.5, tall)];
+      const l = Math.max(6.5, Math.hypot(heel[0] - root[0], heel[1] - root[1]) * 0.56);
+      const { joint } = reach(root, heel, l, l, foot[1] < -14 ? 0.6 : -0.9);
+      const pts = even([...limb(root, joint, heel, 0.6, 7).slice(0, -1), ...limb(joint, heel, end, 0.4, 5).slice(2)], 18);
+      this.limb(p, pts, shape([0, lerp(3, 5, tall)], [0.45, lerp(2.8, 3.8, tall)], [0.75, 2.3], [1, 2.3]), end, foot[1] < -14 ? 0 : 1.25);
+    };
+    const shoulder: Pt = [c[0] + ux, c[1] + 3];
+    const hip: Pt = [r[0] + v.tx * 0.4, r[1] + v.ty * 0.7];
 
-    // 머리. 뒤통수와 얼굴은 고개를 돌리는 사이에 바뀝니다.
-    const turn = Math.max(0.12, Math.abs(this.shown));
-    const bob = this.lick * Math.sin(this.t * 6.5) * 5;
-    p.group(c[0] + v.hx, c[1] + v.hy - puff * 0.25, v.ha + bob, turn, 1, () => {
-      const tilt = this.ear * 4;
-      p.sprite(this.shown > 0 ? 'cat-back' : 'cat-face', 0, 0, 0, 1.02, 1.02, { warp: (a, b) => [a + (b < -9 && a > 2 ? tilt * clamp((-b - 9) / 8) : 0), b] });
-      if (this.shown > 0) return;
-      const shut = v.eye * (this.blink < 0.09 ? 1 - this.blink / 0.09 : clamp((this.blink - 0.12) / 0.12));
+    // 꼬리가 앞으로 감기면 몸 앞에, 아니면 몸 뒤에 놓습니다.
+    const tail: Pt[] = [];
+    let [x, y] = [lerp(r[0] - ux * v.wr * 0.7, r[0] + 3, v.bk), lerp(r[1] - uy * v.wr * 0.3 + lerp(0, 3.4, clamp((-v.ry - 9) / -6)), r[1] + 6, v.bk)];
+    const seg = (v.tl * lerp(1, 0.94, run)) / (JOINTS - 1);
+    for (const deg of this.bend) {
+      tail.push([x, y]);
+      const [tx, ty] = [Math.cos(deg * DEG) * seg, Math.sin(deg * DEG) * seg];
+      const floor = -2.1 - this.y;
+      if (y + ty > floor) {
+        const drop = Math.max(0, floor - y);
+        [x, y] = [x + clamp(tx / (seg * 0.4), -1, 1) * Math.sqrt(Math.max(0, seg * seg - drop * drop)), y + drop]; // 바닥에 닿으면 눕습니다
+      } else [x, y] = [x + tx, y + ty];
+    }
+    const lead = tail[JOINTS - 1][0] - tail[0][0];
+    this.wrapped = v.bk < 0.5 && (this.wrapped ? lead > 0 : lead > 6 && v.ta < -225);
+    const drawTail = () => {
+      const pts = even(soften(soften(soften(tail))), 28);
+      const w = (s: number) => lerp(2.6, 1.8, s) * cap((1 - s) * v.tl, 2.2) * (this.wrapped ? cap(s * v.tl + 0.6, 2.6) : 1);
+      p.ribbon('paper', pts, (s) => w(s) + 0.75 * clamp(s * 6 - 0.6));
+      p.ribbon('edge', pts, w);
+    };
+
+    if (!this.wrapped) drawTail();
+    foreleg([shoulder[0] - 1.5, shoulder[1]], paw(v.bx, v.by, 0.75, 0.55, true));
+    if (v.legs > 0.5) hindleg([hip[0] - 1, hip[1]], paw(v.fx, v.fy, 0.5, 0.1, false));
+    // 몸통과 목과 허벅지를 한 덩어리로
+    const near = paw(v.ex, v.ey, 0, 0, false);
+    const thigh: Pt = [r[0] + v.tx + (near[0][0] - v.ex) * 0.22 * g, r[1] + v.ty];
+    const th = v.th * (1 - v.bk);
+    const neck: Pt[] = even([[c[0] - ux * 2, c[1] - uy * 2], [lerp(c[0], head[0], 0.5) + 0.6, lerp(c[1], head[1] - 5, 0.5)], [head[0], head[1] - 5]], 8);
+    const nape = (s: number) => lerp(v.wc * 0.96, 6.2, s);
+    p.ribbon('edge', spine, wide, { grow: 0.95 });
+    p.ribbon('edge', neck, nape, { grow: 0.95 });
+    if (th > 1) p.blob('edge', ...thigh, th, th * 0.94, { grow: 0.95 });
+    p.ribbon('fur', spine, wide);
+    p.ribbon('paper', neck, nape);
+    if (th > 1) {
+      p.blob('paper', thigh[0], thigh[1], th - 0.2, th * 0.94 - 0.2);
+      const line = Array.from({ length: 11 }, (_, i): Pt => {
+        const a = lerp(-104, 58, i / 10) * DEG;
+        return [thigh[0] + Math.cos(a) * th, thigh[1] + Math.sin(a) * th * 0.94];
+      });
+      p.ink(line, 0.62, { taper: 0.7 });
+    }
+    if (v.bk > 0.3)
       for (const side of [-1, 1]) {
-        const [ex, ey] = [side * 4.1, -5.4];
-        if (shut > 0.4) {
-          p.dot(ex, ey, 1, 1.5 * shut, { tint: [1, 1, 1] });
+        // 뒤에서 본 엉덩이 두 짝
+        const line = Array.from({ length: 7 }, (_, i): Pt => [r[0] + side * lerp(3.6, 9.4, ease(i / 6)), r[1] + lerp(7.6, -1.5, i / 6)]);
+        p.ink(line, 0.5, { alpha: (v.bk - 0.3) / 0.7, taper: 0.8 });
+      }
+    hindleg(hip, near);
+    // 허벅지가 다리 뿌리를 덮습니다
+    if (th > 1) p.blob('paper', thigh[0] + th * 0.16, thigh[1] + th * 0.08, th * 0.72, th * 0.72);
+    const fore = paw(v.ax, v.ay, 0.25, 0.45, true);
+    if (this.lick > 0.5) {
+      fore[0][0] += Math.sin(this.t * 6.2) * 0.8;
+      fore[0][1] += Math.sin(this.t * 6.2 + 1) * 1.6;
+    }
+    if (fore[0][1] < -15 && this.y === 0 && v.ha < 60) this.raised = () => foreleg(shoulder, fore);
+    else foreleg(shoulder, fore);
+    p.blob('paper', shoulder[0] - 0.4, shoulder[1] - 2.4, 3.9, 4.4);
+    if (this.wrapped) drawTail();
+    return head;
+  }
+
+  /** 다리 하나와 동그란 발. foot 이 0이면 발끝을 따로 그리지 않습니다. */
+  private limb(p: Painter, pts: Pt[], w: (s: number) => number, end: Pt, foot: number) {
+    const n = pts.length;
+    const L = pts.reduce((sum, q, i) => (i ? sum + Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) : 0), 0) || 1;
+    const wide = (s: number) => w(s) * cap((1 - s) * L + 0.3, 2.6);
+    const [rx, ry] = [3.5 * foot, 2.35];
+    const at: Pt = [end[0] + 1.3 * foot, end[1] - 0.1];
+    p.ribbon('edge', pts, (s) => wide(s) - 0.4 + 1.2 * clamp((s - 0.1) * 5) + (s > 0.9 ? cap((1 - s) * L + 0.3, 2.6) * 0.1 : 0)); // 뿌리에는 테두리를 두지 않아 몸에 이어집니다
+    if (foot) p.blob('edge', ...at, rx, ry, { grow: 0.8 });
+    p.ribbon('paper', pts, wide);
+    if (foot) {
+      p.blob('paper', ...at, rx, ry);
+      for (const dx of [0.7, 2.1]) p.ink([[at[0] + dx * foot, at[1] - 0.2], [at[0] + (dx + 0.25) * foot, at[1] + 1.9]], 0.34, { taper: 0.3 });
+    } else {
+      const [a, b] = [pts[n - 3], pts[n - 1]];
+      const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+      const d = Math.hypot(dx, dy) || 1;
+      for (const side of [-0.9, 0.9]) p.ink([[b[0] - (dx / d) * 0.4 - (dy / d) * side, b[1] - (dy / d) * 0.4 + (dx / d) * side], [b[0] - (dx / d) * 2 - (dy / d) * side, b[1] - (dy / d) * 2 + (dx / d) * side]], 0.32, { taper: 0.3 });
+    }
+  }
+
+  /** 머리. 얼굴의 눈, 코, 수염은 공 위의 점처럼 돌아갑니다. */
+  private head(p: Painter, [x, y]: Pt, flip: number) {
+    const v = this.s.v;
+    const side = clamp(flip * 1.6, -1, 1);
+    const calm = 1 - v.bk;
+    const yaw = v.yaw * lerp(side, 1, v.bk) + (this.gaze.v.yaw * side) * calm;
+    const pitch = v.pitch + this.gaze.v.pitch * calm + v.yawn * -1.2;
+    const lap = this.lick * Math.sin(this.t * 6.2);
+    p.group(x, y, (v.ha + lap * 4) * side, 1.04, 1.04, () => {
+      const front = ease((Math.cos(yaw * DEG) + 0.25) / 0.6);
+      const back = clamp(v.ears + v.yawn * 0.6 + clamp((this.speed - 90) / 90) * 0.8);
+      const warp = (a: number, b: number): Pt => {
+        const top = clamp((-b - 10) / 7);
+        const s = Math.sign(a) || 1;
+        return [a + top * (this.ear[a > 0 ? 1 : 0] * 3.4 * s + back * 2.6 * s) + top * Math.sin(yaw * DEG) * -0.8, b + top * (back * 4.2 + Math.abs(this.ear[a > 0 ? 1 : 0]) * 1.2)];
+      };
+      if (front < 0.99) p.sprite('cat-back', 0, 0, 0, 1, 1, { warp });
+      if (front > 0.01) p.sprite('cat-head', 0, 0, 0, 1, 1, { warp, alpha: front });
+      if (front < 0.05) return;
+      const on = (deg: number, h: number): [number, number, number] => [9.3 * Math.sin((yaw + deg) * DEG), h + pitch * 1.3, Math.cos((yaw + deg) * DEG)];
+      const lid = this.blink < 0.09 ? 1 - this.blink / 0.09 : clamp((this.blink - 0.12) / 0.12);
+      const open = v.eye * lid;
+      for (const deg of [-27, 27]) {
+        const [ex, ey, see] = on(deg, -5.8);
+        if (see < 0.12) continue;
+        const wide = clamp(see * 1.25, 0.4);
+        if (open > 0.3 && v.yawn < 0.3) {
+          p.dot(ex, ey, 1.12 * wide * Math.max(1, v.eye * 0.94), 1.72 * open * Math.max(1, v.eye * 0.94), { alpha: front });
+          if (open > 0.7) p.blob('paper', ex + 0.35 * wide, ey - 0.75, 0.42 * wide, 0.42, { alpha: front });
         } else {
-          const bow = v.happy > 0.5 ? -1.4 : 1.2;
-          p.ink([[ex - 1.9, ey], [ex - 1, ey + bow * 0.8], [ex, ey + bow], [ex + 1, ey + bow * 0.8], [ex + 1.9, ey]], 0.42, { taper: 0.3 });
+          const bow = v.happy > 0.5 ? -1.5 : 1.2;
+          p.ink([-2, -1, 0, 1, 2].map((i): Pt => [ex + i * 1.02 * wide, ey + bow * (1 - (i / 2) ** 2) - bow * 0.4]), 0.45, { taper: 0.3, alpha: front });
         }
+      }
+      const [nx, ny, see] = on(0, -2.9);
+      const w = clamp(see, 0.3);
+      p.blob('paper', nx, ny, 1.35 * w, 0.85, { tint: CLAY, alpha: front });
+      if (v.yawn > 0.08) {
+        p.dot(nx, ny + 2.2 + v.yawn * 1.6, 2.3 * w, 2.9 * v.yawn, { alpha: front });
+        p.blob('paper', nx, ny + 3 + v.yawn * 2, 1.4 * w, 1.3 * v.yawn, { tint: CLAY, alpha: front });
+      } else {
+        if (this.lick > 0.5 && lap > -0.2) p.blob('paper', nx + 0.2, ny + 2.6, 1.1 * w, 1.3, { tint: CLAY });
+        for (const s of [-1, 1]) p.ink([[nx, ny + 0.6], [nx + s * 0.5 * w, ny + 1.9], [nx + s * 1.7 * w, ny + 2.2], [nx + s * 2.8 * w, ny + 1.3]], 0.4, { taper: 0.3, alpha: front });
+      }
+      for (const s of [-1, 1]) {
+        const [cx, cy, seen] = on(s * 38, -2.2);
+        if (seen < 0.05) continue;
+        for (const i of [0, 1]) p.ink([[cx, cy + i * 1.4], [cx + s * 4, cy + i * 1.8 - 0.6], [cx + s * lerp(5, 7.4, seen), cy + i * 2.6 - 0.9]], 0.27, { taper: 0.8, alpha: front });
       }
     });
   }

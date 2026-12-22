@@ -306,7 +306,7 @@ class Watch extends Scene {
   constructor() {
     super();
     this.me.type = 1.2;
-    this.me.lap = (p) => laptop(p, { glow: 0.8 + 0.2 * Math.sin(this.t * 1.2) });
+    this.me.lap = (p) => laptop(p, { ...this.me.rest, glow: 0.8 + 0.2 * Math.sin(this.t * 1.2) });
     this.play(this.code());
   }
   private *code(): Script {
