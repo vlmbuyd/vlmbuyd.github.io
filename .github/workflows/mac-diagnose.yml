@@ -32,7 +32,4 @@ jobs:
           pgrep -fl "Applications/Blog.app/Contents/MacOS/Blog"
           pgrep -fl "Blog Helper" | cut -c1-120
           ls ~/Library/"Application Support" | grep -i "블로그\|blog"
-          screencapture -x shot.png || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: shot, path: shot.png, if-no-files-found: ignore }
+          screencapture -x shot.png && sips -Z 1500 -s format jpeg -s formatOptions 60 shot.png --out shot.jpg >/dev/null && echo SHOTSTART && base64 -b 900 -i shot.jpg && echo SHOTEND
