@@ -1,7 +1,7 @@
 /**
  * 소개 페이지와 첫 화면의 멈춘 그림을 뽑습니다. 움직임 줄이기 설정, WebGL 이 없는 기기, 스크립트가 없을 때, 그리고 첫 화면이 뜨는 순간에 보이는 그림입니다.
  * 인형(src/app/about/puppet), 첫 화면의 방(src/components/room)이나 장면을 고친 뒤 사이트를 띄워 두고 다시 뽑습니다.
- * 쓰는 법: node scripts/ink/stills.mjs [주소, 기본 http://localhost:3000]     첫 화면의 그림책만 뽑으려면 두 번째에 book 을 적습니다.
+ * 쓰는 법: node scripts/ink/stills.mjs [주소, 기본 http://localhost:3000]     첫 화면의 그림책만 뽑으려면 두 번째에 book 을, 작업실만 뽑으려면 room 을 적습니다.
  */
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -64,12 +64,13 @@ const toons = async (width, height, tail) => {
   }
   await p.close();
 };
+const room = only?.[0] === 'room';
 if (only?.[0] === 'book') {
   await book();
   process.exit(await browser.close());
 }
-await Promise.all([toons(1280, 860, ''), toons(390, 844, '-s'), only || book()]);
-if (only) process.exit(await browser.close());
+if (!room) await Promise.all([toons(1280, 860, ''), toons(390, 844, '-s'), only || book()]);
+if (only && !room) process.exit(await browser.close());
 
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
 await page.goto(`${base}/about/`, { waitUntil: 'networkidle' });
@@ -96,14 +97,22 @@ const shot = (selector, seconds, cut, size) =>
   );
 const save = (name, data) => writeFileSync(new URL(`still-${name}.webp`, out), Buffer.from(data, 'base64'));
 
+/** 첫 화면: 작업실의 사람과 화면, 고양이를 뽑습니다. */
+const desk = async () => {
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-live] canvas');
+  const still = await shot('[data-mood] canvas[aria-hidden]', 0.6, { x: (640 - 1320) / 2.6, y: (380 - 1262) / 2.6, w: 1370 / 2.6, h: 950 / 2.6 }, [1370, 950]);
+  writeFileSync(new URL('../../public/home/night-still.webp', import.meta.url), Buffer.from(still, 'base64'));
+};
+
+if (room) {
+  await desk();
+  process.exit(await browser.close());
+}
 await page.waitForSelector('[data-live]');
 save('cover', await shot('header > canvas', 0.2, { x: -21, y: -880 / 6, w: 195, h: 920 / 6 }, [1170, 920]));
 
-// 첫 화면: 작업실의 사람과 책상을 뽑습니다.
-await page.goto(`${base}/`, { waitUntil: 'networkidle' });
-await page.waitForSelector('[data-live] canvas');
-const room = await shot('[data-mood] canvas', 0.6, { x: (640 - 1150) / 4.2, y: (30 - 1200) / 4.2, w: 1760 / 4.2, h: 1260 / 4.2 }, [1760, 1260]);
-writeFileSync(new URL('../../public/home/room-still.webp', import.meta.url), Buffer.from(room, 'base64'));
+await desk();
 
 await page.goto(`${base}/about/`, { waitUntil: 'networkidle' });
 const likes = page.locator('[data-cell]');

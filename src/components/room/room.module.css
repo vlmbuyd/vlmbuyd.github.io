@@ -1,44 +1,35 @@
-/* 첫 화면의 밤 작업실. 자리 값(%)은 모두 방 그림(2400 x 1350) 안의 비율입니다. */
+/*
+ * 첫 화면의 새벽 작업실. 왼쪽은 페이지 바탕, 오른쪽은 방이고 둘은 가림막으로 스며듭니다.
+ * 방 안의 자리 값(%)은 모두 방 그림(2400 x 1500) 안의 비율입니다.
+ */
 .hero {
-  --photo-white: var(--paper-dusk-lift); /* 찢긴 단면이 어두운 화면에서 튀지 않게 */
+  --tall: clamp(540px, min(90svh, 62vw), 1040px); /* 아래 이야기가 조금 비치도록 화면을 다 채우지 않습니다 */
   position: relative;
-  height: clamp(560px, min(100svh, 58vw), 1180px);
+  height: var(--tall);
   margin-top: calc(var(--header-h) * -1);
   isolation: isolate;
-  z-index: 1; /* 찢긴 끝 아래로 이야기 무대의 풍경이 이어집니다 */
-  color: var(--hill-text);
+  overflow: clip;
 }
 .room {
-  --wall: var(--room-calm);
+  --wide: max(var(--tall) * 1.76, 78cqw);
+  --tone: transparent;
   position: absolute;
   inset: 0;
   z-index: -1;
+  container-type: inline-size;
   overflow: hidden;
-  container-type: size;
-  background: var(--wall);
-  transition: background-color 1100ms var(--ease);
+  mask-image:
+    linear-gradient(90deg, transparent 23%, #0000000d 28%, #0000003d 35%, #0000008f 43%, #000000d9 50%, #000 58%),
+    linear-gradient(#000 70%, #000000d9 79%, #0000007a 88%, #00000024 95%, transparent);
+  mask-composite: intersect;
 }
-.room[data-mood='bug'] {
-  --wall: var(--room-bug);
-}
-.room[data-mood='win'] {
-  --wall: var(--room-win);
-}
-.room[data-mood='music'] {
-  --wall: var(--room-music);
-}
-.room[data-mood='sleep'] {
-  --wall: var(--room-sleep);
-}
-/* 방은 늘 화면을 꽉 채우고, 기울일 만큼 조금 크게 둡니다. */
+/* 내가 앉은 자리(그림의 55%)가 화면의 67% 언저리에 오게 둡니다. */
 .world {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: calc(max(100cqw, 100cqh * 16 / 9) * 1.025);
-  aspect-ratio: 16 / 9;
-  margin-left: calc(max(100cqw, 100cqh * 16 / 9) * -0.5125);
-  margin-top: calc(max(100cqw, 100cqh * 16 / 9) * -0.2883);
+  top: calc(var(--tall) * -0.028);
+  left: calc(67cqw - max(var(--tall) * 1.76, 78cqw) * 0.55);
+  width: max(var(--tall) * 1.76, 78cqw);
+  aspect-ratio: 8 / 5;
   will-change: transform;
 }
 .world > img:not(.live) {
@@ -47,65 +38,70 @@
   width: 100%;
   height: 100%;
 }
-/* 모니터와 스탠드가 벽에 번지는 빛, 구석의 어둠 */
-.light {
+.window {
+  position: absolute;
+  left: 31.25%;
+  top: 2.6667%;
+  width: 45.8333%;
+  height: 54.6667%;
+}
+.town {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(30% 40% at 73% 44%, color-mix(in srgb, var(--paper-dusk-lift) 34%, transparent), transparent),
-    radial-gradient(18% 34% at 56% 34%, color-mix(in srgb, var(--pencil-ochre) 34%, transparent), transparent),
-    radial-gradient(75% 85% at 62% 48%, transparent 45%, color-mix(in srgb, var(--room-dark) 62%, transparent));
+  will-change: transform;
+}
+.town > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 .live {
   position: absolute;
   left: 26.6667%;
-  top: 2.2222%;
-  width: 73.3333%;
-  height: 93.3333%;
+  top: 25.3333%;
+  width: 57.0833%;
+  height: 63.3333%;
 }
-.room:not([data-live]) canvas {
+.room:not([data-live]) .live:is(canvas) {
   visibility: hidden;
 }
-/* 벽에 붙인 사진 */
-.photo {
+/* 상황에 따라 방에 번지는 빛깔 */
+.tone {
   position: absolute;
-  left: 32%;
-  top: 11.5%;
-  width: 7.4%;
-  margin: 0;
-  padding: 0.35% 0.35% 1.1%;
-  background: var(--photo-paper);
-  filter: brightness(0.86) saturate(0.86);
-  box-shadow: 0 6px 16px #0006;
-  transform: rotate(-3deg);
-  transition: transform 520ms var(--spring), filter var(--t-slow) var(--ease);
+  inset: 0;
+  background-color: var(--tone);
+  opacity: 0;
+  mask-image: radial-gradient(62% 66% at 54% 56%, #000, #0000008c 55%, transparent);
+  pointer-events: none;
+  transition: opacity 1200ms var(--ease), background-color 1200ms var(--ease);
 }
-.photo:hover {
-  z-index: 1;
-  filter: none;
-  transform: rotate(-1deg) scale(1.5);
+.room[data-mood='bug'] .tone {
+  background-color: var(--pencil-rose);
+  opacity: 0.2;
 }
-.photo::after {
-  content: '';
-  position: absolute;
-  top: -4%;
-  left: 30%;
-  width: 40%;
-  height: 8%;
-  background: color-mix(in srgb, var(--pencil-ochre) 72%, transparent);
-  transform: rotate(4deg);
+.room[data-mood='win'] .tone {
+  background-color: var(--pencil-ochre);
+  opacity: 0.17;
 }
-.photo img {
-  display: block;
-  width: 100%;
-  height: auto;
+.room[data-mood='music'] .tone {
+  background-color: var(--pencil-lavender);
+  opacity: 0.17;
+}
+.room[data-mood='sleep'] .tone {
+  background-color: var(--room-sleep);
+  opacity: 0.62;
 }
 /* 창밖 하늘의 천칭자리 */
 .sky {
+  --text: var(--hill-text);
+  --text-2: var(--hill-text-2);
+  --text-3: var(--hill-text-2);
+  --graphite: var(--hill-text);
   position: absolute;
-  left: 12.6%;
-  top: 11.4%;
-  width: 11%;
+  left: 50.6%;
+  top: 8.4%;
+  width: 7.4%;
 }
 .sky > div {
   width: 100%;
@@ -119,121 +115,188 @@
   border-radius: 40%;
 }
 .me {
-  left: 43%;
-  top: 36%;
-  width: 11%;
-  height: 40%;
+  left: 49%;
+  top: 44%;
+  width: 12%;
+  height: 30%;
 }
 .cat {
-  left: 68%;
-  top: 25%;
-  width: 9%;
-  height: 14%;
+  left: -4%;
+  top: -7.6%;
+  width: 8%;
+  height: 8%;
 }
 .game {
-  left: 81.5%;
-  top: 41%;
-  width: 14%;
-  height: 18%;
+  left: 74.6%;
+  top: 45.4%;
+  width: 7%;
+  height: 9%;
   border-radius: 12px;
 }
 .lamp {
-  left: 57%;
-  top: 23%;
-  width: 6.5%;
-  height: 11%;
+  left: 74.4%;
+  top: 16.5%;
+  width: 5%;
+  height: 6.5%;
 }
 :is(.me, .cat, .game, .lamp):focus-visible {
   outline: 2px solid var(--hill-star);
 }
 
 /* ── 소개 글 ── */
-.shade {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(42% 76% at 2% 86%, color-mix(in srgb, var(--room-dark) 82%, transparent) 34%, transparent);
-  pointer-events: none;
-}
 .hello {
-  position: absolute;
-  inset: auto 0 calc(var(--torn) + clamp(6px, 1.2vw, 40px));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  height: 100%;
+  padding-top: var(--header-h);
   pointer-events: none;
 }
 .hello > * {
-  width: fit-content;
-  max-width: min(100%, 480px);
   pointer-events: auto;
+}
+/* 글 위에 걸어 둔 사진 */
+.photo {
+  position: relative;
+  width: clamp(92px, min(8.6vw, 15svh), 138px);
+  margin: 0 0 clamp(14px, 2.4svh, 26px) 4px;
+  padding: 6px 6px 18px;
+  background: var(--photo-paper);
+  filter: brightness(0.94) saturate(0.92);
+  box-shadow: 0 8px 20px #0005;
+  transform: rotate(-3deg);
+  transform-origin: 50% 0;
+  transition: transform 520ms var(--spring), filter var(--t-slow) var(--ease);
+}
+.photo:hover {
+  z-index: 1;
+  filter: none;
+  transform: rotate(-1deg) scale(1.5);
+}
+.photo::after {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 31%;
+  width: 40%;
+  height: 14px;
+  background: color-mix(in srgb, var(--pencil-ochre) 72%, transparent);
+  transform: rotate(4deg);
+}
+.photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.words {
+  width: fit-content;
+  max-width: min(100%, 470px);
 }
 .hi {
   margin: 0;
-  color: var(--hill-star);
+  color: var(--accent);
   font: 400 clamp(23px, 2.1vw, 32px)/1.3 var(--font-hand);
 }
-.hello h1 {
+.words h1 {
   margin: 6px 0 12px;
   max-width: 8.5em;
-  font-size: clamp(27px, 3vw, 42px);
+  font-size: clamp(27px, 3.1vw, 44px);
   letter-spacing: -0.045em;
   line-height: 1.3;
 }
 .focus {
   margin: 0 0 8px;
-  color: var(--hill-text-2);
+  color: var(--text-2);
   font: 400 clamp(19px, 1.6vw, 24px)/1.4 var(--font-hand);
 }
 .line {
   margin: 0;
-  max-width: 25em;
+  max-width: 22em;
   text-wrap: balance;
-  color: var(--hill-text-2);
-  font-size: clamp(15px, 1.25vw, 18px);
-  line-height: 1.7;
+  color: var(--text-2);
+  font-size: clamp(15px, 1.2vw, 17px);
+  line-height: 1.75;
 }
 .quick {
-  margin: 14px 0 0 -4px;
+  margin: 12px 0 0 -4px;
 }
-.quick a,
-.quick button {
-  color: var(--hill-text);
+/* 아래 이야기로 내려가는 단추 */
+.down {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: clamp(14px, 3.4svh, 38px);
+  color: var(--text);
+  font: 400 clamp(20px, 1.7vw, 24px)/1.3 var(--font-hand);
+  transition: color var(--t-fast) var(--ease);
 }
-/* 아주 넓은 화면에서는 방을 오른쪽으로 옮기고 왼쪽 끝을 어둠에 묻어 글자리를 넓힙니다. */
-@media (min-width: 1500px) {
-  .world {
-    translate: 5cqw 0;
-    mask-image: linear-gradient(90deg, transparent, #000 9%);
+.down:hover {
+  color: var(--accent);
+}
+.down svg {
+  width: 17px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .down svg {
+    animation: nod 2.6s var(--ease-in-out) infinite;
   }
 }
+@keyframes nod {
+  50% {
+    translate: 0 7px;
+  }
+}
+
 @media (max-width: 960px) {
   .hero {
+    --tall: clamp(340px, 82vw, 620px);
     height: auto;
-    padding-bottom: calc(var(--torn) + 26px);
-    background: var(--room-dark);
+    padding-bottom: 26px;
   }
   .room {
     position: relative;
-    height: clamp(400px, 104vw, 640px);
-    mask-image: linear-gradient(transparent 2%, #000 11%, #000 80%, transparent);
+    height: var(--tall);
+    mask-image: linear-gradient(#000 62%, #000000c7 76%, #00000052 90%, transparent);
   }
-  /* 좁은 화면에서는 사람과 모니터 셋이 가운데 오게 당깁니다. */
+  /* 좁은 화면에서는 창과 사람과 모니터가 가운데 오게 당깁니다. */
   .world {
-    margin-left: calc(max(100cqw, 100cqh * 16 / 9) * -0.62);
-  }
-  .shade {
-    display: none;
+    top: calc(var(--tall) * -0.05);
+    left: calc(50cqw - max(var(--tall) * 1.86, 100cqw) * 0.553);
+    width: max(var(--tall) * 1.86, 100cqw);
   }
   .hello {
-    position: relative;
-    inset: auto;
-    margin-top: -26px;
+    height: auto;
+    margin-top: -34px;
+    padding-top: 0;
   }
-  .hello h1 {
+  .photo {
+    position: absolute;
+    right: 6px;
+    bottom: 34px;
+    width: clamp(92px, 25vw, 132px);
+    margin: 0;
+    transform: rotate(3deg);
+  }
+  .words h1 {
     max-width: none;
+  }
+  .down {
+    margin-top: 18px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .photo,
-  .room {
+  .tone {
     transition: none;
   }
 }

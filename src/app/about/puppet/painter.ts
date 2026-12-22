@@ -380,7 +380,7 @@ export class Painter {
    * grow 는 둘레로 더 넓힐 폭, from..to 는 결 그림에서 쓸 구간입니다. slant 는 뒤와 앞 가장자리를 나아가는 방향으로 따로 미는 거리로, 밑단을 비스듬히 자를 때 씁니다.
    */
   ribbon(name: Name, pts: Pt[], width: number | ((s: number) => number | Pt), { tint = WHITE, alpha = 1, grow = 0, from = 0, to = 1, slant }: Omit<Look, 'alpha'> & { alpha?: number | ((s: number) => number); grow?: number | ((s: number) => number); from?: number; to?: number; slant?: (s: number) => Pt } = {}) {
-    const { uv, core = 1 } = this.pieces[name];
+    const { uv, core = 1, on = 0 } = this.pieces[name];
     const n = pts.length;
     if (n < 2 || !this.room(n * 2)) return;
     const len = [0];
@@ -401,8 +401,8 @@ export class Painter {
       const [sl, sr] = slant ? slant(s) : [0, 0];
       const u = uv[0] + uv[2] * (from + (to - from) * s);
       const al = typeof alpha === 'number' ? alpha : alpha(s); // 띠를 따라 진하기를 바꿀 수 있습니다
-      const a = this.vert(x + dy * L + dx * sl, y - dx * L + dy * sl, u, uv[1], tint, al, 0);
-      this.vert(x - dy * R + dx * sr, y + dx * R + dy * sr, u, uv[1] + uv[3], tint, al, 0);
+      const a = this.vert(x + dy * L + dx * sl, y - dx * L + dy * sl, u, uv[1], tint, al, on);
+      this.vert(x - dy * R + dx * sr, y + dx * R + dy * sr, u, uv[1] + uv[3], tint, al, on);
       if (i) this.quad(a - 2, a - 1, a, a + 1);
     }
   }
