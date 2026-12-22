@@ -2,14 +2,15 @@
 소개 페이지의 밤 언덕. 언덕에 앉아 별을 보는 뒷모습 둘을 붓질 수만 번으로 칠합니다.
 사이트 곳곳에 앉아 있는 목도리 두른 작은 사람(src/components/Sitter.tsx)의 뒷모습이라 둥글고 뻗친 머리, 노란 목도리, 검은 옷이 같습니다. 곁에는 같은 목도리를 두른 작은 검은 고양이가 앉고, 잔디에는 사과가 빛나는 노트북과 야구공이 놓여 있습니다.
 
-쓰는 법: python3 scripts/paint/hill.py            public/about/hill.webp, hill-wind.webp, hill-tail.webp, hill-tail-rest.webp 를 만듭니다.
+쓰는 법: python3 scripts/paint/hill.py            public/about/hill.webp, hill-wind.webp, hill-ground.webp, hill-parts.webp 와 src/app/about/hill.json 을 만듭니다.
         python3 scripts/paint/hill.py sky        하늘의 붓결 public/about/sky.webp 와 은하수 galaxy.webp 만 만듭니다.
-        python3 scripts/paint/hill.py 미리보기.png  하늘까지 얹은 한 장을 봅니다.
+        python3 scripts/paint/hill.py 미리보기.png  하늘까지 얹은 한 장과, 옆에 부위를 모은 미리보기-parts.png 를 봅니다.
 
-hill-wind.webp 는 바람 지도입니다. 빨강은 머리카락, 초록은 풀, 파랑은 목도리 자락이 얼마나 흔들리는지를 담고,
-src/app/about/NightHill.tsx 가 이 지도대로 그림을 살짝 밀어 바람을 만듭니다.
-고양이 꼬리는 휘두를 수 있게 곧게 편 한 줄(hill-tail.webp)로 따로 뽑고, 움직이지 않는 화면에는 말아 둔 꼬리(hill-tail-rest.webp)를 얹습니다.
+hill.webp 는 모두 얹은 한 장입니다. 움직이지 않는 화면은 이 그림만 봅니다.
+움직이는 화면(src/app/about/NightHill.tsx)은 사람과 고양이가 앉은 칸(STAGE)만 땅(hill-ground.webp 의 위쪽), 부위(hill-parts.webp), 앞 풀(hill-ground.webp 의 아래쪽) 순서로 다시 쌓습니다.
+부위의 자리는 hill.json 에 적힙니다. hill-wind.webp 는 바람 지도로, 초록이 풀이 흔들리는 정도입니다.
 """
+import json
 import os
 import sys
 from pathlib import Path
@@ -240,10 +241,10 @@ def person(s):
     limb(s, [(1010, 905), (915, 880), (846, 922), (930, 958), (1040, 960)], (40, 44, 40, 34, 30), JEAN, '#bfe0dc', 900, 3, 0.6)
     limb(s, [(1150, 905), (1250, 872), (1316, 918), (1230, 958), (1120, 960)], (40, 44, 40, 34, 30), JEAN, RIM, 900, 4, 0.9)
     # 검은 옷. 어깨가 완만하게 떨어지고 팔꿈치에서 살짝 벌어졌다가 다시 모입니다. 팔은 윤곽 안쪽의 옅은 골로만 나눕니다.
-    half = [(40, 536), (90, 553), (130, 576), (154, 612), (166, 670), (178, 734), (187, 796), (180, 848), (156, 890), (146, 924), (152, 966)]
+    half = [(38, 536), (82, 553), (114, 576), (134, 610), (143, 670), (152, 734), (158, 796), (153, 848), (136, 890), (128, 924), (132, 966)]
     body = [(1084 - x, y) for x, y in half] + [(1084, 972)] + [(1084 + x, y) for x, y in half[::-1]]
     m = s.mask(body)
-    arms = [([(1084 + k * x, y) for x, y in ((106, 630), (112, 710), (122, 790), (132, 850), (146, 892))], 13, -15) for k in (-1, 1)]
+    arms = [([(1084 + k * x, y) for x, y in ((92, 630), (97, 710), (104, 790), (111, 850), (122, 892))], 12, -14) for k in (-1, 1)]
     z = folds(s, arms + [
         ([(1030, 590), (1044, 700), (1034, 820), (1046, 940)], 32, 5), ([(1142, 590), (1126, 700), (1140, 820), (1122, 940)], 34, 5.4),
         ([(990, 884), (1050, 914), (1130, 912), (1180, 886)], 18, 4), ([(1246, 770), (1222, 786), (1208, 812)], 13, 4), ([(922, 770), (946, 786), (960, 812)], 13, 4)])
@@ -370,33 +371,40 @@ def coal(p, shade):
     return c('#0a0c13') + (c('#43516a') - c('#0a0c13')) * k ** 2.1
 
 
-def cat(s):
+def cat(s, part):
     grey = ('#1a2430', '#75808c', '#e8e6dc')
     down = lambda p: np.pi / 2 + (p[0] - 1470) / 420
-    # 몸
     m = s.mask([(1430, 676), (1398, 730), (1370, 806), (1356, 880), (1366, 946), (1420, 972), (1490, 976), (1560, 966), (1592, 926), (1590, 860), (1566, 786), (1534, 716), (1510, 674)])
-    col, _, r = solid(m, grey, RIM, 84, seed=31, rim_gain=0.9)
-    s.over(np.broadcast_to(c('#1b2029'), (s.h, s.w, 3)), m)
-    fur(s, m, col, down, 8200, 30, 2.6, lambda p: -p[1], tint=coal, curl=0.3, spread=0.2)
-    # 머리
     h = s.mask([(1402, 640), (1398, 590), (1420, 548), (1470, 532), (1520, 546), (1546, 588), (1544, 640), (1518, 684), (1470, 700), (1426, 684)])
-    # 귀. 크고 뾰족하게 서 있습니다.
-    for tip, a, b in (((1384, 428), (1394, 606), (1468, 536)), ((1556, 424), (1474, 536), (1550, 604))):
-        mid = np.array([(a[0] + b[0]) / 2, 600])
-        side = 1 if tip[0] > 1470 else -1
-        e = s.mask([a, (a[0] + (tip[0] - a[0]) * 0.5 - side * -9, a[1] + (tip[1] - a[1]) * 0.5), tip, (b[0] + (tip[0] - b[0]) * 0.5 + side * 9, b[1] + (tip[1] - b[1]) * 0.5), b, (mid[0], 616)])
-        ec, *_ = solid(e, grey, RIM, 36, seed=33, rim_gain=1.2)
-        s.over(np.broadcast_to(c('#0b0d14'), (s.h, s.w, 3)), e)
-        fur(s, e, ec, lambda p, t=tip, q=mid: np.arctan2(t[1] - q[1], t[0] - q[0]), 1500, 17, 2.1, lambda p: p[1], tint=coal, spread=0.14)
-        edge = b if side > 0 else (b[0], b[1])
-        for q in np.linspace(0.02, 1, 90):  # 귀 가장자리에 걸린 별빛
-            p = np.array(tip) + (np.array(edge) - np.array(tip)) * q + np.array([5 * np.sin(np.pi * q), 0])
-            s.stroke(bend(p, np.arctan2(tip[1] - mid[1], tip[0] - mid[0]) + rng.normal(0.3, 0.16), 11, 0.2, 4), 1.4, (c('#3b3f4c'), c(RIM) * rng.uniform(0.55, 0.95)))
-    hc, *_ = solid(h, grey, RIM, 70, seed=32, rim_gain=0.9)
-    s.over(np.broadcast_to(c('#1b2029'), (s.h, s.w, 3)), h)
-    fur(s, h, hc, lambda p: np.arctan2(p[1] - 556, (p[0] - 1470) * 0.9), 4600, 20, 2.3, lambda p: -np.hypot(p[0] - 1470, p[1] - 556), tint=coal, curl=0.28, spread=0.2)
+    if part == 'body':
+        col, _, r = solid(m, grey, RIM, 84, seed=31, rim_gain=0.9)
+        s.over(np.broadcast_to(c('#1b2029'), (s.h, s.w, 3)), m)
+        fur(s, m, col, down, 8200, 30, 2.6, lambda p: -p[1], tint=coal, curl=0.3, spread=0.2)
+    elif part == 'head':
+        # 귀. 크고 뾰족하게 서 있습니다.
+        for tip, a, b in (((1384, 428), (1394, 606), (1468, 536)), ((1556, 424), (1474, 536), (1550, 604))):
+            mid = np.array([(a[0] + b[0]) / 2, 600])
+            side = 1 if tip[0] > 1470 else -1
+            e = s.mask([a, (a[0] + (tip[0] - a[0]) * 0.5 - side * -9, a[1] + (tip[1] - a[1]) * 0.5), tip, (b[0] + (tip[0] - b[0]) * 0.5 + side * 9, b[1] + (tip[1] - b[1]) * 0.5), b, (mid[0], 616)])
+            ec, *_ = solid(e, grey, RIM, 36, seed=33, rim_gain=1.2)
+            s.over(np.broadcast_to(c('#0b0d14'), (s.h, s.w, 3)), e)
+            fur(s, e, ec, lambda p, t=tip, q=mid: np.arctan2(t[1] - q[1], t[0] - q[0]), 1500, 17, 2.1, lambda p: p[1], tint=coal, spread=0.14)
+            edge = b if side > 0 else (b[0], b[1])
+            for q in np.linspace(0.02, 1, 90):  # 귀 가장자리에 걸린 별빛
+                p = np.array(tip) + (np.array(edge) - np.array(tip)) * q + np.array([5 * np.sin(np.pi * q), 0])
+                s.stroke(bend(p, np.arctan2(tip[1] - mid[1], tip[0] - mid[0]) + rng.normal(0.3, 0.16), 11, 0.2, 4), 1.4, (c('#3b3f4c'), c(RIM) * rng.uniform(0.55, 0.95)))
+        hc, *_ = solid(h, grey, RIM, 70, seed=32, rim_gain=0.9)
+        s.over(np.broadcast_to(c('#1b2029'), (s.h, s.w, 3)), h)
+        fur(s, h, hc, lambda p: np.arctan2(p[1] - 556, (p[0] - 1470) * 0.9), 4600, 20, 2.3, lambda p: -np.hypot(p[0] - 1470, p[1] - 556), tint=coal, curl=0.28, spread=0.2)
+    else:
+        # 나와 같은 노란 목도리
+        band = [(1398, 678), (1432, 700), (1474, 708), (1516, 700), (1548, 676)]
+        q = np.asarray(spline(band))
+        cloth(s, [*(q + (0, -21)), *(q + (0, 23))[::-1]], 22, [], 44, lambda p: 0, 500, smooth=False)
+        brushed(s, band, (18, 22, 22, 22, 18), seed=7)
+        return
     # 가장자리 털끝에 걸린 별빛
-    for e, n in ((h, 170), (m, 260)):
+    for e, n in (((h, 170),) if part == 'head' else ((m, 260),)):
         d = cv2.distanceTransform((e > 127).astype(np.uint8), cv2.DIST_L2, 5) / K
         ys, xs = np.nonzero((d > 0) & (d < 7))
         for i in rng.integers(0, len(xs), n * 3):
@@ -408,11 +416,6 @@ def cat(s):
             a = np.arctan2(o[1], o[0]) + (0.5 if e is h else 0.95) + rng.normal(0, 0.25)
             k = rng.uniform(0.35, 1)
             s.stroke(bend(p + o * rng.uniform(0, 11), a, rng.uniform(9, 22), 0.3, 6), rng.uniform(0.7, 1.3), (c('#2b2f3b'), c('#2b2f3b') + (c(RIM) - c('#2b2f3b')) * k * 0.9))
-    # 나와 같은 노란 목도리
-    band = [(1398, 678), (1432, 700), (1474, 708), (1516, 700), (1548, 676)]
-    q = np.asarray(spline(band))
-    cloth(s, [*(q + (0, -21)), *(q + (0, 23))[::-1]], 22, [], 44, lambda p: 0, 500, smooth=False)
-    brushed(s, band, (18, 22, 22, 22, 18), seed=7)
 
 
 TAIL = 380  # 곧게 편 꼬리의 길이. 그림에서는 CAT 배율만큼 줄어듭니다.
@@ -457,9 +460,12 @@ def lay(s, im):
 
 
 # ── 곁에 둔 것들 ──────────────────────────────────────────────────────
+BALL = (826, 946, 33)
+
+
 def ball(s):
     """잔디에 굴러 놓은 야구공"""
-    x, y, r = 626, 950, 36
+    x, y, r = BALL
     yy, xx = np.mgrid[0:s.h, 0:s.w] / K
     m = np.zeros((s.h, s.w), np.uint8)
     cv2.circle(m, (int(x * K), int(y * K)), int(r * K), 255, -1, cv2.LINE_AA)
@@ -486,7 +492,7 @@ def laptop(s):
     """펼쳐 둔 채 잔디에 내려놓은 검은 노트북. 표지에서 무릎에 얹던 그 노트북이라 뒤판의 사과가 빛납니다."""
     import portrait as me
     from brush import bezier
-    o, ux, uy = np.array([686, 958.0]), np.array([166, 7.0]), np.array([9, -112.0])  # 왼쪽 아래 모서리, 가로, 세로
+    o, ux, uy = np.array([596, 958.0]), np.array([166, 7.0]), np.array([9, -112.0])  # 왼쪽 아래 모서리, 가로, 세로
     on = lambda a, b: o + ux * a + uy * b
     base = s.mask([on(-0.02, 0.02), on(1.02, 0.02), on(1.05, -0.09), on(-0.05, -0.09)], smooth=False)
     s.over(np.broadcast_to(c('#0a0d13'), (s.h, s.w, 3)), base)
@@ -497,8 +503,8 @@ def laptop(s):
     a, b = (xx - o[0]) / ux[0], (o[1] - yy) / -uy[1]
     lit = np.clip(0.16 + 0.5 * b * a + 0.12 * np.sin(a * 7 + b * 2), 0, 1)[..., None]
     apple = on(0.5, 0.5)
-    halo = np.exp(-((xx - apple[0]) ** 2 + (yy - apple[1]) ** 2) / 34 ** 2)[..., None]
-    col = c('#0b0e15') + (c('#39455a') - c('#0b0e15')) * lit + (c('#e9f0ff') - c('#0b0e15')) * halo * 0.2
+    halo = np.exp(-((xx - apple[0]) ** 2 + (yy - apple[1]) ** 2) / 36 ** 2)[..., None]
+    col = c('#0b0e15') + (c('#39455a') - c('#0b0e15')) * lit + (c('#e9f0ff') - c('#0b0e15')) * halo * 0.34
     s.over(col, m)
     dab(s, m, col, 1500, lambda p: 0.04, (9, 26), (1, 2.6), 0.07, 0.04)
     for p, q in ((on(0.05, 0.995), on(0.95, 0.995)), (on(1, 0.93), on(1, 0.05))):  # 모서리에 걸린 별빛
@@ -507,27 +513,158 @@ def laptop(s):
     fruit = np.zeros((s.h, s.w), np.uint8)
     for part in (me.APPLE, me.LEAF):
         q = np.concatenate([bezier(np.array(v, float), np.linspace(0, 1, 16)) for v in part])
-        cv2.fillPoly(fruit, [np.round(np.stack([apple[0] + q[:, 0] * 15, apple[1] - q[:, 1] * 15], 1) * K * 16).astype(np.int32)], 255, cv2.LINE_AA, 4)
+        cv2.fillPoly(fruit, [np.round(np.stack([apple[0] + q[:, 0] * 12, apple[1] - q[:, 1] * 12], 1) * K * 16).astype(np.int32)], 255, cv2.LINE_AA, 4)
     s.over(np.broadcast_to(c('#fbf8ee'), (s.h, s.w, 3)), fruit)
 
 
-def paint():
+# ── 옆모습 ────────────────────────────────────────────────────────────
+# 노트북을 무릎에 올리고 타자를 칠 때와 고양이를 돌아볼 때 쓰는 부위입니다. 사람은 오른쪽을 보고 그리고, 왼쪽을 볼 때는 뒤집습니다.
+def profile(s):
+    """옆얼굴. 표지의 사람처럼 짧은 머리와 점 눈이고, 어두운 밤이라 볼에만 빛이 닿습니다. 목(1084, 484)이 축입니다."""
+    from brush import svg
+    k = 3.5
+    at_ = lambda p: np.asarray(p, float) * k + (1084 - 43 * k, 484 + 86 * k)
+    poly = lambda d: [tuple(v) for v in svg(d, at_)]
+    face = 'M61.500 -118C62 -112 61.800 -108 62.400 -105.500L67.500 -99C67.500 -97.600 65 -97 63 -96.400C63.800 -94.600 63.400 -92.600 61.600 -91C62 -86.400 58.400 -83.400 53 -82C44 -80 33 -80 30 -92C28 -104 31 -113 35 -118Z'
+    f = s.mask(poly(face), smooth=False)
+    col, *_ = solid(f, ('#4a3338', '#a97a66', '#e6bb98'), RIM, 60, light=(0.5, -0.45, 0.62), rim_gain=0.7, seed=61)
+    s.over(col, f)
+    dab(s, f, col, 1500, lambda p: 1.2, (7, 18), (1.2, 3), 0.05)
+    ear = s.mask(poly('M41 -103.500C42.400 -108.600 40.400 -112 37 -111.600C33.400 -111 32.400 -106 33.400 -101.800C34.200 -98.400 35.800 -96.400 37.800 -96.800C39.600 -97.400 40.200 -101 41 -103.500Z'), smooth=False)
+    hair_ = s.mask(poly('M66.500 -112C67.500 -121 63.500 -130 54.500 -134.500C46 -138 31 -138 22.500 -131.500C14.500 -125 11.800 -114 14 -106C15.500 -100 19 -95 23.500 -90C26 -87 28 -84 29.600 -80C32 -86 33.400 -91 34 -96C31.600 -101 31.600 -108 35 -111C39 -112.600 41.600 -108.500 41.400 -103C44.600 -101.600 48 -103.600 48.600 -107.400C50.400 -103.600 53.400 -103.200 55.400 -103.600C54 -105.400 54.600 -107 55 -109C57 -105 59.400 -104.800 61.200 -105.400C60.400 -107 61 -108.400 61.400 -110C63 -106.400 65.600 -104.400 69.600 -104.600C67.400 -106.800 69 -109.400 66.500 -112Z'), smooth=False)
+    s.over(np.broadcast_to(c('#06090f'), (s.h, s.w, 3)), hair_)
+    lo, md, hi = c('#05070c'), c('#141d2b'), c('#5b738c')
+    top = at_((42, -137))
+    keep = s.im.copy()
+    for p in sorted(inside(hair_, 2600), key=lambda p: -np.hypot(*(p - top))):
+        v = p - top
+        a = np.arctan2(v[1] + 26, v[0] * 1.05)
+        gloss = np.exp(-((np.hypot(v[0] * 0.8, v[1]) - 74) / 26) ** 2)
+        lit = np.clip(0.1 + 0.62 * gloss + 0.24 * np.clip(v[0] / 90, 0, 1), 0.04, 1) * rng.uniform(0.35, 1.2)
+        s.stroke(bend(p, a + rng.normal(0, 0.07), rng.uniform(26, 52), 0.35 * np.sign(v[0]) * np.clip(1 - v[1] / 200, 0, 1), 7), rng.uniform(1.2, 2.6), (lo + (md - lo) * min(lit, 1), md + (hi - md) * np.clip(lit, 0, 1)), taper=4)
+    s.im[...] = np.where((hair_ > 127)[..., None], s.im, keep)
+    ec, *_ = solid(ear, ('#4a3338', '#9a6c5a', '#cf9f80'), RIM, 16, seed=62)
+    s.over(ec, ear)
+    ink_ = c('#141016')
+    e = at_((57.4, -99.6))
+    s.stroke(spline([e + (-9, -2), e + (0, 3), e + (10, -3)]), 3.6, (ink_, ink_), taper=8, root=0.5)
+    m = at_((60, -89.6))
+    s.stroke(spline([m + (-9, -1), m + (-2, 2), m + (5, -1)]), 2.4, (c('#5a2f30'), c('#5a2f30')), taper=8, root=0.5)
+
+
+def side(s):
+    """옆으로 앉은 몸. 오른쪽을 봅니다."""
+    limb(s, [(1090, 900), (1216, 866), (1300, 900), (1226, 948), (1130, 956)], (38, 42, 38, 32, 28), JEAN, '#bfe0dc', 900, 63, 0.6)
+    limb(s, [(1060, 912), (1180, 886), (1282, 920), (1196, 962), (1090, 964)], (44, 48, 42, 34, 30), JEAN, RIM, 1000, 64, 0.8)
+    body = [(1048, 536), (1006, 568), (984, 632), (970, 720), (964, 810), (966, 890), (976, 966), (1060, 976), (1150, 968), (1160, 890), (1162, 790), (1160, 700), (1150, 620), (1128, 566), (1098, 536)]
+    m = s.mask(body)
+    z = folds(s, [([(1120, 620), (1132, 740), (1120, 860), (1130, 940)], 26, 5), ([(1010, 640), (1000, 760), (1008, 880)], 24, 4.6), ([(1040, 900), (1090, 920), (1140, 900)], 16, 4)])
+    col, *_ = solid(m, TEE, RIM, 62, z, rim_gain=0.6, seed=65)
+    s.over(col, m)
+    dab(s, m, col, 5000, lambda p: np.pi / 2 + (p[0] - 1066) / 700, (10, 30), (1, 3.2), 0.09)
+
+
+SLEEVE = 340
+
+
+def sleeve(s):
+    """곧게 편 소매. 화면이 팔꿈치에서 굽힙니다. 왼쪽 끝이 어깨입니다."""
+    limb(s, [(134, 100), (134 + SLEEVE / 2, 100), (134 + SLEEVE, 100)], (33, 33, 30, 27, 24), TEE, RIM, 1500, 66, 0.7)
+
+
+def hand(s, point=False):
+    """소매 끝의 손. (100, 100)이 손목이고 오른쪽으로 뻗습니다. point 면 검지로 가리킵니다."""
+    skin = ('#5a3f3c', '#b08069', '#eac09c')
+    palm = [(84, 84), (104, 78), (124, 80), (136, 90), (136, 106), (122, 118), (100, 120), (84, 116)]
+    fingers = [([(128, 88), (154, 86), (184, 84)], (8, 7.4, 6.2)), ([(130, 98), (144, 100), (138, 108)], (8, 7.6, 6.6)), ([(126, 106), (138, 110), (130, 116)], (7.6, 7, 6))] if point else \
+              [([(126, 86), (146, 86), (160, 94)], (8, 7.6, 6.4)), ([(128, 95), (150, 97), (163, 106)], (8.2, 7.8, 6.4)), ([(126, 104), (146, 108), (157, 116)], (8, 7.4, 6)), ([(120, 111), (136, 117), (145, 124)], (7.2, 6.6, 5.6))]
+    limb(s, [(104, 84), (118, 70), (134, 68)] if not point else [(104, 86), (120, 76), (134, 80)], (8, 7.4, 6), skin, RIM, 60, 67, 0.6)
+    m = s.mask(palm)
+    col, *_ = solid(m, skin, RIM, 26, seed=68, rim_gain=0.6)
+    s.over(col, m)
+    dab(s, m, col, 220, lambda p: 0.1, (5, 12), (1, 2.4), 0.05)
+    for i, (pts, ws) in enumerate(fingers):
+        limb(s, pts, ws, skin, RIM, 60, 69 + i, 0.6)
+    for pts, _ in fingers[1:]:  # 손가락 사이
+        s.stroke(np.asarray(spline(pts)) - (0, 7), 1.3, (c('#4a3130'), c('#6b4a42')), taper=9)
+
+
+def lap(s):
+    """무릎에 얹은 노트북. 표지의 노트북과 같은 각도로, 뒤판의 사과가 바깥을 봅니다. 경첩의 가까운 모서리가 (300, 300)입니다."""
+    import portrait as me
+    from brush import bezier
+    o, deck, wide, up = np.array([300, 300.0]), np.array([-124, 6.0]), np.array([62, -56.0]), np.array([32, -132.0])
+    poly = lambda *q: s.mask([o + deck * a + wide * b + up * h for a, b, h in q], smooth=False)
+    edge = s.mask([o, o + deck, o + deck + (0, 8), o + (0, 8)], smooth=False)
+    s.over(np.broadcast_to(c('#05070c'), (s.h, s.w, 3)), edge)
+    top = poly((0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0))
+    s.over(np.broadcast_to(c('#59657a'), (s.h, s.w, 3)), top)
+    for i in range(5):
+        for j in range(11):
+            a, b = 0.1 + i * 0.1, 0.09 + j * 0.076
+            q = poly((a, b, 0), (a + 0.078, b, 0), (a + 0.078, b + 0.06, 0), (a, b + 0.06, 0))
+            s.over(np.broadcast_to(c('#0c1018') * rng.uniform(0.8, 1.5), (s.h, s.w, 3)), q)
+    s.stroke(np.array([o + deck, o + deck * 0.5, o]), 1.6, (c(RIM) * 0.5, c(RIM) * 0.3), taper=9, root=1)
+    lid = poly((0, 0, 0), (0, 1, 0), (0, 1, 0.96), (0, 0.94, 1), (0, 0.06, 1), (0, 0, 0.96))
+    yy, xx = np.mgrid[0:s.h, 0:s.w] / K
+    apple = o + wide * 0.5 + up * 0.5
+    halo = np.exp(-((xx - apple[0]) ** 2 + (yy - apple[1]) ** 2) / 30 ** 2)[..., None]
+    lit = np.clip((o[1] - yy) / 190, 0, 1)[..., None]
+    col = c('#0b0e15') + (c('#33405a') - c('#0b0e15')) * lit * 0.8 + (c('#e9f0ff') - c('#0b0e15')) * halo * 0.34
+    s.over(col, lid)
+    dab(s, lid, col, 900, lambda p: -0.74, (8, 22), (1, 2.4), 0.07, 0.04)
+    s.stroke(np.linspace(o + up, o + up + wide, 30), 1.5, (c(RIM) * 0.8, c(RIM) * 0.4), taper=9, root=1)
+    s.stroke(np.linspace(o, o + up, 30), 1.5, (c(RIM) * 0.3, c(RIM) * 0.7), taper=9, root=1)
+    fruit = np.zeros((s.h, s.w), np.uint8)
+    for part in (me.APPLE, me.LEAF):
+        q = np.concatenate([bezier(np.array(v, float), np.linspace(0, 1, 16)) for v in part])
+        pts = apple + wide / 62 * (q[:, :1] * 11) + up / 132 * (q[:, 1:] * 12.5)
+        cv2.fillPoly(fruit, [np.round(pts * K * 16).astype(np.int32)], 255, cv2.LINE_AA, 4)
+    s.over(np.broadcast_to(c('#fbf8ee'), (s.h, s.w, 3)), fruit)
+
+
+# ── 쌓기 ──────────────────────────────────────────────────────────────
+STAGE = (540, 240, 1740, 1010)  # 화면이 다시 쌓는 칸
+GROUND = 780  # 이 위로는 땅이 없습니다
+# 부위: 칠하는 함수, 화면이 돌리는 축. 고양이는 크게 칠해 줄입니다.
+seat = lambda x, y: tuple(SEAT @ (x, y, 1))
+PARTS = {
+    'body': (person, (1084, 966)), 'head': (hair, (1084, 484)), 'scarf': (scarf, (1084, 530)), 'flow': (scarf_tail, (1150, 548)),
+    'side': (side, (1070, 966)), 'profile': (profile, (1084, 484)), 'sleeve': (sleeve, (134, 100)),
+    'hand': (lambda s: hand(s), (92, 100)), 'point': (lambda s: hand(s, True), (92, 100)),
+    'laptop': (laptop, (679, 958)), 'lap': (lap, (300, 300)), 'ball': (ball, BALL[:2]),
+    'cat': (lambda s: cat(s, 'body'), seat(1475, 976)), 'cathead': (lambda s: cat(s, 'head'), seat(1472, 690)), 'catband': (lambda s: cat(s, 'band'), seat(1473, 694)),
+    'tail': (lambda s: tail(s, [(100, 100), (100 + TAIL / 2, 100), (100 + TAIL, 100)]), (100, 100)),
+}
+STILL = ['body', 'laptop', 'ball', None, 'cat', 'cathead', 'catband', 'head', 'flow', 'scarf']  # 멈춘 그림에서 쌓는 순서. None 은 말아 둔 꼬리입니다
+
+
+def layer(name):
     s = Canvas()
-    ground(s)
-    grass(s, -6, 60, 9000, 40, tips=1.1)
-    person(s)
-    laptop(s)
-    ball(s)
-    grass(s, 58, 74, 1500, 30, tips=1.1)
-    big = Canvas()
-    cat(big)
-    lay(s, small(big))
-    hair(s)
-    scarf_tail(s)
-    scarf(s)
-    flowers(s)
-    grass(s, 66, 350, 27000, 46)
-    return s
+    PARTS[name][0](s)
+    if name.startswith('cat'):
+        s.im = small(s)
+    return s.im
+
+
+def paint():
+    back, front = Canvas(), Canvas()
+    ground(back)
+    grass(back, -6, 74, 10500, 38, tips=1.1)
+    flowers(front)
+    grass(front, 62, 350, 27400, 46)
+    parts = {name: layer(name) for name in PARTS}
+    rest = Canvas()
+    tail(rest, REST)
+    s = Canvas()
+    s.im, s.wind = back.im.copy(), back.wind.copy()
+    for name in STILL:
+        lay(s, small(rest) if name is None else parts[name])
+    a = front.im[..., 3:] > 90
+    lay(s, front.im)
+    s.wind = np.where(a, front.wind, s.wind)
+    wind = np.where(a, front.wind, back.wind)
+    return s, back, front, parts, wind
 
 
 def clouds(n=900):
@@ -599,34 +736,52 @@ if __name__ == '__main__':
         Image.fromarray(cv2.cvtColor(clouds(), cv2.COLOR_BGRA2RGBA)).save(OUT / 'sky.webp', quality=40, alpha_quality=45, method=6)
         Image.fromarray(cv2.cvtColor(galaxy(), cv2.COLOR_BGRA2RGBA)).save(OUT / 'galaxy.webp', quality=40, alpha_quality=100, method=6)
         sys.exit()
-    s = paint()
-    rest, straight = Canvas(), Canvas()
-    tail(rest, REST)
-    tail(straight, [(100, 100), (100 + TAIL / 2, 100), (100 + TAIL, 100)])
+    from PIL import Image
+    s, back, front, parts, wind = paint()
+
+    def shrink(im, w, h):
+        """줄이고, 겹쳐 그릴 때 테두리가 검어지지 않게 색을 되살립니다."""
+        im = cv2.resize(im.astype(np.float32), (w, h), interpolation=cv2.INTER_AREA)
+        im[..., :3] = np.where(im[..., 3:] > 0, im[..., :3] * 255 / np.maximum(im[..., 3:], 1), 0)
+        return np.clip(im, 0, 255).astype(np.uint8)
+
+    # 부위를 한 장에 모읍니다. 줄마다 왼쪽부터 채웁니다.
+    cuts, x, y, row = {}, 2, 2, 0
+    WIDE = 1400
+    crops = {}
+    for name, im in parts.items():
+        ys, xs = np.nonzero(im[..., 3] > 6)
+        box = [int(xs.min() / K) - 3, int(ys.min() / K) - 3, int(xs.max() / K) + 4, int(ys.max() / K) + 4]
+        x0, y0, x1, y1 = (int(v * K) for v in box)
+        crops[name] = (box, shrink(im[max(0, y0):y1, max(0, x0):x1], box[2] - box[0], box[3] - box[1]))
+    for name in sorted(crops, key=lambda n: -crops[n][1].shape[0]):
+        box, im = crops[name]
+        h, w = im.shape[:2]
+        if x + w + 2 > WIDE:
+            x, y, row = 2, y + row + 4, 0
+        px, py = PARTS[name][1]
+        cuts[name] = [x, y, w, h, round(float(px) - box[0], 1), round(float(py) - box[1], 1), round(float(px), 1), round(float(py), 1)]  # 그림 안의 자리, 크기, 축, 언덕에서 축이 놓이는 자리
+        crops[name] = (x, y, im)
+        x, row = x + w + 4, max(row, h)
+    atlas = np.zeros((y + row + 2, WIDE, 4), np.uint8)
+    for x, y, im in crops.values():
+        atlas[y:y + im.shape[0], x:x + im.shape[1]] = im
     if len(sys.argv) > 1:
-        lay(s, small(rest))
         a = s.im[..., 3:] / 255.0
         out = sky() * (1 - a) + s.im[..., :3]
         g = cv2.resize(galaxy(), (s.w, s.h)).astype(float)
-        g[..., 3:] *= 1 - a * 255 / 255
+        g[..., 3:] *= 1 - a
         out = out + (g[..., :3] - out) * g[..., 3:] / 255 * 0.8
         cv2.imwrite(sys.argv[1], cv2.resize(out.astype(np.uint8), (1800, 900), interpolation=cv2.INTER_AREA))
-        cv2.imwrite(sys.argv[1].replace('.png', '-wind.png'), cv2.resize(s.wind, (1200, 600)))
-    else:
-        im = s.im.astype(np.float32)
-        im = cv2.resize(im, (W, H), interpolation=cv2.INTER_AREA)
-        a = im[..., 3:]
-        im[..., :3] = np.where(a > 0, im[..., :3] * 255 / np.maximum(a, 1), 0)
-        cv2.imwrite(str(OUT / 'hill.webp'), np.clip(im, 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 82])
-        w = cv2.GaussianBlur(cv2.resize(s.wind, (W // 4, H // 4), interpolation=cv2.INTER_AREA), (0, 0), 5)
-        cv2.imwrite(str(OUT / 'hill-wind.webp'), w, [cv2.IMWRITE_WEBP_QUALITY, 80])
-        def cut(im, box, name, width):
-            x0, y0, x1, y1 = (int(v * K) for v in box)
-            im = im[y0:y1, x0:x1].astype(np.float32)
-            im = cv2.resize(im, (width, round(width * im.shape[0] / im.shape[1])), interpolation=cv2.INTER_AREA)
-            im[..., :3] = np.where(im[..., 3:] > 0, im[..., :3] * 255 / np.maximum(im[..., 3:], 1), 0)
-            cv2.imwrite(str(OUT / name), np.clip(im, 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 82])
-
-        # 자리는 src/app/about/NightHill.tsx 의 TAIL, REST 와 같습니다
-        cut(straight.im, (60, 40, 60 + TAIL + 100, 160), 'hill-tail.webp', 480)
-        cut(small(rest), (1490, 830, 1680, 990), 'hill-tail-rest.webp', 380)
+        a = atlas[..., 3:] / 255.0
+        cv2.imwrite(sys.argv[1].replace('.png', '-parts.png'), (atlas[..., :3] * a + np.array(c('#3a5a68')) * (1 - a)).astype(np.uint8))
+        sys.exit()
+    save = lambda im, name, q: cv2.imwrite(str(OUT / name), im, [cv2.IMWRITE_WEBP_QUALITY, q])
+    save(shrink(s.im, W, H), 'hill.webp', 82)
+    save(cv2.GaussianBlur(cv2.resize(wind, (W // 4, H // 4), interpolation=cv2.INTER_AREA), (0, 0), 5), 'hill-wind.webp', 80)
+    save(atlas, 'hill-parts.webp', 86)
+    x0, _, x1, y1 = STAGE
+    band = [shrink(im[int(GROUND * K):int(y1 * K), int(x0 * K):int(x1 * K)], x1 - x0, y1 - GROUND) for im in (back.im, front.im)]
+    save(np.vstack(band), 'hill-ground.webp', 82)
+    to = Path(__file__).resolve().parents[2] / 'src/app/about/hill.json'
+    to.write_text(json.dumps({'size': [WIDE, atlas.shape[0]], 'stage': STAGE, 'ground': GROUND, 'parts': cuts}) + '\n')

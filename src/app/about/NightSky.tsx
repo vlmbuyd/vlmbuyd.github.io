@@ -2,7 +2,8 @@
 /**
  * 밤 언덕 위의 하늘. 은하수(galaxy.webp)와 옅은 구름(sky.webp)은 CSS 로 천천히 흐르고, 별과 유성은 이 캔버스가 그립니다.
  * - 별은 저마다 다른 빠르기로 반짝이고, 마우스가 다가가면 밝아집니다.
- * - 천칭자리는 실제 별 자리와 밝기대로 놓고, 하늘이 보이면 선이 하나씩 그어집니다. 다가가면 더 밝아지고 이름이 떠오릅니다.
+ * - 별은 동그란 점이 아니라 물감이 번진 얼룩(blot)으로 찍어, 뒤에 칠한 은하수에 묻어나게 합니다.
+ * - 천칭자리는 실제 별 자리와 밝기대로 놓고, 별 가루를 흩뿌려 옅게 잇습니다. 다가가면 또렷해지고 이름이 떠오릅니다.
  * - 유성은 이따금 하나씩 떨어지고, 드물게 몇 개가 잇달아 떨어집니다. 하늘을 누르면 그 자리에서 하나가 떨어집니다.
  * 화면 밖이거나 탭이 가려지거나 화면을 옮기는 동안에는 쉬고, 움직임 줄이기 설정에서는 한 장만 그립니다.
  */
@@ -21,6 +22,29 @@ const STARS: Star[] = Array.from({ length: 230 }, () => {
 /** 천칭자리의 별. [적경(도), 적위(도), 등급] 순서로 알파, 베타, 감마, 시그마, 입실론, 타우입니다. */
 const LIBRA: [number, number, number][] = [[222.72, -16.04, 2.75], [229.25, -9.38, 2.61], [233.88, -14.79, 3.91], [226.02, -25.28, 3.29], [234.26, -28.14, 3.58], [234.66, -29.78, 3.66]];
 const LINES = [[3, 0], [0, 1], [1, 2], [2, 0], [2, 4], [4, 5]];
+/** 두 별 사이에 흩뿌린 가루. [선을 따라간 자리, 옆으로 비낀 정도, 크기, 진하기] */
+const DUST = LINES.map(() => Array.from({ length: 46 }, () => [rnd(), (rnd() + rnd() + rnd() - 1.5) * 2.6, 0.7 + rnd() ** 3 * 1.8, 0.35 + rnd() * 0.65]));
+const BLOT = 64;
+/** 물감이 번진 별 하나. 가운데는 밝고 가장자리는 고르지 않게 흐려집니다. */
+function blot(color: string) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = BLOT;
+  const c = cv.getContext('2d')!;
+  const spot = (x: number, y: number, r: number, a: number) => {
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, color);
+    g.addColorStop(0.35, `${color}70`);
+    g.addColorStop(1, `${color}00`);
+    c.globalAlpha = a;
+    c.fillStyle = g;
+    c.fillRect(0, 0, BLOT, BLOT);
+  };
+  const m = BLOT / 2;
+  spot(m, m, m, 0.3);
+  for (let i = 0; i < 9; i++) spot(m + (rnd() - 0.5) * 15, m + (rnd() - 0.5) * 15, 5 + rnd() * 8, 0.28);
+  spot(m, m, 8, 1);
+  return cv;
+}
 const REACH = 150; // 마우스가 별을 깨우는 거리
 
 export default function NightSky() {
@@ -38,6 +62,9 @@ export default function NightSky() {
     let shower = 0;
     let glow = 0;
     let meteors: Meteor[] = [];
+    const [warm, cool] = ['#ffe9bd', '#eef3ff'].map((color) => Array.from({ length: 5 }, () => blot(color)));
+    /** r 은 또렷한 가운데의 반지름쯤입니다. */
+    const dab = (kind: HTMLCanvasElement[], i: number, x: number, y: number, r: number) => c.drawImage(kind[i % kind.length], x - r * 5, y - r * 5, r * 10, r * 10);
     const mouse = { x: 0, y: 0, on: 0, goal: 0 };
     const drift = { x: 0, y: 0 };
 
@@ -64,44 +91,32 @@ export default function NightSky() {
       });
       const near = mouse.on * Math.max(0, 1 - Math.hypot(cx - mouse.x, cy - mouse.y) / (k * 19));
       glow += (Math.min(1, near * 1.8) - glow) * 0.08;
-      c.lineCap = 'round';
-      c.strokeStyle = '#ffe9bd';
       LINES.forEach(([a, b], i) => {
-        const u = still ? 1 : Math.min(1, Math.max(0, clock / 0.7 - 0.8 - i * 0.8));
+        const u = still ? 1 : Math.min(1, Math.max(0, clock / 0.9 - 0.8 - i * 0.7));
         if (!u) return;
         const [[x, y], [x2, y2]] = [at[a], at[b]];
         const d = Math.hypot(x2 - x, y2 - y);
-        const gap = Math.min(9, d * 0.16); // 별에는 닿지 않게 조금 떼어 긋습니다
         const [ux, uy] = [(x2 - x) / d, (y2 - y) / d];
-        const far = gap + (d - gap * 2) * (1 - (1 - u) ** 3);
-        c.globalAlpha = 0.34 + glow * 0.5 + 0.05 * Math.sin(clock * 0.8 + i);
-        c.lineWidth = 1 + glow * 0.5;
-        c.beginPath();
-        c.moveTo(x + ux * gap, y + uy * gap);
-        c.quadraticCurveTo(x + ux * far * 0.5 - uy * 1.6, y + uy * far * 0.5 + ux * 1.6, x + ux * far, y + uy * far);
-        c.stroke();
+        const many = Math.min(DUST[i].length, Math.round(d / 3.4));
+        for (let j = 0; j < many; j++) {
+          const [s, off, r, a] = DUST[i][j];
+          const shown = Math.min(1, Math.max(0, u * 1.3 - s) * 5);
+          const mid = 0.42 + 0.58 * Math.abs(s * 2 - 1) ** 1.3; // 별 가까이에서 짙고 가운데로 갈수록 스러집니다
+          c.globalAlpha = Math.min(1, shown * a * mid * (0.5 + glow * 0.5 + 0.1 * Math.sin(clock * 1.1 + j)));
+          dab(warm, j, x + ux * d * s - uy * off, y + uy * d * s + ux * off, r * (0.55 + glow * 0.15));
+        }
       });
       at.forEach(([x, y], i) => {
         const beat = 0.5 + 0.5 * Math.sin(clock * (0.9 + i * 0.17) + i * 2.1);
-        const r = (4.6 - LIBRA[i][2]) * (wide ? 1.15 : 0.85) + 0.5 + glow * 0.8;
-        const halo = c.createRadialGradient(x, y, 0, x, y, r * 6);
-        halo.addColorStop(0, '#ffe9bd70');
-        halo.addColorStop(1, '#ffe9bd00');
-        c.globalAlpha = 0.5 + 0.3 * beat + glow * 0.2;
-        c.fillStyle = halo;
-        c.beginPath();
-        c.arc(x, y, r * 6, 0, 7);
-        c.fill();
-        c.globalAlpha = 0.8 + 0.2 * beat;
-        c.fillStyle = '#fff3d6';
-        c.beginPath();
-        c.arc(x, y, r * (0.92 + 0.12 * beat), 0, 7);
-        c.fill();
+        const r = (4.6 - LIBRA[i][2]) * (wide ? 0.95 : 0.7) + 0.7 + glow * 0.5;
+        c.globalAlpha = 0.68 + 0.2 * beat + glow * 0.12;
+        dab(warm, i, x, y, r * (0.95 + 0.1 * beat));
       });
       if (glow > 0.03) {
         c.globalAlpha = glow * 0.9;
         c.font = `${wide ? 25 : 18}px 'Nanum Pen Script', sans-serif`;
         c.textAlign = 'center';
+        c.fillStyle = '#fff3d6';
         c.fillText('천칭자리', cx + k * (wide ? 2.4 : 0), cy + k * 13.6 - glow * 5);
       }
     };
@@ -117,22 +132,7 @@ export default function NightSky() {
         const a = Math.min(1, o.a * (0.42 + 0.75 * beat) + near * 0.7);
         const r = o.r * (0.85 + 0.3 * beat + near * 0.7);
         c.globalAlpha = a;
-        c.fillStyle = o.warm ? '#ffe9bd' : '#eef3ff';
-        c.beginPath();
-        c.arc(x, y, r, 0, 7);
-        c.fill();
-        if (o.r > 1.15) {
-          const l = r * (2.6 + 3.4 * beat * beat + near * 3); // 큰 별에는 네 갈래 빛이 번집니다
-          c.globalAlpha = a * (0.22 + 0.5 * beat * beat);
-          c.lineWidth = 0.7;
-          c.strokeStyle = c.fillStyle;
-          c.beginPath();
-          c.moveTo(x - l, y);
-          c.lineTo(x + l, y);
-          c.moveTo(x, y - l * 1.15);
-          c.lineTo(x, y + l * 1.15);
-          c.stroke();
-        }
+        dab(o.warm ? warm : cool, i, x, y, r * 0.95);
       }
       libra();
       for (const m of meteors) {
@@ -203,6 +203,8 @@ export default function NightSky() {
       place(e);
       if (mouse.y < h * 0.7) fall(mouse.x, mouse.y, 1.25);
     };
+    // 언덕에 앉은 내가 하늘을 가리키면 그쪽으로 별이 하나 떨어집니다.
+    const wish = () => fall(w * (0.8 + Math.random() * 0.12), h * (0.1 + Math.random() * 0.12), 1.3);
     const io = new IntersectionObserver(([e]) => {
       seen = e.isIntersecting;
       wake();
@@ -215,6 +217,7 @@ export default function NightSky() {
       night.addEventListener('pointerleave', leave);
       night.addEventListener('pointerup', tap);
       document.addEventListener('visibilitychange', wake);
+      window.addEventListener('hill:point', wish);
     }
     return () => {
       cancelAnimationFrame(raf);
@@ -224,6 +227,7 @@ export default function NightSky() {
       night.removeEventListener('pointerleave', leave);
       night.removeEventListener('pointerup', tap);
       document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('hill:point', wish);
     };
   }, []);
 
