@@ -6,6 +6,8 @@
  * '공부 대화로 노트 만들기' 에 AI 가 정리한 노트를 붙여 넣으면 새 study 초안이 됩니다.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { desktop } from '@/lib/desktop';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
@@ -15,13 +17,17 @@ import { askPersist, deleteDraft, getDraft, listDrafts, newId, putDraft, type Dr
 import { readMeta, reviewLabel, reviewPreset, splitPost, writeMeta } from './lib/frontmatter';
 import { fetchPost } from './lib/publish';
 import { markdownToDoc } from './lib/markdown';
-import Edit, { slugify } from './Edit';
+import Edit from './Edit';
+import { slugify } from './lib/slug';
 import s from './write.module.css';
 import Setup from './editor/Setup';
 import ImportNote from './editor/ImportNote';
 import n from './editor/import.module.css';
 import type { Place } from './lib/place';
 import { excerptOf, isSaved, savedDrafts } from './lib/drafts';
+
+const Workspace = dynamic(() => import('./desktop/Workspace'), { ssr: false });
+const LAST = 'desktop:last';
 
 /** 예전 판에서 남은 '발행 뒤 고침' 사본을 발행된 글과 견주려고 읽습니다. */
 const publishedOf = async (path: string) => splitPost((await fetchPost(path)).text);
@@ -37,7 +43,7 @@ function readBack() {
 /** 시리즈의 다음 회차. page.tsx 가 빌드할 때 계산합니다. */
 export type SeriesNext = { seriesOrder: number; slugPrefix?: string; motif?: string; color?: string };
 
-export type PostIndex = { path: string; slug: string; title: string; category: string; date: string };
+export type PostIndex = { sha?: string; path: string; slug: string; title: string; category: string; date: string; series?: string };
 
 function setQuery(q: Record<string, string> | null) {
   const url = new URL(location.href);
@@ -100,23 +106,32 @@ export default function Writer({
   // 미리 만든 HTML 이 목록을 잠깐 보여 주고 편집기로 바뀌면서 화면이 깜빡이던 것을 막습니다.
   const [ready, setReady] = useState(false);
   const router = useRouter();
+  useEffect(() => {
+    if (desktop && !open) return window.studio.onClose(async () => true);
+  }, [open]);
 
   // 발행한 글을 고치다 만 내용이 있을 때, 이어 쓸지 발행된 글로 새로 시작할지 묻습니다.
   const [resume, setResume] = useState<Draft | null>(null);
 
-  const refresh = useCallback(() => {
+  const refresh = useCallback(async () => {
     setReady(true);
+    if (desktop) return; // 앱의 목록은 Workspace 가 읽습니다.
     // 빈 새 글과 고친 것 없는 발행 글은 임시 저장에 남기지 않습니다.
     return savedDrafts(undefined, publishedOf).then(setDrafts);
   }, []);
 
   const openDraft = useCallback((d: Draft) => {
     setOpen(d);
+    setResume(null);
+    setError('');
     setQuery({ d: d.id });
     // 목록을 내려 본 자리 그대로 열리면 화면이 바닥에 걸려 있으니, 글은 늘 맨 위에서 엽니다.
     window.scrollTo(0, 0);
     askPersist();
   }, []);
+
+  /** 사이드바 목록보다 저장된 내용이 새로울 수 있어 다시 읽어 엽니다. */
+  const openLatest = useCallback(async (d: Draft) => openDraft((await getDraft(d.id)) ?? d), [openDraft]);
 
   const openPost = useCallback(
     async (path: string, fresh = false) => {
@@ -124,20 +139,21 @@ export default function Writer({
       setResume(null);
       const mine = (await listDrafts()).filter((d) => d.path === path);
       const kept = mine.find(isSaved);
-      if (kept && !fresh) return setResume(kept);
-      // 고친 것 없는 사본이나 새로 시작하기로 한 사본은 지우고, 늘 지금 발행된 글을 엽니다.
-      for (const d of mine) await deleteDraft(d.id);
+      if (kept && !fresh) {
+        setOpen(null);
+        return setResume(kept);
+      }
+      // 최신 글을 받아 저장한 다음에만 이전 사본을 지웁니다.
       setBusy(path);
       try {
-        const { text } = await fetchPost(path);
+        const { text, sha } = await fetchPost(path);
         const { frontMatter, body } = splitPost(text);
         const meta = readMeta(frontMatter);
         const now = Date.now();
-        const { gitBlobSha } = await import('./lib/publish');
         const d: Draft = {
           id: newId(),
           path,
-          sha: await gitBlobSha(text),
+          sha,
           slug: path.split('/').pop()!.replace(/\.md$/, ''),
           frontMatter,
           body,
@@ -149,6 +165,7 @@ export default function Writer({
           published: { frontMatter, body },
         };
         await putDraft(d);
+        for (const old of mine) await deleteDraft(old.id);
         openDraft(d);
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
@@ -232,7 +249,15 @@ export default function Writer({
     else if (p.has('new')) {
       const d = blank(p, seriesNext);
       putDraft(d).then(() => openDraft(d));
-    } else refresh();
+    } else {
+      // 앱은 마지막에 쓰던 페이지에서 다시 시작합니다.
+      let last = '';
+      try {
+        last = desktop ? (localStorage.getItem(LAST) ?? '') : '';
+      } catch {}
+      if (last) getDraft(last).then((d) => (d ? openDraft(d) : refresh()));
+      else refresh();
+    }
   }, [openDraft, openPost, openRepoDraft, refresh, seriesNext]);
 
   const shown = useMemo(() => {
@@ -240,6 +265,63 @@ export default function Writer({
     const list = q ? posts.filter((p) => (p.title + p.slug).toLowerCase().includes(q)) : posts;
     return list.slice(0, q ? 50 : 12);
   }, [posts, query]);
+
+  useEffect(() => {
+    if (!desktop || (!open && !ready)) return;
+    try {
+      if (open) localStorage.setItem(LAST, open.id);
+      else localStorage.removeItem(LAST);
+    } catch {}
+  }, [open, ready]);
+  const built = useMemo(() => [...posts, ...repoDrafts], [posts, repoDrafts]);
+  const home = useCallback(() => {
+    setOpen(null);
+    setResume(null);
+    setError('');
+    setReady(true);
+    setQuery(null);
+  }, []);
+  const create = useCallback(async (preset?: URLSearchParams) => {
+    const d = blank(preset, seriesNext);
+    await putDraft(d);
+    openDraft(d);
+    return d;
+  }, [openDraft, seriesNext]);
+
+  function resumeCard() {
+    if (!resume) return null;
+    const at = new Date(resume.updatedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return (
+      <div className={clsx('wrap', s.resume)}>
+        <section id="resume" data-path={resume.path} className={s.resumeCard}>
+          <h2>고치던 내용이 있어요</h2>
+          <p>
+            <b>{resume.title || '제목 없음'}</b>
+            <br />
+            {at}에 고치다 멈춘 내용이에요. 아직 발행하지 않았어요.
+          </p>
+          <div className={s.resumeActions}>
+            <button type="button" id="resume-continue" className={s.primary} onClick={() => openDraft(resume)}>
+              이어 쓰기
+            </button>
+            <button type="button" id="resume-fresh" className={s.ghost} onClick={() => openPost(resume.path!, true)} disabled={!!busy}>
+              {busy ? '불러오는 중' : '발행된 글로 새로 시작'}
+            </button>
+          </div>
+          <p className="faint">새로 시작하면 고치던 내용은 지워져요. 블로그에 올라간 글은 그대로예요.</p>
+        </section>
+      </div>
+    );
+  }
+
+  if (desktop) {
+    if (!open && !ready && !resume) return <div className={s.opening} aria-busy="true" />;
+    return (
+      <Workspace built={built} places={places} current={open} busy={busy} error={error} onDraft={openLatest} onPost={openPost} onRepo={openRepoDraft} onNew={create} onHome={home}>
+        {open ? <Edit key={open.id} initial={open} places={places} onOpen={openDraft} onBack={home} /> : resume ? resumeCard() : null}
+      </Workspace>
+    );
+  }
 
   if (open) {
     return (
@@ -266,30 +348,7 @@ export default function Writer({
     );
   }
 
-  if (resume) {
-    const at = new Date(resume.updatedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    return (
-      <div className={clsx('wrap', s.resume)}>
-        <section id="resume" data-path={resume.path} className={s.resumeCard}>
-          <h2>고치던 내용이 있어요</h2>
-          <p>
-            <b>{resume.title || '제목 없음'}</b>
-            <br />
-            {at}에 고치다 멈춘 내용이에요. 아직 발행하지 않았어요.
-          </p>
-          <div className={s.resumeActions}>
-            <button type="button" id="resume-continue" className={s.primary} onClick={() => openDraft(resume)}>
-              이어 쓰기
-            </button>
-            <button type="button" id="resume-fresh" className={s.ghost} onClick={() => openPost(resume.path!, true)} disabled={!!busy}>
-              {busy ? '불러오는 중' : '발행된 글로 새로 시작'}
-            </button>
-          </div>
-          <p className="faint">새로 시작하면 고치던 내용은 지워져요. 블로그에 올라간 글은 그대로예요.</p>
-        </section>
-      </div>
-    );
-  }
+  if (resume) return resumeCard();
 
   if (!ready) return <div className={s.opening} aria-busy="true" />;
 

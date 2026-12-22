@@ -5,3 +5,7 @@ out/
 .env
 *.tsbuildinfo
 .next-static-history/
+
+desktop/dist/
+desktop/ui/
+desktop/build/

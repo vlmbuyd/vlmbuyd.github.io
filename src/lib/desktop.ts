@@ -1,0 +1,87 @@
+/** 일반 웹 빌드에는 앱 전용 기능을 켜지 않는다. */
+export const desktop = process.env.NEXT_PUBLIC_DESKTOP === '1';
+
+export type SiteState = { url: string; title: string; loading: boolean; back: boolean; forward: boolean; failed?: boolean };
+export type SiteAction = 'back' | 'forward' | 'reload' | 'browser';
+export type Release = { version: string; url: string };
+
+declare global {
+  interface Window {
+    studio: {
+      status(): Promise<string>;
+      ask(id: string, text: string, model?: string): Promise<{ error: string } | { text: string }>;
+      cancel(id: string): void;
+      token(value?: string | null): Promise<boolean>;
+      writing(): Promise<Record<string, string> | null>;
+      onClose(save: () => Promise<boolean>): () => void;
+      /** 앱 메뉴와 블로그 화면에서 온 부탁 (새 페이지, 설정, 편집기로 열기) */
+      onCommand(run: (name: string, arg?: string) => void): () => void;
+      /** 앱 안에 띄운 실제 블로그. 자리(bounds)를 비우면 숨깁니다. */
+      site: {
+        open(path: string): void;
+        bounds(rect: { x: number; y: number; width: number; height: number } | null): void;
+        go(action: SiteAction): void;
+        onState(run: (state: SiteState) => void): () => void;
+      };
+      /** 쓰는 글의 마크다운 사본을 두는 폴더 */
+      vault: {
+        save(note: { id: string; title: string; text: string; images: string[] }): Promise<string[]>;
+        image(name: string, bytes: Uint8Array): Promise<void>;
+        remove(id: string): Promise<void>;
+        open(): Promise<string>;
+      };
+      version(): Promise<string>;
+      update(): Promise<Release | null>;
+    };
+  }
+}
+
+/** Claude Code 가 받는 모델 별칭. 별칭은 늘 그 계열의 최신 모델을 가리킵니다. */
+export const CLAUDE_MODELS = [
+  { value: 'sonnet', label: 'Sonnet (기본, 빠르고 고르게)' },
+  { value: 'opus', label: 'Opus (긴 글과 어려운 부탁)' },
+  { value: 'haiku', label: 'Haiku (가장 빠르게)' },
+  { value: 'fable', label: 'Fable (가장 꼼꼼하게)' },
+] as const;
+export type ClaudeModel = (typeof CLAUDE_MODELS)[number]['value'];
+
+const MODEL = 'desktop:claude-model';
+const QUICK = 'desktop:ask-before-update';
+
+function read(key: string) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function write(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
+}
+
+export function claudeModel(): ClaudeModel {
+  const saved = read(MODEL);
+  return CLAUDE_MODELS.find((m) => m.value === saved)?.value ?? 'sonnet';
+}
+export const setClaudeModel = (model: ClaudeModel) => write(MODEL, model);
+
+/** 이미 올라간 글을 고쳤을 때 확인 창 없이 바로 올릴지. 새 글은 늘 확인 창을 거칩니다. */
+export const quickUpdate = () => read(QUICK) !== '1';
+export const setQuickUpdate = (on: boolean) => write(QUICK, on ? '0' : '1');
+
+export async function askClaude(text: string, signal?: AbortSignal) {
+  signal?.throwIfAborted();
+  const id = crypto.randomUUID();
+  const cancel = () => window.studio.cancel(id);
+  signal?.addEventListener('abort', cancel, { once: true });
+  try {
+    const answer = await window.studio.ask(id, text, claudeModel());
+    signal?.throwIfAborted();
+    if ('error' in answer) throw new Error(answer.error);
+    return answer.text;
+  } finally {
+    signal?.removeEventListener('abort', cancel);
+  }
+}

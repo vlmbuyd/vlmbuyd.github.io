@@ -6,7 +6,8 @@
  * 1. GitHub 토큰: 작업실 토큰이 writing-skill 도 읽을 수 있으면 그대로, 아니면 설정에 넣은 읽기 전용 토큰
  * 2. 폴더 고르기: 컴퓨터에 받아 둔 writing-skill 폴더를 직접 고릅니다. (토큰이 필요 없습니다)
  */
-import { OWNER } from '@/app/maps/github';
+import { desktop } from '@/lib/desktop';
+import { OWNER, token } from '@/app/maps/github';
 import { kvGet, kvSet } from './store';
 
 export const SKILL_REPO = 'writing-skill';
@@ -36,12 +37,26 @@ export function modeFor(category: string): Mode {
   return 'tech-blog';
 }
 
-export type Skill = { files: Record<string, string>; version: string; loadedAt: number; from: 'github' | 'folder' };
+export type Skill = { files: Record<string, string>; version: string; loadedAt: number; from: 'github' | 'folder' | 'local' };
 
 const KV = 'writing-skill';
 
 export async function cachedSkill() {
-  return kvGet<Skill>(KV);
+  const stored = await kvGet<Skill>(KV);
+  if (desktop && (!stored || stored.from === 'local')) return loadLocalSkill();
+  return stored;
+}
+
+export async function loadLocalSkill(): Promise<Skill | undefined> {
+  const files = await window.studio.writing();
+  if (!files) return;
+  return { files, version: 'Mac', loadedAt: Date.now(), from: 'local' };
+}
+
+export async function useLocalSkill() {
+  const skill = await loadLocalSkill();
+  if (skill) await kvSet(KV, { ...skill, files: {} });
+  return skill;
 }
 
 function read(key: string) {
@@ -69,7 +84,7 @@ async function tryToken(secret: string) {
 
 /** GitHub 에서 새로 읽어 옵니다. 실패하면 사람이 읽을 이유를 돌려줍니다. */
 export async function loadSkillFromGitHub(): Promise<Skill | string> {
-  const tokens = [read(SKILL_TOKEN_KEY), read(SITE_TOKEN_KEY)].filter(Boolean);
+  const tokens = (desktop ? [token()] : [read(SKILL_TOKEN_KEY), read(SITE_TOKEN_KEY)]).filter(Boolean);
   if (!tokens.length) return 'GitHub 토큰이 없어요. 설정에서 writing-skill 을 읽을 수 있는 토큰을 넣거나 폴더를 골라 주세요.';
   let last = 0;
   for (const t of tokens) {

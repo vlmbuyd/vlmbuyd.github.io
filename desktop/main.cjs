@@ -1,0 +1,206 @@
+const { app, BrowserWindow, dialog, ipcMain, net, protocol, safeStorage, screen, session, shell } = require('electron');
+const { createHash } = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { page, site, SESSION, isEditor, localFile, githubRoute, siteRoute } = require('./access.cjs');
+const claude = require('./claude.cjs');
+const menu = require('./menu.cjs');
+const { createSite } = require('./site.cjs');
+const update = require('./update.cjs');
+const vault = require('./vault.cjs');
+
+protocol.registerSchemesAsPrivileged([{ scheme: 'yuwol', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
+const ui = path.join(__dirname, 'ui');
+const releases = 'https://github.com/vlmbuyd/vlmbuyd.github.io/releases';
+let win;
+let blog;
+let secret = '';
+const pending = new Map();
+// 이름을 바꾸기 전에 쓴 초안과 설정은 기존 프로필에서 계속 읽습니다.
+const previousProfile = path.join(app.getPath('appData'), 'Yuwol Studio');
+if (app.isPackaged && fs.existsSync(previousProfile)) {
+  app.setPath('userData', previousProfile);
+  app.setPath('sessionData', previousProfile);
+}
+const tokenPath = path.join(app.getPath('userData'), 'github.bin');
+const windowPath = path.join(app.getPath('userData'), 'window.json');
+const vaultPath = () => path.join(app.getPath('documents'), '블로그 보관함');
+const send = (name, ...args) => { if (win && !win.isDestroyed()) win.webContents.send('studio:' + name, ...args); };
+
+function trusted(event) {
+  return win && !win.isDestroyed() && event.sender === win.webContents &&
+    event.senderFrame === win.webContents.mainFrame && isEditor(event.senderFrame.url);
+}
+function handle(name, fn) {
+  ipcMain.handle('studio:' + name, (event, ...args) => {
+    if (!trusted(event)) throw new Error('편집기에서만 사용할 수 있어요.');
+    return fn(...args);
+  });
+}
+
+function listen(name, fn) {
+  ipcMain.on('studio:' + name, (event, ...args) => { if (trusted(event)) fn(...args); });
+}
+
+/** 토큰 대신 표시를 보낸 요청에만, 허용한 길에서만 진짜 토큰을 붙입니다. */
+function guard(target, contents, allowed) {
+  target.webRequest.onBeforeSendHeaders({ urls: ['https://api.github.com/*'] }, (details, done) => {
+    const headers = details.requestHeaders;
+    const key = Object.keys(headers).find(k => k.toLowerCase() === 'authorization');
+    if (key && headers[key] === 'Bearer ' + SESSION) {
+      if (!secret || details.webContentsId !== contents()?.id || !allowed(details.url, details.method)) return done({ cancel: true });
+      headers[key] = 'Bearer ' + secret;
+    }
+    done({ requestHeaders: headers });
+  });
+}
+
+function installBridge() {
+  handle('status', () => claude.status());
+  handle('ask', async (id, prompt, model) => {
+    if (typeof id !== 'string' || pending.has(id) || pending.size >= 3) return { error: '진행 중인 작업이 끝난 뒤 다시 눌러 주세요.' };
+    const ctl = new AbortController();
+    pending.set(id, ctl);
+    try { return { text: await claude.ask(prompt, ctl.signal, model) }; }
+    catch (error) { return { error: error.message }; }
+    finally { pending.delete(id); }
+  });
+  listen('cancel', id => pending.get(id)?.abort());
+  handle('writing', async () => {
+    const dir = path.join(app.getPath('home'), '.local/share/agent-skills/writing');
+    const files = {};
+    const names = ['SKILL.md', 'voice/profile.md', 'voice/revisions.md', 'references/banned-patterns.md',
+      'references/editor.md', 'references/technical-writing.md', 'scripts/rules.mjs',
+      ...['essay', 'retrospective', 'tech-blog', 'polish'].map(name => 'references/modes/' + name + '.md')];
+    for (const name of names) {
+      try { files[name] = await fs.promises.readFile(path.join(dir, name), 'utf8'); } catch {}
+    }
+    return files['SKILL.md'] ? files : null;
+  });
+  handle('token', value => {
+    if (value === undefined) return !!secret;
+    if (value === null) {
+      fs.rmSync(tokenPath, { force: true });
+      secret = '';
+      return false;
+    }
+    if (typeof value !== 'string' || !/^[\w-]{10,512}$/.test(value) || !safeStorage.isEncryptionAvailable()) throw new Error('토큰을 저장할 수 없어요.');
+    fs.writeFileSync(tokenPath + '.tmp', safeStorage.encryptString(value), { mode: 0o600 });
+    fs.renameSync(tokenPath + '.tmp', tokenPath);
+    secret = value;
+    return true;
+  });
+  listen('site-open', pathname => blog?.open(pathname));
+  listen('site-bounds', rect => blog?.bounds(rect));
+  listen('site-go', action => blog?.go(action));
+  ipcMain.on('site:session', event => { event.returnValue = secret && event.senderFrame?.origin === site ? SESSION : ''; });
+  handle('vault-save', note => vault.save(vaultPath(), note));
+  handle('vault-image', (name, bytes) => vault.image(vaultPath(), name, bytes));
+  handle('vault-remove', id => vault.remove(vaultPath(), id, file => shell.trashItem(file)));
+  handle('vault-open', () => {
+    fs.mkdirSync(vaultPath(), { recursive: true });
+    return shell.openPath(vaultPath());
+  });
+  handle('version', () => app.getVersion());
+  handle('update', () => update.check(app.getVersion(), net.fetch));
+  guard(session.defaultSession, () => win?.webContents, githubRoute);
+}
+
+async function serve(request) {
+  const file = localFile(request.url, ui);
+  if (!file) return new Response(null, { status: 404 });
+  if (!fs.existsSync(file)) {
+    const { pathname } = new URL(request.url);
+    if (pathname.startsWith('/images/')) return net.fetch(site + pathname, { credentials: 'omit' });
+    return new Response(null, { status: 404 });
+  }
+  const response = await net.fetch(pathToFileURL(file).href);
+  if (!isEditor(request.url)) return response;
+  const headers = new Headers(response.headers);
+  const html = await response.text();
+  const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
+    .filter(match => match[1])
+    .map(match => "'sha256-" + createHash('sha256').update(match[1]).digest('base64') + "'");
+  headers.set('Content-Security-Policy', `default-src 'self'; script-src 'self' 'wasm-unsafe-eval' ${scripts.join(' ')}; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; img-src 'self' data: blob: https:; connect-src 'self' https://api.github.com https://vlmbuyd.github.io; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'`);
+  return new Response(html, { headers });
+}
+
+function external(url) {
+  const target = new URL(url);
+  if (target.protocol === 'yuwol:' && target.host === 'studio') return external(site + target.pathname + target.search + target.hash);
+  if (target.origin === site || target.origin === 'https://github.com') void shell.openExternal(target.href);
+}
+
+function createWindow() {
+  let last = {};
+  try { last = JSON.parse(fs.readFileSync(windowPath, 'utf8')); } catch {}
+  const seen = Number.isFinite(last.x) && screen.getAllDisplays().some(({ workArea: a }) => last.x < a.x + a.width - 80 && last.x + last.width > a.x + 80 && last.y >= a.y - 10 && last.y < a.y + a.height - 80);
+  win = new BrowserWindow({
+    width: 1360, height: 900, ...(seen ? { x: last.x, y: last.y, width: last.width, height: last.height } : {}),
+    minWidth: 860, minHeight: 580, show: false, title: '블로그', backgroundColor: '#121110',
+    titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 16, y: 18 },
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false },
+  });
+  blog = createSite({ win, send, guard: (target, contents) => guard(target, () => (contents.isDestroyed() ? undefined : contents), siteRoute) });
+  menu.context(win.webContents);
+  win.webContents.setWindowOpenHandler(({ url }) => { external(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (event, url) => {
+    if (!isEditor(url)) { event.preventDefault(); external(url); }
+  });
+  win.webContents.on('will-attach-webview', event => event.preventDefault());
+  win.webContents.on('did-start-navigation', (_event, _url, inPlace) => {
+    if (!inPlace) for (const ctl of pending.values()) ctl.abort();
+  });
+  let closing = false;
+  let saved = false;
+  win.on('close', event => {
+    if (saved || win.webContents.isCrashed() || !win.webContents.getURL() || !isEditor(win.webContents.getURL())) return;
+    event.preventDefault();
+    if (closing) return;
+    closing = true;
+    const finish = async (ok) => {
+      clearTimeout(timeout);
+      ipcMain.removeListener('studio:saved', reply);
+      if (!ok) {
+        const result = await dialog.showMessageBox(win, { message: '마지막 수정을 저장하지 못했어요.', buttons: ['계속 쓰기', '저장하지 않고 닫기'], cancelId: 0 });
+        if (!result.response) { closing = false; return; }
+      }
+      if (!(await blog.mayClose())) { closing = false; return; }
+      try { fs.writeFileSync(windowPath, JSON.stringify(win.getNormalBounds())); } catch {}
+      saved = true;
+      win.close();
+    };
+    const reply = (event, ok) => { if (trusted(event)) void finish(ok === true); };
+    const timeout = setTimeout(() => finish(false), 5000);
+    ipcMain.on('studio:saved', reply);
+    win.webContents.send('studio:save');
+  });
+  win.on('closed', () => {
+    for (const ctl of pending.values()) ctl.abort();
+    blog?.destroy();
+    blog = null;
+    win = null;
+  });
+  win.once('ready-to-show', () => win?.show());
+  void win.loadURL(page);
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', () => {
+    if (win?.isMinimized()) win.restore();
+    win?.show();
+  });
+  app.whenReady().then(() => {
+    if (fs.existsSync(tokenPath)) {
+      try { secret = safeStorage.decryptString(fs.readFileSync(tokenPath)); } catch {}
+    }
+    protocol.handle('yuwol', serve);
+    session.defaultSession.setPermissionRequestHandler((_contents, permission, cb) => cb(permission === 'persistent-storage'));
+    installBridge();
+    menu.install((...args) => { if (win) send('command', ...args); else createWindow(); }, releases);
+    createWindow();
+  });
+  app.on('window-all-closed', () => app.quit());
+}

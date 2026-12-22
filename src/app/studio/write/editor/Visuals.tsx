@@ -9,6 +9,7 @@ import clsx from 'clsx';
 import { SKETCH_KINDS, hasErrors, sketchBlockHtml, thumbnailSvg, toEntry, type DoodleDraft, type DoodleEntry, type Issue, type SketchKind, type SketchSpec } from '@/lib/visuals';
 import { DOODLES } from '@/lib/doodles';
 import { artFor } from '@/lib/art';
+import { desktop } from '@/lib/desktop';
 import { ReviseError, API_KEY, readSetting } from '../lib/revise';
 import Setup from './Setup';
 import { checkSketchReply, checkThumbnailReply, drawSketch, drawThumbnail, fixRequest, sketchRequest, thumbnailRequest } from '../lib/visualsAI';
@@ -97,7 +98,7 @@ export function ThumbSheet({
   const [phase, setPhase] = useState<Phase<DoodleDraft & { strokes: DoodleEntry['strokes'] }>>({ kind: 'idle' });
   const abort = useRef<AbortController | null>(null);
   const now = useMemo(() => currentThumb(meta, slug, own), [meta, slug, own]);
-  const [hasKey, setHasKey] = useState(() => !!readSetting(API_KEY));
+  const [hasKey, setHasKey] = useState(() => desktop || !!readSetting(API_KEY));
   useEffect(() => () => abort.current?.abort(), []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const request = useMemo(() => thumbnailRequest({ title: meta.title || '제목 없음', description: meta.description, category: meta.category, tags: meta.tags, body: body(), hint: hint.trim() || undefined }), [meta, hint]);
@@ -130,7 +131,7 @@ export function ThumbSheet({
       else setPhase({ kind: 'done', result: { ...r.draft, strokes: r.strokes }, issues: r.issues });
     } catch (e) {
       if (ctl.signal.aborted) return setPhase({ kind: 'idle' });
-      setPhase({ kind: 'error', message: e instanceof ReviseError ? e.message : '그리지 못했어요. 다시 눌러 주세요.' });
+      setPhase({ kind: 'error', message: e instanceof ReviseError || (desktop && e instanceof Error) ? e.message : '그리지 못했어요. 다시 눌러 주세요.' });
     }
   };
 
@@ -192,9 +193,9 @@ export function ThumbSheet({
                 </button>
               </div>
             )}
-            <p className={s.hint}>제목, 설명, 본문 앞부분을 보내 낙서 하나를 받아요. 그릴 때마다 API 요금이 조금 나가요. 정한 낙서는 발행할 때 글과 함께 올라가요.</p>
+            <p className={s.hint}>제목, 설명, 본문 앞부분을 보내 낙서 하나를 받아요. {desktop ? 'Claude Code로 그려요.' : '그릴 때마다 API 요금이 조금 나가요.'} 정한 낙서는 발행할 때 글과 함께 올라가요.</p>
             <details className={s.contextBox}>
-              <summary>키 없이 작업대로 하기</summary>
+              <summary>{desktop ? '요청문과 답 직접 입력하기' : '키 없이 작업대로 하기'}</summary>
               <Workbench id="thumbnail" request={request} onApply={applyReply} />
             </details>
           </>
@@ -219,7 +220,7 @@ export function SketchSheet({ target, title, onInsert, onClose }: { target: Sket
   const [hint, setHint] = useState('');
   const [phase, setPhase] = useState<Phase<SketchSpec>>({ kind: 'idle' });
   const abort = useRef<AbortController | null>(null);
-  const [hasKey, setHasKey] = useState(() => !!readSetting(API_KEY));
+  const [hasKey, setHasKey] = useState(() => desktop || !!readSetting(API_KEY));
   useEffect(() => () => abort.current?.abort(), []);
   const context = target.source ? `${target.context}\n\n지금 그림의 설계도(이것을 바탕으로 고쳐 주세요):\n${target.source}` : target.context;
   const request = useMemo(() => sketchRequest({ context, kind: kind || undefined, hint: hint.trim() || undefined, title: title || undefined }), [context, kind, hint, title]);
@@ -242,7 +243,7 @@ export function SketchSheet({ target, title, onInsert, onClose }: { target: Sket
       else setPhase({ kind: 'done', result: r.spec, issues: r.issues });
     } catch (e) {
       if (ctl.signal.aborted) return setPhase({ kind: 'idle' });
-      setPhase({ kind: 'error', message: e instanceof ReviseError ? e.message : '그리지 못했어요. 다시 눌러 주세요.' });
+      setPhase({ kind: 'error', message: e instanceof ReviseError || (desktop && e instanceof Error) ? e.message : '그리지 못했어요. 다시 눌러 주세요.' });
     }
   };
 
@@ -312,9 +313,9 @@ export function SketchSheet({ target, title, onInsert, onClose }: { target: Sket
                 </button>
               </div>
             )}
-            <p className={s.hint}>앞뒤 문단만 보내 그림 설계도를 받아요. 그릴 때마다 API 요금이 조금 나가요. 넣은 뒤에도 그림을 누르면 설계도를 바로 고칠 수 있어요.</p>
+            <p className={s.hint}>앞뒤 문단만 보내 그림 설계도를 받아요. {desktop ? 'Claude Code로 그려요.' : '그릴 때마다 API 요금이 조금 나가요.'} 넣은 뒤에도 그림을 누르면 설계도를 바로 고칠 수 있어요.</p>
             <details className={s.contextBox}>
-              <summary>키 없이 작업대로 하기</summary>
+              <summary>{desktop ? '요청문과 답 직접 입력하기' : '키 없이 작업대로 하기'}</summary>
               <Workbench id="sketch" request={request} onApply={applyReply} />
             </details>
           </>

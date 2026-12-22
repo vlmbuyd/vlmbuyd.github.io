@@ -1,3 +1,4 @@
+import { desktop } from '@/lib/desktop';
 import type { Metadata, Viewport } from 'next';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '@fontsource/instrument-serif/400.css';
@@ -47,6 +48,18 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: THEMES.dark.bg };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  if (desktop) {
+    return (
+      <html lang="ko" data-theme="dark" style={{ '--header-h': '0px' } as React.CSSProperties}>
+        <body>
+          <PencilDefs />
+          <main id="main">{children}</main>
+          <Viewer />
+          <ConceptMaps />
+        </body>
+      </html>
+    );
+  }
   return (
     <html lang="ko" data-theme="dark" className="no-js" suppressHydrationWarning>
       <head>

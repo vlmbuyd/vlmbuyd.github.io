@@ -89,8 +89,21 @@ export async function getDraft(id: string) {
   return wrap((await tx('drafts')).get(id) as IDBRequest<Draft | undefined>);
 }
 export async function putDraft(d: Draft) {
-  await wrap((await tx('drafts', 'readwrite')).put(d));
+  const store = await tx('drafts', 'readwrite');
+  await new Promise<void>((resolve, reject) => {
+    store.transaction.oncomplete = () => resolve();
+    store.transaction.onabort = () => reject(store.transaction.error);
+    store.put(d);
+  });
+  changed(d.id);
 }
+
+/** 글이 바뀌었다고 화면에 알립니다. 앱의 사이드바와 보관함 사본이 듣습니다. */
+export const DRAFTS_CHANGED = 'blog-writer:drafts';
+function changed(id: string, removed = false) {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(DRAFTS_CHANGED, { detail: { id, removed } }));
+}
+
 export async function deleteDraft(id: string) {
   await wrap((await tx('drafts', 'readwrite')).delete(id));
   for (const store of ['images', 'snapshots']) {
@@ -98,6 +111,7 @@ export async function deleteDraft(id: string) {
     const keys = await wrap(s.index('draftId').getAllKeys(id));
     for (const k of keys) s.delete(k);
   }
+  changed(id, true);
 }
 
 /* ── 지난 판 ── */

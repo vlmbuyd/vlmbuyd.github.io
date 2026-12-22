@@ -14,7 +14,8 @@
  *   button#workbench-{id}-apply    적용
  *   p#workbench-{id}-result        적용 결과 한 줄
  */
-import { useEffect, useState } from 'react';
+import { desktop, askClaude } from '@/lib/desktop';
+import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import s from '../write.module.css';
 
@@ -49,16 +50,33 @@ export default function Workbench({
   const [result, setResult] = useState<WorkbenchResult | null>(null);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
+  const task = useRef<AbortController | null>(null);
 
   // 요청이 바뀌면(부탁, 그림 종류, 고를 문단) 처음부터 다시 시작합니다.
   useEffect(() => {
     setFix(null);
     setResult(null);
     setCopied(false);
+    setBusy(false);
+    return () => { task.current?.abort(); };
   }, [request]);
 
   const shown = fix ?? request;
   const state = result?.ok ? 'done' : fix ? 'fix' : 'waiting';
+
+  const suggest = async () => {
+    const ctl = new AbortController();
+    task.current = ctl;
+    setBusy(true);
+    try {
+      const answer = await askClaude(request, ctl.signal);
+      if (!ctl.signal.aborted) setResult(await onApply(answer));
+    } catch (error) {
+      if (!ctl.signal.aborted) setResult({ ok: false, message: error instanceof Error ? error.message : '제안을 받지 못했어요.' });
+    } finally {
+      if (task.current === ctl) setBusy(false);
+    }
+  };
 
   const apply = async () => {
     if (!reply.trim() || busy) return;
@@ -81,6 +99,14 @@ export default function Workbench({
 
   return (
     <section id={`workbench-${id}`} data-workbench={id} data-state={state} className={s.workbench} aria-label={`AI 작업대: ${WHAT[id]}`}>
+      {desktop && id === 'place' && (
+        <div className={s.row}>
+          <button type="button" className={s.primary} onClick={busy ? () => task.current?.abort() : suggest}>
+            {busy ? '멈추기' : 'Claude Code로 제안 받기'}
+          </button>
+          <span className={s.hint}>본문 전체를 보내요. 적용하기 전에 바뀐 내용을 확인할 수 있어요.</span>
+        </div>
+      )}
       <h3 className={s.visualHead}>AI 작업대</h3>
       <p id={`workbench-${id}-howto`} className={s.hint}>
         이 요청문대로 답을 만들어 아래 칸에 붙여 넣고 적용을 누르세요. Claude 앱에 요청문을 붙여 넣거나, 크롬의 Claude 확장에 이 화면을 맡기면 돼요.

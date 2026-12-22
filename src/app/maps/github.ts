@@ -1,5 +1,6 @@
 'use client';
 
+import { desktop } from '@/lib/desktop';
 import { useEffect, useSyncExternalStore } from 'react';
 
 // 사이트 주인만 GitHub에 바로 저장할 수 있게 합니다.
@@ -27,7 +28,9 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-function token() {
+let connected = false;
+export function token() {
+  if (desktop) return connected ? 'desktop-session' : '';
   try {
     return localStorage.getItem(KEY) ?? '';
   } catch {
@@ -71,7 +74,7 @@ async function call(path: string, init: RequestInit = {}, secret = token()) {
   return res;
 }
 
-async function check(secret: string) {
+async function check(secret: string, save = false) {
   set({ status: 'checking' });
   const res = await call('/user', {}, secret).catch((e: GitHubError) => e);
   if (res instanceof GitHubError) return set({ status: 'error', message: res.message }), false;
@@ -80,6 +83,14 @@ async function check(secret: string) {
   if (login.toLowerCase() !== OWNER) {
     set({ status: 'error', message: `${login} 계정의 토큰이에요. 이 사이트는 ${OWNER} 계정만 편집할 수 있어요.` });
     return false;
+  }
+  if (save && desktop) {
+    try {
+      connected = await window.studio.token(secret);
+    } catch {
+      set({ status: 'error', message: 'Mac에서 토큰을 암호화해 저장하지 못했어요.' });
+      return false;
+    }
   }
   set({ status: 'owner', login });
   return true;
@@ -90,6 +101,15 @@ export function useOwner() {
   const snapshot = useSyncExternalStore(subscribe, () => state, () => server);
   useEffect(() => {
     if (state.status !== 'unknown') return;
+    if (desktop) {
+      set({ status: 'checking' });
+      window.studio.token().then(hasToken => {
+        connected = hasToken;
+        if (connected) void check(token());
+        else set({ status: 'visitor' });
+      }).catch(() => set({ status: 'error', message: '저장된 토큰을 읽지 못했어요.' }));
+      return;
+    }
     const secret = token();
     if (secret) check(secret);
     else set({ status: 'visitor' });
@@ -100,6 +120,7 @@ export function useOwner() {
 export async function connect(secret: string) {
   const trimmed = secret.trim();
   if (!trimmed) return false;
+  if (desktop) return check(trimmed, true);
   const ok = await check(trimmed);
   if (ok) {
     try {
@@ -112,7 +133,20 @@ export async function connect(secret: string) {
   return ok;
 }
 
-export function disconnect() {
+export async function retryConnection() {
+  if (desktop && connected && state.status === 'error') await check(token());
+}
+
+export async function disconnect() {
+  if (desktop) {
+    try {
+      await window.studio.token(null);
+      connected = false;
+    } catch {
+      set({ status: 'error', message: '토큰을 삭제하지 못했어요.' });
+      return;
+    }
+  }
   try {
     localStorage.removeItem(KEY);
   } catch {}

@@ -621,7 +621,10 @@ function children(nodes: JSONContent[] = [], topLevel = false) {
     else alt = false;
     if (n.type === 'bulletList') marker = alt ? '*' : '-';
     if (n.type === 'orderedList') marker = alt ? ')' : '.';
-    let md = block(n, marker, topLevel, nodes[i + 1]);
+    // Tiptap 이 마지막 블록 뒤에 붙인 입력용 빈 문단은 뒤따르는 본문이 아닙니다. 열어 보기만 한 글이 바뀐 글로 보이지 않게 합니다.
+    const after = nodes[i + 1];
+    const typing = i + 1 === nodes.length - 1 && after?.type === 'paragraph' && !after.content?.length;
+    let md = block(n, marker, topLevel, typing ? undefined : after);
     // 마크다운은 빈 줄이 여러 개여도 하나로 합칩니다. 엔터로 추가한 빈 문단은 발행할 때도 한 줄씩 남깁니다.
     // 비어 있는 문서와 Tiptap이 마지막 블록 뒤에 자동으로 붙이는 입력용 문단은 제외합니다.
     if (n.type === 'paragraph' && !n.content?.length && nodes.length > 1) {

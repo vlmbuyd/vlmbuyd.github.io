@@ -10,6 +10,11 @@
  * 브라우저와 빌드에서 함께 쓰므로 node 모듈을 불러오지 않습니다.
  */
 
+import { desktop } from './desktop';
+
+// 앱에는 빌드할 때의 목록이 들어 있지 않아, 지금 사이트에 있는 목록을 읽습니다.
+const SITE_URL = 'https://vlmbuyd.github.io';
+
 /** 글을 가리킬 수 있는 파일. 일기, 글, 활동, 프로젝트, 서재와 화면 코드, 데이터입니다. */
 export const REF_FILE = /^(content\/.+\.md|src\/(app|components|data|lib)\/.+\.(tsx?|json))$/;
 
@@ -122,7 +127,7 @@ export async function postRefEdits(
 
 export async function loadRefIndex(): Promise<Record<string, string[]>> {
   try {
-    const res = await fetch('/post-refs.json', { cache: 'no-store' });
+    const res = await fetch(`${desktop ? SITE_URL : ''}/post-refs.json`, { cache: 'no-store' });
     return res.ok ? ((await res.json()) as Record<string, string[]>) : {};
   } catch {
     return {};

@@ -64,7 +64,7 @@ export default function MapEditor({ base, draftKey, title, path, sha, onDraft, o
     }
     setSync({ state: 'saving' });
     try {
-      const next = await writeFile(path, text, `${title} 컨셉맵 수정`, sha);
+      const next = await writeFile(path, text, `Update concept map ${path.split("/").pop()}`, sha);
       onSaved(fromFile(text), next);
       if (doc.current === saving) {
         localStorage.removeItem(draftKey);

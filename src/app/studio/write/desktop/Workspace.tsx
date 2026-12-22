@@ -1,0 +1,334 @@
+'use client';
+
+/**
+ * Mac 앱의 작업 공간. 왼쪽 사이드바에서 내 페이지와 블로그 글을 오가고, 오른쪽에서 글을 쓰거나 블로그 화면을 고칩니다.
+ * 웹의 글쓰기 화면은 이 파일을 불러오지 않습니다.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import clsx from 'clsx';
+import { useOwner } from '@/app/maps/github';
+import Doodle from '@/components/Doodle';
+import type { Release } from '@/lib/desktop';
+import { deleteDraft, DRAFTS_CHANGED, listDrafts, type Draft } from '../lib/store';
+import { excerptOf, isSaved } from '../lib/drafts';
+import { cachedSkill, type Skill } from '../lib/skill';
+import type { Place } from '../lib/place';
+import Settings from '../editor/Settings';
+import Sheet from '../editor/Sheet';
+import ShortcutHelp from '../editor/ShortcutHelp';
+import type { PostIndex } from '../Writer';
+import Sidebar, { SCREENS, titleOf } from './Sidebar';
+import QuickOpen, { type Entry } from './QuickOpen';
+import ImportSheet from './ImportSheet';
+import SiteView from './SiteView';
+import Icon from './icons';
+import { useIndex } from './useIndex';
+import { watchVault } from './vault';
+import { EMPTY_TREE, move, readTree, saveTree, toggleClosed, toggleFavorite, type Tree } from './tree';
+import w from '../write.module.css';
+import s from './workspace.module.css';
+
+/** 글 종류마다 화면의 틀이 달라서, 처음부터 그 틀로 열어 줍니다. */
+const KINDS: { label: string; hint: string; motif: string; preset?: Record<string, string> }[] = [
+  { label: '빈 페이지', hint: '올릴 자리는 나중에', motif: 'pencil' },
+  { label: '개발 글', hint: '목차와 코드', motif: 'braces', preset: { category: 'article' } },
+  { label: '회고', hint: '사진과 흐르는 글', motif: 'mug', preset: { category: 'journal' } },
+  { label: '학습 노트', hint: '콜아웃과 접기', motif: 'openbook', preset: { category: 'study' } },
+  { label: '감상평', hint: '포스터와 별점', motif: 'ticket', preset: { category: 'review', reviewKind: 'screen' } },
+  { label: '서평', hint: '표지와 밑줄', motif: 'books', preset: { category: 'review', reviewKind: 'book' } },
+];
+
+type Props = {
+  built: PostIndex[];
+  places: Place[];
+  current: Draft | null;
+  busy: string;
+  error: string;
+  onDraft: (d: Draft) => void;
+  onPost: (path: string) => void;
+  onRepo: (path: string) => void;
+  onNew: (preset?: URLSearchParams) => Promise<Draft>;
+  onHome: () => void;
+  children: ReactNode;
+};
+
+const store = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
+};
+const read = (key: string) => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+const ago = (t: number) => new Date(t).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+export default function Workspace({ built, places, current, busy, error, onDraft, onPost, onRepo, onNew, onHome, children }: Props) {
+  const owner = useOwner();
+  const index = useIndex(built);
+  const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [tree, setTreeState] = useState<Tree>(EMPTY_TREE);
+  const [hidden, setHidden] = useState(() => read('desktop:sidebar') === 'hidden');
+  const [sheet, setSheet] = useState<'' | 'search' | 'settings' | 'import' | 'help'>('');
+  const [site, setSite] = useState<{ to: string; at: number } | null>(null);
+  const [claude, setClaude] = useState('확인 중');
+  const [skill, setSkill] = useState<Skill | null>(null);
+  const [release, setRelease] = useState<Release | null>(null);
+  const [notice, setNotice] = useState('');
+  const [vaultError, setVaultError] = useState('');
+
+  const loaded = useRef(false);
+  const treeRef = useRef(tree);
+  const setTree = useCallback((next: Tree) => {
+    treeRef.current = next;
+    setTreeState(next);
+    // 읽기 전에 저장하면 있던 나무를 빈 것으로 덮어씁니다.
+    if (loaded.current) void saveTree(next);
+  }, []);
+
+  /* ── 처음 켤 때 ── */
+
+  useEffect(() => {
+    const saved = read('desktop:theme');
+    if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+    const watch = new MutationObserver(() => store('desktop:theme', document.documentElement.dataset.theme ?? 'dark'));
+    watch.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+    void readTree().then((t) => {
+      loaded.current = true;
+      treeRef.current = t;
+      setTreeState(t);
+    });
+    void cachedSkill().then((k) => k && setSkill(k));
+    const stop = watchVault(setVaultError);
+    return () => {
+      watch.disconnect();
+      stop();
+    };
+  }, []);
+
+  // 사이드바를 접었는지 편집기 막대도 알아야 신호등 단추와 겹치지 않습니다.
+  useEffect(() => {
+    document.documentElement.dataset.desktop = hidden ? 'wide' : '';
+  }, [hidden]);
+
+  const checkClaude = useCallback(() => void window.studio.status().then((v) => setClaude(v === '연결됨' ? 'Claude 연결됨' : v)).catch(() => setClaude('Claude 연결을 확인해 주세요.')), []);
+  useEffect(() => {
+    checkClaude();
+    // 터미널에서 로그인하고 돌아오면 바로 알아차립니다.
+    let last = Date.now();
+    const back = () => {
+      if (Date.now() - last < 30_000) return;
+      last = Date.now();
+      checkClaude();
+    };
+    window.addEventListener('focus', back);
+    void window.studio.update().then(setRelease).catch(() => {});
+    return () => window.removeEventListener('focus', back);
+  }, [checkClaude]);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = () => void listDrafts().then(setDrafts);
+    const later = () => {
+      clearTimeout(timer);
+      timer = setTimeout(load, 120);
+    };
+    load();
+    window.addEventListener(DRAFTS_CHANGED, later);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener(DRAFTS_CHANGED, later);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(''), 4000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
+  const kept = useMemo(() => new Set([...Object.values(tree.parent), ...tree.favorites]), [tree]);
+  const pages = useMemo(() => drafts.filter((d) => !d.path && (isSaved(d) || d.id === current?.id || kept.has(d.id))), [drafts, current?.id, kept]);
+  const editing = useMemo(() => drafts.filter((d) => d.path && d.dirty), [drafts]);
+
+  /* ── 하는 일 ── */
+
+  const toggleSide = useCallback(() => setHidden((v) => (store('desktop:sidebar', v ? 'shown' : 'hidden'), !v)), []);
+  const openSite = useCallback((to: string) => {
+    onHome();
+    setSite({ to, at: Date.now() });
+  }, [onHome]);
+  const go = <T,>(run: (v: T) => void) => (v: T) => {
+    setSite(null);
+    run(v);
+  };
+  const create = async (preset?: Record<string, string> | URLSearchParams, parent?: string) => {
+    setSite(null);
+    const d = await onNew(preset && new URLSearchParams(preset));
+    if (parent) setTree(move(treeRef.current, d.id, parent));
+  };
+  const remove = async (d: Draft) => {
+    const inner = Object.values(treeRef.current.parent).includes(d.id);
+    if (!confirm(`'${titleOf(d)}' 페이지를 지울까요? 보관함의 마크다운 사본은 휴지통으로 옮겨요.${inner ? ' 안에 있던 페이지는 맨 위로 옮겨져요.' : ''}`)) return;
+    await deleteDraft(d.id);
+    setTree(move({ ...treeRef.current, favorites: treeRef.current.favorites.filter((x) => x !== d.id) }, d.id));
+    if (current?.id === d.id) onHome();
+  };
+  const update = async () => {
+    try {
+      const next = await window.studio.update();
+      setRelease(next);
+      setNotice(next ? `새 버전 ${next.version}이 있어요. 사이드바 아래에서 받을 수 있어요.` : `지금 쓰는 ${await window.studio.version()} 버전이 가장 새로워요.`);
+      if (next) setHidden(false);
+    } catch {
+      setNotice('새 버전을 확인하지 못했어요. 인터넷 연결을 확인해 주세요.');
+    }
+  };
+
+  const command = (name: string, arg = '') => {
+    if (name === 'new') void create();
+    else if (name === 'home') go(onHome)(undefined);
+    else if (name === 'sidebar') toggleSide();
+    else if (name === 'update') void update();
+    else if (name === 'vault') void window.studio.vault.open();
+    else if (name === 'search' || name === 'settings' || name === 'import') setSheet(name);
+    else if (name === 'help' && !current) setSheet('help');
+    else if (name === 'write') {
+      // 블로그 화면에서 '이 글 고치기' 나 '새 글' 을 눌렀습니다.
+      const p = new URLSearchParams(arg);
+      if (p.get('open')) go(onPost)(p.get('open')!);
+      else if (p.get('repo')) go(onRepo)(p.get('repo')!);
+      else void create(p);
+    } else window.dispatchEvent(new CustomEvent('desktop:command', { detail: name }));
+  };
+  const commandRef = useRef(command);
+  commandRef.current = command;
+  useEffect(() => window.studio.onCommand((name, arg) => commandRef.current(name, arg)), []);
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') return;
+      // 글자를 골라 두었으면 ⌘K 는 링크 넣기입니다.
+      const el = document.activeElement;
+      if (el instanceof HTMLElement && el.isContentEditable && !getSelection()?.isCollapsed) return;
+      e.preventDefault();
+      setSheet((v) => (v === 'search' ? '' : 'search'));
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, []);
+
+  const entries = (): Entry[] => [
+    ...pages.concat(editing).sort((a, b) => b.updatedAt - a.updatedAt).map((d): Entry => ({ id: d.id, icon: 'page', title: titleOf(d), hint: d.path ? '고치는 중' : '내 페이지', text: excerptOf(d), run: () => go(onDraft)(d) })),
+    ...KINDS.map((k): Entry => ({ id: `new:${k.label}`, icon: 'plus', title: `새 ${k.label}`, hint: '만들기', run: () => void create(k.preset) })),
+    ...index.items.filter((p) => p.path.startsWith('content/posts/')).map((p): Entry => ({ id: p.path, icon: 'page', title: p.title || p.slug, hint: '블로그 글', text: p.slug, run: () => go(onPost)(p.path) })),
+    ...SCREENS.map((x): Entry => ({ id: x.to, icon: 'globe', title: x.label, hint: '블로그 화면', run: () => openSite(x.to) })),
+    { id: 'settings', icon: 'gear', title: '설정', run: () => setSheet('settings') },
+    { id: 'import', icon: 'inbox', title: '노션이나 마크다운에서 가져오기', run: () => setSheet('import') },
+    { id: 'vault', icon: 'folder', title: '보관함 폴더 열기', run: () => void window.studio.vault.open() },
+  ];
+
+  const github = owner.status === 'owner' ? 'GitHub 연결됨' : owner.status === 'error' ? 'GitHub 연결을 확인해 주세요.' : owner.status === 'visitor' ? 'GitHub를 연결하면 발행할 수 있어요.' : '연결을 확인하는 중';
+  const ready = owner.status === 'owner' && claude === 'Claude 연결됨';
+  const recent = pages.concat(editing).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 6);
+  const home = !children && !site;
+
+  return (
+    <div className={clsx(s.space, hidden && s.wideOpen)}>
+      {hidden ? (
+        <button type="button" className={clsx(s.icon, s.show)} aria-label="사이드바 보이기" title="사이드바 보이기 ⌘\" onClick={toggleSide}><Icon name="sidebar" /></button>
+      ) : (
+        <Sidebar
+          pages={pages} editing={editing} index={index.items} places={places} tree={tree} busy={busy} release={release}
+          current={{ id: current?.id, path: current?.path, site: site?.to, home }}
+          status={{ github, claude, ok: ready, list: index.message, loading: index.busy }}
+          on={{
+            hide: toggleSide,
+            home: () => go(onHome)(undefined),
+            search: () => setSheet('search'),
+            create: (preset, parent) => void create(preset, parent),
+            draft: (d) => d.id !== current?.id && go(onDraft)(d),
+            post: (path) => path !== current?.path && go(onPost)(path),
+            repo: go(onRepo),
+            site: openSite,
+            favorite: (id) => setTree(toggleFavorite(treeRef.current, id)),
+            fold: (id) => setTree(toggleClosed(treeRef.current, id)),
+            move: (id, to) => setTree(move(treeRef.current, id, to)),
+            remove: (d) => void remove(d),
+            settings: () => setSheet('settings'),
+            reload: () => (index.reload(), checkClaude()),
+            bring: () => setSheet('import'),
+          }}
+        />
+      )}
+
+      <div className={s.main}>
+        {error && <p className={clsx(w.callout, w.bad, s.error)} role="alert">{error}</p>}
+        {vaultError && <p className={clsx(w.warn)} role="status">{vaultError}</p>}
+        {site ? (
+          <SiteView path={site} covered={!!sheet} />
+        ) : children ?? (
+          <div className={s.homePage}>
+            <div className={s.homeDrag} />
+            <h1>무엇을 쓸까요</h1>
+            <ul className={s.kinds}>
+              {KINDS.map((k) => (
+                <li key={k.label}>
+                  <button type="button" onClick={() => void create(k.preset)}>
+                    <Doodle name={k.motif} ink="currentColor" paper="var(--paper-raised)" tint="var(--accent)" className={s.kindArt} />
+                    <b>{k.label}</b>
+                    <small>{k.hint}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <section>
+              <h2>이어 쓰기</h2>
+              {recent.length ? (
+                <ul className={s.recent}>
+                  {recent.map((d) => (
+                    <li key={d.id}>
+                      <button type="button" onClick={() => go(onDraft)(d)}>
+                        <b>{titleOf(d)}</b>
+                        <span>{excerptOf(d).slice(0, 90) || '아직 본문이 없어요.'}</span>
+                        <small>{d.path ? '올라간 글을 고치는 중, ' : ''}{ago(d.updatedAt)}</small>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className={s.blank}>쓰던 페이지가 없어요. 노션에 있던 글은 <button type="button" className={w.linkBtn} onClick={() => setSheet('import')}>가져오기</button>로 옮길 수 있어요.</p>
+              )}
+            </section>
+            {!ready && owner.status !== 'checking' && owner.status !== 'unknown' && claude !== '확인 중' && (
+              <section>
+                <h2>연결하기</h2>
+                <ul className={s.links}>
+                  {owner.status !== 'owner' && <li><b>GitHub</b><span>{owner.status === 'error' ? owner.message : '토큰을 연결하면 글과 고친 내용을 앱에서 바로 올릴 수 있어요.'}</span><button type="button" className={w.ghost} onClick={() => setSheet('settings')}>연결하기</button></li>}
+                  {claude !== 'Claude 연결됨' && <li><b>Claude</b><span>{claude}</span><button type="button" className={w.ghost} onClick={checkClaude}>다시 확인</button></li>}
+                </ul>
+              </section>
+            )}
+          </div>
+        )}
+      </div>
+
+      {sheet === 'search' && <QuickOpen entries={entries()} onClose={() => setSheet('')} />}
+      {sheet === 'settings' && <Settings skill={skill} setSkill={setSkill} onClose={() => (setSheet(''), index.reload())} />}
+      {sheet === 'help' && <Sheet title="단축키와 쓰는 법" onClose={() => setSheet('')}><ShortcutHelp /></Sheet>}
+      {sheet === 'import' && (
+        <ImportSheet
+          onClose={() => setSheet('')}
+          onDone={async (parents) => {
+            const t = treeRef.current;
+            setTree({ ...t, parent: { ...t.parent, ...parents } });
+          }}
+        />
+      )}
+      {notice && <p className={w.toast} role="status">{notice}</p>}
+    </div>
+  );
+}

@@ -25,7 +25,7 @@ import { useReviewPhoto } from './ReviewFields';
 import post from '../../../posts/[slug]/post.module.css';
 import s from '../write.module.css';
 
-function minutesOf(body: string) {
+export function minutesOf(body: string) {
   const text = body
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/<[^>]+>/g, ' ')
