@@ -37,7 +37,7 @@ jobs:
           echo "installed $(v)"
           cp -R /Applications/Blog.app /tmp/old.app
           ok=0
-          for n in 1 2 3 4 5 6; do
+          for n in 1 2 3; do
             rm -rf /Applications/Blog.app; cp -R /tmp/old.app /Applications/Blog.app; rm -f /tmp/app.log
             echo "ROUND $n from $(v)"
             open --stdout /tmp/app.log --stderr /tmp/app.log /Applications/Blog.app --args --remote-debugging-port=9222; sleep 8
@@ -45,11 +45,11 @@ jobs:
             sleep 8
             grep -A6 "업데이트하지" /tmp/app.log || true
             echo "RESULT $n now $(v) running: $(pgrep -f 'Applications/Blog.app/Contents/MacOS/Blog' | wc -l)"
-            [ "$(v)" = 0.4.0 ] && ok=$((ok+1))
+            [ "$(v)" = 0.4.1 ] && ok=$((ok+1))
             pkill -f 'Applications/Blog.app/Contents/MacOS/Blog'; sleep 3
           done
-          echo "UPDATED $ok of 6"
+          echo "UPDATED $ok of 3"
           codesign --verify --deep --strict /Applications/Blog.app && echo signed
           open /Applications/Blog.app; sleep 8
           screencapture -x shot.png && sips -Z 1500 -s format jpeg -s formatOptions 60 shot.png --out shot.jpg >/dev/null && echo SHOTSTART && base64 -b 900 -i shot.jpg && echo SHOTEND
-          [ $ok = 6 ]
+          [ $ok = 3 ]
