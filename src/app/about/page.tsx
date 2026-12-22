@@ -284,9 +284,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <NightClosing>
-        <Torn seed={29} side="top" over />
-      </NightClosing>
+      <NightClosing from="paper" />
     </div>
   );
 }

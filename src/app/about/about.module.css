@@ -519,8 +519,8 @@
 /* ── 개인적인 이야기: 표지와 같은 종이 위에 따로 적습니다 ── */
 .off {
   position: relative;
-  z-index: 1; /* 밤 언덕과 맞닿은 실금을 덮습니다 */
-  padding-block: clamp(110px, 12vw, 170px) clamp(110px, 12vw, 170px);
+  z-index: 1;
+  padding-block: clamp(110px, 12vw, 170px) clamp(36px, 4vw, 60px);
   overflow-x: clip;
   color: var(--ink);
   background: var(--paper);

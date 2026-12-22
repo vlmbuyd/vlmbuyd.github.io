@@ -234,6 +234,7 @@ export default function NightHill() {
       <img src="/about/hill-tail-rest.webp" data-img="done" width={380} height={320} alt="" className={s.restTail} loading="lazy" decoding="async" />
       <canvas ref={canvas} aria-hidden="true" />
       <span className={s.apple} aria-hidden="true" />
+      <img src="/about/hill-foot.webp" data-img="done" width={1800} height={525} alt="" className={s.foot} loading="lazy" decoding="async" />
       <span className={s.pet} onPointerEnter={() => flick.current()} onPointerDown={() => flick.current()} aria-hidden="true" />
     </div>
   );

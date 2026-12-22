@@ -170,6 +170,31 @@ def grass(s, y0, y1, n, ln, dark=1.0, tips=1.0, amp=0.6):
         s.stroke(bend(np.array([x, y + l * 0.3]), -np.pi / 2 + lean * 0.4, l, lean * 1.1, 6), rng.uniform(1.6, 3.6) * (0.9 + dy / 420), (a, b), (1, amp, 0.05), taper=1.3)
 
 
+FOOT = (1000, 1700)  # 언덕 그림 아래로 이어 붙이는 풀밭의 위아래 자리
+
+
+def foot():
+    """언덕 아래로 이어지는 풀밭. 언덕 그림과 겹치는 윗부분은 스르르 비쳐 이음매가 없고, 아래는 페이지에서 바탕색으로 녹입니다."""
+    s = Canvas()
+    top, end = FOOT
+    s.over(np.zeros((s.h, s.w, 3)) + c('#050d0f'), np.full((s.h, s.w), 255, np.uint8))
+    patch = noise(400, 200, 26, 3, 5)
+    lo, md, hi = c('#050d10'), c('#1a4030'), c('#6f9440')
+    for y in np.sort(rng.uniform(-30, end - top + 40, 30000)):
+        x = rng.uniform(-40, W + 40)
+        dy = y + top - float(ridge(x))
+        if dy < 40:
+            continue
+        k = patch[int(np.clip(dy * 0.5, 0, 199)), int(np.clip(x / W * 399, 0, 399))]
+        v = np.clip(np.exp(-dy / 92) * (0.5 + k) + (k - 0.5) * 0.35 + 0.1, 0, 1)
+        a = lo + (md - lo) * min(1, v * 1.6)
+        b = md + (hi - md) * min(1, v * 1.5)
+        l = 46 * rng.uniform(0.45, 1.3) * (0.75 + min(dy, 420) / 420)
+        lean = 0.32 + 0.3 * np.sin(x / 170) + rng.normal(0, 0.3)
+        s.stroke(bend(np.array([x, y + l * 0.3]), -np.pi / 2 + lean * 0.4, l, lean * 1.1, 6), rng.uniform(1.6, 3.6) * (0.9 + min(dy, 420) / 420), (a, b), (1, 0.6, 0.05), taper=1.3)
+    return s
+
+
 def ground(s):
     xs = np.linspace(-20, W + 20, 200)
     m = s.mask([*zip(xs, ridge(xs) + 4), (W + 20, H + 20), (-20, H + 20)], smooth=False)
@@ -622,6 +647,12 @@ if __name__ == '__main__':
         from PIL import Image
         Image.fromarray(cv2.cvtColor(clouds(), cv2.COLOR_BGRA2RGBA)).save(OUT / 'sky.webp', quality=40, alpha_quality=45, method=6)
         Image.fromarray(cv2.cvtColor(galaxy(), cv2.COLOR_BGRA2RGBA)).save(OUT / 'galaxy.webp', quality=40, alpha_quality=100, method=6)
+        sys.exit()
+    if sys.argv[1:] == ['foot']:
+        n = FOOT[1] - FOOT[0]
+        im = cv2.resize(foot().im[: int(n * K)], (W, n), interpolation=cv2.INTER_AREA)
+        im[..., 3] = (np.clip((np.arange(n) - 20) / 130, 0, 1)[:, None] * 255).astype(np.uint8)
+        cv2.imwrite(str(OUT / 'hill-foot.webp'), cv2.resize(im, (1800, round(n * 0.75)), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 62])
         sys.exit()
     s = paint()
     rest, straight = Canvas(), Canvas()

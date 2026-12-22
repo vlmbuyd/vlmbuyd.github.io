@@ -1,13 +1,32 @@
 /* 맺음 구역. 소개 페이지와 첫 화면의 맨 끝이 함께 씁니다(NightClosing.tsx). */
 .night {
-  --photo-white: var(--paper-dusk-lift); /* 찢긴 단면이 어두운 화면에서 튀지 않게 */
   --hill-w: max(100vw, 880px);
+  --melt: clamp(220px, 24vw, 380px); /* 위 구역이 하늘로 바뀌는 길이 */
+  --sink: clamp(190px, 21vw, 340px); /* 풀밭이 바닥글로 녹는 길이 */
   position: relative;
-  margin-top: -2px;
+  margin-block: -40px -100px;
+  padding-top: calc(var(--melt) * 0.5);
+  padding-bottom: calc(var(--hill-w) * 0.16);
   isolation: isolate;
   overflow: hidden;
   color: var(--hill-text);
-  background: linear-gradient(var(--hill-sky), var(--hill-mid) calc(100% - var(--hill-w) * 0.36), var(--hill-low) calc(100% - var(--hill-w) * 0.1));
+  background: linear-gradient(var(--hill-sky), var(--hill-mid) calc(100% - var(--hill-w) * 0.52), var(--hill-low) calc(100% - var(--hill-w) * 0.26));
+  mask-image: linear-gradient(rgb(0 0 0 / 0%) calc(var(--melt) * 0.000), rgb(0 0 0 / 7%) calc(var(--melt) * 0.167), rgb(0 0 0 / 26%) calc(var(--melt) * 0.333), rgb(0 0 0 / 50%) calc(var(--melt) * 0.500), rgb(0 0 0 / 74%) calc(var(--melt) * 0.667), rgb(0 0 0 / 93%) calc(var(--melt) * 0.833), rgb(0 0 0 / 100%) calc(var(--melt) * 1.000), rgb(0 0 0 / 100%) calc(100% - var(--sink) * 1.000), rgb(0 0 0 / 93%) calc(100% - var(--sink) * 0.833), rgb(0 0 0 / 74%) calc(100% - var(--sink) * 0.667), rgb(0 0 0 / 50%) calc(100% - var(--sink) * 0.500), rgb(0 0 0 / 26%) calc(100% - var(--sink) * 0.333), rgb(0 0 0 / 7%) calc(100% - var(--sink) * 0.167), rgb(0 0 0 / 0%) calc(100% - var(--sink) * 0.000));
+}
+/* 종이 구역에서 이어질 때: 해가 지듯 종이색이 옅은 장미색과 보라색을 거쳐 밤하늘로 내려앉습니다. */
+.night[data-from='paper'] {
+  --melt: clamp(360px, 38vw, 560px);
+  --rose: color-mix(in oklab, var(--paper) 58%, var(--pencil-rose));
+  --plum: color-mix(in oklab, var(--pencil-rose) 46%, var(--hill-mid));
+  margin-top: 0;
+  padding-top: calc(var(--melt) * 0.72);
+  background:
+    linear-gradient(in oklab, var(--paper), color-mix(in oklab, var(--paper) 88%, var(--rose)) 14%, var(--rose) 34%, color-mix(in oklab, var(--rose) 52%, var(--plum)) 48%, var(--plum) 63%, color-mix(in oklab, var(--plum) 34%, var(--hill-mid)) 80%, transparent) top / 100% var(--melt) no-repeat,
+    linear-gradient(var(--hill-sky), var(--hill-mid) calc(100% - var(--hill-w) * 0.52), var(--hill-low) calc(100% - var(--hill-w) * 0.26));
+  mask-image: linear-gradient(#000, rgb(0 0 0 / 100%) calc(100% - var(--sink) * 1.000), rgb(0 0 0 / 93%) calc(100% - var(--sink) * 0.833), rgb(0 0 0 / 74%) calc(100% - var(--sink) * 0.667), rgb(0 0 0 / 50%) calc(100% - var(--sink) * 0.500), rgb(0 0 0 / 26%) calc(100% - var(--sink) * 0.333), rgb(0 0 0 / 7%) calc(100% - var(--sink) * 0.167), rgb(0 0 0 / 0%) calc(100% - var(--sink) * 0.000));
+}
+.night[data-from='paper'] :is(.sky, .galaxy, .stars) {
+  mask-image: linear-gradient(transparent calc(var(--melt) * 0.4), #000 calc(var(--melt) * 1.1), #000 72%, transparent 96%);
 }
 /* 옅은 구름. 한 장이 이어지는 무늬라 한 칸만큼 흐르면 처음과 같습니다. */
 .sky {
@@ -63,7 +82,7 @@
   z-index: 1;
   display: grid;
   justify-items: center;
-  padding: clamp(110px, 11vw, 160px) 20px 0;
+  padding: clamp(40px, 5vw, 76px) 20px 0;
   text-align: center;
   text-shadow: 0 1px 12px #0b132299;
 }
@@ -106,6 +125,17 @@
 }
 .channels a {
   color: var(--hill-text);
+}
+/* 언덕 아래로 이어지는 풀밭. 언덕 그림의 1000/1200 자리부터 겹칩니다(scripts/paint/hill.py 의 FOOT). */
+.foot {
+  position: absolute;
+  left: 0;
+  top: calc(1000% / 12);
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  pointer-events: none;
 }
 /* 언덕은 가운데 앉은 둘이 늘 보이도록, 좁은 화면에서는 양옆을 자릅니다. */
 .hill {
@@ -167,6 +197,6 @@
 .hill canvas[data-on] {
   visibility: visible;
 }
-.hill:has(canvas[data-on]) img {
+.hill:has(canvas[data-on]) img:not(.foot) {
   visibility: hidden;
 }

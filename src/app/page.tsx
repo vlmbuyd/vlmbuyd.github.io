@@ -118,9 +118,7 @@ export default function Home() {
         <WritingBento items={writing} label="반응이 좋았던 글과 최근 글" heads={['반응이 좋았던 글', '최근에 올린 글']} />
       </section>
       <Journey />
-      <NightClosing top={29} shared>
-        <Torn seed={29} side="top" />
-      </NightClosing>
+      <NightClosing shared />
     </div>
   );
 }
