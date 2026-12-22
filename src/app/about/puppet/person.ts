@@ -68,6 +68,7 @@ export class Person {
   pace = 0; // 걸음 빠르기(초당 칸). 0이면 섭니다.
   gait = 0; // 걷는 자세에 들어간 정도
   hop = 0;
+  load = 0; // 짐을 들어 걸을 때 팔을 흔들지 않는 정도
   type = 0; // 자판을 두드리는 정도
   breathe = 1;
   /** 무릎 위에 얹힌 것(노트북, 책). 다리와 팔 사이에 그립니다. */
@@ -205,6 +206,7 @@ export class Person {
     const arm = (x: number, y: number, k: number): Pt => {
       const a = (lerp(26, 58, run) * k * swing + lerp(6, 26, run)) * DEG;
       const L = lerp(58, 44, run);
+      const g = this.gait * (1 - this.load);
       return [lerp(x, shoulder[0] + Math.sin(a) * L, g), lerp(y - this.hop + bob * 0.4 - breath * 0.7, shoulder[1] + Math.cos(a) * L - run * 8, g)];
     };
     const head = v.head + this.type * 1.2 * Math.sin(this.t * 0.9) + Math.sin(this.t * 0.83) * 0.5 + g * Math.sin(ph * 2) * 1.6;
@@ -262,7 +264,7 @@ export class Person {
     const w = shape([0, 7.4], [0.18, 9], [0.5, 8.6], [1, 6.2]);
     const dark = !PAPER_TOPS.has(this.wear.top ?? 'coat');
     const fore = Math.atan2(end[1] - joint[1], end[0] - joint[0]) / DEG;
-    const g = this.gait;
+    const g = this.gait * (1 - this.load);
     p.group(end[0], end[1], lerp(a, fore, g), 1, 1, () => {
       if (front) this.hold?.(p);
       p.sprite(g > 0.6 ? 'hand-fist' : hand, 0, 0);

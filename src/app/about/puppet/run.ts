@@ -16,10 +16,14 @@ export function play({ canvas, frame, show, ready, lost, ...look }: Setup) {
   let painter: Painter | null = null;
   let opening: Promise<void> | null = null;
 
+  let shown = false;
   const paint = (s: Show, box: Box) => {
     painter!.begin(box);
     s.draw(painter!);
     painter!.end(Math.min(1.25, Math.max(0.55, box.k / 3)));
+    // 첫 장이 그려진 뒤에야 멈춘 그림을 치웁니다. 그 전에 알리면 사람이 사라졌다가 나타납니다.
+    if (!shown) ready?.();
+    shown = true;
   };
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
@@ -48,8 +52,7 @@ export function play({ canvas, frame, show, ready, lost, ...look }: Setup) {
       if (dead || !p) return;
       painter = p;
       const [s, box] = [show(), frame()];
-      if (s && box) paint(s, box); // 멈춘 그림과 바꿔 끼우는 순간 비지 않게 먼저 한 장 그립니다
-      ready?.();
+      if (s && box) paint(s, box);
       wake();
     }));
   const io = new IntersectionObserver(([e]) => {
@@ -71,6 +74,7 @@ export function play({ canvas, frame, show, ready, lost, ...look }: Setup) {
     e.preventDefault();
     cancelAnimationFrame(raf);
     painter = null;
+    shown = false;
     lost?.();
   };
   canvas.addEventListener('ink-still', still);

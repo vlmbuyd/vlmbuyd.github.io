@@ -10,7 +10,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const base = process.argv[2] ?? 'http://localhost:3000';
 const out = new URL('../../public/about/', import.meta.url);
 /** 장면마다 이야기가 가장 잘 보이는 순간(초) */
-const AT = [11.6, 4, 4.4, 6.4, 8.6, 7.2, 13.6];
+const AT = [11.6, 4, 4.4, 5, 8.6, 10.6, 4];
 
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });

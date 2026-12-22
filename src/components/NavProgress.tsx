@@ -16,6 +16,21 @@ const GIVE_UP = 12000;
 const SETTLE = 900;
 const settle = (on: boolean) => document.documentElement.toggleAttribute('data-settling', on);
 
+/** 소개 페이지의 첫 그림. 어느 화면에서든 한가할 때 받아 두어, 소개 탭을 누르면 사람과 고양이가 처음부터 보입니다. */
+const COVER = '/about/still-cover.webp';
+/** 움직이는 그림의 조각. 소개로 가는 링크에 손이 닿으면 그때 받습니다. */
+const PUPPETS = ['/about/ink-people.webp', '/about/ink-things.webp'];
+const warmed = new Map<string, HTMLImageElement>();
+function warm(...list: string[]) {
+  for (const src of list) {
+    if (warmed.has(src)) continue;
+    const im = new Image();
+    im.src = src;
+    warmed.set(src, im);
+    im.decode().catch(() => {});
+  }
+}
+
 function internalTarget(e: MouseEvent): string | null {
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return null;
   const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
@@ -50,8 +65,18 @@ export default function NavProgress() {
         }, GIVE_UP),
       );
     };
+    const onNear = (e: Event) => {
+      const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
+      if (a?.getAttribute('href')?.replace(/\/$/, '') === '/about') warm(COVER, ...PUPPETS);
+    };
+    const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    const idle = window.setTimeout(() => !saving && warm(COVER), 1800);
+    const near = ['pointerover', 'pointerdown', 'focusin'] as const;
+    near.forEach((n) => document.addEventListener(n, onNear, { passive: true }));
     document.addEventListener('click', onClick);
     return () => {
+      window.clearTimeout(idle);
+      near.forEach((n) => document.removeEventListener(n, onNear));
       document.removeEventListener('click', onClick);
       clear();
     };

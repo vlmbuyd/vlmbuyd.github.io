@@ -76,14 +76,18 @@ const on = ease(this.t * 1.4);
 const doodle = (one: Person, x: number, y: number, wide: number, i: number) => one.to({ mx: x + Math.abs(((i * 0.37) % 2) - 1) * wide, my: y - (i % 2) * 1.6 }, 0.13);
 
 // ── 1. 연습장에 그린 게임 ─────────────────────────────────────────────
-const KID: Partial<Pose> = { hx: 0, hy: -12, tilt: 74, curve: -46, tall: 54, wb: 13.5, wm: 13, wt: 12, rx: -3, ry: 2, thigh: 30, shin: 27, far: 1, ax: -34, ay: -40, aa: -60, bx: -20, by: -34, ba: -50, mx: 74, my: -9, ma: 30, nx: 64, ny: -6, na: 10, nk: -1, arm: 0.6, head: -10, over: 1 };
+/** 엎드려 무릎을 굽혔을 때의 발. 무릎은 바닥에 있고, 발바닥이 하늘을 보고, 발끝은 뒤로 넘어갑니다. */
+const KNEE: Pt = [-31, -8];
+const heel = (deg: number) => ({ x: KNEE[0] + Math.sin(deg * DEG) * 30, y: KNEE[1] - Math.cos(deg * DEG) * 30, a: deg - 142 });
+const [HEEL_A, HEEL_B] = [heel(-8), heel(24)];
+const KID: Partial<Pose> = { hx: 0, hy: -13, tilt: 74, curve: -46, tall: 54, wb: 12.5, wm: 12.6, wt: 12, rx: 1, ry: 2.6, thigh: 32.5, shin: 30, far: 1, ax: HEEL_A.x, ay: HEEL_A.y, aa: HEEL_A.a, ak: 1, bx: HEEL_B.x, by: HEEL_B.y, ba: HEEL_B.a, bk: 1, mx: 74, my: -9, ma: 30, nx: 64, ny: -6, na: 10, nk: -1, arm: 0.6, head: -10, over: 1 };
 const ROAD: [number, number, number][] = [[268, -78, -6], [318, -96, -22], [366, -122, -32], [408, -162, -52], [428, -212, -80], [414, -262, -120], [372, -294, -158], [320, -304, -184]];
 const FLOOR: Partial<Pose> = { ...SIT, mx: 74, my: -46, ma: 20, nx: 78, ny: -48, eye: 1, up: 1 };
 
+const ME_X = 98;
 class Game extends Scene {
-  private me = this.add({ ...ME, top: 'stripe', sleeve: 'sleeve-stripe', legs: 'skin', big: 1.02 }, 70, 1.42, KID);
-  private a = this.add(friend('head-bob', 'clay', { big: 1.12 }), 508, 0.74, FLOOR, -1);
-  private b = this.add(friend('head-short', 'sage', { big: 1.12 }), 420, 0.7, FLOOR, -1);
+  private me = this.add({ ...ME, top: 'stripe', sleeve: 'sleeve-stripe', legs: 'skin', big: 1.02 }, ME_X, 1.42, KID);
+  private pal = this.add(friend('head-short', 'sage', { big: 1.12 }), 492, 0.86, FLOOR, -1);
   private at = -1; // 괴물이 선 칸
   private from = 0;
   private jump = 0;
@@ -97,26 +101,24 @@ class Game extends Scene {
   private *draws(): Script {
     for (let i = 0; ; i++) {
       if (this.at < 0 || i % 40 < 26) {
-        doodle(this.me, 70, -9, 13, i);
+        doodle(this.me, 70, -9, 12, i);
         this.me.to({ up: 0, head: -7 }, 0.5);
       } else this.me.to({ up: 1, gx: 1, gy: -1, head: -24, mx: 72, my: -14, smile: 1 }, 0.5);
       yield 0.12;
     }
   }
-  /** 엎드려 발을 까딱입니다. */
+  /** 엎드려 두 발을 번갈아 까딱입니다. */
   private *kicks(): Script {
-    for (;;) {
-      this.me.to({ ax: -40, ay: -38, aa: -72, bx: -15, by: -40, ba: -40 }, 0.62);
-      yield 0.55;
-      this.me.to({ ax: -14, ay: -41, aa: -38, bx: -41, by: -37, ba: -74 }, 0.62);
-      yield 0.55;
+    for (let i = 0; ; i++) {
+      const [a, b] = [heel(i % 2 ? 30 : -14), heel(i % 2 ? -10 : 34)];
+      this.me.to({ ax: a.x, ay: a.y, aa: a.a, bx: b.x, by: b.y, ba: b.a }, 0.8);
+      yield i % 7 === 6 ? 1.6 : 0.74;
     }
   }
   private cheer(on: boolean) {
-    [this.a, this.b].forEach((o, i) => {
-      o.hand = o.farHand = on ? 'hand-open' : 'hand-type';
-      o.to(on ? { mx: 66, my: -118, ma: -74, nx: 44, ny: -124, na: -96, smile: 1, tilt: 0, head: -14 } : { ...FLOOR, smile: 0, tilt: 6 + i * 3 }, 0.32 + i * 0.08, 0.25);
-    });
+    const { pal } = this;
+    pal.hand = pal.farHand = on ? 'hand-open' : 'hand-type';
+    pal.to(on ? { mx: 66, my: -118, ma: -74, nx: 44, ny: -124, na: -96, smile: 1, tilt: 0, head: -14 } : { ...FLOOR, smile: 0, tilt: 6 }, 0.32, 0.25);
   }
   private *turns(): Script {
     yield 1.6;
@@ -134,15 +136,15 @@ class Game extends Scene {
           this.jump = 0;
           yield 0.46;
         }
-        [this.a, this.b].forEach((o) => o.to({ head: lerp(4, -26, this.at / 7) }, 0.4));
+        this.pal.to({ head: lerp(4, -26, this.at / 7) }, 0.4);
         yield 0.5;
       }
       this.win = this.t;
       for (let i = 0; i < 4; i++) {
         this.cheer(true);
-        for (const o of [this.a, this.b]) o.to({ hy: SIT.hy - 7 }, 0.15);
+        this.pal.to({ hy: SIT.hy - 7 }, 0.15);
         yield 0.2;
-        for (const o of [this.a, this.b]) o.to({ hy: SIT.hy }, 0.15);
+        this.pal.to({ hy: SIT.hy }, 0.15);
         yield 0.24;
       }
       this.cheer(false);
@@ -164,18 +166,16 @@ class Game extends Scene {
     });
     const [ex, ey] = ROAD[7];
     if (this.at < 7) this.put(p, 'flag', ex - 8, ey - 12, wave(t, 1.8) * 5, pop(t, 1.4) * 0.95);
-    this.put(p, 'crayons', 22, 1, 0, pop(t, 0.5));
-    this.put(p, 'pad', 196, -9, 0, pop(t, 0.2) * 1.12);
+    this.put(p, 'pad', ME_X + 126, -9, 0, pop(t, 0.2) * 1.12);
     this.show(p, this.me, 0.1);
-    this.show(p, this.a, 0.7);
-    this.show(p, this.b, 0.85);
+    this.show(p, this.pal, 0.7);
     const roll = clamp((t - this.rolled) / 0.62);
     const done = this.rolled ? ease(roll) : 1;
-    this.put(p, 'dice', 262 + 52 * done, -17 - Math.abs(Math.sin(done * Math.PI * 2)) * 46 * (1 - done), 360 * done + 4, pop(t, 1));
+    this.put(p, 'dice', 306 + 24 * done, -17 - Math.abs(Math.sin(done * Math.PI * 2)) * 46 * (1 - done), 360 * done + 4, pop(t, 1));
     if (this.at >= 0) {
       const u = this.jump;
       const [x1, y1] = ROAD[this.at];
-      const [x0, y0] = this.from < 0 ? [196, -12] : ROAD[this.from];
+      const [x0, y0] = this.from < 0 ? [ME_X + 126, -12] : ROAD[this.from];
       const land = Math.max(0, Math.sin(clamp((u - 0.82) / 0.18) * Math.PI));
       const cheer = clamp(1 - Math.abs(t - this.win - 0.9) / 0.9);
       const y = lerp(y0, y1, u) - Math.sin(u * Math.PI) * 46 - 10 - Math.abs(Math.sin(t * 7)) * 16 * cheer;
@@ -191,23 +191,21 @@ class Game extends Scene {
 const BENCH: Partial<Pose> = { hx: 0, hy: -48, tilt: 9, curve: 26, tall: 70, wb: 20, wm: 20, wt: 19, rx: 7, ry: -2, thigh: 46, shin: 40, far: 1.02, ax: 50, ay: -9, bx: 60, by: -9, mx: 48, my: -68, ma: 24, nx: 62, ny: -66, na: 8, head: 6 };
 const SCHOOL: Partial<Wear> = { top: 'uniform', sleeve: 'sleeve-uniform', legs: 'slacks' };
 
+const SEAT = 186;
 class Laundry extends Scene {
-  private me = this.add({ ...ME, ...SCHOOL }, 214, 1.2, BENCH);
-  private pal = this.add({ head: 'head-short', ...SCHOOL }, 10, 0.98, { ...SIT, mx: 80, my: -62, ma: 22, nx: 94, ny: -62, tilt: 9, head: 6 });
+  private me = this.add({ ...ME, ...SCHOOL }, SEAT, 1.2, BENCH);
   private nap = -1;
   private wake = -9;
   private busy = 1;
   constructor() {
     super();
-    this.me.hold = this.pal.hold = (p) => p.sprite('pencil', 9, 4, 24, 0.95);
+    this.me.hold = (p) => p.sprite('pencil', 9, 4, 24, 0.95);
     this.me.lap = (p) => p.sprite('book', 58, -57, -6, 1.5, 1.35);
-    this.pal.lap = (p) => p.sprite('book', 92, -56, -12, 1.5, 1.35);
-    this.play(this.study(), this.write(), this.glance());
+    this.play(this.study(), this.write());
   }
   private *write(): Script {
     for (let i = 0; ; i++) {
       if (this.busy) doodle(this.me, 45, -68, 10, i);
-      if (i % 30 < 20) doodle(this.pal, 78, -63, 9, i + 3);
       yield 0.13;
     }
   }
@@ -249,18 +247,6 @@ class Laundry extends Scene {
       me.hand = 'hand-type';
     }
   }
-  /** 옆에서 공부하던 친구가 가끔 고개를 들어 바라봅니다. */
-  private *glance(): Script {
-    for (;;) {
-      yield 4.6;
-      this.pal.to({ head: -12, up: 1, gx: 1, tilt: 4, smile: 0 }, 0.5);
-      yield 1.5;
-      this.pal.to({ smile: 1 }, 0.4);
-      yield 1.3;
-      this.pal.to({ head: 8, up: 0, tilt: 11, smile: 0, gx: 0 }, 0.5);
-      yield 3;
-    }
-  }
   protected paint(p: Painter) {
     const { t } = this;
     const jolt = 1 + 3 * clamp(1 - Math.abs(t - this.wake) / 0.6);
@@ -286,11 +272,11 @@ class Laundry extends Scene {
       const [x, y] = [350 + i * 18 + Math.sin(u * 7 + i) * 9, -196 - u * 84];
       p.ink(Array.from({ length: 13 }, (_, j): Pt => [x + Math.cos(j * 0.5236) * r, y + Math.sin(j * 0.5236) * r]), 0.9, { alpha: during(u, 0, 1, 0.25), tint: [6, 6, 6], taper: 0 });
     }
-    this.show(p, this.pal, 0.4);
-    this.put(p, 'stool', 214, -52, 0, pop(t, 0.15), 1, pop(t, 0.15) * 0.86);
+    this.put(p, 'basket', 66, -6, 0, pop(t, 0.4) * 1.15);
+    this.put(p, 'stool', SEAT, -52, 0, pop(t, 0.15), 1, pop(t, 0.15) * 0.86);
     this.show(p, this.me, 0.2);
-    if (this.nap > 0) p.group(268, -232, 0, 1.3, 1.3, () => zzz(p, 0, 0, t - this.nap));
-    burst(p, 262, -226, (t - this.wake) / 0.6, 5, 13);
+    if (this.nap > 0) p.group(SEAT + 54, -232, 0, 1.3, 1.3, () => zzz(p, 0, 0, t - this.nap));
+    burst(p, SEAT + 48, -226, (t - this.wake) / 0.6, 5, 13);
   }
 }
 
@@ -403,12 +389,9 @@ class Watch extends Scene {
 // ── 4. 축제 ──────────────────────────────────────────────────────────
 class Festival extends Scene {
   private me = this.add(ME, 372, 1, { ...STAND, mx: 46, my: -104, ma: -84, nx: 46, ny: -88, na: -84, up: 1, smile: 1 });
-  private crowd = [
-    this.add(friend('head-bob', 'clay'), -90, 0.86, STAND),
-    this.add(friend('head-short', 'sage', { legs: 'slacks' }), -160, 0.92, STAND),
-    this.add(friend('head-bun', 'lav'), 640, 0.86, STAND, -1),
-  ];
-  private glad = [-9, -9, -9];
+  /** 한 번에 한 사람씩 번갈아 다녀갑니다. */
+  private crowd = [this.add(friend('head-short', 'sage', { legs: 'slacks' }), -90, 0.92, STAND), this.add(friend('head-bun', 'lav'), -90, 0.88, STAND)];
+  private glad = [-9, -9];
   private bounce = 0;
   constructor() {
     super();
@@ -417,7 +400,7 @@ class Festival extends Scene {
     this.crowd.forEach((o) => {
       o.hold = (p) => p.sprite('mini-phone', 10, -3, 12, 2);
     });
-    this.play(this.shout(), this.visit(0, 38, 0.4), this.visit(1, 112, 1.7), this.visit(2, 478, 3));
+    this.play(this.shout(), this.visits());
   }
   private *shout(): Script {
     const { me } = this;
@@ -443,17 +426,16 @@ class Festival extends Scene {
       yield 0.4;
     }
   }
-  private *visit(i: number, to: number, late: number): Script {
-    const one = this.crowd[i];
-    const home = one.x;
-    const come = one.face as 1 | -1;
+  private *visits(): Script {
+    const [home, to] = [-90, 104];
     const read: Partial<Pose> = { ...STAND, mx: 32, my: -101, ma: -30, nx: 8, ny: -75, head: 10, up: 0 };
-    one.to(read, 0.1);
-    yield late;
-    for (;;) {
-      one.face = come;
+    yield 0.3;
+    for (let i = 0; ; i = 1 - i) {
+      const one = this.crowd[i];
+      one.to({ ...read, smile: 0 }, 0.1);
+      one.face = 1;
       one.pace = 74;
-      while ((to - one.x) * come > 0) yield 0.03;
+      while (one.x < to) yield 0.03;
       one.pace = 0;
       one.to({ ...read, head: 13 }, 0.4);
       yield 1.1;
@@ -475,12 +457,12 @@ class Festival extends Scene {
       one.farHand = 'hand-type';
       one.to({ ...STAND, mx: 30, my: -89, ma: -20, up: 1, smile: 1 }, 0.4);
       yield 1.2;
-      one.face = -come;
+      one.face = -1;
       yield 0.25;
       one.pace = 84;
-      while ((one.x - home) * come > 0) yield 0.03;
+      while (one.x > home) yield 0.03;
       one.pace = 0;
-      yield 0.6 + i * 0.5;
+      yield 0.2;
     }
   }
   protected tick(dt: number) {
@@ -641,107 +623,157 @@ class Study extends Scene {
   }
 }
 
-// ── 6. 매듭 ──────────────────────────────────────────────────────────
-class Knot extends Scene {
-  private tight = 0;
-  private goal = 0;
-  private done = -9;
-  private k = 0.8;
-  private team = ([['head-short', 'clay', 46], ['head-bob', 'sage', 142], ['', '', 246], ['head-curl', 'blue', 374], ['head-bun', 'lav', 472]] as const).map(([h, tone, x], i) => this.add(h ? friend(h, tone, { legs: i % 2 ? 'leg' : 'slacks' }) : ME, x, h ? this.k : 0.88, { ...STAND, up: 1 }, i < 3 ? 1 : -1));
-  private hooks: Pt[] = [];
+// ── 6. 같이 만드는 일 ─────────────────────────────────────────────────
+/** 넷을 맞추면 웃는 얼굴이 되는 조각그림. 저마다 한 조각씩 들고 와 빈자리에 끼웁니다. */
+const TILE = 84;
+const SLOT: Pt[] = [[260 - TILE / 2, -TILE * 1.5], [260 + TILE / 2, -TILE * 1.5], [260 - TILE / 2, -TILE / 2], [260 + TILE / 2, -TILE / 2]];
+const LIFT: Partial<Pose> = { ...STAND, mx: -8, my: -198, ma: -88, mk: -1, nx: 34, ny: -198, na: -88, arm: 1.2, head: -6 };
+/** 걸음을 미리 떼어 두어, 앞사람이 끼우고 나면 바로 다음 사람이 도착합니다. */
+const PACE = 95;
+const FROM = { me: -80, low: 392 + PACE * 4.4, high: 390 + PACE * 6.7 };
+const PUSH: Partial<Pose> = { ...STAND, tilt: 17, curve: 12, mx: 50, my: -54, ma: -8, nx: 50, ny: -76, na: -12, head: 2 };
+class Together extends Scene {
+  private me = this.add(ME, FROM.me, 0.9, LIFT);
+  private low = this.add(friend('head-short', 'sage', { legs: 'slacks' }), FROM.low, 0.86, PUSH, -1);
+  private high = this.add(friend('head-curl', 'blue'), FROM.high, 0.86, LIFT, -1);
+  private crew = [this.me, this.high, null, this.low]; // 조각마다 들고 오는 사람
+  private at = SLOT.map(([x, y]) => ({ x, y }));
+  private set = [-9, -9, 0, -9]; // 끼운 때. 음수면 아직 들고 있습니다
+  private whole = -9;
+  private round = 0; // 새로 시작한 때
+  private away = -9;
   constructor() {
     super();
-    for (const o of this.team) o.hand = o.farHand = 'hand-fist';
-    this.play(this.heave());
+    for (const o of [this.me, this.high, this.low]) {
+      o.load = 1;
+      o.hand = o.farHand = 'hand-open';
+    }
+    this.play(this.build());
   }
-  private hold(sec: number, down: number, lean: number) {
-    this.team.forEach((o, i) => o.to({ mx: 30, my: -145 + down, ma: -72, nx: 38, ny: -161 + down, na: -72, tilt: -lean * (i === 2 ? 0.3 : 1), head: -17 + lean * 0.4, hy: -79 + lean * 0.75, smile: 0, ax: -4 - lean * 0.5, bx: 7 + lean * 0.6 }, sec + i * 0.03, 0.12));
+  /** 걸어와 멈춥니다. */
+  private *come(o: Person, to: number): Script {
+    o.pace = PACE;
+    while ((to - o.x) * o.face > 0) yield 0.02;
+    o.pace = 0;
+    yield 0.25;
   }
-  private *heave(): Script {
-    this.goal = 0;
-    this.hold(0.3, 0, 0);
-    yield 1.6;
+  /** 머리 위로 들고 온 조각을 내려 끼웁니다. */
+  private *fit(o: Person, i: number): Script {
+    o.to({ ...STAND, tilt: 7, mx: 50, my: SLOT[i][1] / o.k + 14, ma: -10, mk: 1, nx: 50, ny: SLOT[i][1] / o.k - 12, na: -14, arm: 1.1, head: -8 }, 0.75, 0.08);
+    yield 0.8;
+    this.set[i] = this.t;
+    o.to({ tilt: 11 }, 0.14);
+    yield 0.16;
+    o.to({ tilt: 2, smile: 1 }, 0.4);
+    yield 0.3;
+    o.to({ ...STAND, mx: 22, my: -92, ma: -30, nx: 30, ny: -90, na: -30, head: -12, smile: 1 }, 0.5);
+    yield 0.3;
+  }
+  private *build(): Script {
+    const { me, low, high } = this;
+    yield 0.5;
     for (;;) {
-      for (let i = 1; i <= 4; i++) {
-        this.hold(0.5, -4, -3); // 숨을 모았다가
-        yield 0.55;
-        this.hold(0.34, 26, 13); // 다 같이 당깁니다
-        this.goal = i / 4;
-        yield 0.8;
-      }
-      this.done = this.t;
-      this.team.forEach((o) => {
-        o.hand = o.farHand = 'hand-open';
-        o.to({ ...STAND, smile: 1, up: 1, head: -14, mx: 36, my: -160, ma: -64, nx: 4, ny: -166, na: -104 }, 0.32, 0.25);
-      });
+      low.pace = high.pace = PACE;
+      yield* this.come(me, 130);
+      yield* this.fit(me, 0);
+      yield* this.come(low, 392);
+      this.set[3] = this.t;
+      low.to({ tilt: 22 }, 0.12);
+      me.to({ head: 6 }, 0.4);
+      yield 0.2;
+      low.load = 0;
+      low.to({ ...STAND, smile: 1, head: -6 }, 0.45);
+      yield 0.3;
+      low.face = 1; // 뒤에 오는 사람에게 자리를 내줍니다
+      yield 0.2;
+      yield* this.come(low, 466);
+      low.face = -1;
+      me.to({ head: -12 }, 0.4);
+      yield* this.come(high, 390);
+      yield* this.fit(high, 1);
+      this.whole = this.t;
+      const all = [me, high, low];
+      all.forEach((o, i) => o.to({ ...STAND, smile: 1, head: -14, mx: 36, my: -160, ma: -64, nx: 4, ny: -166, na: -104 }, 0.3 + i * 0.05, 0.25));
       for (let j = 0; j < 4; j++)
         for (let u = 0; u < 1; u += 0.07) {
-          this.team.forEach((o, i) => (o.hop = Math.max(0, Math.sin((u + i * 0.09) * Math.PI)) * 17));
+          all.forEach((o, i) => (o.hop = Math.max(0, Math.sin((u + i * 0.1) * Math.PI)) * 17));
           yield 0.032;
         }
-      this.team.forEach((o) => (o.hop = 0));
-      yield 1.1;
-      this.team.forEach((o) => (o.hand = o.farHand = 'hand-fist'));
-      this.goal = 0;
-      this.hold(0.8, 0, 0);
-      yield 1.8;
+      all.forEach((o) => {
+        o.hop = 0;
+        o.load = 0;
+        o.to({ ...STAND, smile: 1, head: -10 }, 0.5);
+      });
+      yield 2.6;
+      // 다음 조각을 가지러 갑니다.
+      me.face = -1;
+      high.face = low.face = 1;
+      yield 0.3;
+      me.pace = 84;
+      high.pace = low.pace = 92;
+      yield 0.9;
+      this.away = this.t;
+      while (me.x > -80 || high.x < 640) yield 0.05;
+      all.forEach((o) => {
+        o.pace = 0;
+        o.load = 1;
+        o.face *= -1;
+        o.to({ ...(o === low ? PUSH : LIFT), smile: 0 }, 0.2);
+      });
+      yield 0.5;
+      this.set = [-9, -9, this.t, -9];
+      this.round = this.t;
+      this.away = -9;
+      [me.x, high.x, low.x] = [FROM.me, FROM.high, FROM.low];
+      yield 0.6;
     }
   }
   protected tick(dt: number) {
-    this.tight += (this.goal - this.tight) * (1 - Math.exp(-dt * 4.2));
-    this.hooks = this.team.map((o) => {
-      const { mx, my } = o.v;
-      return [o.x + (mx + 8) * o.k * o.turned, (my - 5 - o.hop) * o.k];
+    this.crew.forEach((o, i) => {
+      const at = this.at[i];
+      let goal = { x: SLOT[i][0], y: SLOT[i][1] };
+      if (o && this.set[i] < 0) {
+        // 들고 있는 동안에는 두 손 사이에서 조각의 자리를 구합니다. 손이 높으면 머리 위에, 낮으면 앞에 둡니다.
+        const { mx, my, nx, ny } = o.v;
+        const up = ease((-(my + ny) / 2 - 150) / 42);
+        goal = { x: o.x + (((mx + nx) / 2) * o.k + (1 - up) * (TILE / 2 + 7)) * o.turned, y: ((my + ny) / 2) * o.k - up * (TILE / 2 + 4) };
+        if (o === this.low) goal.y = -TILE / 2;
+        [at.x, at.y] = [goal.x, goal.y];
+        return;
+      }
+      const f = 1 - Math.exp(-dt * 20);
+      at.x += (goal.x - at.x) * f;
+      at.y += (goal.y - at.y) * f;
     });
   }
   protected paint(p: Painter) {
-    const { t, tight } = this;
+    const { t } = this;
     this.floor(p);
-    this.stars(p, [104, -330], [420, -346], [52, -262], [470, -250], [186, -372], [346, -376]);
-    const free = 1 - span(t, this.done, this.done + 0.3) + span(t, this.done + 3.2, this.done + 3.9);
-    const loose = clamp(this.done < 0 ? 1 : free);
-    const c: Pt = [260, -262 + wave(t, 2.6) * 3 - (1 - loose) * 10];
-    const r = lerp(56, 25, tight);
-    const spin = lerp(26, 0, tight) + wave(t, 5) * 4;
-    const tints = [TONE.clay, TONE.sage, TONE.ochre, TONE.blue, TONE.lav];
-    // 다섯 갈래가 저마다 고리를 하나씩 만들며 가운데서 엮입니다.
-    const strands = this.hooks.map((h, i): Pt[] => {
-      const a = (-90 + (i - 2) * 72 + spin) * DEG;
-      const leaf: Pt[] = Array.from({ length: 19 }, (_, j) => {
-        const u = j / 18;
-        const w = (u - 0.5) * 1.5;
-        const d = Math.sin(u * Math.PI) ** 0.75 * r + 5;
-        return [c[0] + Math.cos(a + w) * d, c[1] + Math.sin(a + w) * d];
+    this.stars(p, [92, -330], [430, -346], [40, -250], [486, -262], [186, -372], [340, -376]);
+    this.enter(p, this.low);
+    const joy = clamp(1 - Math.abs(t - this.whole - 0.75) / 0.85);
+    const beat = this.whole > 0 ? Math.abs(Math.sin((t - this.whole) * 4.4)) * joy : 0;
+    const gone = this.away > 0 ? 1 - ease((t - this.away) / 0.5) : 1;
+    p.group(260, 0, wave(t, 0.7) * 2.4 * joy, gone * (1 + beat * 0.03), gone * (1 - beat * 0.05), () => {
+      p.group(-260, -beat * 9, 0, 1, 1, () => {
+        for (const i of [2, 3, 0, 1]) {
+          const { x, y } = this.at[i];
+          const press = clamp(1 - Math.abs(t - this.set[i] - 0.1) / 0.14) * (this.set[i] > 0 ? 1 : 0);
+          const edge = this.crew[i] ? ease((x + 66) / 46) * ease((586 - x) / 46) : pop(t, this.round + 0.2);
+          this.put(p, `piece-${i}` as Name, x, y, 0, edge * (1 + press * 0.05), 1, edge * (1 - press * 0.05));
+        }
       });
-      const end: Pt = [lerp([70, 160, 262, 366, 454][i], h[0], loose), lerp(-150 + wave(t, 1.8, i * 0.2) * 5, h[1], loose)];
-      const sag = lerp(34, 3, tight) * loose + (1 - loose) * 16;
-      const rope: Pt[] = Array.from({ length: 13 }, (_, j) => {
-        const u = j / 12;
-        return [lerp(end[0], leaf[0][0], u), lerp(end[1], leaf[0][1], u) + Math.sin(u * Math.PI) * sag];
-      });
-      return [...rope, ...leaf];
     });
-    const show = ease((t - 0.7) / 0.9);
-    strands.forEach((s, i) => {
-      const cut = s.slice(0, Math.max(2, Math.ceil(s.length * show)));
-      p.ribbon('edge', cut, 3.1, { grow: 1.3 });
-      p.ribbon('paper', cut, 3.1, { tint: tints[i] });
-    });
-    // 처음 끈의 고리 끝을 한 번 더 얹어 서로 물린 것처럼 보이게 합니다.
-    if (show > 0.98) {
-      strands.forEach((s, i) => {
-        const cut = s.slice(-6, -1);
-        p.ribbon('edge', cut, 3.1, { grow: 1.3 });
-        p.ribbon('paper', cut, 3.1, { tint: tints[i] });
-      });
-    }
-    this.team.forEach((o, i) => this.show(p, o, 0.1 + i * 0.1));
-    const u = (t - this.done) / 1;
-    if (u > 0 && u < 1) for (let i = 0; i < 12; i++) {
-      const a = i * 30 * DEG;
-      const [r0, r1] = [lerp(40, 66, ease(u * 1.5)), lerp(46, 88, ease(u * 1.8))];
-      p.ink([[c[0] + Math.cos(a) * r0, c[1] + Math.sin(a) * r0], [c[0] + Math.cos(a) * r1, c[1] + Math.sin(a) * r1]], 1.5, { alpha: 1 - ease((u - 0.5) * 2), tint: [8, 7.4, 6] });
-    }
+    this.enter(p, this.high);
+    this.enter(p, this.me);
+    this.set.forEach((at, i) => i !== 2 && burst(p, 260, i === 3 ? -40 : -TILE * 2 + 6, (t - at) / 0.6, 5, 14));
+    const u = (t - this.whole) / 1.1;
+    if (this.whole > 0 && u < 1)
+      for (let i = 0; i < 12; i++) {
+        const a = i * 30 * DEG;
+        const [r0, r1] = [lerp(112, 138, ease(u * 1.5)), lerp(118, 166, ease(u * 1.8))];
+        if (Math.sin(a) < -0.3) p.ink([[260 + Math.cos(a) * r0, -84 + Math.sin(a) * r0], [260 + Math.cos(a) * r1, -84 + Math.sin(a) * r1]], 1.6, { alpha: 1 - ease((u - 0.5) * 2), tint: [8, 7.4, 6] });
+      }
   }
 }
 
@@ -750,22 +782,22 @@ const TOP = -186;
 const WOOD: Tint = [0.62, 0.42, 0.32];
 class Bridge extends Scene {
   private me = this.add(ME, 268, 0.8, { ...STAND });
-  private users = [this.add(friend('head-bob', 'clay'), -30, 0.42, STAND), this.add(friend('head-curl', 'blue'), -96, 0.42, STAND), this.add(friend('head-short', 'sage', { legs: 'slacks' }), -164, 0.42, STAND)];
+  private user = this.add(friend('head-bob', 'clay'), -30, 0.42, STAND);
   private plank = { x: 330, y: -8, deg: 0 };
   private held = 0;
   private laid = 0;
   private ask = -9;
-  private got = [-9, -9, -9];
+  private got = -9;
   private lens = 1;
   constructor() {
     super();
     this.me.hold = (p) => {
-      if (this.lens > 0.5) p.sprite('lens', 25, -7, 192, 1.7);
+      if (this.lens > 0.5) p.sprite('lens', 8, 0, 108, 1.7); // 손잡이를 쥐고 알을 얼굴 앞에 세웁니다
     };
     this.cat = new Cat();
     this.cat.x = 74;
     this.cat.k = 0.82;
-    this.play(this.build(), this.walk(0), this.walk(1), this.walk(2), this.pet());
+    this.play(this.build(), this.walk(), this.pet());
   }
   private *pet(): Script {
     const cat = this.cat!;
@@ -783,31 +815,29 @@ class Bridge extends Scene {
       yield 3;
     }
   }
-  private *walk(i: number): Script {
-    const one = this.users[i];
+  private *walk(): Script {
+    const one = this.user;
     const home = one.x;
-    const goal = [452, 418, 384][i];
     yield 0.8;
     for (;;) {
       one.pace = 42;
       one.to({ ...STAND, smile: 0 }, 0.3);
-      const stop = 222 - i * 34;
-      while (one.x < stop) yield 0.03;
+      while (one.x < 222) yield 0.03;
       if (this.laid < 0.98) {
         one.pace = 0;
         one.to({ head: 16, tilt: 9, up: 1, gy: 1 }, 0.4);
-        if (!i) this.ask = this.t;
+        this.ask = this.t;
         while (this.laid < 0.98) yield 0.05;
-        yield 0.35 + i * 0.3;
+        yield 0.35;
         one.to({ head: -4, tilt: 2, gy: 0, smile: 1 }, 0.3);
       }
       one.pace = 50;
-      while (one.x < goal) yield 0.03;
+      while (one.x < 446) yield 0.03;
       one.pace = 0;
-      this.got[i] = this.t;
+      this.got = this.t;
       one.to({ mx: 32, my: -156, nx: 6, ny: -164, head: -14, smile: 1 }, 0.28, 0.25);
       one.hand = one.farHand = 'hand-open';
-      for (let j = 0; j < 4 + (2 - i) * 2; j++) {
+      for (let j = 0; j < 4; j++) {
         for (let u = 0; u < 1; u += 0.1) {
           one.hop = Math.sin(u * Math.PI) * 26;
           yield 0.03;
@@ -830,10 +860,10 @@ class Bridge extends Scene {
       // 돋보기를 들고 어디서 멈추는지 지켜봅니다.
       this.lens = 1;
       me.face = -1;
-      me.to({ ...STAND, mx: 40, my: -146, ma: -58, nx: 10, ny: -75, head: -20, up: 1, gx: 1, gy: -1, tilt: -3 }, 0.6);
+      me.to({ ...STAND, mx: 40, my: -126, ma: -92, mk: 1, nx: 6, ny: -75, head: -21, up: 1, gx: 1, gy: -1, tilt: -3 }, 0.6);
       yield 1.8;
       for (let i = 0; i < 4 || this.t - this.ask > 60 || this.ask < 0; i++) {
-        me.to({ mx: i % 2 ? 36 : 45, head: i % 2 ? -23 : -17 }, 0.6);
+        me.to({ mx: i % 2 ? 38 : 45, my: i % 2 ? -124 : -131, head: i % 2 ? -18 : -25 }, 0.6);
         yield 0.6;
       }
       while (this.t - this.ask > 6) yield 0.1;
@@ -854,9 +884,9 @@ class Bridge extends Scene {
       me.to({ ...STAND, mx: -14, my: -212, ma: -88, mk: -1, nx: 40, ny: -212, na: -88, head: -22, gy: -1, arm: 1.3 }, 0.7, 0.1); // 빈자리에 받쳐 줍니다
       yield 0.8;
       this.laid = 1;
-      const from = this.got[2];
+      const from = this.got;
       me.to({ smile: 1 }, 0.4);
-      for (let i = 0; this.got[2] === from; i++) {
+      for (let i = 0; this.got === from; i++) {
         me.to({ hy: i % 2 ? -78 : -80, head: i % 2 ? -26 : -19 }, 0.5);
         yield 0.5;
       }
@@ -895,18 +925,16 @@ class Bridge extends Scene {
     [35, 137, 239, 341, 443].forEach(post);
     [[35, 137], [341, 443]].forEach(([a, b]) => p.ink([[a + 5, TOP + 50], [(a + b) / 2, TOP + 72], [b - 5, TOP + 94]], 2, { alpha: ease(t - 0.6), tint: [4, 2.6, 2] }));
     [-16, 86, 188, 392, 494].forEach((x, i) => this.put(p, 'plank', x, TOP + 7 - 50 * (1 - ease((t - 0.3 - i * 0.1) * 3)), 0, 0.76 * ease((t - 0.3 - i * 0.1) * 3)));
-    const lift = Math.max(0, ...this.got.map((g) => clamp(1 - (t - g) / 0.7)));
+    const lift = clamp(1 - (t - this.got) / 0.7);
     this.put(p, 'doc', 488, TOP - 34 - lift * 12 + wave(t, 3) * 3, wave(t, 4) * 5, pop(t, 0.9) * 1.25);
     this.put(p, 'plank', this.plank.x, this.plank.y, 0, pop(t, 0.7) * 0.76);
-    p.group(0, TOP, 0, 1, 1, () => {
-      for (const o of this.users) this.enter(p, o);
-    });
+    p.group(0, TOP, 0, 1, 1, () => this.enter(p, this.user));
     this.show(p, this.me, 0.4);
     if (this.cat) this.cat.draw(p);
     const a = t - this.ask;
     this.put(p, 'bubble-ask', 232, TOP - 78, 4, pop(a, 0.2, 0.35) * (1 - span(a, 4.6, 5)) * 0.95);
-    this.got.forEach((g) => burst(p, 440, TOP - 92, (t - g) / 0.8, 5, 13));
+    burst(p, 440, TOP - 92, (t - this.got) / 0.8, 5, 13);
   }
 }
 
-export const SCENES: (() => Show)[] = [() => new Game(), () => new Laundry(), () => new Watch(), () => new Festival(), () => new Study(), () => new Knot(), () => new Bridge()];
+export const SCENES: (() => Show)[] = [() => new Game(), () => new Laundry(), () => new Watch(), () => new Festival(), () => new Study(), () => new Together(), () => new Bridge()];
