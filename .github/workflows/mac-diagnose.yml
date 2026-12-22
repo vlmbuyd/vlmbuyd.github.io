@@ -35,32 +35,21 @@ jobs:
           J
           v() { plutil -extract CFBundleShortVersionString raw -o - /Applications/Blog.app/Contents/Info.plist; }
           echo "installed $(v)"
-          open --stdout /tmp/app.log --stderr /tmp/app.log /Applications/Blog.app --args --remote-debugging-port=9222; sleep 10
-          old=$(pgrep -f "Applications/Blog.app/Contents/MacOS/Blog"); echo "pid $old"
-          limits() { curl -s -D - -o body.json 'https://api.github.com/repos/vlmbuyd/vlmbuyd.github.io/releases?per_page=20' | grep -iE '^HTTP|ratelimit-(limit|remaining|reset)'; head -c 200 body.json; echo; }
-          limits
-          node click.mjs || true
-          echo "APP LOG"; grep -v "preload" /tmp/app.log | cut -c1-600; echo "APP LOG END"
-          cat > probe.cjs <<'J'
-          const { app, net } = require('electron');
-          app.whenReady().then(async () => {
-            for (let i = 0; i < 8; i++) for (const [name, get] of [['net', net.fetch], ['node', fetch]]) {
-              const t = Date.now(); let n = 0;
-              try {
-                const r = await get('https://github.com/vlmbuyd/vlmbuyd.github.io/releases/download/desktop-v0.4.0/blog-editor-0.4.0-arm64.zip', { cache: 'no-store' });
-                for await (const c of r.body) { n += c.length; if (n > 2e7) break; }
-                console.log('PROBE', name, i, r.status, n, Date.now() - t, new URL(r.url).host);
-              } catch (e) { console.log('PROBE', name, i, 'FAILED', n, Date.now() - t, e.message, e.cause?.message ?? ''); }
-            }
-            app.exit(0);
-          });
-          J
-          desktop/node_modules/.bin/electron probe.cjs 2>&1 | grep PROBE
-          limits
-          sleep 15
-          echo "RESULT now $(v)"; pgrep -fl "Applications/Blog.app/Contents/MacOS/Blog"
+          cp -R /Applications/Blog.app /tmp/old.app
+          ok=0
+          for n in 1 2 3 4 5 6; do
+            rm -rf /Applications/Blog.app; cp -R /tmp/old.app /Applications/Blog.app; rm -f /tmp/app.log
+            echo "ROUND $n from $(v)"
+            open --stdout /tmp/app.log --stderr /tmp/app.log /Applications/Blog.app --args --remote-debugging-port=9222; sleep 8
+            timeout_s=90; node click.mjs | tail -3 & c=$!; ( sleep $timeout_s; kill $c 2>/dev/null ) & wait $c || true
+            sleep 8
+            grep -A6 "업데이트하지" /tmp/app.log || true
+            echo "RESULT $n now $(v) running: $(pgrep -f 'Applications/Blog.app/Contents/MacOS/Blog' | wc -l)"
+            [ "$(v)" = 0.4.0 ] && ok=$((ok+1))
+            pkill -f 'Applications/Blog.app/Contents/MacOS/Blog'; sleep 3
+          done
+          echo "UPDATED $ok of 6"
           codesign --verify --deep --strict /Applications/Blog.app && echo signed
-          xattr -l /Applications/Blog.app; ls -la /Applications | grep -i blog
-          grep -rl KEEP-ME ~/Documents ~/Library/"Application Support"/블로그 2>/dev/null | head
-          [ "$(v)" = 0.4.0 ]
+          open /Applications/Blog.app; sleep 8
           screencapture -x shot.png && sips -Z 1500 -s format jpeg -s formatOptions 60 shot.png --out shot.jpg >/dev/null && echo SHOTSTART && base64 -b 900 -i shot.jpg && echo SHOTEND
+          [ $ok = 6 ]
