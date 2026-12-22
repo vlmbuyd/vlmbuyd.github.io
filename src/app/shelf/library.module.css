@@ -286,13 +286,6 @@
   line-height: 1.75;
   word-break: keep-all;
 }
-/* 제목 줄 오른쪽 끝, 카드 바로 위에 영화 보는 사람을 앉힙니다. 위쪽 소개 곁의 그림들과 떨어뜨려 놓습니다. */
-.filmHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 24px;
-}
 .startHere {
   display: inline-flex;
   gap: 6px;
@@ -580,16 +573,31 @@
 .introArt > * {
   width: 100%;
 }
-/* 두 그림을 함께 둘 때: 노트 곁에 툭툭 붙여 둔 스티커처럼 높이와 기울기를 엇갈려 둡니다. 서로 겹치지 않습니다.
-   넓은 화면에서는 머리띠를 쪽지에서 빠져나온 연필 줄이 끝나는 땅(줄 칸 높이의 2/3쯤)에 비스듬히 눕히고,
-   날개 문장은 그 오른쪽 위에 반대로 기울여 붙입니다. 두 그림이 들어가도록 이 쪽지만 그림 칸을 조금 넓힙니다. */
-.introRow:has(.artPair) {
-  grid-template-columns: minmax(0, 46em) minmax(40px, 1fr) minmax(170px, 212px);
+/* 영화 보는 사람은 쪽지 아래쪽에 앉힙니다. 줄은 그 땅까지 내려오고, 위쪽은 스파이더맨이 내려올 자리로 비워 둡니다. */
+.withScene {
+  --seat: 13%;
+  grid-template-columns: minmax(0, 46em) minmax(24px, 1fr) auto;
 }
-.introArt:has(> .artPair) {
+.introScene {
+  position: relative;
   align-self: stretch;
-  max-width: 212px;
+  width: 200px;
 }
+.introRow .introScene > * {
+  position: absolute;
+  right: 0;
+  bottom: var(--seat);
+}
+.withScene .linkLine {
+  height: calc(48% - var(--seat) - 5px);
+  stroke-width: 0.75;
+}
+.withScene .linkHatch {
+  top: auto;
+  bottom: calc(var(--seat) - 14px);
+}
+
+/* 두 그림을 함께 둘 때: 책상에 툭툭 붙여 둔 스티커처럼 높이와 기울기를 엇갈려 둡니다. 서로 겹치지 않습니다. */
 .artPair {
   position: absolute;
   inset: 0;
@@ -605,16 +613,16 @@
     scale var(--t-slow) var(--ease);
 }
 .band {
-  left: 0;
-  bottom: calc(34% - 12px);
-  width: 56%;
+  left: 8%;
+  bottom: 8%;
+  width: 44%;
   rotate: -8deg;
   filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.35));
 }
 .emblem {
-  right: 8%;
-  bottom: calc(34% + 64px);
-  width: 36%;
+  right: 6%;
+  top: 4%;
+  width: 28%;
   rotate: 11deg;
   filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
 }
@@ -682,35 +690,13 @@
   .introRow > .recordsIntro {
     padding-right: clamp(20px, 3vw, 34px);
   }
-  /* 좁은 화면: 쪽지 오른쪽 위 모서리에 날개를 걸치고, 그 왼쪽에 머리띠를 쪽지 윗변에 비스듬히 걸쳐 둡니다. 글 첫 줄보다 위에 머뭅니다. */
-  .introArt:has(> .artPair) {
-    top: -44px;
-    width: 184px;
-    max-width: none;
-    pointer-events: none;
+  .introScene {
+    width: fit-content;
+    margin: 18px 4px -16px auto;
   }
-  .artPair {
+  .introRow .introScene > * {
     position: relative;
-    inset: auto;
-  }
-  .artPair img {
-    pointer-events: auto;
-  }
-  .emblem {
-    position: relative;
-    right: auto;
     bottom: auto;
-    width: 58px;
-    margin-left: auto;
-    rotate: 10deg;
-  }
-  .band {
-    left: auto;
-    right: 72px;
-    top: 32px;
-    bottom: auto;
-    width: 100px;
-    rotate: -6deg;
   }
 }
 

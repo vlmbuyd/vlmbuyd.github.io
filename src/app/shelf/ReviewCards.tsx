@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
 import Thumbnail from '@/components/Thumbnail';
@@ -32,8 +33,9 @@ function scatter(id: string) {
  * 평소에는 글자 없이 그림만, 오래된 필름처럼 살짝 바래고 어둑하게 둡니다. 마우스를 올리면 필름이 걷히듯 그림이 밝아지고,
  * 그림 위에는 작품 이름이 손글씨로 써지며 밑줄과 작품 낙서가 그려지고, 그림 바로 아래에는 글 제목이 한 글자씩 타라락 일어선 뒤
  * 종류와 날짜가 스쳐 들어옵니다. 아래 글자는 숨어 있는 동안에도 자리를 지켜서 나타날 때 카드가 들썩이지 않습니다. 별점과 스포일러 알림은 글 안에서 봅니다.
+ * tail 은 목록 끝, 맨 오른쪽 빈칸에 붙이는 그림입니다. 감상평이 늘면 저절로 다음 빈칸으로 밀려납니다.
  */
-export default function ReviewCards({ posts }: { posts: Post[] }) {
+export default function ReviewCards({ posts, tail }: { posts: Post[]; tail?: ReactNode }) {
   return (
     <ul className={s.grid}>
       {posts.map((post, i) => {
@@ -96,6 +98,11 @@ export default function ReviewCards({ posts }: { posts: Post[] }) {
           </li>
         );
       })}
+      {tail && (
+        <li className={s.tail} aria-hidden="true">
+          {tail}
+        </li>
+      )}
     </ul>
   );
 }

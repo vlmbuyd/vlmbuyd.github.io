@@ -1,9 +1,9 @@
-/* 그림 좌표 2 가 1px. 앉은 사람의 크기는 다른 자리의 Sitter 와 같습니다. */
+/* 머리말 옆 빈칸에 앉힙니다(IntroNote 의 scene). */
 .film {
   position: relative;
   display: block;
   flex: none;
-  width: 166px;
+  width: 200px;
   aspect-ratio: 332 / 206;
   padding: 0;
   border: 0;
@@ -172,6 +172,136 @@
   }
   52% {
     opacity: 0.25;
+  }
+}
+/* 상어는 천천히 솟아오르고, 헤엄치는 사람은 모른 채 물결을 탑니다. */
+.shark {
+  animation: rise var(--reel) steps(56) both;
+}
+@keyframes rise {
+  from {
+    transform: translateY(66px);
+  }
+  25% {
+    transform: translate(-3px, 40px);
+  }
+  50% {
+    transform: translate(3px, 20px);
+  }
+  75%,
+  to {
+    transform: translate(0, 2px);
+  }
+}
+.swim {
+  animation: swim 1.8s steps(9) infinite alternate;
+}
+@keyframes swim {
+  from {
+    transform: translate(3px, 1.5px);
+  }
+  to {
+    transform: translate(-4px, -1px);
+  }
+}
+.bubbles {
+  animation: bubbles 2.6s steps(16) infinite;
+}
+@keyframes bubbles {
+  from {
+    opacity: 0.8;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-30px);
+  }
+}
+/* 밤 화면에서도 이빨이 드러나도록 바탕색이 아니라 밝은 쪽 색으로 칠합니다. */
+.film .teeth {
+  fill: var(--text);
+  stroke: none;
+}
+:global([data-theme='light']) .film .teeth {
+  fill: var(--surface);
+}
+/* 불꽃이 도는 빛의 문. 번개와 추진 불꽃은 깜박입니다. */
+.film .portal {
+  stroke: color-mix(in oklab, var(--pencil-ochre), var(--text) 25%);
+}
+.film .sparks {
+  stroke-dasharray: 7 11;
+  animation: sparks 1.1s steps(9) infinite;
+}
+@keyframes sparks {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+.bolt {
+  animation: bolt 1.3s steps(1) infinite;
+}
+@keyframes bolt {
+  0%,
+  34%,
+  60% {
+    opacity: 1;
+  }
+  22%,
+  46% {
+    opacity: 0.15;
+  }
+}
+.hover {
+  animation: hover 2.2s steps(12) infinite alternate;
+}
+@keyframes hover {
+  from {
+    transform: translate(-3px, 4px);
+  }
+  to {
+    transform: translate(5px, -2px);
+  }
+}
+/* 고릴라는 지나가는 비행기를 향해 팔을 휘두릅니다. */
+.swat {
+  transform-origin: 102px 40px;
+  animation: swat 1.5s steps(8) infinite alternate;
+}
+@keyframes swat {
+  from {
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(12deg);
+  }
+}
+.plane {
+  transform: translate(44px, 42px);
+  animation: plane 5.6s steps(56) both;
+}
+@keyframes plane {
+  from {
+    transform: translate(-24px, 58px) rotate(-8deg);
+  }
+  60% {
+    transform: translate(56px, 44px) rotate(-6deg);
+  }
+  to {
+    transform: translate(108px, -24px) rotate(-52deg);
+  }
+}
+.planeBack {
+  transform: translate(180px, 24px);
+  animation-name: plane-back;
+  animation-duration: var(--reel);
+}
+@keyframes plane-back {
+  from {
+    transform: translate(238px, 16px);
+  }
+  to {
+    transform: translate(150px, 34px);
   }
 }
 .drift {

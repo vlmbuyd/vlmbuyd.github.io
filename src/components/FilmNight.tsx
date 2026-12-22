@@ -1,8 +1,9 @@
 'use client';
 /**
  * 서재 감상평에서 뒤돌아 앉아 영화를 보는 작은 사람(Sitter 와 같은 사람).
- * 스크린에는 오래 사랑받은 영화의 한 장면을 떠올리게 하는 낙서 네 컷이 돌아갑니다. 포스터나 화면을 베끼지 않고 구도만 빌려 새로 그렸습니다.
- * 달 앞을 나는 자전거, 뱃머리에서 팔 벌린 두 사람, 비 오는 가로등에 매달린 사람, 검은 구멍 곁을 도는 우주선.
+ * 스크린에는 오래 사랑받은 영화의 한 장면을 떠올리게 하는 낙서 일곱 컷이 돌아갑니다. 포스터나 화면을 베끼지 않고 구도만 빌려 새로 그렸습니다.
+ * 달 앞을 나는 자전거, 물 밑에서 솟는 상어, 뱃머리에서 팔 벌린 두 사람, 빛의 문 앞에 모인 영웅들,
+ * 비 오는 가로등에 매달린 사람, 고층 빌딩에 매달린 큰 고릴라, 검은 구멍 곁을 도는 우주선.
  * 가만히 두어도 장면마다 움직이고, 한 컷이 끝나면 저절로 다음 컷으로 넘어갑니다. 누르면 바로 넘어갑니다.
  * 컷 길이는 FilmNight.module.css 의 reel 애니메이션 한 곳에서 바꿉니다. 화면에 보이지 않으면 함께 멈춥니다.
  */
@@ -39,6 +40,38 @@ const CUTS: { name: string; scene: ReactNode }[] = [
     ),
   },
   {
+    name: '헤엄치는 사람 밑에서 솟는 상어',
+    scene: (
+      <>
+        <path className={tones.ochre} d={SCREEN} opacity="0.5" />
+        <path className={tones.blue} d="M0 30C30 27 60 32 96 29S180 31 217 28L217 128L0 129Z" />
+        <g className={s.wave}>
+          <path d="M-24 30q8 -5 16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0" strokeWidth={LINE * 0.5} />
+        </g>
+        <g className={s.swim}>
+          <g className={s.dark}>
+            <path className={s.shade} d="M97 25A5 5 0 1 1 87 25A5 5 0 1 1 97 25Z" />
+            <path d="M99 29L122 31" strokeWidth="7" />
+            <path d="M101 28L93 16L82 21M122 31L138 28M122 32L139 35" strokeWidth="3.6" />
+          </g>
+        </g>
+        <g className={s.shark}>
+          <path className={s.shade} d="M54 150C58 112 78 74 107 54C137 74 157 112 161 150Z" />
+          <g transform="translate(0 -14)">
+            <path className={tones.clay} d="M76 176C72 116 90 97 108 95C126 97 142 116 138 176Z" />
+            <path
+              className={s.teeth}
+              d="M80 128L90 124L82 114ZM83 113L94 113L89 102ZM90 102L99 106L98 96ZM99 97L107 106L111 96ZM112 96L118 106L124 101ZM125 102L123 113L132 111ZM133 113L127 124L136 127Z"
+            />
+          </g>
+          <path d="M84 77L90 74M125 74L131 77" strokeWidth="3.4" />
+          <path d="M64 122l7 3M62 132l7 2M152 122l-7 3M154 132l-7 2" strokeWidth={LINE * 0.4} opacity="0.6" />
+        </g>
+        <path className={s.bubbles} d="M44 70a3 3 0 1 1 -6 0a3 3 0 1 1 6 0ZM36 92a2 2 0 1 1 -4 0a2 2 0 1 1 4 0ZM180 78a3 3 0 1 1 -6 0a3 3 0 1 1 6 0ZM190 100a2 2 0 1 1 -4 0a2 2 0 1 1 4 0Z" strokeWidth={LINE * 0.4} />
+      </>
+    ),
+  },
+  {
     name: '뱃머리에서 팔 벌린 두 사람',
     scene: (
       <>
@@ -54,6 +87,67 @@ const CUTS: { name: string; scene: ReactNode }[] = [
           <path d="M90 60L218 45M101 70L99 59M130 67L128 56M160 63L158 52M190 60L188 49" strokeWidth="2.6" />
           <path className={s.shade} d="M94 70L103 41L114 69ZM114 36L127 35L131 67L115 69ZM108 33A5 5 0 1 1 98 33A5 5 0 1 1 108 33ZM126 25A5.5 5.5 0 1 1 115 25A5.5 5.5 0 1 1 126 25Z" />
           <path d="M103 45L80 38M106 45L118 42L138 36M107 30q5 0 8 4" strokeWidth="3.4" />
+        </g>
+      </>
+    ),
+  },
+  {
+    name: '빛의 문 앞에 모인 영웅들',
+    scene: (
+      <>
+        <path className={tones.lavender} d={SCREEN} opacity="0.55" />
+        {[
+          [34, 70, 27],
+          [108, 54, 40],
+          [184, 70, 27],
+        ].map(([x, y, r]) => (
+          <g key={x}>
+            <circle className={tones.ochre} cx={x} cy={y} r={r} opacity="0.35" />
+            <circle className={s.portal} cx={x} cy={y} r={r} strokeWidth="4.5" />
+            <circle className={clsx(s.portal, s.sparks)} cx={x} cy={y} r={r + 5} strokeWidth="2.4" />
+          </g>
+        ))}
+        <path className={s.shade} d="M0 129L0 113L30 110L62 113L104 109L150 113L188 110L217 113L217 128Z" />
+        {/* 덩치 큰 사람 */}
+        <g className={s.dark}>
+          <path className={s.shade} d="M22 90C18 76 25 66 38 66C51 66 58 76 54 90L50 101L27 101ZM45 63A7 7 0 1 1 31 63A7 7 0 1 1 45 63Z" />
+          <path d="M23 76L14 89L17 101M53 76L62 89L59 101" strokeWidth="8.5" />
+          <path d="M32 98L30 111M45 98L47 111" strokeWidth="9" />
+        </g>
+        {/* 둥근 방패를 든 사람 */}
+        <g className={s.dark}>
+          <path className={s.shade} d="M94 71L117 71L112 92L99 92ZM111 61A5.5 5.5 0 1 1 100 61A5.5 5.5 0 1 1 111 61Z" />
+          <path d="M103 91L97 111M109 91L115 111" strokeWidth="6.5" />
+          <path d="M115 74L123 84L121 94M96 74L88 82" strokeWidth="5" />
+          <path className={tones.clay} d="M96 84A12 12 0 1 1 72 84A12 12 0 1 1 96 84Z" />
+          <path className={tones.paper} d="M92.5 84A8.5 8.5 0 1 1 75.5 84A8.5 8.5 0 1 1 92.5 84Z" />
+          <path className={tones.blue} d="M89 84A5 5 0 1 1 79 84A5 5 0 1 1 89 84Z" />
+          <path d="M96 84A12 12 0 1 1 72 84A12 12 0 1 1 96 84Z" strokeWidth="1.8" />
+        </g>
+        {/* 망치를 치켜든 사람 */}
+        <g className={s.dark}>
+          <path className={tones.clay} d="M138 70L152 70L160 109L134 111Z" />
+          <path className={s.shade} d="M135 70L154 70L150 92L139 92ZM150 60A5.5 5.5 0 1 1 139 60A5.5 5.5 0 1 1 150 60Z" />
+          <path d="M142 91L139 111M148 91L151 111" strokeWidth="6" />
+          <path d="M152 73L160 60L159 44M137 74L130 86" strokeWidth="4.8" />
+          <path className={s.shade} d="M149 34L169 33L170 44L150 45Z" />
+        </g>
+        <path className={s.bolt} d="M160 31L155 20L163 17L157 3M171 36L180 32L179 26L188 22" strokeWidth="2.6" />
+        {/* 활을 당기는 사람 */}
+        <g className={s.dark}>
+          <path className={s.shade} d="M179 77L191 77L189 94L181 94ZM190 68A4.8 4.8 0 1 1 180.4 68A4.8 4.8 0 1 1 190 68Z" />
+          <path d="M183 93L178 111M187 93L192 111" strokeWidth="5" />
+          <path d="M189 79L205 74M181 79L190 74" strokeWidth="3.6" />
+          <path d="M202 56C212 64 213 82 206 93M202 56L191 75L206 93" strokeWidth="1.9" />
+        </g>
+        {/* 하늘을 나는 갑옷 */}
+        <g className={s.hover}>
+          <path className={s.bolt} d="M30 34L20 39M31 37L23 43" strokeWidth="2.8" />
+          <g className={s.dark}>
+            <path className={s.shade} d="M66 19A4.6 4.6 0 1 1 56.8 19A4.6 4.6 0 1 1 66 19Z" />
+            <path d="M55 23L45 28" strokeWidth="7.5" />
+            <path d="M45 28L33 33M46 30L35 37M55 24L62 32M53 21L44 18" strokeWidth="3.6" />
+          </g>
         </g>
       </>
     ),
@@ -85,6 +179,47 @@ const CUTS: { name: string; scene: ReactNode }[] = [
             strokeWidth={LINE * 0.35}
             opacity="0.7"
           />
+        </g>
+      </>
+    ),
+  },
+  {
+    name: '고층 빌딩에 매달린 큰 고릴라',
+    scene: (
+      <>
+        <path className={tones.ochre} d={SCREEN} opacity="0.55" />
+        <path d="M22 30q14 -6 30 -1M160 46q14 -5 32 0M36 62q10 -4 22 0" strokeWidth={LINE * 0.45} opacity="0.55" />
+        <path className={tones.clay} d="M0 129L0 100L14 100L14 88L30 88L30 104L46 104L46 94L62 94L62 108L84 108L150 108L150 98L164 98L164 84L180 84L180 104L196 104L196 92L217 92L217 128Z" opacity="0.8" />
+        <g className={s.dark}>
+          <path className={s.shade} d="M82 129L82 102L92 102L92 82L101 82L101 66L139 66L139 82L148 82L148 102L158 102L158 129Z" />
+          <path d="M129 66L129 26M129 26L129 8" strokeWidth="5" />
+          <path className={s.shade} d="M121 66L123 42L135 42L137 66Z" />
+        </g>
+        <path className={tones.ochre} d="M108 74h4v5h-4ZM118 74h4v5h-4ZM128 74h4v5h-4ZM102 90h4v6h-4ZM114 90h4v6h-4ZM126 90h4v6h-4ZM138 90h4v6h-4ZM94 110h4v6h-4ZM108 110h4v6h-4ZM122 110h4v6h-4ZM136 110h4v6h-4ZM148 110h4v6h-4Z" />
+        <g className={s.dark}>
+          <path className={s.shade} d="M97 65C86 52 88 35 104 32C122 28 136 37 131 52L126 67Z" />
+          <path className={s.shade} d="M99 37C95 32 98 26 100 21C101 13 105 10 110 10C115 10 119 13 120 21C122 26 125 32 121 37Z" />
+          <path className={tones.clay} d="M103 22C103 18 108 18 110 20C112 18 117 18 117 22C118 26 119 29 117 32C113 35 106 35 103 32C101 29 102 26 103 22Z" />
+          <path d="M103 20q7 -3 14 0" strokeWidth="2.6" />
+          <path d="M106.5 24v.5M113.5 24v.5M105.5 30.5q4.5 -2 9.5 0" strokeWidth="2.2" />
+          <path d="M103 59L98 67M118 59L121 67" strokeWidth="9" />
+          <path d="M119 39L133 35L130 23" strokeWidth="7.5" />
+          <g className={s.swat}>
+            <path d="M102 40L87 33L80 17" strokeWidth="8" />
+            <path d="M80 17L75 11M80 16L80 9M81 17L86 11" strokeWidth="3.4" />
+          </g>
+        </g>
+        <g className={s.plane}>
+          <g className={s.dark}>
+            <path d="M-14 0L12 1" strokeWidth="5" />
+            <path d="M-4 -9L11 -8M-5 6L12 7M-1 -9L0 6M8 -8L8 6M-14 0L-18 -7M14 -5L14 7" strokeWidth="2.4" />
+          </g>
+        </g>
+        <g className={clsx(s.plane, s.planeBack)}>
+          <g className={s.dark} transform="scale(-0.7 0.7)">
+            <path d="M-14 0L12 1" strokeWidth="5" />
+            <path d="M-4 -9L11 -8M-5 6L12 7M-1 -9L0 6M8 -8L8 6M-14 0L-18 -7M14 -5L14 7" strokeWidth="2.6" />
+          </g>
         </g>
       </>
     ),
