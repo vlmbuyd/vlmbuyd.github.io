@@ -98,6 +98,38 @@
     transform: rotate(7deg);
   }
 }
+/* 고개는 커서 쪽을 조금 늦게 따라갑니다(--turn: 왼쪽 끝 -1, 오른쪽 끝 1). 평소 움직임은 transform, 손을 올린 반응은 rotate 와 translate 로 나눠 겹칩니다. */
+.head,
+.nod {
+  rotate: calc(var(--turn, 0) * 11deg);
+  transition: rotate 520ms var(--ease);
+}
+.head {
+  transform-origin: 55.2% 75%;
+  animation: sway 5.8s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes sway {
+  from {
+    transform: rotate(-2.4deg);
+  }
+  to {
+    transform: rotate(2.6deg);
+  }
+}
+.flower {
+  transform-origin: 73.4% 92.5%;
+  animation: flower 3.1s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes flower {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(8deg);
+  }
+}
 /* 여우는 한참 하늘을 보다가 이따금 아이 쪽으로 고개를 기울입니다. */
 .nod {
   transform-origin: 40% 78.4%;
@@ -115,14 +147,104 @@
     transform: rotate(5deg);
   }
 }
-:global([data-settling]) :is(.star, .wave, .tail, .nod) {
+/* 손을 올리면: 아이가 하늘을 가리키고, 바람이 세지고, 여우가 폴짝 뛰어 꼬리를 흔듭니다. */
+.arm {
+  opacity: 0;
+  transform: rotate(96deg);
+  transform-origin: 59.3% 77.4%;
+  transition:
+    transform 460ms var(--ease),
+    opacity 120ms 300ms;
+}
+.scene:hover .arm {
+  opacity: 1;
+  transform: rotate(0);
+  transition:
+    transform 620ms var(--spring) 160ms,
+    opacity 100ms 160ms;
+}
+.scene:hover .wave {
+  animation-duration: 960ms;
+  animation-delay: calc((var(--k) - 12) * 80ms);
+}
+.scene:hover .fox {
+  animation: hop 620ms var(--ease-in-out);
+}
+.scene:hover .tail {
+  animation:
+    tail 3.4s ease-in-out infinite alternate,
+    hop 620ms var(--ease-in-out),
+    wag 380ms ease-in-out 200ms infinite;
+}
+.scene:hover .nod {
+  animation:
+    nod 11s var(--ease-in-out) infinite,
+    hop 620ms var(--ease-in-out);
+}
+@keyframes hop {
+  0%,
+  72%,
+  100% {
+    translate: 0 0;
+  }
+  34% {
+    translate: 0 -9px;
+  }
+  86% {
+    translate: 0 -2px;
+  }
+}
+@keyframes wag {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  30% {
+    rotate: 9deg;
+  }
+  75% {
+    rotate: -7deg;
+  }
+}
+/* 별똥별은 한 번 긋고 사라집니다. */
+.meteor {
+  --way: 1;
+  opacity: 0;
+  pointer-events: none;
+  animation: meteor 1100ms cubic-bezier(0.3, 0.1, 0.5, 1) both;
+}
+.left {
+  --way: -1;
+}
+@keyframes meteor {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--way) * -30px), -15px);
+  }
+  18%,
+  62% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--way) * 96px), 48px);
+  }
+}
+:global([data-settling]) :is(.star, .wave, .tail, .nod, .head, .flower) {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
-  .star,
-  .wave,
-  .tail,
-  .nod {
+  .scene :is(.star, .wave, .fox, .head, .flower),
+  .scene:hover :is(.wave, .fox) {
     animation: none;
+  }
+  .scene :is(.head, .nod) {
+    rotate: none;
+  }
+  .scene .arm {
+    transition: none;
+  }
+  .meteor {
+    display: none;
   }
 }
