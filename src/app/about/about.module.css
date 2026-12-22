@@ -156,13 +156,21 @@
 .word span {
   display: inline-block;
 }
+/* '이야기 보러 가기'를 누르면 단추부터 인사말까지 위로 슉 사라지고, 사람이 달려 나갈 때 큰 글자만 함께 쓸려 갑니다. */
 @media (prefers-reduced-motion: no-preference) {
-  .cover[data-swept] :is(.word span, .hello > *) {
+  .cover[data-leaving] .hello > * {
+    opacity: 0;
+    transform: translateY(-18px);
+    pointer-events: none;
+    transition: opacity 280ms var(--ease) calc(var(--o, 0) * 55ms), transform 360ms var(--ease) calc(var(--o, 0) * 55ms);
+  }
+  .cover[data-leaving] .hello > :nth-child(3) { --o: 1; }
+  .cover[data-leaving] .hello > :nth-child(2) { --o: 2; }
+  .cover[data-leaving] .hello > :nth-child(1) { --o: 3; }
+  .cover[data-swept] .word span {
     transform: translateX(118vw) rotate(9deg) skewX(-16deg);
     transition: transform 620ms cubic-bezier(0.6, -0.12, 0.86, 0.36) calc((4 - var(--i, 2)) * 60ms);
   }
-  .cover[data-swept] .hello > :nth-child(2) { --i: 1; }
-  .cover[data-swept] .hello > :nth-child(3) { --i: 0; }
 }
 /* ── 찢은 종이 끝. 구역 자체를 찢긴 모양으로 오려 내므로(Torn.tsx) 뒤 바탕의 결이 끊기지 않습니다. ── */
 .torn {
@@ -700,12 +708,19 @@
   width: 100%;
   height: 100%;
 }
+.restTail {
+  position: absolute;
+  left: calc(1490% / 24);
+  top: calc(830% / 12);
+  width: calc(190% / 24);
+  height: auto;
+}
 /* 노트북 뒤판의 사과에서 번지는 빛 */
 .apple {
   position: absolute;
-  left: 28.5%;
-  top: 75.4%;
-  width: 7.4%;
+  left: 32.2%;
+  top: 75.5%;
+  width: 9%;
   aspect-ratio: 1;
   translate: -50% -50%;
   background: radial-gradient(closest-side, #f2f6ff66, #cfe0ff2e 38%, transparent);
@@ -715,19 +730,6 @@
   .apple {
     animation: breathe 3.6s ease-in-out infinite alternate;
   }
-}
-/* 노트북을 들고 있을 때는 빛도 함께 거둡니다 */
-.hill[data-away] .apple {
-  display: none;
-}
-/* 내가 앉은 자리 */
-.sitter {
-  position: absolute;
-  left: 38.6%;
-  top: 25%;
-  width: 14%;
-  height: 54%;
-  border-radius: 40% 40% 10% 10%;
 }
 /* 고양이가 앉은 자리 */
 .pet {

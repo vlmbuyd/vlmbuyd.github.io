@@ -421,7 +421,7 @@ export class Person {
     const look = { alpha: ease(clamp(u * 1.6)) };
     const band: Pt[] = Array.from({ length: 14 }, (_, i) => {
       const f = i / 13; // 귀 위에서 앞으로 살짝 부풀며 정수리 너머까지
-      return [lerp(lerp(-2.4, 5, f), lerp(5, -8, f), f), lerp(lerp(-24, -50, f), lerp(-50, -66, f), f) + drop];
+      return [lerp(lerp(-2.4, 3, f), lerp(3, -6, f), f), lerp(lerp(-24, -40, f), lerp(-40, -50, f), f) + drop];
     });
     p.ribbon('edge', band, 3.4, { grow: 1, ...look });
     p.ribbon('scarf', band, 3.4, look);

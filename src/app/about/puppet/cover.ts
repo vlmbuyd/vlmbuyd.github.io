@@ -359,6 +359,7 @@ export class Cover {
       yield 0.55;
     };
     yield* lift(1);
+    me.farHand = 'hand-type';
     this.settle(0.5);
     me.to({ smile: 0.7 }, 0.4);
     yield 0.5;

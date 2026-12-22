@@ -203,8 +203,6 @@ export default function NightSky() {
       place(e);
       if (mouse.y < h * 0.7) fall(mouse.x, mouse.y, 1.25);
     };
-    // 언덕에 앉은 내가 하늘을 가리키면 그쪽으로 별이 하나 떨어집니다.
-    const wish = () => fall(w * (0.8 + Math.random() * 0.12), h * (0.1 + Math.random() * 0.12), 1.3);
     const io = new IntersectionObserver(([e]) => {
       seen = e.isIntersecting;
       wake();
@@ -217,7 +215,6 @@ export default function NightSky() {
       night.addEventListener('pointerleave', leave);
       night.addEventListener('pointerup', tap);
       document.addEventListener('visibilitychange', wake);
-      window.addEventListener('hill:point', wish);
     }
     return () => {
       cancelAnimationFrame(raf);
@@ -227,7 +224,6 @@ export default function NightSky() {
       night.removeEventListener('pointerleave', leave);
       night.removeEventListener('pointerup', tap);
       document.removeEventListener('visibilitychange', wake);
-      window.removeEventListener('hill:point', wish);
     };
   }, []);
 

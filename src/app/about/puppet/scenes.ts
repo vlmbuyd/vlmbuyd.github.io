@@ -627,9 +627,9 @@ class Study extends Scene {
 /** 대본을 쥐고 떨다가, 내려놓고 칠판을 짚으며 이야기합니다. 듣던 사람들이 손을 들고, 셋이 한참 주고받습니다. */
 const TALK = 12.4;
 const HEAR: Partial<Pose> = { ...SIT, mx: 74, my: -46, ma: 20, nx: 78, ny: -48, head: -8, up: 1, gx: 1, gy: -1, tilt: 4 };
-const READ: Partial<Pose> = { ...STAND, mx: 30, my: -108, ma: -84, mk: 1, nx: 38, ny: -110, na: -84, head: 15, up: 0, eye: 0.8, smile: 0 };
+const READ: Partial<Pose> = { ...STAND, mx: 30, my: -104, ma: -84, mk: 1, nx: 38, ny: -106, na: -84, head: 22, up: 0, eye: 0.8, smile: 0 };
 class Share extends Scene {
-  private sit = this.add(friend('head-bob', 'ochre'), 498, 0.94, HEAR, -1);
+  private sit = this.add(friend('head-bob', 'ochre'), 486, 0.94, HEAR, -1);
   private stand = this.add(friend('head-curl', 'lav', { legs: 'slacks' }), 340, 0.9, { ...STAND, head: -6, up: 1, gx: 1, gy: -1 }, -1);
   private me = this.add(ME, 124, 1.02, READ);
   private start = 0;
@@ -643,7 +643,7 @@ class Share extends Scene {
     super();
     this.me.hand = this.me.farHand = 'hand-fist';
     this.me.hold = (p) => {
-      if (this.paper > 0.5) p.sprite('doc', 12, -2, -this.me.v.ma - 6 + Math.sin(this.t * 41) * 4 * this.shiver, 1.5);
+      if (this.paper > 0.5) p.sprite('doc', 12, -6, -this.me.v.ma - 6 + Math.sin(this.t * 41) * 4 * this.shiver, 2.3);
     };
     this.play(this.speak(), this.listen());
   }
@@ -656,7 +656,7 @@ class Share extends Scene {
       me.to(READ, 0.5);
       this.shiver = 1;
       for (let i = 0; i < 12; i++) {
-        me.to({ mx: 30 + (i % 2) * 1.6, my: -108 - (i % 3) * 1.2, head: 15 + (i % 2) * 1.5 }, 0.08, 0);
+        me.to({ mx: 30 + (i % 2) * 1.6, my: -104 - (i % 3) * 1.2, head: 22 + (i % 2) * 1.5 }, 0.08, 0);
         yield 0.18;
       }
       me.to({ head: 4, up: 1, gx: 1, gy: 0, eye: 1 }, 0.4); // 대본에서 눈을 떼고
@@ -673,7 +673,7 @@ class Share extends Scene {
         me.to({ mx: x, my: y, ma: -62, mk: -1, head: -14, gy: -1, smile: 0.6 }, 0.4);
         yield 0.75;
       }
-      me.to({ mx: 50, my: -104, ma: -30, nx: 48, ny: -96, na: -24, head: -4, gy: 0, smile: 0.8 }, 0.45);
+      me.to({ mx: 50, my: -104, ma: -30, nx: 10, ny: -76, na: 80, head: -4, gy: 0, smile: 0.8 }, 0.45);
       yield Math.max(0.1, this.start + 7 - this.t);
       for (const h of [-8, 2, -8, 2]) {
         me.to({ head: h }, 0.22); // 질문에 끄덕
@@ -683,7 +683,7 @@ class Share extends Scene {
         me.to(i % 2 ? { mx: 58, my: -112, ma: -46 } : { mx: 44, my: -96, ma: -18 }, 0.3);
         yield 0.36;
       }
-      me.to({ smile: 1, head: -10, mx: 40, my: -150, ma: -80, nx: 34, ny: -146, na: -90 }, 0.3, 0.25);
+      me.to({ smile: 1, head: -12, gy: -1, mx: 56, my: -172, ma: -62, mk: -1, nx: 10, ny: -76, na: 80 }, 0.3, 0.25);
       yield 1.2;
       me.to({ ...STAND, smile: 0.6, head: -2 }, 0.5);
       yield Math.max(0.1, this.start + TALK - this.t);
@@ -768,7 +768,7 @@ class Share extends Scene {
     const head = (o: Person, up: number): Pt => [o.x - 34 * o.k, -(up + wave(t, 1.6) * 2)];
     this.put(p, 'bubble-ask', ...head(this.sit, 168), 4, puff(t - this.ask, 1.6) * 1.0);
     this.talk.forEach((at, i) => burst(p, [292, 236, 392][i], [-196, -214, -190][i], (t - at) / 0.6, 4, 11));
-    this.put(p, 'bubble-ah', ...head(this.stand, 236), 4, puff(t - this.ah, 1.9) * 1.0);
+    this.put(p, 'bubble-ah', this.stand.x + 6, -(226 + wave(t, 1.6) * 2), 4, puff(t - this.ah, 1.9) * 1.0);
   }
 }
 

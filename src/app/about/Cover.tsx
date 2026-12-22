@@ -3,7 +3,7 @@
  * 소개 페이지의 표지. 목도리 두른 작은 사람이 노트북을 두드리다 졸고, 기지개를 켜고, 양반다리로 고쳐 앉고, 고양이는 큰 글자에 올라가 놀거나 나비를 쫓습니다(puppet/cover.ts).
  * 마우스를 움직이면 하던 일을 멈추고 눈이 먼저, 고개가 뒤따라 그쪽을 봅니다.
  * '이야기 보러 가기'를 누르면 가방을 싸서 달려 나가고, 고양이가 뒤따르고, 글자가 쓸려 나간 뒤 이야기 무대(StoryStage)가 이 종이 위에 칠해집니다.
- * 떠나는 동안 한 번 더 누르면 바로 이야기로 갑니다. WebGL 이 없거나 움직임 줄이기 설정이면 멈춘 그림이 보이고 단추는 여느 링크처럼 움직입니다.
+ * 누르는 순간 단추와 인사말이 먼저 사라지고, 다 떠나기 전까지는 다시 눌러도 아무 일도 일어나지 않습니다. WebGL 이 없거나 움직임 줄이기 설정이면 멈춘 그림이 보이고 단추는 여느 링크처럼 움직입니다.
  */
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import clsx from 'clsx';
@@ -101,9 +101,12 @@ export default function Cover({ style, paper, label, children }: { style: CSSPro
   }, []);
 
   const start = (e: MouseEvent) => {
-    track('about_story_start', { how: phase === 'here' ? 'button' : 'again' });
-    hurried.current = phase !== 'here';
-    if (!live || phase !== 'here' || !show.current || !cover.current) return;
+    if (phase !== 'here') {
+      e.preventDefault(); // 떠나는 동안에는 연출을 끝까지 보여 줍니다
+      return;
+    }
+    track('about_story_start', { how: 'button' });
+    if (!live || !show.current || !cover.current) return;
     e.preventDefault();
     const [a, b] = [spot.current!.getBoundingClientRect(), cover.current.getBoundingClientRect()];
     const { x, k } = coverBox(a.left - b.left, 0, a.width);
@@ -113,7 +116,7 @@ export default function Cover({ style, paper, label, children }: { style: CSSPro
   };
 
   return (
-    <header ref={cover} className={s.cover} style={style} data-swept={phase === 'swept' || undefined}>
+    <header ref={cover} className={s.cover} style={style} data-leaving={phase !== 'here' || undefined} data-swept={phase === 'swept' || undefined}>
       {paper}
       <p ref={word} className={s.word} aria-hidden="true">
         {[...'about'].map((ch, i) => (
