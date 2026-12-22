@@ -2,7 +2,6 @@
 /* --topic 은 연 묶음의 색연필 색입니다. 묶음을 열지 않았을 때는 포인트 색을 씁니다. */
 .page {
   --topic: var(--accent);
-  --crayon-wide: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 260' preserveAspectRatio='none'%3E%3Cfilter id='c' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.01 .04' numOctaves='2' seed='4' result='w'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='w' scale='7' xChannelSelector='R' yChannelSelector='G' result='e'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .34' numOctaves='3' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.7 1.72'/%3E%3CfeComposite in2='e' operator='in'/%3E%3C/filter%3E%3Cg filter='url(%23c)'%3E%3Cpath fill='none' d='M0 0h1200v260H0z'/%3E%3Cpath d='M0 6h1200v248H0z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
   width: min(100% - 40px, 1320px);
   margin-inline: auto;
   padding: 40px 0 150px;
@@ -553,18 +552,12 @@
 }
 /*
  * 묶음 표지. 책꽂이의 책등과 같은 색연필로 넓게 칠한 종이 한 장이라, 꽂혀 있던 책을 펼친 것처럼 이어집니다.
- * 색은 밝은 화면과 어두운 화면에서 같고, 글자와 선은 그 색을 먹으로 눌러 적습니다.
+ * 칠한 색과 먹색은 글 탭의 모두 보기 띠와 함께 쓰는 .crayon-sheet(global.css)에 있습니다.
  */
 .page[data-topic] .hero {
   padding-bottom: 6px;
 }
 .cover {
-  --cover-ink: color-mix(in oklab, var(--topic) 14%, var(--ink));
-  --cover-tint: color-mix(in oklab, var(--topic) 62%, var(--ink));
-  --cover-accent: color-mix(in oklab, var(--topic) 44%, var(--ink));
-  --sketch-fill: color-mix(in oklab, var(--topic) 84%, var(--ink));
-  --sketch-ink: var(--sketch-fill);
-  --sketch-width: 3;
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -578,6 +571,10 @@
   transition:
     opacity 190ms var(--ease),
     transform 190ms var(--ease);
+}
+.coverPaper {
+  --sketch-ink: var(--sketch-fill);
+  --sketch-width: 3;
 }
 .cover[data-phase='out'] {
   opacity: 0;
@@ -594,14 +591,6 @@
   to {
     clip-path: inset(-4% -2% -4% -2%);
   }
-}
-/* 덧칠한 색연필 결. 글자 자리는 비우고 오른쪽으로 갈수록 진해집니다. */
-.coverCrayon {
-  position: absolute;
-  inset: 2px 4px;
-  background: linear-gradient(90deg, transparent 8%, var(--topic) 62%, var(--topic) 80%, transparent 99%);
-  -webkit-mask: var(--crayon-wide);
-  mask: var(--crayon-wide);
 }
 .coverText {
   position: relative;

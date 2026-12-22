@@ -314,9 +314,9 @@ function End({ children }: { children: string }) {
  */
 function TopicCover({ topic, section, phase }: { topic: PostTopic; section: PostSection; phase: 'in' | 'out' }) {
   return (
-    <section id="cover" className={s.cover} data-phase={phase} aria-labelledby="cover-title">
+    <section id="cover" className={clsx(s.cover, 'crayon-sheet')} data-phase={phase} aria-labelledby="cover-title">
       <SketchFrame seed={'cover:' + topic.key} radius={22} fill className={s.coverPaper} />
-      <span className={s.coverCrayon} aria-hidden="true" />
+      <span className={clsx(s.coverCrayon, 'crayon-strokes')} aria-hidden="true" />
       <div className={s.coverText}>
         <p className={s.coverKind}>
           {CATEGORY_META[section].label} 글 {topic.items.length}편

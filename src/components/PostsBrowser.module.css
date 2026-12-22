@@ -211,18 +211,31 @@
     position: absolute;
     top: 12px;
     right: 12px;
-    min-height: 38px;
+    display: flex;
+    align-items: center;
+    width: auto;
     margin: 0;
-    padding-block: 0;
   }
-  .drawerLink > span:first-child {
-    display: none;
+  .drawerLink > svg {
+    width: 58px;
   }
   .drawerLink :global(.hand) {
     display: none;
   }
 }
 @media (max-width: 600px) {
+  /* 휴대폰에서는 소개 글을 가리지 않게 분류 줄의 오른쪽 끝에 둡니다. */
+  .drawerLink {
+    top: auto;
+    bottom: 4px;
+    gap: 6px;
+  }
+  .drawerLink > svg {
+    width: 50px;
+  }
+  .drawerLink > span svg {
+    display: none;
+  }
   .columns,
   .board {
     grid-template-columns: minmax(0, 1fr);
@@ -255,8 +268,7 @@
   flex-wrap: wrap;
   gap: 6px 14px;
   margin-bottom: 22px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
 }
 .topicHead h3 {
   font-size: clamp(19px, 2vw, 22px);
@@ -329,11 +341,59 @@
 }
 .subIndex {
   display: grid;
-  gap: 2px;
-  margin: 0 0 8px 22px;
-  padding: 0 0 0 12px;
+  margin: 0 0 8px 20px;
+  padding: 0 6px 0 0;
   list-style: none;
-  border-left: 1px solid var(--line-strong);
+}
+.subIndex li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+}
+.branch {
+  flex: none;
+  width: 22px;
+  height: 34px;
+  overflow: visible;
+  color: var(--text-3);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  filter: url(#pencil);
+}
+/* 분류가 펼쳐질 때 위에서부터 가지를 차례로 그어 내려갑니다. */
+.branch path {
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1.02;
+  transition: stroke-dashoffset 160ms var(--ease);
+}
+.subWrap[data-open] .branch path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 420ms var(--ease) calc(160ms + var(--i) * 130ms);
+}
+.subLabel {
+  position: relative;
+  z-index: 1;
+}
+/* 지금 읽는 묶음은 글 서랍의 표지와 같은 색으로 덧칠합니다. */
+.subLabel::after {
+  position: absolute;
+  inset: auto -4px -2px;
+  z-index: -1;
+  height: 8px;
+  content: '';
+  border-radius: 65% 28% 40% 28%;
+  background: var(--topic);
+  opacity: 0.42;
+  transform: scaleX(0) rotate(-1.2deg);
+  transform-origin: left;
+  transition: transform 290ms var(--ease);
+}
+.subIndex button[aria-current] .subLabel::after {
+  transform: scaleX(1) rotate(-1.2deg);
+  transition-duration: 420ms;
 }
 .subIndex button {
   display: flex;
@@ -375,6 +435,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .subWrap,
+  .branch path,
+  .subLabel::after,
   .scenes > * {
     transition: none;
   }
@@ -414,7 +476,17 @@
   transform: translateY(12px) rotate(-3deg) scale(0.94);
   filter: blur(3px);
 }
-@media (max-height: 760px) {
+/* 노트북처럼 화면이 낮으면 서랍 아래에 다 들어가지 않으므로, 목차 오른쪽 빈자리로 옮겨 작게 띄웁니다. */
+@media (max-height: 1040px) {
+  .scenes {
+    position: absolute;
+    top: 176px;
+    right: 18px;
+    width: 132px;
+    margin: 0;
+  }
+}
+@media (max-height: 1040px) and (max-width: 1240px) {
   .scenes {
     display: none;
   }

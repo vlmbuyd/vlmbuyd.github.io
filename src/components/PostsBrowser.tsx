@@ -14,10 +14,25 @@ import type { PostSummary } from '@/lib/content';
 import OwnerEdit from './OwnerEdit';
 import PostsMore, { PostsDrawerLink } from './PostsMore';
 import { groupPosts, PREVIEW_COUNT, type PostTopic } from '@/lib/postGroups';
+import { rng } from '@ds/visuals/hash';
+import { vars } from '@/lib/css';
 import s from './PostsBrowser.module.css';
 
 const sections = ['article', 'journal'] as const;
 type Section = (typeof sections)[number];
+
+/** 하위 묶음 앞에 연필로 그은 가지. 자로 그은 세로 선 대신, 줄기가 조금씩 휘며 내려오다 묶음마다 옆으로 뻗습니다. */
+function Branch({ seed, last }: { seed: string; last: boolean }) {
+  const r = rng('branch:' + seed);
+  const j = (a: number) => ((r() - 0.5) * a).toFixed(1);
+  const trunk = last ? `M4 0C${3.4 + +j(2.4)} 5 ${4 + +j(2.4)} 9 4.4 12` : `M4 0C${3 + +j(3.4)} 11 ${5 + +j(3.4)} 23 4 34`;
+  return (
+    <svg className={s.branch} viewBox="0 0 22 34" aria-hidden="true">
+      <path pathLength={1} d={trunk} />
+      <path pathLength={1} d={`M4.3 ${10 + +j(2)}C4.6 ${16 + +j(1)} 8 ${18 + +j(1.4)} ${18 + +j(3)} ${17.6 + +j(2)}`} />
+    </svg>
+  );
+}
 
 export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
   const [value, setValue] = useState<Section>('article');
@@ -30,14 +45,9 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
 
   // 묶음 규칙은 글 전체 페이지와 함께 씁니다. 여기서는 묶음마다 앞의 몇 편만 보여 주고, 나머지는 더 보기로 넘깁니다.
   const { article: topics, journal: journalTopics } = groupPosts(posts);
-  /** 묶음 끝의 더 보기. 글 탭에 다 보이지 않는 묶음에만 두고, 마지막 줄에 빈 칸이 남으면 그 칸에, 아니면 격자 아래 한 줄로 놓습니다. */
-  const more = (section: 'article' | 'journal', t: PostTopic, cols: number, variant: 'tile' | 'row') => {
-    const shown = Math.min(t.items.length, PREVIEW_COUNT[section]);
-    // 숨은 글이 있을 때만 둡니다. 편 수와 문구는 빌드할 때 글 수로 정해지므로, 글을 더하면 저절로 바뀝니다.
-    if (t.items.length <= shown) return null;
-    if ((shown % cols !== 0) !== (variant === 'tile')) return null;
-    return <PostsMore section={section} topic={t.key} title={t.title} total={t.items.length} shown={shown} variant={variant} />;
-  };
+  /** 묶음 끝의 모두 보기. 숨은 글이 있는 묶음에만 두고, 편 수와 문구는 빌드할 때 글 수로 정해지므로 글을 더하면 저절로 바뀝니다. */
+  const more = (section: Section, t: PostTopic) =>
+    t.items.length > PREVIEW_COUNT[section] && <PostsMore section={section} topic={t} shown={PREVIEW_COUNT[section]} />;
 
   useLayoutEffect(() => {
     const target = journal.current;
@@ -151,10 +161,11 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                 button,
                 <div key={category + '-sub'} className={s.subWrap} data-open={category === value || undefined} inert={category !== value}>
                 <ul className={s.subIndex}>
-                  {subtopics[category].map((t) => (
-                    <li key={t.key}>
+                  {subtopics[category].map((t, i) => (
+                    <li key={t.key} style={vars({ '--topic': `var(--pencil-${t.color})`, '--i': i })}>
+                      <Branch seed={t.key} last={i === subtopics[category].length - 1} />
                       <button type="button" aria-current={sub === t.key ? 'location' : undefined} onClick={() => jump(t.key)}>
-                        {t.title}
+                        <span className={s.subLabel}>{t.title}</span>
                         <span className={clsx(s.count, 'mono')}>{t.items.length}</span>
                       </button>
                     </li>
@@ -198,7 +209,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                 {category === 'article' ? (
                   topics.map((t) => (
                     <div key={t.key} id={'topic-' + t.key} data-topic={t.key} className={s.topic}>
-                      <header className={s.topicHead}>
+                      <header className={clsx(s.topicHead, 'pencil-rule')}>
                         <h3>{t.title}</h3>
                         <span className={clsx(s.topicHint, 'hand')} data-page-field={t.title}>{lineBreaks(t.hint)}</span>
                         <span className={clsx(s.count, 'mono')}>{t.items.length}</span>
@@ -207,17 +218,15 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                         {t.items.slice(0, PREVIEW_COUNT.article).map((post, i) => (
                           <PostCard key={post.id} post={post} index={i} />
                         ))}
-                        {/* 두 줄 격자에 빈 칸이 남으면 그 칸을 더 보기가 채우고, 꽉 차면 묶음 아래 한 줄로 둡니다. */}
-                        {more('article', t, 2, 'tile')}
                       </div>
-                      {more('article', t, 2, 'row')}
+                      {more('article', t)}
                     </div>
                   ))
                 ) : (
                   <>
                     {journalTopics.map((t) => (
                       <div key={t.key} id={'topic-' + t.key} data-topic={t.key} className={s.topic}>
-                        <header className={clsx(s.topicHead, t.key === 'woowa' && s.withPair)}>
+                        <header className={clsx(s.topicHead, 'pencil-rule', t.key === 'woowa' && s.withPair)}>
                           <h3>{t.title}</h3>
                           <span className={clsx(s.topicHint, 'hand')} data-page-field={t.title}>{lineBreaks(t.hint)}</span>
                           <span className={clsx(s.count, 'mono')}>{t.items.length}</span>
@@ -228,9 +237,8 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                           {t.items.slice(0, PREVIEW_COUNT.journal).map((post, i) => (
                             <Polaroid key={post.id} post={post} index={i} />
                           ))}
-                          {more('journal', t, 3, 'tile')}
                         </div>
-                        {more('journal', t, 3, 'row')}
+                        {more('journal', t)}
                       </div>
                     ))}
                   </>
