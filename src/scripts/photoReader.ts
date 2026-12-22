@@ -81,6 +81,20 @@ function carousel(row: HTMLElement, signal: AbortSignal) {
   });
 }
 
+/**
+ * 누른 사진이 놓인 자리에서 창 가운데까지의 움직임. 글 속 사진과 크게 본 사진이 한 장으로 이어져 보입니다.
+ * 사진이 화면 밖에 있거나 비율이 다르게 잘려 있으면(이어지지 않으면) null 을 돌려주고, 부르는 쪽이 옅어지는 움직임만 씁니다.
+ */
+function fromPlace(source: HTMLElement, clip: HTMLElement) {
+  const a = source.getBoundingClientRect();
+  const b = clip.getBoundingClientRect();
+  if (!a.width || !b.width || a.bottom < 0 || a.top > innerHeight) return null;
+  if (Math.abs(a.width / a.height - b.width / b.height) > 0.06) return null;
+  const x = a.left + a.width / 2 - (b.left + b.width / 2);
+  const y = a.top + a.height / 2 - (b.top + b.height / 2);
+  return `translate(${x}px, ${y}px) scale(${a.width / b.width})`;
+}
+
 function view(group: HTMLImageElement[], selected: HTMLImageElement, signal: AbortSignal) {
   let index = group.indexOf(selected);
   if (index < 0) return;
@@ -116,6 +130,8 @@ function view(group: HTMLImageElement[], selected: HTMLImageElement, signal: Abo
   const unlock = lockPage('reading-photo');
   const layer = openLayer('photo', () => dismiss(true));
   let closing = false;
+  let opened = false;
+  const ease = () => getComputedStyle(dialog).getPropertyValue('--ease').trim() || 'ease-out';
   function dismiss(back = false) {
     if (closing) return;
     closing = true;
@@ -128,7 +144,15 @@ function view(group: HTMLImageElement[], selected: HTMLImageElement, signal: Abo
       signal.removeEventListener('abort', cleanup);
     };
     if (motion() && !signal.aborted) {
-      dialog.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' }).finished.then(end, end);
+      const clip = stage.querySelector<HTMLElement>('.reader-clip');
+      const source = group[index].closest<HTMLElement>('.photo-clip') ?? group[index];
+      const place = clip && !stage.hasAttribute('data-large') ? fromPlace(source, clip) : null;
+      if (clip && place) {
+        // 제자리로 돌아가는 동안 배경과 도구만 먼저 걷힙니다.
+        dialog.setAttribute('data-leaving', '');
+        stage.setAttribute('data-moving', '');
+        clip.animate([{ transform: 'none' }, { transform: place }], { duration: 300, easing: ease(), fill: 'forwards' }).finished.then(end, end);
+      } else dialog.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' }).finished.then(end, end);
     } else end();
   }
   function cleanup() { layer.dispose(); dismiss(true); }
@@ -162,10 +186,17 @@ function view(group: HTMLImageElement[], selected: HTMLImageElement, signal: Abo
     zoom.setAttribute('aria-label', '사진 더 확대하기');
     stage.replaceChildren(clip);
     stage.scrollTo(0, 0);
-    if (motion()) clip.animate([
+    const place = motion() && !opened ? fromPlace(frame?.querySelector<HTMLElement>('.photo-clip') ?? source, clip) : null;
+    opened = true;
+    if (place) {
+      // 움직이는 동안에는 사진이 무대 밖까지 나갈 수 있어 잘리지 않게 풀어 둡니다.
+      stage.setAttribute('data-moving', '');
+      const done = () => stage.removeAttribute('data-moving');
+      clip.animate([{ transform: place }, { transform: 'none' }], { duration: 420, easing: ease() }).finished.then(done, done);
+    } else if (motion()) clip.animate([
       { opacity: 0, transform: direction ? 'translateX(' + direction * 32 + 'px)' : 'scale(.95)' },
       { opacity: 1, transform: 'none' },
-    ], { duration: 270, easing: getComputedStyle(dialog).getPropertyValue('--ease').trim() || 'ease-out' });
+    ], { duration: 270, easing: ease() });
     caption.textContent = frame?.querySelector('.photo-caption')?.textContent || source.alt || '';
     caption.scrollTop = 0;
     count.textContent = (i + 1) + ' / ' + group.length;
