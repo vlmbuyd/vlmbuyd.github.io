@@ -1,5 +1,5 @@
 /**
- * 이야기 일곱 장의 장면. 저마다 그 이야기에서 벌어진 일을 10초 남짓한 토막극으로 되풀이합니다.
+ * 이야기 여덟 장의 장면. 저마다 그 이야기에서 벌어진 일을 10초 남짓한 토막극으로 되풀이합니다.
  * 좌표는 520 x 420 그림이고, 바닥(y = 402)을 0으로 삼아 위쪽이 음수입니다. 물건은 여기 크기에 맞춰 2.2배로 찍습니다.
  */
 import { Cat } from './cat';
@@ -623,7 +623,156 @@ class Study extends Scene {
   }
 }
 
-// ── 6. 같이 만드는 일 ─────────────────────────────────────────────────
+// ── 6. 배운 것을 나누는 자리 ──────────────────────────────────────────
+/** 대본을 쥐고 떨다가, 내려놓고 칠판을 짚으며 이야기합니다. 듣던 사람들이 손을 들고, 셋이 한참 주고받습니다. */
+const TALK = 12.4;
+const HEAR: Partial<Pose> = { ...SIT, mx: 74, my: -46, ma: 20, nx: 78, ny: -48, head: -8, up: 1, gx: 1, gy: -1, tilt: 4 };
+const READ: Partial<Pose> = { ...STAND, mx: 30, my: -108, ma: -84, mk: 1, nx: 38, ny: -110, na: -84, head: 15, up: 0, eye: 0.8, smile: 0 };
+class Share extends Scene {
+  private sit = this.add(friend('head-bob', 'ochre'), 498, 0.94, HEAR, -1);
+  private stand = this.add(friend('head-curl', 'lav', { legs: 'slacks' }), 340, 0.9, { ...STAND, head: -6, up: 1, gx: 1, gy: -1 }, -1);
+  private me = this.add(ME, 124, 1.02, READ);
+  private start = 0;
+  private paper = 1; // 대본을 쥔 정도. 0이면 손을 떠났습니다
+  private fell = -9;
+  private shiver = 0;
+  private ask = -9;
+  private ah = -9;
+  private talk = [-9, -9, -9]; // 주고받는 말이 튀어 오른 때
+  constructor() {
+    super();
+    this.me.hand = this.me.farHand = 'hand-fist';
+    this.me.hold = (p) => {
+      if (this.paper > 0.5) p.sprite('doc', 12, -2, -this.me.v.ma - 6 + Math.sin(this.t * 41) * 4 * this.shiver, 1.5);
+    };
+    this.play(this.speak(), this.listen());
+  }
+  private *speak(): Script {
+    const { me } = this;
+    for (;;) {
+      this.start = this.t;
+      this.paper = 1;
+      me.hand = me.farHand = 'hand-fist';
+      me.to(READ, 0.5);
+      this.shiver = 1;
+      for (let i = 0; i < 12; i++) {
+        me.to({ mx: 30 + (i % 2) * 1.6, my: -108 - (i % 3) * 1.2, head: 15 + (i % 2) * 1.5 }, 0.08, 0);
+        yield 0.18;
+      }
+      me.to({ head: 4, up: 1, gx: 1, gy: 0, eye: 1 }, 0.4); // 대본에서 눈을 떼고
+      yield 0.5;
+      this.shiver = 0;
+      me.to({ mx: 44, my: -70, ma: -10, nx: 40, ny: -76, na: -20 }, 0.35);
+      yield 0.35;
+      this.paper = 0; // 내려놓습니다
+      this.fell = this.t;
+      me.hand = me.farHand = 'hand-open';
+      me.to({ ...STAND, smile: 1, head: -4, up: 1, gx: 1, gy: 0 }, 0.45);
+      yield 0.6;
+      for (const [x, y] of [[46, -168], [60, -178], [52, -162]]) {
+        me.to({ mx: x, my: y, ma: -62, mk: -1, head: -14, gy: -1, smile: 0.6 }, 0.4);
+        yield 0.75;
+      }
+      me.to({ mx: 50, my: -104, ma: -30, nx: 48, ny: -96, na: -24, head: -4, gy: 0, smile: 0.8 }, 0.45);
+      yield Math.max(0.1, this.start + 7 - this.t);
+      for (const h of [-8, 2, -8, 2]) {
+        me.to({ head: h }, 0.22); // 질문에 끄덕
+        yield 0.22;
+      }
+      for (let i = 0; i < 5; i++) {
+        me.to(i % 2 ? { mx: 58, my: -112, ma: -46 } : { mx: 44, my: -96, ma: -18 }, 0.3);
+        yield 0.36;
+      }
+      me.to({ smile: 1, head: -10, mx: 40, my: -150, ma: -80, nx: 34, ny: -146, na: -90 }, 0.3, 0.25);
+      yield 1.2;
+      me.to({ ...STAND, smile: 0.6, head: -2 }, 0.5);
+      yield Math.max(0.1, this.start + TALK - this.t);
+    }
+  }
+  private *listen(): Script {
+    const { sit, stand } = this;
+    for (;;) {
+      sit.hand = 'hand-type';
+      stand.hand = stand.farHand = 'hand-type';
+      sit.to(HEAR, 0.5);
+      stand.to({ ...STAND, head: -6, up: 1, gx: 1, gy: -1 }, 0.5);
+      yield 6.6;
+      this.ask = this.t;
+      sit.hand = 'hand-open';
+      sit.to({ up: 1, head: -8, gx: 1, gy: -0.4, mx: 72, my: -116, ma: -74, tilt: 6 }, 0.35, 0.2); // 손을 듭니다
+      yield 1.2;
+      sit.to({ mx: 78, my: -70, ma: 0 }, 0.4);
+      this.talk[0] = this.t;
+      yield 0.7;
+      stand.farHand = 'hand-open';
+      stand.face = 1; // 옆 사람에게 돌아서서
+      stand.to({ mx: 48, my: -112, ma: -40, nx: 40, ny: -104, na: -30, head: 2, gy: 0, smile: 0.4 }, 0.35);
+      this.talk[1] = this.t;
+      yield 0.9;
+      stand.face = -1;
+      this.talk[2] = this.t;
+      sit.to({ head: 4, gy: 0 }, 0.3);
+      yield 0.8;
+      this.ah = this.t;
+      sit.hand = 'hand-fist';
+      sit.to({ smile: 1, head: -12, gy: -1, mx: 70, my: -114, ma: -80 }, 0.22, 0.3);
+      stand.to({ smile: 1, head: -8, mx: 40, my: -150, ma: -80, nx: 30, ny: -144, na: -90 }, 0.3, 0.25);
+      yield Math.max(0.1, this.start + TALK - 0.3 - this.t);
+      sit.to({ smile: 0 }, 0.3);
+      stand.to({ smile: 0 }, 0.3);
+      yield 0.3;
+    }
+  }
+  protected paint(p: Painter) {
+    const { t, me } = this;
+    const s = t - this.start;
+    this.floor(p);
+    this.stars(p, [40, -360], [496, -372], [470, -250]);
+    // 칠판. 말하는 동안 줄이 하나씩 그어지고, 끝에 동그라미가 맺힙니다.
+    const k = pop(t, 0.3);
+    p.group(262, -252 + wave(t, 4.4) * 3, wave(t, 6) * 0.8, k, k, () => {
+      this.put(p, 'board', 0, 0, 0, 0.92);
+      const off = 1 - span(s, TALK - 0.7, TALK - 0.2);
+      const scrawl = (y: number, a: number, b: number, w: number, tint: Tint) => {
+        const u = span(s, a, b);
+        if (u < 0.02) return;
+        const pts = Array.from({ length: 16 }, (_, i): Pt => [lerp(-64, -64 + w, (i / 15) * u), y + Math.sin(i * 1.3 + y) * 1.2]);
+        p.ink(pts, 2.1, { taper: 0.2, alpha: off });
+        p.ribbon('paper', pts, 1.2, { tint, alpha: off });
+      };
+      scrawl(-114, 3.6, 4.6, 96, TONE.oat);
+      scrawl(-94, 4.4, 5.4, 70, TONE.sage);
+      scrawl(-74, 5.2, 6.2, 110, TONE.blue);
+      const ring = span(s, 9.1, 9.8);
+      if (ring > 0.02) p.ink(Array.from({ length: 22 }, (_, i): Pt => [62 + Math.cos((i / 21) * 6.6 * ring - 1.4) * 15, -96 + Math.sin((i / 21) * 6.6 * ring - 1.4) * 12]), 2.2, { taper: 0.2, alpha: off });
+      burst(p, 62, -96, (s - 9.6) / 0.7, 5, 18);
+    });
+    // 내려놓은 대본은 팔랑이며 바닥에 내려앉았다가 사라집니다.
+    const f = t - this.fell;
+    if (f > 0 && f < TALK) {
+      const u = ease(f / 0.9);
+      this.put(p, 'doc', me.x + 46 + Math.sin(f * 7) * 10 * (1 - u), lerp(-74, -8, u), lerp(-10, 72, u) + Math.sin(f * 9) * 14 * (1 - u), 0.7 * (1 - span(f, 3, 3.6)));
+    }
+    this.show(p, this.sit, 0.1);
+    this.show(p, this.stand, 0.18);
+    this.show(p, me, 0.26);
+    if (this.shiver > 0.5) {
+      // 대본을 쥔 손이 떨리는 동안 곁에 떨림 자국이 남습니다.
+      const [x, y] = [me.x + (me.v.mx + 20) * me.k, me.v.my * me.k - 6];
+      for (const side of [-1, 1]) {
+        const a = Math.sin(t * 30) * 1.4;
+        p.ink([[x + side * 24 + a, y - 9], [x + side * 27 + a, y], [x + side * 24 + a, y + 9]], 1.1, { taper: 0.4, tint: LIGHT });
+      }
+    }
+    const puff = (a: number, b: number) => pop(a, 0, 0.35) * (1 - span(a, b - 0.25, b));
+    const head = (o: Person, up: number): Pt => [o.x - 34 * o.k, -(up + wave(t, 1.6) * 2)];
+    this.put(p, 'bubble-ask', ...head(this.sit, 168), 4, puff(t - this.ask, 1.6) * 1.0);
+    this.talk.forEach((at, i) => burst(p, [292, 236, 392][i], [-196, -214, -190][i], (t - at) / 0.6, 4, 11));
+    this.put(p, 'bubble-ah', ...head(this.stand, 236), 4, puff(t - this.ah, 1.9) * 1.0);
+  }
+}
+
+// ── 7. 같이 만드는 일 ─────────────────────────────────────────────────
 /** 넷을 맞추면 웃는 얼굴이 되는 조각그림. 저마다 한 조각씩 들고 와 빈자리에 끼웁니다. */
 const TILE = 84;
 const SLOT: Pt[] = [[260 - TILE / 2, -TILE * 1.5], [260 + TILE / 2, -TILE * 1.5], [260 - TILE / 2, -TILE / 2], [260 + TILE / 2, -TILE / 2]];
@@ -777,7 +926,7 @@ class Together extends Scene {
   }
 }
 
-// ── 7. 만든 뒤에도 들여다보는 일 ──────────────────────────────────────
+// ── 8. 만든 뒤에도 들여다보는 일 ──────────────────────────────────────
 const TOP = -186;
 const WOOD: Tint = [0.62, 0.42, 0.32];
 const [GAP, DOOR] = [222, 462]; // 다리가 끊긴 자리와 잠긴 문
@@ -1134,4 +1283,4 @@ class Bridge extends Scene {
   }
 }
 
-export const SCENES: (() => Show)[] = [() => new Game(), () => new Laundry(), () => new Watch(), () => new Festival(), () => new Study(), () => new Together(), () => new Bridge()];
+export const SCENES: (() => Show)[] = [() => new Game(), () => new Laundry(), () => new Watch(), () => new Festival(), () => new Study(), () => new Share(), () => new Together(), () => new Bridge()];

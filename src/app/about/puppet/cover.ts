@@ -1,6 +1,6 @@
 /**
  * 표지에서 벌어지는 일. 나와 고양이가 저마다 다른 대본을 골라 이어 가고, 가끔 둘이 함께 움직입니다.
- * 두드리기를 가장 오래 하고, 그 사이에 졸기, 기지개, 양반다리, 한 모금, 머리 긁기, 떠올리기가 섞입니다.
+ * 두드리기를 가장 오래 하고, 그 사이에 졸기, 기지개, 양반다리, 한 모금, 머리 긁기, 떠올리기, 헤드폰 쓰고 두드리기가 섞입니다.
  * leave 를 부르면 노트북을 덮어 가방에 넣고 일어나 달려 나가고, 고양이가 뒤따라갑니다.
  */
 import { Cat, type CatPoseName } from './cat';
@@ -45,7 +45,7 @@ export class Cover {
   private musing = -1;
   leaving = false;
   private slip = -1; // 다 떠난 뒤 남은 컵과 바닥 선이 쓸려 나가는 정도
-  private queue: string[] = ['glasses', 'lean', 'stretch', 'cross', 'aha', 'doze'];
+  private queue: string[] = ['glasses', 'jam', 'lean', 'stretch', 'cross', 'aha', 'doze'];
   private last = '';
   private catQueue: string[] = ['climb', 'hunt', 'groom'];
   private moth = new Springs({ x: 0, y: 0, on: 0 });
@@ -89,7 +89,7 @@ export class Cover {
     yield sec;
   }
   private next() {
-    const all: Record<string, () => Script> = { doze: () => this.doze(), stretch: () => this.stretch(), cross: () => this.cross(), sip: () => this.sip(), lean: () => this.lean(), aha: () => this.aha(), think: () => this.think(), scratch: () => this.scratch(), glasses: () => this.glasses(), hum: () => this.hum(), pet: () => this.pet() };
+    const all: Record<string, () => Script> = { doze: () => this.doze(), stretch: () => this.stretch(), cross: () => this.cross(), sip: () => this.sip(), lean: () => this.lean(), aha: () => this.aha(), think: () => this.think(), scratch: () => this.scratch(), glasses: () => this.glasses(), hum: () => this.hum(), jam: () => this.jam(), pet: () => this.pet() };
     let name = this.queue.shift();
     if (!name) {
       const names = Object.keys(all).filter((n) => n !== this.last && n !== 'lean' && !(n === 'pet' && (this.crossed || this.playing)));
@@ -345,6 +345,33 @@ export class Cover {
     this.notes = -1;
     me.to({ aa: this.crossed ? 8 : 0, eye: 1 }, 0.3);
     [me.hand, me.farHand] = ['hand-type', 'hand-type'];
+  }
+
+  /** 헤드폰을 쓰고 노래를 들으며, 고개를 까딱이고 신나게 두드립니다. 다 들으면 벗어 둡니다. */
+  private *jam(): Script {
+    const { me } = this;
+    const lift = function* (on: number): Script {
+      me.type = 0;
+      [me.hand, me.farHand] = ['hand-open', 'hand-open'];
+      me.to({ mx: 22, my: -114, ma: -66, mk: -1, nx: 30, ny: -118, na: -70, head: -4, eye: 1 }, 0.55);
+      yield 0.55;
+      me.to({ phones: on }, 0.5, on ? 0.18 : 0);
+      yield 0.55;
+    };
+    yield* lift(1);
+    this.settle(0.5);
+    me.to({ smile: 0.7 }, 0.4);
+    yield 0.5;
+    this.notes = this.t;
+    for (let i = 0; i < 18; i++) {
+      const a = i % 2;
+      me.to({ head: a ? 7 : -4, tilt: SIT.tilt + (a ? 2.5 : -1), eye: i % 6 < 3 ? 1 : 0, smile: 0.7 }, 0.22);
+      yield 0.27;
+    }
+    this.notes = -1;
+    yield* lift(0);
+    me.to({ smile: 0, eye: 1 }, 0.3);
+    this.settle(0.6);
   }
 
   /** 한 번쯤은 노트북을 덮어 옆에 두고 벽에 기댑니다. 고양이가 무릎에 올라와 눈을 감으면, 쓰다듬으며 이런저런 생각을 합니다. */
@@ -1042,6 +1069,7 @@ export class Cover {
     this.leaving = true;
     this.edge = edge;
     this.sleepy = this.notes = this.musing = -1;
+    this.me.to({ phones: 0 }, 0.4);
     this.petting = false;
     this.me.hold = null;
     this.cupIn = 'ground';

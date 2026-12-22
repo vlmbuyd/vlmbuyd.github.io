@@ -3,13 +3,14 @@
  */
 type Door = { label: string; href: string };
 
-/** 이야기 일곱 장. bg 는 public/about/bg-이름.webp (scripts/paint/scenes.py) 입니다. */
+/** 이야기 여덟 장. bg 는 public/about/bg-이름.webp (scripts/paint/scenes.py) 입니다. */
 export const CHAPTERS: { bg: string; links: Door[] }[] = [
   { bg: 'classroom', links: [{ label: '화면 위에 그림을 그리는 일', href: '/posts/ai-시대에-이렇게-죽을-순-없어' }] },
   { bg: 'dorm', links: [{ label: '세탁실에서 공부하던 이야기', href: '/posts/이-정도는-다-하는-거지' }] },
   { bg: 'sunset', links: [{ label: '워치페이스를 만든 이야기', href: '/posts/processing-watch-face-디자인' }] },
   { bg: 'festival', links: [{ label: '멋쟁이사자처럼에서 보낸 해', href: '/activities/likelion' }] },
   { bg: 'tree', links: [{ label: 'UMC에서 보낸 세 기수', href: '/activities/umc' }] },
+  { bg: 'hall', links: [{ label: '용기 내어 해 본 발표', href: '/posts/우아한테크코스-8기-레벨13-4주차-회고-나만의-뾰족한-송곳-만들기' }] },
   { bg: 'starry', links: [{ label: '우아한테크코스에서 보낸 해', href: '/activities/woowacourse' }] },
   { bg: 'dawn', links: [{ label: '사용자의 84%는 어디서 떠났을까', href: '/posts/사용자의-84는-어디서-떠났을까' }, { label: 'knot', href: '/projects/knot' }] },
 ];

@@ -22,6 +22,7 @@ export const SIT = {
   eye: 1, smile: 0, yawn: 0, up: 0, gx: 0, gy: 0, // 눈, 웃음, 하품, 눈길
   specs: 0, carry: 0, // 안경. specs 1이면 얼굴에, 0이면 가까운 손에 있습니다. carry 는 손에 든 안경이 보이는 정도입니다.
   over: 0, // 0이면 앉은 다리, 1이면 선 다리
+  phones: 0, // 헤드폰. 1이면 귀에 씌워져 있고, 그 사이에는 머리 위에서 내려옵니다.
 };
 export type Pose = typeof SIT;
 export const STAND: Partial<Pose> = {
@@ -389,6 +390,7 @@ export class Person {
         },
       });
       this.look(p);
+      this.phones(p);
     });
     if (wear.scarf) {
       const root = on(9, 5);
@@ -409,6 +411,23 @@ export class Person {
       p.sprite('wrap', ...on(1.6, 0.6), b.lean / DEG + v.head * 0.18);
       p.sprite('knot', ...on(9.4, 7.4), (b.lean / DEG) * 0.7 + v.head * 0.12, 0.92, 0.92);
     }
+  }
+
+  /** 목도리와 같은 겨자색 헤드폰. 머리띠가 정수리를 넘어가고, 가까운 귀에 둥근 덮개가 얹힙니다. 먼 쪽 덮개는 머리에 가려 보이지 않습니다. */
+  private phones(p: Painter) {
+    const u = clamp(this.v.phones);
+    if (u < 0.03) return;
+    const drop = (1 - ease(u)) * -16;
+    const look = { alpha: ease(clamp(u * 1.6)) };
+    const band: Pt[] = Array.from({ length: 14 }, (_, i) => {
+      const f = i / 13; // 귀 위에서 앞으로 살짝 부풀며 정수리 너머까지
+      return [lerp(lerp(-2.4, 5, f), lerp(5, -8, f), f), lerp(lerp(-24, -50, f), lerp(-50, -66, f), f) + drop];
+    });
+    p.ribbon('edge', band, 3.4, { grow: 1, ...look });
+    p.ribbon('scarf', band, 3.4, look);
+    p.blob('edge', -2.4, -17 + drop, 7.6, 9.4, { grow: 1, ...look });
+    p.blob('scarf', -2.4, -17 + drop, 7.6, 9.4, look);
+    p.ink(Array.from({ length: 9 }, (_, i): Pt => [-2.4 + Math.cos(i * 0.72 + 1) * 3.4, -17 + drop + Math.sin(i * 0.72 + 1) * 4.6]), 0.42, { taper: 0.3, ...look });
   }
 
   /** 눈과 입. 얼굴은 이것만으로 표정을 냅니다. */
