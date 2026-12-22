@@ -25,13 +25,19 @@ function Eye({ x }: { x: number }) {
   );
 }
 
-/** 붉어진 눈. 무늬 없이 빛만 번집니다. */
+/**
+ * 붉어진 눈. 빛이 번진 뒤 눈동자 안에 이 블로그의 표시(고리 두른 별, 이마 가리개 쇠판과 같은 무늬)가
+ * 크게 돌며 내려앉습니다. 다른 작품의 눈 문양은 쓰지 않습니다.
+ */
 function RedEye({ x }: { x: number }) {
   return (
     <g transform={`translate(${x} 0)`}>
       <circle r="6.5" fill="url(#shinobi-glow)" />
       <path className={s.eyeRed} d={EYE} />
-      <circle className={s.eyeHot} cx="1.6" cy="-.4" r="1.1" />
+      <g data-p="sigil" className={s.sigil}>
+        <ellipse className={s.sigilRing} cx=".4" cy="-.1" rx="3" ry="1.05" transform="rotate(-22 .4 -.1)" />
+        <path className={s.sigilStar} d="M.4 -1.8L.8 -.5L2 -.1L.8 .3L.4 1.6L0 .3L-1.2 -.1L0 -.5Z" />
+      </g>
     </g>
   );
 }

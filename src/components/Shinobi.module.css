@@ -80,8 +80,19 @@
   stroke: var(--ninja-ink);
   stroke-width: 0.8;
 }
-.eyeHot {
-  fill: color-mix(in oklab, var(--pencil-ochre) 40%, white);
+/* 눈동자 안의 무늬. 고리 두른 별이 크게 돌며 내려앉습니다. */
+.sigil {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.sigilRing {
+  fill: none;
+  stroke: var(--ninja-ink);
+  stroke-width: 0.6;
+}
+.sigilStar {
+  fill: var(--ninja-ink);
 }
 .body,
 .arm {

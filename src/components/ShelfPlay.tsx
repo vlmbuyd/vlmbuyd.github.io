@@ -4,7 +4,7 @@
  * - 그네(swing): 펼친 카드 뒤에서 거미줄을 타고 나와 책등 앞을 크게 가로지른 뒤, 그대로 돌아가 카드 뒤로 숨습니다.
  * - 매달리기(hang): 책과 책 사이로 줄을 타고 내려와 흔들흔들하다가 휙 올라갑니다.
  * - 징검다리(hop): 헬멧 쓴 고양이가 책 뒤에서 머리를 내밀고, 책 위를 폴짝폴짝 건너가 다시 숨습니다. 밟힌 책은 살짝 눌립니다.
- * - 닌자(ninja): 연기와 함께 확 나타나, 표창이나 쿠나이를 던지고, 눈이 씩 붉어진 뒤 까마귀 떼를 터뜨리며 그 속으로 사라집니다.
+ * - 닌자(ninja): 연기와 함께 확 나타나, 표창이나 쿠나이를 던지고, 눈이 붉어지며 눈동자에 고리 두른 별 무늬가 돌아 내려앉은 뒤 까마귀 떼를 터뜨리며 그 속으로 사라집니다.
  *   주소 끝에 #ninja 를 붙이면 닌자만 옵니다.
  * 책이 넘어가면(turn) 하던 놀이를 멈추고 비켜 줍니다. 화면 밖이거나, 탭이 가려졌거나, 움직임 줄이기 설정이거나, 책등이 없는 좁은 화면이면 오지 않습니다.
  */
@@ -221,9 +221,14 @@ export default function ShelfPlay({ row, turn, seen, onVisit }: { row: RefObject
         }
         if (gone) return;
 
-        // 눈이 씩 붉어집니다. 잠깐 그대로 노려봅니다.
-        await play(red, [{ opacity: 0, transform: 'scale(.6, .2)' }, { opacity: 1, transform: 'scale(1.25, 1.1)', offset: 0.5 }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'ease-out' });
-        await wait(560);
+        // 눈이 씩 붉어지고, 눈동자 안에 고리 두른 별 무늬가 크게 돌며 쫙 내려앉습니다. 잠깐 그대로 노려봅니다.
+        const sigils = all('sigil');
+        await play(red, [{ opacity: 0, transform: 'scale(.6, .2)' }, { opacity: 1, transform: 'scale(1.25, 1.1)', offset: 0.5 }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'ease-out' });
+        await Promise.all(sigils.map((g) => play(g, [{ opacity: 0, transform: 'rotate(-200deg) scale(2.8)' }, { opacity: 1, transform: 'rotate(-20deg) scale(.86)', offset: 0.72 }, { opacity: 1, transform: 'none' }], { duration: 440, easing: 'cubic-bezier(.2,.8,.3,1)' })));
+        await wait(380);
+        // 사라지기 직전, 무늬가 한 번 더 휙 돕니다.
+        sigils.forEach((g) => void play(g, [{ opacity: 1, transform: 'none' }, { opacity: 1, transform: 'rotate(180deg) scale(1.15)' }], { duration: 360, easing: 'cubic-bezier(.5,0,.3,1)' }));
+        await wait(140);
         if (gone) return;
 
         // 몸에서 까마귀 떼가 한꺼번에 터져 나와 소용돌이치며 흩어지고, 그 속에서 몸이 지워집니다. 붉은 눈이 가장 늦게 꺼집니다.
