@@ -12,6 +12,9 @@ import s from './NavProgress.module.css';
 const SHOW_AFTER = 260;
 /** 이동이 끝났다는 소식을 끝내 받지 못해도 이만큼 지나면 표시를 거둡니다. */
 const GIVE_UP = 12000;
+/** 새 화면이 자리를 잡는 동안(ms) 늘 도는 장식(별, 떠다니는 그림)을 멈춰 두어, 화면을 옮기는 움직임이 끊기지 않게 합니다. */
+const SETTLE = 900;
+const settle = (on: boolean) => document.documentElement.toggleAttribute('data-settling', on);
 
 function internalTarget(e: MouseEvent): string | null {
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return null;
@@ -38,9 +41,13 @@ export default function NavProgress() {
     const onClick = (e: MouseEvent) => {
       if (!internalTarget(e)) return;
       clear();
+      settle(true);
       timers.current.push(
         window.setTimeout(() => setState('busy'), SHOW_AFTER),
-        window.setTimeout(() => setState('idle'), GIVE_UP),
+        window.setTimeout(() => {
+          settle(false);
+          setState('idle');
+        }, GIVE_UP),
       );
     };
     document.addEventListener('click', onClick);
@@ -53,6 +60,8 @@ export default function NavProgress() {
   useEffect(() => {
     clear();
     setState((prev) => (prev === 'busy' ? 'done' : 'idle'));
+    const calm = window.setTimeout(() => settle(false), SETTLE);
+    return () => window.clearTimeout(calm);
   }, [pathname]);
 
   useEffect(() => {

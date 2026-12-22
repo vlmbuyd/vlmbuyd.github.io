@@ -65,6 +65,9 @@
     animation: twinkle calc(var(--t-float) * 0.3) steps(7) calc(var(--i) * var(--t-float) * -0.13) infinite alternate;
   }
 }
+:global([data-settling]) :is(.item, .tether, .star) {
+  animation-play-state: paused;
+}
 @keyframes drift {
   from {
     transform: translateY(0) rotate(calc(var(--float-tilt) * -1));

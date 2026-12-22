@@ -108,6 +108,9 @@
     filter: url(#pencil-boil);
   }
 }
+:global([data-settling]) :is(.star, .beam, .libra) {
+  animation-play-state: paused;
+}
 @keyframes twinkle {
   from {
     opacity: 0.5;

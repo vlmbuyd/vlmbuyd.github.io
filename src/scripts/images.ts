@@ -36,6 +36,9 @@ function fitRow(img: HTMLImageElement) {
   row.dataset.fit = '';
 }
 
+/** 기다리는 빛은 화면 안에 들어온 그림에서만 흐릅니다. 화면 밖 그림까지 계속 칠하면 화면을 옮길 때 버벅입니다. */
+let near: IntersectionObserver | undefined;
+
 function mark(img: HTMLImageElement) {
   if (img.complete) ratio(img);
   if (img.dataset.img) return;
@@ -46,9 +49,12 @@ function mark(img: HTMLImageElement) {
     return;
   }
   img.dataset.img = 'loading';
+  near ??= new IntersectionObserver((list) => list.forEach((x) => x.target.toggleAttribute('data-near', x.isIntersecting)));
+  near.observe(img);
 }
 
 function fail(img: HTMLImageElement) {
+  near?.unobserve(img);
   if (img.src.endsWith(FALLBACK)) return;
   img.dataset.img = 'broken';
   img.removeAttribute('srcset');
@@ -70,6 +76,7 @@ function develop(img: HTMLImageElement) {
     arrived = [];
     batch.sort((a, b) => (Math.abs(a.r.top - b.r.top) > 24 ? a.r.top - b.r.top : a.r.left - b.r.left));
     batch.forEach(({ el }, i) => {
+      near?.unobserve(el);
       el.style.setProperty('--img-delay', `${Math.min(i, MAX_STEPS) * STEP}ms`);
       el.dataset.img = 'ready';
     });

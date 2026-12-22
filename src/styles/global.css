@@ -544,6 +544,8 @@ img[data-img='loading'] {
   background-repeat: no-repeat, repeat, no-repeat, no-repeat;
   background-size: 260% 100%, 220px 220px, cover, cover;
   background-position: 130% 0, 0 0, center, center;
+}
+img[data-img='loading'][data-near] {
   animation: img-wait var(--t-wait) var(--ease-in-out) infinite;
 }
 @keyframes img-wait {
