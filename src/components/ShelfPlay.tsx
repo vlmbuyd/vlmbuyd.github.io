@@ -4,7 +4,7 @@
  * - 그네(swing): 펼친 카드 뒤에서 거미줄을 타고 나와 책등 앞을 크게 가로지른 뒤, 그대로 돌아가 카드 뒤로 숨습니다.
  * - 매달리기(hang): 책과 책 사이로 줄을 타고 내려와 흔들흔들하다가 휙 올라갑니다.
  * - 징검다리(hop): 헬멧 쓴 고양이가 책 뒤에서 머리를 내밀고, 책 위를 폴짝폴짝 건너가 다시 숨습니다. 밟힌 책은 살짝 눌립니다.
- * - 닌자(ninja): 연기와 함께 확 나타나, 가끔 표창을 던지고, 눈이 씩 붉어진 뒤 까마귀 떼를 터뜨리며 그 속으로 사라집니다.
+ * - 닌자(ninja): 연기와 함께 확 나타나, 표창이나 쿠나이를 던지고, 눈이 씩 붉어진 뒤 까마귀 떼를 터뜨리며 그 속으로 사라집니다.
  *   주소 끝에 #ninja 를 붙이면 닌자만 옵니다.
  * 책이 넘어가면(turn) 하던 놀이를 멈추고 비켜 줍니다. 화면 밖이거나, 탭이 가려졌거나, 움직임 줄이기 설정이거나, 책등이 없는 좁은 화면이면 오지 않습니다.
  */
@@ -26,8 +26,8 @@ const NIGHT_H = (NIGHT_W * SHINOBI_BOX.h) / SHINOBI_BOX.w;
 /** 처음 들어왔을 때 첫 손님이 오기까지, 그리고 책이 다 넘어간 뒤 다음 손님이 오기까지 기다리는 시간(ms) */
 const FIRST = 120;
 const AFTER_TURN = 1300;
-/** 나타났다 사라지기만 하는 날과, 그 사이에 표창을 던지는 날을 번갈아 둡니다. */
-const TRICKS = ['none', 'stars'] as const;
+/** 나타나서 표창이나 쿠나이를 번갈아 던집니다. */
+const TRICKS = ['stars', 'kunai'] as const;
 /** 책 위로 비워 둔 놀이터 높이(px). CSS 의 --yard 와 같습니다. */
 const YARD = 60;
 
@@ -199,6 +199,25 @@ export default function ShelfPlay({ row, turn, seen, onVisit }: { row: RefObject
             }),
           );
           await wait(240);
+        } else if (what === 'kunai' && room > NIGHT_W * 2) {
+          const blades = all('kunai');
+          // 손목만 짧게 튕겨 쿠나이 세 자루를 곧게 날리고, 박힌 쿠나이는 파르르 떨다가 옅어집니다.
+          await play(arm, [{ transform: 'rotate(0)' }, { transform: 'rotate(-40deg)' }], { duration: 260, easing: 'cubic-bezier(.4,0,.3,1)' });
+          void play(arm, [{ transform: 'rotate(-40deg)' }, { transform: 'rotate(18deg)', offset: 0.35 }, { transform: 'rotate(0)' }], { duration: 480, easing: 'cubic-bezier(.2,.8,.3,1)' });
+          const reach = room - NIGHT_W - 20;
+          await Promise.all(
+            blades.map(async (k, i) => {
+              const x = reach * [0.9, 0.78, 0.66][i % 3];
+              const y = [-30, -10, 10][i % 3];
+              const deg = (Math.atan2(y, x) * 180) / Math.PI;
+              const at = (t: number) => `translate(${x * t}px, ${y * t}px) rotate(${deg}deg)`;
+              await play(k, trace(8, (t) => ({ opacity: 1, transform: at(t) })), { duration: 300, delay: i * 70, easing: 'cubic-bezier(.3,.7,.4,1)' });
+              await play(k, [0, -6, 4, -2, 0].map((r) => ({ opacity: 1, transform: `${at(1)} rotate(${r}deg)` })), { duration: 360, easing: 'ease-out' });
+              await wait(620);
+              await play(k, [{ opacity: 1, transform: at(1) }, { opacity: 0, transform: at(1) }], { duration: 300, easing: 'ease-in' });
+            }),
+          );
+          await wait(200);
         }
         if (gone) return;
 

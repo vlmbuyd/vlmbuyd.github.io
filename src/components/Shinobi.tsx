@@ -9,6 +9,7 @@ import s from './Shinobi.module.css';
 
 export const BIRDS = 20;
 export const STARS = 4;
+export const KUNAI = 3;
 export const FEATHERS = 6;
 /** 그림의 가로세로(viewBox). ShelfPlay 가 높이를 잴 때 씁니다. */
 export const SHINOBI_BOX = { w: 100, h: 120 } as const;
@@ -56,6 +57,19 @@ function Star() {
     <svg viewBox="-12 -12 24 24" className={s.svg}>
       <path className={s.steel} d="M0 -11.5L2.4 -2.4L11.5 0L2.4 2.4L0 11.5L-2.4 2.4L-11.5 0L-2.4 -2.4Z" />
       <circle className={s.hole} r="1.8" />
+    </svg>
+  );
+}
+
+/** 쿠나이. 오른쪽을 겨눈 마름모 날, 끈 감은 손잡이, 끝의 고리. */
+function Kunai() {
+  return (
+    <svg viewBox="-13 -5 27 10" className={s.svg}>
+      <path className={s.steel} d="M-1 0L3 -3.4L13.4 0L3 3.4Z" />
+      <path className={s.edge} d="M3 0L13 0" />
+      <path className={s.grip} d="M-8 -1.3H-1V1.3H-8Z" />
+      <path className={s.edge} d="M-6.6 -1.3L-5 1.3M-4.4 -1.3L-2.8 1.3" />
+      <circle className={s.ring} cx="-10.2" r="2.2" />
     </svg>
   );
 }
@@ -130,6 +144,11 @@ export default function Shinobi() {
             <path d="M0 -11L1.6 -1.6L11 0L1.6 1.6L0 11L-1.6 1.6L-11 0L-1.6 -1.6Z" />
           </svg>
         </Fragment>
+      ))}
+      {Array.from({ length: KUNAI }, (_, i) => (
+        <div key={'k' + i} data-p="kunai" className={s.kunai}>
+          <Kunai />
+        </div>
       ))}
       {Array.from({ length: FEATHERS }, (_, i) => (
         <svg key={'f' + i} data-p="feather" className={`${s.svg} ${s.feather}`} viewBox="-4 -12 8 24">

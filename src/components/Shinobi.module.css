@@ -100,6 +100,7 @@
 .puff,
 .figure,
 .star,
+.kunai,
 .birdBox {
   position: absolute;
   left: 0;
@@ -146,6 +147,27 @@
   stroke: var(--ninja-ink);
   stroke-width: 1.2;
   stroke-linejoin: round;
+}
+.kunai {
+  left: 72%;
+  top: 64%;
+  width: 18px;
+}
+.edge {
+  fill: none;
+  stroke: var(--ninja-ink);
+  stroke-width: 0.8;
+  opacity: 0.6;
+}
+.grip {
+  fill: var(--ninja-scarf);
+  stroke: var(--ninja-ink);
+  stroke-width: 0.8;
+}
+.ring {
+  fill: none;
+  stroke: color-mix(in oklab, var(--pencil-sky) 18%, var(--graphite));
+  stroke-width: 1.4;
 }
 .hole {
   fill: var(--ninja-ink);
