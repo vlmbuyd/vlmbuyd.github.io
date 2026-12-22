@@ -36,13 +36,5 @@ export const popularRank = (post: PostSummary) => {
   return i < 0 ? Infinity : i;
 };
 
-/** 묶음의 대표 글: 반응이 좋았던 글이 있으면 그 글, 없으면 가장 최근 글. */
-export function leadOf(items: PostSummary[]) {
-  const popular = [...items].sort((a, b) => popularRank(a) - popularRank(b))[0];
-  if (popular && popularRank(popular) !== Infinity) return { post: popular, reason: '인기 글' as const };
-  const latest = [...items].sort((a, b) => b.date.localeCompare(a.date))[0];
-  return { post: latest, reason: '최신 글' as const };
-}
-
-/** 글 전체 페이지에서 묶음 자리로 바로 가는 주소 */
-export const topicHref = (section: PostSection, key: string) => `${ALL_POSTS_HREF}/?v=${section}#${key}`;
+/** 글 서랍에서 그 묶음 한 칸만 여는 주소 */
+export const topicHref = (section: PostSection, key: string) => `${ALL_POSTS_HREF}/?v=${section}&s=${key}`;

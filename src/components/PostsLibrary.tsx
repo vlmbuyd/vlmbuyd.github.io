@@ -3,46 +3,28 @@
 /**
  * 글 서랍(/posts/all). 글 탭의 더 보기가 여는 넓은 페이지입니다.
  * 위에는 최근에 올린 글과 많이 읽힌 글을 책꽂이처럼 한 장씩 꺼내 보는 자리(Spotlight)를 두고,
- * 그 아래 자주 쓴 태그, 묶음별 글을 놓습니다. 묶음마다 대표 글 한 편을 가로로 긴 카드로, 나머지는 모두 카드로 두되
- * 격자가 늘 빈칸 없이 네모로 끝나게 합니다(layoutFor). 개발과 회고 전환, 묶음 바로 가기는 왼쪽 독에 모읍니다.
- * 묶음 규칙과 대표 글을 고르는 규칙은 글 탭과 함께 쓰는 src/lib/postGroups.ts 에 있습니다.
+ * 그 아래에는 모든 글을 같은 크기의 카드로 최근 글부터 계속 이어 놓습니다(Feed). 묶음은 왼쪽 독에서 골라 거르는 이름표입니다.
+ * 글 탭에서 묶음의 더 보기를 눌러 오면(?s=묶음) 책꽂이와 태그를 걷고 그 묶음의 글만 화면 맨 위부터 펼칩니다.
+ * 묶음을 나누는 규칙은 글 탭과 함께 쓰는 src/lib/postGroups.ts 에 있습니다.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
 import Thumbnail from './Thumbnail';
 import HashTags from './HashTags';
-import { BentoCard, titleOf, type BentoTone } from './WritingBento';
+import { BentoCard, titleOf } from './WritingBento';
 import { lineBreaks } from './Lines';
 import SketchFrame from './sketch/SketchFrame';
 import { CATEGORY_META } from '@/data/site';
 import { formatDate } from '@/lib/format';
 import { journalPhotoStyle } from '@/lib/journalPhoto';
 import { vars } from '@/lib/css';
-import { groupPosts, leadOf, popularRank, type PostSection, type PostTopic } from '@/lib/postGroups';
+import { groupPosts, popularRank, type PostSection, type PostTopic } from '@/lib/postGroups';
 import type { PostSummary } from '@/lib/content';
 import s from './PostsLibrary.module.css';
 
 type Copy = Record<string, string>;
 const VIEWS: PostSection[] = ['article', 'journal'];
-/** 묶음마다 포인트 카드는 한 장만 둡니다. 묶음 순서대로 빛 번짐(glow)과 옅은 색(tint)을 번갈아 쓰고, 나머지는 바탕 없이 둡니다. */
-const ACCENTS: BentoTone[] = ['glow', 'tint'];
-const LEAD_LABEL = {
-  '인기 글': '많이 읽힌 글',
-  '최신 글': '가장 최근 글',
-} as const;
-/**
- * 모든 글을 카드로 두고, 격자가 빈칸 없이 네모로 떨어지게 큰 카드의 너비를 고릅니다. 목록으로 내리는 글은 없습니다.
- * 3칸 격자에서 n편이면: n을 3으로 나눈 나머지가 2면 대표 글이 2칸, 1이면 대표 글이 한 줄을 다 쓰고,
- * 0이면 대표 글이 한 줄을 다 쓰고 다음 글 한 편도 2칸짜리 가로 카드로 둡니다. 나머지는 모두 1칸 카드입니다.
- * 2칸 격자(태블릿)에서는 대표 글과 가로 카드가 한 줄을 다 쓰고, 1칸 카드가 홀수로 남으면 마지막 카드가 한 줄을 씁니다.
- */
-function layoutFor(n: number) {
-  const leadWide = n % 3 !== 2;
-  const second = n >= 3 && n % 3 === 0;
-  const singles = n - 1 - (second ? 1 : 0);
-  return { leadWide, second, tailFull: singles % 2 === 1 };
-}
 /** 자주 쓴 태그를 접어 둘 때 보이는 수 */
 const TAG_PREVIEW = 8;
 
@@ -72,10 +54,10 @@ function Media({ post, className }: { post: PostSummary; className?: string }) {
   );
 }
 
-/** 가로로 긴 카드. 왼쪽에 글, 오른쪽에 그림. 묶음의 대표 글과 위쪽 책꽂이의 꺼낸 글이 함께 씁니다. */
-function FeatureCard({ post, label, size = 'lead' }: { post: PostSummary; label: string; size?: 'lead' | 'spot' }) {
+/** 책꽂이에서 꺼낸 글. 가로로 긴 카드로, 왼쪽에 글, 오른쪽에 그림을 둡니다. */
+function FeatureCard({ post, label }: { post: PostSummary; label: string }) {
   return (
-    <Link href={`/posts/${post.id}`} className={clsx(s.feature, size === 'spot' && s.spot, 'boil-on-hover dance-on-hover')}>
+    <Link href={`/posts/${post.id}`} className={clsx(s.feature, s.spot, 'boil-on-hover dance-on-hover')}>
       <p className={s.featureTop}>
         <span className={s.featureLabel}>{label}</span>
         <time dateTime={post.date}>{formatDate(new Date(post.date), 'short')}</time>
@@ -93,12 +75,17 @@ function FeatureCard({ post, label, size = 'lead' }: { post: PostSummary; label:
   );
 }
 
+/** 책등 색. 나란히 꽂힌 책이 같은 색으로 뭉치지 않게 색연필 색을 차례대로 돌려 씁니다. */
+const SPINE_COLORS = ['clay', 'lavender', 'sage', 'ochre', 'sky', 'rose'] as const;
+const spineColor = (i: number) => `var(--pencil-${SPINE_COLORS[i % SPINE_COLORS.length]})`;
+
 /** 움직임을 줄여 달라고 한 화면에서는 전환 애니메이션을 모두 건너뜁니다. */
 const still = () => typeof window === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * 최근에 올린 글과 많이 읽힌 글. 글마다 책등 한 칸을 차례대로 꽂아 두고, 고른 칸 하나만 카드로 펼칩니다.
- * 책등에는 그 글의 그림을 세로로 좁게 비추고, 처음 보일 때 한 번 들썩여 눌러 볼 수 있다는 걸 알립니다.
+ * 책등은 색연필로 칠한 얇은 막대이고, 손을 올리면 조금 두꺼워지며 진짜 책등처럼 세로 제목이 보입니다.
+ * 처음 보일 때 한 번 들썩여 눌러 볼 수 있다는 걸 알립니다.
  * 넘길 때는 고른 책등이 제자리에서 넓어지며 카드가 되고, 보던 카드는 같은 박자로 접혀 책등으로 돌아갑니다.
  * 두 칸이 같은 곡선으로 함께 움직여 줄 전체 길이는 그대로입니다. 카드 너비는 늘 펼친 크기로 두고 칸이 가려 주므로
  * 펼치는 동안 글자가 다시 흐르지 않습니다(--card-w).
@@ -143,38 +130,32 @@ function Spotlight({ sets, copy }: { sets: { key: string; title: string; items: 
   };
   const go = (i: number) => move(which, (i + items.length) % items.length);
 
-  // 책등 사이사이와 양 끝에 얇은 줄을 끼워 책꽂이처럼 보이게 합니다. 묶음마다 폭이 정해져 있어 카드 너비를 셈할 수 있습니다.
-  const lines = (key: string, n: number, kind: 'linesStart' | 'linesBetween' | 'linesEnd') => (
-    <span key={key} className={clsx(s.lines, s[kind])} aria-hidden="true">
+  // 책등 사이사이와 양 끝에 연필로 그은 얇은 책을 석 줄씩 끼웁니다. 가운데 한 권은 옆 책에 살짝 기대어 있습니다.
+  const lines = (key: string, n: number) => (
+    <span key={key} className={s.lines} aria-hidden="true">
       {Array.from({ length: n }, (_, i) => (
-        <span key={i} className={s.line} style={vars({ '--lean': `${(((i + key.length) * 7) % 5) - 2}deg` })} />
+        <span key={i} className={s.line} style={vars({ '--lean': key === 'end' || /[13]$/.test(key) ? '-1.6deg' : '1.6deg' })} />
       ))}
     </span>
   );
   const slot = (i: number) => {
     const item = items[i];
     const on = i === at;
-    const photo = (item.category === 'journal' || item.category === 'review') && item.photo;
     return (
-      <div key={item.id} className={s.slot} data-active={on || undefined} style={vars({ '--spine': item.art.bg, '--n': i })}>
+      <div key={item.id} className={s.slot} data-active={on || undefined} style={vars({ '--spine': spineColor(i), '--n': i })}>
         <div className={s.slotCard} inert={!on} aria-hidden={!on || undefined}>
-          <FeatureCard post={item} label={label(i)} size="spot" />
+          <FeatureCard post={item} label={label(i)} />
         </div>
-        {/* 책등에는 그 글의 일러스트나 사진을 세로로 좁게 잘라 비춥니다. 무엇이 꽂혀 있는지 궁금해서 눌러 보게 하는 넛지입니다. */}
         <button
           type="button"
           className={s.spine}
           tabIndex={on ? -1 : undefined}
           aria-hidden={on || undefined}
           aria-label={`${titleOf(item)} 꺼내 보기`}
-          title={on ? undefined : titleOf(item)}
           onClick={() => go(i)}
         >
-          <span className={s.spineArt} aria-hidden="true">
-            {photo ? <img src={photo} alt="" loading="lazy" decoding="async" style={journalPhotoStyle(photo)} /> : <Thumbnail art={item.art} logo={item.logo} shape="card" />}
-          </span>
-          <span className={clsx(s.spineNo, 'mono')} aria-hidden="true">
-            {String(i + 1).padStart(2, '0')}
+          <span className={clsx(s.spineTitle, 'hand')} aria-hidden="true">
+            {titleOf(item)}
           </span>
         </button>
       </div>
@@ -207,9 +188,9 @@ function Spotlight({ sets, copy }: { sets: { key: string; title: string; items: 
         data-fresh={fresh || undefined}
         style={vars({ '--slots': items.length, '--dir': dir })}
       >
-        {lines('start', 3, 'linesStart')}
-        {items.flatMap((_, i) => (i === 0 ? [slot(i)] : [lines('b' + i, 2, 'linesBetween'), slot(i)]))}
-        {lines('end', 5, 'linesEnd')}
+        {lines('start', 3)}
+        {items.flatMap((_, i) => (i === 0 ? [slot(i)] : [lines('b' + i, 3), slot(i)]))}
+        {lines('end', 3)}
       </div>
       <div className={s.spotNav}>
         <button type="button" className={s.navBtn} onClick={() => go(at - 1)} aria-label="이전 글">
@@ -237,65 +218,109 @@ function Spotlight({ sets, copy }: { sets: { key: string; title: string; items: 
   );
 }
 
-/** 한 묶음: 대표 글(가로 카드) + 필요하면 2칸짜리 가로 카드 한 장 + 1칸 카드. 격자는 늘 빈칸 없이 끝납니다. */
-function Shelf({ items, label, skip, flip, accent = 'glow' }: { items: PostSummary[]; label: string; skip?: readonly string[]; flip?: boolean; accent?: BentoTone }) {
-  if (!items.length) return null;
-  const lead = leadOf(items);
-  const rest = items.filter((post) => post !== lead.post);
-  const plan = layoutFor(items.length);
-  const second = plan.second ? rest[0] : undefined;
-  const cards = second ? rest.slice(1) : rest;
+/** 처음에 펼치는 글 수와 한 번에 더 꺼내는 글 수. 6은 3칸, 2칸 격자 모두에서 줄이 꽉 찹니다. */
+const BATCH = 6;
+/** 다음 글을 꺼내기 전에 연필이 선을 긋는 시간(ms). CSS 의 --t-scribble 로도 넘깁니다. */
+const SCRIBBLE = 820;
+/** 글을 읽고 돌아왔을 때 보던 자리까지 다시 펼쳐 두도록, 꺼내 둔 글 수를 페이지를 떠나도 기억합니다. */
+const opened = new Map<string, number>();
+
+/**
+ * 같은 크기의 카드를 최근 글부터 이어 놓습니다. 끝까지 내려오면 연필이 포인트 색으로 선을 긋고, 다 그으면 다음 글이 떠오릅니다.
+ * 글을 모두 꺼내면 남은 칸을 마지막 쪽지(end)가 채워, 글 수와 상관없이 격자가 네모로 끝납니다.
+ */
+function Feed({ id, items, label, kindOf, end }: { id: string; items: PostSummary[]; label: string; kindOf: (post: PostSummary) => string; end: ReactNode }) {
+  const [shown, setShown] = useState(() => opened.get(id) ?? BATCH);
+  const [fresh, setFresh] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const loader = useRef<HTMLButtonElement>(null);
+  const rest = items.length - shown;
+
+  // 꺼낸 뒤에도 끝이 화면 안에 있으면 이어서 꺼내도록, 글이 늘 때마다 다시 지켜봅니다.
+  useEffect(() => {
+    const el = loader.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => entry.isIntersecting && setBusy(true), { threshold: 0.6 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [shown]);
+  useEffect(() => {
+    if (!busy) return;
+    const timer = window.setTimeout(
+      () => {
+        setFresh(shown);
+        setShown(shown + BATCH);
+        opened.set(id, shown + BATCH);
+        setBusy(false);
+      },
+      still() ? 0 : SCRIBBLE,
+    );
+    return () => window.clearTimeout(timer);
+  }, [busy, shown, id]);
+
   return (
-    <ul className={clsx(s.grid, flip && s.flip)} aria-label={label}>
-      <li className={clsx(s.lead, plan.leadWide && s.leadWide)} style={vars({ '--i': 0 })}>
-        <FeatureCard post={lead.post} label={LEAD_LABEL[lead.reason]} />
-      </li>
-      {second && (
-        <li className={s.wide} style={vars({ '--i': 1 })}>
-          <FeatureCard post={second} label={kindLabel(second, skip)} />
-        </li>
+    <>
+      <ul className={s.grid} aria-label={label} aria-busy={busy}>
+        {items.slice(0, shown).map((post, i) => (
+          <li key={post.id} className={s.cell} style={vars({ '--i': i - fresh })}>
+            <BentoCard
+              href={`/posts/${post.id}`}
+              title={titleOf(post)}
+              desc={post.description}
+              kind={kindOf(post)}
+              date={post.date}
+              art={post.art}
+              photo={post.category === 'journal' ? post.photo : undefined}
+              size="small"
+              tone="plain"
+            />
+          </li>
+        ))}
+        {rest <= 0 && (
+          <li className={s.endCell} style={vars({ '--i': items.length - fresh, '--span-3': 3 - (items.length % 3), '--span-2': 2 - (items.length % 2) })}>
+            <SketchFrame seed={'end:' + id} radius={18} />
+            {end}
+          </li>
+        )}
+      </ul>
+      {rest > 0 && (
+        <button ref={loader} type="button" className={s.loader} data-busy={busy || undefined} style={vars({ '--t-scribble': SCRIBBLE + 'ms' })} onClick={() => setBusy(true)}>
+          <svg viewBox="0 0 200 44" aria-hidden="true">
+            <path className={s.loaderTrack} d={SCRIBBLE_PATH} />
+            <path className={s.loaderInk} d={SCRIBBLE_PATH} pathLength={1} />
+          </svg>
+          <span className="hand">{busy ? '글을 꺼내는 중이에요' : `아직 ${rest}편이 더 있어요`}</span>
+        </button>
       )}
-      {cards.map((post, i) => (
-        <li key={post.id} className={clsx(s.cell, plan.tailFull && i === cards.length - 1 && s.tailFull)} style={vars({ '--i': i + (second ? 2 : 1) })}>
-          <BentoCard
-            href={`/posts/${post.id}`}
-            title={titleOf(post)}
-            desc={post.description}
-            kind={kindLabel(post, skip)}
-            date={post.date}
-            art={post.art}
-            photo={post.category === 'journal' ? post.photo : undefined}
-            size="small"
-            tone={i === Math.min(1, cards.length - 1) ? accent : 'plain'}
-          />
-        </li>
-      ))}
-    </ul>
+    </>
   );
 }
+/** 연필을 떼지 않고 고리를 다섯 번 감으며 지나가는 낙서 선 */
+const SCRIBBLE_PATH =
+  'M4 30C16 33 30 28 37 18C43 9 35 4 31 12C27 21 38 33 52 29C65 25 72 14 66 8C60 4 55 12 59 21C64 31 80 32 90 24C99 16 98 6 91 7C84 9 85 21 93 27C103 33 117 29 124 20C130 11 124 4 119 10C114 18 122 31 136 29C149 27 157 15 151 8C145 4 140 13 145 22C151 32 172 32 196 25';
 
 export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; copy: Copy }) {
   const groups = useMemo(() => groupPosts(posts), [posts]);
   const [view, setView] = useState<PostSection>('article');
+  const [topic, setTopic] = useState<string>();
   const [tag, setTag] = useState<string>();
   const [allTags, setAllTags] = useState(false);
-  const [current, setCurrent] = useState('');
   const [docked, setDocked] = useState(false);
   const [phase, setPhase] = useState<'in' | 'out'>('in');
-  const root = useRef<HTMLDivElement>(null);
   const chipsRef = useRef<HTMLDivElement>(null);
-  const pending = useRef<string>(undefined);
   const swapTimer = useRef<number>(undefined);
 
-  const mine = posts.filter((post) => post.category === view);
   const topics: PostTopic[] = groups[view];
+  const open = topics.find((t) => t.key === topic);
+  const mine = useMemo(() => posts.filter((post) => post.category === view).sort((a, b) => b.date.localeCompare(a.date)), [posts, view]);
   const tags = useMemo(() => {
     const count = new Map<string, number>();
     for (const post of mine) for (const t of post.tags) count.set(t, (count.get(t) ?? 0) + 1);
     return [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
   }, [mine]);
   const shownTags = allTags ? tags : tags.slice(0, TAG_PREVIEW);
-  const tagged = tag ? mine.filter((post) => post.tags.includes(tag)).sort((a, b) => b.date.localeCompare(a.date)) : [];
+  const items = open ? open.items : tag ? mine.filter((post) => post.tags.includes(tag)) : mine;
+  const topicTitle = (post: PostSummary) => topics.find((t) => t.items.some((p) => p.id === post.id))?.title ?? sectionLabel(post);
 
   const sets = useMemo(() => {
     const recent = [...posts].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
@@ -306,48 +331,37 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
     ].filter((set) => set.items.length > 0);
   }, [posts]);
 
-  // 글 탭의 더 보기가 보낸 주소(?v=journal#woowa)대로 보기를 고르고, 그린 뒤에 그 묶음으로 내려갑니다.
-  useEffect(() => {
-    const hash = decodeURIComponent(location.hash.slice(1));
-    const asked = new URLSearchParams(location.search).get('v');
-    const owner = VIEWS.find((v) => groups[v].some((t) => t.key === hash));
-    pending.current = hash || undefined;
-    setView(owner ?? (asked === 'journal' ? 'journal' : 'article'));
+  // 주소(?v=journal&s=woowa)대로 엽니다. 뒤로 가기도 같은 길을 타고, 예전 주소(#woowa)도 그 묶음으로 엽니다.
+  useLayoutEffect(() => {
+    const read = () => {
+      const query = new URLSearchParams(location.search);
+      const key = query.get('s') ?? decodeURIComponent(location.hash.slice(1));
+      const owner = VIEWS.find((v) => groups[v].some((t) => t.key === key));
+      setView(owner ?? (query.get('v') === 'journal' ? 'journal' : 'article'));
+      setTopic(owner && key);
+      setTag(undefined);
+    };
+    read();
+    window.addEventListener('popstate', read);
+    return () => window.removeEventListener('popstate', read);
   }, [groups]);
 
+  // 좁은 화면에서 아래에 뜨는 독은 글 목록이 화면에 들어온 뒤에만 띄워, 위쪽 책꽂이의 넘김 단추를 가리지 않게 합니다.
   useEffect(() => {
-    const key = pending.current;
-    if (!key) return;
-    pending.current = undefined;
-    requestAnimationFrame(() => document.getElementById(key)?.scrollIntoView({ behavior: 'instant', block: 'start' }));
-  }, [view, tag]);
-
-  // 지금 읽고 있는 묶음을 독에 표시합니다.
-  useEffect(() => {
-    function sync() {
-      const line = window.innerHeight * 0.35;
-      let at = '';
-      root.current?.querySelectorAll<HTMLElement>('[data-shelf]').forEach((el) => {
-        if (el.getBoundingClientRect().top <= line) at = el.dataset.shelf!;
-      });
-      setCurrent(at);
-      // 좁은 화면에서 아래에 뜨는 독은 묶음이 화면에 들어온 뒤에만 띄워, 위쪽 책꽂이의 넘김 단추를 가리지 않게 합니다.
-      setDocked((document.getElementById('shelves')?.getBoundingClientRect().top ?? Infinity) < window.innerHeight * 0.7);
-    }
+    const sync = () => setDocked((document.getElementById('shelves')?.getBoundingClientRect().top ?? Infinity) < window.innerHeight * 0.7);
     sync();
     window.addEventListener('scroll', sync, { passive: true });
     return () => window.removeEventListener('scroll', sync);
-  }, [view, tag]);
+  }, [view, topic, tag]);
 
-  // 독에서 지금 자리를 가리키는 둥근 바탕이 버튼 사이를 미끄러져 옮겨 가도록 자리와 크기를 재어 둡니다.
+  // 독에서 고른 묶음을 가리키는 형광펜이 이름 사이를 미끄러져 옮겨 가도록 자리와 크기를 재어 둡니다.
   useLayoutEffect(() => {
     const box = chipsRef.current;
     if (!box) return;
     const place = () => {
-      const on = box.querySelector<HTMLElement>('[aria-current]');
+      const on = box.querySelector<HTMLElement>('[aria-pressed="true"]');
       box.style.setProperty('--pill-o', on ? '1' : '0');
       if (!on) return;
-      // 형광펜은 묶음 이름 글자 밑에만 긋습니다. 번호는 빼고 이름의 자리와 너비를 잽니다.
       const word = on.querySelector<HTMLElement>('[data-word]') ?? on;
       const x = on.offsetLeft + (word === on ? 0 : word.offsetLeft);
       const y = on.offsetTop + (word === on ? 0 : word.offsetTop);
@@ -365,68 +379,64 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
     const observer = new ResizeObserver(place);
     observer.observe(box);
     return () => observer.disconnect();
-  }, [current, view, tag]);
+  }, [view, topic, tag]);
 
   useEffect(() => () => window.clearTimeout(swapTimer.current), []);
 
-  /** 보기를 바꿀 때는 지금 화면을 살짝 흐리며 내려 보낸 뒤, 새 묶음을 카드마다 조금씩 늦게 떠오르게 그립니다. */
-  const swap = (change: () => void, after?: () => void) => {
+  /** 보기를 바꿀 때는 지금 화면을 살짝 흐리며 내려 보낸 뒤, 새 글을 카드마다 조금씩 늦게 떠오르게 그립니다. */
+  const swap = (change: () => void) => {
     window.clearTimeout(swapTimer.current);
-    if (still()) {
-      change();
-      after?.();
-      return;
-    }
-    setPhase('out');
-    swapTimer.current = window.setTimeout(() => {
+    const done = () => {
       change();
       setPhase('in');
-      if (after) requestAnimationFrame(after);
-    }, 190);
+      // 새 목록은 늘 첫 줄부터 보이게 합니다.
+      requestAnimationFrame(() => {
+        const el = document.getElementById('shelves');
+        if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: 'instant', block: 'start' });
+      });
+    };
+    if (still()) return done();
+    setPhase('out');
+    swapTimer.current = window.setTimeout(done, 190);
   };
-  const motion = () => (still() ? 'instant' : 'smooth');
-  const toShelves = (behavior: ScrollBehavior) => {
-    const el = document.getElementById('shelves');
-    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior, block: 'start' });
-  };
-  const choose = (next: PostSection) => {
-    if (next === view && !tag) return;
-    swap(
-      () => {
-        setView(next);
-        setTag(undefined);
-        setAllTags(false);
-      },
-      () => toShelves('instant'),
-    );
+  /** 개발과 회고, 묶음 고르기. 묶음을 고르지 않으면 그 갈래의 글을 모두 봅니다. */
+  const choose = (nextView: PostSection, nextTopic?: string) => {
+    if (nextView === view && nextTopic === topic && !tag) return;
+    swap(() => {
+      setView(nextView);
+      setTopic(nextTopic);
+      setTag(undefined);
+      if (nextView !== view) setAllTags(false);
+    });
     const url = new URL(location.href);
-    url.searchParams.set('v', next);
     url.hash = '';
-    history.replaceState(history.state, '', url);
+    url.searchParams.set('v', nextView);
+    if (nextTopic) url.searchParams.set('s', nextTopic);
+    else url.searchParams.delete('s');
+    history.pushState(null, '', url);
   };
-  const pick = (next: string) => {
-    swap(
-      () => setTag(next === tag ? undefined : next),
-      () => toShelves(motion()),
-    );
-  };
-  const jump = (key: string) => {
-    if (tag) {
-      pending.current = key;
-      swap(() => setTag(undefined));
-      return;
-    }
-    document.getElementById(key)?.scrollIntoView({ behavior: motion(), block: 'start' });
-    history.replaceState(history.state, '', `?v=${view}#${key}`);
-  };
+  const pick = (next?: string) => swap(() => setTag(next === tag ? undefined : next));
 
-  const counts = {
-    article: groups.article.reduce((n, t) => n + t.items.length, 0),
-    journal: groups.journal.reduce((n, t) => n + t.items.length, 0),
-  };
+  // 마지막 쪽지가 이어서 열어 줄 자리: 묶음을 보고 있으면 다음 묶음, 마지막 묶음이나 전체를 보고 있으면 다른 갈래
+  const other: PostSection = view === 'article' ? 'journal' : 'article';
+  const after = open && topics[topics.indexOf(open) + 1];
+  const end = (
+    <>
+      <span className={clsx(s.endNote, 'hand')}>{open ? `${open.title} 글은 여기까지예요` : tag ? `#${tag} 글은 여기까지예요` : `${CATEGORY_META[view].label} 글은 여기까지예요`}</span>
+      {tag ? (
+        <button type="button" className={s.clear} onClick={() => pick()}>
+          태그 풀고 모두 보기
+        </button>
+      ) : (
+        <button type="button" className={s.clear} onClick={() => (after ? choose(view, after.key) : choose(other))}>
+          {after ? `${after.title} 이어 보기` : `${CATEGORY_META[other].label} 글 보기`}
+        </button>
+      )}
+    </>
+  );
 
   return (
-    <div ref={root} className={s.page}>
+    <div className={s.page} data-topic={open?.key}>
       <header className={s.hero}>
         <Link href="/posts/" className={s.back}>
           <svg viewBox="0 0 24 14" aria-hidden="true">
@@ -434,125 +444,106 @@ export default function PostsLibrary({ posts, copy }: { posts: PostSummary[]; co
           </svg>
           글 탭으로 돌아가기
         </Link>
-        <span className="eyebrow">Archive</span>
-        <h1 className={s.title} data-page-field="제목">
-          {copy['제목']}
-        </h1>
-        <p className={clsx(s.intro, 'hand')} data-page-field="소개">
-          {lineBreaks(copy['소개'])}
-        </p>
+        {!open && (
+          <>
+            <span className="eyebrow">Archive</span>
+            <h1 className={s.title} data-page-field="제목">
+              {copy['제목']}
+            </h1>
+            <p className={clsx(s.intro, 'hand')} data-page-field="소개">
+              {lineBreaks(copy['소개'])}
+            </p>
+          </>
+        )}
       </header>
 
-      {sets.length > 0 && <Spotlight sets={sets} copy={copy} />}
+      {!open && sets.length > 0 && <Spotlight sets={sets} copy={copy} />}
 
       <div className={s.drawer}>
-        {/* 독: 넓은 화면에서는 묶음 왼쪽에 붙어 따라 내려오고, 좁은 화면에서는 아래 가운데에 뜹니다.
-          개발과 회고를 바꾸고, 묶음으로 바로 갑니다. 연필로 두른 쪽지에 담고, 지금 자리는 형광펜 밑줄이 미끄러져 가리킵니다. */}
-        <nav className={s.dock} data-shown={docked || undefined} aria-label="글 서랍 바로 가기">
+        {/* 독: 넓은 화면에서는 글 왼쪽에 붙어 따라 내려오고, 좁은 화면에서는 아래 가운데에 뜹니다.
+          개발과 회고를 바꾸고 묶음을 고릅니다. 연필로 두른 쪽지에 담고, 고른 자리는 형광펜 밑줄이 미끄러져 가리킵니다. */}
+        <nav className={s.dock} data-shown={docked || undefined} aria-label="글 고르기">
           <SketchFrame seed="posts-dock" radius={20} fill className={clsx(s.dockFrame, s.dockFrameWide)} />
           <SketchFrame seed="posts-dock:pill" radius={999} fill className={clsx(s.dockFrame, s.dockFrameNarrow)} />
           <div className={s.switch} role="tablist" aria-label="글 종류">
             {VIEWS.map((v) => (
-              <button key={v} type="button" role="tab" aria-selected={v === view} className={s.switchItem} onClick={() => choose(v)}>
+              <button key={v} type="button" role="tab" aria-selected={v === view} className={s.switchItem} onClick={() => v !== view && choose(v)}>
                 {CATEGORY_META[v].label}
               </button>
             ))}
           </div>
           <div ref={chipsRef} className={s.chips} data-phase={phase}>
             <span className={s.chipPill} aria-hidden="true" />
-            {topics.map((t, i) => (
-              <button
-                key={view + t.key}
-                type="button"
-                className={s.chip}
-                style={vars({ '--i': i })}
-                aria-current={!tag && current === t.key ? 'location' : undefined}
-                onClick={() => jump(t.key)}
-              >
-                <span className={s.chipNo} aria-hidden="true">
-                  {String(i + 1).padStart(2, '0')}
-                </span>
+            {[{ key: undefined, title: '전체', items: mine }, ...topics].map((t, i) => (
+              <button key={view + t.key} type="button" className={s.chip} style={vars({ '--i': i })} aria-pressed={!tag && topic === t.key} onClick={() => choose(view, t.key)}>
                 <span className={s.chipLabel} data-word>
                   {t.title}
                 </span>
+                <span className={clsx(s.chipNo, 'mono')}>{t.items.length}</span>
               </button>
             ))}
           </div>
         </nav>
 
         <div className={s.main}>
-          <div id="shelves" key={view + (tag ?? '')} className={s.shelves} data-phase={phase}>
+          <div id="shelves" key={view + (topic ?? '') + (tag ?? '')} className={s.shelves} data-phase={phase}>
             <div className={s.viewHead}>
-              <h2 className={s.viewTitle}>
-                {CATEGORY_META[view].label} 글 <span className="mono">{counts[view]}</span>
-              </h2>
-              <p className={clsx(s.viewHint, 'faint')}>{lineBreaks(CATEGORY_META[view].hint)}</p>
+              {open ? (
+                <>
+                  <h1 className={s.viewTitle}>
+                    {open.title} <span className="mono">{open.items.length}</span>
+                  </h1>
+                  <p className={clsx(s.topicHint, 'hand')}>{lineBreaks(open.hint)}</p>
+                </>
+              ) : (
+                <>
+                  <h2 className={s.viewTitle}>
+                    {tag ? `#${tag}` : `${CATEGORY_META[view].label} 글`} <span className="mono">{items.length}</span>
+                  </h2>
+                  <p className={clsx(s.viewHint, 'faint')}>{lineBreaks(CATEGORY_META[view].hint)}</p>
+                </>
+              )}
             </div>
 
-            <div className={s.tags}>
-              <h3 className={s.tagsHead}>
-                자주 쓴 태그
-                <span className={clsx(s.tagsHint, 'hand')} data-page-field="자주 쓴 태그">
-                  {copy['자주 쓴 태그']}
-                </span>
-              </h3>
-              <ul className={s.cloud}>
-                {shownTags.map(([name, n]) => (
-                  <li key={name}>
-                    <button type="button" className={s.tag} aria-pressed={tag === name} onClick={() => pick(name)}>
-                      <span className={s.hash} aria-hidden="true">
-                        #
-                      </span>
-                      {name}
-                      <span className={clsx(s.tagCount, 'mono')}>{n}</span>
-                    </button>
-                  </li>
-                ))}
-                {tags.length > TAG_PREVIEW && (
-                  <li>
-                    <button type="button" className={s.tagMore} aria-expanded={allTags} onClick={() => setAllTags(!allTags)}>
-                      {allTags ? '접기' : `태그 ${tags.length - TAG_PREVIEW}개 더 보기`}
-                    </button>
-                  </li>
-                )}
-              </ul>
-            </div>
-
-            {tag ? (
-              <section id="picked" data-shelf="picked" className={s.shelf} aria-live="polite">
-                <header className={s.shelfHead}>
-                  <span className={clsx(s.shelfNo, 'mono')}>#</span>
-                  <h2>{tag}</h2>
-                  <span className={clsx(s.shelfHint, 'hand')}>
-                    이 태그를 단 {CATEGORY_META[view].label} 글 {tagged.length}편
+            {!open && (
+              <div className={s.tags}>
+                <h3 className={s.tagsHead}>
+                  자주 쓴 태그
+                  <span className={clsx(s.tagsHint, 'hand')} data-page-field="자주 쓴 태그">
+                    {copy['자주 쓴 태그']}
                   </span>
-                  <button type="button" className={s.clear} onClick={() => setTag(undefined)}>
-                    태그 풀고 모든 묶음 보기
-                  </button>
-                </header>
-                <Shelf items={tagged} label={`#${tag} 글`} skip={[tag]} />
-              </section>
-            ) : (
-              topics.map((t, i) => (
-                <section key={view + t.key} id={t.key} data-shelf={t.key} className={s.shelf} aria-labelledby={t.key + '-title'}>
-                  <header className={s.shelfHead}>
-                    <span className={clsx(s.shelfNo, 'mono')}>{String(i + 1).padStart(2, '0')}</span>
-                    <h2 id={t.key + '-title'}>{t.title}</h2>
-                    <span className={clsx(s.shelfHint, 'hand')}>{lineBreaks(t.hint)}</span>
-                    <span className={clsx(s.shelfCount, 'mono')}>{t.items.length}편</span>
-                  </header>
-                  <Shelf items={t.items} label={`${t.title} 글`} skip={t.tags} flip={i % 2 === 1} accent={ACCENTS[i % ACCENTS.length]} />
-                </section>
-              ))
+                </h3>
+                <ul className={s.cloud}>
+                  {shownTags.map(([name, n]) => (
+                    <li key={name}>
+                      <button type="button" className={s.tag} aria-pressed={tag === name} onClick={() => pick(name)}>
+                        <span className={s.hash} aria-hidden="true">
+                          #
+                        </span>
+                        {name}
+                        <span className={clsx(s.tagCount, 'mono')}>{n}</span>
+                      </button>
+                    </li>
+                  ))}
+                  {tags.length > TAG_PREVIEW && (
+                    <li>
+                      <button type="button" className={s.tagMore} aria-expanded={allTags} onClick={() => setAllTags(!allTags)}>
+                        {allTags ? '접기' : `태그 ${tags.length - TAG_PREVIEW}개 더 보기`}
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              </div>
             )}
-          </div>
 
-          <footer className={s.end}>
-            <span className="hand">{view === 'article' ? '회고도 한 서랍에 모아 두었어요' : '개발 글도 한 서랍에 모아 두었어요'}</span>
-            <button type="button" className={s.clear} onClick={() => choose(view === 'article' ? 'journal' : 'article')}>
-              {view === 'article' ? '회고 펼쳐 보기' : '개발 글 펼쳐 보기'}
-            </button>
-          </footer>
+            <Feed
+              id={`${view}:${topic ?? ''}:${tag ?? ''}`}
+              items={items}
+              label={`${open?.title ?? (tag ? '#' + tag : CATEGORY_META[view].label)} 글`}
+              kindOf={(post) => (open ? kindLabel(post, open.tags) : (post.episode ?? topicTitle(post)))}
+              end={end}
+            />
+          </div>
         </div>
       </div>
     </div>
