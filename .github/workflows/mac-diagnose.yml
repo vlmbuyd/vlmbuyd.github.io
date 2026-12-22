@@ -37,7 +37,10 @@ jobs:
           echo "installed $(v)"
           open /Applications/Blog.app --args --remote-debugging-port=9222; sleep 10
           old=$(pgrep -f "Applications/Blog.app/Contents/MacOS/Blog"); echo "pid $old"
+          limits() { curl -s -D - -o body.json 'https://api.github.com/repos/vlmbuyd/vlmbuyd.github.io/releases?per_page=20' | grep -iE '^HTTP|ratelimit-(limit|remaining|reset)'; head -c 200 body.json; echo; }
+          limits
           node click.mjs
+          limits
           sleep 15
           echo "RESULT now $(v)"; pgrep -fl "Applications/Blog.app/Contents/MacOS/Blog"
           codesign --verify --deep --strict /Applications/Blog.app && echo signed
