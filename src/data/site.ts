@@ -67,7 +67,7 @@ export const SITEMAP = [
 
 /**
  * 개발 이야기를 주제로 나눕니다. 위에서부터 태그가 하나라도 맞는 첫 주제에 들어갑니다.
- * color 와 motif 는 글 서랍에서 그 묶음을 열었을 때 나오는 표지의 색연필 색과 낙서입니다.
+ * color 와 motif 는 전체 글에서 그 묶음을 열었을 때 나오는 표지의 색연필 색과 낙서입니다.
  */
 export const ARTICLE_TOPICS = [
   { key: 'design', title: '설계', hint: copy['/posts']['설계'], color: 'lavender', motif: 'topicplan', tags: ['아키텍처', '객체지향', '커스텀 훅', '관심사 분리', '함수형 프로그래밍', 'FSD'] },

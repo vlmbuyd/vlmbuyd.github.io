@@ -1,4 +1,4 @@
-/* 글 서랍. 글 탭보다 조금 넓게 펼치되, 카드는 내용만큼만 키워 화면을 억지로 채우지 않습니다. */
+/* 전체 글. 글 탭보다 조금 넓게 펼치되, 카드는 내용만큼만 키워 화면을 억지로 채우지 않습니다. */
 /* --topic 은 연 묶음의 색연필 색입니다. 묶음을 열지 않았을 때는 포인트 색을 씁니다. */
 .page {
   --topic: var(--accent);
@@ -551,7 +551,7 @@
   font-size: 15px;
 }
 /*
- * 묶음 표지. 책꽂이의 책등과 같은 색연필로 넓게 칠한 종이 한 장이라, 꽂혀 있던 책을 펼친 것처럼 이어집니다.
+ * 묶음 표지. 테두리를 두르지 않고, 묶음 색 물감을 마른 붓으로 쓱 칠한 자국(PaintSwash) 위에 제목과 낙서를 올립니다.
  * 색과 결은 모두 이 파일 안에 둡니다. 공용 CSS에 나눠 두면, 배포 직후 옛 CSS가 남은 화면에서 그림이 색 없이 깨져 보입니다.
  */
 .page[data-topic] .hero {
@@ -572,19 +572,8 @@
     opacity 190ms var(--ease),
     transform 190ms var(--ease);
 }
-.coverPaper {
-  --sketch-fill: color-mix(in oklab, var(--topic) 9%, var(--bg-soft));
-  --sketch-ink: color-mix(in oklab, var(--topic) 42%, var(--line-strong));
-}
-/* 묶음 색은 종이 전체에 칠하지 않고, 그림이 놓인 오른쪽에만 색연필 결로 옅게 번지게 합니다. */
-.coverCrayon {
-  --crayon-wide: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 260' preserveAspectRatio='none'%3E%3Cfilter id='c' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.01 .04' numOctaves='2' seed='4' result='w'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='w' scale='7' xChannelSelector='R' yChannelSelector='G' result='e'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .34' numOctaves='3' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.7 1.72'/%3E%3CfeComposite in2='e' operator='in'/%3E%3C/filter%3E%3Cg filter='url(%23c)'%3E%3Cpath fill='none' d='M0 0h1200v260H0z'/%3E%3Cpath d='M0 6h1200v248H0z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
-  position: absolute;
-  inset: 2px 4px;
-  background: linear-gradient(90deg, transparent 38%, var(--topic) 88%, transparent 99.5%);
-  opacity: 0.3;
-  -webkit-mask: var(--crayon-wide);
-  mask: var(--crayon-wide);
+.coverPaint {
+  --swash: var(--topic);
 }
 .cover[data-phase='out'] {
   opacity: 0;

@@ -4,7 +4,7 @@ import copy from '@/data/page-copy.json';
 import { crossListed, getPosts, getPublished, toSummary } from '@/lib/content';
 
 export const metadata: Metadata = {
-  title: '글 서랍',
+  title: '전체 글',
   description: '그동안 쓴 개발 글과 회고를 한 화면에 모두 펼쳐 두었어요. 태그, 최근 글, 많이 읽힌 글로 골라 읽을 수 있습니다.',
 };
 

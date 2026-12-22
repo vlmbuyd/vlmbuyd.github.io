@@ -34,6 +34,9 @@
   word-break: keep-all;
   text-wrap: balance;
 }
+.allLink {
+  margin-bottom: -14px;
+}
 .index {
   display: grid;
   gap: 4px;
@@ -206,8 +209,8 @@
   .section {
     scroll-margin-top: 138px;
   }
-  /* 좁은 화면: 글 서랍 열기를 제목 줄 오른쪽 끝에 작게 둡니다. */
-  .drawerLink {
+  /* 좁은 화면: 전체 글을 제목 줄 오른쪽 끝에 작게 둡니다. */
+  .allLink {
     position: absolute;
     top: 12px;
     right: 12px;
@@ -219,7 +222,7 @@
 }
 @media (max-width: 600px) {
   /* 휴대폰에서는 소개 글을 가리지 않게 분류 줄의 오른쪽 끝에 둡니다. */
-  .drawerLink {
+  .allLink {
     top: auto;
     bottom: 6px;
   }
@@ -364,7 +367,7 @@
   position: relative;
   z-index: 1;
 }
-/* 지금 읽는 묶음은 글 서랍의 표지와 같은 색으로 덧칠합니다. */
+/* 지금 읽는 묶음은 전체 글 페이지의 묶음 표지와 같은 색으로 덧칠합니다. */
 .subLabel::after {
   position: absolute;
   inset: auto -4px -2px;
@@ -444,9 +447,6 @@
 }
 
 /* 분류 목록 아래 빈 여백에 노트북에서 떠오른 헬멧 쓴 고양이 장면. 하위 분류 목록과 같은 안쪽 선에 맞춥니다. */
-.drawerLink {
-  margin-top: -4px;
-}
 .scenes {
   display: grid;
   margin: 30px 0 0 18px;
@@ -463,17 +463,20 @@
   transform: translateY(12px) rotate(-3deg) scale(0.94);
   filter: blur(3px);
 }
-/* 노트북처럼 화면이 낮으면 서랍 아래에 다 들어가지 않으므로, 목차 오른쪽 빈자리로 옮겨 작게 띄웁니다. */
-@media (max-height: 1040px) {
+/* 화면이 낮으면 목차 아래에 들어갈 만큼 줄이고, 그래도 모자라면 띄우지 않습니다. 목차 옆으로 옮겨 글자와 다투게 하지 않습니다. */
+@media (max-height: 860px) {
   .scenes {
-    position: absolute;
-    top: 176px;
-    right: 18px;
-    width: 132px;
-    margin: 0;
+    margin-top: 18px;
+    transform: scale(0.76);
+    transform-origin: 0 0;
   }
 }
-@media (max-height: 1040px) and (max-width: 1240px) {
+@media (max-height: 740px) {
+  .scenes {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
   .scenes {
     display: none;
   }

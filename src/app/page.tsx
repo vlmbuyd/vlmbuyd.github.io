@@ -51,7 +51,8 @@ function recentCandidates(skip: string[]): Candidate[] {
       description: b.line || b.author,
       category: 'review',
       date: at.toISOString(),
-      tags: b.categories,
+      coreTags: [],
+    tags: b.categories,
       art: artFor({ seed: 'book-' + b.id, kind: 'review', motif: 'openbook', color: b.color, look: 'night' }),
     };
     return [{ post, at: at.valueOf(), dev: false, href: `/shelf/books/${b.id}`, kind: '서평' }];

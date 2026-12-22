@@ -5,6 +5,7 @@ date: 2026-11-17T08:33:23.450Z
 updated: 2026-12-17T00:51:44.513Z
 category: article
 tags: ["AI 워크플로우", "팀 협업", "knot"]
+coreTags: ["하네스"]
 series: velog-knot
 seriesOrder: 3
 source: "https://velog.io/@vlmbuyd/팀-AI-워크플로우를-만들고-결정권을-나누기까지"

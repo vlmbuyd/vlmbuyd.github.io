@@ -5,6 +5,7 @@ date: 2023-11-08T13:27:46.657Z
 updated: 2026-12-21T07:08:06.429Z
 category: article
 tags: ["Processing", "인터랙션", "Watch Face"]
+coreTags: ["시간의 시각화"]
 source: "https://velog.io/@vlmbuyd/Processing-Watch-Face-디자인"
 velogThumbnail: /velog/0b69dfb0-b56.gif
 motif: watch

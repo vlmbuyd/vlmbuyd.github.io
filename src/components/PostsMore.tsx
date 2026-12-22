@@ -1,7 +1,7 @@
 /**
- * 글 탭에서 글 서랍(/posts/all)으로 넘어가는 입구 두 가지. 둘 다 상자나 색칠 없이 목차와 같은 글줄로 조용히 둡니다.
+ * 글 탭에서 전체 글(/posts/all)로 넘어가는 입구 두 가지. 둘 다 상자나 색칠 없이 목차와 같은 글줄로 조용히 둡니다.
  * - PostsMore: 묶음 끝의 "모두 보기". 묶음마다 정한 낙서를 작게 곁들이고, 손을 올릴 때만 묶음 색이 드러납니다.
- * - PostsDrawerLink: 왼쪽 목차 아래의 글 서랍. 목차 항목과 같은 크기의 한 줄이고, 손을 올리면 서랍 한 칸이 살짝 열립니다.
+ * - AllPostsLink: 왼쪽 목차의 맨 첫 줄인 전체 글. 목차 항목과 같은 크기의 한 줄이고, 손을 올리면 서랍 한 칸이 살짝 열립니다.
  */
 import Link from 'next/link';
 import clsx from 'clsx';
@@ -25,7 +25,7 @@ export default function PostsMore({ section, topic }: { section: PostSection; to
       style={vars({ '--topic': `var(--pencil-${topic.color})` })}
       data-ph="posts_more"
       data-ph-topic={topic.key}
-      aria-label={`${topic.title} 글 ${total}편을 글 서랍에서 모두 보기`}
+      aria-label={`${topic.title} 글 ${total}편을 모두 보기`}
     >
       <Doodle name={topic.motif} className={s.motif} ink="currentColor" paper="transparent" tint="var(--motif-tint)" accent="currentColor" weight={6} offset={3} boil="hover" />
       <span className={s.label}>
@@ -38,9 +38,9 @@ export default function PostsMore({ section, topic }: { section: PostSection; to
 }
 
 /** 글 수는 빌드할 때 정해지므로 글을 더해도 따로 고치지 않습니다. */
-export function PostsDrawerLink({ total, className }: { total: number; className?: string }) {
+export function AllPostsLink({ total, className }: { total: number; className?: string }) {
   return (
-    <Link href={ALL_POSTS_HREF + '/'} className={clsx(s.open, className)} data-ph="posts_drawer" aria-label={`글 서랍: 모든 글 ${total}편을 넓은 화면에서 보기`}>
+    <Link href={ALL_POSTS_HREF + '/'} className={clsx(s.open, className)} data-ph="posts_drawer" aria-label={`전체 글 ${total}편을 한 화면에서 보기`}>
       <svg className={s.drawer} viewBox="0 0 26 26" aria-hidden="true">
         <path d="M4.2 3.4C10 2.9 16 3 21.8 3.3C22.2 9.6 22.2 16.4 21.7 22.6C15.8 23 10 23 4.3 22.7C3.8 16.4 3.8 9.8 4.2 3.4Z" />
         <path d="M11 17.9C12.4 17.7 13.7 17.7 15 17.9" />
@@ -49,7 +49,7 @@ export function PostsDrawerLink({ total, className }: { total: number; className
           <path d="M11 8.1C12.4 7.9 13.7 7.9 15 8.1" />
         </g>
       </svg>
-      <span className={s.label}>글 서랍</span>
+      <span className={s.label}>전체 글</span>
       <span className={clsx(s.count, 'mono')}>{total}</span>
       <Go />
     </Link>
