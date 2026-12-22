@@ -9,7 +9,7 @@
 @media (min-width: 721px) {
   .head {
     align-content: start;
-    min-height: 236px;
+    min-height: clamp(236px, 21vw, 300px);
   }
 }
 .head h2 {

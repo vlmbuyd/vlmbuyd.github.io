@@ -4,7 +4,9 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  overflow: hidden;
+  /* 옆으로만 자릅니다. 위아래를 자르면 큰 화면에서 그림 밑동이 잘립니다. */
+  overflow-x: clip;
+  overflow-y: visible;
   pointer-events: none;
 }
 .dust {
