@@ -295,7 +295,7 @@ export default function ShelfPlay({ row, turn, seen, onVisit }: { row: RefObject
         const where = side();
         if (where && !document.hidden && (visits.current === 0 || Math.random() < 0.7)) {
           const first = visits.current++ === 0;
-          const names = (['swing', 'hop', 'hang', 'wizard'] as const).filter((n) => !only || n === 'wizard').filter((n) => (only || n !== last.current) && (n === 'hang' || n === 'wizard' || where.books.length > 1) && (n !== 'wizard' || where.right - where.left > MAGE_W * 2.4));
+          const names = (['swing', 'hop', 'hang', 'wizard'] as const).filter((n) => !only || n === 'wizard').filter((n) => (only || n !== last.current) && (n === 'hang' || n === 'wizard' || where.books.length > 1) && (n !== 'wizard' || where.right - where.left > MAGE_W * 2));
           const name = names[Math.floor(Math.random() * names.length)] ?? 'hang';
           last.current = name;
           // 안내 글이 옅어진 자리로 줄이 지나갑니다. 첫 손님은 기다리지 않고, 안내 글이 옅어지는 동안 함께 나옵니다.
