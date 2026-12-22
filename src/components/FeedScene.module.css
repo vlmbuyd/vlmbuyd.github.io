@@ -1,13 +1,8 @@
-/* 칠하는 색은 카드 낙서와 같은 색연필입니다. 어두운 화면에서는 면이 넓은 만큼 한 톤 눌러 은은하게 둡니다. */
 .scene {
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
-  --press: 86%;
-}
-:global([data-theme='light']) .scene {
-  --press: 92%;
 }
 /* 칸이 넓어도 그림 크기는 그대로, 가운데 아래에 놓습니다. */
 .layer {
@@ -16,33 +11,6 @@
   width: min(100%, 290px);
   aspect-ratio: 580 / 656;
   margin-inline: auto;
-  overflow: visible;
-  fill: none;
-  stroke: var(--text);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.paper,
-.ochre,
-.sage,
-.clay,
-.ink {
-  stroke: none;
-}
-.paper {
-  fill: var(--surface);
-}
-.ochre {
-  fill: color-mix(in oklab, var(--pencil-ochre) var(--press), var(--surface));
-}
-.sage {
-  fill: color-mix(in oklab, var(--pencil-sage) var(--press), var(--surface));
-}
-.clay {
-  fill: color-mix(in oklab, var(--pencil-clay) var(--press), var(--surface));
-}
-.ink {
-  fill: var(--text);
 }
 .lavender {
   stroke: var(--pencil-lavender);

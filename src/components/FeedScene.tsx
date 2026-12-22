@@ -1,6 +1,6 @@
 /**
  * 글 목록 중간에 비워 둔 한 칸. 작은 별 위에 아이와 여우가 나란히 앉아 은하수를 올려다보는 뒷모습입니다.
- * 주변 카드의 낙서와 한 식구로 보이도록 같은 연필 필터, 같은 선 굵기(LINE), 같은 색연필만 씁니다. 1px 이 그림 좌표로 2 입니다.
+ * 주변 카드의 낙서와 한 식구로 보이도록 같은 연필 필터, 같은 선 굵기, 같은 색연필만 씁니다. 1px 이 그림 좌표로 2 입니다.
  * 가만히 두면 목도리가 바람에 날리고, 여우가 꼬리를 살랑이다 가끔 아이 쪽으로 고개를 기울입니다.
  * 손을 올리면 별똥별이 하나 떨어지고, 아이는 손으로 가리키고 여우는 폴짝 뛰어 꼬리를 흔듭니다. 둘의 고개는 커서 쪽을 따라갑니다.
  * 누르면 별똥별이 하나 더 떨어집니다.
@@ -10,27 +10,8 @@
 import { useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { vars } from '@/lib/css';
+import { LINE, n, sparkle, Stroke, tones } from './sketch/PencilStroke';
 import s from './FeedScene.module.css';
-
-/** 카드 낙서(WritingBento 의 Doodle)와 화면에서 같은 굵기로 보이는 값 */
-const LINE = 4.4;
-const n = (v: number) => v.toFixed(1);
-
-type StrokeProps = { d: string; w?: number; fill?: 'paper' | 'ochre' | 'sage' | 'clay'; className?: string };
-/** 획 하나. 칠한 면은 카드 낙서처럼 선에서 살짝 어긋나게 찍습니다. */
-function Stroke({ d, w = 1, fill, className }: StrokeProps) {
-  return (
-    <>
-      {fill && <path className={s[fill]} d={d} transform="translate(3 2)" />}
-      <path className={className} d={d} strokeWidth={n(LINE * w)} />
-    </>
-  );
-}
-
-const sparkle = (x: number, y: number, r: number) => {
-  const c = r * 0.16;
-  return `M${n(x)} ${n(y - r)}Q${n(x + c)} ${n(y - c)} ${n(x + r)} ${n(y)}Q${n(x + c)} ${n(y + c)} ${n(x)} ${n(y + r)}Q${n(x - c)} ${n(y + c)} ${n(x - r)} ${n(y)}Q${n(x - c)} ${n(y - c)} ${n(x)} ${n(y - r)}Z`;
-};
 
 /** 은하수가 흐르는 가운데 줄과, 그 자리의 폭 */
 const flow = (t: number) => [96 + 452 * t, 352 - 282 * t - 34 * Math.sin(t * 6.1 + 0.3)];
@@ -169,14 +150,14 @@ export default function FeedScene({ look }: { look: number }) {
   const settle = (e: PointerEvent<HTMLSpanElement>) => e.currentTarget.style.removeProperty('--turn');
   const meteor = METEORS[(shots + look) % METEORS.length];
   return (
-    <span className={s.scene} onPointerEnter={shoot} onPointerMove={follow} onPointerLeave={settle} onClick={shoot}>
+    <span className={clsx(tones.sheet, s.scene)} onPointerEnter={shoot} onPointerMove={follow} onPointerLeave={settle} onClick={shoot}>
       <Layer>
         {crayon.map(({ d, color, opacity }) => (
           <path key={color + opacity} className={s[color]} d={d} strokeWidth="6.5" opacity={opacity} />
         ))}
         <path d={lines} strokeWidth={LINE * 0.5} opacity="0.55" />
         {dust.map(({ x, y, r, warm, opacity }, i) => (
-          <circle key={i} className={warm ? s.ochre : s.ink} cx={x} cy={y} r={r} opacity={opacity} />
+          <circle key={i} className={warm ? tones.ochre : tones.ink} cx={x} cy={y} r={r} opacity={opacity} />
         ))}
         <path d={PLUS} strokeWidth={LINE * 0.45} opacity="0.6" />
         <g transform="translate(96 120) rotate(-18)">
@@ -188,7 +169,7 @@ export default function FeedScene({ look }: { look: number }) {
       <Layer>
         {[...BRIGHT, ...FAINT].map((d, i) => (
           <g key={d} className={s.star} style={vars({ '--k': i })}>
-            <path className={s.ochre} d={d} />
+            <path className={tones.ochre} d={d} />
             {i < BRIGHT.length && <path d={d} strokeWidth={LINE * 0.5} />}
           </g>
         ))}
@@ -215,7 +196,7 @@ export default function FeedScene({ look }: { look: number }) {
       </Layer>
       <Layer on={FOX} className={clsx(s.fox, s.tail)}>
         <Stroke d="M-24 -4C-40 5 -64 6 -78 -6C-90 -18 -86 -36 -72 -39C-74 -30 -68 -24 -58 -24C-46 -24 -36 -27 -27 -31L-24 -4Z" fill="clay" />
-        <path className={s.paper} d="M-78 -6C-90 -18 -86 -36 -72 -39C-74 -30 -68 -24 -60 -24C-62 -16 -70 -10 -78 -6Z" />
+        <path className={tones.paper} d="M-78 -6C-90 -18 -86 -36 -72 -39C-74 -30 -68 -24 -60 -24C-62 -16 -70 -10 -78 -6Z" />
         <Stroke d="M-78 -6C-90 -18 -86 -36 -72 -39C-74 -30 -68 -24 -60 -24C-64 -20 -62 -14 -68 -13C-70 -8 -74 -9 -78 -6" w={0.8} />
       </Layer>
       <Layer on={FOX} className={s.fox}>

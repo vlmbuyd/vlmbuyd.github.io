@@ -1,0 +1,38 @@
+/* 어두운 화면에서는 칠한 면이 넓은 만큼 한 톤 눌러 은은하게 둡니다. */
+.sheet {
+  --press: 86%;
+}
+:global([data-theme='light']) .sheet {
+  --press: 92%;
+}
+.sheet svg {
+  overflow: visible;
+  fill: none;
+  stroke: var(--text);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sheet :is(.paper, .ochre, .sage, .clay, .blue, .lavender, .ink) {
+  stroke: none;
+}
+.paper {
+  fill: var(--surface);
+}
+.ochre {
+  fill: color-mix(in oklab, var(--pencil-ochre) var(--press), var(--surface));
+}
+.sage {
+  fill: color-mix(in oklab, var(--pencil-sage) var(--press), var(--surface));
+}
+.clay {
+  fill: color-mix(in oklab, var(--pencil-clay) var(--press), var(--surface));
+}
+.blue {
+  fill: color-mix(in oklab, var(--pencil-blue) var(--press), var(--surface));
+}
+.lavender {
+  fill: color-mix(in oklab, var(--pencil-lavender) var(--press), var(--surface));
+}
+.ink {
+  fill: var(--text);
+}
