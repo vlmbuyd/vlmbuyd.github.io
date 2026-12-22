@@ -41,10 +41,11 @@ type Props = {
   onClose: () => void;
 };
 
-export default function RevisePanel(p: Props) {
-  const view = p.editor.view;
+/** 본문에 표시한 제안을 하나씩 받거나 둡니다. 퇴고와 Claude 패널이 함께 씁니다. */
+export function Suggestions({ editor }: { editor: Editor }) {
+  const view = editor.view;
   const state = useEditorState({
-    editor: p.editor,
+    editor,
     selector: ({ editor }) => {
       const r = revisionKey.getState(editor.state);
       if (!r) return { items: [], focus: undefined };
@@ -56,13 +57,82 @@ export default function RevisePanel(p: Props) {
     equalityFn: (a, b) => JSON.stringify(a) === JSON.stringify(b),
   });
   const pending = state.items.filter((x) => x.status === 'pending' && x.found);
-  const busy = p.run.phase === 'asking' || p.run.phase === 'linting';
 
   const acceptAll = () => {
     // 뒤에서부터 받으면 앞의 위치가 덜 흔들립니다.
     for (const x of [...pending].reverse()) accept(view, x.id);
   };
   const rejectAll = () => pending.forEach((x) => setStatus(view, x.id, 'rejected'));
+
+  if (!state.items.length) return null;
+  return (
+    <>
+      <div className={s.bulk}>
+        <span>{pending.length ? `남은 제안 ${pending.length}개` : '모두 살펴봤어요'}</span>
+        {pending.length > 1 && (
+          <>
+            <button type="button" onClick={acceptAll}>
+              모두 받기
+            </button>
+            <button type="button" onClick={rejectAll}>
+              모두 두기
+            </button>
+          </>
+        )}
+        {!pending.length && (
+          <button type="button" onClick={() => clearRevision(view)}>
+            지우기
+          </button>
+        )}
+      </div>
+      <ol className={s.suggestions}>
+        {state.items.map((x) => (
+          <li
+            key={x.id}
+            className={clsx(s.sug, state.focus === x.id && s.focus, x.status !== 'pending' && s.settled, !x.found && s.stale)}
+            onClick={() => x.status === 'pending' && x.found && focusSuggestion(view, x.id)}
+          >
+            <p className={s.diff}>
+              {wordDiff(x.original, x.replacement).map((d, i) =>
+                d.kind === 'same' ? <span key={i}>{d.text}</span> : d.kind === 'del' ? <del key={i}>{d.text}</del> : <ins key={i}>{d.text}</ins>,
+              )}
+            </p>
+            <p className={s.reason}>{x.reason}</p>
+            {x.status === 'pending' && x.found && (
+              <div className={s.sugActions}>
+                <button
+                  type="button"
+                  className={s.primary}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    accept(view, x.id);
+                  }}
+                >
+                  받기
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setStatus(view, x.id, 'rejected');
+                  }}
+                >
+                  그대로 두기
+                </button>
+              </div>
+            )}
+            {x.status === 'accepted' && <p className={s.tag}>받았어요</p>}
+            {x.status === 'rejected' && <p className={s.tag}>그대로 뒀어요. 다음 퇴고에서도 이 문장은 지켜요</p>}
+            {x.status === 'pending' && !x.found && <p className={s.tag}>글이 바뀌어서 이 자리를 찾지 못했어요</p>}
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+export default function RevisePanel(p: Props) {
+  const busy = p.run.phase === 'asking' || p.run.phase === 'linting';
 
   return (
     <aside className={s.panel} aria-label="퇴고">
@@ -129,70 +199,7 @@ export default function RevisePanel(p: Props) {
           </div>
         )}
 
-        {state.items.length > 0 && (
-          <>
-            <div className={s.bulk}>
-              <span>{pending.length ? `남은 제안 ${pending.length}개` : '모두 살펴봤어요'}</span>
-              {pending.length > 1 && (
-                <>
-                  <button type="button" onClick={acceptAll}>
-                    모두 받기
-                  </button>
-                  <button type="button" onClick={rejectAll}>
-                    모두 두기
-                  </button>
-                </>
-              )}
-              {!pending.length && (
-                <button type="button" onClick={() => clearRevision(view)}>
-                  지우기
-                </button>
-              )}
-            </div>
-            <ol className={s.suggestions}>
-              {state.items.map((x) => (
-                <li
-                  key={x.id}
-                  className={clsx(s.sug, state.focus === x.id && s.focus, x.status !== 'pending' && s.settled, !x.found && s.stale)}
-                  onClick={() => x.status === 'pending' && x.found && focusSuggestion(view, x.id)}
-                >
-                  <p className={s.diff}>
-                    {wordDiff(x.original, x.replacement).map((d, i) =>
-                      d.kind === 'same' ? <span key={i}>{d.text}</span> : d.kind === 'del' ? <del key={i}>{d.text}</del> : <ins key={i}>{d.text}</ins>,
-                    )}
-                  </p>
-                  <p className={s.reason}>{x.reason}</p>
-                  {x.status === 'pending' && x.found && (
-                    <div className={s.sugActions}>
-                      <button
-                        type="button"
-                        className={s.primary}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          accept(view, x.id);
-                        }}
-                      >
-                        받기
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setStatus(view, x.id, 'rejected');
-                        }}
-                      >
-                        그대로 두기
-                      </button>
-                    </div>
-                  )}
-                  {x.status === 'accepted' && <p className={s.tag}>받았어요</p>}
-                  {x.status === 'rejected' && <p className={s.tag}>그대로 뒀어요. 다음 퇴고에서도 이 문장은 지켜요</p>}
-                  {x.status === 'pending' && !x.found && <p className={s.tag}>글이 바뀌어서 이 자리를 찾지 못했어요</p>}
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
+        <Suggestions editor={p.editor} />
         {p.run.phase === 'done' && p.run.cost && (
           <p className={s.cost}>
             {p.run.model} 사용. 이번 퇴고는 약 {p.run.cost} 정도예요. API 계정으로 청구돼요.

@@ -92,6 +92,9 @@ export async function publish(input: PublishInput, onStep?: (msg: string) => voi
   let markdown = input.markdown;
   // 이미 올라간 글을 고칠 때만, 이 글을 가리키는 다른 파일 목록(빌드 때 만든 것)을 받아 둡니다.
   const refIndex = input.path ? await loadRefIndex() : {};
+  if (desktop && input.path && input.path !== path && !Object.keys(refIndex).length) {
+    throw new GitHubError('이 글로 이어지는 링크 목록을 사이트에서 읽지 못했어요. 주소를 바꾸면 링크가 끊길 수 있어 발행을 멈췄어요. 인터넷 연결을 확인해 주세요.', 0);
+  }
 
   for (let attempt = 0; attempt < 3; attempt++) {
     onStep?.('저장소의 최신 상태를 확인하는 중');

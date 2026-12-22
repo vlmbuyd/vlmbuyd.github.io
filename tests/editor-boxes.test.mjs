@@ -193,3 +193,11 @@ test('지원하지 않는 인용문 색상과 코드 예제의 주석은 스타�
     assert.doesNotMatch((await renderMarkdown(md)).html, /data-box-color/);
   }
 });
+
+test('편집기가 끝에 붙인 빈 문단 때문에 열어 보기만 한 글이 바뀌지 않는다', () => {
+  const markdown = '## 스터디에서 나눈 이야기\n\n함께 나눈 이야기예요.\n';
+  const opened = markdownToDoc(markdown);
+  assert.equal(opened.content.at(-1).type, 'accordion');
+  opened.content.push({ type: 'paragraph' });
+  assert.equal(docToMarkdown(opened), docToMarkdown(markdownToDoc(markdown)));
+});

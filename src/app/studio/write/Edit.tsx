@@ -5,7 +5,7 @@
  * 입력할 때마다 이 기기(IndexedDB)에 저장하고, 발행을 눌렀을 때만 저장소로 올립니다.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { desktop } from '@/lib/desktop';
+import { desktop, quickUpdate } from '@/lib/desktop';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import clsx from 'clsx';
@@ -19,6 +19,12 @@ import { underlineImage } from '@/lib/handmark';
 import { vars } from '@/lib/css';
 import { alignEditPosition, takeEditPosition } from '@/lib/editPosition';
 import { useOwner } from '@/app/maps/github';
+import PluckLine from '@/components/PluckLine';
+import Thumbnail from '@/components/Thumbnail';
+import { artFor } from '@/lib/art';
+import { formatDate } from '@/lib/format';
+import { journalPhotoStyle } from '@/lib/journalPhoto';
+import ReviewHero from '../../posts/[slug]/ReviewHero';
 import post from '../../posts/[slug]/post.module.css';
 import { blogExtensions } from './editor/extensions';
 import { isSlashOpen, SlashCommand, SlashMenu } from './editor/slash';
@@ -27,10 +33,11 @@ import { useDropdown } from './editor/useDropdown';
 import PhotoTools from './editor/PhotoTools';
 import { BubbleBar, MobileBar } from './editor/Toolbars';
 import RevisePanel, { type ReviseRun } from './editor/RevisePanel';
+import AssistPanel, { type AssistTurn } from './editor/AssistPanel';
 import type { WorkbenchResult } from './editor/Workbench';
 import Settings from './editor/Settings';
-import Preview from './editor/Preview';
-import ReviewFields from './editor/ReviewFields';
+import Preview, { minutesOf } from './editor/Preview';
+import ReviewFields, { useReviewPhoto } from './editor/ReviewFields';
 import Sheet from './editor/Sheet';
 import ShortcutHelp from './editor/ShortcutHelp';
 import { SketchSheet, ThumbSheet, type SketchTarget } from './editor/Visuals';
@@ -49,10 +56,13 @@ import { Revision, revisionKey, startRevision, plainOf, type Suggestion } from '
 import { keyLabel, mod } from './editor/keys';
 import { docToMarkdown, looksLikeMarkdown, markdownToDoc, restoreEditorDoc } from './lib/markdown';
 import { checkFrontMatter, joinPost, nowISO, readMeta, reviewForPost, reviewLabel, splitPost, writeMeta, type Meta } from './lib/frontmatter';
-import { addSnapshot, deleteDraft, getDraft, listSnapshots, newId, putDraft, type Draft, type Snapshot } from './lib/store';
+import { addSnapshot, deleteDraft, DRAFTS_CHANGED, getDraft, listSnapshots, newId, putDraft, type Draft, type Snapshot } from './lib/store';
 import { draftImageIds, storeImage } from './lib/images';
 import { ConflictError, fetchPost, publish, saveRepoDraft } from './lib/publish';
-import { waitForLive } from '@/lib/waitForLive';
+import { liveAfterEdit, waitForLive } from '@/lib/waitForLive';
+import { slugify } from './lib/slug';
+import { assist, type Turn } from './lib/assist';
+import { keptPages } from './desktop/tree';
 import { cachedSkill, lint, modeFor, type Finding, type Mode, type Skill } from './lib/skill';
 import { revise, parseReviseReply, reviseRequestText, readSetting, API_KEY, MODEL_KEY, MODELS, ReviseError } from './lib/revise';
 import { likeness, sentences } from './lib/diff';
@@ -77,17 +87,6 @@ function oneLine(el: HTMLTextAreaElement) {
 const atLastLine = (el: HTMLTextAreaElement) => el.selectionStart === el.selectionEnd && (oneLine(el) || el.selectionEnd >= el.value.length);
 const atFirstLine = (el: HTMLTextAreaElement) => el.selectionStart === el.selectionEnd && (oneLine(el) || el.selectionStart === 0);
 
-export function slugify(title: string) {
-  return title
-    .normalize('NFC')
-    .trim()
-    .replace(/\s+/g, '-')
-    .replace(/[^\p{L}\p{N}-]/gu, '')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 80);
-}
-
 const PRICE: Record<string, [number, number]> = {
   'claude-opus-5-5': [4, 20],
   'claude-sonnet-5-5': [2, 10],
@@ -102,7 +101,7 @@ function costOf(model: string, u: Usage) {
 }
 
 type SaveState = { kind: 'saved'; at: number } | { kind: 'saving' } | { kind: 'error'; message: string };
-type Panel = null | 'revise' | 'settings' | 'preview' | 'history' | 'source' | 'publish' | 'help' | 'thumb' | 'sketch' | 'place' | 'saved';
+type Panel = null | 'revise' | 'assist' | 'settings' | 'preview' | 'history' | 'source' | 'publish' | 'help' | 'thumb' | 'sketch' | 'place' | 'saved';
 type PublishState =
   | { phase: 'idle' }
   | { phase: 'running'; step: string }
@@ -574,11 +573,23 @@ export default function Edit({
       ch?.close();
       // 나갈 때 마지막까지 저장하고, 아무것도 쓰지 않은 빈 글은 목록에 남기지 않습니다.
       // 빈 새 글과 고친 것 없는 발행 글은 임시 저장에 남기지 않습니다.
-      flush().then(() => {
-        if (!removed.current && !isSaved(draft.current)) deleteDraft(draft.current.id);
+      flush().then(async () => {
+        if (removed.current || isSaved(draft.current)) return;
+        if (desktop && (await keptPages()).has(draft.current.id)) return;
+        await deleteDraft(draft.current.id);
       });
     };
   }, [flush, initial.id]);
+
+  // 앱의 사이드바에서 지금 쓰는 글을 지우면, 나가면서 다시 저장하지 않습니다.
+  useEffect(() => {
+    const gone = (e: Event) => {
+      const { id, removed: out } = (e as CustomEvent<{ id: string; removed: boolean }>).detail;
+      if (out && id === draft.current.id) removed.current = true;
+    };
+    window.addEventListener(DRAFTS_CHANGED, gone);
+    return () => window.removeEventListener(DRAFTS_CHANGED, gone);
+  }, []);
 
   /* ── 임시 저장 ── */
 
@@ -586,10 +597,11 @@ export default function Edit({
   const loadSaved = useCallback(() => savedDrafts(initial.id, publishedOf).then(setSaved), [initial.id]);
   const savedCount = saved?.length ?? 0;
   useEffect(() => {
+    if (desktop) return;
     savedDrafts(initial.id, publishedOf).then((list) => {
       setSaved(list);
       // 빈 페이지를 열었는데 쓰던 글이 남아 있으면, 어디서 이어 쓰는지 한 번 알려 줍니다.
-      if (list.length && isEmptyDraft(initial)) flash(`임시 저장된 글이 ${list.length}개 있어요. 위의 임시 저장에서 이어 쓸 수 있어요.`);
+      if (!desktop && list.length && isEmptyDraft(initial)) flash(`임시 저장된 글이 ${list.length}개 있어요. 위의 임시 저장에서 이어 쓸 수 있어요.`);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial.id]);
@@ -726,17 +738,23 @@ export default function Edit({
     if (meta.title.trim() && !slug) list.push('제목에서 주소를 만들지 못했어요. 제목에 글자나 숫자를 넣어 주세요.');
     const fm = checkFrontMatter(writeMeta({ ...meta, date: meta.date || nowISO() }, draft.current.frontMatter));
     if (fm) list.push(fm);
-    if (owner.status !== 'owner') list.push('작업실에서 GitHub 를 연결해야 발행할 수 있어요.');
+    if (owner.status !== 'owner') list.push(desktop ? '설정에서 GitHub를 연결하면 발행할 수 있어요.' : '작업실에서 GitHub 를 연결해야 발행할 수 있어요.');
     // 공부 노트를 AI 가 정리해 준 경우, 내 말로 채울 자리가 남아 있으면 그대로 올라가지 않게 막습니다.
     if (panel === 'publish' && editorRef.current?.getText().includes(PLACEHOLDER)) list.push(`'${PLACEHOLDER} 한두 줄)' 자리를 내 정리로 채워 주세요.`);
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meta, slug, owner.status, panel, unplaced]);
 
+  const publishing = useRef(false);
   const doPublish = async (force = false) => {
     const ed = editorRef.current;
-    if (!ed || problems.length) return;
+    if (!ed || problems.length || publishing.current) return;
+    if (ed.getText().includes(PLACEHOLDER)) return setPanel('publish');
+    publishing.current = true;
     await flush();
+    const before = draft.current.published;
+    const metaAtStart = metaRef.current;
+    const docAtStart = ed.state.doc;
     const m = { ...metaRef.current };
     m.review = reviewForPost(m);
     const first = !draft.current.publishedAt && !draft.current.path;
@@ -753,26 +771,104 @@ export default function Edit({
       );
       const parts = splitPost(r.markdown);
       const sha = r.sha;
-      metaRef.current = readMeta(parts.frontMatter);
+      // 올리는 동안 이어 쓴 내용은 그대로 두고, 바뀌지 않은 것만 올라간 판으로 맞춥니다.
+      const stillSame = metaRef.current === metaAtStart && ed.state.doc.eq(docAtStart);
+      const live = readMeta(parts.frontMatter);
+      metaRef.current = metaRef.current === metaAtStart ? live : { ...metaRef.current, date: live.date, updated: live.updated };
       setMetaState(metaRef.current);
-      ed.commands.setContent(markdownToDoc(parts.body), { emitUpdate: false });
-      draft.current = { ...draft.current, path: r.path, repoDraft: undefined, sha, frontMatter: parts.frontMatter, body: parts.body, doc: ed.getJSON(), publishedAt: Date.now(), dirty: false, published: { frontMatter: parts.frontMatter, body: parts.body }, updatedAt: Date.now() };
+      if (stillSame && draftImageIds(markdown).length) {
+        const at = ed.state.selection.from;
+        ed.commands.setContent(markdownToDoc(parts.body), { emitUpdate: false });
+        ed.commands.setTextSelection(Math.min(at, ed.state.doc.content.size));
+      }
+      draft.current = { ...draft.current, path: r.path, repoDraft: undefined, repoSha: undefined, unplaced: undefined, sha, frontMatter: parts.frontMatter, body: parts.body, doc: ed.getJSON(), publishedAt: Date.now(), dirty: false, published: { frontMatter: parts.frontMatter, body: parts.body }, updatedAt: Date.now() };
       baseRef.current = baseOf({ frontMatter: parts.frontMatter, body: parts.body });
       slugManual.current = true;
       await putDraft(draft.current);
+      if (!stillSame) await flush();
       await addSnapshot({ draftId: draft.current.id, at: Date.now(), label: '발행', frontMatter: parts.frontMatter, body: parts.body });
       setSave({ kind: 'saved', at: Date.now() });
       setPub({ phase: 'waiting', url: r.url });
       liveAbort.current?.abort();
       const ctl = new AbortController();
       liveAbort.current = ctl;
-      const ok = await waitForLive(r.url, m.title.slice(0, 40).replace(/&/g, '&amp;').replace(/</g, '&lt;'), ctl.signal);
+      publishing.current = false;
+      const text = (p: { frontMatter: string; body: string }) => {
+        const { title, description } = readMeta(p.frontMatter);
+        return [title, description, p.body].join('\n\n');
+      };
+      const expect = first || !before ? m.title.slice(0, 40).replace(/&/g, '&amp;').replace(/</g, '&lt;') : liveAfterEdit(text(before), text(parts));
+      const ok = await waitForLive(r.url, expect, ctl.signal);
       if (!ctl.signal.aborted) setPub({ phase: ok ? 'live' : 'slow', url: r.url });
     } catch (e) {
       if (e instanceof ConflictError) setPub({ phase: 'conflict', message: e.message });
       else setPub({ phase: 'error', message: e instanceof Error ? e.message : String(e) });
+      setPanel('publish');
+    } finally {
+      publishing.current = false;
     }
   };
+
+  /** 앱에서 이미 올라간 글을 조금 고쳤을 때는 확인 창 없이 바로 올립니다. 새 글과 문제가 있는 글은 창을 엽니다. */
+  const publishNow = async () => {
+    if (publishing.current) return;
+    if (!desktop || !quickUpdate() || !draft.current.path || problems.length) return setPanel('publish');
+    await flush();
+    if (!draft.current.dirty) return setPanel('publish');
+    void doPublish();
+  };
+  const publishRef = useRef(publishNow);
+  publishRef.current = publishNow;
+  useEffect(() => {
+    if (!desktop) return;
+    const run = (e: Event) => {
+      const name = (e as CustomEvent<string>).detail;
+      if (name === 'publish') void publishRef.current();
+      if (name === 'help') setPanel('help');
+    };
+    window.addEventListener('desktop:command', run);
+    return () => window.removeEventListener('desktop:command', run);
+  }, []);
+  useEffect(() => () => liveAbort.current?.abort(), []);
+
+  /* ── Claude 와 이야기하기 (앱) ── */
+
+  const [turns, setTurns] = useState<AssistTurn[]>([]);
+  const [asking, setAsking] = useState(false);
+  const askAbort = useRef<AbortController | null>(null);
+  useEffect(() => () => askAbort.current?.abort(), []);
+  const askAssist = async (text: string) => {
+    const ed = editorRef.current;
+    if (!ed || asking) return;
+    const { from, to, empty } = ed.state.selection;
+    const picked = empty ? undefined : ed.state.doc.textBetween(from, to, '\n').trim() || undefined;
+    const id = Date.now();
+    const body = docToMarkdown(ed.getJSON());
+    const m = metaRef.current;
+    const history: Turn[] = turns.flatMap((t) => [{ role: 'me' as const, text: t.ask }, ...(t.reply ? [{ role: 'claude' as const, text: t.reply.reply }] : [])]);
+    const done = (patch: Partial<AssistTurn>) => setTurns((all) => all.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+    setTurns((all) => [...all, { id, ask: text, picked }]);
+    setAsking(true);
+    const ctl = (askAbort.current = new AbortController());
+    try {
+      const reply = await assist({ category: unplacedRef.current ? undefined : m.category, kind: m.review?.kind === 'book' ? 'book' : undefined, title: m.title, description: m.description, tags: m.tags, body, picked, keep: keepList(body), skill: skill ?? (await cachedSkill()), history, ask: text }, ctl.signal);
+      if (ed.isDestroyed) return;
+      if (reply.edits.length) startRevision(ed.view, 0, ed.state.doc.content.size, reply.edits.map((e) => ({ id: newId(), ...e, status: 'pending' })));
+      done({ reply });
+    } catch (e) {
+      done({ error: ctl.signal.aborted ? '멈췄어요.' : e instanceof Error ? e.message : String(e) });
+    } finally {
+      setAsking(false);
+    }
+  };
+  const useTurn = (t: AssistTurn, used: AssistTurn['used']) => setTurns((all) => all.map((x) => (x.id === t.id ? { ...x, used: { ...x.used, ...used } } : x)));
+  const starters = useMemo(() => {
+    if (unplaced) return ['이 메모를 읽기 좋게 정리해 줘', '이 내용으로 쓸 만한 글감을 골라 줘', '빠진 내용이나 더 찾아볼 것을 알려 줘'];
+    if (meta.category === 'review') return ['스포일러가 있는지 봐 줘', '제목과 한 줄 감상을 지어 줘', '흐름이 끊기는 곳을 찾아 줘'];
+    if (meta.category === 'journal') return ['오타와 끊긴 연결만 손봐 줘', '내 말투와 다른 문장을 찾아 줘', '손으로 밑줄 그을 문장을 골라 줘'];
+    if (meta.category === 'study') return ['핵심을 콜아웃으로 묶어 줘', '내가 헷갈릴 만한 곳을 질문해 줘', '틀린 설명이 있는지 봐 줘'];
+    return ['처음 읽는 사람이 막힐 곳을 찾아 줘', '제목과 한 줄 설명, 태그를 지어 줘', '목차가 되는 제목들을 다듬어 줘'];
+  }, [unplaced, meta.category]);
 
   /* ── 지난 판과 원문 ── */
 
@@ -902,7 +998,7 @@ export default function Edit({
       if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.altKey) return;
       // 컨셉 맵 창이 떠 있으면 지도 편집기의 단축키에 맡깁니다. 저장(⌘S)만 그대로 받습니다.
       if (mapRef.current && !(mod(e) && e.key.toLowerCase() === 's' && !e.shiftKey)) return;
-      if (e.key === 'Escape' && panel && panel !== 'revise') return setPanel(null);
+      if (e.key === 'Escape' && panel && panel !== 'revise' && panel !== 'assist') return setPanel(null);
       if (e.key === 'Escape' && mapAIOpen.current) return setMapAI(null);
       if (!mod(e) || (panel === 'help' && e.key !== '/')) return;
       const k = e.key.toLowerCase();
@@ -912,6 +1008,9 @@ export default function Edit({
       } else if (k === 'p' && !e.shiftKey) {
         e.preventDefault();
         setPanel((p) => (p === 'preview' ? null : 'preview'));
+      } else if (k === 'j' && e.shiftKey && desktop) {
+        e.preventDefault();
+        setPanel((p) => (p === 'assist' ? null : 'assist'));
       } else if (k === 'j') {
         e.preventDefault();
         startRevise();
@@ -926,7 +1025,7 @@ export default function Edit({
         setPanel((p) => (p === 'help' ? null : 'help'));
       } else if (k === 'enter' && e.shiftKey) {
         e.preventDefault();
-        setPanel('publish');
+        void publishRef.current();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -944,7 +1043,7 @@ export default function Edit({
   };
 
   const saveText =
-    save.kind === 'saving' ? '저장하는 중' : save.kind === 'error' ? '저장하지 못했어요' : `이 기기에 저장됨 ${new Date(save.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}`;
+    save.kind === 'saving' ? '저장하는 중' : save.kind === 'error' ? '저장하지 못했어요' : `${desktop ? '이 Mac에' : '이 기기에'} 저장됨 ${new Date(save.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}`;
 
   const [menuOpen, setMenuOpen] = useState(false);
   const dropdown = useDropdown(menuOpen);
@@ -953,19 +1052,197 @@ export default function Edit({
     setPanel(p);
   };
 
+  /* ── 화면 조각. 웹은 한 단으로, 앱은 글 종류마다 발행된 화면과 같은 틀로 놓습니다. ── */
+
+  const laid = desktop && !unplaced;
+  const isReview = meta.category === 'review';
+  // 발행된 화면처럼 회고와 감상평만 머리에 사진을 놓습니다.
+  const photo = useReviewPhoto(isReview || meta.category === 'journal' ? meta.photo : undefined);
+  const categoryField = (
+    <Choice
+      id="post-category"
+      label="분류"
+      value={meta.category}
+      options={CATEGORIES.map((c) => ({ value: c, label: c === 'review' ? reviewLabel(meta.review) : CATEGORY_META[c].label }))}
+      onChange={(v) => setMeta({ category: v })}
+    />
+  );
+  const tagField = (
+    <ul className={s.tagList} aria-label="태그">
+      {meta.tags.map((t) => (
+        <li key={t}>
+          #{t}
+          <button type="button" aria-label={`${t} 태그 빼기`} onClick={() => setMeta({ tags: meta.tags.filter((x) => x !== t) })}>
+            ✕
+          </button>
+        </li>
+      ))}
+      <li className={s.tagAdd}>
+        <input
+          value={tagInput}
+          onChange={(e) => (e.target.value.endsWith(',') ? addTag(e.target.value) : setTagInput(e.target.value))}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229 && !mod(e)) {
+              e.preventDefault();
+              addTag(tagInput);
+            } else if (e.key === 'Backspace' && !tagInput && meta.tags.length) setMeta({ tags: meta.tags.slice(0, -1) });
+          }}
+          onBlur={() => addTag(tagInput)}
+          placeholder="#태그"
+          aria-label="태그 더하기"
+        />
+      </li>
+    </ul>
+  );
+  const reviewField = (
+    <ReviewFields meta={meta} draftId={draft.current.id} onChange={setMeta} onError={flash} onNext={() => focusField('title-input', 'start')} />
+  );
+  const titleField = (
+    <textarea
+      className={clsx(!laid && post.title, s.titleInput)}
+      value={meta.title}
+      rows={1}
+      placeholder={meta.category === 'review' ? `${reviewLabel(meta.review)} 제목` : '제목'}
+      aria-label="제목"
+      id="title-input"
+      onChange={(e) => setMeta({ title: e.target.value.replace(/\n/g, ' ') })}
+      onKeyDown={(e) => {
+        if (e.nativeEvent.isComposing || e.keyCode === 229 || mod(e)) return;
+        const el = e.currentTarget;
+        if (e.key === 'Enter' || (e.key === 'ArrowDown' && atLastLine(el))) {
+          e.preventDefault();
+          focusField('desc-input', e.key === 'Enter' ? 'end' : 'start');
+        }
+      }}
+    />
+  );
+  const descField = (
+    <textarea
+      id="desc-input"
+      className={clsx(!laid && post.desc, !laid && 'muted', s.descInput)}
+      value={meta.description}
+      rows={1}
+      placeholder={meta.category === 'review' ? '한 줄 감상' : '한 줄 설명 (목록과 검색에 보여요)'}
+      aria-label="설명"
+      onChange={(e) => setMeta({ description: e.target.value.replace(/\n/g, ' ') })}
+      onKeyDown={(e) => {
+        if (e.nativeEvent.isComposing || e.keyCode === 229 || mod(e)) return;
+        const el = e.currentTarget;
+        if (e.key === 'Enter' || (e.key === 'ArrowDown' && atLastLine(el))) {
+          e.preventDefault();
+          editor?.chain().focus('start').run();
+        } else if ((e.key === 'ArrowUp' && atFirstLine(el)) || (e.key === 'Backspace' && !el.value && el.selectionStart === 0)) {
+          e.preventDefault();
+          focusField('title-input', 'end');
+        }
+      }}
+    />
+  );
+  const writing = (
+    <>
+      <button type="button" id="editor-body-hint" className={s.foot} hidden={!!initial.body.trim()} onClick={() => setPanel('help')} aria-haspopup="dialog" title="단축키와 쓰는 법">
+        <span><kbd>Enter</kbd> 새 문단</span>
+        <span><kbd>Shift + Enter</kbd> 줄바꿈</span>
+        <span><kbd>/</kbd> 블록</span>
+      </button>
+      <div className={clsx(post.main, s.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(slug || 'draft') })} data-editor-area="">
+        {editor && <BlockHandle editor={editor} onRevise={startRevise} />}
+        <EditorContent editor={editor} />
+        {editor && !panel && <PhotoTools editor={editor} draftId={draft.current.id} flash={flash} />}
+        {editor && <BubbleBar editor={editor} onRevise={startRevise} onKeep={keepSelection} onSketch={openSketch} onMap={openMapAI} linkOpen={linkOpen} setLinkOpen={setLinkOpen} />}
+      </div>
+    </>
+  );
+  const art = artFor({ seed: slug || 'draft', kind: meta.category, look: 'night', motif: meta.motif, color: meta.color, tags: [...meta.tags, meta.title] });
+  const date = meta.date ? new Date(meta.date) : new Date();
+  const layout = laid && (
+    <>
+      {isReview ? (
+        <ReviewHero
+          id={slug || 'draft'}
+          art={art}
+          title={meta.title}
+          description={meta.description}
+          date={date}
+          review={reviewForPost(meta)}
+          photo={photo}
+          back={{ label: reviewLabel(meta.review) }}
+          edit={{ label: categoryField, title: titleField, description: descField, work: <div className={s.workBar}>{reviewField}{tagField}</div> }}
+        />
+      ) : (
+        <header className={clsx('wrap', post.head, s.laidHead)}>
+          <div>
+            <div className={post.kicker}>{categoryField}</div>
+            <div className={post.title}>{titleField}</div>
+            <div className={clsx(post.desc, 'muted')}>{descField}</div>
+          </div>
+          <button type="button" className={s.laidArt} onClick={() => setPanel('thumb')} title="썸네일 고치기" aria-label="썸네일 고치기">
+            {photo ? (
+              <span className={post.photo} style={journalPhotoStyle(photo)}>
+                <span className={post.tape} aria-hidden="true" />
+                <img src={photo} alt="" />
+              </span>
+            ) : (
+              <span className={post.bareArt}><Thumbnail art={art} shape="wide" bare /></span>
+            )}
+          </button>
+        </header>
+      )}
+      <div className="wrap"><PluckLine tone="quiet" /></div>
+      <div className={clsx('wrap', post.body, isReview && post.solo, s.laidBody)}>
+        {!isReview && (
+          <aside className={clsx(post.meta, s.laidMeta)}>
+            <dl>
+              <div>
+                <dt>날짜</dt>
+                <dd>{formatDate(date)}</dd>
+              </div>
+              <div>
+                <dt>읽는 시간</dt>
+                <dd>{minutesOf(draft.current.body)}분</dd>
+              </div>
+              {here.series && (
+                <div>
+                  <dt>시리즈</dt>
+                  <dd>
+                    {draft.current.path ? (
+                      currentPlace?.label ?? here.series
+                    ) : (
+                      <button type="button" id="editor-place" className={s.linkBtn} onClick={openPlace} aria-haspopup="dialog" title="자리 바꾸기">{currentPlace?.label ?? here.series}</button>
+                    )}
+                    {here.seriesOrder ? ` ${here.seriesOrder}` : ''}
+                  </dd>
+                </div>
+              )}
+            </dl>
+            {tagField}
+          </aside>
+        )}
+        <div className={s.laidMain}>{writing}</div>
+      </div>
+    </>
+  );
+
   return (
-    <div className={clsx(s.writer, panel === 'revise' && s.withPanel)}>
+    <div className={clsx(s.writer, (panel === 'revise' || panel === 'assist') && s.withPanel)}>
       <header className={s.bar}>
+        {!desktop && <>
         <button type="button" className={clsx(s.ghost, s.backBtn)} aria-label={backLabel} onClick={async () => (await flush(), onBack())}>
           ←<span className={s.fullLabel}> {backLabel.replace(/^←\s*/, '')}</span>
         </button>
         <button type="button" id="editor-saved" className={clsx(s.ghost, s.savedBtn, panel === 'saved' && s.on)} onClick={openSaved} aria-label={`임시 저장${savedCount ? `, 저장된 글 ${savedCount}개` : ''}`} title={saveText}>
           임시 저장{savedCount > 0 && <span className={s.savedCount}>{savedCount}</span>}
         </button>
+        </>}
         <span className={clsx(s.saveState, save.kind === 'error' && s.bad)} title={save.kind === 'error' ? save.message : undefined} aria-live="polite">
           {saveText}
         </span>
         <div className={s.barRight}>
+          {desktop && panel !== 'publish' && (pub.phase === 'running' || pub.phase === 'waiting' || pub.phase === 'live' || pub.phase === 'slow') && (
+            <span className={clsx(s.deploy, pub.phase === 'live' && s.good)} role="status">
+              {pub.phase === 'running' ? '올리는 중' : pub.phase === 'waiting' ? '배포하는 중' : <a href={pub.url} target="_blank" rel="noopener noreferrer">{pub.phase === 'live' ? '블로그에 올라갔어요' : '배포가 늦어지고 있어요'}</a>}
+            </span>
+          )}
           <button type="button" id="editor-preview" className={clsx(s.ghost, panel === 'preview' && s.on)} onClick={() => setPanel(panel === 'preview' ? null : 'preview')} title={`미리보기 ${keyLabel('⌘P')}`} aria-label={panel === 'preview' ? '쓰기로 돌아가기' : '미리보기'} aria-pressed={panel === 'preview'}>
             {panel === 'preview' ? '쓰기' : '미리보기'}
           </button>
@@ -974,11 +1251,12 @@ export default function Edit({
           </button>
           {desktop && (
             <>
+              <button type="button" id="editor-assist" className={clsx(s.ghost, panel === 'assist' && s.on)} onClick={() => setPanel(panel === 'assist' ? null : 'assist')} title={`Claude ${keyLabel('⌘⇧J')}`} aria-pressed={panel === 'assist'}>Claude</button>
               <button type="button" id="editor-sketch" className={s.ghost} onClick={openSketch}>본문 그림</button>
               <button type="button" id="editor-thumbnail" className={s.ghost} onClick={menu('thumb')}>썸네일</button>
             </>
           )}
-          <button type="button" id="editor-publish" className={s.primary} onClick={() => setPanel('publish')} title={`발행 ${keyLabel('⌘⇧↵')}`} aria-label={draft.current.path ? '다시 발행' : '발행'}>
+          <button type="button" id="editor-publish" className={s.primary} onClick={() => void publishNow()} disabled={pub.phase === 'running'} title={`발행 ${keyLabel('⌘⇧↵')}`} aria-label={draft.current.path ? '다시 발행' : '발행'}>
             {draft.current.path && <span className={s.fullLabel}>다시 </span>}발행
           </button>
           <div className={s.more}>
@@ -1051,7 +1329,9 @@ export default function Edit({
       {panel === 'preview' ? (
         <Preview meta={meta} body={editor ? docToMarkdown(editor.getJSON()) : initial.body} slug={slug} />
       ) : (
-        <article className={s.page}>
+        <article className={clsx(s.page, laid && s.laid)}>
+          {layout || (
+          <>
           <header className={clsx('wrap-text', s.head, meta.category !== 'review' && post.writingColumn)}>
             <div className={s.metaRow}>
               {unplaced ? (
@@ -1060,13 +1340,7 @@ export default function Edit({
                 </button>
               ) : (
                 <>
-                  <Choice
-                    id="post-category"
-                    label="분류"
-                    value={meta.category}
-                    options={CATEGORIES.map((c) => ({ value: c, label: c === 'review' ? reviewLabel(meta.review) : CATEGORY_META[c].label }))}
-                    onChange={(v) => setMeta({ category: v })}
-                  />
+                  {categoryField}
                   {here.series && !draft.current.path && (
                     <button type="button" id="editor-place" className={s.placeChip} onClick={openPlace} aria-haspopup="dialog" title="자리 바꾸기">
                       {currentPlace?.label ?? here.series}
@@ -1075,86 +1349,17 @@ export default function Edit({
                   )}
                 </>
               )}
-              <ul className={s.tagList} aria-label="태그">
-                {meta.tags.map((t) => (
-                  <li key={t}>
-                    #{t}
-                    <button type="button" aria-label={`${t} 태그 빼기`} onClick={() => setMeta({ tags: meta.tags.filter((x) => x !== t) })}>
-                      ✕
-                    </button>
-                  </li>
-                ))}
-                <li className={s.tagAdd}>
-                  <input
-                    value={tagInput}
-                    onChange={(e) => (e.target.value.endsWith(',') ? addTag(e.target.value) : setTagInput(e.target.value))}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229 && !mod(e)) {
-                        e.preventDefault();
-                        addTag(tagInput);
-                      } else if (e.key === 'Backspace' && !tagInput && meta.tags.length) setMeta({ tags: meta.tags.slice(0, -1) });
-                    }}
-                    onBlur={() => addTag(tagInput)}
-                    placeholder="#태그"
-                    aria-label="태그 더하기"
-                  />
-                </li>
-              </ul>
+              {tagField}
             </div>
-            {meta.category === 'review' && !unplaced && (
-              <ReviewFields meta={meta} draftId={draft.current.id} onChange={setMeta} onError={flash} onNext={() => focusField('title-input', 'start')} />
-            )}
-            <textarea
-              className={clsx(post.title, s.titleInput)}
-              value={meta.title}
-              rows={1}
-              placeholder={meta.category === 'review' ? `${reviewLabel(meta.review)} 제목` : '제목'}
-              aria-label="제목"
-              id="title-input"
-              onChange={(e) => setMeta({ title: e.target.value.replace(/\n/g, ' ') })}
-              onKeyDown={(e) => {
-                if (e.nativeEvent.isComposing || e.keyCode === 229 || mod(e)) return;
-                const el = e.currentTarget;
-                if (e.key === 'Enter' || (e.key === 'ArrowDown' && atLastLine(el))) {
-                  e.preventDefault();
-                  focusField('desc-input', e.key === 'Enter' ? 'end' : 'start');
-                }
-              }}
-            />
-            <textarea
-              id="desc-input"
-              className={clsx(post.desc, 'muted', s.descInput)}
-              value={meta.description}
-              rows={1}
-              placeholder={meta.category === 'review' ? '한 줄 감상' : '한 줄 설명 (목록과 검색에 보여요)'}
-              aria-label="설명"
-              onChange={(e) => setMeta({ description: e.target.value.replace(/\n/g, ' ') })}
-              onKeyDown={(e) => {
-                if (e.nativeEvent.isComposing || e.keyCode === 229 || mod(e)) return;
-                const el = e.currentTarget;
-                if (e.key === 'Enter' || (e.key === 'ArrowDown' && atLastLine(el))) {
-                  e.preventDefault();
-                  editor?.chain().focus('start').run();
-                } else if ((e.key === 'ArrowUp' && atFirstLine(el)) || (e.key === 'Backspace' && !el.value && el.selectionStart === 0)) {
-                  e.preventDefault();
-                  focusField('title-input', 'end');
-                }
-              }}
-            />
+            {meta.category === 'review' && !unplaced && reviewField}
+            {titleField}
+            {descField}
           </header>
           <div className={clsx('wrap-text', s.bodyWrap, meta.category !== 'review' && post.writingColumn)}>
-            <button type="button" id="editor-body-hint" className={s.foot} hidden={!!initial.body.trim()} onClick={() => setPanel('help')} aria-haspopup="dialog" title="단축키와 쓰는 법">
-              <span><kbd>Enter</kbd> 새 문단</span>
-              <span><kbd>Shift + Enter</kbd> 줄바꿈</span>
-              <span><kbd>/</kbd> 블록</span>
-            </button>
-            <div className={clsx(post.main, s.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(slug || 'draft') })} data-editor-area="">
-              {editor && <BlockHandle editor={editor} onRevise={startRevise} />}
-              <EditorContent editor={editor} />
-              {editor && !panel && <PhotoTools editor={editor} draftId={draft.current.id} flash={flash} />}
-              {editor && <BubbleBar editor={editor} onRevise={startRevise} onKeep={keepSelection} onSketch={openSketch} onMap={openMapAI} linkOpen={linkOpen} setLinkOpen={setLinkOpen} />}
-            </div>
+            {writing}
           </div>
+          </>
+          )}
         </article>
       )}
 
@@ -1191,10 +1396,37 @@ export default function Edit({
           onClose={() => setPanel(null)}
         />
       )}
+      {panel === 'assist' && editor && (
+        <AssistPanel
+          editor={editor}
+          turns={turns}
+          busy={asking}
+          starters={starters}
+          onAsk={(text) => void askAssist(text)}
+          onStop={() => askAbort.current?.abort()}
+          onInsert={(t) => {
+            editor.chain().focus().insertContent(markdownToDoc(t.reply!.insert!).content ?? []).run();
+            useTurn(t, { insert: true });
+          }}
+          onMeta={(t) => {
+            const { title, description, tags } = t.reply!;
+            setMeta({ ...(title ? { title } : {}), ...(description ? { description } : {}), ...(tags?.length ? { tags } : {}) });
+            useTurn(t, { meta: true });
+          }}
+          onClear={() => setTurns([])}
+          onClose={() => setPanel(null)}
+        />
+      )}
       {panel === 'settings' && <Settings skill={skill} setSkill={setSkill} onClose={() => setPanel(skill ? 'revise' : null)} />}
 
       {panel === 'publish' && (
-        <Sheet title={draft.current.path ? '다시 발행' : '발행'} onClose={() => (liveAbort.current?.abort(), setPub({ phase: 'idle' }), setPanel(null))}>
+        <Sheet title={draft.current.path ? '다시 발행' : '발행'} onClose={() => {
+          setPanel(null);
+          // 앱에서는 창을 닫아도 위쪽 막대에서 배포를 계속 알려 줍니다.
+          if (desktop && (pub.phase === 'running' || pub.phase === 'waiting')) return;
+          liveAbort.current?.abort();
+          setPub({ phase: 'idle' });
+        }}>
           <dl className={s.pubFacts}>
             {meta.category === 'review' && (
               <div>
@@ -1241,12 +1473,12 @@ export default function Edit({
           {pub.phase === 'waiting' && <p className={s.working}>올렸어요. 사이트가 다시 만들어지는 중이에요.</p>}
           {pub.phase === 'live' && (
             <p className={s.good}>
-              사이트에 올라왔어요. <a href={pub.url}>글 보러 가기</a>
+              사이트에 올라왔어요. <a href={pub.url} target={desktop ? '_blank' : undefined}>글 보러 가기</a>
             </p>
           )}
           {pub.phase === 'slow' && (
             <p className={s.info}>
-              커밋은 올라갔는데 사이트에 아직 안 보여요. GitHub Actions 가 늦거나 실패했을 수 있어요. <a href={pub.url}>글 주소</a>
+              커밋은 올라갔는데 사이트에 아직 안 보여요. GitHub Actions 가 늦거나 실패했을 수 있어요. <a href={pub.url} target={desktop ? '_blank' : undefined}>글 주소</a>
             </p>
           )}
           {(pub.phase === 'idle' || pub.phase === 'error') && (

@@ -5,7 +5,7 @@
  * 키와 토큰은 이 브라우저(localStorage)에만 두고 어디에도 올리지 않습니다.
  */
 import { useEffect, useRef, useState } from 'react';
-import { desktop } from '@/lib/desktop';
+import { CLAUDE_MODELS, claudeModel, desktop, quickUpdate, setClaudeModel, setQuickUpdate } from '@/lib/desktop';
 import { MODEL_KEY, MODELS, readSetting } from '../lib/revise';
 import { useLocalSkill, loadSkillFromFiles, loadSkillFromGitHub, type Skill } from '../lib/skill';
 import s from '../write.module.css';
@@ -20,6 +20,40 @@ function write(key: string, value: string) {
   } catch {
     return false;
   }
+}
+
+/** 앱에서만 보이는 설정 */
+function DesktopSettings() {
+  const [model, setModel] = useState(claudeModel);
+  const [quick, setQuick] = useState(quickUpdate);
+  const [version, setVersion] = useState('');
+  useEffect(() => void window.studio.version().then(setVersion), []);
+  return (
+    <>
+      <section className={s.group}>
+        <h3>Claude</h3>
+        <p className={s.hint}>이 Mac에 로그인한 Claude Code 계정으로 퇴고하고, 이야기하고, 썸네일과 본문 그림을 그려요. 쓰는 글과 글쓰기 지침을 함께 보내요.</p>
+        <div className={s.field}>
+          <span>모델</span>
+          <Choice id="model" label="모델" size="md" value={model} options={CLAUDE_MODELS.map((m) => ({ value: m.value, label: m.label }))} onChange={(v) => (setModel(v), setClaudeModel(v))} />
+        </div>
+      </section>
+      <section className={s.group}>
+        <h3>발행</h3>
+        <label className={s.check}>
+          <input type="checkbox" checked={quick} onChange={(e) => (setQuick(e.target.checked), setQuickUpdate(e.target.checked))} />
+          <span>이미 올라간 글을 고치면 확인 창 없이 바로 올리기</span>
+        </label>
+        <p className={s.hint}>새 글은 늘 확인 창을 거쳐요. 다른 곳에서 먼저 고친 글이면 덮어쓰지 않고 알려 줘요.</p>
+      </section>
+      <section className={s.group}>
+        <h3>보관함</h3>
+        <p className={s.hint}>쓰는 글의 마크다운 사본을 문서 폴더의 블로그 보관함에 남겨요. 앱이 없어도 열어 볼 수 있어요.</p>
+        <div className={s.row}><button type="button" onClick={() => void window.studio.vault.open()}>폴더 열기</button></div>
+        {version && <p className={s.hint}>블로그 앱 {version} 버전</p>}
+      </section>
+    </>
+  );
 }
 
 export default function Settings({ skill, setSkill, onClose }: { skill: Skill | null; setSkill: (s: Skill) => void; onClose: () => void }) {
@@ -60,12 +94,7 @@ export default function Settings({ skill, setSkill, onClose }: { skill: Skill | 
             <Setup always onSkill={setSkill} />
           </section>
 
-          {desktop ? (
-            <section className={s.group}>
-              <h3>Claude Code</h3>
-              <p className={s.hint}>이 Mac에 로그인한 Claude 계정으로 Sonnet을 사용해요. 퇴고할 때는 고른 부분과 앞뒤 문단, 글쓰기 지침을 함께 보내요.</p>
-            </section>
-          ) : <section className={s.group}>
+          {desktop ? <DesktopSettings /> : <section className={s.group}>
             <h3>퇴고와 그림에 쓸 모델</h3>
             <p className={s.hint}>
               요금은 넣은 키의 Anthropic API 계정으로 청구돼요. 고칠 문단과 앞뒤 문단, 라이팅 스킬 지침만 보내고, 지침은 캐시해서 두 번째부터는 싸게 읽혀요.

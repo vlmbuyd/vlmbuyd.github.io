@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import clsx from 'clsx';
 import Thumbnail from '@/components/Thumbnail';
 import SharedThumb from '@/components/SharedThumb';
@@ -49,9 +50,11 @@ type Props = Pick<Post['data'], 'title' | 'description' | 'date' | 'photo' | 're
   id: string;
   art: Art;
   back: { label: string; href?: string };
+  /** 앱의 편집기는 이 화면 그대로 고칩니다. 이름표, 제목, 한 줄 감상 자리에 입력 칸을, 관람권 아래에 작품 정보를 넣습니다. */
+  edit?: { label: ReactNode; title: ReactNode; description: ReactNode; work: ReactNode };
 };
 
-export default function ReviewHero({ id, art, back, title, description, date, photo, review }: Props) {
+export default function ReviewHero({ id, art, back, title, description, date, photo, review, edit }: Props) {
   const reveal = back.href ? '' : undefined;
   const kind = review ? REVIEW_KIND_LABEL[review.kind] : '작품';
   const rating = review?.rating;
@@ -69,17 +72,24 @@ export default function ReviewHero({ id, art, back, title, description, date, ph
       </SharedThumb>
 
       <div className={clsx('wrap', s.titles)}>
-        {back.href ? (
+        {edit ? (
+          edit.label
+        ) : back.href ? (
           <Link href={back.href} className={clsx('eyebrow', s.back)} data-reveal={reveal}>
             {back.label}
           </Link>
         ) : (
           <span className={clsx('eyebrow', s.back)}>{back.label}</span>
         )}
-        <h1 className={s.title} data-reveal={reveal}>
-          {title}
-        </h1>
-        {description && (
+        {edit ? (
+          <div className={clsx(s.title, s.field)}>{edit.title}</div>
+        ) : (
+          <h1 className={s.title} data-reveal={reveal}>
+            {title}
+          </h1>
+        )}
+        {edit && <div className={clsx(s.desc, s.field)}>{edit.description}</div>}
+        {!edit && description && (
           <p className={s.desc} data-reveal={reveal}>
             {description}
           </p>
@@ -103,6 +113,7 @@ export default function ReviewHero({ id, art, back, title, description, date, ph
             </time>
           </p>
         </div>
+        {edit?.work}
       </div>
     </header>
   );

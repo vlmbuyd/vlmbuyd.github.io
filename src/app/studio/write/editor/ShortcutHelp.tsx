@@ -1,12 +1,23 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { desktop } from '@/lib/desktop';
 import { keyLabel } from './keys';
 import s from '../write.module.css';
 
 type Section = { title: string; markdown?: boolean; rows: [string, string][] };
 
 const sections: Section[] = [
+  ...(desktop ? [{
+    title: '페이지와 창',
+    rows: [
+      ['⌘N', '빈 페이지를 바로 열어요.'],
+      ['⌘K', '페이지와 블로그 글, 할 일을 찾아서 열어요.'],
+      ['⌘\\', '사이드바를 접고 펼쳐요.'],
+      ['⌘⇧J', 'Claude와 글을 보며 이야기해요.'],
+      ['⌘⇧↵', '올라간 글을 고쳤으면 바로 다시 올려요. 새 글은 발행 창을 열어요.'],
+    ] as [string, string][],
+  }] : []),
   {
     title: '줄바꿈과 문단',
     rows: [
@@ -95,7 +106,7 @@ const sections: Section[] = [
       ['⌘S', '저장하고 지난 판에 남기기'],
       ['⌘P', '미리보기'],
       ['⌘J', '지금 문단이나 고른 부분 퇴고'],
-      ['⌘⇧↵', '발행 창 열기'],
+      ...(desktop ? [] : [['⌘⇧↵', '발행 창 열기'] as [string, string]]),
     ],
   },
 ];
@@ -174,8 +185,14 @@ export default function ShortcutHelp() {
         <section>
           <h3>알아 두면 좋은 것</h3>
           <ul>
-            <li>쓰는 글은 이 기기의 브라우저에 저장돼요. 다른 기기에서 이어 쓰려면 발행하거나 .md 파일로 내보내 주세요.</li>
-            <li>Safari는 오래 열지 않은 사이트의 저장 공간을 비울 수 있어요. 오래 둘 글은 발행하거나 내보내 두세요.</li>
+            {desktop ? (
+              <li>쓰는 글은 이 Mac에 저장되고, 문서 폴더의 블로그 보관함에도 마크다운 사본이 남아요.</li>
+            ) : (
+              <>
+                <li>쓰는 글은 이 기기의 브라우저에 저장돼요. 다른 기기에서 이어 쓰려면 발행하거나 .md 파일로 내보내 주세요.</li>
+                <li>Safari는 오래 열지 않은 사이트의 저장 공간을 비울 수 있어요. 오래 둘 글은 발행하거나 내보내 두세요.</li>
+              </>
+            )}
             <li>사진은 붙여 넣거나 끌어 놓으세요. 긴 변을 1600px로 줄여 두었다가 발행할 때 함께 올려요.</li>
             <li>왼쪽 ⋮⋮ 손잡이를 끌면 블록을 옮길 수 있어요. 누르면 이동, 복제, 바꾸기 메뉴가 열려요.</li>
           </ul>

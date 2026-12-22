@@ -1,9 +1,9 @@
 {
   "name": "vlmbuyd-blog",
   "productName": "블로그",
-  "description": "블로그 글쓰기 편집기",
+  "description": "Mac에서 쓰는 블로그 글쓰기 앱",
   "author": "vlmbuyd",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "main": "main.cjs",
   "scripts": {
@@ -11,7 +11,7 @@
     "start": "npm run prepare:ui && electron .",
     "test": "NEXT_PUBLIC_DESKTOP=1 node --experimental-transform-types --import ../skills/blog-visuals/scripts/register.mjs --test tests/*.test.mjs",
     "package": "npm run prepare:ui && npm run bundle",
-    "bundle": "node -e \"require('electron')\" && electron-builder --mac dir --arm64",
+    "bundle": "node -e \"require('electron')\" && electron-builder --mac dmg zip --arm64 --publish never",
     "smoke": "electron tests/smoke.cjs"
   },
   "devDependencies": {
@@ -29,7 +29,12 @@
     "mac": {
       "category": "public.app-category.productivity",
       "icon": "build/icon.png",
-      "identity": "-"
-    }
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSDocumentsFolderUsageDescription": "쓰는 글의 마크다운 사본을 문서 폴더의 블로그 보관함에 남깁니다."
+      }
+    },
+    "artifactName": "blog-editor-${version}-${arch}.${ext}"
   }
 }

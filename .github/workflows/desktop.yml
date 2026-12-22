@@ -1,0 +1,87 @@
+name: Mac app
+
+# PR에서는 앱을 켜서 쓰는 흐름을 끝까지 확인합니다.
+# main에서 desktop/package.json 의 버전이 오르면 앱을 만들어 GitHub 릴리즈로 올립니다.
+on:
+  pull_request:
+    paths: ['desktop/**', 'src/**', 'design-system/**', 'package*.json', '.github/workflows/desktop.yml']
+  push:
+    branches: [main]
+    paths: ['desktop/package.json']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-app-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix desktop
+      - run: npm test
+      - run: npm test
+        working-directory: desktop
+      - run: npm run prepare:ui
+        working-directory: desktop
+      - run: xvfb-run -a npm run smoke -- --no-sandbox
+        working-directory: desktop
+
+  release:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        run: |
+          version=$(node -p "require('./desktop/package.json').version")
+          echo "tag=desktop-v$version" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "desktop-v$version" > /dev/null 2>&1; then echo "new=no" >> "$GITHUB_OUTPUT"; else echo "new=yes" >> "$GITHUB_OUTPUT"; fi
+          awk -v v="## $version" '$0 == v { on = 1; next } /^## / { on = 0 } on' desktop/CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md
+          cat desktop/INSTALL.md >> notes.md
+      - if: steps.version.outputs.new == 'yes'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - if: steps.version.outputs.new == 'yes'
+        run: |
+          npm ci
+          npm ci --prefix desktop
+          npm --prefix desktop run package
+      # 서명이 깨지거나 파일이 빠진 앱이 올라가지 않도록, 만든 앱을 실제로 켜 봅니다.
+      - if: steps.version.outputs.new == 'yes'
+        run: |
+          app="desktop/dist/mac-arm64/블로그.app"
+          codesign --verify --deep --strict "$app"
+          "$app/Contents/MacOS/블로그" > app.log 2>&1 &
+          pid=$!
+          sleep 15
+          if ! kill -0 "$pid"; then cat app.log; exit 1; fi
+          kill "$pid"
+      - if: steps.version.outputs.new == 'yes'
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" desktop/dist/blog-editor-*.dmg desktop/dist/blog-editor-*.zip \
+            --target "$GITHUB_SHA" --title "블로그 앱 ${{ steps.version.outputs.version }}" --notes-file notes.md

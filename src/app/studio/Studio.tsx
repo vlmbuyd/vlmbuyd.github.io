@@ -113,12 +113,12 @@ function Desk({ series, pending }: { series: Series[]; pending?: string }) {
     setBusy(true);
     try {
       setStatus('지도 파일을 만드는 중이에요.');
-      await writeFile(`content/maps/${id}.canvas`, starter(title), `${title} 컨셉맵 만들기`);
+      await writeFile(`content/maps/${id}.canvas`, starter(title), `Create concept map ${id}`);
       setStatus('시리즈에 지도를 넣는 중이에요.');
       const path = `content/series/${book.id}.md`;
       const md = await readFile(path);
       if (!md) throw Error('시리즈 파일을 찾지 못했어요.');
-      await writeFile(path, addMap(md.text, { id, title, note }), `${book.title}에 ${title} 컨셉맵 추가`, md.sha);
+      await writeFile(path, addMap(md.text, { id, title, note }), `Link concept map ${id}`, md.sha);
       setStatus('');
       setMade({ id, title, series: book.id });
       router.push(`/studio/?map=${id}&title=${encodeURIComponent(title)}&series=${book.id}`);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { githubRoute, isEditor, localFile, page } from '../access.cjs';
+import { githubRoute, isEditor, localFile, page, siteRoute, siteTarget } from '../access.cjs';
 import { publish, listRemotePosts, ConflictError } from '../../src/app/studio/write/lib/publish.ts';
 import { askClaude } from '../../src/lib/desktop.ts';
 import { revise } from '../../src/app/studio/write/lib/revise.ts';
@@ -10,6 +10,18 @@ import { noteFromConversation } from '../../src/app/studio/write/lib/importNote.
 const repo = 'https://api.github.com/repos/vlmbuyd/vlmbuyd.github.io/';
 const post = { title: '테스트', slug: 'example', category: 'journal', markdown: 'sample', imageIds: [] };
 const target = 'content/posts/journal/example.md';
+
+test('블로그 화면은 글과 데이터만 고치고, 편집기 주소는 앱의 편집기로 넘긴다', () => {
+  assert(siteRoute(repo + 'contents/content/notebook/a.md', 'PUT'));
+  assert(siteRoute(repo + 'contents/src/data/page-copy.json', 'PUT'));
+  assert(siteRoute(repo + 'git/refs/heads/main', 'PATCH'));
+  for (const bad of ['contents/src/app/page.tsx', 'contents/.github/workflows/deploy.yml', 'contents/content/%2e%2e/package.json', 'contents/src/data/../../package.json']) assert(!siteRoute(repo + bad, 'PUT'), bad);
+  assert(!siteRoute('https://api.github.com/user/repos', 'POST'));
+  assert.deepEqual(siteTarget('/studio/write/?new'), { kind: 'write', search: '?new' });
+  assert.equal(siteTarget('/library/').kind, 'site');
+  assert.equal(siteTarget('https://example.com/').kind, 'external');
+  for (const bad of ['file:///etc/hosts', 'javascript:alert(1)', 'http://example.com/']) assert.equal(siteTarget(bad).kind, 'block');
+});
 
 test('편집기 외부의 문서와 경로 이탈을 막는다', () => {
   assert(isEditor(page + '?d=a'));
@@ -33,7 +45,8 @@ test('토큰은 지정한 GitHub API 경로에서만 사용한다', () => {
 
 function github(t, tree = []) {
   const calls = [];
-  t.mock.method(globalThis, 'fetch', async (url, init) => {
+  t.mock.method(globalThis, 'fetch', async (url, init = {}) => {
+    if (url === 'https://vlmbuyd.github.io/post-refs.json') return Response.json({ example: [] });
     const method = init.method ?? 'GET';
     assert(githubRoute(url, method), url);
     const route = url.slice(repo.length);

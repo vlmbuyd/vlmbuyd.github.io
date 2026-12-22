@@ -27,7 +27,7 @@ function postIndex(folder = 'posts'): PostIndex[] {
       const sha = desktop ? createHash('sha1').update(`blob ${source.length}\0`).update(source).digest('hex') : undefined;
       const date = data.date instanceof Date ? data.date.toISOString() : String(data.date ?? '');
       return {
-        ...(desktop ? { sha } : {}),
+        ...(desktop ? { sha, series: data.series ? String(data.series) : undefined } : {}),
         path: path.relative(process.cwd(), file).split(path.sep).join('/').normalize('NFC'),
         slug: path.basename(file, '.md').normalize('NFC'),
         title: String(data.title ?? ''),
