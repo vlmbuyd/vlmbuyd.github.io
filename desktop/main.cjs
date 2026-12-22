@@ -118,8 +118,10 @@ function installBridge() {
       // 창을 닫을 때와 같은 길로 저장하고 나갑니다. 저장하지 못했으면 그대로 남습니다.
       if (win) win.close();
       return { version: release.version };
-    } catch (error) { return { error: error.message }; }
-    finally { updating = false; }
+    } catch (error) {
+      console.error('업데이트하지 못했습니다.', error);
+      return { error: error.message };
+    } finally { updating = false; }
   });
   guard(session.defaultSession, () => win?.webContents, githubRoute);
 }
