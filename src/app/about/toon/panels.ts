@@ -741,6 +741,99 @@ class Twice extends Scene {
   }
 }
 
+// ── 이야기 다음 ──
+/** 실의 끝. 이야기를 이어 온 실이 여기서 뭉치가 되고, 고양이가 그 뭉치를 가지고 놉니다. */
+class YarnBall extends Scene {
+  private x = 212;
+  private v = 0;
+  private turn = 0;
+  constructor() {
+    super();
+    this.cat = new Cat();
+    [this.cat.x, this.cat.k, this.cat.face, this.cat.turned] = [318, 2, -1, -1];
+    this.play(this.plays());
+  }
+  tap = () => {
+    this.v = this.v > 0 ? 260 : -260;
+    this.cat!.flick();
+  };
+  private *plays(): Script {
+    const cat = this.cat!;
+    for (let i = 0; ; i++) {
+      cat.to('sit', 0.7);
+      yield 2.2;
+      cat.to('crouch', 0.5);
+      yield 0.5;
+      cat.wiggle = 0.9; // 엉덩이를 씰룩이다가
+      yield 0.8;
+      cat.wiggle = 0;
+      cat.to('bat', 0.22, 0.2);
+      yield 0.26;
+      cat.to('crouch', 0.16);
+      yield 0.08;
+      this.v = -210 - (i % 3) * 40; // 툭
+      yield 1.5;
+      cat.to(i % 2 ? 'loaf' : 'sit', 0.9);
+      yield 2.4;
+    }
+  }
+  protected tick(dt: number) {
+    // 실이 팽팽해지면 뭉치가 되돌아옵니다.
+    this.v += ((212 - this.x) * 7 - this.v * 1.5) * dt;
+    this.x += this.v * dt;
+    this.turn += (this.v / 30) * dt;
+    this.cat!.prey = [this.x, -30];
+  }
+  light(c: Ctx) {
+    const { x } = this;
+    const yarn = (path: Path2D, w = 1) => {
+      for (const [color, width, dash] of [[BLACK, 13 * w, []], [LAMP, 9.4 * w, []], [mix(BLACK, LAMP, 0.42), 7.4 * w, [1.7, 8.4]]] as const) {
+        c.strokeStyle = color;
+        c.lineWidth = width;
+        c.lineCap = dash.length ? 'butt' : 'round';
+        c.setLineDash(dash as unknown as number[]);
+        c.stroke(path);
+      }
+      c.setLineDash([]);
+    };
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    const tail = new Path2D();
+    const loose = clamp((x - 60) / 160);
+    tail.moveTo(260, -400);
+    tail.lineTo(260, -296);
+    tail.bezierCurveTo(260, -240, 330 - 30 * loose, -190, 262, -150);
+    tail.bezierCurveTo(190, -108, 110, -150 + 20 * loose, lerp(60, 118, loose), -70);
+    tail.bezierCurveTo(lerp(50, 122, loose), -30, x - 70, -5, x - 6, -6);
+    yarn(tail);
+    c.save();
+    c.translate(x, -31);
+    c.rotate(this.turn);
+    disc(c, 0, 0, 34, BLACK);
+    disc(c, 0, 0, 31, mix(LAMP, BLACK, 0.22));
+    c.beginPath();
+    c.arc(0, 0, 31.4, 0, Math.PI * 2);
+    c.clip();
+    // 감긴 결. 방향이 다른 세 다발이 겹칩니다.
+    for (const [deg, n] of [[0.2, 7], [2.2, 5], [1.2, 4]]) {
+      c.save();
+      c.rotate(deg);
+      for (let i = 0; i < n; i++) {
+        const o = (i - (n - 1) / 2) * 8.6 + (n === 7 ? 0 : 9);
+        const p = new Path2D();
+        p.moveTo(-36, o + 5);
+        p.quadraticCurveTo(0, o - 9, 36, o + 5);
+        yarn(p, 0.82);
+      }
+      c.restore();
+    }
+    c.restore();
+  }
+  protected paint(p: Painter) {
+    this.cat!.draw(p);
+  }
+}
+
 const box = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
 /** 칸 이름은 public/about/toon/still-이름.webp 와 Toon.tsx 의 짜임에서 함께 씁니다. */
 export const PANELS: Record<string, Spec> = {
@@ -760,5 +853,6 @@ export const PANELS: Record<string, Spec> = {
   puzzle: { make: () => new Puzzle(), sky: (s) => duo(TOON.grey, TOON.town, (s as Puzzle).warm), cam: () => box(260, -140, 500, 330) },
   talk: { make: () => new Talk(), set: 'night', sky: TOON.town, cam: (u) => box(270, lerp(-190, -160, u), 580, 380) },
   bridge: { make: () => new Dawn(), set: 'dawn', sky: TOON.dawn, cam: (u) => box(250, -180, lerp(560, 520, u), 370) },
+  yarn: { make: () => new YarnBall(), open: true, cam: () => box(260, -145, 420, 330) },
   twice: { make: () => new Twice(), set: 'classroom', sky: (s) => duo(TOON.noon, TOON.dusk, 0.15 + 0.5 * s.u), cam: (u) => pan(box(270, -120, 590, 330), box(290, -150, 600, 390), ease(u)) },
 };

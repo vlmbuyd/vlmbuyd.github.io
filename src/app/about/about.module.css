@@ -9,7 +9,7 @@
 /* ── 표지: 먹으로 그린 종이 한 장 ── */
 .cover {
   position: relative;
-  z-index: 1; /* 아래 이야기 무대와 겹친 2px 를 덮어 실금을 가립니다 */
+  z-index: 2; /* 아래로 이어진 종이와 맞닿은 실금을 가립니다 */
   isolation: isolate;
   overflow: hidden;
   padding-top: 30px;
@@ -24,7 +24,9 @@
   z-index: -2;
   opacity: 0.16;
   background: radial-gradient(circle at center, var(--ink) 0 0.7px, transparent 1px) 0 0 / 7px 7px;
-  mask-image: linear-gradient(115deg, #000, transparent 46%, transparent 62%, #000);
+  /* 아래로 이어진 웹툰의 종이와 만나기 전에 결이 옅어집니다 */
+  mask-image: linear-gradient(115deg, #000, transparent 46%, transparent 62%, #000), linear-gradient(#000 64%, transparent);
+  mask-composite: intersect;
 }
 .word {
   position: absolute;
@@ -176,6 +178,7 @@
 }
 /* ── 저는 이런 사람입니다 ── */
 .me {
+  position: relative;
   padding-block: clamp(90px, 11vw, 150px) clamp(80px, 9vw, 130px);
   scroll-margin-top: 0;
 }
@@ -446,6 +449,9 @@
 .pair .notes {
   width: 100%;
 }
+.said {
+  margin-top: clamp(90px, 10vw, 150px);
+}
 .rest {
   display: grid;
   gap: 16px;
@@ -495,6 +501,7 @@
   position: relative;
   z-index: 1; /* 밤 언덕과 맞닿은 실금을 덮습니다 */
   padding-block: clamp(110px, 12vw, 170px) clamp(110px, 12vw, 170px);
+  overflow-x: clip;
   color: var(--ink);
   background: var(--paper);
 }

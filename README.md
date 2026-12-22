@@ -7,7 +7,7 @@
 
 **[블로그 보러 가기](https://vlmbuyd.github.io)**
 
-<img src="docs/blog.webp" width="840" alt="블로그 첫 화면을 아래로 내려 보며 소개, 프로젝트, 글, 걸어온 길을 차례로 보는 모습" />
+<img src="docs/blog.webp" width="840" alt="밤에 코딩하는 방이 그려진 첫 화면을 아래로 내려 보며 이야기, 프로젝트, 글, 걸어온 길을 차례로 보는 모습" />
 
 </div>
 

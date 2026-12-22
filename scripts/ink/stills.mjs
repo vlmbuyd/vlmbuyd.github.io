@@ -58,7 +58,7 @@ for (const [i, seconds] of AT.entries()) {
 // 소개 페이지의 웹툰. 칸마다 [내려 본 만큼, 흘려보낼 초]이고, 좁은 화면에서 모양이 달라지는 칸은 -s 로 한 장 더 뽑습니다.
 const TOON = {
   classroom: [0.5, 5], game: [0.5, 9], faces: [0.62, 3], dorm: [0.62, 6], laundry: [0.5, 5], nights: [0.5, 2], watch: [0.5, 1.2], festival: [0.62, 5], lights: [0.58, 4],
-  learning: [0.5, 1], leading: [0.5, 2.6], script: [0.5, 2], share: [0.5, 4], puzzle: [0.5, 17], talk: [0.5, 1.7], bridge: [0.5, 5], twice: [0.6, 6],
+  learning: [0.5, 1], leading: [0.5, 2.6], script: [0.5, 2], share: [0.5, 4], puzzle: [0.5, 17], talk: [0.5, 1.7], bridge: [0.5, 5], twice: [0.6, 6], yarn: [0.5, 3.6],
 };
 const toons = async (width, height, tail) => {
   const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: tail ? 2 : 1.25 });

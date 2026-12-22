@@ -15,6 +15,16 @@ export const CHAPTERS: { bg: string; links: Door[] }[] = [
   { bg: 'dawn', links: [{ label: '사용자의 84%는 어디서 떠났을까', href: '/posts/사용자의-84는-어디서-떠났을까' }, { label: 'knot', href: '/projects/knot' }] },
 ];
 
+/** 직접 쓴 글과 일기에서 가져온 줄. 쪽지로 빨랫줄에 겁니다. 원문 그대로 적고 줄만 나눕니다. 글에서 그 줄이 고쳐지거나 사라지면 쪽지도 걸리지 않습니다. */
+export const SAID: { post?: string; diary?: string; line: string }[] = [
+  { post: '이-정도는-다-하는-거지', line: '나는 무언가에 꽂히면\n다른 건 아무것도 안 보인다.' },
+  { diary: '2026-03-26', line: '욕심이 생겨 버려서\n일을 너무 많이 벌여 버림..' },
+  { post: '우리의-미래는-불확실하기에-더-아름답다', line: '짜잔.\n어때요, 멋지죠?\n그게 좋았다.' },
+  { diary: '2026-03-05', line: '조금 느리더라도 명확하게\n전달하는 게 중요하다.' },
+  { post: '참으로-시시한-모험이었어', line: '시간 가는 줄 모르고 치열하게\n논의를 주고받던 시간들.' },
+  { diary: '2026-01-01', line: '그래도 어쩌겠어.\n다시 일어나서 다시 해야지.' },
+];
+
 /** '저는 이런 사람입니다' 에서 하나씩 이어 볼 곳. 앞의 넷은 크게, 뒤의 둘은 나란히 놓입니다. */
 export const TRAITS: Record<1 | 2 | 3 | 4 | 5 | 6, Door[]> = {
   1: [{ label: 'knot', href: '/projects/knot' }],
