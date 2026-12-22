@@ -884,6 +884,50 @@
 .cell > a {
   width: 100%;
 }
+/* 변주 1. 두 칸짜리 카드: 글은 왼쪽, 그림은 오른쪽에 크게. 제목은 책꽂이 카드와 같은 명조로 바꿔 숨을 고르게 합니다. */
+.cellWide {
+  --card-lines: 5;
+  grid-column: span 2;
+}
+.cellWide > a {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 44%);
+}
+.cellWide [data-card-part='text'] > h3 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(25px, 4.6cqi, 31px);
+  line-height: 1.3;
+  letter-spacing: -0.05em;
+}
+.cellWide [data-card-part='text'] {
+  padding-top: 6px;
+}
+.cellWide > a > :nth-child(2) {
+  grid-column: 1;
+  grid-row: 2;
+  padding: 22px 8px 8px 28px;
+}
+.cellWide [data-card-part='art'] {
+  grid-column: 2;
+  grid-row: 2 / 4;
+  align-self: center;
+  justify-self: center;
+}
+.cellWide [data-card-part='art']:not(:global(.torn-print)) {
+  width: min(76%, 210px);
+  margin: 0;
+}
+.cellWide [data-card-part='art']:global(.torn-print) {
+  width: calc(100% - 44px);
+  height: calc(100% - 40px);
+  aspect-ratio: auto;
+  margin: 0;
+}
+/* 변주 2. 비워 둔 한 칸: 왼쪽 카드에 등을 기대도록 카드 사이 틈만큼 왼쪽으로 뺍니다. */
+.cellScene {
+  margin-left: -20px;
+}
+
 /* 글이 끝난 자리. 카드로 채우지 않고 작은 낙서와 한 줄만 남깁니다. */
 .end {
   display: grid;
@@ -1322,6 +1366,33 @@
   .grid {
     grid-template-columns: minmax(0, 1fr);
     grid-auto-rows: auto;
+  }
+  .cellWide {
+    grid-column: auto;
+  }
+  .cellWide > a {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .cellWide > a > :nth-child(2) {
+    grid-column: 1 / -1;
+    padding: 22px 24px 8px;
+  }
+  .cellWide [data-card-part='art']:not(:global(.torn-print)),
+  .cellWide [data-card-part='art']:global(.torn-print) {
+    grid-row: 3;
+    align-self: end;
+    justify-self: end;
+    width: 128px;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    margin: 0 16px 16px 0;
+  }
+  .cellWide [data-card-part='art']:not(:global(.torn-print)) {
+    aspect-ratio: auto;
+  }
+  /* 한 줄에 카드가 하나뿐이면 기댈 카드가 없으므로 그림 칸을 두지 않습니다. */
+  .cellScene {
+    display: none;
   }
   .cell > a {
     min-height: 260px;

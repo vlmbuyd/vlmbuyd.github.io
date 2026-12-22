@@ -1,0 +1,125 @@
+.scene {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  --dust: #d9cdb4;
+}
+:global([data-theme='light']) .scene {
+  --dust: #8a7550;
+}
+.stars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--dust);
+}
+.glint {
+  animation: glint 5.4s ease-in-out calc(var(--k) * -1.8s) infinite;
+}
+@keyframes glint {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+/* 사람은 왼쪽 아래에 작게 앉히고, 발치에는 바닥에 드리운 옅은 그늘만 둡니다. */
+.reader {
+  position: absolute;
+  bottom: 18px;
+  left: -6px;
+  width: 142px;
+}
+.scene::after {
+  position: absolute;
+  content: '';
+  bottom: 17px;
+  left: 0;
+  width: 190px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, #000 34%, transparent), transparent);
+  z-index: 0;
+}
+.moon,
+.planet,
+.galaxy {
+  position: absolute;
+  display: block;
+  animation: drift 11s ease-in-out infinite alternate;
+}
+:is(.moon, .planet, .galaxy) > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--art) center / contain no-repeat;
+}
+@keyframes drift {
+  from {
+    transform: translateY(-3px);
+  }
+  to {
+    transform: translateY(4px);
+  }
+}
+.moon {
+  --art: url('/cosmos/feed/moon-dark.webp');
+  top: 30px;
+  right: 24px;
+  width: 128px;
+  height: 128px;
+}
+:global([data-theme='light']) .moon {
+  --art: url('/cosmos/feed/moon-light.webp');
+}
+.planet {
+  --art: url('/cosmos/feed/planet-dark.webp');
+  top: 30px;
+  right: 4px;
+  width: 196px;
+  height: 128px;
+}
+:global([data-theme='light']) .planet {
+  --art: url('/cosmos/feed/planet-light.webp');
+}
+.galaxy {
+  --art: url('/cosmos/feed/galaxy-dark.webp');
+  top: -8px;
+  right: -8px;
+  width: 232px;
+  height: 232px;
+}
+:global([data-theme='light']) .galaxy {
+  --art: url('/cosmos/feed/galaxy-light.webp');
+}
+/* 은하수는 정면으로 그린 그림을 비스듬히 눕힌 채 아주 천천히 돌립니다. 한 바퀴에 5분쯤 걸립니다. */
+.galaxy > span {
+  animation: spin 300s linear infinite;
+}
+@keyframes spin {
+  from {
+    transform: rotate(-24deg) scaleY(0.46) rotate(0deg);
+  }
+  to {
+    transform: rotate(-24deg) scaleY(0.46) rotate(-360deg);
+  }
+}
+:global([data-settling]) :is(.glint, .moon, .planet, .galaxy, .galaxy > span) {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .glint,
+  .moon,
+  .planet,
+  .galaxy {
+    animation: none;
+  }
+  .galaxy > span {
+    animation: none;
+    transform: rotate(-24deg) scaleY(0.46);
+  }
+}
