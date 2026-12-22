@@ -470,7 +470,7 @@ def _(s):
     for grow in (True, False):  # 한입 베어 문 사과. 둘레의 긁힌 자국을 덮은 뒤 오려 냅니다.
         for part in (me.APPLE, me.LEAF):
             q = np.concatenate([bezier(np.array(c, float), np.linspace(0, 1, 16)) for c in part])
-            q = u(np.stack([12.4 + q[:, 0] * 7.3, -21 - q[:, 1] * 6.3], 1))
+            q = u(np.stack([12.4 + q[:, 0] * 5.5, -21 - q[:, 1] * 4.75], 1))
             if grow:
                 s.fill(q, black=True, smooth=False)
                 s.line(q, 20, taper=(0, 0), press=0, wobble=0)

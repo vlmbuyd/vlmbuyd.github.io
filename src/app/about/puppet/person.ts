@@ -8,7 +8,7 @@ import { DEG, Springs, cap, clamp, during, ease, even, lerp, limb, rand, reach, 
 
 export const SIT = {
   hx: 33, hy: -1, tilt: 6, curve: 22, tall: 79, // 엉덩이, 몸통의 기울기와 굽음과 길이
-  wb: 27, wm: 29, wt: 24, // 몸통의 반폭: 밑단, 허리, 어깨
+  wb: 22, wm: 22.6, wt: 20, // 몸통의 반폭: 밑단, 허리, 어깨
   head: 0, neck: 0, // 고개 각도(+ 숙임), 목을 움츠린 정도
   hem: 0, // 옷자락이 엉덩이 아래로 내려온 길이. 서면 바지 허리를 덮습니다.
   rx: 11, ry: -10, // 다리가 붙는 자리
@@ -331,13 +331,13 @@ export class Person {
     torso();
     this.lap?.(p);
     if (this.lap && v.over < 0.5 && this.gait < 0.5) other(0.56);
-    this.top(p, b);
-    this.glasses(p, mine);
+    this.top(p, b, mine);
+    this.glasses(p, mine, false);
     this.arm(p, b.shoulder, mine, v.ma + typing * (5 - this.tap[0] * 14), v.mk, this.hand, true);
   }
 
   /** 머리와 목도리 */
-  private top(p: Painter, b: ReturnType<Person['bones']>) {
+  private top(p: Painter, b: ReturnType<Person['bones']>, hand: Pt) {
     const { v } = b;
     const { wear } = this;
     const [c, s] = [Math.cos(b.lean), Math.sin(b.lean)];
@@ -353,6 +353,7 @@ export class Person {
     const bend = this.lag * DEG;
     const [hc, hs] = [Math.cos(turn * DEG) * big, Math.sin(turn * DEG) * big];
     this.brow = [neck[0] + EYE[0] * hc - EYE[1] * hs, neck[1] + EYE[0] * hs + EYE[1] * hc, turn];
+    this.glasses(p, hand, true); // 먼 쪽 알은 머리보다 먼저 그려 콧등 뒤로 가려집니다
     p.group(neck[0], neck[1], turn, big, big, () => {
       p.sprite(wear.head, 0, 0, 0, 1, 1, {
         warp: (x, y) => {
@@ -398,8 +399,11 @@ export class Person {
     else if (v.smile > 0.2) p.ink([[12.6, -7.4], [14.8, -6], [17.4, -6.8]], 0.42);
   }
 
-  /** 둥근 안경. 손에 들려 있다가 얼굴로 옮겨 갑니다. 손보다 먼저 그려서 손끝이 안경을 잡은 것처럼 보입니다. */
-  private glasses(p: Painter, [hx, hy]: Pt) {
+  /**
+   * 둥근 안경. 손에 들려 있다가 얼굴로 옮겨 갑니다. 손보다 먼저 그려서 손끝이 안경을 잡은 것처럼 보입니다.
+   * 옆얼굴이라 가까운 알은 눈 앞에, 먼 쪽 알은 콧등 너머에 있어 앞으로 비죽 나온 만큼만 보입니다.
+   */
+  private glasses(p: Painter, [hx, hy]: Pt, behind: boolean) {
     const { specs, carry } = this.v;
     const on = clamp(specs);
     const big = lerp(clamp(carry), 1, on) * (this.wear.big ?? 1);
@@ -411,10 +415,13 @@ export class Person {
           const a = (i / 27) * Math.PI * 2 - 2.3;
           return [x + Math.cos(a) * rx + Math.sin(a * 2 + 1) * 0.12, y + Math.sin(a) * ry];
         }), w, { taper: 0.15 });
-      lens(7.6, -0.4, 1.7, 4.5, 0.42);
-      lens(0, 0, 4.7, 5, 0.5);
-      p.ink([[4.5, -1.4], [5.3, -2.2], [6.1, -1.6]], 0.42, { taper: 0.1 });
-      p.ink([[-4.6, -1.2], [-8.4, -2], [-12.4, -3]], 0.5, { taper: 0.3 });
+      if (behind) {
+        lens(10.2, -1.6, 2.1, 4.3, 0.46);
+        return;
+      }
+      lens(1.2, -0.3, 4.4, 5, 0.5);
+      p.ink([[5.5, -1.9], [6.9, -2.8], [8.4, -2.6]], 0.46, { taper: 0.1 });
+      p.ink([[-3.1, -1.6], [-7.4, -2.3], [-12.4, -3]], 0.5, { taper: 0.3 });
     });
   }
 
@@ -464,7 +471,7 @@ export function laptop(p: Painter, { x, y, slope = 0, deg = 0, lid = 1, glow = 1
     const m: [number, number, number, number, number, number] = [ACROSS[0] / 24, ACROSS[1] / 24, -up[0] / 44, -up[1] / 44, 0, 0];
     p.plate('lid', m);
     const at: Pt = [m[0] * 12.4 + m[2] * -21, m[1] * 12.4 + m[3] * -21];
-    if (glow > 0) p.sprite('glow', at[0], at[1], 0, 1.25, 1.25, { alpha: 0.42 * glow });
+    if (glow > 0) p.sprite('glow', at[0], at[1], 0, 1.5, 1.5, { alpha: 0.62 * glow });
   });
 }
 /** 자판 위에 손목을 둘 자리. 가까운 손과 먼 손 */

@@ -29,6 +29,7 @@
 .sitter .apple {
   stroke: none;
   fill: var(--text);
+  filter: drop-shadow(0 0 1.5px var(--text)) drop-shadow(0 0 3px color-mix(in srgb, var(--text) 55%, transparent));
   animation: apple 5.4s var(--ease-in-out) infinite alternate;
 }
 @keyframes apple {
