@@ -83,5 +83,12 @@ jobs:
           kill "$pid"
       - if: steps.version.outputs.new == 'yes'
         run: |
-          gh release create "${{ steps.version.outputs.tag }}" desktop/dist/blog-editor-*.dmg desktop/dist/blog-editor-*.zip \
+          # 쓰고 있는 앱은 이 파일을 읽고 업데이트합니다(desktop/update.cjs).
+          node -e '
+            const fs = require("node:fs"), zip = fs.readFileSync(process.argv[2]);
+            const sha256 = require("node:crypto").createHash("sha256").update(zip).digest("hex");
+            fs.writeFileSync("update.json", JSON.stringify({ version: process.argv[1], sha256, size: zip.length }));
+          ' "${{ steps.version.outputs.version }}" "desktop/dist/blog-editor-${{ steps.version.outputs.version }}-arm64.zip"
+          cat update.json
+          gh release create "${{ steps.version.outputs.tag }}" desktop/dist/blog-editor-*.dmg desktop/dist/blog-editor-*.zip update.json \
             --target "$GITHUB_SHA" --title "블로그 앱 ${{ steps.version.outputs.version }}" --notes-file notes.md

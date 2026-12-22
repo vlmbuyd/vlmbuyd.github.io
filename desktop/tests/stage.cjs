@@ -32,7 +32,7 @@ function repository() {
   };
   walk('content');
   walk('src/data');
-  return { files, blobs, commits: [], trees: new Map(), seen: [], releases: [{ tag_name: 'desktop-v0.0.1' }] };
+  return { files, blobs, commits: [], trees: new Map(), seen: [], update: { version: '0.0.1', sha256: '0'.repeat(64), size: 1 } };
 }
 
 function start() {
@@ -59,7 +59,6 @@ function start() {
       if (route.startsWith('git/commits/')) return { tree: { sha: 'root' } };
       if (route.startsWith('git/trees/')) return { truncated: false, tree: [...repo.files].map(([name, sha]) => ({ path: name, sha, type: 'blob' })) };
       if (route.startsWith('git/blobs/')) return { content: repo.blobs.get(route.slice(10)).toString('base64') };
-      if (route.startsWith('releases')) return repo.releases;
       const sha = repo.files.get(route.replace(/^contents\//, '').normalize('NFC'));
       return sha ? { sha, content: repo.blobs.get(sha).toString('base64') } : null;
     }
@@ -107,6 +106,7 @@ function start() {
       });
       return;
     }
+    if (host === 'github.com' && req.url.endsWith('/releases/latest/download/update.json')) return res.writeHead(200, { ...cors, 'Content-Type': 'application/json' }).end(JSON.stringify(repo.update));
     if (host !== 'vlmbuyd.github.io') return res.writeHead(404, cors).end();
     const name = decodeURIComponent(new URL(req.url, 'https://vlmbuyd.github.io').pathname).normalize('NFC');
     const file = path.join(out, name.endsWith('/') ? `${name}index.html` : name);

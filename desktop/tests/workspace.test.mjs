@@ -98,30 +98,28 @@ test('보관함은 제목이 바뀌어도 글마다 파일 하나만 두고, 지
   assert.deepEqual(trashed, ['새 제목 abcdef-1.md']);
 });
 
-test('릴리즈에서 지금 판보다 새 앱만 알린다', () => {
-  const r = (tag_name, more) => ({ tag_name, ...more });
-  assert.equal(update.latest([r('desktop-v0.9.0'), r('desktop-v0.10.0'), r('v3.0.0'), r('desktop-v1.0.0', { draft: true })], '0.9.0').version, '0.10.0');
-  assert.equal(update.latest([r('desktop-v0.9.0')], '0.9.0'), null);
-  assert.equal(update.latest({ message: 'rate limit' }, '0.9.0'), null);
+test('지금 판보다 새 앱만 알리고, 받을 곳은 이 저장소로 정해져 있다', () => {
+  const manifest = (version, more) => ({ version, sha256: 'a'.repeat(64), size: 3, ...more });
+  assert.deepEqual(update.pick(manifest('0.10.0', { url: 'https://other' }), '0.9.0'), {
+    version: '0.10.0',
+    url: 'https://github.com/vlmbuyd/vlmbuyd.github.io/releases/tag/desktop-v0.10.0',
+    file: { url: 'https://github.com/vlmbuyd/vlmbuyd.github.io/releases/download/desktop-v0.10.0/blog-editor-0.10.0-arm64.zip', sha: 'a'.repeat(64), size: 3 },
+  });
+  assert.equal(update.pick(manifest('0.9.0'), '0.9.0'), null);
+  assert.equal(update.pick(manifest('0.9.0'), '0.10.0'), null);
+  for (const bad of [{ sha256: '' }, { size: 0 }, { version: '../1.0.0' }]) assert.throws(() => update.pick(manifest('1.0.0', bad), '0.9.0'));
 });
 
-test('새 앱은 이 저장소의 파일이고 값이 적혀 있을 때만 받는다', () => {
-  const name = 'https://github.com/vlmbuyd/vlmbuyd.github.io/releases/download/desktop-v0.9.0/blog-editor-0.9.0-arm64.zip';
-  const pick = (more) => update.latest([{ tag_name: 'desktop-v0.9.0', assets: [{ browser_download_url: name, size: 3, digest: `sha256:${'a'.repeat(64)}`, ...more }] }], '0.8.0').file;
-  assert.deepEqual(pick({}), { url: name, size: 3, sha: 'a'.repeat(64) });
-  assert.equal(pick({ digest: null }), null);
-  assert.equal(pick({ browser_download_url: name.replace('vlmbuyd/', 'other/') }), null);
+test('업데이트는 설치한 앱에서만 한다', () => {
   assert.equal(update.bundleOf('/Applications/Blog.app/Contents/MacOS/Blog', 'darwin'), '/Applications/Blog.app');
   for (const exec of ['/Volumes/Blog/Blog.app/Contents/MacOS/Blog', '/private/var/folders/x/AppTranslocation/y/d/Blog.app/Contents/MacOS/Blog']) assert.throws(() => update.bundleOf(exec, 'darwin'), /응용 프로그램 폴더/);
   assert.throws(() => update.bundleOf('/usr/bin/electron', 'linux'), /설치한 Mac 앱/);
 });
 
-test('업데이트 확인은 토큰이 거절되거나 연결이 끊겨도 다시 해 본다', async () => {
-  const asked = [];
-  const list = async (_url, { headers }) => (asked.push(headers.Authorization), new Response('[{"tag_name":"desktop-v0.9.0"}]', { status: headers.Authorization ? 401 : 200 }));
+test('업데이트 확인은 연결이 끊겨도 다시 해 본다', async () => {
+  const ok = async () => Response.json({ version: '0.9.0', sha256: 'a'.repeat(64), size: 3 });
   const broken = async () => { throw new Error('ERR_CONNECTION_CLOSED'); };
-  assert.equal((await update.check('0.8.0', [broken, list], 'old')).version, '0.9.0');
-  assert.deepEqual(asked, ['Bearer old', undefined]);
+  assert.equal((await update.check('0.8.0', [broken, ok])).version, '0.9.0');
   await assert.rejects(update.check('0.8.0', [broken, broken]), /확인하지 못했어요/);
 });
 
