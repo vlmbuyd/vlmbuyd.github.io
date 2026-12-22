@@ -19,33 +19,7 @@
 .hair {
   fill: var(--text);
 }
-/* 사람은 소개 페이지 인형과 같은 색으로 칠합니다. 먹선과 까만 머리, 스웨터에 밝은 얼굴과 바지, 진한 겨자색 목도리. */
-.sitter {
-  --page-text: var(--text);
-}
-.figure {
-  --text: #23211d;
-  --surface: #f6f0e3;
-  --press: 100%;
-}
-/* 인형처럼 칠을 선 안에 꼭 맞게 채웁니다. 어긋나게 찍으면 까만 옷 위로 틈이 비쳐 보입니다. */
-.figure path[transform] {
-  transform: none;
-}
-/* 종이를 오려 붙인 듯한 밝은 테. 같은 획을 굵게 한 벌 더 깔아 둘레만 드러나게 합니다. */
-.sitter .ring path {
-  stroke: #efe7d6;
-  fill: #efe7d6;
-  stroke-width: 9px;
-}
-.sitter .ring .ground {
-  display: none;
-}
-.knit {
-  stroke: color-mix(in oklab, var(--pencil-ochre), black 32%);
-}
 .ground {
-  stroke: var(--page-text);
   opacity: 0.6;
 }
 /* 노트북 뒤판은 테마와 상관없이 까맣고, 사과만 켜져 있습니다. */

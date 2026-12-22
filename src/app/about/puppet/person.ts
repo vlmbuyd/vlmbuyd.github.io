@@ -297,10 +297,11 @@ export class Person {
         for (let n = 0; n < 4; n++) {
           const m = front ? 3 - n : n; // 가까운 손은 새끼손가락이, 먼 손은 검지가 앞에 옵니다
           const lift = m === this.finger[i] ? lerp(-15, 9, this.tap[i]) : -3 + 3 * Math.sin(this.t * 2.1 + n * 1.7 + i * 2);
-          p.sprite('finger', 12.4 - n * 1.55, -6.2 + n * 2.3, 2 + n * 3 + on * lift, [1, 1.06, 1, 0.84][front ? n : 3 - n], 1);
+          // 먼 손은 가까운 손과 노트북 사이에 끼어 손가락이 손등에 묻히기 쉬우므로, 손끝까지 보이게 조금 더 내밉니다.
+          const [ox, oy] = front ? [0, 0] : [2.2, 3.6];
+          p.sprite('finger', 12.4 - n * 1.55 + ox, -6.2 + n * 2.3 + oy, 2 + n * 3 + on * lift, [1, 1.06, 1, 0.84][front ? n : 3 - n], 1);
         }
-        p.sprite('hand-type', 0, 0);
-        if (!front) p.sprite('finger', 6.4, 2.6, 16, 0.74, 0.86); // 먼 손은 엄지가 이쪽에 있습니다
+        p.sprite('hand-type', 0, 0); // 두 손 모두 엄지는 그리지 않고 손가락 네 개만 둡니다
       }
     });
     const rim = (s: number) => w(s) + 0.85 * clamp((s - 0.06) * (root ? 2.4 : 6));

@@ -111,6 +111,7 @@ export default function Wizard() {
             {/* Sitter 와 같은 얼굴. 머리 위쪽은 모자 아래로 숨깁니다. */}
             <Stroke d={SITTER.face} w={0.9} fill="paper" />
             <path className={s.hair} d={SITTER.hair} strokeWidth={LINE * 0.8} />
+            <Stroke d={SITTER.ear} w={0.6} fill="paper" />
             <Stroke d="M57.6 -103L57.8 -99.4" w={0.85} />
             {/* 끝이 뒤로 휜 고깔모자와 챙. 모자에는 겨자색 반짝임을 하나 꿰매 달았습니다. */}
             <g className={s.hat}>

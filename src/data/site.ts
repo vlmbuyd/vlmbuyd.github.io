@@ -33,11 +33,11 @@ export const DEFAULT_OPEN_GRAPH = {
   locale: SITE.locale,
   url: './',
   images: [{
-    url: '/brand/blog-signature-v5.jpg',
+    url: '/brand/blog-signature-v6.jpg',
     type: 'image/jpeg',
     width: 1200,
     height: 630,
-    alt: '까만 바가지 머리에 겨자색 목도리를 두르고 앉아 노트북을 두드리는 사람과 파란 밑줄을 그은 손글씨 Blog 로고',
+    alt: '목도리를 두르고 앉아 노트북을 두드리는 사람을 분필 선으로 그린 그림과 김예안, 프로덕트 엔지니어, 프론트엔드에 집중이라는 글씨',
   }],
 };
 
