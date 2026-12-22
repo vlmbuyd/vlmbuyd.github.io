@@ -12,9 +12,9 @@ import SketchFrame from '@/components/sketch/SketchFrame';
 import Sitter, { type Doing } from '@/components/Sitter';
 import s from './library.module.css';
 
-type Props = { label: string; seed: string; children: ReactNode; art?: ReactNode; scene?: ReactNode; doing?: Doing };
+type Props = { label: string; seed: string; children: ReactNode; art?: ReactNode; artInside?: boolean; scene?: ReactNode; doing?: Doing };
 
-export default function IntroNote({ label, seed, children, art, scene, doing }: Props) {
+export default function IntroNote({ label, seed, children, art, artInside, scene, doing }: Props) {
   const note = (
     <aside className={s.recordsIntro} aria-label={label}>
       {art || scene ? (
@@ -25,10 +25,13 @@ export default function IntroNote({ label, seed, children, art, scene, doing }: 
       ) : (
         <SketchFrame seed={`intro:${seed}`} radius={18} fill className={s.introFrame} />
       )}
-      <div className={s.introBody}>{children}</div>
+      <div className={s.introBody}>
+        {artInside && art && <div className={clsx(s.insideArt, 'dance-on-hover')} data-draw="" data-reveal="" aria-hidden="true">{art}</div>}
+        {children}
+      </div>
     </aside>
   );
-  if (!art && !scene) return note;
+  if ((!art || artInside) && !scene) return note;
   return (
     <div className={clsx(s.introRow, scene && s.withScene)}>
       {note}
@@ -43,7 +46,7 @@ export default function IntroNote({ label, seed, children, art, scene, doing }: 
           ))}
         </svg>
       </div>
-      {art && (
+      {art && !artInside && (
         <div className={clsx(s.introArt, 'dance-on-hover')} data-draw="" data-reveal="" aria-hidden="true">
           {art}
         </div>

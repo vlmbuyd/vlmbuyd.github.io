@@ -110,11 +110,6 @@ export default function ShelfPage() {
       {introLines}
     </IntroNote>
   );
-  const reviewsIntro = (
-    <IntroNote label="감상평 소개" seed="reviews" scene={<FilmNight />}>
-      {introLines}
-    </IntroNote>
-  );
   const stickers = (
     <span className={s.artPair} aria-hidden="true">
       {/* 보내 준 문장 그림과 머리띠 사진의 윤곽을 따라 블로그 낙서 결(분필 같은 연필 선, 거친 칠)로 다시 그린 그림.
@@ -122,6 +117,12 @@ export default function ShelfPage() {
       <img className={s.band} src="/photos/review-headband.webp" alt="" width={520} height={188} loading="lazy" decoding="async" />
       <img className={s.emblem} src="/photos/review-wings.webp" alt="" width={260} height={334} loading="lazy" decoding="async" />
     </span>
+  );
+
+  const reviewsIntro = (
+    <IntroNote label="감상평 소개" seed="reviews" scene={<FilmNight />} artInside art={stickers}>
+      {introLines}
+    </IntroNote>
   );
 
   const records = (
@@ -142,7 +143,6 @@ export default function ShelfPage() {
             <h2>
               감상평 <small>{screenReviews.length}편</small>
             </h2>
-            {stickers}
           </div>
           <ReviewCards posts={[...screenReviews].sort((a, b) => b.data.date.getTime() - a.data.date.getTime())} />
         </>

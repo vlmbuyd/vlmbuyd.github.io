@@ -491,6 +491,41 @@
 .introBody {
   position: relative;
 }
+.insideArt {
+  position: relative;
+  float: right;
+  width: clamp(108px, 22%, 166px);
+  height: clamp(65px, 14vw, 100px);
+  margin: 0 0 12px 18px;
+  shape-outside: margin-box;
+}
+.insideArt .artPair {
+  position: absolute;
+  inset: 0;
+}
+.insideArt .band {
+  position: absolute;
+  left: 0;
+  right: auto;
+  top: auto;
+  bottom: 8%;
+  width: 62%;
+}
+.insideArt .emblem {
+  position: absolute;
+  right: 3%;
+  top: 0;
+  bottom: auto;
+  width: 34%;
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .insideArt {
+    width: 88px;
+    height: 58px;
+    margin: 0 0 8px 10px;
+  }
+}
 .recordsIntro p {
   margin: 0;
   font-size: 16.5px;
