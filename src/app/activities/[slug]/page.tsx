@@ -122,7 +122,7 @@ export default async function ActivityPage({ params }: Params) {
     <div className="activity">
       <header className="wrap head">
         <div className="head-text">
-          <Link href="/activities" className="eyebrow back" data-reveal="">
+          <Link href="/#path" className="eyebrow back" data-reveal="">
             {KIND_LABEL[d.kind]}
           </Link>
           <h1 data-page-field="title" data-reveal="" style={vars({ '--d': 1 })}>

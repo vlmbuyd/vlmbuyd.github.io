@@ -8,8 +8,10 @@ const edits = [
 export default function OpenSource() {
   return (
     <section className="open-source" data-reveal="">
-      <h2>오픈소스 기여</h2>
-      <p className="hand">React 한국어 공식 문서</p>
+      <div>
+        <h3>오픈소스 기여</h3>
+        <p className="hand">React 한국어 공식 문서</p>
+      </div>
       {edits.map(({ number, date, title, detail }) => (
         <a
           key={number}

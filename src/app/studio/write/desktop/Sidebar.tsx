@@ -21,10 +21,10 @@ export const titleOf = (d: Draft) => d.title.trim() || readMeta(d.frontMatter).r
 export const SCREENS = [
   { to: '/', label: '처음 화면' },
   { to: '/projects/', label: '프로젝트' },
-  { to: '/activities/', label: '활동' },
   { to: '/posts/', label: '글' },
   { to: '/shelf/', label: '서재' },
   { to: '/diary/', label: '생각들' },
+  { to: '/about/', label: '소개' },
 ] as const;
 
 export type UpdateState = { phase: 'idle' | 'check' | 'download' | 'restart' | 'latest' | 'error'; percent: number; message: string; version: string };

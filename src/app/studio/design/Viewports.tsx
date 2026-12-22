@@ -6,7 +6,7 @@ import s from './design.module.css';
 const PAGES = [
   ['/', '첫 화면'],
   ['/posts/', '글 목록'],
-  ['/activities/', '활동'],
+  ['/about/', '소개'],
   ['/studio/design/#frames', '이 페이지의 틀'],
 ] as const;
 

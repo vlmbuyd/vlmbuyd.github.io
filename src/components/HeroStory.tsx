@@ -10,6 +10,7 @@ import { underlinePath } from '@/lib/handmark';
 import StoryBook from './StoryBook';
 import SocialLinks from './SocialLinks';
 import Libra from './Libra';
+import AboutDoor from './AboutDoor';
 import s from './StoryBook.module.css';
 
 /** 첫 화면 위쪽의 자기소개. 사진과 인사, 한 줄 소개, 연락처 아이콘을 둡니다. */
@@ -70,13 +71,8 @@ export default function HeroStory() {
           </div>
         </div>
         <StoryBook index={index} onIndex={setIndex} />
+        <AboutDoor className={s.door} />
       </section>
-      <a className={s.skip} href="#work">
-        프로젝트
-        <svg width="35" height="40" viewBox="0 0 35 40" aria-hidden="true">
-          <path d="M8 4C29 10 8 20 17 35m-9-6 9 6 6-10" />
-        </svg>
-      </a>
     </div>
   );
 }

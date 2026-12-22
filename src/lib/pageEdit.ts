@@ -1,6 +1,6 @@
 /** 소유자 메뉴와 편집기가 공유하는 주소 목록. URL로 임의의 저장소 경로를 지정할 수 없습니다. */
 const pages = new Map([
-  ['/', '첫 화면'], ['/posts', '글'], ['/posts/all', '전체 글'], ['/activities', '활동'], ['/projects', '프로젝트'],
+  ['/', '첫 화면'], ['/posts', '글'], ['/posts/all', '전체 글'], ['/about', '소개'], ['/projects', '프로젝트'],
   ['/shelf', '서재'], ['/shelf/notes', '학습 노트'], ['/shelf/series', '시리즈'],
   ['/diary', '생각들'], ['/portfolio', '포트폴리오'],
 ]);

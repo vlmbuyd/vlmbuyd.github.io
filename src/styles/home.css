@@ -23,24 +23,9 @@
   line-height: 1.4;
   word-break: keep-all;
 }
-.home .journey {
-  padding-top: 60px;
-}
-@media (max-width: 1040px) {
-  .home .journey .t-row {
-    grid-template-columns: 1fr;
-    gap: 3px;
-  }
-  .home .journey .t-kind {
-    display: none;
-  }
-}
 @media (max-width: 760px) {
   .home .section-head {
     margin-bottom: 28px;
-  }
-  .home .journey {
-    padding-top: 30px;
   }
 }
 

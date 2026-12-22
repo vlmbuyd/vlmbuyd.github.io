@@ -47,22 +47,21 @@ export const DEFAULT_OPEN_GRAPH = {
  */
 export const PORTFOLIO_OPEN = process.env.NODE_ENV === 'development';
 
-/** 상단 메뉴는 네 칸까지만 둡니다. also 는 같은 칸으로 표시할 다른 경로입니다. */
+/** 상단 메뉴는 영어로, 네 칸까지만 둡니다. About 은 더 알고 싶은 사람이 찾는 자리라 맨 끝에 둡니다. also 는 같은 칸으로 표시할 다른 경로입니다. */
 export const NAV = [
-  { href: '/projects', label: '프로젝트', also: ['/portfolio'] as string[] },
-  { href: '/activities', label: '활동', also: [] as string[] },
-  { href: '/posts', label: '글', also: [] as string[] },
-  { href: '/shelf', label: '서재', also: ['/maps', '/diary'] as string[] },
+  { href: '/projects', label: 'Projects', also: ['/portfolio'] as string[] },
+  { href: '/posts', label: 'Posts', also: [] as string[] },
+  { href: '/shelf', label: 'Shelf', also: ['/maps', '/diary'] as string[] },
+  { href: '/about', label: 'About', also: [] as string[] },
 ] as const;
 
 /** 바닥글에서 보여 줄 전체 길 */
 export const SITEMAP = [
   { href: '/', label: '처음' },
   { href: '/projects', label: '프로젝트' },
-  { href: '/activities', label: '활동' },
   { href: '/posts', label: '글' },
   { href: '/shelf', label: '서재' },
-  { href: '/#about', label: '소개' },
+  { href: '/about', label: '소개' },
 ] as const;
 
 /**

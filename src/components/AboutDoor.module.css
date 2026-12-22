@@ -1,0 +1,50 @@
+.door {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  min-height: 52px;
+  padding: 0 22px 0 18px;
+  font-size: 16px;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.door > :not(.frame) {
+  position: relative;
+}
+.eye {
+  width: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.iris {
+  fill: currentColor;
+  stroke: none;
+  transition: transform var(--t-base) var(--ease) 120ms;
+}
+.open {
+  opacity: 0;
+}
+.door:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+.door:is(:hover, :focus-visible) .open {
+  opacity: 1;
+}
+.door:is(:hover, :focus-visible) .shut {
+  opacity: 0;
+}
+.door:is(:hover, :focus-visible) .iris {
+  transform: translateX(6px);
+}
+.door :global(.arrow) {
+  transition: transform var(--t-base) var(--ease);
+}
+.door:hover :global(.arrow) {
+  transform: translateX(4px);
+}

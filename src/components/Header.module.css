@@ -150,9 +150,9 @@
   height: 34px;
   padding: 0 15px;
   border-radius: 999px;
-  font-size: 14px;
-  font-weight: 560;
-  letter-spacing: -0.02em;
+  /* 영문 장식 제목과 같은 글씨라 화면 제목과 한 벌로 보입니다. */
+  font: 400 19px/1 var(--font-serif);
+  letter-spacing: 0;
   white-space: nowrap;
   color: var(--text-2);
   transition: color 160ms var(--ease);
@@ -186,7 +186,7 @@
   }
   .link {
     padding: 0 11px;
-    font-size: 13.5px;
+    font-size: 18px;
   }
   .inner {
     gap: 8px;
@@ -195,7 +195,7 @@
 @media (max-width: 400px) {
   .link {
     padding: 0 var(--space-2);
-    font-size: 13px;
+    font-size: 17px;
   }
 }
 @media (max-width: 359px) {

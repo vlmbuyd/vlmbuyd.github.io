@@ -5,7 +5,7 @@ import HeroStory from '@/components/HeroStory';
 import WritingBento, { type BentoItem } from '@/components/WritingBento';
 import ProjectCard from '@/components/ProjectCard';
 import Contact from '@/components/Contact';
-import { AboutPath } from '@/components/AboutSections';
+import Journey from '@/components/Journey';
 import { artFor, getPosts, getProjects, toSummary, type PostSummary } from '@/lib/content';
 import { getBooks } from '@/lib/books';
 import '@/styles/home.css';
@@ -112,7 +112,7 @@ export default function Home() {
         </div>
         <WritingBento items={writing} label="반응이 좋았던 글과 최근 글" heads={['반응이 좋았던 글', '최근에 올린 글']} />
       </section>
-      <AboutPath />
+      <Journey />
       <Contact />
     </div>
   );

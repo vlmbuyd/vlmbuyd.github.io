@@ -1,0 +1,129 @@
+.head {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 12px;
+  padding-bottom: 34px;
+}
+.head h2 {
+  font-size: clamp(28px, 3.6vw, 44px);
+  letter-spacing: -0.045em;
+}
+.path {
+  position: relative;
+  margin: 0;
+  padding: 0 0 0 40px;
+  list-style: none;
+}
+.path > li {
+  position: relative;
+}
+/* 활동을 하나로 꿰는 연필 선. 화면에 들어오면 위에서부터 그어집니다. */
+.line {
+  position: absolute;
+  left: 9px;
+  top: 0;
+  width: 14px;
+  height: 100%;
+  overflow: visible;
+}
+.line path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  filter: url(#pencil);
+}
+.dot {
+  position: absolute;
+  left: -30px;
+  top: 34px;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: var(--bg);
+  transition: transform 500ms var(--spring), background-color var(--t-fast) var(--ease);
+}
+.path > li:is(:hover, :focus-within) .dot {
+  background: var(--accent);
+  transform: scale(1.35);
+}
+.row {
+  display: grid;
+  grid-template-columns: 164px 60px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  padding: 28px 0;
+}
+.period {
+  padding-top: 5px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.mark {
+  width: 56px;
+  height: 56px;
+}
+.text {
+  display: grid;
+  gap: 4px;
+}
+.kind {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.title {
+  font-size: clamp(19px, 2vw, 23px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  transition: color var(--t-fast) var(--ease);
+}
+.role {
+  font-size: 15px;
+  color: var(--text-2);
+}
+.summary {
+  max-width: 44em;
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--text-2);
+}
+.arrow {
+  display: inline-block;
+  color: var(--text-3);
+  font-weight: 400;
+  transition: transform var(--t-base) var(--ease), color var(--t-fast) var(--ease);
+}
+a.row:hover :is(.title, .arrow) {
+  color: var(--accent);
+}
+a.row:hover .arrow {
+  transform: translateX(4px);
+}
+@media (max-width: 820px) {
+  .path {
+    padding-left: 30px;
+  }
+  .line {
+    left: 0;
+  }
+  .row {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 10px 16px;
+    padding: 24px 0;
+  }
+  .period {
+    grid-column: 1 / -1;
+    padding: 0;
+  }
+  .mark {
+    width: 44px;
+    height: 44px;
+  }
+  .dot {
+    top: 27px;
+  }
+}
