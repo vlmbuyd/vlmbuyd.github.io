@@ -4,13 +4,14 @@
  */
 import { ARTICLE_TOPICS, JOURNAL_TOPICS, POPULAR_POSTS } from '@/data/site';
 import type { PostSummary } from './content';
+import type { PlanetId } from '@/components/Planet';
 
 /** 글 탭에서 묶음마다 먼저 보여 줄 최신 글 수. 개발은 4편, 회고는 6편이고 나머지는 전체 글에서 펼쳐 봅니다. */
 export const PREVIEW_COUNT: Record<'article' | 'journal', number> = { article: 4, journal: 6 };
 export const ALL_POSTS_HREF = '/posts/all';
 
 export type PostSection = 'article' | 'journal';
-export type PostTopic = { key: string; title: string; hint: string; color: string; motif: string; tags: readonly string[]; items: PostSummary[] };
+export type PostTopic = { key: string; title: string; hint: string; color: string; motif: string; planet?: PlanetId; tags: readonly string[]; items: PostSummary[] };
 
 /** 모든 묶음을 최근 글부터 놓습니다. 연재 글(knot 연재 4편, 3편 …)도 마지막 편부터 거꾸로 놓습니다. */
 export const byEpisode = (a: PostSummary, b: PostSummary) =>

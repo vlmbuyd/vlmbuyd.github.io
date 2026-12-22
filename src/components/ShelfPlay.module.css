@@ -1,0 +1,52 @@
+/* 책꽂이 앞의 놀이터. 책등보다 앞, 펼친 카드보다 뒤에 두어 손님이 카드 뒤로 숨을 수 있게 합니다. */
+.stage {
+  --yard: 60px;
+  position: absolute;
+  inset: calc(var(--yard) * -1) 0 0;
+  z-index: 1;
+  pointer-events: none;
+}
+/* 거미줄은 위로 갈수록 옅어져, 허공 어딘가에 붙은 것처럼 보입니다. */
+.air {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask: linear-gradient(transparent, #000 52px);
+  mask: linear-gradient(transparent, #000 52px);
+}
+/* 책 윗면. 아래로 내려가면 책 뒤로 숨은 것처럼 잘립니다. */
+.roof {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--yard) + 3px);
+  overflow: hidden;
+}
+.swing,
+.hang,
+.cat {
+  position: absolute;
+  opacity: 0;
+}
+.swing,
+.hang {
+  width: 24px;
+  margin-left: -12px;
+}
+.hang {
+  top: -300px;
+}
+.guest {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+}
+.cat {
+  left: 0;
+  bottom: -3px;
+  transform-origin: 50% 90%;
+}
+@media (max-width: 720px), (prefers-reduced-motion: reduce) {
+  .stage {
+    display: none;
+  }
+}

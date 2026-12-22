@@ -81,9 +81,9 @@ export const ARTICLE_TOPICS = [
  */
 export const POPULAR_POSTS = ['사용자의-84는-어디서-떠났을까', '아무도-대신-치러줄-수-없는-시험', '디자이너도-기획자도-믿지-않는-아키텍처'];
 
-/** 회고는 우아한테크코스에서 쓴 회고와, 그 밖에 떠도는 생각들로 나눕니다. */
+/** 회고는 우아한테크코스에서 쓴 회고와, 그 밖에 떠도는 생각들로 나눕니다. planet 을 적으면 표지에 낙서 대신 그 행성이(src/components/Planet.tsx)를 놓습니다. */
 export const JOURNAL_TOPICS = [
-  { key: 'woowa', title: '우아한테크코스', hint: copy['/posts']['우아한테크코스'], color: 'ochre', motif: 'topicpack', tags: ['우아한테크코스'] },
+  { key: 'woowa', title: '우아한테크코스', hint: copy['/posts']['우아한테크코스'], color: 'ochre', motif: 'ringplanet', planet: 'laptop', tags: ['우아한테크코스'] },
   { key: 'else', title: '떠도는 생각들', hint: copy['/posts']['떠도는 생각들'], color: 'sky', motif: 'topicbottle', tags: [] as string[] },
 ] as const;
 

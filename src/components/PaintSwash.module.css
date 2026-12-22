@@ -1,31 +1,48 @@
 /* 붓칠은 테두리 없이 물감 자국의 끝으로만 모양이 정해집니다. */
+.brush {
+  /* 붓끝이 칸 밖으로 조금 튀어나가도 잘리지 않게 가림막을 사방으로 넓혀 둡니다. */
+  --bleed: 28px;
+  position: absolute;
+  inset: calc(var(--bleed) * -1);
+  pointer-events: none;
+}
 .swash {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: var(--bleed);
+  width: calc(100% - var(--bleed) * 2);
+  height: calc(100% - var(--bleed) * 2);
   overflow: visible;
   fill: none;
   stroke: var(--swash);
   opacity: 0.27;
-  pointer-events: none;
   filter: url(#pencil);
 }
 /* 겹친 자리가 줄무늬로 도드라져 제목을 방해하지 않게, 결만 느껴질 만큼만 차이를 둡니다. */
 .pass {
   opacity: 0.84;
 }
-/* 처음 펼칠 때 붓을 위에서부터 한 번씩, 왼쪽에서 오른쪽으로 긋습니다. */
+/*
+ * 붓 한 번에 쓱. 갈라진 붓끝(--head)이 왼쪽에서 오른쪽으로 지나가며 물감을 남깁니다.
+ * 힘을 줘 빠르게 나가다가 끝에서 천천히 멈추고, 젖은 물감은 짙었다가 마르면서 옅어집니다.
+ */
 @media (prefers-reduced-motion: no-preference) {
-  .pass {
-    animation: swash-on 620ms var(--ease) calc(var(--i) * 110ms) backwards;
+  .brush {
+    -webkit-mask: var(--head) 0 0 / 150% 100% no-repeat;
+    mask: var(--head) 0 0 / 150% 100% no-repeat;
+    animation: brush-by 1400ms cubic-bezier(0.34, 0.08, 0.18, 1) backwards;
+  }
+  .swash {
+    animation: paint-dry 1500ms var(--ease) 260ms backwards;
   }
 }
-@keyframes swash-on {
+@keyframes brush-by {
   from {
-    clip-path: inset(-20% 100% -20% -10%);
+    -webkit-mask-position: 264% 0;
+    mask-position: 264% 0;
   }
-  to {
-    clip-path: inset(-20% -10% -20% -10%);
+}
+@keyframes paint-dry {
+  from {
+    opacity: 0.44;
   }
 }

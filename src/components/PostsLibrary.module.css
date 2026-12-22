@@ -2,7 +2,8 @@
 /* --topic 은 연 묶음의 색연필 색입니다. 묶음을 열지 않았을 때는 포인트 색을 씁니다. */
 .page {
   --topic: var(--accent);
-  width: min(100% - 40px, 1320px);
+  /* 머리말, 글 탭과 같은 선에서 시작하고 끝납니다. 이 페이지만 넓히지 않습니다. */
+  width: min(100% - 40px, var(--wrap));
   margin-inline: auto;
   padding: 40px 0 150px;
 }
@@ -135,6 +136,11 @@
 .featureTags {
   margin-top: 4px;
 }
+.featureMedia {
+  position: relative;
+  display: grid;
+  min-height: 0;
+}
 .media {
   position: relative;
   display: block;
@@ -170,7 +176,7 @@
   min-height: 300px;
 }
 .spot .featureText {
-  padding: 30px 24px 30px 34px;
+  padding: 30px 40px 30px 32px;
 }
 .spot .media > :global(:is(.thumb, .torn-print)) {
   inset: 20px 20px 20px 0;
@@ -178,7 +184,7 @@
 .spot .featureTitle {
   font-family: var(--font-serif);
   font-weight: 400;
-  font-size: clamp(26px, 2.6vw, 34px);
+  font-size: clamp(25px, 2.4vw, 31px);
   line-height: 1.28;
   letter-spacing: -0.05em;
 }
@@ -237,11 +243,12 @@
  * --card-w 는 줄 너비에서 책등, 줄 묶음, 사이 간격을 뺀 값입니다. 아래 폭 변수를 바꾸면 셈도 함께 맞춰집니다.
  */
 .shelfRow {
+  position: relative;
   --t-book: 640ms;
   --spine-w: 18px;
   --spine-open: 42px;
-  --gap: 12px;
-  --lines-w: 28px;
+  --gap: 11px;
+  --lines-w: 24px;
   --card-w: calc(100cqw - (var(--slots, 5) - 1) * var(--spine-w) - (var(--slots, 5) + 1) * var(--lines-w) - 2 * var(--slots, 5) * var(--gap));
   /* 색연필로 위아래로 문질러 칠한 결. 가장자리도 자로 자른 듯 곧지 않고 살짝 흔들립니다. */
   --crayon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 400' preserveAspectRatio='none'%3E%3Cfilter id='c' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .012' numOctaves='2' seed='4' result='w'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='w' scale='7' xChannelSelector='R' yChannelSelector='G' result='e'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .03' numOctaves='3' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.7 1.72'/%3E%3CfeComposite in2='e' operator='in'/%3E%3C/filter%3E%3Cg filter='url(%23c)'%3E%3Cpath fill='none' d='M0 0h40v400H0z'/%3E%3Cpath d='M3 5h34v390H3z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
@@ -288,6 +295,7 @@
     transform 420ms var(--spring);
 }
 .slot[data-active] {
+  z-index: 2;
   flex-grow: 1;
   border-radius: 18px;
 }
@@ -377,32 +385,71 @@
 .spine:is(:hover, :focus-visible)::after {
   opacity: 1;
 }
-/* 책등에 세로로 적은 제목. 글자는 검정이 아니라 책등 색을 먹으로 누른 색연필로 적습니다. 평소에는 색만 보이고, 손을 올려 책등이 두꺼워지면 드러납니다. */
-.spineTitle {
-  position: absolute;
-  inset: 16px 0;
-  overflow: hidden;
-  writing-mode: vertical-rl;
-  z-index: 1;
-  color: color-mix(in oklab, var(--spine) 20%, var(--ink));
-  filter: url(#pencil-fine);
-  font-size: 22px;
-  line-height: var(--spine-open);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  opacity: 0;
-  transform: translateY(8px);
-  transition:
-    opacity 140ms var(--ease),
-    transform 300ms var(--ease);
-}
 .slot:not([data-active]):has(.spine:is(:hover, :focus-visible)) {
   flex-basis: var(--spine-open);
 }
-.spine:is(:hover, :focus-visible) .spineTitle {
-  opacity: 1;
-  transform: none;
-  transition-delay: 130ms;
+/* 책에서 튀어나온 낙서 쪽지. 썸네일과 같은 먹색 종이에 연필로 두르고, 칠은 그 책등 색으로 합니다. */
+.peekSpot {
+  position: absolute;
+  left: var(--x);
+  top: var(--from, 45%);
+  z-index: 3;
+  width: 124px;
+  margin: -62px 0 0 -62px;
+  pointer-events: none;
+}
+.peek {
+  --sketch-fill: var(--bg-soft);
+  --sketch-ink: color-mix(in oklab, var(--spine) 62%, var(--text-3));
+  --peek-paper: var(--paper-raised);
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  aspect-ratio: 1;
+  padding: 11px;
+  rotate: var(--turn, -4deg);
+}
+.peek > :global(.doodle-svg) {
+  position: relative;
+  grid-area: 1 / 1;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+/* 사진을 쓰는 회고의 카드에서는 사진 귀퉁이에 같은 쪽지를 붙입니다. 사진은 그대로 주인공입니다. */
+.sticker {
+  position: absolute;
+  left: -30px;
+  bottom: 6px;
+  z-index: 1;
+  width: 104px;
+  padding: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .peekSpot .peek {
+    animation: peek-out 460ms var(--spring) backwards;
+  }
+  .slot[data-active] .sticker {
+    animation: peek-out 560ms var(--spring) 620ms backwards;
+  }
+  .peek:global(.is-in) .peekAccent {
+    animation: peek-nod 1.7s var(--ease-in-out) 1.2s infinite alternate;
+  }
+}
+@keyframes peek-out {
+  from {
+    opacity: 0;
+    transform: translateY(16px) rotate(9deg) scale(0.42);
+  }
+}
+@keyframes peek-nod {
+  from {
+    transform: translate(-1.5%, 1%) rotate(-1.4deg);
+  }
+  to {
+    transform: translate(2%, -3.5%) rotate(2deg);
+  }
 }
 /* 처음 보일 때 책등이 차례로 한 번 들썩입니다. */
 .shelfRow[data-woke] .slot:not([data-active]) {
@@ -519,9 +566,59 @@
     background-color 260ms var(--ease);
 }
 .dots button[aria-current]::before {
-  width: 18px;
+  width: 26px;
+  opacity: 0.45;
+}
+.dots button {
+  position: relative;
+}
+.dots button[aria-current] {
+  width: 34px;
+}
+/* 다음 책으로 넘어갈 때까지 남은 시간만큼 점이 채워집니다. */
+.tick {
+  position: absolute;
+  left: 4px;
+  top: calc(50% - 3px);
+  width: 26px;
+  height: 6px;
+  border-radius: 999px;
   background: var(--text);
-  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tick {
+    animation: tick var(--t-turn, 8s) linear both;
+  }
+  .dots[data-paused] .tick {
+    animation-play-state: paused;
+  }
+}
+@keyframes tick {
+  from {
+    clip-path: inset(0 100% 0 0 round 999px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 999px);
+  }
+}
+.dots .hold {
+  margin-left: 6px;
+  color: var(--text-3);
+  transition: color 200ms var(--ease);
+}
+.dots .hold::before {
+  content: none;
+}
+.dots .hold:hover {
+  color: var(--text);
+}
+.hold svg {
+  width: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* 개발, 회고 머리와 태그 */
@@ -565,7 +662,8 @@
   gap: 24px;
   min-height: 208px;
   margin-bottom: clamp(28px, 3.4vw, 44px);
-  padding: 18px clamp(24px, 5vw, 72px) 18px clamp(24px, 3.6vw, 48px);
+  /* 붓칠의 갈라진 끝(왼쪽 약 5%, 오른쪽 약 9%)에서 글자와 낙서를 충분히 안쪽으로 들입니다. */
+  padding: 22px clamp(40px, 12.5%, 142px) 22px clamp(30px, 8.4%, 94px);
   color: var(--text);
   scroll-margin-top: calc(var(--header-h) + 16px);
   transition:
@@ -579,18 +677,6 @@
   opacity: 0;
   transform: translateY(10px);
 }
-/* 왼쪽부터 쓱 칠해집니다. */
-.cover[data-phase='in'] :is(.coverPaper, .coverCrayon) {
-  animation: paintIn 760ms var(--ease-in-out) backwards;
-}
-@keyframes paintIn {
-  from {
-    clip-path: inset(-4% 100% -4% -2%);
-  }
-  to {
-    clip-path: inset(-4% -2% -4% -2%);
-  }
-}
 .coverText {
   position: relative;
   display: grid;
@@ -598,13 +684,13 @@
   min-width: 0;
 }
 .cover[data-phase='in'] .coverText > * {
-  animation: rise 620ms var(--ease) 240ms backwards;
+  animation: rise 720ms var(--ease) 300ms backwards;
 }
 .cover[data-phase='in'] .coverText > :nth-child(2) {
-  animation-delay: 310ms;
+  animation-delay: 370ms;
 }
 .cover[data-phase='in'] .coverText > :nth-child(3) {
-  animation-delay: 380ms;
+  animation-delay: 450ms;
 }
 .coverKind {
   margin: 0;
@@ -634,7 +720,17 @@
 }
 /* 표지가 칠해진 뒤에 낙서를 긋습니다. 점선은 따로 그어지지 않으므로 그림째로 기다리게 합니다. */
 .cover[data-phase='in'] .coverArt {
-  animation: fadeIn 260ms var(--ease) 480ms backwards;
+  animation: fadeIn 420ms var(--ease) 660ms backwards;
+}
+/* 우아한테크코스는 낙서 대신 행성이를 놓습니다. 몸통을 다른 낙서처럼 색연필로 꽉 칠합니다. */
+.coverPlanet {
+  display: block;
+  width: 100%;
+}
+.coverPlanet > :first-child {
+  background: color-mix(in oklab, var(--topic) 72%, var(--ink));
+  opacity: 1;
+  translate: 2px 1.5px;
 }
 .coverArt svg {
   display: block;
@@ -801,8 +897,8 @@
 /* 묶음 영역: 왼쪽에 독, 오른쪽에 글 */
 .drawer {
   display: grid;
-  grid-template-columns: 176px minmax(0, 1fr);
-  gap: clamp(28px, 3.4vw, 48px);
+  grid-template-columns: 172px minmax(0, 1fr);
+  gap: clamp(24px, 2.8vw, 36px);
   align-items: start;
 }
 .main {
@@ -870,17 +966,39 @@
   position: relative;
   isolation: isolate;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 14px;
-  padding: 2px 6px 12px;
+  gap: 0 18px;
+  padding: 0 6px 10px;
+}
+/* 전체는 개발과 회고를 아우르는 윗단입니다. 한 줄을 혼자 쓰고, 연필 선 아래에 개발과 회고를 나란히 둡니다. */
+.switchAll {
+  flex: 0 0 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 9px;
+  padding-bottom: 11px;
+}
+.switchAll::before {
+  position: absolute;
+  inset: auto -2px 0;
+  height: 1.5px;
+  content: '';
+  border-radius: 40% 60% 55% 45%;
+  background: color-mix(in srgb, var(--text-3) 38%, transparent);
+  transform: rotate(0.5deg);
+}
+.switchWord {
+  position: relative;
 }
 /* 개발과 회고 사이를 연필로 쓱 그은 짧은 빗금으로 나눕니다. */
-.switchItem + .switchItem::before {
+.switchItem:not(.switchAll) + .switchItem::before {
   position: absolute;
-  left: -9px;
+  left: -10px;
   top: 50%;
   width: 1.5px;
-  height: 15px;
+  height: 13px;
   content: '';
   border-radius: 2px;
   background: var(--line-strong);
@@ -900,8 +1018,8 @@
   position: relative;
   padding: 4px 1px;
   color: var(--text-3);
-  font-size: 16px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 600;
   letter-spacing: -0.02em;
   transition: color 320ms var(--ease);
 }
@@ -909,9 +1027,14 @@
 .switchItem[aria-selected='true'] {
   color: var(--text);
 }
-.switchItem::after {
+.switchItem.switchAll {
+  padding: 4px 1px 11px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.switchWord::after {
   position: absolute;
-  inset: auto -4px 3px;
+  inset: auto -4px 0;
   height: 9px;
   content: '';
   border-radius: 65% 28% 40% 28%;
@@ -922,7 +1045,7 @@
   transition: transform 290ms var(--ease);
   z-index: -1;
 }
-.switchItem[aria-selected='true']::after {
+.switchItem[aria-selected='true'] .switchWord::after {
   transform: scaleX(1) rotate(-1.5deg);
   transition-duration: 420ms;
 }
@@ -1035,8 +1158,25 @@
   }
   .switch {
     flex: none;
-    gap: 12px;
+    flex-wrap: nowrap;
+    gap: 14px;
     padding: 0 4px;
+  }
+  /* 한 줄로 눕히면 전체 옆에 넓은 틈과 세로 선을 두어 개발, 회고와 나눕니다. */
+  .switchItem.switchAll {
+    flex: none;
+    margin: 0 10px 0 0;
+    padding: 4px 1px;
+    font-size: 15.5px;
+  }
+  .switchAll::before {
+    inset: 50% -13px auto auto;
+    width: 1.5px;
+    height: 20px;
+    transform: translateY(-50%);
+  }
+  .switchAll .chipNo {
+    display: none;
   }
   /* 개발, 회고와 묶음 목록 사이도 연필 빗금 하나로 나눕니다. */
   .switch::after {
@@ -1108,6 +1248,10 @@
     order: -1;
     aspect-ratio: 16 / 10;
   }
+  .sticker {
+    left: 8px;
+    width: 92px;
+  }
   .media > :global(:is(.thumb, .torn-print)),
   .spot .media > :global(:is(.thumb, .torn-print)) {
     inset: 14px;
@@ -1160,6 +1304,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .dots .hold {
+    display: none;
+  }
   .spotHint,
   .dock,
   .chips .chip,
@@ -1172,11 +1319,10 @@
   .slot,
   .slotCard,
   .spine,
-  .spineTitle,
   .back svg,
   .shelves,
   .cover,
-  .switchItem::after,
+  .switchWord::after,
   .chipPill {
     transition: none !important;
   }
