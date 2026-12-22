@@ -116,6 +116,15 @@ test('새 앱은 이 저장소의 파일이고 값이 적혀 있을 때만 받�
   assert.throws(() => update.bundleOf('/usr/bin/electron', 'linux'), /설치한 Mac 앱/);
 });
 
+test('업데이트 확인은 토큰이 거절되거나 연결이 끊겨도 다시 해 본다', async () => {
+  const asked = [];
+  const list = async (_url, { headers }) => (asked.push(headers.Authorization), new Response('[{"tag_name":"desktop-v0.9.0"}]', { status: headers.Authorization ? 401 : 200 }));
+  const broken = async () => { throw new Error('ERR_CONNECTION_CLOSED'); };
+  assert.equal((await update.check('0.8.0', [broken, list], 'old')).version, '0.9.0');
+  assert.deepEqual(asked, ['Bearer old', undefined]);
+  await assert.rejects(update.check('0.8.0', [broken, broken]), /확인하지 못했어요/);
+});
+
 test('받은 앱이 다르면 지금 앱을 그대로 두고, 맞으면 바꿔 끼운다', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'update-'));
   t.after(() => fs.rmSync(dir, { recursive: true }));
@@ -131,12 +140,14 @@ test('받은 앱이 다르면 지금 앱을 그대로 두고, 맞으면 바꿔 �
   const get = async () => new Response(body);
   const seen = [];
 
-  await assert.rejects(update.prepare(release('0'.repeat(64)), bundle, get, () => {}), /릴리즈와 달라서/);
-  await assert.rejects(update.prepare(release('0'.repeat(64)), bundle, async () => new Response('', { status: 500 }), () => {}), /받지 못했어요/);
+  await assert.rejects(update.prepare(release('0'.repeat(64)), bundle, [get], () => {}), /릴리즈와 달라서/);
+  await assert.rejects(update.prepare(release('0'.repeat(64)), bundle, [async () => new Response('', { status: 500 })], () => {}), /받지 못했어요/);
   assert.deepEqual([now(), fs.readdirSync(dir)], ['old', ['Blog.app']]);
 
+  // 받다가 끊기면 다른 방법으로 처음부터 다시 받습니다.
+  const cut = async () => new Response(new ReadableStream({ start: (c) => (c.enqueue(body.subarray(0, 3)), c.error(new Error('ERR_CONNECTION_CLOSED'))) }));
   const sha = createHash('sha256').update(body).digest('hex');
-  const staged = await update.prepare(release(sha), bundle, get, (n) => seen.push(n));
+  const staged = await update.prepare(release(sha), bundle, [cut, get], (n) => seen.push(n));
   assert.deepEqual([now(), seen.at(-1)], ['old', 100]);
   assert.throws(() => update.swap({ ...staged, next: path.join(dir, 'missing') }));
   assert.equal(now(), 'old');

@@ -107,14 +107,15 @@ function installBridge() {
     return shell.openPath(vaultPath());
   });
   handle('version', () => app.getVersion());
-  handle('update', () => update.check(app.getVersion(), net.fetch));
+  const ways = [fetch, net.fetch, fetch];
+  handle('update', () => update.check(app.getVersion(), ways, secret));
   handle('update-install', async () => {
     if (updating || staged) return { error: '이미 업데이트하고 있어요.' };
     updating = true;
     try {
-      const release = await update.check(app.getVersion(), net.fetch);
+      const release = await update.check(app.getVersion(), ways, secret);
       if (!release) return { latest: true };
-      staged = await update.prepare(release, update.bundleOf(process.execPath), net.fetch, percent => send('update-progress', percent));
+      staged = await update.prepare(release, update.bundleOf(process.execPath), ways, percent => send('update-progress', percent));
       // 창을 닫을 때와 같은 길로 저장하고 나갑니다. 저장하지 못했으면 그대로 남습니다.
       if (win) win.close();
       return { version: release.version };

@@ -1,5 +1,5 @@
 // 앱을 진짜 GitHub와 블로그 대신 이 기기 안의 가짜 서버에 잇습니다. 실제 저장소에는 아무것도 쓰지 않습니다.
-const { app } = require('electron');
+const { app, net } = require('electron');
 const { execFileSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
 const fs = require('node:fs');
@@ -118,6 +118,8 @@ function start() {
   }).listen(0);
 
   for (const [name, value] of [['host-resolver-rules', `MAP * 127.0.0.1:${server.address().port}`], ['ignore-certificate-errors'], ['no-proxy-server'], ['password-store', 'basic']]) app.commandLine.appendSwitch(name, value);
+  // Node의 fetch 는 위 설정을 따르지 않으므로, 진짜 GitHub에 묻지 않게 같은 길로 보냅니다.
+  globalThis.fetch = (url, init) => net.fetch(url, init);
   app.on('quit', () => {
     server.close();
     fs.rmSync(profile, { recursive: true, force: true });
