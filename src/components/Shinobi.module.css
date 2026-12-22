@@ -1,0 +1,279 @@
+/* 밤손님 닌자. 색은 모두 사이트의 색연필 색에서 가져오고, 바탕이 어두워도 보이게 가장자리를 연필로 두릅니다. */
+.svg {
+  --ninja-red: color-mix(in oklab, var(--pencil-clay) 30%, red);
+  --ninja-ink: color-mix(in oklab, var(--pencil-lavender) 12%, black);
+  --ninja-garb: color-mix(in oklab, var(--pencil-blue) 10%, var(--ink));
+  --ninja-scarf: color-mix(in oklab, var(--pencil-clay) 78%, var(--ink));
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.garb,
+.hair,
+.skin,
+.cloth,
+.scarf,
+.sash,
+.band {
+  stroke: var(--graphite);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+.garb,
+.cloth,
+.band {
+  fill: var(--ninja-garb);
+}
+.hair {
+  fill: var(--ninja-ink);
+}
+.skin {
+  fill: color-mix(in oklab, var(--pencil-ochre) 24%, var(--photo-paper));
+  stroke: var(--ninja-ink);
+}
+.scarf {
+  fill: var(--ninja-scarf);
+}
+.sash {
+  fill: color-mix(in oklab, var(--pencil-lavender) 22%, var(--ninja-garb));
+}
+/* 이마 가리개 쇠판. 몸에서 가장 밝은 자리라 멀리서도 머리띠로 읽힙니다. */
+.plate {
+  fill: color-mix(in oklab, var(--pencil-sky) 22%, var(--photo-paper));
+  stroke: var(--ninja-ink);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.mark {
+  fill: var(--ninja-ink);
+}
+.markRing {
+  fill: none;
+  stroke: var(--ninja-ink);
+  stroke-width: 1.1;
+}
+.line,
+.wrap {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+.wrap {
+  stroke: color-mix(in oklab, var(--pencil-oat) 70%, var(--photo-paper));
+  opacity: 0.8;
+}
+.eyeDark {
+  fill: var(--ninja-ink);
+}
+/* 붉어진 눈. 평소에는 꺼 두었다가 사라지기 직전에만 켭니다. */
+.red {
+  opacity: 0;
+}
+.glowStop {
+  stop-color: var(--ninja-red);
+}
+.eyeRed {
+  fill: var(--ninja-red);
+  stroke: var(--ninja-ink);
+  stroke-width: 0.8;
+}
+.eyeHot {
+  fill: color-mix(in oklab, var(--pencil-ochre) 40%, white);
+}
+.body,
+.arm {
+  transform-box: view-box;
+}
+.body {
+  transform-origin: 52% 98%;
+}
+.red {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.arm {
+  transform-origin: 63px 63px;
+}
+.puff,
+.figure,
+.fire,
+.star,
+.birdBox {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+}
+.figure {
+  width: 100%;
+  transform-origin: 52% 100%;
+}
+.puff {
+  left: -20%;
+  top: 8%;
+  width: 140%;
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+/* 불길은 복면 앞, 입 자리에서 뻗어 나옵니다. */
+.fire,
+.emberDot {
+  left: 66%;
+  top: 37%;
+}
+.fire {
+  width: 214%;
+  height: 0;
+  transform-origin: 0 50%;
+}
+.flame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: 0 -50%;
+  transform-origin: 0 50%;
+}
+.flameOut {
+  fill: color-mix(in oklab, var(--ninja-red) 58%, var(--pencil-clay));
+}
+.flameMid {
+  fill: color-mix(in oklab, var(--ninja-red) 26%, var(--pencil-ochre));
+}
+.flameIn {
+  fill: color-mix(in oklab, var(--pencil-ochre) 46%, var(--photo-paper));
+}
+.glow {
+  position: absolute;
+  left: -8%;
+  top: 0;
+  width: 122%;
+  aspect-ratio: 1.7;
+  translate: 0 -50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--pencil-ochre) 34%, transparent), color-mix(in srgb, var(--pencil-clay) 16%, transparent) 55%, transparent);
+}
+.emberDot,
+.trail,
+.hit,
+.feather {
+  position: absolute;
+  opacity: 0;
+}
+.emberDot {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--pencil-ochre);
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--pencil-clay) 80%, transparent);
+}
+.star,
+.hit {
+  left: 74%;
+  top: 66%;
+  width: 12px;
+}
+/* 표창이 지나간 빛줄기. 손에서 멀어질수록 밝습니다. */
+.trail {
+  left: calc(74% + 6px);
+  top: calc(66% + 6px);
+  width: 100px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--pencil-sky) 80%, transparent));
+  transform-origin: 0 50%;
+}
+.steel {
+  fill: color-mix(in oklab, var(--pencil-sky) 18%, var(--graphite));
+  stroke: var(--ninja-ink);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.hole {
+  fill: var(--ninja-ink);
+}
+.hit {
+  fill: color-mix(in oklab, var(--pencil-sky) 40%, var(--photo-paper));
+}
+.feather {
+  left: 46%;
+  top: 44%;
+  width: 7px;
+  fill: var(--ninja-ink);
+  stroke: var(--graphite);
+  stroke-width: 0.9;
+}
+.birdBox {
+  left: 38%;
+  top: 40%;
+}
+.crow {
+  fill: var(--ninja-ink);
+  stroke: var(--graphite);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+.crowEye {
+  fill: var(--ninja-red);
+}
+.ties,
+.tail {
+  transform-box: view-box;
+}
+.ties {
+  transform-origin: 36px 24px;
+}
+.tail {
+  transform-origin: 40px 58px;
+}
+.flap {
+  transform-origin: 2px -1px;
+}
+/* 놀러 온 동안에만 날갯짓하고, 끈과 목도리가 나부끼고, 불길이 일렁입니다. */
+[data-on] .flap {
+  animation: flap 170ms ease-in-out infinite alternate;
+  animation-delay: inherit;
+}
+[data-on] .ties {
+  animation: flutter 620ms ease-in-out infinite alternate;
+}
+[data-on] .tail {
+  animation: flutter 780ms ease-in-out -200ms infinite alternate;
+}
+[data-on] .flame {
+  animation: lick 230ms ease-in-out infinite alternate;
+}
+[data-on] .flameMid {
+  animation-duration: 180ms;
+  animation-delay: -90ms;
+}
+[data-on] .flameIn {
+  animation-duration: 140ms;
+  animation-delay: -50ms;
+}
+@keyframes flutter {
+  from {
+    transform: rotate(-5deg) scaleX(0.96);
+  }
+  to {
+    transform: rotate(7deg) scaleX(1.04);
+  }
+}
+@keyframes flap {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(-0.55);
+  }
+}
+@keyframes lick {
+  from {
+    transform: scale(0.96, 0.88) skewY(-2.4deg);
+  }
+  to {
+    transform: scale(1.03, 1.12) skewY(2.4deg);
+  }
+}
