@@ -24,7 +24,7 @@
 }
 
 /*
- * 14초에 한 바퀴: 하던 일을 하다가(0~50%), 고개를 들고(55~88%), 다시 돌아옵니다.
+ * 책과 공책은 14초에 한 바퀴: 하던 일을 하다가(0~50%), 고개를 들고(55~88%), 다시 돌아옵니다.
  * 고개, 눈, 책장, 손, 생각 구름이 같은 시계를 씁니다. 길이는 --cycle 한 곳에서 바꿉니다.
  */
 .headLying {
@@ -146,33 +146,10 @@
   transform-origin: 25% 52%;
 }
 .laptop .arm {
-  animation: type var(--cycle) steps(1) infinite;
-}
-@keyframes type {
-  0%,
-  6%,
-  12%,
-  18%,
-  26%,
-  32%,
-  38%,
-  44%,
-  50%,
-  100% {
-    transform: rotate(0);
-  }
-  3%,
-  9%,
-  15%,
-  29%,
-  35%,
-  41%,
-  47% {
-    transform: rotate(-4deg);
-  }
+  animation: tap 420ms steps(1) infinite;
 }
 .code {
-  animation: code calc(var(--cycle) / 4) steps(1) infinite;
+  animation: code calc(var(--cycle) / 5) steps(1) infinite;
 }
 .code:nth-child(2) {
   animation-name: code2;
@@ -234,6 +211,264 @@
   }
   50% {
     transform: rotate(-4deg);
+  }
+}
+
+/*
+ * 노트북 앞의 하루. 20초에 한 바퀴입니다.
+ * 두드리기(0~54%) → 버그(54%) → 머리를 긁적이며 낙서가 엉킴(58~78%) → 전구가 켜지며 해결(79~92%) → 다시 두드리기
+ * 아래 장면들은 모두 같은 시계를 쓰므로, 때를 옮길 때는 같은 퍼센트를 함께 고칩니다.
+ */
+.laptop {
+  --cycle: 20s;
+  --bug: color-mix(in oklab, var(--pencil-rose) 40%, red);
+}
+.busy {
+  animation: busy var(--cycle) steps(1) infinite;
+}
+@keyframes busy {
+  0%,
+  92%,
+  100% {
+    opacity: 1;
+  }
+  54% {
+    opacity: 0;
+  }
+}
+.still {
+  opacity: 0;
+  animation: still var(--cycle) steps(1) infinite;
+}
+@keyframes still {
+  0%,
+  58%,
+  92%,
+  100% {
+    opacity: 0;
+  }
+  54%,
+  78% {
+    opacity: 1;
+  }
+}
+.stuck,
+.eyeStuck {
+  opacity: 0;
+  animation: stuck var(--cycle) steps(1) infinite;
+}
+@keyframes stuck {
+  0%,
+  78%,
+  100% {
+    opacity: 0;
+  }
+  58% {
+    opacity: 1;
+  }
+}
+.scratch {
+  transform-origin: 3% 38%;
+  animation: scratch 380ms steps(1) infinite;
+}
+@keyframes scratch {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-6deg);
+  }
+}
+.eyeSolved,
+.solved {
+  opacity: 0;
+  animation: solved var(--cycle) steps(1) infinite;
+}
+@keyframes solved {
+  0%,
+  92%,
+  100% {
+    opacity: 0;
+  }
+  78% {
+    opacity: 1;
+  }
+}
+.laptop .eyeUp {
+  animation: none;
+}
+.laptop .eyeDown {
+  animation-name: eyeWork;
+}
+@keyframes eyeWork {
+  0%,
+  92%,
+  100% {
+    opacity: 1;
+  }
+  58% {
+    opacity: 0;
+  }
+}
+/* 두드릴 때는 고개를 조금씩 끄덕이고, 버그에 움찔한 뒤 도리질하다가, 전구가 켜지면 고개를 듭니다. */
+.laptop .head {
+  animation-name: mood;
+}
+@keyframes mood {
+  0%,
+  12%,
+  24%,
+  36%,
+  48%,
+  53.6%,
+  96%,
+  100% {
+    transform: rotate(6deg);
+  }
+  6%,
+  18%,
+  30%,
+  42% {
+    transform: rotate(3deg);
+  }
+  54.6%,
+  57% {
+    transform: rotate(-9deg);
+  }
+  60%,
+  64%,
+  68%,
+  72%,
+  76% {
+    transform: rotate(11deg);
+  }
+  62%,
+  66%,
+  70%,
+  74%,
+  78% {
+    transform: rotate(4deg);
+  }
+  80%,
+  91% {
+    transform: rotate(-17deg);
+  }
+}
+.bug {
+  opacity: 0;
+  animation: bug var(--cycle) steps(1) infinite;
+}
+@keyframes bug {
+  0%,
+  55%,
+  57%,
+  78%,
+  100% {
+    opacity: 0;
+  }
+  54%,
+  56%,
+  58% {
+    opacity: 1;
+  }
+}
+.redScreen {
+  fill: var(--bug);
+  stroke-width: 3.7;
+}
+.sitter .red {
+  stroke: var(--bug);
+}
+.sitter .check {
+  stroke: var(--text);
+}
+/* 한 획으로 엉키며 그려졌다가, 해결되면 처음부터 풀려 사라집니다. */
+.tangle {
+  opacity: 0;
+  transform-origin: 32% -12%;
+  animation:
+    tangleOn var(--cycle) steps(1) infinite,
+    fret 480ms steps(1) infinite;
+}
+.tangle path {
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+  animation: tangle var(--cycle) linear infinite;
+}
+@keyframes tangleOn {
+  0%,
+  79%,
+  100% {
+    opacity: 0;
+  }
+  58% {
+    opacity: 1;
+  }
+}
+@keyframes tangle {
+  0%,
+  58% {
+    stroke-dashoffset: 1;
+  }
+  72%,
+  76.5% {
+    stroke-dashoffset: 0;
+  }
+  79%,
+  100% {
+    stroke-dashoffset: -1;
+  }
+}
+@keyframes fret {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  33% {
+    transform: rotate(3deg) translate(0.5px, -0.5px);
+  }
+  66% {
+    transform: rotate(-3deg) translate(-0.5px, 0.5px);
+  }
+}
+.bulb {
+  opacity: 0;
+  transform-origin: 34% 0;
+  animation: bulb var(--cycle) var(--ease) infinite;
+}
+@keyframes bulb {
+  0%,
+  79% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  80.2% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  81.4%,
+  90.5% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  92%,
+  100% {
+    opacity: 0;
+    transform: translateY(-3px) scale(1);
+  }
+}
+.sitter .shine {
+  stroke: var(--pencil-ochre);
+  animation: shine 700ms steps(1) infinite;
+}
+@keyframes shine {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.35;
   }
 }
 

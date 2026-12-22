@@ -3,6 +3,8 @@
   align-items: flex-end;
   gap: 16px;
   width: fit-content;
+  /* 작은 사람 머리 위로 낙서와 전구가 떠오를 자리 */
+  padding-top: 14px;
   color: var(--text);
 }
 .sitter {
