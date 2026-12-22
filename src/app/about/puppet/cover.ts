@@ -9,7 +9,7 @@ import { Person, SIT, STAND, lapOf, laptop, onKeys, spark, zzz, type Pose } from
 
 const LEGS: Partial<Pose> = { rx: SIT.rx, ry: SIT.ry, ax: SIT.ax, ay: SIT.ay, aa: 0, bx: SIT.bx, by: SIT.by, ba: 0, thigh: SIT.thigh, shin: SIT.shin, far: SIT.far, fold: 0 };
 const TYPE: Partial<Pose> = { tilt: SIT.tilt, curve: SIT.curve, head: 0, neck: 0, eye: 1, smile: 0, yawn: 0, up: 0, gx: 0, gy: 0 };
-const CROSS: Partial<Pose> = { rx: 12, ry: -14, ax: 60, ay: -8, aa: 0, bx: 66, by: -9, ba: 0, thigh: 60, shin: 46, far: 1.12, fold: 1 };
+const CROSS: Partial<Pose> = { rx: 13, ry: -13, ax: 62, ay: -8.6, aa: -3, bx: 90, by: -8, ba: 0, thigh: 53, shin: 40, far: 1.13, fold: 1 };
 /** 두 자세에서 노트북이 놓이는 무릎과 자판 위의 손 */
 const KEYS = [LEGS, CROSS].map((legs) => onKeys(lapOf({ ...SIT, ...legs })));
 const CUP = -8;
@@ -169,7 +169,7 @@ export class Cover {
       me.to({ bx: CROSS.bx, by: -16, far: CROSS.far }, 0.55);
       yield 0.26;
       me.to({ by: CROSS.by }, 0.4);
-      me.to({ ax: 88, ay: -19, aa: 14, fold: 0.5, thigh: CROSS.thigh, shin: CROSS.shin }, 0.4);
+      me.to({ ax: 86, ay: -14, aa: 14, fold: 0.5, thigh: CROSS.thigh, shin: CROSS.shin }, 0.4);
       yield 0.24;
       me.to(CROSS, 0.5, 0.1);
       yield 0.3;
@@ -272,7 +272,7 @@ export class Cover {
     const { me } = this;
     me.type = 0;
     [me.hand, me.farHand] = ['hand-fist', 'hand-fist'];
-    me.to({ mx: 14, my: -9, ma: 100, mk: 1, nx: 24, ny: -6, tilt: -15, curve: 8, head: -13, eye: 0, smile: 0.7 }, 0.95);
+    me.to({ mx: 14, my: -12.5, ma: 100, mk: 1, nx: 24, ny: -10, tilt: -15, curve: 8, head: -13, eye: 0, smile: 0.7 }, 0.95);
     yield 1;
     this.notes = this.t;
     for (let i = 0; i < 10; i++) {

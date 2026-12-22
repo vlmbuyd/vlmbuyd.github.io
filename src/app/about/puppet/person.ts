@@ -20,7 +20,7 @@ export const SIT = {
   nx: 80, ny: -56, na: -24, nk: 1, // 먼 손
   arm: 1, // 팔 길이
   eye: 1, smile: 0, yawn: 0, up: 0, gx: 0, gy: 0, // 눈, 웃음, 하품, 눈길
-  over: 0, // 0이면 다리가 옷 위에, 1이면 옷이 다리 위에
+  over: 0, // 0이면 앉은 다리, 1이면 선 다리
 };
 export type Pose = typeof SIT;
 export const STAND: Partial<Pose> = {
@@ -36,6 +36,7 @@ export type Wear = {
   tint?: Tint; // 옷 색
   legTint?: Tint;
   scarf?: boolean;
+  patch?: Name; // 소매 위쪽에 놓은 자수
   big?: number; // 머리 크기
 };
 export type Hand = 'hand-type' | 'hand-open' | 'hand-fist';
@@ -43,15 +44,16 @@ const PAPER_TOPS = new Set<Name>(['cloth', 'stripe', 'uniform']);
 
 /** 무릎 위에 물건을 얹을 자리. 허벅지 윗면을 따라 무릎 끝(x, y)과 기울기(slope)를 냅니다. */
 export type Rest = { x: number; y: number; slope: number };
-const onLap = (hip: Pt, knee: Pt): Rest => {
+const onLap = (hip: Pt, knee: Pt, fold: number): Rest => {
   const a = Math.atan2(knee[1] - hip[1], knee[0] - hip[0]);
   const [c, s] = [Math.cos(a), Math.sin(a)];
-  return { x: knee[0] + s * 11.4 + c * 1.5, y: knee[1] - c * 11.4 + s * 1.5, slope: -a / DEG - 2 };
+  const at = lerp(1.5, -7, fold); // 양반다리에서는 두 무릎 사이, 몸에 가까운 쪽에 얹습니다
+  return { x: knee[0] + s * 11.4 + c * at, y: knee[1] - c * lerp(11.4, 12.4, fold) + s * at, slope: -a / DEG - lerp(2, 1, fold) };
 };
 /** 자세만 보고 미리 구한 무릎 자리. 손을 먼저 보내 둘 때 씁니다. */
 export const lapOf = (v: Pose): Rest => {
   const hip: Pt = [v.hx + v.rx, v.hy + v.ry];
-  return onLap(hip, reach(hip, [v.ax, v.ay], v.thigh, v.shin, -v.ak).joint);
+  return onLap(hip, reach(hip, [v.ax, v.ay], v.thigh, v.shin, -v.ak).joint, v.fold);
 };
 
 export class Person {
@@ -78,12 +80,13 @@ export class Person {
   private step_ = 0;
   private blink = 9;
   private nextBlink = rand(1, 4);
-  private tap = 0;
-  private tapGoal = 0;
+  private tap = [0, 0]; // 가까운 손, 먼 손
+  private down = -1; // 지금 자판을 누르는 손
+  private lastHand = 0;
   private key = 0.4;
   private left = 8;
-  private drift = 0;
-  private driftGoal = 0;
+  private drift = [0, 0];
+  private driftGoal = [0, 0];
   private lag = 0;
   private lagSpeed = 0;
   private lastHead = 0;
@@ -121,21 +124,24 @@ export class Person {
       this.blink = 0;
       this.nextBlink = Math.random() < 0.18 ? 0.3 : rand(2.2, 5.6);
     }
-    // 몇 글자씩 몰아서 두드리고 숨을 고릅니다.
-    this.tap += (this.tapGoal - this.tap) * (1 - Math.exp(-dt * 42));
-    this.drift += (this.driftGoal - this.drift) * (1 - Math.exp(-dt * 5));
+    // 두 손이 번갈아 몇 글자씩 몰아서 두드리고 숨을 고릅니다.
+    for (const i of [0, 1]) {
+      this.tap[i] += ((this.down === i ? 1 : 0) - this.tap[i]) * (1 - Math.exp(-dt * 38));
+      this.drift[i] += (this.driftGoal[i] - this.drift[i]) * (1 - Math.exp(-dt * 5));
+    }
     if ((this.key -= dt) <= 0) {
-      if (this.tapGoal || this.type < 0.4) {
-        this.tapGoal = 0;
+      if (this.down >= 0 || this.type < 0.4) {
+        this.lastHand = Math.max(this.down, 0);
+        this.down = -1;
         if (this.left-- > 0) this.key = Math.random() < 0.16 ? rand(0.2, 0.34) : rand(0.05, 0.12);
         else {
           this.left = Math.round(rand(6, 18));
           this.key = rand(0.6, 1.7);
         }
       } else {
-        this.tapGoal = rand(0.55, 1);
+        this.down = Math.random() < 0.78 ? 1 - this.lastHand : this.lastHand;
         this.key = rand(0.05, 0.08);
-        if (Math.random() < 0.35) this.driftGoal = rand(-1, 1);
+        if (Math.random() < 0.35) this.driftGoal[this.down] = rand(-1, 1);
       }
     }
     // 고개가 움직이면 머리칼이 한 박자 늦게 흔들립니다.
@@ -220,48 +226,46 @@ export class Person {
   }
 
   private leg(p: Painter, hip: Pt, [ankle, a]: [Pt, number], k: number, far: boolean) {
-    const { thigh, shin, far: f, over, fold } = this.v;
-    const { joint, end } = reach(hip, ankle, thigh * (far ? f : 1), shin * (far ? lerp(1, f, 0.5) : 1), -k);
-    let pts = even(limb(hip, joint, end, 0.5, 16), 60);
-    // 양반다리: 무릎에서 둥글게 돌아 정강이가 허벅지 밑으로 나란히 들어옵니다.
-    const [dx, dy] = [joint[0] - hip[0], joint[1] - hip[1]];
-    const d = Math.hypot(dx, dy) || 1;
-    const [ux, uy] = [dx / d, dy / d];
-    if (fold > 0.01) {
-      const R = 5.8;
-      const o: Pt = [joint[0] - ux * 7 - uy * R, joint[1] - uy * 7 + ux * R];
-      const turn = Array.from({ length: 25 }, (_, i): Pt => {
-        const r = (i / 24) * Math.PI;
-        return [o[0] + (uy * Math.cos(r) + ux * Math.sin(r)) * R, o[1] + (-ux * Math.cos(r) + uy * Math.sin(r)) * R];
-      });
-      const tuck = even([hip, [lerp(hip[0], turn[0][0], 0.5), lerp(hip[1], turn[0][1], 0.5) - 1], ...turn, end], 60);
-      const f = ease(fold);
-      pts = pts.map((q, i): Pt => [lerp(q[0], tuck[i][0], f), lerp(q[1], tuck[i][1], f)]);
-    }
-    const L = pts.reduce((sum, q, i) => (i ? sum + Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) : 0), 0);
-    const w = shape([0, over > 0.5 ? 12.5 : 13.5], [0.4, over > 0.5 ? 10.6 : 11.2], [0.62, lerp(9.8, 9, fold)], [1, 8]);
-    const wide = (s: number) => w(s) * cap(s * L, 13) * lerp(1, cap((1 - s) * L, 8), fold);
-    // 접은 다리에서는 발이 정강이 밑으로 들어가므로 먼저 그립니다.
+    const { thigh, shin, far: reachFar, over, fold } = this.v;
+    const { joint, end } = reach(hip, ankle, thigh * (far ? reachFar : 1), shin * (far ? lerp(1, reachFar, 0.5) * lerp(1, 0.56, fold) : 1), -k);
+    const f = far ? 0 : ease(fold);
     const shoe = () => {
-      const turn = lerp(1, -1, fold);
+      const turn = lerp(1, -1, f);
       p.sprite('shoe', end[0], end[1], a, Math.sign(turn || 1) * Math.max(0.62, Math.abs(turn)), 1);
     };
-    if (fold > 0.5) shoe();
-    p.ribbon('edge', pts, wide, { grow: 1.15 });
-    p.ribbon(this.wear.legs ?? 'leg', pts, wide, { tint: this.wear.legTint });
-    if (fold > 0.4) {
-      // 허벅지와 정강이가 맞닿은 금
-      const crease = [0.36, 0.52, 0.68, 0.84].map((u, i): Pt => [hip[0] + dx * u - uy * 10, hip[1] + dy * u + ux * 10 - [1.6, 0.4, 0, 0.6][i]]);
-      p.ink(crease, 0.85, { alpha: clamp((fold - 0.4) * 2.5), taper: 0.7 });
+    const draw = (pts: Pt[], w: (s: number) => number, from = 0, to = 1) => {
+      p.ribbon('edge', pts, w, { grow: 1.15 });
+      p.ribbon(this.wear.legs ?? 'leg', pts, w, { tint: this.wear.legTint, from, to });
+    };
+    const w = shape([0, over > 0.5 ? 12.5 : 13.5], [0.4, over > 0.5 ? 10.6 : 11.2], [0.62, 9.8], [1, 8]);
+    if (f > 0.05) {
+      // 양반다리: 발을 몸 쪽으로 당겨 정강이가 허벅지 밑으로 들어갑니다. 정강이 위에 허벅지를 포개고, 이어진 무릎 자리의 금만 덮습니다.
+      const [T, S] = [thigh, Math.hypot(joint[0] - end[0], joint[1] - end[1])];
+      shoe();
+      draw(even([joint, [lerp(joint[0], end[0], 0.5), lerp(joint[1], end[1], 0.5) + 0.8 * f], end], 30), (s) => w(lerp(0.58, 1, s)) * cap(s * S, 9.6) * lerp(1, 0.9, s * f), 0.58, 1);
+      const bow = -1.6 * f;
+      draw(even([hip, [lerp(hip[0], joint[0], 0.5), lerp(hip[1], joint[1], 0.5) + bow], joint], 40), (s) => w(s * 0.58) * cap(s * T, 13) * cap((1 - s) * T, 10.4), 0, 0.56);
+      const [ux, uy] = [(end[0] - joint[0]) / S, (end[1] - joint[1]) / S];
+      p.blob('paper', joint[0] + ux * 2.4 + 0.4, joint[1] + uy * 2.4 + 1.6, 8.7, 8.4, { tint: this.wear.legTint });
+      // 접힌 오금의 주름
+      for (const [d, l] of [[15, 7], [19, 5]]) p.ink([[joint[0] - d, joint[1] + 3.4], [joint[0] - d - l * 0.4, joint[1] - 0.6], [joint[0] - d - l, joint[1] - 3]], 0.42, { alpha: f, taper: 0.8 });
+    } else {
+      const pts = even(limb(hip, joint, end, 0.5, 16), 60);
+      const L = pts.reduce((sum, q, i) => (i ? sum + Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) : 0), 0);
+      draw(pts, (s) => w(s) * cap(s * L, 13));
+      shoe();
     }
-    if (fold <= 0.5) shoe();
-    if (!far) this.rest = onLap(hip, joint);
+    if (!far) this.rest = onLap(hip, joint, fold);
   }
 
-  private arm(p: Painter, from: Pt, to: Pt, a: number, k: number, hand: Hand, front: boolean) {
+  /** root 는 그리기 시작할 자리. 먼 팔은 몸에 가린 윗부분을 빼고 자판 위에 한 번 더 그립니다. */
+  private arm(p: Painter, from: Pt, to: Pt, a: number, k: number, hand: Hand, front: boolean, root = 0) {
     const { joint, end } = reach(from, to, 29 * this.v.arm, 34 * this.v.arm, k);
-    const pts = limb(from, joint, end, 0.5);
-    const w = shape([0, 7.4], [0.18, 9], [0.5, 8.6], [1, 6.2]);
+    const all = even(limb(from, joint, end, 0.5), 24);
+    const pts = all.slice(Math.round(root * 24));
+    const thick = shape([0, 7.4], [0.18, 9], [0.5, 8.6], [1, 6.2]);
+    const long = 60 * this.v.arm;
+    const w = (s: number) => thick(lerp(root, 1, s)) * (root ? 1 : cap(s * long + 1.2, 7)); // 어깨는 둥글게 몸에 묻힙니다
     const dark = !PAPER_TOPS.has(this.wear.top ?? 'coat');
     const fore = Math.atan2(end[1] - joint[1], end[0] - joint[0]) / DEG;
     const g = this.gait * (1 - this.load);
@@ -269,9 +273,13 @@ export class Person {
       if (front) this.hold?.(p);
       p.sprite(g > 0.6 ? 'hand-fist' : hand, 0, 0);
     });
-    const rim = (s: number) => w(s) + 0.85 * clamp((s - 0.06) * 6);
+    const rim = (s: number) => w(s) + 0.85 * clamp((s - 0.06) * (root ? 2.4 : 6));
     p.ribbon(dark ? 'paper' : 'edge', pts, rim, { grow: dark ? 0 : 0.25 });
     p.ribbon(this.wear.sleeve ?? 'sleeve', pts, w, { tint: this.wear.tint });
+    if (front && this.wear.patch) {
+      const [a, b] = [all[6], all[9]];
+      p.sprite(this.wear.patch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (Math.atan2(b[1] - a[1], b[0] - a[0]) / DEG - 90) * 0.5, -1.16, 1.16); // 사자가 앞을 봅니다
+    }
   }
 
   private body(p: Painter) {
@@ -279,8 +287,10 @@ export class Person {
     const { v } = b;
     const { wear } = this;
     const typing = this.type * (1 - this.gait);
-    const mine: Pt = [b.mine[0] + typing * this.drift * 1.2, b.mine[1] - typing * this.tap * 0.7];
-    this.arm(p, b.at(0.79, 7), b.theirs, v.na, v.nk, this.farHand, false);
+    const press = ([x, y]: Pt, i: number): Pt => [x + typing * this.drift[i] * 1.3, y - typing * (1.5 - this.tap[i] * 2.1)];
+    const mine = press(b.mine, 0);
+    const other = (root = 0) => this.arm(p, b.at(0.79, 7), press(b.theirs, 1), v.na + typing * (5 - this.tap[1] * 14), v.nk, this.farHand, false, root);
+    other();
     const hip = (dx: number): Pt => [b.hip[0] + v.rx + dx, b.hip[1] + v.ry];
     const torso = () => {
       const body = shape([0, v.wb * 0.95], [0.07, v.wb], [0.5, v.wm], [0.8, v.wt], [0.93, v.wt * 0.7], [1, v.wt * 0.34]);
@@ -294,7 +304,9 @@ export class Person {
       const line: Pt[] = hem > 0.5 ? [1, 0.86, 0.5].map((u): Pt => [h0[0] + down[0] * u + swing * u, h0[1] + down[1] * u]) : [];
       const spine = [...line, ...b.spine];
       const cut = hem / (hem + b.tall);
-      const w = (s: number) => (s < cut ? v.wb * lerp(1, 1.04, 1 - s / cut) * (s === 0 ? 0.95 : 1) : body(line.length ? Math.max(0.07, (s - cut) / (1 - cut)) : s));
+      const all = hem + b.tall;
+      const round = (s: number) => lerp(1, cap(s * all + 1.6, 5), 0.8); // 밑단 모서리를 깎습니다
+      const w = (s: number) => round(s) * (s < cut ? v.wb * lerp(1, 1.04, 1 - s / cut) * (s === 0 ? 0.95 : 1) : body(line.length ? Math.max(0.07, (s - cut) / (1 - cut)) : s));
       const puff = (s: number) => w(s) + b.breath * 0.5 * Math.sin(s * Math.PI);
       if (this.bag > 0.05) {
         const [x, y] = b.at(0.86, -v.wt * 0.55 - 9);
@@ -308,18 +320,15 @@ export class Person {
         p.ribbon('cord', strap, 2.6 * this.bag, { tint: [0.95, 0.84, 1] });
       }
     };
-    if (v.over > 0.5) {
-      this.leg(p, hip(3.5), b.far, v.bk, true);
-      this.leg(p, hip(-3), b.near, v.ak, false);
-      torso();
-    } else {
-      this.leg(p, hip(-2), b.far, v.bk, true);
-      torso();
-      this.leg(p, hip(0), b.near, v.ak, false);
-    }
+    // 옷이 다리 뿌리를 덮어 몸통과 다리가 한 벌로 이어집니다.
+    const stand = clamp(v.over * 2 - 0.5);
+    this.leg(p, hip(lerp(-2, 3.5, stand)), b.far, v.bk, true);
+    this.leg(p, hip(lerp(0, -3, stand)), b.near, v.ak, false);
+    torso();
     this.lap?.(p);
+    if (this.lap && v.over < 0.5 && this.gait < 0.5) other(0.56);
     this.top(p, b);
-    this.arm(p, b.shoulder, mine, v.ma - typing * this.tap * 9, v.mk, this.hand, true);
+    this.arm(p, b.shoulder, mine, v.ma + typing * (5 - this.tap[0] * 14), v.mk, this.hand, true);
   }
 
   /** 머리와 목도리 */
@@ -350,9 +359,20 @@ export class Person {
       const root = on(9, 5);
       this.follow(root, b.run);
       const pts: Pt[] = [root, ...this.tail.map((q): Pt => [(q.x - this.x) / (this.k * (this.turned || 1)), q.y / this.k])];
-      p.ribbon('edge', pts, 6.2, { grow: 1.1 });
-      p.ribbon('scarf', pts, 6.2);
+      // 두 자락. 뒤 자락은 조금 짧고, 앞 자락 위에 매듭이 놓입니다.
+      const drape = (line: Pt[], w: number) => {
+        const width = (s: number) => lerp(w * 0.78, w, clamp(s * 2.4));
+        p.ribbon('edge', line, width, { grow: 1.1 });
+        p.ribbon('scarf', line, width);
+        const [q, e] = [line[line.length - 2], line[line.length - 1]];
+        const low = clamp((e[1] + 12) / 6); // 바닥에 닿으면 술도 눕습니다
+        const deg = Math.atan2(e[1] - q[1], e[0] - q[0]) / DEG;
+        p.sprite('fringe', e[0], e[1], lerp(deg, deg > 90 || deg < -90 ? 180 : 0, low), 1, w / 6.2);
+      };
+      if (b.lean / DEG < 35) drape(pts.slice(0, 5).map(([x, y], i): Pt => [x - 5.4 - i * 0.7, y - i * 0.5]), 5.4);
+      drape(pts, 6.2);
       p.sprite('wrap', ...on(1.6, 0.6), b.lean / DEG + v.head * 0.18);
+      p.sprite('knot', ...on(9.4, 7.4), (b.lean / DEG) * 0.7 + v.head * 0.12, 0.92, 0.92);
     }
   }
 
@@ -380,7 +400,7 @@ export class Person {
     this.lastX = rx;
     const wind = Math.sin(this.t * 1.7) * 0.012 + Math.sin(this.t * 0.61 + 1) * 0.016 - run * 0.34 * this.face;
     for (const q of this.tail) {
-      const [vx, vy] = [(q.x - q.px) * 0.9, (q.y - q.py) * 0.9];
+      const [vx, vy] = [(q.x - q.px) * 0.87, (q.y - q.py) * 0.87];
       [q.px, q.py] = [q.x, q.y];
       q.x += vx + wind * this.k;
       q.y += vy + 0.36 * this.k * (1 - run * 0.62);
@@ -388,10 +408,12 @@ export class Person {
     for (let n = 0; n < 6; n++) {
       let [x, y] = [rx, ry];
       for (const q of this.tail) {
-        const [dx, dy] = [q.x - x, q.y - y];
+        const swing = L * lerp(0.6, 1, clamp(run * 2)); // 달릴 때만 활짝 나부낍니다
+        const [dx, dy] = [clamp(q.x - x, -swing, swing), q.y - y];
         const d = Math.hypot(dx, dy) || 1;
         [q.x, q.y] = [x + (dx / d) * L, y + (dy / d) * L];
-        q.y = clamp(q.y, ry - 3 * this.k, -4 * this.k); // 바닥에 닿으면 눕습니다
+        if (q.y > -5 * this.k) q.x += 0.5 * this.k * this.face; // 바닥에 닿으면 앞으로 눕습니다
+        q.y = clamp(q.y, ry - 3 * this.k, -5 * this.k);
         [x, y] = [q.x, q.y];
       }
     }

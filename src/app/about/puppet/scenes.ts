@@ -80,7 +80,7 @@ const doodle = (one: Person, x: number, y: number, wide: number, i: number) => o
 const KNEE: Pt = [-31, -8];
 const heel = (deg: number) => ({ x: KNEE[0] + Math.sin(deg * DEG) * 30, y: KNEE[1] - Math.cos(deg * DEG) * 30, a: deg - 142 });
 const [HEEL_A, HEEL_B] = [heel(-8), heel(24)];
-const KID: Partial<Pose> = { hx: 0, hy: -13, tilt: 74, curve: -46, tall: 54, wb: 12.5, wm: 12.6, wt: 12, rx: 1, ry: 2.6, thigh: 32.5, shin: 30, far: 1, ax: HEEL_A.x, ay: HEEL_A.y, aa: HEEL_A.a, ak: 1, bx: HEEL_B.x, by: HEEL_B.y, ba: HEEL_B.a, bk: 1, mx: 74, my: -9, ma: 30, nx: 64, ny: -6, na: 10, nk: -1, arm: 0.6, head: -10, over: 1 };
+const KID: Partial<Pose> = { hx: 0, hy: -13, tilt: 74, curve: -46, tall: 54, hem: 8, wb: 12.5, wm: 12.6, wt: 12, rx: 1, ry: 2.6, thigh: 32.5, shin: 30, far: 1, ax: HEEL_A.x, ay: HEEL_A.y, aa: HEEL_A.a, ak: 1, bx: HEEL_B.x, by: HEEL_B.y, ba: HEEL_B.a, bk: 1, mx: 74, my: -9, ma: 30, nx: 64, ny: -6, na: 10, nk: -1, arm: 0.78, head: -10, over: 1 };
 const ROAD: [number, number, number][] = [[268, -78, -6], [318, -96, -22], [366, -122, -32], [408, -162, -52], [428, -212, -80], [414, -262, -120], [372, -294, -158], [320, -304, -184]];
 const FLOOR: Partial<Pose> = { ...SIT, mx: 74, my: -46, ma: 20, nx: 78, ny: -48, eye: 1, up: 1 };
 
@@ -388,7 +388,7 @@ class Watch extends Scene {
 
 // ── 4. 축제 ──────────────────────────────────────────────────────────
 class Festival extends Scene {
-  private me = this.add(ME, 372, 1, { ...STAND, mx: 46, my: -104, ma: -84, nx: 46, ny: -88, na: -84, up: 1, smile: 1 });
+  private me = this.add({ ...ME, top: 'varsity', sleeve: 'sleeve-varsity', patch: 'lion' }, 372, 1.06, { ...STAND, mx: 46, my: -104, ma: -84, nx: 46, ny: -88, na: -84, up: 1, smile: 1 });
   /** 한 번에 한 사람씩 번갈아 다녀갑니다. */
   private crowd = [this.add(friend('head-short', 'sage', { legs: 'slacks' }), -90, 0.92, STAND), this.add(friend('head-bun', 'lav'), -90, 0.88, STAND)];
   private glad = [-9, -9];

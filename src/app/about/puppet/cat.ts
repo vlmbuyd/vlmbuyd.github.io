@@ -8,17 +8,17 @@
 import { DEG, Springs, cap, clamp, ease, even, lerp, limb, rand, reach, shape, type Name, type Painter, type Pt, type Tint } from './painter';
 
 const BACK = {
-  rx: 0, ry: -9, cx: 0, cy: -25, arch: 0, // 엉덩이, 가슴, 등의 굽음(- 위로 둥글게)
-  wr: 12, wm: 11, wc: 6.4, // 반폭
+  rx: 0, ry: -7.8, cx: 0, cy: -20.5, arch: 0, // 엉덩이, 가슴, 등의 굽음(- 위로 둥글게)
+  wr: 8.9, wm: 7.7, wc: 5.2, // 반폭
   th: 0, tx: 2, ty: 2, // 허벅지의 크기와 자리
-  hx: 0, hy: 1.5, ha: 0, // 머리의 자리와 갸웃한 각도
+  hx: 0, hy: -3.6, ha: 0, // 머리의 자리와 갸웃한 각도
   yaw: 180, pitch: 0, // 고개를 돌린 각도. 0이면 정면, 180이면 뒤통수
   ears: 0, eye: 1, happy: 0, yawn: 0, // 귀를 눕힌 정도, 눈, 웃는 눈, 하품
   legs: 0, // 다리가 나온 정도
-  ax: 12, ay: 0, bx: 8, by: 0, // 앞발 (가까운, 먼)
+  ax: 9, ay: 0, bx: 6, by: 0, // 앞발 (가까운, 먼)
   ex: 2, ey: 0, fx: -2, fy: 0, // 뒷발
   bk: 1, // 뒷모습인 정도
-  ta: 4, tc: -112, tl: 31, // 꼬리 각도, 말림, 길이
+  ta: 16, tc: -118, tl: 33, // 꼬리 각도, 말림, 길이
 };
 export type CatPose = typeof BACK;
 type P = Partial<CatPose>;
@@ -41,6 +41,7 @@ const LAG: Partial<Record<keyof CatPose, number>> = { yaw: 0.7, pitch: 0.7, eye:
 const CLAY: Tint = [0.9, 0.62, 0.52];
 const RIM: Tint = [0.92, 0.9, 0.86];
 const PALE: Tint = [7.6, 7.5, 7.2]; // 검은 털 위에 긋는 밝은 선
+const SNOW: Tint = [1.03, 1.04, 1.08];
 const JOINTS = 12;
 /** 꺾인 자리를 깎아 부드럽게 잇습니다. */
 const soften = (pts: Pt[]): Pt[] => [pts[0], ...pts.slice(1).flatMap((q, i): Pt[] => [[lerp(pts[i][0], q[0], 0.25), lerp(pts[i][1], q[1], 0.25)], [lerp(pts[i][0], q[0], 0.75), lerp(pts[i][1], q[1], 0.75)]]), pts[pts.length - 1]];
@@ -49,7 +50,7 @@ export class Cat {
   s = new Springs<CatPose>(BACK);
   x = 0;
   y = 0;
-  k = 1;
+  k = 0.9;
   face = 1;
   turned = 1;
   pace = 0;
@@ -143,7 +144,7 @@ export class Cat {
     // 가끔 다른 데를 봅니다. 고양이는 휙 보고 한참 멈춥니다.
     if ((this.nextGaze -= dt) <= 0) {
       const on = this.gait < 0.3 && this.s.v.eye > 0.5 && this.lick < 0.5;
-      this.gaze.to({ yaw: on ? rand(-34, 20) : 0, pitch: on ? rand(-1, 0.9) : 0 }, 0.34, 0.08);
+      this.gaze.to({ yaw: on ? rand(-24, 12) : 0, pitch: on ? rand(-0.8, 0.7) : 0 }, 0.55, 0.05);
       this.nextGaze = rand(1.1, 3.6);
     }
     if ((this.nextTip -= dt) <= 0) {
@@ -286,12 +287,21 @@ export class Cat {
       });
       p.ink(line, 0.5, { taper: 0.7, tint: PALE });
     }
-    if (v.bk > 0.3)
+    if (v.bk > 0.3) {
+      const alpha = (v.bk - 0.3) / 0.7;
       for (const side of [-1, 1]) {
-        // 뒤에서 본 엉덩이 두 짝
-        const line = Array.from({ length: 7 }, (_, i): Pt => [r[0] + side * lerp(3.6, 9.4, ease(i / 6)), r[1] + lerp(7.6, -1.5, i / 6)]);
-        p.ink(line, 0.42, { alpha: (v.bk - 0.3) / 0.7, taper: 0.8, tint: PALE });
+        // 뒤에서 본 뒷다리. 엉덩이 옆으로 둥근 허벅지가 볼록하고 발끝이 조금 나옵니다.
+        const [hx, hy] = [r[0] + side * 6.4, r[1] + 2.2];
+        p.blob('edge', hx + side * 1.4, -1.9, 3.6 * alpha, 1.9 * alpha);
+        p.blob('edge', hx, hy, 4.5 * alpha, 5.7 * alpha);
+        const line = Array.from({ length: 9 }, (_, i): Pt => {
+          const a = lerp(-70, 62, i / 8) * DEG;
+          return [hx - side * Math.cos(a) * 4.3, hy + Math.sin(a) * 5.4];
+        });
+        p.ink(line, 0.4, { alpha, taper: 0.9, tint: PALE });
       }
+      p.ink([[c[0], c[1] + 3], [(c[0] + r[0]) / 2 + 0.2, (c[1] + r[1]) / 2], [r[0], r[1] + 1]], 0.26, { alpha: alpha * 0.7, taper: 1, tint: PALE }); // 등줄기
+    }
     hindleg(hip, near);
     // 허벅지가 다리 뿌리를 덮습니다
     if (th > 1) p.blob('edge', thigh[0] + th * 0.16, thigh[1] + th * 0.08, th * 0.72, th * 0.72);
@@ -310,17 +320,20 @@ export class Cat {
 
   /** 목에 두른 노란 목도리. 자락은 가슴 앞으로 늘어집니다. */
   private scarf(p: Painter, c: Pt, head: Pt, [ux]: Pt) {
-    const [bx, by] = [lerp(c[0], head[0], 0.72), lerp(c[1] - 2, head[1] + 1.6, 0.72) + this.s.v.bk * 5.4];
+    const [bx, by] = [lerp(c[0], head[0], 0.72), lerp(c[1] - 2, head[1] + 1.6, 0.72) + this.s.v.bk * 2.6];
     const [dx, dy] = [head[0] - c[0], head[1] - 5 - c[1]];
     const d = Math.hypot(dx, dy) || 1;
     const [nx, ny] = [-dy / d, dx / d]; // 목을 가로지르는 쪽. 앞이 +
-    const band = [-1, -0.5, 0, 0.5, 1].map((u): Pt => [bx + nx * u * 7.2 - (dx / d) * (1 - u * u) * 1.6, by + ny * u * 7.2 - (dy / d) * (1 - u * u) * 1.6]);
+    const wide = lerp(7.2, 6.2, this.s.v.bk);
+    const band = [-1, -0.5, 0, 0.5, 1].map((u): Pt => [bx + nx * u * wide - (dx / d) * (1 - u * u) * 1.6, by + ny * u * wide - (dy / d) * (1 - u * u) * 1.6]);
     const swing = Math.sin(this.t * 1.9) * 0.6 - this.speed * 0.04;
     const knot: Pt = [lerp(bx, band[4][0], 0.45), lerp(by, band[4][1], 0.45) + 0.6];
-    const end = even([knot, [knot[0] + ux * 0.6 + swing * 0.5, knot[1] + 4], [knot[0] + ux * 0.4 + swing, knot[1] + 7.4]], 8);
+    const end = even([knot, [knot[0] + ux * 0.6 + swing * 0.5, Math.min(knot[1] + 4, -3)], [knot[0] + ux * 0.4 + swing + Math.max(0, knot[1] + 9.6) * 0.8, Math.min(knot[1] + 7.4, -2.2)]], 8); // 바닥에 닿으면 앞으로 눕습니다
     if (this.s.v.bk < 0.5) {
       p.ribbon('edge', end, (s) => lerp(1.5, 2.3, s), { grow: 0.7 });
       p.ribbon('scarf', end, (s) => lerp(1.5, 2.3, s));
+      const [q, e] = [end[end.length - 3], end[end.length - 1]];
+      p.sprite('fringe', e[0], e[1], Math.atan2(e[1] - q[1], e[0] - q[0]) / DEG, 0.36, 0.36);
     }
     p.ribbon('edge', even(band, 12), (s) => 2.1 * cap(s * 14, 1.6) * cap((1 - s) * 14, 1.6), { grow: 0.7 });
     p.ribbon('scarf', even(band, 12), (s) => 2.1 * cap(s * 14, 1.6) * cap((1 - s) * 14, 1.6));
@@ -355,44 +368,52 @@ export class Cat {
     const yaw = v.yaw * lerp(side, 1, v.bk) + (this.gaze.v.yaw * side) * calm;
     const pitch = v.pitch + this.gaze.v.pitch * calm + v.yawn * -1.2;
     const lap = this.lick * Math.sin(this.t * 6.2);
-    p.group(x, y, (v.ha + lap * 4) * side, 1.04, 1.04, () => {
+    // 눈길을 돌리면 고개가 통째로 그쪽으로 기울며 따라갑니다.
+    const turn = this.gaze.v.yaw * calm;
+    p.group(x + turn * side * 0.05, y + this.gaze.v.pitch * calm * 0.5, (v.ha + lap * 4 + turn * 0.16) * side, 1, 1, () => {
       const front = ease((Math.cos(yaw * DEG) + 0.25) / 0.6);
       const back = clamp(v.ears + v.yawn * 0.6 + clamp((this.speed - 90) / 90) * 0.8);
       const warp = (a: number, b: number): Pt => {
-        const top = clamp((-b - 14) / 12);
+        const top = clamp((-b - 15) / 13);
         const s = Math.sign(a) || 1;
-        return [a + top * (this.ear[a > 0 ? 1 : 0] * 4.6 * s + back * 5.4 * s) + top * Math.sin(yaw * DEG) * -1.4, b + top * (back * 8 + Math.abs(this.ear[a > 0 ? 1 : 0]) * 1.2)];
+        const roll = Math.sin(yaw * DEG) * (1 - (a / 14) ** 2) * front; // 머리의 결도 얼굴과 같은 쪽으로 돕니다
+        return [a + roll * 1.1 * (1 - top) + top * (this.ear[a > 0 ? 1 : 0] * 4.6 * s + back * 5.4 * s) + top * Math.sin(yaw * DEG) * -1.4, b + top * (back * 8 + Math.abs(this.ear[a > 0 ? 1 : 0]) * 1.2)];
       };
       if (front < 0.99) p.sprite('cat-back', 0, 0, 0, 1, 1, { warp });
       if (front > 0.01) p.sprite('cat-head', 0, 0, 0, 1, 1, { warp, alpha: front });
       if (front < 0.05) return;
-      const on = (deg: number, h: number): [number, number, number] => [9.3 * Math.sin((yaw + deg) * DEG), h + pitch * 1.3, Math.cos((yaw + deg) * DEG)];
+      const on = (deg: number, h: number): [number, number, number] => [9.6 * Math.sin((yaw * 0.86 + deg) * DEG), h + pitch * 1.2, Math.cos((yaw + deg) * DEG)];
       const lid = this.blink < 0.09 ? 1 - this.blink / 0.09 : clamp((this.blink - 0.12) / 0.12);
       const open = v.eye * lid;
-      for (const deg of [-31, 31]) {
-        const [ex, ey, see] = on(deg, -6);
+      for (const deg of [-32, 32]) {
+        const [ex, ey, see] = on(deg, -5.2);
         if (see < 0.12) continue;
-        const wide = clamp(see * 1.25, 0.4);
+        const wide = clamp(see * 1.32, 0.5);
         if (open > 0.25 && v.yawn < 0.3) {
-          const big = Math.max(1, v.eye * 0.92);
+          const big = Math.max(1, v.eye * 0.9);
           const lidded = Math.min(1, open);
-          p.blob('paper', ex, ey, 3.05 * wide * big, 3.3 * lidded * big, { alpha: front });
-          // 세로로 긴 눈동자. 보는 쪽으로 조금 먼저 갑니다.
-          const look = clamp(this.gaze.v.yaw / 34, -1, 1) * side * 0.7 + Math.sin(yaw * DEG) * 0.5;
-          p.dot(ex + look * wide, ey + pitch * 0.5, 0.78 * wide * (v.eye > 1.1 ? 1.7 : 1), 1.95 * lidded, { alpha: front });
+          p.blob('paper', ex, ey, 3.05 * wide * big, 3.3 * lidded * big, { alpha: front, tint: SNOW });
+          // 까만 눈동자와 그 안의 반짝임. 눈동자는 보는 쪽으로 조금 먼저 갑니다.
+          const look = Math.sin(yaw * DEG) * 0.75 - Math.sign(deg) * 0.22;
+          const [px, py] = [ex + look * wide, ey + pitch * 0.6 + 0.1];
+          const wake = v.eye > 1.1 ? 1.3 : 1;
+          p.dot(px, py, 1.2 * wide * wake, 2.05 * lidded * wake, { alpha: front });
+          p.blob('paper', px + 0.4 * wide, py - 0.8 * lidded, 0.5 * wide, 0.56 * lidded, { alpha: front, tint: SNOW });
         } else {
-          const bow = v.happy > 0.5 ? -2 : 1.6;
-          p.ink([-2, -1, 0, 1, 2].map((i): Pt => [ex + i * 1.3 * wide, ey + bow * (1 - (i / 2) ** 2) - bow * 0.4]), 0.5, { taper: 0.3, alpha: front, tint: PALE });
+          const bow = v.happy > 0.5 ? -2.3 : 1.7;
+          p.ink([-2, -1, 0, 1, 2].map((i): Pt => [ex + i * 1.45 * wide, ey + bow * (1 - (i / 2) ** 2) - bow * 0.4]), 0.6, { taper: 0.3, alpha: front, tint: PALE });
         }
       }
-      const [nx, ny, see] = on(0, -2.2);
-      const w = clamp(see, 0.3);
-      p.blob('paper', nx, ny, 1.35 * w, 0.85, { tint: CLAY, alpha: front });
+      const [nx, ny, see] = on(0, -1.9);
+      const w = clamp(see, 0.35);
+      // 작고 동그란 세모 코
+      p.ribbon('paper', [[nx, ny - 0.75], [nx, ny - 0.35], [nx, ny + 0.2], [nx, ny + 0.7]], (s) => lerp(1.12, 0.3, s) * w * cap(s * 1.5 + 0.35, 0.8), { tint: CLAY, alpha: front, from: 0.2, to: 0.8 });
       if (v.yawn > 0.08) {
-        p.blob('paper', nx, ny + 1.8 + v.yawn * 1.4, 2 * w, 2.4 * v.yawn, { tint: CLAY, alpha: front });
+        p.blob('paper', nx, ny + 1.7 + v.yawn * 1.4, 1.9 * w, 2.4 * v.yawn, { tint: CLAY, alpha: front });
       } else {
         if (this.lick > 0.5 && lap > -0.2) p.blob('paper', nx + 0.2, ny + 2.6, 1.1 * w, 1.3, { tint: CLAY });
-        for (const s of [-1, 1]) p.ink([[nx, ny + 0.6], [nx + s * 0.5 * w, ny + 1.8], [nx + s * 1.6 * w, ny + 2.1], [nx + s * 2.6 * w, ny + 1.4]], 0.36, { taper: 0.3, alpha: front, tint: PALE });
+        // 코 바로 아래에 조그맣게 웃는 입
+        for (const s of [-1, 1]) p.ink([[nx, ny + 1.25], [nx + s * 0.35 * w, ny + 1.85], [nx + s * 1.05 * w, ny + 2.05], [nx + s * 1.75 * w, ny + 1.5]], 0.34, { taper: 0.25, alpha: front, tint: PALE });
       }
       for (const s of [-1, 1]) {
         const [cx, cy, seen] = on(s * 58, -1.6);
