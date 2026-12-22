@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { track } from '@/scripts/analytics';
 import { CanvasView, type Camera, type CanvasViewHandle } from './atlas/atlas-renderer';
 import './atlas/atlas-renderer.css';
@@ -14,6 +14,8 @@ import { Mark, fromFile, plain, toAtlas, type Sync } from './canvas';
 import ExecutionExample from './ExecutionExample';
 import ConceptCard from './ConceptCard';
 import type { Concept } from './concepts';
+import { innerLabels } from './sections';
+import { readRoad, regionAt, regionCamera, roadCamera, roadStyle, stopScale } from './road';
 import s from './map.module.css';
 
 // 편집기는 주인이 편집을 누를 때만 받습니다. 방문자는 뷰어만 받습니다.
@@ -38,6 +40,8 @@ type View = { width: number; height: number };
 const limit = (x: number, min: number, max: number) => Math.max(min, Math.min(x, max));
 const center = (n: Node) => ({ x: n.x + n.width / 2, y: n.y + n.height / 2 });
 const name = (n: Node) => plain(n).split('\n')[0].slice(0, 64) || '그림';
+/** 길목의 이름. 앞의 번호는 뺍니다. */
+const stopName = (n: Node) => name(n).replace(/^\d+\. */, '');
 const readable = (n: Node) => n.type === 'text' || !!n.label;
 const isStep = (n: Node) => n.type === 'group' && /^\d\d$/.test(plain(n));
 /** 이 점이 화면 가운데에 오는 카메라 */
@@ -56,7 +60,8 @@ function wholeCamera(view: View, nodes: Node[]): Camera {
   const y = Math.min(...nodes.map((n) => n.y));
   const w = Math.max(...nodes.map((n) => n.x + n.width)) - x;
   const h = Math.max(...nodes.map((n) => n.y + n.height)) - y;
-  const top = 32;
+  // 묶음의 이름표는 묶음 위로 나와 있어서 그만큼 더 비웁니다.
+  const top = nodes.some((n) => n.type === 'group') ? 56 : 32;
   const bottom = 84;
   const k = limit(Math.min((view.width - 48) / w, (view.height - top - bottom) / h), 0.05, 1);
   return { k, x: (view.width - w * k) / 2 - x * k, y: top + (view.height - top - bottom - h * k) / 2 - y * k };
@@ -117,6 +122,7 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
   const visited = useRef(false);
   /** 지도 카드를 눌러 펼친 때. 바로 이어서 한 번 더 누르면 두 번 누른 것으로 봅니다. */
   const tapped = useRef(-1000);
+  const arrived = useRef(-1000);
   const [hint, setHint] = useState(!!concepts);
 
   const ordered = useMemo(() => nodes.filter(readable).sort((a, b) => a.y - b.y || a.x - b.x), [nodes]);
@@ -142,6 +148,11 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
   // 설명이 있는 카드들. 지도 파일에 적힌 차례가 이전 개념과 다음 개념의 차례입니다.
   const trail = useMemo(() => (concepts ? nodes.filter((n) => Object.hasOwn(concepts, n.id)) : []), [concepts, nodes]);
   const place = trail.findIndex((n) => n.id === selected);
+  // 길을 따라가는 지도면 큰 개념마다 구역을 나눠, 들어간 구역만 또렷하게 보여 줍니다.
+  const road = useMemo(() => (concepts ? readRoad(base) : undefined), [concepts, base]);
+  const region = road && cam ? regionAt(cam.view, cam.camera, road) : undefined;
+  const paint = useMemo(() => road && roadStyle(id, base, road, region), [road, id, base, region]);
+  const inner = useMemo(() => innerLabels(id, base), [id, base]);
   const opened = place >= 0 && !editing ? concepts![trail[place].id] : undefined;
   // 지도가 이미 다 보이면 작은 지도는 카드만 가리므로 숨깁니다.
   const whole =
@@ -157,7 +168,7 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
   const toStep = (n?: Node) => n && { id: n.id, title: concepts![n.id].title };
 
   /** 카메라를 부드럽게 옮깁니다. 지도를 직접 만지면 바로 멈춥니다. */
-  function glide(to: Camera) {
+  function glide(to: Camera, far = false) {
     cancelAnimationFrame(gliding.current);
     const handle = view.current;
     if (!handle) return;
@@ -169,16 +180,39 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
     const a = at(from);
     const b = at(to);
     const start = performance.now();
+    const time = far ? 850 : 380;
     const tick = (now: number) => {
-      const t = Math.min(1, Math.max(0, now - start) / 380);
-      const e = 1 - (1 - t) ** 3;
-      const k = from.k * (to.k / from.k) ** e;
+      const t = Math.min(1, Math.max(0, now - start) / time);
+      const e = far ? (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2) : 1 - (1 - t) ** 3;
+      // 멀리 갈 때는 살짝 물러났다가 다가가, 어디에서 어디로 가는지 보이게 합니다.
+      const k = from.k * (to.k / from.k) ** e * (far ? 1 - 0.22 * Math.sin(Math.PI * e) : 1);
       view.current?.setCamera(t === 1 ? to : look(v, { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e }, k));
       if (t < 1) gliding.current = requestAnimationFrame(tick);
     };
     gliding.current = requestAnimationFrame(tick);
   }
   useEffect(() => () => cancelAnimationFrame(gliding.current), []);
+
+  /** 큰 개념의 구역으로 들어갑니다. */
+  function enter(i: number) {
+    const v = view.current?.view();
+    const to = road?.regions[i];
+    if (!to || !v?.width) return;
+    remember();
+    select(undefined);
+    setMenu(false);
+    setHelp(false);
+    arrived.current = performance.now();
+    glide(regionCamera(v, to), true);
+    track('concept_step', { map: id, index: i });
+  }
+  /** 펼친 카드를 접고, 그 카드가 있던 구역이 다시 다 보이게 물러납니다. */
+  function fold() {
+    const v = view.current?.view();
+    const back = opened && road && region !== undefined ? road.regions[region] : undefined;
+    clear();
+    if (back && v?.width) glide(regionCamera(v, back));
+  }
 
   /** 펼친 카드를 주소에 남깁니다. 노트에 들어갔다 돌아오거나 주소를 나누면 같은 카드가 펼쳐집니다. */
   function remember(card?: string) {
@@ -243,7 +277,7 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
   }
   function fit() {
     const v = view.current?.view();
-    if (v?.width) glide(wholeCamera(v, nodes));
+    if (v?.width) glide(road ? roadCamera(v, road) : wholeCamera(v, nodes), !!road);
     remember();
     select(undefined);
     setMenu(false);
@@ -253,10 +287,10 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
     setStep(0);
     const v = view.current?.view();
     if (steps[0] && v?.width) view.current!.setCamera(stepCamera(v, steps[0]));
-    else if (v?.width) glide(homeCamera(v, nodes, !!concepts));
+    else if (v?.width) glide(road ? roadCamera(v, road) : homeCamera(v, nodes, !!concepts), !!road);
   }
   // 처음 열면 지도 전체가 한 화면에 들어오게 보여 줍니다. 단계가 있는 지도는 첫 단계부터 보여 줍니다.
-  const initialCamera = useCallback((v: View) => (steps[step] ? stepCamera(v, steps[step]) : homeCamera(v, nodes, !!concepts)), [steps, step, nodes, concepts]);
+  const initialCamera = useCallback((v: View) => (steps[step] ? stepCamera(v, steps[step]) : road ? roadCamera(v, road) : homeCamera(v, nodes, !!concepts)), [steps, step, nodes, concepts, road]);
 
   function onCameraChange(camera: Camera, size: View) {
     // 코드 패널을 접거나 화면을 돌릴 때, 직접 옮기거나 확대한 지도는 그대로 둡니다.
@@ -427,7 +461,14 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
         </button>
       </div>
       {!editing && example && <ExecutionExample text={example} stepId={steps[step]?.id} />}
-      <div className={s.stage} data-concepts={trail.length > 0 || undefined} onPointerDownCapture={() => cancelAnimationFrame(gliding.current)} onWheelCapture={() => cancelAnimationFrame(gliding.current)}>
+      <div
+        className={s.stage}
+        data-concepts={trail.length > 0 || undefined}
+        data-far={(!!cam && cam.camera.k < 0.2) || undefined}
+        data-road={editing ? undefined : road && (region === undefined ? 'far' : 'near')}
+        style={road && cam ? ({ '--stop-scale': stopScale(cam.camera.k, road) } as CSSProperties) : undefined}
+        onPointerDownCapture={() => cancelAnimationFrame(gliding.current)} onWheelCapture={() => cancelAnimationFrame(gliding.current)}>
+        {!editing && (paint || inner) && <style>{paint || inner}</style>}
         {editing ? (
           <MapEditor
             key={draftKey}
@@ -458,11 +499,15 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
               const card = nodes.find((m) => m.id === n.id);
               if (!card) return;
               if (tapTwice()) return;
+              // 구역으로 들어가는 동안 이어서 누른 것은 그 사이 자리가 바뀐 엉뚱한 카드에 닿습니다.
+              if (performance.now() - arrived.current < 850) return;
+              const at = road?.at.get(card.id);
+              if (at !== undefined && at !== region) return enter(at);
               tapped.current = performance.now();
               show(card);
             }}
             onBackgroundClick={() => {
-              if (!tapTwice()) clear();
+              if (!tapTwice() && performance.now() - arrived.current > 850) fold();
             }}
             onKeyDown={(e) => {
               if (e.key === 'Home') {
@@ -471,15 +516,20 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
               } else if (e.key === '0') {
                 e.preventDefault();
                 fit();
-              } else if (e.key === 'Escape') clear();
-              else if ((e.metaKey || e.ctrlKey) && e.key === 'f') {
+              } else if (e.key === 'Escape') {
+                if (road && !opened && region !== undefined) fit();
+                else fold();
+              } else if (road && !opened && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+                e.preventDefault();
+                enter(region === undefined ? 0 : region + (e.key === 'ArrowRight' ? 1 : -1));
+              } else if ((e.metaKey || e.ctrlKey) && e.key === 'f') {
                 e.preventDefault();
                 input.current?.focus();
               }
             }}
           />
         )}
-        {!editing && !opened && hint && trail.length > 0 && (
+        {!editing && !opened && hint && trail.length > 0 && (!road || region !== undefined) && (
           <p className={s.hint}>카드를 누르면 설명이 펼쳐져요</p>
         )}
         {opened && cam && (
@@ -502,7 +552,7 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
             }}
             onOpenNote={openNote}
             onClose={() => {
-              clear();
+              fold();
               view.current?.element()?.focus({ preventScroll: true });
             }}
           />
@@ -596,7 +646,34 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
                 </button>
               </div>
             )}
-            {!whole && <svg
+            {road && (
+              <div className={s.journey}>
+                {region === undefined ? (
+                  <>
+                    <span>큰 개념을 누르면 그 안으로 들어가요</span>
+                    <button data-go="" onClick={() => enter(0)}>
+                      처음부터 따라가기 →
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button disabled={!region} onClick={() => enter(region - 1)} aria-label="이전 개념">
+                      ← <span>{road.regions[region - 1] && stopName(road.regions[region - 1].stop)}</span>
+                    </button>
+                    <button className={s.here} onClick={fit} aria-label={`${stopName(road.regions[region].stop)}, 전체 보기`}>
+                      <strong aria-live="polite">{stopName(road.regions[region].stop)}</strong>
+                      <small>
+                        {region + 1} / {road.regions.length} <span>전체 보기</span>
+                      </small>
+                    </button>
+                    <button disabled={region === road.regions.length - 1} onClick={() => enter(region + 1)} aria-label="다음 개념">
+                      <span>{road.regions[region + 1] && stopName(road.regions[region + 1].stop)}</span> →
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+            {!whole && !(road && region === undefined) && <svg
               className={s.overview}
               role="img"
               aria-label="전체 지도에서 현재 위치"

@@ -131,7 +131,7 @@ test('mind 배치의 선은 늘 옆면에서 뻗고, 시리즈 지도는 카드�
   for (const e of again.map.edges) assert.ok(['left', 'right'].includes(e.fromSide), e.id);
 });
 
-test('road 배치는 길목을 아래로 잇고 가지를 좌우로 번갈아 뻗는다', () => {
+test('road 배치는 길목을 위아래로 번갈아 오른쪽으로 잇고 가지를 오른쪽으로 뻗는다', () => {
   const draft = {
     title: '로드맵',
     layout: 'road',
@@ -157,13 +157,14 @@ test('road 배치는 길목을 아래로 잇고 가지를 좌우로 번갈아 �
   assert.deepEqual(r.issues, []);
   const on = (map) => (id) => map.nodes.find((n) => n.id === id);
   const at = on(r.map);
-  assert.ok(at('b').y > at('a').y + at('a').height, '길은 아래로 이어진다');
-  assert.ok(at('a').x < at('a1').x && at('a1').x < at('a2').x, '첫 가지는 오른쪽으로 깊어진다');
-  assert.ok(at('b').x > at('b1').x && at('b1').x > at('b2').x, '다음 가지는 왼쪽으로 깊어진다');
+  assert.ok(at('b').y > at('a').y + at('a').height, '다음 길목은 아래 줄에 놓인다');
+  assert.ok(at('b').x > at('a').x + at('a').width, '길은 오른쪽으로 이어진다');
+  assert.ok(at('a').x < at('a1').x && at('a1').x < at('a2').x, '가지는 오른쪽으로 깊어진다');
+  assert.ok(at('b').x < at('b1').x && at('b1').x < at('b2').x, '아래 줄의 가지도 오른쪽으로 깊어진다');
   const side = Object.fromEntries(r.map.edges.map((e) => [e.toNode, [e.fromSide, e.toSide]]));
   assert.deepEqual(side.b, ['bottom', 'top']);
   assert.deepEqual(side.a1, ['right', 'left']);
-  assert.deepEqual(side.b1, ['left', 'right']);
+  assert.deepEqual(side.b1, ['right', 'left']);
 
   const more = d.mapToDraft(r.map);
   more.layout = 'road';
@@ -171,7 +172,7 @@ test('road 배치는 길목을 아래로 잇고 가지를 좌우로 번갈아 �
   more.edges.push({ from: 'b3', to: 'b4' });
   const again = d.parseMapReply(d.writeDraft(more), r.map);
   assert.deepEqual(again.issues, []);
-  assert.ok(on(again.map)('b4').x < on(again.map)('b3').x);
+  assert.ok(on(again.map)('b4').x > on(again.map)('b3').x);
 });
 
 test('시리즈 지도 파일은 모두 그릴 수 있다', () => {

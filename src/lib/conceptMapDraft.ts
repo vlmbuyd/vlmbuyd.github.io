@@ -62,7 +62,7 @@ export const MAP_COLORS: Record<string, string> = {
 
 /** 배치에 쓰는 간격. 블로그 지도 격자(20)에 맞춥니다. */
 const GRID = 20;
-const GAP = { rank: 120, sibling: 40, lane: 80, groupPad: 30, mindRank: 70, mindFan: 230, mindSibling: 14, mindBranch: 34, roadSide: 48, roadRow: 18, roadBranch: 38, roadStop: 36, roadSway: 84 };
+const GAP = { rank: 120, sibling: 40, lane: 80, groupPad: 30, mindRank: 70, mindFan: 230, mindSibling: 24, mindBranch: 34, roadSide: 120, roadRow: 56, roadBranch: 300, roadStop: 200, roadSway: 90 };
 const KEYWORD = { minW: 100, padX: 30, height: 44 };
 const CARD = { minW: 140, maxW: 320, minH: 60, padX: 28, padY: 12, font: 16, line: 1.42 };
 
@@ -180,11 +180,23 @@ function keywordSize(text: string) {
   return { width: Math.max(KEYWORD.minW, snap([...line].reduce((a, c) => a + charWidth(c), 0) + KEYWORD.padX)), height: KEYWORD.height };
 }
 
-/** 로드맵의 카드. 카드가 많아도 한 화면에서 글자가 크게 보이도록 둘레 여백을 줄입니다. */
-function snugSize(text: string) {
-  const { width, height } = cardSize(text);
-  // 코드 글꼴은 글자 폭이 넓어 옆 여백까지 줄이면 글자가 작아집니다.
-  return codeOf(text).length ? { width, height } : { width: text.includes('`') ? width + 6 : width - 10, height: height - 12 };
+/**
+ * 로드맵의 카드. 이름을 크게, 설명을 작게 적고 둘레를 넉넉히 비웁니다.
+ * 글자 크기는 지도 화면의 꾸밈(map.module.css 의 data-road)과 같습니다.
+ */
+function roadSize(text: string) {
+  if (codeOf(text).length) return cardSize(text);
+  const [title, ...rest] = text.split('\n').filter((l) => l.trim());
+  const stop = title.startsWith('## ');
+  const wide = (line: string, font: number, code: number) =>
+    line
+      .replace(/^#+ /, '')
+      .replace(/\*\*/g, '')
+      .split('`')
+      .reduce((sum, part, i) => sum + [...part].reduce((a, c) => a + (i % 2 ? monoWidth(c) * (code / 13) : charWidth(c) * (font / CARD.font)), 0), 0);
+  const inner = Math.max(wide(title, stop ? 32 : 23, 16), ...rest.map((l) => wide(l, stop ? 19 : 17.5, 16)));
+  const width = Math.max(stop ? 280 : 210, snap(inner + (stop ? 72 : 60)));
+  return { width, height: stop ? 92 + rest.length * 32 : 74 + rest.length * 28 };
 }
 
 /* ───────────────────────── 검사 ───────────────────────── */
@@ -587,7 +599,8 @@ function layoutMind(draft: MapDraft, size: Map<string, { width: number; height: 
 }
 
 /**
- * 로드맵 배치: 길목이 좌우로 굽이치며 아래로 이어지고, 길목마다 가지가 바깥으로 뻗으며 깊어집니다.
+ * 로드맵 배치: 길목이 위아래로 물결치며 오른쪽으로 이어지고, 길목마다 가지가 오른쪽으로 뻗으며 깊어집니다.
+ * 길은 위 줄과 아래 줄 사이로만 지나가서 가지를 가로지르지 않습니다. 새 길목은 오른쪽 끝에 붙습니다.
  * 칸을 맞추지 않습니다. 카드 크기와 선 이름의 길이대로 간격이 달라지고, 가지는 뿌리에서 멀어질수록 위아래로 조금씩 벌어집니다.
  */
 function layoutRoad(draft: MapDraft, size: Map<string, { width: number; height: number }>): Placed {
@@ -597,64 +610,47 @@ function layoutRoad(draft: MapDraft, size: Map<string, { width: number; height: 
   const branches = (id: string) => kids.get(id) ?? [];
   const span = (id: string): number => Math.max(of(id).height, fan(id));
   const fan = (id: string): number => branches(id).reduce((a, k) => a + span(k.id), 0) + Math.max(0, branches(id).length - 1) * GAP.roadRow;
-  const reach = (label: string) => (label ? [...label].reduce((a, c) => a + charWidth(c), 0) * 0.88 + 56 : GAP.roadSide);
+  const reach = (label: string) => (label ? [...label].reduce((a, c) => a + charWidth(c), 0) * 1.1 + 110 : GAP.roadSide);
 
-  // 가지는 오른쪽과 왼쪽으로 번갈아 뻗습니다. 한쪽만 길어지면 짧은 쪽에 한 번 더 뻗습니다.
-  const used = { 1: 0, [-1]: 0 } as Record<1 | -1, number>;
-  let dir: 1 | -1 = -1;
-  const side = new Map<string, 1 | -1>();
-  for (const id of stops) {
-    if (!branches(id).length) continue;
-    const other = -dir as 1 | -1;
-    if (used[other] - used[dir] < 160) dir = other;
-    side.set(id, dir);
-    used[dir] += Math.max(of(id).height, fan(id)) + GAP.roadBranch;
-  }
-
-  // 길목은 제 가지의 가운데 높이에 두고 싶고, 가지 묶음은 같은 쪽끼리 겹치면 안 됩니다. 번갈아 조금씩 맞춥니다.
-  const gap = (i: number) => (of(stops[i - 1]).height + of(stops[i]).height) / 2 + GAP.roadStop;
-  const y = stops.map(() => 0);
-  for (let i = 1; i < y.length; i++) y[i] = y[i - 1] + gap(i);
-  const mid = [...y];
-  for (let round = 0; round < 60; round++) {
-    for (const d of [1, -1]) {
-      let end = -Infinity;
-      stops.forEach((id, i) => {
-        if (side.get(id) !== d) return;
-        const half = Math.max(of(id).height, fan(id)) / 2;
-        mid[i] = Math.max(y[i], end + GAP.roadBranch + half);
-        end = mid[i] + half;
-      });
-    }
-    for (let i = 1; i < y.length; i++) y[i] = Math.max(y[i - 1] + gap(i), y[i] + (mid[i] - y[i]) / 2);
-  }
-
-  const lane = Math.max(...stops.map((id) => of(id).width)) / 2 + GAP.roadSway;
-  const grow = (id: string, near: number, cy: number, d: 1 | -1, lean: number) => {
-    const { width, height } = of(id);
-    placed.set(id, { x: d > 0 ? near : -near - width, y: cy - height / 2, width, height });
-    spread(id, near + width, cy, d, lean);
+  /** 길목을 (0, 0) 에 두고 가지를 뻗은 모양 */
+  const shape = (stop: string) => {
+    const boxes: [string, Box][] = [[stop, { x: 0, y: -of(stop).height / 2, ...of(stop) }]];
+    const spread = (id: string, near: number, cy: number, lean = 0) => {
+      const list = branches(id);
+      const half = fan(id) / 2;
+      let at = cy - half;
+      for (const k of list) {
+        const off = at + span(k.id) / 2 - cy;
+        // 여러 갈래면 가운데 가지가 가장 멀리 나가 부채처럼 퍼집니다. 바깥 가지의 선이 안쪽 선을 넘지 않습니다.
+        const many = list.length > 1;
+        const x = near + reach(k.label) + (many ? 24 + Math.min(110, half * 0.4) * (1 - (off / half) ** 2) : 0);
+        const y = cy + off + lean;
+        boxes.push([k.id, { x, y: y - of(k.id).height / 2, ...of(k.id) }]);
+        spread(k.id, x + of(k.id).width, y, many ? Math.max(-14, Math.min(14, off * 0.12)) : lean);
+        at += span(k.id) + GAP.roadRow;
+      }
+    };
+    spread(stop, of(stop).width, 0);
+    return boxes;
   };
-  const spread = (id: string, near: number, cy: number, d: 1 | -1, lean = 0) => {
-    const list = branches(id);
-    const half = fan(id) / 2;
-    let at = cy - half;
-    for (const k of list) {
-      const off = at + span(k.id) / 2 - cy;
-      // 여러 갈래면 가운데 가지가 가장 멀리 나가 부채처럼 퍼집니다. 바깥 가지의 선이 안쪽 선을 넘지 않습니다.
-      const bulge = list.length > 1 ? Math.min(90, half * 0.45) * (1 - (off / half) ** 2) : 0;
-      const tilt = list.length > 1 ? Math.max(-14, Math.min(14, off * 0.12)) : lean;
-      grow(k.id, near + reach(k.label) + (list.length > 1 ? 24 : 0) + bulge, cy + off + (list.length > 1 ? lean : tilt), d, tilt);
-      at += span(k.id) + GAP.roadRow;
-    }
-  };
-  stops.forEach((id, i) => {
-    const d = side.get(id) ?? 0;
-    const { width, height } = of(id);
-    placed.set(id, { x: d * GAP.roadSway - width / 2, y: y[i] - height / 2, width, height });
-    if (d) spread(id, lane, mid[i], d);
+  const shapes = stops.map(shape);
+  const width = shapes.map((s) => Math.max(...s.map(([, b]) => b.x + b.width)));
+  const tall = Math.max(...shapes.map((s) => Math.max(...s.map(([, b]) => Math.max(-b.y, b.y + b.height)))));
+
+  // 같은 줄에서는 앞 길목의 가지가 끝난 뒤에 놓고, 이웃한 길목 사이는 되도록 고르게 벌립니다.
+  const xs: number[] = [];
+  const walk = (step: number) =>
+    stops.forEach((_, i) => {
+      xs[i] = i ? Math.max(xs[i - 1] + step, i > 1 ? xs[i - 2] + width[i - 2] + GAP.roadBranch : 0) : 0;
+    });
+  walk(of(stops[0]).width + GAP.roadStop);
+  walk(Math.max(of(stops[0]).width + GAP.roadStop, xs[xs.length - 1] / Math.max(1, stops.length - 1)));
+  shapes.forEach((boxes, i) => {
+    const y = (i % 2 ? 1 : -1) * (tall + GAP.roadStop) + Math.sin(i * 2.4) * GAP.roadSway;
+    for (const [id, b] of boxes) placed.set(id, { ...b, x: b.x + xs[i], y: b.y + y });
   });
-  let x = -lane;
+
+  let x = 0;
   const bottom = Math.max(...[...placed.values()].map((b) => b.y + b.height)) + GAP.roadStop;
   for (const id of lost) {
     placed.set(id, { x, y: bottom, ...of(id) });
@@ -703,7 +699,7 @@ export function layoutDraft(draft: MapDraft, previous?: ConceptMap): ConceptMap 
         return [n.id, { width: n.width ?? MAP_RULES.imageW, height: n.height ?? MAP_RULES.imageH }];
       }
       if (layout === 'keep' && p?.type === 'text' && (p.text ?? '').trim() === n.text.trim()) return [n.id, { width: p.width, height: p.height }];
-      return [n.id, layout === 'mind' ? keywordSize(n.text.trim()) : layout === 'road' ? snugSize(n.text.trim()) : cardSize(n.text.trim())];
+      return [n.id, layout === 'mind' ? keywordSize(n.text.trim()) : layout === 'road' ? roadSize(n.text.trim()) : cardSize(n.text.trim())];
     }),
   );
   const placed = layout === 'mind' ? layoutMind(draft, size) : layout === 'road' ? layoutRoad(draft, size) : layout === 'keep' ? layoutKeep(draft, size) : layoutFlow(draft, size, draft.direction === 'down');
@@ -743,7 +739,7 @@ export function layoutDraft(draft: MapDraft, previous?: ConceptMap): ConceptMap 
         return p && p.x === n.x && p.y === n.y && p.width === n.width && p.height === n.height;
       };
       const mind = layout === 'mind';
-      const [fromSide, toSide] = !mind && layout !== 'road' && old && same(e.from) && same(e.to) ? [old.fromSide, old.toSide] : layout === 'road' ? (e.plain ? (['bottom', 'top'] as [Side, Side]) : sidesFor(a, b, true)) : sidesFor(a, b, mind);
+      const [fromSide, toSide] = !mind && layout !== 'road' && old && same(e.from) && same(e.to) ? [old.fromSide, old.toSide] : layout === 'road' ? (e.plain ? ((a.y < b.y ? ['bottom', 'top'] : ['top', 'bottom']) as [Side, Side]) : sidesFor(a, b, true)) : sidesFor(a, b, mind);
       let eid = old?.id ?? `${e.from}-${e.to}`.slice(0, 40);
       for (let k = 2; used.has(eid); k++) eid = `${e.from}-${e.to}-${k}`.slice(0, 40);
       used.add(eid);
@@ -919,8 +915,8 @@ ${colorLines}
 - "flow": 화살표를 따라 단계별로 놓습니다. 과정, 순서, 원인과 결과, 층이 있는 구조. 그룹을 쓸 때도 flow 를 씁니다.
   - "direction": "right"(기본, 왼쪽에서 오른쪽) 또는 "down"(위에서 아래). 단계가 많으면(5단계 이상) down 이 글 폭에 잘 맞습니다.
 - "mind": 첫 카드를 가운데 두고 가지를 좌우로 뻗습니다. 한 개념을 여러 갈래로 풀어 볼 때. 첫 카드에서 모든 카드에 닿도록 잇습니다.
-- "road": 로드맵처럼 가운데 길을 따라 내려가며, 길목마다 가지가 좌우로 뻗어 점점 깊어집니다. 공부한 개념을 파고드는 지도에 씁니다.
-  - 길목 카드("## 1. 주소" 처럼 제목과 한 줄)끼리 "plain": true 로 차례로 잇습니다. 길목에만 색을 칠합니다.
+- "road": 큰 개념이 길목이 되어 오른쪽으로 물결치듯 이어지고, 길목마다 가지가 오른쪽으로 뻗어 점점 깊어집니다. 지도 화면에서는 길목만 먼저 보이고, 누르면 그 구역으로 들어갑니다. 공부한 개념을 파고드는 지도에 씁니다.
+  - 길목 카드("## 1. 주소" 처럼 제목과 한 줄. 나머지 카드는 "### 이름" 과 한 줄)끼리 "plain": true 로 차례로 잇습니다. 길목에만 색을 칠합니다.
   - 길목에서 화살표로 가지를 치고, 더 깊은 개념은 그 카드에서 다시 잇습니다. 가지마다 깊이가 달라도 됩니다. 억지로 맞추지 않습니다.
   - 다음 카드로 넘어가는 까닭은 label 에 짧은 물음으로 적습니다(예: "순서가 섞이면?").
 - "keep": 지금 지도를 고칠 때 씁니다. 그대로 둘 카드는 받은 x, y 를 그대로 두고, 새 카드는 x, y 를 빼면 이어진 카드 옆에 놓입니다.
