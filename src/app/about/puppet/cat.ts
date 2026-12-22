@@ -9,7 +9,7 @@ import { DEG, Springs, cap, clamp, ease, even, lerp, limb, rand, reach, shape, t
 
 const BACK = {
   rx: 0, ry: -7.8, cx: 0, cy: -20.5, arch: 0, // 엉덩이, 가슴, 등의 굽음(- 위로 둥글게)
-  wr: 8.9, wm: 7.7, wc: 5.2, // 반폭
+  wr: 12.6, wm: 9.7, wc: 5.4, // 반폭
   th: 0, tx: 2, ty: 2, // 허벅지의 크기와 자리
   hx: 0, hy: -3.6, ha: 0, // 머리의 자리와 갸웃한 각도
   yaw: 180, pitch: 0, // 고개를 돌린 각도. 0이면 정면, 180이면 뒤통수
@@ -30,7 +30,7 @@ export const CAT = {
   wrap: { ...SIDE, rx: -5, ry: -9.6, cx: 4.4, cy: -21.4, arch: -9, wr: 9.8, wm: 9.2, wc: 6.6, th: 8, tx: 1.5, ty: 1.6, hx: 2.4, hy: -5, legs: 1, ax: 8.5, ay: 0, bx: 6, by: 0, ex: 4, ey: 0, fx: 0, fy: 0, ta: 84, tc: -158, tl: 36 } as P,
   stand: { ...SIDE, rx: -13, ry: -18.5, cx: 8, cy: -19.4, arch: 4, wr: 7.4, wm: 7.2, wc: 6.8, th: 6.6, tx: 0.5, ty: 2, hx: 8.6, hy: -6, legs: 1, ax: 10, ay: 0, bx: 6, by: 0, ex: -13, ey: 0, fx: -17, fy: 0, ta: -112, tc: 46 } as P,
   loaf: { ...SIDE, rx: -8, ry: -9.4, cx: 6, cy: -10.6, arch: -12, wr: 9.4, wm: 9.6, wc: 8.4, th: 7.4, tx: 1, ty: 1.6, hx: 5.6, hy: -6.4, legs: 0.36, ax: 13, ay: 0, bx: 9, by: 0, ex: -1, ey: 0, fx: -4, fy: 0, ta: 84, tc: -140, tl: 34 } as P,
-  sleep: { ...SIDE, rx: -7, ry: -9, cx: 6, cy: -8.4, arch: -26, wr: 9.6, wm: 9.6, wc: 8, th: 7.6, tx: 0.5, ty: 1.6, hx: 8, hy: -0.4, ha: 14, yaw: 18, pitch: 1, legs: 0.42, ax: 16, ay: 0, bx: 12, by: 0, ex: 1, ey: 0, fx: -3, fy: 0, eye: 0, ta: 84, tc: -104, tl: 38 } as P,
+  sleep: { ...SIDE, rx: -7, ry: -9.4, cx: 6, cy: -9, arch: -13, wr: 9.2, wm: 9.6, wc: 8, th: 7.6, tx: 0.5, ty: 1.6, hx: 8, hy: -0.4, ha: 14, yaw: 18, pitch: 1, legs: 0.42, ax: 16, ay: 0, bx: 12, by: 0, ex: 1, ey: 0, fx: -3, fy: 0, eye: 0, ta: 84, tc: -104, tl: 38 } as P,
   stretch: { ...SIDE, rx: -14, ry: -22, cx: 8, cy: -9, arch: 22, wr: 7.8, wm: 6.6, wc: 6.4, th: 7, tx: 0.5, ty: 2, hx: 8, hy: -4, ha: -12, yaw: 36, ears: 0.4, eye: 0, happy: 1, legs: 1, ax: 27, ay: 0, bx: 23, by: 0, ex: -14, ey: 0, fx: -18, fy: 0, ta: -80, tc: -52, tl: 33 } as P,
   crouch: { ...SIDE, rx: -12, ry: -13, cx: 7, cy: -9, arch: -4, wr: 8.4, wm: 7.6, wc: 7, th: 7.6, tx: 1, ty: 1.5, hx: 8, hy: -4, pitch: 0.6, eye: 1.35, legs: 1, ax: 15, ay: 0, bx: 11, by: 0, ex: -7, ey: 0, fx: -11, fy: 0, ta: 178, tc: -8 } as P,
   roll: { ...SIDE, rx: -10, ry: -9, cx: 8, cy: -8.4, arch: 9, wr: 9.2, wm: 9.4, wc: 8, th: 6.4, tx: 1, ty: -4, hx: 14, hy: -8, ha: 112, yaw: 10, eye: 0, happy: 1, legs: 1, ax: 9, ay: -24, bx: 14, by: -20, ex: -6, ey: -25, fx: -12, fy: -21, ta: 176, tc: -34 } as P,
@@ -45,10 +45,10 @@ export const CAT = {
 export type CatPoseName = keyof typeof CAT;
 /** 부위마다 걸리는 시간의 비율. 고개가 앞서고 꼬리가 뒤처집니다. */
 const LAG: Partial<Record<keyof CatPose, number>> = { yaw: 0.7, pitch: 0.7, eye: 0.5, happy: 0.5, ears: 0.6, hx: 0.86, hy: 0.86, ha: 0.86, rx: 1.12, ry: 1.12, wr: 1.12, th: 1.12, ta: 1.3, tc: 1.45, tl: 1.3 };
-const CLAY: Tint = [0.9, 0.62, 0.52];
+const CLAY: Tint = [0.93, 0.55, 0.42];
 const RIM: Tint = [0.92, 0.9, 0.86];
 const PALE: Tint = [7.6, 7.5, 7.2]; // 검은 털 위에 긋는 밝은 선
-const ROSE: Tint = [6.4, 4.6, 4]; // 입
+const CREAM: Tint = [7.8, 7, 6.4]; // 입
 const SNOW: Tint = [1.03, 1.04, 1.08];
 const JOINTS = 12;
 /** 꺾인 자리를 깎아 부드럽게 잇습니다. */
@@ -260,7 +260,7 @@ export class Cat {
       32,
     );
     const girth = shape([0, v.wr], [0.5, v.wm + breath * 0.3], [1, v.wc]);
-    const wide = (s: number) => girth(s) * cap(s * L, v.wr) * cap((1 - s) * L, v.wc);
+    const wide = (s: number) => girth(s) * cap(s * L + v.bk * 1.5, lerp(v.wr, 5.4, v.bk)) * cap((1 - s) * L, v.wc);
     const head: Pt = [c[0] + v.hx - gather * 1.5, c[1] + v.hy + gather * 1.2 - walk * Math.sin(ph * 2 + 1.2) * 0.5];
 
     // 네 발. 걸을 때는 뒤, 앞, 뒤, 앞 순서로 하나씩, 달릴 때는 뒷발과 앞발이 짝지어 움직입니다.
@@ -337,21 +337,6 @@ export class Cat {
         return [thigh[0] + Math.cos(a) * th, thigh[1] + Math.sin(a) * th * 0.94];
       });
       p.ink(line, 0.5, { taper: 0.7, tint: PALE });
-    }
-    if (v.bk > 0.3) {
-      const alpha = (v.bk - 0.3) / 0.7;
-      for (const side of [-1, 1]) {
-        // 뒤에서 본 뒷다리. 엉덩이 옆으로 둥근 허벅지가 볼록하고 발끝이 조금 나옵니다.
-        const [hx, hy] = [r[0] + side * 6.4, r[1] + 2.2];
-        p.blob('edge', hx + side * 1.4, -1.9, 3.6 * alpha, 1.9 * alpha);
-        p.blob('edge', hx, hy, 4.5 * alpha, 5.7 * alpha);
-        const line = Array.from({ length: 9 }, (_, i): Pt => {
-          const a = lerp(-70, 62, i / 8) * DEG;
-          return [hx - side * Math.cos(a) * 4.3, hy + Math.sin(a) * 5.4];
-        });
-        p.ink(line, 0.4, { alpha, taper: 0.9, tint: PALE });
-      }
-      p.ink([[c[0], c[1] + 3], [(c[0] + r[0]) / 2 + 0.2, (c[1] + r[1]) / 2], [r[0], r[1] + 1]], 0.26, { alpha: alpha * 0.7, taper: 1, tint: PALE }); // 등줄기
     }
     hindleg(hip, near);
     // 허벅지가 다리 뿌리를 덮습니다
@@ -436,35 +421,35 @@ export class Cat {
       const on = (deg: number, h: number): [number, number, number] => [9.6 * Math.sin((yaw * 0.86 + deg) * DEG), h + pitch * 1.2, Math.cos((yaw + deg) * DEG)];
       const lid = this.blink < 0.09 ? 1 - this.blink / 0.09 : clamp((this.blink - 0.12) / 0.12);
       const open = v.eye * lid;
-      for (const deg of [-35, 35]) {
-        const [ex, ey, see] = on(deg, -5.6);
+      for (const deg of [-39, 39]) {
+        const [ex, ey, see] = on(deg, -6.1);
         if (see < 0.12) continue;
         const wide = clamp(see * 1.32, 0.5);
         if (open > 0.25 && v.yawn < 0.3) {
           const big = Math.max(1, v.eye * 0.9);
           const lidded = Math.min(1, open);
-          p.blob('paper', ex, ey, 3.05 * wide * big, 3.3 * lidded * big, { alpha: front, tint: SNOW });
+          p.blob('paper', ex, ey, 3.6 * wide * big, 3.75 * lidded * big, { alpha: front, tint: SNOW });
           // 세로로 가는 눈동자. 보는 쪽으로 조금 먼저 갑니다.
           const look = Math.sin(yaw * DEG) * 0.75 - Math.sign(deg) * 0.22;
           const [px, py] = [ex + look * wide, ey + pitch * 0.6 + 0.1];
           const wake = v.eye > 1.1 ? 1.3 : 1;
-          p.dot(px, py, 0.66 * wide * wake, 1.62 * lidded * wake, { alpha: front });
+          p.dot(px, py, 0.74 * wide * wake, 1.78 * lidded * wake, { alpha: front });
         } else {
           const bow = v.happy > 0.5 ? -2.3 : 1.7;
           p.ink([-2, -1, 0, 1, 2].map((i): Pt => [ex + i * 1.45 * wide, ey + bow * (1 - (i / 2) ** 2) - bow * 0.4]), 0.6, { taper: 0.3, alpha: front, tint: PALE });
         }
       }
-      const [nx, ny, see] = on(0, -1.9);
+      const [nx, ny, see] = on(0, -2.5);
       const w = clamp(see, 0.35);
       this.nose = [this.x + (x + nx * 1.1) * this.k, this.y + (y + ny - 1.6) * this.k];
       // 작고 동그란 세모 코
-      p.ribbon('paper', [[nx, ny - 0.95], [nx, ny - 0.65], [nx, ny - 0.3], [nx, ny + 0.05]], (s) => lerp(0.95, 0.4, s) * w * cap(s * 1.5 + 0.35, 0.8), { tint: CLAY, alpha: front, from: 0.2, to: 0.8 });
+      p.ribbon('paper', [[nx, ny - 0.75], [nx, ny - 0.4], [nx, ny], [nx, ny + 0.4]], (s) => lerp(1.4, 0.55, s) * w * cap(s * 1.5 + 0.35, 0.8), { tint: CLAY, alpha: front, from: 0.2, to: 0.8 });
       if (v.yawn > 0.08) {
-        p.blob('paper', nx, ny + 1.7 + v.yawn * 1.4, 1.9 * w, 2.4 * v.yawn, { tint: CLAY, alpha: front });
+        p.blob('paper', nx, ny + 2.6 + v.yawn * 1.2, 1.9 * w, 2.4 * v.yawn, { tint: CLAY, alpha: front });
       } else {
-        if (this.lick > 0.5 && lap > -0.2) p.blob('paper', nx + 0.2, ny + 2.6, 1.1 * w, 1.3, { tint: CLAY });
-        // 코에서 조금 떨어진 자리에 점처럼 작은 입
-        p.ink([[nx - 0.75 * w, ny + 2.25], [nx, ny + 2.5], [nx + 0.75 * w, ny + 2.25]], 0.3, { taper: 0.5, alpha: front, tint: ROSE });
+        if (this.lick > 0.5 && lap > -0.2) p.blob('paper', nx + 0.2, ny + 5, 1.1 * w, 1.3, { tint: CLAY });
+        // 코에서 멀찍이, 턱 가까이에 놓인 작은 입. 코와 헷갈리지 않게 밝은 색으로 긋습니다.
+        p.ink([[nx - 0.95 * w, ny + 4.5], [nx, ny + 4.95], [nx + 0.95 * w, ny + 4.5]], 0.36, { taper: 0.4, alpha: front, tint: CREAM });
       }
       for (const s of [-1, 1]) {
         const [cx, cy, seen] = on(s * 58, -1.6);
