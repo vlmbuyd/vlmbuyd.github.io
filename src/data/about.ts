@@ -1,30 +1,22 @@
 /**
- * 소개 페이지에 이어 붙이는 것들. 글은 src/data/page-copy.json 의 '/about' 에 있고, 여기에는 이야기마다 이어 볼 곳과 숫자만 적습니다.
+ * 소개 페이지의 짜임. 글은 src/data/page-copy.json 의 '/about' 에 있고, 여기에는 장면마다 깔리는 배경과 이어 볼 곳만 적습니다.
  */
 type Door = { label: string; href: string };
 
-/** 이야기 여섯 장. x 는 넓은 화면에서 그 장의 별이 놓이는 자리(%)입니다. 별은 이웃한 별과 점선으로 이어집니다. */
-export const CHAPTERS: { x: number; links: Door[] }[] = [
-  { x: 47, links: [{ label: '화면 위에 그림을 그리는 일', href: '/posts/ai-시대에-이렇게-죽을-순-없어' }] },
-  { x: 56, links: [{ label: '불확실해서 더 아름다운 미래', href: '/posts/우리의-미래는-불확실하기에-더-아름답다' }] },
-  { x: 43, links: [{ label: '세탁실에서 공부하던 이야기', href: '/posts/이-정도는-다-하는-거지' }] },
-  { x: 57, links: [{ label: '다이노 워치페이스', href: '/posts/processing-watch-face-디자인' }] },
-  { x: 45, links: [{ label: '한자리', href: '/projects/hanjari' }, { label: 'OUCH!', href: '/projects/ouch' }, { label: '멋쟁이사자처럼', href: '/activities/likelion' }] },
-  { x: 53, links: [{ label: 'knot', href: '/projects/knot' }, { label: '우아한테크코스', href: '/activities/woowacourse' }] },
+/** 이야기 여섯 장. bg 는 public/about/bg-이름.webp (scripts/paint/scenes.py) 입니다. */
+export const CHAPTERS: { bg: string; links: Door[] }[] = [
+  { bg: 'classroom', links: [{ label: '화면 위에 그림을 그리는 일', href: '/posts/ai-시대에-이렇게-죽을-순-없어' }] },
+  { bg: 'dorm', links: [{ label: '세탁실에서 공부하던 이야기', href: '/posts/이-정도는-다-하는-거지' }] },
+  { bg: 'sunset', links: [{ label: '워치페이스를 만든 이야기', href: '/posts/processing-watch-face-디자인' }] },
+  { bg: 'festival', links: [{ label: '멋쟁이사자처럼에서 보낸 해', href: '/activities/likelion' }] },
+  { bg: 'tree', links: [{ label: 'UMC에서 보낸 세 기수', href: '/activities/umc' }] },
+  { bg: 'starry', links: [{ label: '우아한테크코스에서 보낸 해', href: '/activities/woowacourse' }] },
 ];
 
-/** 좋아하는 것. 이름은 page-copy.json 의 '/about' 항목 이름과 같습니다. */
-export const LIKES: { name: '농구' | '춤' | '야구' | '책과 영화' | '글쓰기'; door?: Door }[] = [
-  { name: '농구' },
-  { name: '춤' },
-  { name: '야구' },
-  { name: '책과 영화', door: { label: '서재 구경하기', href: '/shelf' } },
-  { name: '글쓰기', door: { label: '생각들 읽기', href: '/diary' } },
-];
-
-export const NUMBERS = [
-  { value: '2,600', unit: '명', label: '축제 웹앱 FAll:ing 누적 사용자' },
-  { value: '1,700', unit: '명', label: '한자리 월간 활성 사용자' },
-  { value: '6', unit: '회', label: '우아한테크코스에서 한 발표' },
-  { value: '5', unit: '개', label: '우아한테크코스에서 한 스터디' },
-];
+/** '저는 이런 사람입니다' 네 가지에서 이어 볼 곳 */
+export const TRAITS: Record<1 | 2 | 3 | 4, Door[]> = {
+  1: [{ label: '사용자의 84%는 어디서 떠났을까', href: '/posts/사용자의-84는-어디서-떠났을까' }, { label: 'knot', href: '/projects/knot' }],
+  2: [{ label: '결정권을 나누기까지', href: '/posts/팀-ai-워크플로우를-만들고-결정권을-나누기까지' }],
+  3: [{ label: '스터디와 발표 기록', href: '/activities/woowacourse' }],
+  4: [{ label: '한자리', href: '/projects/hanjari' }, { label: 'OUCH!', href: '/projects/ouch' }],
+};

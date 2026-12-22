@@ -48,24 +48,7 @@ export const STORY_PAGES: readonly {
   },
 ];
 
-export const PRINCIPLES = [
-  {
-    title: '문제를 정의하고 지표로 검증합니다',
-    body: '사용 기록에서 사용자가 떠나는 단계를 찾아 가설을 세우고, 개선한 결과를 데이터로 확인합니다. 검증에 실패한 가설도 기록으로 남깁니다.',
-    motif: 'magnifier',
-  },
-  {
-    title: '근거를 설명할 수 있는 코드를 씁니다',
-    body: '근본 원인을 찾아 고칩니다. 구현은 AI 에이전트에게 맡겨도, 대안의 트레이드오프를 비교한 판단과 테스트 검증은 직접 합니다.',
-    motif: 'braces',
-  },
-  {
-    title: '함께 잘하는 팀을 만듭니다',
-    body: '팀원에게 결정권을 위임하고, 각자 기획부터 개발까지 맡을 수 있도록 AI 워크플로우를 만들었습니다. 배운 것을 나누는 자리를 먼저 만듭니다.',
-    motif: 'bubble',
-  },
-];
-
+/** 소개 페이지 끝에 작게 적는 도구. 묶음마다 한 줄입니다. */
 export const SKILLS = [
   { group: '주로 쓰는 것', items: ['TypeScript', 'React', 'TanStack Query', 'Zustand', 'Vitest', 'Playwright'] },
   { group: '함께 다뤄 본 것', items: ['Next.js', 'Emotion', 'Webpack', 'Vite', 'Storybook', 'MSW', 'Electron', 'PWA'] },

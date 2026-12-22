@@ -1,35 +1,233 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import Doodle from '@/components/Doodle';
-import s from '../not-found.module.css';
+import { preload } from 'react-dom';
+import clsx from 'clsx';
+import Contact from '@/components/Contact';
+import { lineBreaks } from '@/components/Lines';
+import { TRAITS } from '@/data/about';
+import copy from '@/data/page-copy.json';
+import { SKILLS } from '@/data/resume';
+import { SITE } from '@/data/site';
+import { getArchive } from '@/lib/content';
+import { vars } from '@/lib/css';
+import InkPortrait from './InkPortrait';
+import NightHill from './NightHill';
+import StoryStage from './StoryStage';
+import Torn, { seeded, tornClip } from './Torn';
+import s from './about.module.css';
 
-/**
- * 임시 조치: 소개 페이지를 새로 만드는 동안 배포한 사이트에서는 준비 중 안내만 보여 줍니다.
- * 원래 화면을 이루던 InkPortrait, NightHill, about.module.css, src/data/about.ts 는 그대로 두었습니다.
- * 새 소개 페이지가 올라오면 이 파일이 통째로 바뀝니다.
- */
 export const metadata: Metadata = {
   title: '소개',
-  description: '소개 페이지를 새로 다듬고 있습니다.',
+  description: '연습장에 게임을 그리던 아이가 프로덕트 엔지니어가 되기까지, 김예안의 이야기를 처음부터 적었습니다.',
   alternates: { canonical: '/about/' },
-  // 준비 중인 동안에는 검색에 걸리지 않게 둡니다.
-  robots: { index: false, follow: true },
 };
 
-export default function AboutPage() {
+const text = copy['/about'];
+type Field = keyof typeof text;
+const T = ({ field }: { field: Field }) => <span data-page-field={field}>{lineBreaks(text[field])}</span>;
+
+const dust = (() => {
+  const rnd = seeded(77);
+  return Array.from({ length: 110 }, () => ({ x: (rnd() * 100).toFixed(2), y: (rnd() ** 1.25 * 74).toFixed(2), r: (0.5 + rnd() ** 3 * 1.7).toFixed(2), g: Math.floor(rnd() * 4) }));
+})();
+
+/** 기능 제안 25건. 팀원이 직접 쓴 21건에 색을 칠합니다. */
+function Proposals() {
+  const rnd = seeded(12);
   return (
-    <section className={`wrap ${s.nf}`} data-draw="">
-      <Doodle name="pencil" ink="var(--graphite)" paper="var(--paper-raised)" tint="var(--pencil-ochre)" accent="var(--accent)" draw boil="always" className={s.doodle} />
-      <p className={`hand ${s.note}`}>소개 페이지를 연필로 다시 그리고 있습니다.</p>
-      <h1 className={`serif ${s.small}`}>준비 중입니다</h1>
-      <p className={s.desc}>
-        조금 더 다듬은 뒤에 이 자리에 다시 열어 두겠습니다.
-        <br />
-        그동안 처음 화면에서 다른 이야기를 둘러봐 주세요.
+    <svg viewBox="0 0 250 250" className={s.dots} aria-hidden="true">
+      {Array.from({ length: 25 }, (_, i) => {
+        const [x, y] = [25 + (i % 5) * 50 + rnd() * 6 - 3, 25 + Math.floor(i / 5) * 50 + rnd() * 6 - 3];
+        const [a, b] = [15 + rnd() * 3, 15 + rnd() * 3];
+        return <path key={i} className={i < 21 ? s.theirs : undefined} d={`M${(x - a).toFixed(1)} ${y.toFixed(1)}C${(x - a).toFixed(1)} ${(y - b * 1.3).toFixed(1)} ${(x + a).toFixed(1)} ${(y - b * 1.4).toFixed(1)} ${(x + a).toFixed(1)} ${y.toFixed(1)}S${(x - a).toFixed(1)} ${(y + b * 1.4).toFixed(1)} ${(x - a).toFixed(1)} ${y.toFixed(1)}Z`} />;
+      })}
+    </svg>
+  );
+}
+
+const PROOFS: Record<1 | 2 | 3 | 4, React.ReactNode> = {
+  1: (
+    <>
+      <p className={s.big}>
+        <small>9%</small>
+        <svg viewBox="0 0 40 24" role="img" aria-label="에서">
+          <path d="M2 14q11-6 34-2M26 4l10 8-12 7" />
+        </svg>
+        26%
       </p>
-      <Link href="/" className="arrow-link">
-        처음으로 돌아가기 <span className="arrow">→</span>
-      </Link>
-    </section>
+      <figcaption className={s.note}>
+        <T field="1 숫자" />
+      </figcaption>
+    </>
+  ),
+  2: (
+    <>
+      <Proposals />
+      <figcaption className={s.note}>
+        <T field="2 숫자" />
+      </figcaption>
+    </>
+  ),
+  3: (
+    <div className={clsx(s.print, s.tilt)}>
+      <img src="/photos/functional-talk.webp" alt="크루들 앞에서 함수형 프로그래밍 맛보기를 발표하는 모습" loading="lazy" decoding="async" />
+      <figcaption>
+        <T field="3 사진" />
+      </figcaption>
+    </div>
+  ),
+  4: (
+    <>
+      <div className={s.phones}>
+        <img src="/archive/hanjari/hanjari-home.webp" alt="동아리 분류와 최근 업데이트된 동아리가 보이는 한자리 홈 화면" loading="lazy" decoding="async" />
+        <img src="/archive/ouch/ouch-interpret.webp" alt="실시간 통역을 시작할지 묻는 OUCH! 화면" loading="lazy" decoding="async" />
+      </div>
+    </>
+  ),
+};
+
+function Trait({ n }: { n: 1 | 2 | 3 | 4 }) {
+  return (
+    <article className={s.trait}>
+      <div data-reveal="">
+        <h3>
+          <T field={`${n} 제목` as Field} />
+        </h3>
+        <p className={s.essay}>
+          <T field={`${n} 이야기` as Field} />
+        </p>
+        <p className={s.doors}>
+          {TRAITS[n].map((l) => (
+            <Link key={l.href} href={l.href} className="arrow-link" data-ph="about_door" data-ph-to={l.href}>
+              {l.label} <span className="arrow">→</span>
+            </Link>
+          ))}
+        </p>
+      </div>
+      <figure className={s.proof} data-reveal="">
+        {PROOFS[n]}
+      </figure>
+    </article>
+  );
+}
+
+function Aside({ n, href, label }: { n: 1 | 2 | 3 | 4; href?: string; label?: string }) {
+  return (
+    <p className={s.aside} data-reveal="">
+      <T field={`취미 ${n}` as Field} />
+      {href && (
+        <>
+          <br />
+          <Link href={href}>{label}</Link>
+        </>
+      )}
+    </p>
+  );
+}
+
+const TOLD = ['knot', 'hanjari', 'ouch'];
+
+export default function AboutPage() {
+  for (const name of ['base', 'head', 'arm', 'wrap']) preload(`/about/me-${name}.webp`, { as: 'image', fetchPriority: name === 'base' ? 'high' : undefined });
+  return (
+    <div className={s.about}>
+      {/* 스크롤하면 나타나는 머리말도 표지와 같은 찢은 종이로 덮습니다. */}
+      <style>{`body{--torn:clamp(30px,4vw,56px);--header-tear:calc(var(--torn) * -.7);--header-paper:var(--bg);--header-cover:1;--header-clip:${tornClip(undefined, 71).clipPath}}`}</style>
+      <header className={s.cover} style={tornClip(57)}>
+        <Torn seed={57} side="top" />
+        <p className={s.word} aria-hidden="true">
+          about
+        </p>
+        <div className={clsx('wrap', s.stage)}>
+          <div className={s.hello}>
+            <p className={s.hi}>
+              <T field="인사" />
+            </p>
+            <h1>{SITE.name}입니다.</h1>
+            <p className={s.lead}>
+              <T field="소개" />
+            </p>
+          </div>
+          <InkPortrait />
+        </div>
+      </header>
+
+      <StoryStage style={tornClip(undefined, 93)}>
+        <Torn seed={41} side="top" over />
+        <Torn seed={93} side="bottom" />
+      </StoryStage>
+
+      <section className={clsx('wrap', s.me)} id="me" aria-labelledby="me-title">
+        <div className={s.meHead}>
+          <div data-reveal="">
+            <h2 id="me-title">
+              <T field="나 제목" />
+            </h2>
+            <p>
+              <T field="나 소개" />
+            </p>
+          </div>
+          <figure className={clsx(s.print, s.tilt)} data-reveal="">
+            <img src="/photos/yean-and-cat.webp" width={960} height={1200} alt="창가에서 삼색 고양이와 나란히 앉은 김예안" loading="lazy" decoding="async" />
+          </figure>
+        </div>
+        <Trait n={1} />
+        <Aside n={1} />
+        <Trait n={2} />
+        <Aside n={2} />
+        <Trait n={3} />
+        <Aside n={3} href="/shelf" label="서재 구경하기" />
+        <Trait n={4} />
+        <Aside n={4} href="/diary" label="생각들 읽기" />
+
+        <div className={s.rest} data-reveal="">
+          <p>
+            <T field="그 밖에" />
+          </p>
+          <ul className={s.others}>
+            {getArchive()
+              .filter((p) => !TOLD.includes(p.id))
+              .map(({ id, data: p }) => (
+                <li key={id}>
+                  <Link href={p.caseStudy ? `/projects/${id}` : '/projects'} data-ph="about_project" data-ph-project={id}>
+                    {p.title}
+                  </Link>
+                </li>
+              ))}
+          </ul>
+          <dl className={s.tools}>
+            {SKILLS.map((g) => (
+              <div key={g.group}>
+                <dt>{g.group}</dt>
+                <dd>{g.items.join(', ')}</dd>
+              </div>
+            ))}
+          </dl>
+          <Link href="/#path" className="arrow-link">
+            걸어온 길 보기 <span className="arrow">→</span>
+          </Link>
+        </div>
+      </section>
+
+      <section className={s.night} aria-label="맺음말" style={tornClip(29, 64)}>
+        <Torn seed={29} side="top" />
+        <div className={s.sky} aria-hidden="true" />
+        <svg className={s.dust} aria-hidden="true">
+          {[0, 1, 2, 3].map((g) => (
+            <g key={g} style={vars({ '--g': g })}>
+              {dust.filter((d) => d.g === g).map((d) => (
+                <circle key={d.x + d.y} cx={`${d.x}%`} cy={`${d.y}%`} r={d.r} />
+              ))}
+            </g>
+          ))}
+        </svg>
+        <p className={s.closing} data-reveal="">
+          <T field="맺음" />
+        </p>
+        <NightHill />
+        <Torn seed={64} side="bottom" />
+      </section>
+      <Contact />
+    </div>
   );
 }

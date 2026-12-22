@@ -9,13 +9,14 @@
 .header::before {
   content: '';
   position: absolute;
-  inset: 0;
-  background: linear-gradient(var(--bg) 40%, transparent);
+  inset: 0 0 var(--header-tear, 0px);
+  background: var(--header-paper, linear-gradient(var(--bg) 40%, transparent));
+  clip-path: var(--header-clip, none); /* 소개 페이지는 머리말도 찢은 종이로 덮습니다 */
   opacity: 0;
   transition: opacity var(--t-base) var(--ease);
 }
 .scrolled::before {
-  opacity: 0.92;
+  opacity: var(--header-cover, 0.92);
 }
 .inner {
   position: relative;
@@ -169,7 +170,7 @@
 
 /* 읽어 내려갈 때는 상단을 위로 접어 둡니다. */
 .tucked {
-  transform: translateY(-100%);
+  transform: translateY(calc(-100% + var(--header-tear, 0px)));
 }
 .tucked:focus-within,
 .tucked:hover {

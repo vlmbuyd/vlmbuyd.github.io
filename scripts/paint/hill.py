@@ -1,13 +1,14 @@
 """
-소개 페이지의 밤 언덕. 언덕에 앉아 별을 보는 뒷모습 둘(나와 삼색 고양이)을 붓질 수만 번으로 칠합니다.
-털, 머리카락, 풀을 한 올씩 뿌리에서 끝으로 긋고, 별빛이 닿는 가장자리만 밝힙니다.
+소개 페이지의 밤 언덕. 언덕에 앉아 별을 보는 뒷모습 둘을 붓질 수만 번으로 칠합니다.
+사이트 곳곳에 앉아 있는 목도리 두른 작은 사람(src/components/Sitter.tsx)의 뒷모습이라 둥글고 뻗친 머리, 노란 목도리, 검은 옷이 같습니다. 곁에는 작은 삼색 고양이가 앉습니다.
 
-쓰는 법: python3 scripts/paint/hill.py            public/about/hill.webp, hill-wind.webp 를 만듭니다.
+쓰는 법: python3 scripts/paint/hill.py            public/about/hill.webp, hill-wind.webp, hill-tail.webp, hill-tail-rest.webp 를 만듭니다.
         python3 scripts/paint/hill.py sky        하늘의 붓결 public/about/sky.webp 만 만듭니다.
         python3 scripts/paint/hill.py 미리보기.png  하늘까지 얹은 한 장을 봅니다.
 
-hill-wind.webp 는 바람 지도입니다. 빨강은 머리카락, 초록은 풀, 파랑은 꼬리가 얼마나 흔들리는지를 담고,
+hill-wind.webp 는 바람 지도입니다. 빨강은 머리카락, 초록은 풀, 파랑은 목도리 자락이 얼마나 흔들리는지를 담고,
 src/app/about/NightHill.tsx 가 이 지도대로 그림을 살짝 밀어 바람을 만듭니다.
+고양이 꼬리는 휘두를 수 있게 곧게 편 한 줄(hill-tail.webp)로 따로 뽑고, 움직이지 않는 화면에는 말아 둔 꼬리(hill-tail-rest.webp)를 얹습니다.
 """
 import os
 import sys
@@ -231,98 +232,93 @@ JEAN = ('#0a1626', '#22405f', '#5b87a6')
 RIM = '#ffe6a6'
 
 
+OCHRE = ('#4a2f16', '#b57f38', '#efcf88')
+
+
 def person(s):
     # 다리를 접고 앉은 무릎 둘
     limb(s, [(1010, 905), (915, 880), (846, 922), (930, 958), (1040, 960)], (40, 44, 40, 34, 30), JEAN, '#bfe0dc', 900, 3, 0.6)
     limb(s, [(1150, 905), (1250, 872), (1316, 918), (1230, 958), (1120, 960)], (40, 44, 40, 34, 30), JEAN, RIM, 900, 4, 0.9)
-    # 뒤로 짚은 왼팔
-    limb(s, [(958, 640), (922, 726), (900, 806), (884, 872), (868, 926), (846, 944), (822, 950)], (32, 28, 25, 22, 17, 16, 8), SKIN, '#d8ecdf', 900, 5, 0.4)
-    # 목
-    limb(s, [(1084, 470), (1082, 570)], (37, 44), SKIN, RIM, 400, 8, 0.8)
-    # 검은 티셔츠
-    body = [(1036, 536), (988, 556), (940, 588), (912, 640), (892, 716), (940, 738), (966, 706), (962, 790), (952, 880), (948, 942), (1010, 962), (1090, 966), (1172, 960), (1212, 936), (1206, 860), (1200, 780), (1204, 706), (1232, 726), (1276, 700), (1250, 634), (1218, 584), (1172, 554), (1126, 536), (1082, 548)]
+    # 검은 옷. 작은 사람처럼 종 모양으로 둥글게 떨어집니다.
+    body = [(1040, 536), (982, 562), (934, 616), (900, 700), (880, 790), (870, 880), (876, 948), (980, 968), (1086, 970), (1190, 968), (1294, 948), (1300, 880), (1290, 790), (1270, 700), (1236, 616), (1188, 562), (1130, 536)]
     m = s.mask(body)
     z = folds(s, [
-        ([(1010, 570), (1040, 660), (1030, 780), (1040, 930)], 26, 7.8), ([(1160, 570), (1140, 680), (1160, 800), (1140, 930)], 28, 8.8),
-        ([(975, 640), (1000, 740), (985, 850), (1000, 940)], 20, 6.8), ([(1192, 650), (1180, 760), (1190, 860), (1176, 940)], 20, 7.3),
-        ([(1082, 640), (1090, 760), (1076, 860), (1090, 950)], 24, 5.7), ([(960, 890), (1040, 920), (1130, 912), (1204, 884)], 15, 6.2),
-        ([(966, 700), (1000, 660), (1030, 600)], 15, 6.2), ([(1204, 700), (1174, 660), (1150, 604)], 15, 6.2),
-        ([(956, 930), (1050, 950), (1150, 946), (1206, 920)], 11, 5.2), ([(920, 700), (950, 650), (960, 600)], 12, 4.2), ([(1250, 690), (1226, 650), (1212, 600)], 12, 4.2)])
-    col, l, r = solid(m, TEE, RIM, 60, z, rim_gain=0.55, seed=11)
+        ([(1006, 590), (1024, 690), (1010, 800), (1024, 940)], 32, 7), ([(1164, 590), (1150, 690), (1170, 800), (1150, 940)], 34, 7.6),
+        ([(958, 640), (940, 740), (934, 850), (944, 950)], 26, 9), ([(1214, 640), (1234, 740), (1240, 850), (1230, 950)], 26, 9.6),
+        ([(900, 880), (1010, 922), (1150, 920), (1276, 876)], 18, 5.4), ([(910, 936), (1050, 954), (1150, 952), (1260, 928)], 11, 4.6)])
+    col, l, r = solid(m, TEE, RIM, 66, z, rim_gain=0.6, seed=11)
     s.over(col, m)
-    dab(s, m, col, 6000, lambda p: np.pi / 2 + (p[0] - 1084) / 600, (10, 30), (1, 3.2), 0.09)
-    # 목깃
-    s.stroke(spline([(1030, 542), (1056, 560), (1086, 565), (1114, 558), (1136, 540)]), 8, (c('#2a3446'), c('#76809a')), root=1, taper=6)
-    # 고양이 등에 얹은 오른팔은 고양이 다음에 그립니다.
+    dab(s, m, col, 7000, lambda p: np.pi / 2 + (p[0] - 1086) / 700, (10, 30), (1, 3.2), 0.09)
 
 
-def right_arm(s):
-    limb(s, [(1246, 690), (1296, 750), (1360, 772), (1404, 768), (1434, 780)], (30, 25, 19, 19, 10), SKIN, RIM, 900, 12, 0.8)
-    for i in range(3):
-        limb(s, [(1412, 766 + i * 9), (1440, 774 + i * 10), (1458, 788 + i * 10)], (8, 7, 5), SKIN, RIM, 50, 14 + i, 0.9)
-    # 소매 끝이 팔을 덮습니다
-    m = s.mask([(1192, 600), (1232, 604), (1282, 702), (1262, 726), (1226, 730), (1204, 690)])
-    col, *_ = solid(m, TEE, RIM, 40, rim_gain=0.9, seed=15)
-    yy, xx = np.mgrid[0:s.h, 0:s.w] / K
-    m = (m * np.clip(((yy - 626) * 0.9 + (xx - 1212) * 0.5) / 62, 0, 1)).astype(np.uint8)
+def cloth(s, poly, radius, lines, seed, ang, n, wind=None, smooth=True):
+    """노란 목도리 천 한 겹"""
+    m = s.mask(poly, smooth)
+    col, *_ = solid(m, OCHRE, RIM, radius, folds(s, lines), rim_gain=0.8, seed=seed)
     s.over(col, m)
-    dab(s, m, col, 500, lambda p: 1.0, (8, 22), (1, 2.8), 0.09)
+    dab(s, m, col, n, ang, (8, 24), (1.2, 3.2), 0.1)
+    if wind is not None:
+        xx = np.arange(s.w)[None] / K
+        s.wind[..., 0] = np.where(m > 0, (255 * np.clip((xx - wind[0]) / (wind[1] - wind[0]), 0, 1) ** 1.2).astype(np.uint8), s.wind[..., 0])
+
+
+def scarf_tail(s):
+    """바람에 날리는 자락"""
+    q = np.asarray(spline([(1150, 548), (1226, 536), (1300, 566), (1372, 556), (1436, 522)]))
+    d = np.gradient(q, axis=0)
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    nr = np.c_[-d[:, 1], d[:, 0]] * np.linspace(24, 33, len(q))[:, None]
+    lines = [(list(map(tuple, (q + nr * u)[::18])), 13, 5) for u in (-0.5, 0.05, 0.55)]
+    ang = lambda p: np.arctan2(*d[int(np.argmin(((q - p) ** 2).sum(1)))][::-1])
+    cloth(s, [*(q + nr), *(q - nr)[::-1]], 24, lines, 41, ang, 1700, (1150, 1440), smooth=False)
+    for u in np.linspace(-0.94, 0.94, 15):  # 술
+        p = q[-1] + nr[-1] * u
+        for _ in range(5):
+            s.stroke(bend(p + rng.normal(0, 1.5, 2), np.arctan2(d[-1][1], d[-1][0]) + rng.normal(0.1, 0.12), rng.uniform(20, 34), 0.4, 5), rng.uniform(1.6, 3), (c('#8a5c28'), c('#f3d38e')), (2, 1, 1))
+
+
+def scarf(s):
+    """목을 두른 목도리"""
+    cloth(s, [(968, 512), (992, 474), (1056, 456), (1124, 458), (1180, 478), (1200, 516), (1184, 558), (1124, 582), (1052, 584), (988, 558)], 42,
+          [([(990, 500), (1060, 494), (1130, 500), (1178, 520)], 15, 9), ([(992, 530), (1060, 532), (1130, 534), (1172, 540)], 15, 9), ([(1010, 556), (1080, 560), (1150, 556)], 11, 7)], 42, lambda p: 0.08 + (p[0] - 1084) / 900, 1900)
 
 
 def hair(s):
-    """까만 머리. 가마에서 두상을 따라 흘러내리다가, 끝에서만 바람을 타고 오른쪽으로 들립니다."""
-    crown = np.array([1062, 330.0])
-    m = s.mask([(984, 410), (986, 348), (1018, 298), (1076, 278), (1134, 294), (1168, 342), (1172, 410), (1154, 452), (1116, 476), (1050, 478), (1006, 456)])
-    for ex, sx in ((982, -1), (1172, 1)):
-        limb(s, [(ex, 412), (ex + sx * 10, 436), (ex + sx * 2, 464)], (9, 12, 7), SKIN, RIM, 90, 20, 0.7)
+    """둥글고 부스스한 까만 머리. 가마에서 사방으로 흘러 뭉치 끝이 조금씩 뻗칩니다."""
+    crown, mid = np.array([1064, 292.0]), np.array([1084, 374.0])
+    m = s.mask([mid + np.array([np.cos(a) * 122, np.sin(a) * 112 + (12 if np.sin(a) > 0.3 else 0)]) for a in np.linspace(0, 2 * np.pi, 15)[:-1]])
     s.over(np.broadcast_to(c('#06090f'), (s.h, s.w, 3)), m)
-    lo, md, hi, gold = c('#05080e'), c('#17243a'), c('#5f82a4'), c('#ffdf9c')
-
-    def flow(p, t, wind):
-        """p 에서 머리카락이 흐르는 방향. 가마에서 멀어질수록 아래로, 끝으로 갈수록 바람 쪽으로 기웁니다."""
-        r = p - crown
-        k = np.hypot(*r) + 1e-6
-        out = r / k * np.exp(-k / 120) * 1.5
-        side = np.clip((p[0] - 1078) / 96, -1.2, 1.2)
-        skull = np.array([0.42 * side * (1 - np.clip((p[1] - 330) / 190, 0, 1.2)), 0.85])
-        w = np.array([1.0, -0.12]) * wind * (t ** 1.6 * 1.7 + 0.2)
-        v = out + skull + w
-        return v / np.hypot(*v)
-
-    locks = []
-    for y in np.linspace(452, 304, 15):
-        half = 97 * np.sqrt(max(0.05, 1 - ((y - 392) / 122) ** 2))
-        for x in np.linspace(-half, half, int(half / 6.5) + 3):
-            locks.append(np.array([1078 + x + rng.normal(0, 4), y + rng.normal(0, 6)]))
-    locks += [crown + np.array([np.cos(a), np.sin(a) * 0.8]) * rng.uniform(6, 34) for a in rng.uniform(0, 2 * np.pi, 44)]
-    for root in locks:
-        side = (root[0] - 1078) / 97
-        low = np.clip((root[1] - 330) / 160, 0, 1)
-        wind = rng.uniform(0.45, 1.15) * (0.7 + 0.5 * max(side, 0))
-        ln = rng.uniform(46, 92) * (1 + rng.uniform(0, 0.7) * max(side, 0) ** 2 * np.sin(np.pi * np.clip((root[1] - 285) / 190, 0.12, 0.9))) * (1.02 - 0.2 * low)
-        # 정수리 아래로 두르는 윤기 띠와 오른쪽 위에서 오는 빛
-        gloss = np.exp(-((root[1] - 352 - 26 * side ** 2) / 30) ** 2)
-        lit = np.clip(0.2 + 0.62 * gloss + 0.34 * max(side, 0) + 0.08 * side - 0.12 * low, 0.05, 1)
-        tone = rng.uniform(0.55, 1.2)
-        wave = rng.uniform(-0.3, 0.3)
-        for j in range(44):
+    lo, md, hi, gold = c('#05070c'), c('#131b28'), c('#5b738c'), c('#ffdf9c')
+    tufts = []
+    for _ in range(400):
+        a, k = rng.uniform(0, 2 * np.pi), rng.uniform(0, 1) ** 0.6
+        tufts.append(mid + np.array([np.cos(a) * 110, np.sin(a) * 102]) * k)
+    tufts.sort(key=lambda p: -np.hypot(*(p - crown)))
+    for root in tufts:
+        out = root - crown
+        far = np.hypot(*out) / 130
+        rim = np.clip((np.hypot(*((root - mid) / (122, 112))) - 0.62) / 0.38, 0, 1)
+        side = (root[0] - mid[0]) / 118
+        a0 = np.arctan2(out[1] + 34, out[0] + 6 * side) + rim * 0.55 * np.clip(side * 3, -1, 1)  # 둘레에서는 두상을 감싸며 돕니다
+        ln = rng.uniform(34, 58)
+        curl = rng.normal(0.5 * np.clip(side * 3, -1, 1), 0.22)
+        flip = rim * rng.uniform(-0.5, 0.5)
+        gloss = np.exp(-((np.hypot(*(out / (1.15, 1))) - 70) / 24) ** 2)
+        lit = np.clip(0.16 + 0.6 * gloss + 0.34 * max(side, 0) - 0.14 * far, 0.05, 1)
+        tone = rng.uniform(0.5, 1.25)
+        for j in range(40):
             u = rng.normal(0, 1)
-            p = root + np.array([u * 6.5, rng.normal(0, 4)])
-            l = ln * rng.uniform(0.72, 1.1)
-            pts = [p]
-            for i in range(9):
-                t = i / 9
-                v = flow(pts[-1], t, wind)
-                a = np.arctan2(v[1], v[0]) - u * 0.13 + wave * np.sin(t * 5)
-                pts.append(pts[-1] + np.array([np.cos(a), np.sin(a)]) * l / 9)
-            v = np.exp(-(u - 0.5) ** 2 / 0.6)
+            p = root + np.array([-np.sin(a0), np.cos(a0)]) * u * 7 + rng.normal(0, 2, 2)
+            v = np.exp(-(u - 0.4) ** 2 / 0.6)
             b = md + (hi - md) * np.clip(lit * v * tone, 0, 1) * rng.uniform(0.35, 1)
-            if side > 0.62 and u > 0.3 and rng.random() < 0.4:
+            if side > 0.55 and rim > 0.4 and u > 0 and rng.random() < 0.45:
                 b = b + (gold - b) * rng.uniform(0.25, 0.9)
-            s.stroke(pts, rng.uniform(1.2, 2.7), (lo + (md - lo) * lit, b), (0, 0.45 + 0.55 * low, 0.04))
-    for _ in range(46):  # 멀리 날리는 몇 가닥
-        root = np.array([rng.uniform(1120, 1172), rng.uniform(320, 470)])
-        s.stroke(bend(root, rng.uniform(0.2, 0.8), rng.uniform(56, 104), rng.uniform(-1.1, -0.4), 10), rng.uniform(0.8, 1.5), (md, gold if rng.random() < 0.6 else hi), (0, 1, 0.1))
+            s.stroke(bend(p, a0 - u * 0.16, ln * rng.uniform(0.7, 1.1), curl + flip, 8), rng.uniform(1.3, 2.8), (lo + (md - lo) * lit, b), (0, 0.25 + 0.6 * rim, 0.02))
+    for a, ln, curl in ((-2.0, 58, -0.9), (-1.72, 50, 0.7), (-2.75, 50, -0.7), (-0.6, 46, 0.8), (-1.3, 40, 1.0)):  # 작은 사람에게도 있는, 가볍게 뜬 몇 올
+        p = mid + np.array([np.cos(a) * 112, np.sin(a) * 104])
+        for j in range(7):
+            u = rng.normal(0, 1)
+            s.stroke(bend(p + np.array([-np.sin(a), np.cos(a)]) * u * 3, a - u * 0.12, ln * rng.uniform(0.7, 1.1), curl, 9), rng.uniform(1.4, 2.4), (lo, hi if rng.random() < 0.6 else gold * 0.8), (0, 1, 0.05))
 
 
 # ── 고양이 ────────────────────────────────────────────────────────────
@@ -390,29 +386,46 @@ def cat(s):
             s.stroke(bend(p + o * rng.uniform(0, 11), a, rng.uniform(9, 22), 0.3, 6), rng.uniform(0.7, 1.3), (c('#4a4038'), c('#4a4038') + (c(RIM) - c('#4a4038')) * k))
 
 
-def tail(s):
-    path = np.asarray(spline([(1560, 944), (1640, 962), (1716, 944), (1752, 888), (1738, 836), (1700, 822)]))
+TAIL = 380  # 곧게 편 꼬리의 길이. 그림에서는 CAT 배율만큼 줄어듭니다.
+REST = [(1552, 944), (1640, 968), (1722, 946), (1760, 884), (1746, 826), (1704, 806)]
+
+
+def tail(s, line):
+    """line 을 따라 털을 심은 꼬리. 곧은 줄을 주면 휘두를 수 있는 꼬리가 됩니다."""
+    path = np.asarray(spline(line))
     d = np.gradient(path, axis=0)
     n = len(path)
     items = []
-    for _ in range(4600):
+    for _ in range(5200):
         t = rng.uniform(0, 1) ** 0.9
-        i = min(n - 1, int(t * n))
-        r = 27 * (0.8 + 0.5 * np.sin(np.pi * min(1, t * 1.05))) * (1 if t < 0.92 else 0.8)
-        u = rng.uniform(-1, 1)
-        items.append((t, i, u, r))
+        items.append((t, min(n - 1, int(t * n)), rng.uniform(-1, 1), 27 * (0.8 + 0.5 * np.sin(np.pi * min(1, t * 1.05))) * (1 if t < 0.92 else 0.8)))
     for t, i, u, r in sorted(items, key=lambda v: v[0]):
         dr = d[i] / (np.linalg.norm(d[i]) + 1e-6)
         nr = np.array([-dr[1], dr[0]])
-        p = path[i] + nr * u * r
         band = np.sin(t * 15 + u * 0.8)
         col = WHITE if t > 0.83 + u * 0.03 else (BLACK if band > 0.15 else GINGER)
-        lit = np.clip(0.45 - (nr[1] * u) * 0.55 + (nr[0] * u) * 0.25, 0.12, 1.1)
+        lit = np.clip(0.5 - u * 0.5, 0.12, 1.1)
         v = col * (0.3 + lit) * (1 + rng.normal(0, 0.1))
         end = v * 1.1 + 5
         if lit > 0.82 and rng.random() < 0.5:
             end = end + (c(RIM) - end) * 0.7
-        s.stroke(bend(p, np.arctan2(dr[1], dr[0]) + u * 0.5 + rng.normal(0, 0.16), rng.uniform(20, 38), 0.2, 6), rng.uniform(1.6, 3), (v * 0.8, end), (2, t ** 1.5, 1))
+        s.stroke(bend(path[i] + nr * u * r, np.arctan2(dr[1], dr[0]) + u * 0.5 + rng.normal(0, 0.16), rng.uniform(20, 38), 0.2, 6), rng.uniform(1.6, 3), (v * 0.8, end))
+
+
+CAT = 0.68  # 고양이는 크게 칠한 뒤 이만큼 줄여 곁에 앉힙니다
+SEAT = np.array([[CAT, 0, 1452 - 1470 * CAT], [0, CAT, 974 - 976 * CAT]])  # 크게 칠한 자리를 앉을 자리로
+
+
+def small(big):
+    m = SEAT.copy()
+    m[:, 2] *= K
+    return cv2.warpAffine(big.im, m, (big.w, big.h), flags=cv2.INTER_AREA)
+
+
+def lay(s, im):
+    a = im[..., 3:] / 255.0
+    s.im[...] = np.clip(s.im * (1 - a) + im * np.concatenate([np.ones_like(a)] * 4, 2), 0, 255).astype(np.uint8)
+    s.wind[im[..., 3] > 90] = 0
 
 
 # ── 곁에 둔 것들 ──────────────────────────────────────────────────────
@@ -440,10 +453,12 @@ def paint():
     grass(s, -6, 60, 9000, 40, tips=1.1)
     ball(s)
     person(s)
-    cat(s)
-    right_arm(s)
-    tail(s)
+    big = Canvas()
+    cat(big)
+    lay(s, small(big))
     hair(s)
+    scarf_tail(s)
+    scarf(s)
     flowers(s)
     grass(s, 66, 350, 27000, 46)
     return s
@@ -487,7 +502,11 @@ if __name__ == '__main__':
         Image.fromarray(cv2.cvtColor(clouds(), cv2.COLOR_BGRA2RGBA)).save(OUT / 'sky.webp', quality=40, alpha_quality=45, method=6)
         sys.exit()
     s = paint()
+    rest, straight = Canvas(), Canvas()
+    tail(rest, REST)
+    tail(straight, [(100, 100), (100 + TAIL / 2, 100), (100 + TAIL, 100)])
     if len(sys.argv) > 1:
+        lay(s, small(rest))
         a = s.im[..., 3:] / 255.0
         out = sky() * (1 - a) + s.im[..., :3]
         cv2.imwrite(sys.argv[1], cv2.resize(out.astype(np.uint8), (1800, 900), interpolation=cv2.INTER_AREA))
@@ -500,3 +519,13 @@ if __name__ == '__main__':
         cv2.imwrite(str(OUT / 'hill.webp'), np.clip(im, 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 82])
         w = cv2.GaussianBlur(cv2.resize(s.wind, (W // 4, H // 4), interpolation=cv2.INTER_AREA), (0, 0), 5)
         cv2.imwrite(str(OUT / 'hill-wind.webp'), w, [cv2.IMWRITE_WEBP_QUALITY, 80])
+        def cut(im, box, name, width):
+            x0, y0, x1, y1 = (int(v * K) for v in box)
+            im = im[y0:y1, x0:x1].astype(np.float32)
+            im = cv2.resize(im, (width, round(width * im.shape[0] / im.shape[1])), interpolation=cv2.INTER_AREA)
+            im[..., :3] = np.where(im[..., 3:] > 0, im[..., :3] * 255 / np.maximum(im[..., 3:], 1), 0)
+            cv2.imwrite(str(OUT / name), np.clip(im, 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 82])
+
+        # 자리는 src/app/about/NightHill.tsx 의 TAIL, REST 와 같습니다
+        cut(straight.im, (60, 40, 60 + TAIL + 100, 160), 'hill-tail.webp', 480)
+        cut(small(rest), (1490, 830, 1680, 990), 'hill-tail-rest.webp', 380)

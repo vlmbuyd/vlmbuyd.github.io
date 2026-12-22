@@ -1,14 +1,18 @@
 """
 붓펜으로 그은 듯한 잉크 그림을 만드는 작은 붓. 소개 페이지의 초상화(portrait.py)가 씁니다.
 선은 눌러 쓴 자리에서 굵어지고 끝에서 가늘어지며, 넓은 면과 머리카락은 마른 붓자국처럼 종이가 비쳐 보입니다.
-색은 design-system/tokens.ts 의 밝은 종이(paperRaised)와 먹(ink)만 씁니다. 난수의 씨앗이 정해져 있어 언제 만들어도 같은 그림입니다.
+색은 design-system/tokens.ts 의 밝은 종이(paperRaised)와 먹(ink), 그리고 색연필 두 가지(OCHRE, BLUE)만 씁니다. 난수의 씨앗이 정해져 있어 언제 만들어도 같은 그림입니다.
 필요한 것: numpy, opencv-python-headless
 """
+import re
+
 import cv2
 import numpy as np
 
 PAPER = (251, 248, 241)
 INK = (28, 27, 25)
+OCHRE = (221, 184, 119)
+BLUE = (143, 166, 236)
 
 
 def spline(pts, step=3.0):
@@ -24,6 +28,26 @@ def spline(pts, step=3.0):
         t = np.linspace(0, 1, n, endpoint=False)[:, None]
         out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t**2 + (3 * b - a - 3 * c + d) * t**3))
     return np.vstack([*out, p[-2][None]])
+
+
+def svg(d, at=lambda p: p, n=14):
+    """연필 낙서(Sitter.tsx)에서 쓰는 SVG 길(M, L, Q, C, Z)을 점으로 풉니다."""
+    out, cur = [], None
+    for cmd, nums in re.findall(r'([MLQCZ])([^MLQCZ]*)', d):
+        v = np.array([float(x) for x in re.findall(r'-?\d+\.?\d*', nums)]).reshape(-1, 2)
+        if cmd == 'Z':
+            out.append(out[0])
+            continue
+        k = {'M': 1, 'L': 1, 'Q': 2, 'C': 3}[cmd]
+        for i in range(0, len(v), k):
+            q = v[i:i + k]
+            if cmd in 'ML':
+                out += [q[0]] if cur is None else [cur + (q[0] - cur) * u for u in np.linspace(0, 1, 6)[1:]]
+            else:
+                c = [cur, *q] if k == 3 else [cur, cur + (q[0] - cur) * 2 / 3, q[1] + (q[0] - q[1]) * 2 / 3, q[1]]
+                out += list(bezier(c, np.linspace(0, 1, n))[1:])
+            cur = q[-1]
+    return at(np.array(out))
 
 
 def bezier(c, t):
@@ -43,12 +67,14 @@ class Sheet:
         self.rng = np.random.default_rng(seed)
         self.ink = np.zeros((self.h, self.w), np.uint8)  # 먹
         self.cover = np.zeros((self.h, self.w), np.uint8)  # 종이든 먹이든 칠해진 곳
+        self.hue = np.full((self.h, self.w, 3), PAPER, np.uint8)  # 먹 아래에 비치는 종이와 색연필
         n = self.rng.random((self.h // 2 + 1, self.w // 2 + 1)).astype(np.float32)
         fine = cv2.GaussianBlur(n, (0, 0), 0.9)
         wide = cv2.GaussianBlur(n, (0, 0), 7)
         norm = lambda a: (a - a.mean()) / a.std()
         g = norm(fine) * 0.95 + norm(wide) * 0.28
         self.grain = cv2.resize(g, (self.w, self.h), interpolation=cv2.INTER_LINEAR)
+        self.edge = norm(cv2.GaussianBlur(self.rng.random((self.h, self.w)).astype(np.float32), (0, 0), 1.6))  # 획의 가장자리를 갉는 고운 결
 
     def px(self, p):
         return ((np.asarray(p, float) - self.box[:2]) * self.k * 16).astype(np.int32)
@@ -85,9 +111,22 @@ class Sheet:
         o = self.ribbon(pts, width, **kw)
         self._poly(self.cover, o, 255)
         self._poly(self.ink, o, 0 if white else 255)
+        if white:
+            self._poly(self.hue, o, PAPER)
 
-    def fill(self, pts, black=False, smooth=True, erase=False):
+    def tint(self, pts, color, smooth=True, shift=(0, 0), dry=0.0):
+        """색연필로 칠한 면. shift 만큼 선에서 어긋나게 찍고, dry 만큼 종이가 비칩니다."""
+        o = (spline([*pts, pts[0]]) if smooth else np.array(pts, float)) + np.array(shift, float)
+        m = np.zeros_like(self.ink)
+        self._poly(m, o, 255)
+        a = m.astype(np.float32) / 255
+        if dry:
+            a *= 1 - np.clip((self.grain - np.quantile(self.grain[::7, ::7], 1 - dry)) * 2, 0, 1) * 0.75
+        self.hue[...] = (self.hue + (np.array(color) - self.hue.astype(np.float32)) * a[..., None]).astype(np.uint8)
+
+    def fill(self, pts, black=False, smooth=True, erase=False, color=None):
         o = spline([*pts, pts[0]]) if smooth else np.array(pts, float)
+        self._poly(self.hue, o, tuple(int(v) for v in color or PAPER))
         self._poly(self.cover, o, 0 if erase else 255)
         self._poly(self.ink, o, 255 if black else 0)
 
@@ -125,14 +164,19 @@ class Sheet:
 
     def layer(self, dry=0.06):
         """종이 위에 얹을 RGBA. 먹에는 고운 알갱이를 냅니다."""
-        ink = self.ink.astype(np.float32) / 255
+        def rough(m):
+            b = cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), 2.6)
+            return np.clip((b - 0.5 + self.edge * 0.13) * 3.2 + 0.5, 0, 1) * (b > 0.04)
+
+        ink = rough(self.ink)
         speck = np.clip((self.grain - np.quantile(self.grain[::7, ::7], 1 - dry)) * 2.2, 0, 1) * 0.7
         ink = ink * (1 - speck)
-        a = np.maximum(self.cover.astype(np.float32) / 255, ink)
+        a = np.maximum(rough(self.cover), ink)
         size = (int(self.w / self.ss), int(self.h / self.ss))
         ink, a = (cv2.resize(x, size, interpolation=cv2.INTER_AREA) for x in (ink, a))
+        hue = cv2.resize(self.hue, size, interpolation=cv2.INTER_AREA).astype(np.float32)
         share = np.clip(ink / np.maximum(a, 1e-4), 0, 1)[..., None]
-        rgb = np.array(PAPER) * (1 - share) + np.array(INK) * share
+        rgb = hue * (1 - share) + np.array(INK) * share
         return np.dstack([rgb[..., ::-1], a * 255]).round().astype(np.uint8)
 
     def save(self, path, width=None, quality=82, dry=0.06):
