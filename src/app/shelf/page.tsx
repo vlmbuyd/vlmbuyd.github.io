@@ -2,7 +2,9 @@ import copy from '@/data/page-copy.json';
 import { lineBreaks } from '@/components/Lines';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import clsx from 'clsx';
 import Doodle from '@/components/Doodle';
+import FilmNight from '@/components/FilmNight';
 import BookCover from '@/components/BookCover';
 import { getBooks, type Book } from '@/lib/books';
 import { getPosts, getSeries } from '@/lib/content';
@@ -109,7 +111,6 @@ export default function ShelfPage() {
     <IntroNote
       label="감상평 소개"
       seed="reviews"
-      doing="film"
       art={
         <span className={s.artPair}>
           {/* 보내 준 문장 그림과 머리띠 사진의 윤곽을 따라 블로그 낙서 결(분필 같은 연필 선, 거친 칠)로 다시 그린 그림.
@@ -137,10 +138,11 @@ export default function ShelfPage() {
       {reviewsIntro}
       {screenReviews.length ? (
         <>
-          <div className={s.shelfHead}>
+          <div className={clsx(s.shelfHead, s.filmHead)}>
             <h2>
               감상평 <small>{screenReviews.length}편</small>
             </h2>
+            <FilmNight />
           </div>
           <ReviewCards posts={[...screenReviews].sort((a, b) => b.data.date.getTime() - a.data.date.getTime())} />
         </>

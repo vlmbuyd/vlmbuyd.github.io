@@ -226,7 +226,7 @@ export type PostSummary = {
   category: Post['data']['category'];
   date: string;
   tags: string[];
-  /** tags 에서 고른, 작은 카드에 다는 태그. 두 개까지이고 없을 수도 있습니다. */
+  /** 작은 카드에 다는 태그. tags 의 앞 두 개 가운데서 고르며, 없을 수도 있습니다. */
   cardTags: string[];
   art: ReturnType<typeof artFor>;
   logo?: string;

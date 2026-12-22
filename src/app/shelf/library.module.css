@@ -286,6 +286,13 @@
   line-height: 1.75;
   word-break: keep-all;
 }
+/* 제목 줄 오른쪽 끝, 카드 바로 위에 영화 보는 사람을 앉힙니다. 위쪽 소개 곁의 그림들과 떨어뜨려 놓습니다. */
+.filmHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+}
 .startHere {
   display: inline-flex;
   gap: 6px;

@@ -13,7 +13,7 @@ export const postSchema = z.object({
   date: z.coerce.date(),
   updated: z.coerce.date().optional(),
   category: z.enum(CATEGORIES),
-  /** 첫 태그는 글의 분야, 그 뒤로는 핵심인 말부터 적습니다. 작은 카드는 이 목록에서 골라 씁니다(src/lib/cardTags.ts). */
+  /** 앞의 두 개가 카드에 다는 카테고리입니다. 핵심인 말부터 두 개 이상 적습니다(src/lib/cardTags.ts). */
   tags: z.array(z.string()).default([]),
   /** 시리즈(책장) 이름. content/series 의 파일 이름과 같아야 합니다. */
   series: z.string().optional(),

@@ -2,12 +2,12 @@
  * 글 목록 중간에 비워 둔 한 칸. 작은 별 위에 아이와 여우가 나란히 앉아 은하수를 올려다보는 뒷모습입니다.
  * 주변 카드의 낙서와 한 식구로 보이도록 같은 연필 필터, 같은 선 굵기, 같은 색연필만 씁니다. 1px 이 그림 좌표로 2 입니다.
  * 가만히 두면 목도리가 바람에 날리고, 여우가 꼬리를 살랑이다 가끔 아이 쪽으로 고개를 기울입니다.
- * 손을 올리면 별똥별이 하나 떨어지고, 아이는 손으로 가리키고 여우는 폴짝 뛰어 꼬리를 흔듭니다. 둘의 고개는 커서 쪽을 따라갑니다.
- * 누르면 별똥별이 하나 더 떨어집니다.
+ * 손을 올리면 둘이 서로에게 탁 기댑니다.
+ * 누르면 별똥별이 하나 떨어집니다.
  * 은하수는 색연필을 짧게 여러 번 겹쳐 그은 결이고, look 마다 결과 별 자리가 조금씩 다릅니다.
  * 언제 어디에 놓는지는 src/lib/feedRhythm.ts 가 정합니다.
  */
-import { useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { vars } from '@/lib/css';
 import { LINE, n, sparkle, Stroke, tones } from './sketch/PencilStroke';
@@ -109,8 +109,12 @@ const WAVE = Array.from({ length: FRAMES }, (_, i) => scarf((i / FRAMES) * Math.
 
 const HAIR =
   'M-24 -84C-31 -90 -34 -101 -31 -112C-36 -113 -39 -116 -40 -120C-35 -119 -31 -121 -28 -124C-20 -136 -4 -140 9 -136C16 -139 24 -139 31 -135C27 -134 25 -132 24 -129C32 -128 40 -123 46 -115C41 -117 36 -117 32 -115C38 -110 42 -103 43 -95C39 -100 35 -102 31 -102C33 -96 33 -90 30 -83C27 -87 24 -88 21 -87C16 -79 6 -75 -4 -76C-7 -78 -9 -79 -12 -78C-16 -78 -21 -80 -24 -84Z';
-const FOX = 'translate(-54 4)';
-const CHILD = 'translate(34 2)';
+/** 아이와 여우, 앉아 있는 작은 별의 크기. 여기서 바꾸면 FeedScene.module.css 의 transform-origin 도 함께 맞춥니다. */
+const FOX = 'scale(0.78) translate(-54 4)';
+const CHILD = 'scale(0.78) translate(34 2)';
+const PLANET = 'scale(0.86)';
+/** 줄여 그린 만큼 선을 도톰하게 되돌린 획 */
+const Line = ({ w = 1, ...rest }: ComponentProps<typeof Stroke>) => <Stroke w={w / 0.86} {...rest} />;
 
 function Layer({ on, className, children }: { on?: string; className?: string; children: ReactNode }) {
   const inner = on ? <g transform={on}>{children}</g> : children;
@@ -143,14 +147,9 @@ export default function FeedScene({ look }: { look: number }) {
     last.current = performance.now();
     setShots((v) => v + 1);
   };
-  const follow = (e: PointerEvent<HTMLSpanElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--turn', (((e.clientX - box.left) / box.width) * 2 - 1).toFixed(2));
-  };
-  const settle = (e: PointerEvent<HTMLSpanElement>) => e.currentTarget.style.removeProperty('--turn');
   const meteor = METEORS[(shots + look) % METEORS.length];
   return (
-    <span className={clsx(tones.sheet, s.scene)} onPointerEnter={shoot} onPointerMove={follow} onPointerLeave={settle} onClick={shoot}>
+    <span className={clsx(tones.sheet, s.scene)} onClick={shoot}>
       <Layer>
         {crayon.map(({ d, color, opacity }) => (
           <path key={color + opacity} className={s[color]} d={d} strokeWidth="6.5" opacity={opacity} />
@@ -185,55 +184,55 @@ export default function FeedScene({ look }: { look: number }) {
         </Layer>
       )}
 
-      <Layer on="">
+      <Layer on={PLANET}>
         <path className={s.grass} d="M-160 83C-116 29 -54 9 4 9S126 29 170 83" strokeWidth="9" />
         <Stroke d="M-172 76C-124 19 -60 -1 0 -1S124 19 174 78" w={0.95} />
         <Stroke d="M-128 30l-5 -10M-121 25l1 -11M112 22l5 -11M119 27l9 -8M-70 38q8 -5 16 0M46 52q9 -6 19 0M-20 24q5 -3 10 0" w={0.55} />
       </Layer>
-      <Layer on="translate(140 41) rotate(24)" className={s.flower}>
+      <Layer on={`${PLANET} translate(140 41) rotate(24)`} className={s.flower}>
         <Stroke d="M0 0C-1 -9 1 -16 0 -24M0 -8C6 -13 11 -12 13 -17C7 -18 1 -15 0 -8" w={0.6} />
         <Stroke d="M-6 -25C-9 -32 -7 -38 -6 -42L-1 -36L4 -42C7 -37 8 -31 5 -25C2 -22 -3 -22 -6 -25Z" w={0.6} fill="clay" />
       </Layer>
-      <Layer on={FOX} className={clsx(s.fox, s.tail)}>
-        <Stroke d="M-24 -4C-40 5 -64 6 -78 -6C-90 -18 -86 -36 -72 -39C-74 -30 -68 -24 -58 -24C-46 -24 -36 -27 -27 -31L-24 -4Z" fill="clay" />
-        <path className={tones.paper} d="M-78 -6C-90 -18 -86 -36 -72 -39C-74 -30 -68 -24 -60 -24C-62 -16 -70 -10 -78 -6Z" />
-        <Stroke d="M-78 -6C-90 -18 -86 -36 -72 -39C-74 -30 -68 -24 -60 -24C-64 -20 -62 -14 -68 -13C-70 -8 -74 -9 -78 -6" w={0.8} />
-      </Layer>
-      <Layer on={FOX} className={s.fox}>
-        <Stroke d="M-15 -58C-28 -44 -33 -18 -26 -1L27 -1C34 -18 29 -44 17 -58Z" fill="clay" />
-        <Stroke d="M-6 -44Q1 -38 8 -44M-12 -26l4 7M13 -26l-4 7" w={0.6} />
-      </Layer>
-      <Layer on={`${FOX} rotate(9 0 -56)`} className={clsx(s.fox, s.nod)}>
-        <Stroke d="M-22 -84L-25 -116C-14 -111 -7 -102 -5 -92L7 -92C9 -102 16 -111 27 -116L24 -84C28 -72 20 -58 1 -57C-18 -58 -26 -72 -22 -84Z" fill="clay" />
-        <Stroke d="M-24.5 -109L-20 -112M26.5 -109L22 -112M-18 -100L-16 -90M20 -100L18 -90" w={0.7} />
-        <Stroke d="M-22 -70L-29 -67M-20 -64L-26 -59M24 -70L31 -67M22 -64L28 -59" w={0.55} />
-      </Layer>
-      <Layer on={CHILD} className={s.arm}>
-        <Stroke d="M80 -119L95 -133M80 -119C73 -120 70 -126 74 -130C80 -134 89 -129 88 -121C87 -115 80 -113 76 -116" w={0.8} fill="paper" />
-        <Stroke d="M16 -64L66 -122C73 -122 82 -113 83 -106L38 -46Z" w={0.95} fill="sage" />
-      </Layer>
-      <Layer on={CHILD}>
-        <Stroke d="M-19 -73C-33 -66 -40 -42 -43 -20C-48 -14 -51 -7 -50 0C-20 5 22 5 50 0C51 -7 48 -14 43 -20C40 -42 33 -66 19 -73Z" fill="sage" />
-        <Stroke d="M-26 -54C-29 -42 -29 -32 -28 -23M26 -54C29 -42 29 -32 28 -23M0 -14L0 2M-22 -13L-26 1M22 -13L26 1" w={0.6} />
-        <Stroke d="M-41 -24C-16 -18 16 -18 41 -24M-42 -17C-16 -11 16 -11 42 -17" w={0.7} />
-      </Layer>
-      <Layer on={CHILD}>
-        {WAVE.map(({ ribbon, fold, fringe }, i) => (
-          <g key={i} className={s.wave} style={vars({ '--k': i })}>
-            <Stroke d={ribbon} w={0.9} fill="ochre" />
-            <Stroke d={fold} w={0.5} />
-            <Stroke d={fringe} w={0.65} />
-          </g>
-        ))}
-      </Layer>
-      <Layer on={CHILD}>
-        <Stroke d="M-23 -80C-10 -72 12 -72 24 -80C29 -76 28 -67 23 -64C10 -58 -10 -58 -22 -64C-27 -68 -27 -76 -23 -80Z" w={0.9} fill="ochre" />
-        <Stroke d="M-14 -70C-6 -67 4 -67 12 -69" w={0.5} />
-      </Layer>
-      <Layer on={CHILD} className={s.head}>
-        <Stroke d={HAIR} w={0.95} fill="ochre" />
-        <Stroke d="M-10 -124C2 -129 14 -127 24 -120M-15 -115C-2 -121 16 -117 28 -106M-18 -105C-6 -110 12 -105 23 -94M-19 -95C-8 -98 5 -94 12 -85M-22 -117C-26 -107 -26 -97 -22 -90" w={0.6} />
-      </Layer>
+      <span className={clsx(s.layer, s.fox)}>
+        <Layer on={FOX} className={s.tail}>
+          <Line d="M-24 -4C-40 5 -64 6 -78 -6C-90 -18 -86 -36 -72 -39C-74 -30 -68 -24 -58 -24C-46 -24 -36 -27 -27 -31L-24 -4Z" fill="clay" />
+          <path className={tones.paper} d="M-78 -6C-90 -18 -86 -36 -72 -39C-74 -30 -68 -24 -60 -24C-62 -16 -70 -10 -78 -6Z" />
+          <Line d="M-78 -6C-90 -18 -86 -36 -72 -39C-74 -30 -68 -24 -60 -24C-64 -20 -62 -14 -68 -13C-70 -8 -74 -9 -78 -6" w={0.8} />
+        </Layer>
+        <Layer on={FOX}>
+          <Line d="M-15 -58C-28 -44 -33 -18 -26 -1L27 -1C34 -18 29 -44 17 -58Z" fill="clay" />
+          <Line d="M-6 -44Q1 -38 8 -44M-12 -26l4 7M13 -26l-4 7" w={0.6} />
+        </Layer>
+        <Layer on={`${FOX} rotate(9 0 -56)`} className={s.nod}>
+          <Line d="M-22 -84L-25 -116C-14 -111 -7 -102 -5 -92L7 -92C9 -102 16 -111 27 -116L24 -84C28 -72 20 -58 1 -57C-18 -58 -26 -72 -22 -84Z" fill="clay" />
+          <Line d="M-24.5 -109L-20 -112M26.5 -109L22 -112M-18 -100L-16 -90M20 -100L18 -90" w={0.7} />
+          <Line d="M-22 -70L-29 -67M-20 -64L-26 -59M24 -70L31 -67M22 -64L28 -59" w={0.55} />
+        </Layer>
+      </span>
+      <span className={clsx(s.layer, s.child)}>
+        <Layer on={CHILD}>
+          <Line d="M-19 -73C-33 -66 -40 -42 -43 -20C-48 -14 -51 -7 -50 0C-20 5 22 5 50 0C51 -7 48 -14 43 -20C40 -42 33 -66 19 -73Z" fill="sage" />
+          <Line d="M-26 -54C-29 -42 -29 -32 -28 -23M26 -54C29 -42 29 -32 28 -23M0 -14L0 2M-22 -13L-26 1M22 -13L26 1" w={0.6} />
+          <Line d="M-41 -24C-16 -18 16 -18 41 -24M-42 -17C-16 -11 16 -11 42 -17" w={0.7} />
+        </Layer>
+        <Layer on={CHILD}>
+          {WAVE.map(({ ribbon, fold, fringe }, i) => (
+            <g key={i} className={s.wave} style={vars({ '--k': i })}>
+              <Line d={ribbon} w={0.9} fill="ochre" />
+              <Line d={fold} w={0.5} />
+              <Line d={fringe} w={0.65} />
+            </g>
+          ))}
+        </Layer>
+        <Layer on={CHILD}>
+          <Line d="M-23 -80C-10 -72 12 -72 24 -80C29 -76 28 -67 23 -64C10 -58 -10 -58 -22 -64C-27 -68 -27 -76 -23 -80Z" w={0.9} fill="ochre" />
+          <Line d="M-14 -70C-6 -67 4 -67 12 -69" w={0.5} />
+        </Layer>
+        <Layer on={CHILD} className={s.head}>
+          <Line d={HAIR} w={0.95} fill="ochre" />
+          <Line d="M-10 -124C2 -129 14 -127 24 -120M-15 -115C-2 -121 16 -117 28 -106M-18 -105C-6 -110 12 -105 23 -94M-19 -95C-8 -98 5 -94 12 -85M-22 -117C-26 -107 -26 -97 -22 -90" w={0.6} />
+        </Layer>
+      </span>
     </span>
   );
 }
