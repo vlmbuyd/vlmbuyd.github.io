@@ -24,7 +24,7 @@
 .swing,
 .hang,
 .cat,
-.night {
+.mage {
   position: absolute;
   opacity: 0;
 }
@@ -46,14 +46,16 @@
   bottom: -3px;
   transform-origin: 50% 90%;
 }
-/* 닌자는 책꽂이 바닥에 섭니다. 줄 밖으로 날아간 까마귀와 표창은 줄 끝에서 가려집니다. */
+/* 마법사의 무대. 책꽂이 바닥 한 점에서 자리를 재고, 줄 밖으로 날아간 별가루와 불꽃은 줄 끝에서 가려집니다. */
 .ground {
   position: absolute;
   inset: 0 -14px 0 0;
   overflow: hidden;
 }
-.night {
+.mage {
   bottom: 0;
+  height: 0;
+  transform-origin: 0 0;
 }
 @media (max-width: 720px), (prefers-reduced-motion: reduce) {
   .stage {
