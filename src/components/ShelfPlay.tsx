@@ -4,8 +4,8 @@
  * - 그네(swing): 펼친 카드 뒤에서 거미줄을 타고 나와 책등 앞을 크게 가로지른 뒤, 그대로 돌아가 카드 뒤로 숨습니다.
  * - 매달리기(hang): 책과 책 사이로 줄을 타고 내려와 흔들흔들하다가 휙 올라갑니다.
  * - 징검다리(hop): 헬멧 쓴 고양이가 책 뒤에서 머리를 내밀고, 책 위를 폴짝폴짝 건너가 다시 숨습니다. 밟힌 책은 살짝 눌립니다.
- * - 마법사(wizard): 꼬마 마법사가 지팡이를 타고 별가루를 흘리며 휘어 들어와, 지팡이 끝에서 빛 덩이를 쏘아 올려 여러 색 불꽃으로 터뜨립니다.
- *   마법이 닿은 책등은 빛을 두르고 둥실 떠올랐다 내려앉고, 마법사는 펼친 카드 뒤로 쏜살같이 날아가 사라집니다.
+ * - 마법사(wizard): 꼬마 마법사가 지팡이를 타고 별가루를 흘리며 휘어 들어와, 지팡이 끝에서 색연필 별을 쏘아 올려 낙서 고리와 조각으로 터뜨립니다.
+ *   마법이 닿은 책등은 환해지며 둥실 떠올랐다 내려앉고, 마법사는 펼친 카드 뒤로 쏜살같이 날아가 사라집니다.
  *   주소 끝에 #wizard 를 붙이면 마법사만 옵니다.
  * 책이 넘어가면(turn) 하던 놀이를 멈추고 비켜 줍니다. 화면 밖이거나, 탭이 가려졌거나, 움직임 줄이기 설정이거나, 책등이 없는 좁은 화면이면 오지 않습니다.
  */
@@ -21,7 +21,7 @@ const SWING_W = 58;
 const HANG_W = 54;
 const CAT_W = 54;
 /** 마법사는 지팡이까지 쳐도 다른 손님만큼 작게 둡니다. */
-const MAGE_W = 80;
+const MAGE_W = 96;
 /** 처음 들어왔을 때 첫 손님이 오기까지, 그리고 책이 다 넘어간 뒤 다음 손님이 오기까지 기다리는 시간(ms) */
 const FIRST = 120;
 const AFTER_TURN = 1300;
@@ -260,8 +260,8 @@ export default function ShelfPlay({ row, turn, seen, onVisit }: { row: RefObject
               b,
               [
                 { transform: 'none', filter: 'none' },
-                { transform: `translateY(${-up}px) rotate(${r}deg)`, filter: `drop-shadow(0 0 7px ${c})`, offset: 0.3 },
-                { transform: `translateY(${-up + 4}px) rotate(${-r / 2}deg)`, filter: `drop-shadow(0 0 9px ${c})`, offset: 0.62 },
+                { transform: `translateY(${-up}px) rotate(${r}deg)`, filter: 'brightness(1.22)', offset: 0.3 },
+                { transform: `translateY(${-up + 4}px) rotate(${-r / 2}deg)`, filter: 'brightness(1.12)', offset: 0.62 },
                 { transform: 'translateY(2px)', filter: 'none', offset: 0.88 },
                 { transform: 'none', filter: 'none' },
               ],

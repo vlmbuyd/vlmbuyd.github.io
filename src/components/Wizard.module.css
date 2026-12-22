@@ -1,155 +1,46 @@
-/* 꼬마 마법사. 색은 모두 사이트의 색연필 색에서 가져오고, 바탕이 어두워도 보이게 가장자리를 연필로 두릅니다. */
+/*
+ * 꼬마 마법사. 인물은 Sitter 처럼 아이보리 연필 선(PencilStroke 의 tones)으로 그리고,
+ * 마법 조각도 같은 연필 결로 긋습니다. 매끈한 빛 번짐(그라데이션, 그림자 빛)은 쓰지 않습니다.
+ */
 .svg {
-  --wiz-ink: color-mix(in oklab, var(--pencil-lavender) 14%, black);
-  --wiz-hat: color-mix(in oklab, var(--pencil-lavender) 62%, var(--ink));
-  --wiz-garb: color-mix(in oklab, var(--pencil-blue) 34%, var(--ink));
-  --wiz-cape: color-mix(in oklab, var(--pencil-lavender) 40%, var(--ink));
-  --wiz-wood: color-mix(in oklab, var(--pencil-clay) 64%, var(--ink));
-  --wiz-light: color-mix(in oklab, var(--pencil-sky) 30%, var(--photo-paper));
   display: block;
   width: 100%;
   height: auto;
   overflow: visible;
-}
-.capeOut,
-.capeIn,
-.garb,
-.boot,
-.skin,
-.hair,
-.hatCone,
-.band,
-.brim,
-.patch {
-  stroke: var(--graphite);
-  stroke-width: 2.2;
-  stroke-linejoin: round;
-}
-.capeOut {
-  fill: var(--wiz-cape);
-}
-.capeIn {
-  fill: color-mix(in oklab, var(--pencil-rose) 80%, var(--ink));
-  stroke-width: 1.4;
-}
-.garb {
-  fill: var(--wiz-garb);
-}
-.trim {
   fill: none;
-  stroke: var(--pencil-ochre);
-  stroke-width: 1.6;
+  stroke: var(--text);
   stroke-linecap: round;
-  opacity: 0.85;
-}
-.boot {
-  fill: color-mix(in oklab, var(--pencil-clay) 72%, var(--ink));
-}
-.skin {
-  fill: color-mix(in oklab, var(--pencil-ochre) 24%, var(--photo-paper));
-  stroke: var(--wiz-ink);
+  stroke-linejoin: round;
 }
 .hair {
-  fill: color-mix(in oklab, var(--pencil-clay) 40%, var(--wiz-ink));
-  stroke: var(--wiz-ink);
+  fill: var(--text);
 }
-.hatCone,
-.brim {
-  fill: var(--wiz-hat);
-}
-.band {
-  fill: var(--pencil-ochre);
-  stroke-width: 1.4;
-}
-/* 모자에 덧댄 천 조각과 꿰맨 자국 */
-.patch {
-  fill: var(--pencil-sage);
-  stroke-width: 1.1;
-}
-.stitch {
-  fill: none;
-  stroke: var(--photo-paper);
-  stroke-width: 0.9;
-  stroke-linecap: round;
-}
-.bell {
-  fill: var(--pencil-ochre);
-  stroke: var(--graphite);
-  stroke-width: 1.2;
-}
-.staffEdge,
-.staff,
-.knot,
-.ribbon {
-  fill: none;
-  stroke-linecap: round;
-}
-.staffEdge {
-  stroke: var(--graphite);
-  stroke-width: 6.4;
-}
-.staff {
-  stroke: var(--wiz-wood);
-  stroke-width: 3.4;
-}
-.knot {
-  stroke: var(--graphite);
-  stroke-width: 1;
-  opacity: 0.6;
-}
-.ribbon {
+.figure .rose {
   stroke: var(--pencil-rose);
-  stroke-width: 2.4;
 }
-.ribbonB {
+.figure .sky {
   stroke: var(--pencil-sky);
 }
-.eye {
-  fill: var(--wiz-ink);
-}
-.cheek {
-  fill: var(--pencil-rose);
-  opacity: 0.7;
-}
-.smile {
-  fill: none;
-  stroke: var(--wiz-ink);
-  stroke-width: 1.2;
-  stroke-linecap: round;
-}
-.orb {
-  fill: var(--wiz-light);
-  stroke: var(--wiz-ink);
-  stroke-width: 1.1;
-}
-.moon {
-  fill: var(--pencil-ochre);
-  stroke: var(--wiz-ink);
-  stroke-width: 1.1;
-  stroke-linejoin: round;
-}
-/* 구슬 둘레의 빛. 평소에는 은은하다가 마법을 쓸 때 크게 번집니다. */
+/* 구슬 둘레의 빛살. 평소에는 옅게 떠 있습니다. */
 .glow {
   opacity: 0.55;
+  stroke: var(--pencil-ochre);
   transform-box: fill-box;
   transform-origin: center;
 }
-.glowStop {
-  stop-color: var(--pencil-sky);
-}
-.cape,
+.tail,
 .ribbons,
 .hat {
   transform-box: view-box;
 }
-.cape {
-  transform-origin: 56px 41px;
+.tail {
+  transform-origin: 30px -78px;
 }
 .ribbons {
-  transform-origin: 8px 72px;
+  transform-origin: -26px -29px;
 }
 .hat {
-  transform-origin: 59px 23px;
+  transform-origin: 46px -118px;
 }
 
 /* 날아다니는 조각은 모두 바닥의 한 점에서 자리를 잡습니다. */
@@ -169,55 +60,46 @@
 .figure {
   width: 100%;
 }
-/* 별가루와 빛 알갱이. --c 로 받은 색연필 색에 같은 색 빛을 두르고, 짙은 테를 칩니다. */
-.spark,
-.flare {
-  --c-deep: color-mix(in oklab, var(--c) 60%, var(--graphite));
-  fill: var(--c);
-  stroke: var(--c-deep);
-  stroke-width: 1.4;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 0 3px var(--c));
-}
-.flare {
-  width: 44px;
-}
-.bit,
-.comet {
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--photo-paper) 0 32%, var(--c) 52%);
-  box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--c) 55%, var(--graphite)),
-    0 0 9px 2px var(--c);
+/* 별가루, 쏘아 올린 별, 가운데 반짝임: --c 로 받은 색연필 색을 칠하고 아이보리 연필로 두릅니다. */
+.fillC {
+  fill: color-mix(in oklab, var(--c) 88%, var(--surface));
+  stroke: var(--text);
+  stroke-width: 1.6;
 }
 .comet {
-  width: 11px;
-  box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--c) 55%, var(--graphite)),
-    0 0 12px 4px var(--c);
+  width: 16px;
 }
-/* 빛 덩이의 꼬리. 앞으로 갈수록 밝습니다. */
+.flare {
+  width: 46px;
+}
+/* 빛 덩이의 꼬리: 같은 색연필로 끊어 그은 물결 */
 .streak {
   width: 100px;
-  height: 4px;
-  border-radius: 4px;
-  filter: drop-shadow(0 0 4px var(--c));
+  height: 10px;
   translate: 0 -50%;
   transform-origin: 0 50%;
-  background: linear-gradient(90deg, transparent, var(--c));
-}
-.ring {
-  width: 50px;
-  fill: none;
   stroke: var(--c);
   stroke-width: 2.4;
-  filter: drop-shadow(0 0 3px var(--c));
+  stroke-dasharray: 9 6;
+}
+/* 번지는 낙서 고리 */
+.ring {
+  width: 50px;
+  stroke: var(--c);
+  stroke-width: 2.2;
+}
+/* 튀는 낙서 조각. 몇 개는 칠해서 무게를 둡니다. */
+.bit {
+  stroke: var(--c);
+  stroke-width: 2.4;
+}
+.bitFill {
+  fill: color-mix(in oklab, var(--c) 70%, transparent);
 }
 
-/* 날아다니는 동안에만 망토와 리본이 나부끼고 모자 끝이 까딱입니다. */
-[data-on] .cape {
-  animation: flutter 520ms ease-in-out infinite alternate;
+/* 날아다니는 동안에만 목도리와 리본이 나부끼고 모자 끝이 까딱입니다. */
+[data-on] .tail {
+  animation: flutter 460ms ease-in-out infinite alternate;
 }
 [data-on] .ribbons {
   animation: flutter 380ms ease-in-out -120ms infinite alternate;
@@ -227,10 +109,10 @@
 }
 @keyframes flutter {
   from {
-    transform: rotate(-4deg) scaleX(0.95);
+    transform: rotate(-5deg) scaleX(0.94);
   }
   to {
-    transform: rotate(5deg) scaleX(1.05);
+    transform: rotate(6deg) scaleX(1.06);
   }
 }
 @keyframes nod {

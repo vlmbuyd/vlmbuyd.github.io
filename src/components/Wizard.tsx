@@ -1,102 +1,134 @@
 /**
  * 책꽂이에 가끔 날아드는 꼬마 마법사. 이 블로그에서만 사는 손님입니다.
- * 끝이 뒤로 꺾인 보랏빛 고깔모자(겨자색 띠, 연두 천 조각을 덧대 꿰맨 자국, 끝에 방울), 남빛 옷,
- * 안쪽이 분홍인 망토, 코가 말려 올라간 장화를 신고, 초승달이 구슬을 감싼 지팡이에 걸터앉아 날아다닙니다.
+ * 바닥글의 노트북 사람(Sitter)과 같은 얼굴, 같은 겨자색 목도리, 같은 연필 결로 그린 한 식구입니다.
+ * 끝이 뒤로 휜 연보랏빛 고깔모자를 쓰고, 파랑 색연필로 칠한 옷을 입고, 초승달이 구슬을 감싼 지팡이에 걸터앉아 날아다닙니다.
+ * 마법도 매끈한 빛 대신 색연필로 그은 별, 빙글 감은 낙서 고리, 끊어 그은 물결 꼬리로 그립니다.
  * 다른 작품의 인물, 문장, 주문, 마법 물건은 옮기지 않습니다.
  * 움직임은 ShelfPlay 가 data-p 로 조각을 찾아 붙입니다. 여기서는 그림만 그립니다.
  */
 import type { CSSProperties } from 'react';
+import clsx from 'clsx';
+import { LINE, Stroke, sparkle, tones } from './sketch/PencilStroke';
 import s from './Wizard.module.css';
 
-/** 지나간 자리에 흩날리는 별가루와, 마법이 터질 때 퍼지는 빛 알갱이 수 */
+/** 지나간 자리에 흩날리는 별가루와, 마법이 터질 때 퍼지는 낙서 조각 수 */
 export const SPARKS = 18;
-export const BITS = 32;
-/** 그림의 자리(viewBox). ShelfPlay 가 크기와 지팡이 끝 자리를 잴 때 씁니다. */
-export const WIZARD_BOX = { x: -6, y: -6, w: 124, h: 94 } as const;
+export const BITS = 28;
+/** 그림의 자리(viewBox). ShelfPlay 가 크기와 지팡이 끝 자리를 잴 때 씁니다. Sitter 와 같은 좌표(위가 -y)입니다. */
+export const WIZARD_BOX = { x: -48, y: -168, w: 196, h: 168 } as const;
 /** viewBox 안에서 지팡이 끝 구슬과 꼬리의 자리 */
-export const WIZARD_TIP = { x: 106, y: 55 } as const;
-export const WIZARD_TAIL = { x: 6, y: 72 } as const;
+export const WIZARD_TIP = { x: 125, y: -61 } as const;
+export const WIZARD_TAIL = { x: -26, y: -29 } as const;
 
-/** 별가루와 빛 알갱이에 돌려 쓰는 색연필 색 */
+/** 별가루와 낙서 조각에 돌려 쓰는 색연필 색 */
 const COLORS = ['--pencil-sky', '--pencil-rose', '--pencil-ochre', '--pencil-lavender', '--pencil-sage', '--accent'];
 const tint = (i: number) => ({ '--c': `var(${COLORS[i % COLORS.length]})` }) as CSSProperties;
 
-/** 네 갈래로 반짝이는 별 */
-const TWINKLE = 'M0 -10C1 -3 3 -1 10 0C3 1 1 3 0 10C-1 3 -3 1 -10 0C-3 -1 -1 -3 0 -10Z';
+/** 손으로 그은 다섯 갈래 별. 끝이 조금씩 고르지 않습니다. */
+const STAR = 'M0 -10L2.6 -3.4L10 -3L4.2 1.6L6.2 9L0 4.8L-6.4 8.6L-4 1.4L-9.6 -3.2L-2.4 -3.6Z';
+/** 한 획으로 빙글 감다 끝이 살짝 비껴 나가는 낙서 고리 */
+const LOOP = 'M-2 -12C8 -13 13 -6 12 2C11 10 3 13 -4 12C-11 10 -13 3 -11 -4C-9 -10 -2 -13 5 -11C9 -10 12 -7 13 -4';
+/** 빛 덩이가 남기는 꼬리. 연필로 끊어 그은 물결입니다. */
+const TRAIL = 'M2 6C14 2 22 9 34 5C46 1 54 8 66 4C76 1 86 6 98 4';
+/** 터질 때 튀는 작은 낙서 조각: 반짝임, 십자, 동그라미, 짧은 빗금을 돌려 씁니다. */
+const BIT_SHAPES = [sparkle(0, 0, 8), 'M0 -7L0 7M-7 0L7 0', 'M-4 -4C1 -7 6 -2 4 3C2 7 -4 6 -5 2C-6 -1 -5 -3 -4 -4Z', 'M-6 4L6 -4'];
+
+const box = `${WIZARD_BOX.x} ${WIZARD_BOX.y} ${WIZARD_BOX.w} ${WIZARD_BOX.h}`;
 
 export default function Wizard() {
-  const box = `${WIZARD_BOX.x} ${WIZARD_BOX.y} ${WIZARD_BOX.w} ${WIZARD_BOX.h}`;
   return (
     <>
       {Array.from({ length: SPARKS }, (_, i) => (
-        <svg key={'s' + i} data-p="spark" className={`${s.svg} ${s.spark}`} style={{ ...tint(i), width: 8 + ((i * 5) % 7) }} viewBox="-11 -11 22 22">
-          <path d={TWINKLE} />
+        <svg key={'s' + i} data-p="spark" className={clsx(s.svg, s.spark)} style={{ ...tint(i), width: 10 + ((i * 5) % 7) }} viewBox="-13 -13 26 26">
+          <g filter="url(#pencil)">
+            <path className={s.fillC} d={i % 3 ? sparkle(0, 0, 10) : STAR} />
+          </g>
         </svg>
       ))}
-      {/* 지팡이 끝에서 쏘아 올린 빛 덩이와 그 꼬리 */}
-      <span data-p="streak" className={s.streak} style={tint(3)} />
-      <span data-p="comet" className={s.comet} style={tint(0)} />
-      {/* 마법이 터지는 자리: 번지는 고리 둘, 가운데의 큰 반짝임, 사방으로 튀는 빛 알갱이 */}
-      <svg data-p="ring" className={`${s.svg} ${s.ring}`} style={tint(1)} viewBox="-20 -20 40 40">
-        <circle r="12" />
+      {/* 지팡이 끝에서 쏘아 올린 별과, 그 뒤로 끊어 그은 꼬리 */}
+      <svg data-p="streak" className={clsx(s.svg, s.streak)} style={tint(3)} viewBox="0 0 100 10" preserveAspectRatio="none">
+        <g filter="url(#pencil)">
+          <path d={TRAIL} />
+        </g>
       </svg>
-      <svg data-p="ring" className={`${s.svg} ${s.ring}`} style={tint(4)} viewBox="-20 -20 40 40">
-        <circle r="12" strokeDasharray="3 4" />
+      <svg data-p="comet" className={clsx(s.svg, s.comet)} style={tint(2)} viewBox="-13 -13 26 26">
+        <g filter="url(#pencil)">
+          <path className={s.fillC} d={STAR} />
+        </g>
       </svg>
-      <svg data-p="flare" className={`${s.svg} ${s.flare}`} style={tint(2)} viewBox="-11 -11 22 22">
-        <path d={TWINKLE} />
-        <path d={TWINKLE} transform="rotate(45) scale(.55)" />
+      {/* 마법이 터지는 자리: 빙글 감기며 번지는 낙서 고리 둘, 가운데의 큰 반짝임, 사방으로 튀는 낙서 조각 */}
+      <svg data-p="ring" className={clsx(s.svg, s.ring)} style={tint(1)} viewBox="-20 -20 40 40">
+        <g filter="url(#pencil)">
+          <path d={LOOP} />
+        </g>
+      </svg>
+      <svg data-p="ring" className={clsx(s.svg, s.ring)} style={tint(4)} viewBox="-20 -20 40 40">
+        <g filter="url(#pencil)">
+          <path d={LOOP} transform="rotate(140) scale(.8)" />
+        </g>
+      </svg>
+      <svg data-p="flare" className={clsx(s.svg, s.flare)} style={tint(2)} viewBox="-13 -13 26 26">
+        <g filter="url(#pencil)">
+          <path className={s.fillC} d={sparkle(0, 0, 11)} />
+          <path className={s.fillC} d={sparkle(0, 0, 6)} transform="rotate(45)" />
+        </g>
       </svg>
       {Array.from({ length: BITS }, (_, i) => (
-        <span key={'b' + i} data-p="bit" className={s.bit} style={{ ...tint(i), width: 5 + (i % 3) * 2 }} />
+        <svg key={'b' + i} data-p="bit" className={clsx(s.svg, s.bit, i % 4 === 0 && s.bitFill)} style={{ ...tint(i), width: 9 + (i % 3) * 3 }} viewBox="-10 -10 20 20">
+          <g filter="url(#pencil)">
+            <path d={BIT_SHAPES[i % BIT_SHAPES.length]} />
+          </g>
+        </svg>
       ))}
-      <div data-p="figure" className={s.figure}>
+      <div data-p="figure" className={clsx(tones.sheet, s.figure)}>
         <svg viewBox={box} className={s.svg}>
-          <defs>
-            <radialGradient id="wizard-glow">
-              <stop offset=".15" className={s.glowStop} stopOpacity=".95" />
-              <stop offset="1" className={s.glowStop} stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          <g data-p="glow" className={s.glow}>
-            <circle cx={WIZARD_TIP.x} cy={WIZARD_TIP.y} r="13" fill="url(#wizard-glow)" />
-          </g>
-          <g filter="url(#pencil-fine)">
-            {/* 망토, 지팡이 꼬리의 리본, 지팡이, 다리, 몸, 팔, 얼굴, 모자 순서로 겹칩니다. */}
-            <g className={s.cape}>
-              <path className={s.capeOut} d="M57 40C45 39 31 41 15 38C19 44 17 49 10 53C20 56 27 56 33 60C39 64 47 64 54 62Z" />
-              <path className={s.capeIn} d="M54 46C46 47 38 49 30 50C35 53 40 56 46 58C49 59 52 59 54 58Z" />
+          <g filter="url(#pencil)">
+            {/* 목도리 끝이 뒤로 나부낍니다. 날 때만 펄럭입니다. */}
+            <g className={s.tail}>
+              <Stroke d="M30 -82C18 -86 4 -82 -10 -90C-6 -82 -2 -76 -10 -68C4 -68 16 -72 30 -74Z" w={0.85} fill="ochre" />
+              <Stroke d="M-4 -84L-12 -80M-2 -76L-10 -72" w={0.45} />
             </g>
+            {/* 지팡이 꼬리에 묶은 리본 두 가닥 */}
             <g className={s.ribbons}>
-              <path className={s.ribbon} d="M8 72C2 71 -2 67 -3 62" />
-              <path className={`${s.ribbon} ${s.ribbonB}`} d="M8 72C2 74 -2 78 -2 83" />
+              <Stroke d="M-26 -29C-32 -36 -38 -38 -44 -35" w={0.7} className={s.rose} />
+              <Stroke d="M-26 -29C-32 -24 -38 -21 -44 -24" w={0.7} className={s.sky} />
             </g>
-            <path className={s.staffEdge} d="M7 72C40 68 70 64 101 59" />
-            <path className={s.staff} d="M7 72C40 68 70 64 101 59" />
-            <path className={s.knot} d="M36 68.4L37 71.4M70 63.6L71 66.6" />
-            <path className={s.garb} d="M63 63C66 69 66 75 64 80L71 80C73 75 73 69 72 62Z" />
-            <path className={s.boot} d="M61 79L71 79C76 79 79 77 81 73C84 76 83 81 77 84L61 84Z" />
-            <path className={s.garb} d="M51 42C46 50 44 58 41 67L77 64C75 55 71 47 65 42Z" />
-            <path className={s.trim} d="M43 63C54 62 65 61 76 60" />
-            <path className={s.garb} d="M60 44C68 47 75 53 81 59L77 63C71 58 66 54 58 51Z" />
-            <circle className={s.skin} cx="81.5" cy="60.5" r="3.2" />
-            <circle className={s.skin} cx="60" cy="32" r="9.6" />
-            <path className={s.hair} d="M51 31C49.6 26 52 22.6 56 23C54 26 54 29 55.4 33Z" />
-            <g className={s.hat}>
-              <path className={s.hatCone} d="M49 23C50 14 47 6 36 -1C45 2 57 6 64 13C67 16 68.6 19.6 69 22Z" />
-              <path className={s.band} d="M49.4 19.4C55 18.2 63 17.8 68 18.8L69 22.4C62 21.6 55 22 49.2 23Z" />
-              <path className={s.patch} d="M55.6 9.4L61 10.6L60 15.6L54.6 14.4Z" />
-              <path className={s.stitch} d="M55.2 11L54 10.4M60.4 12L61.6 11.8M54.6 13.6L53.6 14.2M59.8 15L60.6 16.2" />
-              <circle className={s.bell} cx="35.4" cy="-.6" r="2.8" />
-            </g>
-            <path className={s.brim} d="M44 25.6C50 21.6 64 20.4 74 21.8C72 24.6 58 26.6 44 25.6Z" />
+            {/* 지팡이: 나뭇결 색을 칠한 가는 막대 */}
+            <Stroke d="M-28 -27L120 -59L121 -64L-28 -32Z" w={0.7} fill="clay" />
+            {/* 등과 엉덩이: 지팡이에 걸터앉은 옷자락 */}
+            <Stroke d="M28 -80C16 -68 12 -54 14 -38C26 -34 48 -38 60 -42C62 -56 60 -68 52 -78Z" fill="blue" />
+            {/* 앞으로 내민 다리와 장화 */}
+            <Stroke d="M30 -40C44 -42 58 -44 68 -42C74 -40 76 -32 74 -24L66 -12L56 -14L62 -26C60 -30 56 -32 50 -32L28 -30Z" fill="blue" />
+            <Stroke d="M56 -15L66 -12C72 -12 78 -10 79 -5C72 -4 62 -4 54 -6Z" w={0.9} fill="paper" />
           </g>
-          <circle className={s.eye} cx="64.6" cy="31.4" r="1.5" />
-          <circle className={s.cheek} cx="66.4" cy="35.4" r="2.2" />
-          <path className={s.smile} d="M62.6 37.6Q65 39.4 67.6 37.4" />
-          {/* 지팡이 끝: 초승달이 빛나는 구슬을 감쌉니다. */}
-          <circle className={s.orb} cx={WIZARD_TIP.x} cy={WIZARD_TIP.y} r="4.6" />
-          <path className={s.moon} d="M103 47.6C96.6 50.6 96.4 61 103.4 63.6C99.4 59.4 99.6 52 103 47.6Z" />
+          <g filter="url(#pencil)">
+            {/* Sitter 와 같은 얼굴. 머리 위 삐친 머리카락만 모자 아래로 숨깁니다. */}
+            <Stroke d="M30 -100C30 -116 42 -124 54 -121C62 -119 66 -113 65 -106L70 -99L65 -96C65 -88 59 -83 50 -84C41 -85 32 -90 30 -100Z" w={0.9} fill="paper" />
+            <path className={s.hair} d="M66 -110C60 -109 56 -112 54 -117C52 -110 47 -105 41 -103C40 -98 38 -94 34 -90C24 -92 19 -101 21 -111C23 -124 36 -133 50 -131C60 -130 67 -122 66 -110Z" strokeWidth={LINE * 0.8} />
+            <Stroke d="M22 -104L15 -101M25 -96L19 -91" w={0.7} />
+            <Stroke d="M57 -102Q60 -104 62 -102" w={0.75} />
+            {/* 끝이 뒤로 휜 고깔모자와 챙. 모자에는 겨자색 반짝임을 하나 꿰매 달았습니다. */}
+            <g className={s.hat}>
+              <Stroke d="M27 -118C30 -132 22 -150 2 -162C26 -160 48 -148 59 -129C62 -124 64 -121 64 -118Z" w={0.9} fill="lavender" />
+              <Stroke d={sparkle(40, -134, 6)} w={0.55} fill="ochre" />
+              <Stroke d="M-1 -163a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z" w={0.6} fill="ochre" />
+            </g>
+            <Stroke d="M16 -116C32 -124 58 -125 76 -118C68 -112 36 -110 16 -116Z" w={0.9} fill="lavender" />
+            {/* 목에 두른 목도리 */}
+            <Stroke d="M26 -84C32 -92 50 -92 60 -84C64 -78 60 -72 52 -72C42 -71 30 -73 26 -84Z" fill="ochre" />
+          </g>
+          <g filter="url(#pencil)">
+            {/* 지팡이를 쥔 팔과 벙어리장갑 손 */}
+            <Stroke d="M42 -74C48 -64 56 -56 68 -52L72 -60C62 -62 56 -68 52 -76Z" fill="blue" />
+            <Stroke d="M68 -52C70 -60 78 -62 82 -58C84 -54 80 -49 74 -49Z" w={0.8} fill="paper" />
+            {/* 지팡이 끝: 초승달이 구슬을 감쌉니다. */}
+            <Stroke d="M120 -61a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z" w={0.7} fill="paper" />
+            <Stroke d="M128 -74C116 -72 112 -54 124 -49C119 -55 119 -67 128 -74Z" w={0.75} fill="ochre" />
+          </g>
+          {/* 구슬 둘레의 빛살. 평소에는 옅다가 마법을 쓸 때 크게 번집니다. */}
+          <g data-p="glow" className={s.glow}>
+            <path filter="url(#pencil)" d="M125 -73L125 -79M136 -68L141 -71M137 -57L143 -55M114 -70L109 -74M131 -48L134 -43" strokeWidth={LINE * 0.6} />
+          </g>
         </svg>
       </div>
     </>
