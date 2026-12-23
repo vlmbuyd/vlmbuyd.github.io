@@ -32,10 +32,12 @@ void main() { gl_Position = vec4(p, 0., 1.); uv = t; col = c; sheet = int(s); }`
 const FRAG = `#version 300 es
 precision mediump float; in vec2 uv; in vec4 col; flat in int sheet; out vec4 o; uniform sampler2D a, b;
 void main() {
-  if (sheet == 2) { o = vec4(col.rgb * col.a, col.a); return; }
   vec4 x = texture(a, uv, -.7), y = texture(b, uv, -.7);
-  vec4 q = sheet == 0 ? x : y;
-  o = vec4(q.rgb * col.rgb, q.a) * col.a;
+  int kind = sheet & 3;
+  vec4 q = kind == 0 ? x : kind == 1 ? y : vec4(1.);
+  if ((sheet & 4) != 0) q.rgb = vec3(q.a); // 한 가지 색의 그림자
+  if ((sheet & 16) != 0) q.rgb = mix(q.rgb, vec3(q.a), .11); // 검은 옷에도 빛이 얹혀 어둠과 갈라집니다
+  o = vec4(q.rgb * col.rgb, (sheet & 8) != 0 ? 0. : q.a) * col.a;
 }`;
 const FULL = `#version 300 es
 out vec2 uv; uniform vec2 part; void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); uv = p * part; gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
@@ -172,6 +174,11 @@ export class Painter {
   /** 지금부터 그리는 것을 통째로 이 색으로 물들입니다. 멀리 있는 사람들을 배경 빛깔로 물릴 때 씁니다. */
   wash: Tint = WHITE;
 
+  /** 켜 두면 덮지 않고 빛처럼 더해 그립니다. */
+  shine = false;
+  /** 켜 두면 먹처럼 검은 곳에도 wash 의 빛이 옅게 얹힙니다. 어두운 방에서 검은 외투가 묻히지 않게 합니다. */
+  lift = false;
+
   private constructor(
     private gl: WebGL2RenderingContext,
     private prog: WebGLProgram,
@@ -254,6 +261,7 @@ export class Painter {
     this.area = [1, 1, -1, -1];
     this.fade = 1;
     this.wash = WHITE;
+    this.shine = this.lift = false;
     this.stack = [];
     this.mat = [(2 * k) / w, 0, 0, (-2 * k) / h, (2 * x) / w - 1, 1 - (2 * y) / h];
   }
@@ -338,8 +346,37 @@ export class Painter {
     D[o + 5] = t[1] * this.wash[1];
     D[o + 6] = t[2] * this.wash[2];
     D[o + 7] = alpha * this.fade;
-    D[o + 8] = sheet;
+    D[o + 8] = sheet | (this.shine ? 8 : 0) | (this.lift ? 16 : 0);
     return this.n++;
+  }
+  /**
+   * 안에서 그린 것의 뒤에, 같은 모양을 한 가지 색으로 조금씩 밀어 깝니다. 어두운 방에서 사람과 고양이의 둘레에 걸리는 빛입니다.
+   * rims 는 [미는 방향 x, y, 색, 진하기]이고 거리는 지금 칸의 크기를 따릅니다.
+   */
+  halo(rims: readonly (readonly [number, number, Tint, number])[], draw: () => void) {
+    const [n, m] = [this.n, this.m];
+    draw();
+    const [N, M] = [this.n - n, this.m - m];
+    const { data: D, index: I } = this;
+    if (!N || (this.n + N * rims.length) * STRIDE > D.length || this.m + M * rims.length > I.length) return;
+    I.copyWithin(m + M * rims.length, m, m + M);
+    const [a, b, c, d] = this.mat;
+    rims.forEach(([x, y, tint, alpha], i) => {
+      const base = this.n;
+      const [dx, dy] = [a * x + c * y, b * x + d * y];
+      D.copyWithin(base * STRIDE, n * STRIDE, (n + N) * STRIDE);
+      for (let o = base * STRIDE; o < (base + N) * STRIDE; o += STRIDE) {
+        D[o] += dx;
+        D[o + 1] += dy;
+        [D[o + 4], D[o + 5], D[o + 6]] = tint;
+        D[o + 7] *= alpha;
+        D[o + 8] |= 4;
+      }
+      for (let j = 0; j < M; j++) I[m + i * M + j] = I[m + M * rims.length + j] - n + base;
+      this.n += N;
+      this.area = [Math.min(this.area[0], this.area[0] + dx), Math.min(this.area[1], this.area[1] + dy), Math.max(this.area[2], this.area[2] + dx), Math.max(this.area[3], this.area[3] + dy)];
+    });
+    this.m += M * rims.length;
   }
   private quad(a: number, b: number, c: number, d: number) {
     const I = this.index;

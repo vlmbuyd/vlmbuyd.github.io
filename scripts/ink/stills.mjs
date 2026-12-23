@@ -85,7 +85,7 @@ const save = (name, data) => writeFileSync(new URL(`still-${name}.webp`, out), B
 const desk = async () => {
   await page.goto(`${base}/`, { waitUntil: 'networkidle' });
   await page.waitForSelector('[data-live] canvas');
-  const still = await shot('[data-mood] canvas[aria-hidden]', 0.6, { x: (640 - 1320) / 2.6, y: (380 - 1262) / 2.6, w: 1370 / 2.6, h: 950 / 2.6 }, [1370, 950]);
+  const still = await shot('[data-mood] canvas[aria-hidden]', 0.6, { x: (220 - 900) / 2.2, y: (60 - 1284) / 2.2, w: 1440 / 2.2, h: 1380 / 2.2 }, [1440, 1380]);
   writeFileSync(new URL('../../public/home/night-still.webp', import.meta.url), Buffer.from(still, 'base64'));
 };
 

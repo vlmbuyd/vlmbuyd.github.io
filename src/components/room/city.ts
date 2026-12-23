@@ -4,16 +4,16 @@
  */
 import life from './life.json';
 
-export const CITY = { x: 750, y: 40, w: 1100, h: 820 };
+export const CITY = { x: 350, y: -14, w: 1100, h: 820 };
 type Box = [number, number, number, number, string];
 const windows = life.windows as unknown as Box[];
 const signs = life.signs as unknown as Box[];
 const stars = life.stars as unknown as [number, number, number][];
 /** 하늘길을 지나는 차. 높이, 빠르기, 간격, 빛 */
 const LANES: [number, number, number, string][] = [
-  [508, 34, 430, '255,214,150'],
-  [548, -26, 520, '255,110,130'],
-  [470, 17, 700, '150,230,255'],
+  [404, 30, 330, '255,214,150'],
+  [452, -23, 420, '255,110,130'],
+  [352, 15, 560, '150,230,255'],
 ];
 const rnd = (i: number) => {
   const v = Math.sin(i * 127.1 + 11.7) * 43758.5453;
@@ -81,7 +81,7 @@ export function lights(canvas: HTMLCanvasElement) {
     if (s > 0 && s < 0.9) {
       const n = Math.floor(t / 19);
       const u = s / 0.9;
-      const [x, y] = [CITY.x + 260 + rnd(n) * 560 + u * 190, CITY.y + 130 + rnd(n + 5) * 60 + u * 74];
+      const [x, y] = [CITY.x + 420 + rnd(n) * 90 + u * 150, CITY.y + 120 + rnd(n + 5) * 50 + u * 58];
       const g = c.createLinearGradient(x - 90, y - 35, x, y);
       g.addColorStop(0, 'rgba(230,232,255,0)');
       g.addColorStop(1, `rgba(240,240,255,${(Math.sin(u * Math.PI) * 0.9).toFixed(3)})`);

@@ -1,6 +1,6 @@
 /*
- * 첫 화면의 새벽 작업실. 왼쪽은 페이지 바탕, 오른쪽은 방이고 둘은 가림막으로 스며듭니다.
- * 방 안의 자리 값(%)은 모두 방 그림(2400 x 1500) 안의 비율입니다.
+ * 첫 화면의 새벽 작업실. 왼쪽은 페이지 바탕, 오른쪽은 방이고 방의 네 가장자리가 가림막으로 바탕에 스며듭니다.
+ * 방 안의 자리 값(%)은 모두 방 그림(1800 x 1600) 안의 비율입니다.
  */
 .hero {
   --tall: clamp(540px, min(90svh, 62vw), 1040px); /* 아래 이야기가 조금 비치도록 화면을 다 채우지 않습니다 */
@@ -11,25 +11,23 @@
   overflow: clip;
 }
 .room {
-  --wide: max(var(--tall) * 1.76, 78cqw);
+  --wide: calc(var(--tall) * 1.204);
   --tone: transparent;
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: calc(69% - var(--wide) / 2);
+  width: var(--wide);
+  aspect-ratio: 9 / 8;
   z-index: -1;
-  container-type: inline-size;
   overflow: hidden;
   mask-image:
-    linear-gradient(90deg, transparent 23%, #0000000d 28%, #0000003d 35%, #0000008f 43%, #000000d9 50%, #000 58%),
-    linear-gradient(#000 70%, #000000d9 79%, #0000007a 88%, #00000024 95%, transparent);
+    linear-gradient(90deg, transparent, #00000012 4%, #00000052 11%, #000000ad 19%, #000 28%, #000 88%, #000000b8 94%, #0000003d 98.5%, transparent),
+    linear-gradient(#000 84%, #000000c7 87%, #00000057 90%, #00000014 92%, transparent 93.4%);
   mask-composite: intersect;
 }
-/* 내가 앉은 자리(그림의 55%)가 화면의 67% 언저리에 오게 둡니다. */
 .world {
   position: absolute;
-  top: calc(var(--tall) * -0.028);
-  left: calc(67cqw - max(var(--tall) * 1.76, 78cqw) * 0.55);
-  width: max(var(--tall) * 1.76, 78cqw);
-  aspect-ratio: 8 / 5;
+  inset: 0;
   will-change: transform;
 }
 .world > img:not(.live) {
@@ -40,10 +38,10 @@
 }
 .window {
   position: absolute;
-  left: 31.25%;
-  top: 2.6667%;
-  width: 45.8333%;
-  height: 54.6667%;
+  left: 19.4444%;
+  top: -0.875%;
+  width: 61.1111%;
+  height: 51.25%;
 }
 .town {
   position: absolute;
@@ -58,10 +56,10 @@
 }
 .live {
   position: absolute;
-  left: 26.6667%;
-  top: 25.3333%;
-  width: 57.0833%;
-  height: 63.3333%;
+  left: 12.2222%;
+  top: 3.75%;
+  width: 80%;
+  height: 86.25%;
 }
 .room:not([data-live]) .live:is(canvas) {
   visibility: hidden;
@@ -72,7 +70,7 @@
   inset: 0;
   background-color: var(--tone);
   opacity: 0;
-  mask-image: radial-gradient(62% 66% at 54% 56%, #000, #0000008c 55%, transparent);
+  mask-image: radial-gradient(62% 60% at 50% 54%, #000, #0000008c 55%, transparent);
   pointer-events: none;
   transition: opacity 1200ms var(--ease), background-color 1200ms var(--ease);
 }
@@ -99,9 +97,9 @@
   --text-3: var(--hill-text-2);
   --graphite: var(--hill-text);
   position: absolute;
-  left: 50.6%;
-  top: 8.4%;
-  width: 7.4%;
+  left: 45.6667%;
+  top: 7.8%;
+  width: 7.6%;
 }
 .sky > div {
   width: 100%;
@@ -115,29 +113,29 @@
   border-radius: 40%;
 }
 .me {
-  left: 49%;
-  top: 44%;
-  width: 12%;
-  height: 30%;
+  left: -5%;
+  top: -14%;
+  width: 10%;
+  height: 28%;
 }
 .cat {
-  left: -4%;
-  top: -7.6%;
-  width: 8%;
-  height: 8%;
+  left: -3.6%;
+  top: -3.6%;
+  width: 7.2%;
+  height: 7.2%;
 }
 .game {
-  left: 74.6%;
-  top: 45.4%;
-  width: 7%;
-  height: 9%;
+  left: 22.5%;
+  top: 49.625%;
+  width: 8.0556%;
+  height: 7.125%;
   border-radius: 12px;
 }
 .lamp {
-  left: 74.4%;
-  top: 16.5%;
-  width: 5%;
-  height: 6.5%;
+  left: 82.2222%;
+  top: 43.75%;
+  width: 6.1111%;
+  height: 8.125%;
 }
 :is(.me, .cat, .game, .lamp):focus-visible {
   outline: 2px solid var(--hill-star);
@@ -259,20 +257,18 @@
 
 @media (max-width: 960px) {
   .hero {
-    --tall: clamp(340px, 82vw, 620px);
+    --tall: clamp(360px, 92vw, 700px);
     height: auto;
     padding-bottom: 26px;
   }
   .room {
     position: relative;
-    height: var(--tall);
-    mask-image: linear-gradient(#000 62%, #000000c7 76%, #00000052 90%, transparent);
-  }
-  /* 좁은 화면에서는 창과 사람과 모니터가 가운데 오게 당깁니다. */
-  .world {
-    top: calc(var(--tall) * -0.05);
-    left: calc(50cqw - max(var(--tall) * 1.86, 100cqw) * 0.553);
-    width: max(var(--tall) * 1.86, 100cqw);
+    top: 0;
+    left: calc(50% - var(--wide) / 2);
+    margin-bottom: calc(var(--tall) * -0.06);
+    mask-image:
+      linear-gradient(90deg, transparent, #0000007a 7%, #000 16%, #000 86%, #0000007a 94%, transparent),
+      linear-gradient(#000 84%, #000000c7 87%, #00000057 90%, #00000014 92%, transparent 93.4%);
   }
   .hello {
     height: auto;
