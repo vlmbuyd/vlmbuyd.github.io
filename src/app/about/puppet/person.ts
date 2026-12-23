@@ -114,7 +114,7 @@ export class Person {
   private lastHead = 0;
   private tail: { x: number; y: number; px: number; py: number }[] = [];
   private lastX = 0;
-  private brow = [0, 0, 0]; // 안경이 얹히는 자리와 기울기
+  brow = [0, 0, 0]; // 안경이 얹히는 자리와 기울기. 카메라도 여기에 갖다 댑니다
   ear = [0, 0, 0]; // 헤드폰 덮개의 한가운데와 고개의 기울기
 
   constructor(

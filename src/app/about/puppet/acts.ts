@@ -441,7 +441,9 @@ export class Bubbles extends Act {
 
 // ── 고양이 사진 ──
 export class Snap extends Act {
-  private cam = new Springs({ on: 0, x: 88, y: -96 });
+  private cam = new Springs({ on: 0, x: 90, y: -58, deg: 0 });
+  private up = 0; // 눈에 갖다 댄 정도
+  private held = false; // 두 손으로 카메라를 쥔 동안. 손은 카메라에 붙어 함께 움직입니다
   private flash = -9;
   private card = new Springs({ on: 0, x: 0, y: 0, deg: 0, dev: 0, k: 1 });
   private where: 'none' | 'slot' | 'hand' | 'air' | 'rope' = 'none';
@@ -451,30 +453,33 @@ export class Snap extends Act {
     const { me } = h;
     yield* h.shut();
     this.hands('hand-hold', 'hand-cup');
-    me.to({ ...CROSS, tilt: 4, curve: 20, head: 4, mx: 68, my: -60, ma: -10, nx: 82, ny: -60, na: -30, up: 1, gx: 1, gy: 0.7 }, 0.9);
-    this.cam.set({ x: 88, y: -62 });
+    me.to({ ...CROSS, tilt: 9, curve: 24, head: 12, mx: 74, my: -38, ma: -30, nx: 88, ny: -35, na: -40, up: 1, gx: 1, gy: 0.7 }, 0.9);
+    this.cam.set({ x: 90, y: -58, deg: 10 });
     this.cam.to({ on: 1 }, 0.6);
     h.catRun(this.model());
-    yield 1.2;
-    const EYE_ = { mx: 72, my: -90, ma: -16, nx: 78, ny: -84, na: -40 };
+    yield 0.9;
+    this.held = true;
+    yield 0.3;
     for (let n = 0; n < 3; n++) {
-      me.to({ ...EYE_, head: 3, tilt: 5 + n * 2, eye: 0.7 }, 0.7);
-      this.cam.to({ x: 93, y: -97 }, 0.7);
-      yield n ? 1 : 1.3;
-      me.to({ ma: -10 }, 0.12);
-      yield 0.12;
+      // 고양이 눈높이로 몸을 숙이고 눈을 갖다 댑니다. 렌즈가 어디를 보는지는 aim 이 정합니다
+      me.to({ tilt: 13 + n * 1.5, curve: 27, eye: 0.7 }, 0.7);
+      this.up = 1;
+      yield n ? 1.1 : 1.4;
       this.flash = this.t; // 찰칵
-      me.to({ ma: -16 }, 0.2);
+      me.to({ tilt: 14.5 + n * 1.5 }, 0.12);
+      yield 0.12;
+      me.to({ tilt: 13 + n * 1.5 }, 0.2);
       yield 0.6;
       if (n < 2) {
-        me.to({ mx: 70, my: -76, ny: -72, head: 1, smile: 0.7, eye: 1, gx: 1, gy: 0.6 }, 0.6);
-        this.cam.to({ x: 91, y: -81 }, 0.6);
+        me.to({ tilt: 9, curve: 24, smile: 0.7, eye: 1, gx: 1, gy: 0.7 }, 0.6);
+        this.up = 0.25;
         yield 1;
       }
     }
+    this.held = false;
     // 사진이 스르륵 나오면 뽑아서 흔들어 말립니다
-    me.to({ mx: 70, my: -70, ny: -66, head: 7, eye: 1, gx: 0.9, gy: 0.9, tilt: 4 }, 0.7);
-    this.cam.to({ x: 91, y: -74 }, 0.7);
+    me.to({ mx: 70, my: -70, ny: -66, head: 7, eye: 1, gx: 0.9, gy: 0.9, tilt: 4, curve: 20 }, 0.7);
+    this.cam.to({ x: 91, y: -74, deg: 0 }, 0.7);
     yield 0.6;
     this.where = 'slot';
     this.card.to({ on: 1 }, 1.1);
@@ -522,23 +527,27 @@ export class Snap extends Act {
     yield* h.turn(0);
     yield* h.pose('sit', 0.5, 0.8);
     cat.to({ ha: -8 }, 0.5);
-    const wait = function* (this: Snap): Script {
+    const wait = function* (this: Snap, look: boolean): Script {
       const from = this.t;
       const old = this.flash;
-      while (this.flash === old && this.t - from < 5) yield 0.05;
+      while (this.flash === old && this.t - from < 5) {
+        if (look) this.h.cat.prey = [this.cam.v.x, this.cam.v.y]; // 렌즈를 빤히 봅니다
+        yield 0.05;
+      }
+      this.h.cat.prey = null;
       yield 0.35;
     }.bind(this);
-    yield* wait();
+    yield* wait(true);
     cat.press(-1.6); // 번쩍, 깜짝
     cat.to({ eye: 1.4, ears: 0.5 }, 0.12);
     yield 0.6;
     cat.to('roll', 0.8); // 이번에는 드러눕고
     cat.wag = 0.5;
-    yield* wait();
+    yield* wait(false);
     yield 0.3;
     cat.to('bat', 0.7); // 앞발을 들어 봅니다
     cat.to({ happy: 1, ha: 8, pitch: 0 }, 0.7);
-    yield* wait();
+    yield* wait(true);
     yield 0.5;
     cat.wag = 1;
     cat.to('sit', 0.6);
@@ -552,10 +561,30 @@ export class Snap extends Act {
     cat.prey = null;
     yield 1;
   }
+  /** 렌즈를 고양이 얼굴로 돌립니다. 고양이가 드러누우면 카메라와 고개도 따라 내려갑니다. */
+  private aim() {
+    const { me, cat } = this.h;
+    const [ex, ey] = me.brow;
+    const [nx, ny] = cat.nose;
+    const deg = clamp(Math.atan2(ny - this.cam.v.y, nx - this.cam.v.x) / DEG, 0, 58);
+    const [c, s] = [Math.cos(deg * DEG), Math.sin(deg * DEG)];
+    const eye: Pt = [ex + 25 * c, ey + 25 * s]; // 들여다보는 창이 눈에 닿는 자리
+    this.cam.to({ x: lerp(92, eye[0], this.up), y: lerp(-62, eye[1], this.up), deg: deg * lerp(0.7, 1, this.up) }, 0.45);
+    me.to({ head: lerp(10, deg * 0.5, this.up) }, 0.45);
+    const [m, n] = [this.at(-12, 23), this.at(2, 24)];
+    me.to({ mx: m[0], my: m[1], nx: n[0], ny: n[1], ma: this.cam.v.deg - 72, na: this.cam.v.deg - 80 }, 0.08, 0);
+  }
   step(dt: number) {
     super.step(dt);
+    if (this.held) this.aim();
     this.cam.step(dt);
     this.card.step(dt);
+  }
+  /** 카메라에서 본 자리를 화면으로 옮깁니다. */
+  private at(dx: number, dy: number): Pt {
+    const { x, y, deg } = this.cam.v;
+    const [c, s] = [Math.cos(deg * DEG), Math.sin(deg * DEG)];
+    return [x + dx * c - dy * s, y + dx * s + dy * c];
   }
   private photo(p: Painter, x: number, y: number, deg: number, k = 1) {
     p.group(x, y, deg, k, k, () => {
@@ -574,18 +603,18 @@ export class Snap extends Act {
     });
   }
   lap(p: Painter) {
-    const { on, x, y } = this.cam.v;
+    const { on, x, y, deg } = this.cam.v;
     if (on < 0.03) return;
-    if (this.where === 'slot') this.photo(p, x + 1, y + 2 + this.card.v.on * 15, 2, 0.86);
-    p.sprite(as('camera'), x, y, this.h.me.v.head * 0.4 - 2, 1.12 * on);
+    if (this.where === 'slot') this.photo(p, ...this.at(1, 2 + this.card.v.on * 15), deg + 2, 0.86);
+    p.sprite(as('camera'), x, y, deg, 1.12 * on);
   }
   front(p: Painter) {
     const s = this.t - this.flash;
-    const [x, y] = [this.cam.v.x + 14, this.cam.v.y - 12];
     if (s < 0.7) {
       const u = s / 0.7;
-      p.sprite(as('soft'), x, y, 0, 5 + u * 16, undefined, { alpha: (1 - ease(u)) * 0.85 });
-      spark(p, x, y, u, 7, 13, { tint: this.h.chalk, w: 0.9 });
+      // 불빛도 렌즈가 보는 쪽으로 번집니다
+      p.sprite(as('soft'), ...this.at(16 + u * 26, -6), 0, 5 + u * 16, undefined, { alpha: (1 - ease(u)) * 0.85 });
+      p.group(...this.at(17, -6), this.cam.v.deg + 90, 1, 1, () => spark(p, 0, 0, u, 7, 13, { tint: this.h.chalk, w: 0.9 }));
     }
     if (this.where === 'hand') {
       const a = this.h.me.wrist;
