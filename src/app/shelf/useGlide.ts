@@ -9,6 +9,8 @@ const SETTLE = 1000;
 const OPENING = 760;
 /** 휠이 이만큼 쉬면 새로 굴린 것으로 봅니다. */
 const PAUSE = 220;
+/** 펼친 책이 끝에 닿아도 옆 책을 이만큼 보여 줍니다. */
+const PEEK = 92;
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const damp = (rate: number, dt: number) => 1 - Math.pow(1 - rate, dt / 16.67);
@@ -45,13 +47,15 @@ export function useGlide({ strip, track, active, intro, onRest }: Options) {
 
     const room = () => Math.max(0, row.offsetWidth - rail.clientWidth);
 
-    /** 펼친 책이 화면 안에 다 들어오는 자리 */
+    /** 펼친 책이 화면 안에 다 들어오고, 양옆에 이어지는 책이 보이는 자리 */
     const reach = () => {
       const book = books()[now.current.active];
       if (!book) return;
-      const end = book.offsetLeft + book.offsetWidth;
-      if (book.offsetLeft < to) to = book.offsetLeft;
-      else if (end > to + rail.clientWidth) to = end - rail.clientWidth;
+      const view = rail.clientWidth;
+      const peek = clamp((view - book.offsetWidth) / 2, 0, PEEK);
+      const [start, end] = [book.offsetLeft - peek, book.offsetLeft + book.offsetWidth + peek];
+      if (start < to) to = start;
+      else if (end > to + view) to = end - view;
     };
 
     const paint = (t: number) => {
