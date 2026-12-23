@@ -13,7 +13,6 @@ import { SITE } from '@/data/site';
 import { getArchive } from '@/lib/content';
 import { sheetUrl } from './puppet/sheets';
 import Cover from './Cover';
-import LikesStage from './LikesStage';
 import NightClosing from './NightClosing';
 import OneScroll from './OneScroll';
 import Story from './Story';
@@ -172,9 +171,6 @@ function Trait({ n }: { n: N }) {
   );
 }
 
-/** 좋아하는 일 다섯 가지. 그림은 LikesStage 가 그립니다. */
-const LIKES: { n: 1 | 2 | 3 | 4 | 5; href?: string; label?: string }[] = [{ n: 1 }, { n: 2 }, { n: 3, href: '/shelf', label: '서재 구경하기' }, { n: 4, href: '/diary', label: '생각들 읽기' }, { n: 5 }];
-
 const TOLD = ['knot', 'hanjari', 'ouch'];
 
 export default function AboutPage() {
@@ -252,39 +248,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className={s.off} aria-labelledby="off-title" style={tornClip(38)}>
-        <Torn seed={38} side="top" />
-        <div className="wrap">
-          <p className={s.name} data-reveal="">
-            <T field="밖 이름" />
-          </p>
-          <h2 id="off-title" data-reveal="">
-            <T field="밖 제목" />
-          </h2>
-          <LikesStage>
-            {LIKES.map(({ n, href, label }) => (
-              <article key={n} data-reveal="">
-                <div data-cell="" className={s.cell}>
-                  <img src={`/about/still-like-${n}.webp`} data-img="done" width={680} height={540} alt="" loading="lazy" decoding="async" />
-                </div>
-                <h3>
-                  <T field={`좋아 ${n} 제목`} />
-                </h3>
-                <p>
-                  <T field={`좋아 ${n}`} />
-                </p>
-                {href && (
-                  <Link href={href} className="arrow-link" data-ph="about_door" data-ph-to={href}>
-                    {label} <span className="arrow">→</span>
-                  </Link>
-                )}
-              </article>
-            ))}
-          </LikesStage>
-        </div>
-      </section>
-
-      <NightClosing from="paper" />
+      <NightClosing />
     </div>
   );
 }

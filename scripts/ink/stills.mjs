@@ -11,8 +11,6 @@ const base = process.argv[2] ?? 'http://localhost:3000';
 /** 이야기의 몇 칸만 확인할 때. 예: OUT=/tmp node scripts/ink/stills.mjs http://localhost:3000 subway@0.7@9,bus */
 const only = process.argv[3]?.split(',');
 const out = new URL('../../public/about/', import.meta.url);
-/** 좋아하는 일 다섯 칸의 순간(초) */
-const LIKES = [1.6, 3.5, 8, 5.5, 4.8];
 
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 // 소개 페이지의 이야기. 칸마다 [장면이 흘러간 정도, 흘려보낼 초]이고, 세로로 긴 화면의 그림은 -s 로 한 장 더 뽑습니다.
@@ -116,21 +114,4 @@ save('cover', await shot('header > canvas', 0.2, { x: -21, y: -880 / 6, w: 195, 
 
 await home();
 
-await page.goto(`${base}/about/`, { waitUntil: 'networkidle' });
-const likes = page.locator('[data-cell]');
-for (const [i, seconds] of LIKES.entries()) {
-  await likes.nth(i).scrollIntoViewIfNeeded();
-  await page.waitForSelector('[data-live] > canvas');
-  await page.waitForTimeout(400);
-  const cut = await likes.nth(i).evaluate(
-    (cell, [i, seconds]) => {
-      const canvas = cell.closest('[data-live]').querySelector(':scope > canvas');
-      canvas.dispatchEvent(new CustomEvent('ink-pose', { detail: [i, seconds] }));
-      const [a, b] = [cell.getBoundingClientRect(), canvas.getBoundingClientRect()];
-      return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height };
-    },
-    [i, seconds],
-  );
-  save(`like-${i + 1}`, await shot('[data-live]:has([data-cell]) > canvas', 0, cut, [680, 540]));
-}
 await browser.close();

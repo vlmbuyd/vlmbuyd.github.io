@@ -13,21 +13,6 @@
   background: linear-gradient(var(--hill-sky), var(--hill-mid) calc(100% - var(--hill-w) * 0.52), var(--hill-low) calc(100% - var(--hill-w) * 0.26));
   mask-image: linear-gradient(rgb(0 0 0 / 0%) calc(var(--melt) * 0.000), rgb(0 0 0 / 7%) calc(var(--melt) * 0.167), rgb(0 0 0 / 26%) calc(var(--melt) * 0.333), rgb(0 0 0 / 50%) calc(var(--melt) * 0.500), rgb(0 0 0 / 74%) calc(var(--melt) * 0.667), rgb(0 0 0 / 93%) calc(var(--melt) * 0.833), rgb(0 0 0 / 100%) calc(var(--melt) * 1.000), rgb(0 0 0 / 100%) calc(100% - var(--sink) * 1.000), rgb(0 0 0 / 93%) calc(100% - var(--sink) * 0.833), rgb(0 0 0 / 74%) calc(100% - var(--sink) * 0.667), rgb(0 0 0 / 50%) calc(100% - var(--sink) * 0.500), rgb(0 0 0 / 26%) calc(100% - var(--sink) * 0.333), rgb(0 0 0 / 7%) calc(100% - var(--sink) * 0.167), rgb(0 0 0 / 0%) calc(100% - var(--sink) * 0.000));
 }
-/* 종이 구역에서 이어질 때: 해가 지듯 종이색이 옅은 장미색과 보라색을 거쳐 밤하늘로 내려앉습니다. */
-.night[data-from='paper'] {
-  --melt: clamp(360px, 38vw, 560px);
-  --rose: color-mix(in oklab, var(--paper) 58%, var(--pencil-rose));
-  --plum: color-mix(in oklab, var(--pencil-rose) 46%, var(--hill-mid));
-  margin-top: 0;
-  padding-top: calc(var(--melt) * 0.72);
-  background:
-    linear-gradient(in oklab, var(--paper), color-mix(in oklab, var(--paper) 88%, var(--rose)) 14%, var(--rose) 34%, color-mix(in oklab, var(--rose) 52%, var(--plum)) 48%, var(--plum) 63%, color-mix(in oklab, var(--plum) 34%, var(--hill-mid)) 80%, transparent) top / 100% var(--melt) no-repeat,
-    linear-gradient(var(--hill-sky), var(--hill-mid) calc(100% - var(--hill-w) * 0.52), var(--hill-low) calc(100% - var(--hill-w) * 0.26));
-  mask-image: linear-gradient(#000, rgb(0 0 0 / 100%) calc(100% - var(--sink) * 1.000), rgb(0 0 0 / 93%) calc(100% - var(--sink) * 0.833), rgb(0 0 0 / 74%) calc(100% - var(--sink) * 0.667), rgb(0 0 0 / 50%) calc(100% - var(--sink) * 0.500), rgb(0 0 0 / 26%) calc(100% - var(--sink) * 0.333), rgb(0 0 0 / 7%) calc(100% - var(--sink) * 0.167), rgb(0 0 0 / 0%) calc(100% - var(--sink) * 0.000));
-}
-.night[data-from='paper'] :is(.sky, .galaxy, .stars) {
-  mask-image: linear-gradient(transparent calc(var(--melt) * 0.4), #000 calc(var(--melt) * 1.1), #000 72%, transparent 96%);
-}
 /* 옅은 구름. 한 장이 이어지는 무늬라 한 칸만큼 흐르면 처음과 같습니다. */
 .sky {
   --tile: max(100vw, 1200px);
