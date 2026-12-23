@@ -14,7 +14,10 @@ import { Cover as Show, coverBox } from './puppet/cover';
 import { toTop } from './OneScroll';
 import { readLetters } from './puppet/letters';
 import { play } from './puppet/run';
-import { DUSK } from './puppet/painter';
+import { DUSK, type Kit } from './puppet/painter';
+import { sheetUrl, versionOf } from './puppet/sheets';
+import ink from './puppet/atlas.json';
+import props from '@/components/room/atlas.json';
 import s from './about.module.css';
 
 /** 표지가 이야기에 보내는 신호 */
@@ -22,6 +25,8 @@ export const LEAVING = 'about:leaving';
 export const TAKE = 'about:take';
 /** 이야기를 닫고 표지로 돌아올 때 */
 export const BACK = 'about:back';
+/** 첫 화면과 함께 쓰는 소품(종이비행기를 접는 손, 비눗물 통, 사진기)이 든 조각 그림 */
+const KIT: Kit = { atlas: { ...ink, ...props } as unknown as Kit['atlas'], sheets: [sheetUrl('people'), `/home/room-props.webp?v=${versionOf(props)}`] };
 type Phase = 'here' | 'packing' | 'swept';
 
 export default function Cover({ style, paper, label, note, children }: { style: CSSProperties; paper: ReactNode; label: ReactNode; note: ReactNode; children: ReactNode }) {
@@ -45,6 +50,7 @@ export default function Cover({ style, paper, label, note, children }: { style: 
       const size = parseFloat(style.fontSize);
       c.font = `400 ${size}px ${style.fontFamily}`;
       const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: low } = c.measureText('a');
+      for (const span of p.children) (span as HTMLElement).style.transform = ''; // 흔들리던 글자는 제자리에서 잽니다
       const [a, b] = [box.getBoundingClientRect(), el.getBoundingClientRect()];
       const place = coverBox(a.left - b.left, a.top - b.top, a.width);
       const glyphs = [...p.children].map((span) => {
@@ -55,24 +61,35 @@ export default function Cover({ style, paper, label, note, children }: { style: 
     };
     const fresh = () => {
       show.current = new Show({
+        // 고양이가 낀 글자는 밑동을 축으로 고양이와 함께 뒤뚱거립니다.
+        sway: (n, deg, at, dx, dy) => {
+          const span = word.current?.children[n] as HTMLElement | undefined;
+          if (!span) return;
+          const { x, y, k } = frame();
+          span.style.transformOrigin = `${at[0] * k + x - span.offsetLeft - word.current!.offsetLeft}px ${at[1] * k + y - span.offsetTop - word.current!.offsetTop}px`;
+          span.style.transform = deg || dx || dy ? `translate(${(dx * k).toFixed(2)}px, ${(dy * k).toFixed(2)}px) rotate(${deg.toFixed(3)}deg)` : '';
+        },
         sweep: () => setPhase('swept'),
         gone: () => window.dispatchEvent(new CustomEvent(TAKE)),
         // 고양이가 디딘 글자는 살짝 눌렸다 돌아옵니다.
         touch: (n, force) => {
           const at = (y: number, deg: number) => ({ transform: `translateY(${y * force}em) rotate(${deg * force}deg)` });
-          word.current?.children[n]?.animate([at(0, 0), at(0.012, 0.7), at(-0.004, -0.4), at(0.002, 0.15), at(0, 0)], { duration: 620, easing: 'ease-out' });
+          word.current?.children[n]?.animate([at(0, 0), at(0.012, 0.7), at(-0.004, -0.4), at(0.002, 0.15), at(0, 0)], { duration: 620, easing: 'ease-out', composite: 'add' });
         },
       });
       measure();
     };
-    fresh();
-    const ro = new ResizeObserver(measure);
-    document.fonts.ready.then(() => word.current && ro.observe(el));
     const frame = () => {
       const [a, b] = [box.getBoundingClientRect(), cv.getBoundingClientRect()];
       return coverBox(a.left - b.left, a.top - b.top, a.width);
     };
-    const { stop } = play({ canvas: cv, frame, show: () => (document.querySelector('[data-settling]') || 'story' in document.documentElement.dataset ? null : show.current), ready: () => setLive(true), lost: () => setLive(false), paper: DUSK });
+    fresh();
+    // /about/?act=stuck 처럼 열면 그 장면부터 봅니다. 개발할 때 씁니다.
+    const act = new URLSearchParams(location.search).get('act');
+    if (act) show.current?.cue(act);
+    const ro = new ResizeObserver(measure);
+    document.fonts.ready.then(() => word.current && ro.observe(el));
+    const { stop } = play({ canvas: cv, frame, show: () => (document.querySelector('[data-settling]') || 'story' in document.documentElement.dataset ? null : show.current), ready: () => setLive(true), lost: () => setLive(false), paper: DUSK, kit: KIT });
 
     const back = () => {
       if (show.current?.leaving) fresh();

@@ -2,11 +2,14 @@
  * 표지에서 벌어지는 일. 나와 고양이가 저마다 다른 대본을 골라 이어 가고, 가끔 둘이 함께 움직입니다.
  * 두드리기를 가장 오래 하고, 그 사이에 졸기, 기지개, 양반다리, 한 모금, 머리 긁기, 떠올리기가 섞입니다.
  * 안경을 쓸 때, 헤드폰을 쓸 때, 둘 다 벗을 때가 3분의 1쯤씩 돌아갑니다. 헤드폰은 잠깐 노래를 듣다가 그대로 집중해서 두드립니다.
+ * 종이비행기, 비눗방울, 고양이 사진은 첫 화면(components/room)과 함께 쓰는 장면입니다(acts.ts). 순서는 들어올 때마다 섞입니다.
  * leave 를 부르면 노트북을 덮어 가방에 넣고 일어나 달려 나가고, 고양이가 뒤따라갑니다.
  */
+import { Bubbles, Plane, Snap, type Act } from './acts';
 import { Cat, type CatPoseName } from './cat';
 import type { Ledge, Letters } from './letters';
-import { Player, Springs, clamp, during, ease, lerp, pick, rand, type Box, type Painter, type Pt, type Script } from './painter';
+import { Stuck } from './stuck';
+import { Player, Springs, clamp, during, ease, lerp, pick, rand, type Box, type Painter, type Pt, type Script, type Tint } from './painter';
 import { Person, SIT, STAND, lapOf, laptop, onKeys, spark, zzz, type Pose } from './person';
 
 export const LEGS: Partial<Pose> = { rx: SIT.rx, ry: SIT.ry, ax: SIT.ax, ay: SIT.ay, aa: 0, bx: SIT.bx, by: SIT.by, ba: 0, thigh: SIT.thigh, shin: SIT.shin, far: SIT.far, fold: 0 };
@@ -18,9 +21,28 @@ const KEYS = [LEGS, CROSS].map((legs) => onKeys(lapOf({ ...SIT, ...legs })));
 export const LEAN: Partial<Pose> = { hx: 41, hy: -1, tilt: -11, curve: 7, rx: 12, ry: -11, ax: 142, ay: -9, aa: 0, bx: 152, by: -9, ba: 0, thigh: 59, shin: 38, far: 1.08, fold: 0 };
 const WALL = 6; // 등이 닿는 벽의 자리
 export const LAP: Pt = [85, -32]; // 다리를 뻗고 앉았을 때 고양이가 눕는 무릎
+const ASIDE = { x: 124, y: 3 }; // 덮은 노트북을 내려 두는 자리
 const CUP = -8;
 const SITUP = { ha: 0, pitch: 0, yaw: 27, eye: 1 };
 export const HOME = 150; // 고양이가 앉는 자리
+
+/** 글자 하나를 흔듭니다. at 은 낙서 칸에서 본 회전축이고, dx 와 dy 는 옮긴 거리입니다. */
+export type Sway = (letter: number, deg: number, at: Pt, dx: number, dy: number) => void;
+/** 노트북을 치우고 고양이와 한 장면을 통째로 쓰는 일과, 잠깐씩 하는 일. 번갈아 나옵니다. */
+const LONG = ['lean', 'plane', 'bubbles', 'snap'];
+const SHORT = ['doze', 'stretch', 'cross', 'sip', 'aha', 'think', 'scratch', 'hum', 'pet'];
+const PLAY = ['climb', 'stuck', 'hunt', 'pounce'];
+const CALM = ['groom', 'nap', 'tumble', 'peek', 'stretch'];
+const mixed = (names: string[]) => names.map((n) => [Math.random(), n] as const).sort((a, b) => a[0] - b[0]).map(([, n]) => n);
+/** 섞되, 지난번 방문에 처음으로 본 것은 맨 앞에 오지 않게 합니다. */
+function opening(key: string, names: string[]) {
+  const order = mixed(names);
+  try {
+    if (order[0] === localStorage.getItem(key)) order.push(order.shift()!);
+    localStorage.setItem(key, order[0]);
+  } catch {}
+  return order;
+}
 
 export class Cover {
   me = new Person({ head: 'head', scarf: true });
@@ -46,27 +68,30 @@ export class Cover {
   protected musing = -1;
   leaving = false;
   protected slip = -1; // 다 떠난 뒤 남은 컵과 바닥 선이 쓸려 나가는 정도
-  protected queue: string[] = ['stretch', 'lean', 'cross', 'aha', 'doze'];
+  protected queue: string[] = [];
   /** 안경, 헤드폰, 맨얼굴로 지낸 시간. 셋이 고르게 3분의 1씩 돌아가도록 가장 덜 쓴 쪽으로 바꿔 씁니다. */
   protected worn = { none: 0, glasses: 0, phones: 0 };
   protected wearUntil = rand(7, 11);
   protected last = '';
-  protected catQueue: string[] = ['climb', 'hunt', 'groom'];
+  protected catQueue: string[] = [];
+  /** 글자 'o' 에 끼는 장면. 고양이가 나온 뒤에도 글자가 멎을 때까지 남습니다. */
+  private den: Stuck | null = null;
   protected moth = new Springs({ x: 0, y: 0, on: 0 });
   protected look = 0;
   protected edge = 400;
   /** 고양이가 올라가 놀 글자와, 화면의 왼쪽과 오른쪽 끝 */
-  protected letters: Letters | null = null;
+  letters: Letters | null = null;
   protected wall = -20;
-  protected right = 999;
+  right = 999;
   protected darts = 0; // 나비가 놀라 파닥이는 정도
 
-  constructor(protected on: { sweep?: () => void; gone?: () => void; touch?: (letter: number, force: number) => void } = {}) {
+  constructor(protected on: { sweep?: () => void; gone?: () => void; touch?: (letter: number, force: number) => void; sway?: Sway } = {}) {
     this.cat.x = HOME;
     this.me.type = 1;
     this.me.lap = (p) => {
       if (this.onLap) this.cat.draw(p); // 쓰다듬는 손보다 뒤에 놓입니다
       if (!this.aside) this.book(p);
+      this.layer(p, 'lap');
     };
     this.mine.run(this.typing(4.5));
     this.catRun(this.rest(3));
@@ -93,21 +118,31 @@ export class Cover {
     yield sec;
   }
   protected next() {
-    const all: Record<string, () => Script> = { doze: () => this.doze(), stretch: () => this.stretch(), cross: () => this.cross(), sip: () => this.sip(), lean: () => this.lean(), aha: () => this.aha(), think: () => this.think(), scratch: () => this.scratch(), glasses: () => this.glasses(), hum: () => this.hum(), jam: () => this.jam(), pet: () => this.pet(), swap: () => this.swap() };
-    let name = this.t >= this.wearUntil ? 'swap' : this.queue.shift();
-    if (!name) {
-      const names = Object.keys(all).filter((n) => n !== this.last && !['lean', 'glasses', 'jam', 'swap'].includes(n) && !(n === 'pet' && (this.crossed || this.playing)));
-      name = pick(names);
-      this.queue = names.filter((n) => n !== name).sort(() => Math.random() - 0.5).slice(0, 4);
+    const all: Record<string, () => Script> = { doze: () => this.doze(), stretch: () => this.stretch(), cross: () => this.cross(), sip: () => this.sip(), lean: () => this.lean(), aha: () => this.aha(), think: () => this.think(), scratch: () => this.scratch(), hum: () => this.hum(), pet: () => this.pet(), swap: () => this.swap() };
+    if (!this.queue.length) this.queue = this.lineup();
+    let name = 'swap';
+    if (this.t < this.wearUntil) {
+      // 고양이가 놀러 나가 있으면 쓰다듬기는 다음으로 미룹니다
+      const at = this.queue.findIndex((n) => !(n === 'pet' && (this.crossed || this.playing)));
+      name = this.queue.splice(Math.max(0, at), 1)[0];
+      if (at < 0) name = 'think';
     }
     this.last = name;
-    const act = all[name];
+    const act = all[name] ?? (() => this.together(name));
     const self = this;
     return (function* (): Script {
       if (name === 'doze' && self.me.v.specs > 0.5) yield* self.glasses(); // 졸리면 안경부터 벗습니다
       yield* act();
       yield* self.typing(rand(5, 9));
     })();
+  }
+
+  /** 모든 일을 한 번씩 섞어 늘어놓습니다. 짧은 일 두엇 사이에 긴 장면이 하나씩 들어가고, 다 나온 뒤에야 다시 섞습니다. */
+  private lineup() {
+    const first = this.last ? mixed(LONG) : opening('about-opened', LONG);
+    const short = mixed(SHORT.filter((n) => n !== this.last));
+    const lead = this.last || Math.random() < 0.5 ? 1 : 0;
+    return [...short.splice(0, lead), ...first.flatMap((n) => [n, ...short.splice(0, 2)]), ...short];
   }
 
   protected *doze(): Script {
@@ -172,7 +207,7 @@ export class Cover {
     yield 0.42;
     [me.hand, me.farHand] = ['hand-type', 'hand-type'];
     me.to({ eye: 1 }, 0.3);
-    if (Math.random() < 0.6 && !this.petting) this.catRun(this.catStretch()); // 하품은 옮습니다
+    if (Math.random() < 0.6 && !this.petting && !this.playing) this.catRun(this.catStretch()); // 하품은 옮습니다
   }
 
   /** 양반다리로 고쳐 앉거나, 다시 무릎을 세웁니다. */
@@ -564,6 +599,83 @@ export class Cover {
     this.petting = false;
   }
 
+  // ── 노트북 ──
+  /** 노트북을 덮어 앞에 내려 둡니다. */
+  *shut(): Script {
+    const { me, lap } = this;
+    if (this.crossed) yield* this.cross();
+    me.type = 0;
+    const knee = lapOf(me.v);
+    lap.set({ x: knee.x, y: knee.y });
+    me.to({ mx: knee.x + 2, my: knee.y - 42, ma: -10, head: 5 }, 0.6);
+    yield 0.6;
+    lap.to({ lid: 0 }, 0.6);
+    me.to({ mx: knee.x - 26, my: knee.y - 10, ma: 8 }, 0.6);
+    yield 0.65;
+    lap.to({ free: 1 }, 0.25);
+    lap.to({ x: 112, y: -54 }, 0.55);
+    me.to({ mx: 80, my: -60, ma: 6, tilt: 14, head: 8 }, 0.55);
+    yield 0.5;
+    this.aside = true;
+    lap.to(ASIDE, 0.7);
+    me.to({ mx: 90, my: -20, ma: 30, tilt: 28, curve: 27, nx: 74, ny: -40 }, 0.7);
+    yield 0.8;
+  }
+  *open(): Script {
+    const { me, lap } = this;
+    me.hand = me.farHand = 'hand-type';
+    me.to({ ...LEGS, hx: SIT.hx, hy: SIT.hy, tall: SIT.tall, tilt: 28, curve: 27, head: 6, eye: 1, mx: 90, my: -20, ma: 30, nx: 74, ny: -44, up: 0, gx: 0, gy: 0, smile: 0 }, 0.9);
+    yield 0.9;
+    const back = lapOf({ ...SIT, ...LEGS } as Pose);
+    lap.to({ x: 112, y: -54 }, 0.6);
+    me.to({ mx: 82, my: -62, ma: 4, tilt: 12, curve: SIT.curve }, 0.6);
+    yield 0.5;
+    this.aside = false;
+    lap.to({ x: back.x, y: back.y }, 0.5);
+    me.to({ mx: back.x - 26, my: back.y - 8, ma: 4, tilt: 8 }, 0.5);
+    yield 0.55;
+    lap.to({ free: 0, lid: 1 }, 0.7);
+    me.to({ mx: back.x + 2, my: back.y - 40, ma: -20 }, 0.6);
+    yield 0.7;
+  }
+
+  // ── 작은 이야기 ──
+  /** 한 장면을 통째로 쓰는 이야기(acts.ts). 끝난 뒤에도 고양이가 쓴 모자처럼 남은 것은 fading 이 되면 옅어지며 사라집니다. */
+  protected plays: Record<string, new (h: never) => Act> = { plane: Plane, bubbles: Bubbles, snap: Snap };
+  protected scene: Act | null = null;
+  protected left = 1;
+  protected fading = false;
+  /** 허공에 긋는 선의 색. 종이 위에서는 먹 그대로 씁니다. */
+  readonly chalk: Tint | undefined = undefined;
+  /** 다 나온 사진을 걸어 두는 자리. 소개 표지에서는 글자 끝에 겁니다. */
+  get hook(): Pt {
+    const at = this.letters?.tops.find((l) => l.n === 3);
+    return at ? [at.x, at.y + 4] : [150, -150];
+  }
+  protected *stage(name: string): Script {
+    this.scene = new this.plays[name](this as never);
+    [this.left, this.fading] = [1, false];
+    yield* this.scene.play();
+  }
+  protected layer(p: Painter, name: 'back' | 'lap' | 'front') {
+    if (!this.scene || this.left < 0.01) return;
+    const old = p.fade;
+    p.fade = old * this.left;
+    this.scene[name](p);
+    p.fade = old;
+  }
+  /** 놀던 고양이가 제자리에 돌아오기를 기다렸다가 함께 장면을 시작합니다. */
+  protected *together(name: string): Script {
+    this.engaged = true;
+    while (this.playing) yield 0.2;
+    this.calm();
+    this.catRun(this.rest(9));
+    yield* this.stage(name);
+    this.fading = true;
+    this.engaged = false;
+  }
+  protected engaged = false; // 고양이와 함께하는 장면을 기다리거나 하는 동안
+
   // ── 고양이 ──
   protected perched = false; // 나비가 코에 앉은 동안
   *pose(name: CatPoseName, sec: number, hold: number): Script {
@@ -600,6 +712,13 @@ export class Cover {
     cat.pace = 0;
     yield 0.25;
   }
+  /** 글자를 톡 건드립니다. */
+  touch(letter: number, force: number) {
+    this.on.touch?.(letter, force);
+  }
+  sway(...by: Parameters<Sway>) {
+    this.on.sway?.(...by);
+  }
   protected get playing() {
     const { cat } = this;
     return cat.flying || cat.y < -1 || !!cat.prey || this.moth.v.on > 0.1 || Math.abs(cat.x - HOME) > 12;
@@ -617,6 +736,8 @@ export class Cover {
   }
   protected calm() {
     const { cat } = this;
+    this.den?.drop();
+    this.den = null;
     cat.prey = cat.track = null;
     cat.lick = cat.wiggle = cat.pace = 0;
     cat.wag = 1;
@@ -932,7 +1053,7 @@ export class Cover {
     yield* this.home();
   }
   /** 두드리던 손을 멈추고 나비 쪽을 올려다봅니다. */
-  protected glance() {
+  glance() {
     this.gaze(-13, 0.8, -0.7);
   }
   protected *come(): Script {
@@ -1089,14 +1210,26 @@ export class Cover {
     cat.to({ ha: 0, yaw: 27, pitch: 0 }, 0.5);
     yield 1.6;
   }
+  private lastCat = '';
+  /** 글자 'o' 의 빈 속에 쏙 들어갔다가 끼어서 버둥거립니다(stuck.ts). */
+  protected *stuck(): Script {
+    const hole = this.letters?.hole;
+    if (!hole) return yield* this.climb();
+    this.den = new Stuck(this, hole);
+    yield* this.den.play();
+    yield* this.home();
+  }
   protected nextCat() {
-    const all: Record<string, () => Script> = { climb: () => this.climb(), hunt: () => this.hunt(), groom: () => this.groom(), nap: () => this.nap(), tumble: () => this.tumble(), pounce: () => this.pounce(), peek: () => this.peek(), stretch: () => this.catStretch() };
+    const all: Record<string, () => Script> = { climb: () => this.climb(), stuck: () => this.stuck(), hunt: () => this.hunt(), groom: () => this.groom(), nap: () => this.nap(), tumble: () => this.tumble(), pounce: () => this.pounce(), peek: () => this.peek(), stretch: () => this.catStretch() };
     if (!this.catQueue.length) {
-      // 놀기와 쉬기를 번갈아 합니다.
-      const [play, calm] = [['climb', 'hunt', 'pounce'], ['groom', 'nap', 'tumble', 'peek', 'stretch']].map((l) => l.sort(() => Math.random() - 0.5));
-      this.catQueue = play.flatMap((n, i) => [calm[i], n]);
+      // 놀기와 쉬기를 번갈아 합니다. 들어올 때마다 순서가 다릅니다.
+      const calm = mixed(CALM);
+      const play = this.lastCat ? mixed(PLAY) : opening('about-played', PLAY);
+      if (play[0] === this.lastCat) play.push(play.shift()!);
+      this.catQueue = play.flatMap((n, i) => [n, calm[i]]);
     }
     const name = this.catQueue.shift()!;
+    if (PLAY.includes(name)) this.lastCat = name;
     const self = this;
     return (function* (): Script {
       yield* all[name]();
@@ -1114,7 +1247,10 @@ export class Cover {
     this.petting = false;
     this.me.hold = null;
     this.cupIn = 'ground';
-    this.perched = false;
+    this.perched = this.engaged = false;
+    this.fading = true;
+    this.me.overLap = true;
+    this.me.to({ brow: 0, wow: 0, yawn: 0 }, 0.3);
     this.calm();
     this.mine.run(this.pack());
     const self = this;
@@ -1250,6 +1386,11 @@ export class Cover {
   }
   /** 정해 둔 장면을 바로 틉니다. 멈춘 그림을 뽑거나 확인할 때 씁니다. */
   cue(name: string) {
+    if (PLAY.includes(name) || (CALM.includes(name) && !SHORT.includes(name))) {
+      this.catQueue = [name];
+      this.catRun(this.nextCat());
+      return;
+    }
     this.queue = [name];
     this.mine.run(this.next());
   }
@@ -1266,8 +1407,11 @@ export class Cover {
     this.its.step(dt);
     if (!this.leaving) {
       if (!this.mine.busy) this.mine.run(this.next());
-      if (!this.its.busy) this.catRun(this.nextCat());
+      if (!this.its.busy) this.catRun(this.engaged ? this.rest(3) : this.nextCat());
     }
+    this.den?.step(dt);
+    this.scene?.step(dt);
+    if (this.fading && this.scene && (this.left -= dt / (this.leaving ? 0.3 : 1.1)) <= 0) this.scene = null;
     this.darts = Math.max(0, this.darts - dt * 1.4);
     for (const s of [this.lap, this.bag, this.moth, this.wallUp, this.me, this.cat]) s.step(dt);
   }
@@ -1283,6 +1427,7 @@ export class Cover {
     const far = this.slip > 0 ? 2600 * Math.max(0, this.slip - 0.25) ** 2.4 : 0;
     p.sprite('ground', far * 0.8, 0);
     this.wall_(p);
+    this.layer(p, 'back');
     if (this.cupIn === 'ground') {
       p.sprite('cup', CUP + far, -1, Math.min(24, far * 0.4));
       for (let i = 0; i < 2; i++) {
@@ -1294,7 +1439,9 @@ export class Cover {
     me.draw(p);
     if (this.aside) this.book(p);
     if (this.bagAt === 'front') this.carry(p);
-    if (!this.onLap) cat.draw(p);
+    this.den?.draw(p);
+    if (!this.onLap && !this.den?.inside) cat.draw(p);
+    this.layer(p, 'front');
     if (this.moth.v.on > 0.08) this.flutter(p);
     if (this.sleepy > 0) zzz(p, 70, -132, t - this.sleepy);
     if (this.notes > 0) this.tune(p, t - this.notes);

@@ -5,10 +5,11 @@
  * 종이비행기, 그림자놀이, 꿈처럼 한 장면을 통째로 쓰는 이야기는 acts.ts 에 있습니다. 순서는 들어올 때마다 섞입니다.
  * 기타나 책 같은 것은 등 뒤에서 꺼내고, 다 쓰면 다시 등 뒤로 넣습니다.
  */
+import { CHALK, GRIP, ROD } from '@/app/about/puppet/acts';
 import { CROSS, Cover, HOME, LEGS } from '@/app/about/puppet/cover';
 import { DEG, Springs, clamp, during, ease, lerp, rand, type Name, type Painter, type Pt, type Script } from '@/app/about/puppet/painter';
 import { SIT, lapOf, spark, zzz, type Hand, type Pose } from '@/app/about/puppet/person';
-import { ACTS, GRIP, ROD, type Act } from './acts';
+import { ACTS } from './acts';
 import type { Scenery, SceneName, View } from './scenery';
 
 /** [배경, 창밖, 차례로 할 일] */
@@ -52,7 +53,6 @@ const TOGETHER = new Set(['pet', 'cuddle', 'helper', 'wand', 'carol', 'film', ..
 const LISTEN = new Set(['focus', 'sip', 'gaze', 'read', 'doze', 'hum', 'whale', 'knit']);
 const BEAT = 0.62; // 헤드폰에서 나오는 노래의 한 박(초)
 const BITS: Name[] = ['bit-tag', 'bit-brace', 'bit-paren', 'bit-arrow', 'bit-semi'] as Name[];
-const ASIDE = { x: 124, y: 3 }; // 덮은 노트북을 내려 두는 자리
 const PAWS = 122; // 고양이가 대신 칠 때 앉는 자리
 
 /**
@@ -107,6 +107,8 @@ export class Home extends Cover {
   behind = false;
   /** 고양이가 어항에 담긴 동안. 몸이 어항 모양이라 acts.ts 의 장면이 대신 그립니다. */
   poured = false;
+  protected plays = ACTS;
+  readonly chalk = CHALK;
 
   constructor(readonly back: Scenery) {
     super();
@@ -188,7 +190,7 @@ export class Home extends Cover {
     const fresh = this.back.scene !== scene;
     this.moving = true;
     if (fresh) yield* this.down();
-    this.leaving_ = true;
+    this.fading = true;
     this.back.set(scene, view);
     this.moving = false;
     if (!fresh) return;
@@ -224,22 +226,6 @@ export class Home extends Cover {
       climb: () => this.climbing(),
     };
     return ACTS[name] ? this.stage(name) : (all[name] ?? all.code)();
-  }
-  /** 작은 이야기(acts.ts) 하나. 끝난 뒤에도 고양이가 쓴 모자처럼 남은 것은 다음 상황으로 넘어갈 때 옅어지며 사라집니다. */
-  private scene: Act | null = null;
-  private left = 1;
-  private leaving_ = false;
-  private *stage(name: string): Script {
-    this.scene = new ACTS[name](this);
-    [this.left, this.leaving_] = [1, false];
-    yield* this.scene.play();
-  }
-  private layer(p: Painter, name: 'back' | 'lap' | 'front') {
-    if (!this.scene || this.left < 0.01) return;
-    const old = p.fade;
-    p.fade = old * this.left;
-    this.scene[name](p);
-    p.fade = old;
   }
   /** 정해 둔 몸짓을 그 배경과 함께 바로 봅니다. */
   cue(name: string) {
@@ -288,46 +274,6 @@ export class Home extends Cover {
     if (!this.idle) return;
     this.look = 0;
     this.mine.run(this.program());
-  }
-
-  // ── 노트북 ──
-  /** 노트북을 덮어 앞에 내려 둡니다. */
-  *shut(): Script {
-    const { me, lap } = this;
-    if (this.crossed) yield* this.cross();
-    me.type = 0;
-    const knee = lapOf(me.v);
-    lap.set({ x: knee.x, y: knee.y });
-    me.to({ mx: knee.x + 2, my: knee.y - 42, ma: -10, head: 5 }, 0.6);
-    yield 0.6;
-    lap.to({ lid: 0 }, 0.6);
-    me.to({ mx: knee.x - 26, my: knee.y - 10, ma: 8 }, 0.6);
-    yield 0.65;
-    lap.to({ free: 1 }, 0.25);
-    lap.to({ x: 112, y: -54 }, 0.55);
-    me.to({ mx: 80, my: -60, ma: 6, tilt: 14, head: 8 }, 0.55);
-    yield 0.5;
-    this.aside = true;
-    lap.to(ASIDE, 0.7);
-    me.to({ mx: 90, my: -20, ma: 30, tilt: 28, curve: 27, nx: 74, ny: -40 }, 0.7);
-    yield 0.8;
-  }
-  *open(): Script {
-    const { me, lap } = this;
-    me.hand = me.farHand = 'hand-type';
-    me.to({ ...LEGS, hx: SIT.hx, hy: SIT.hy, tall: SIT.tall, tilt: 28, curve: 27, head: 6, eye: 1, mx: 90, my: -20, ma: 30, nx: 74, ny: -44, up: 0, gx: 0, gy: 0, smile: 0 }, 0.9);
-    yield 0.9;
-    const back = lapOf({ ...SIT, ...LEGS } as Pose);
-    lap.to({ x: 112, y: -54 }, 0.6);
-    me.to({ mx: 82, my: -62, ma: 4, tilt: 12, curve: SIT.curve }, 0.6);
-    yield 0.5;
-    this.aside = false;
-    lap.to({ x: back.x, y: back.y }, 0.5);
-    me.to({ mx: back.x - 26, my: back.y - 8, ma: 4, tilt: 8 }, 0.5);
-    yield 0.55;
-    lap.to({ free: 0, lid: 1 }, 0.7);
-    me.to({ mx: back.x + 2, my: back.y - 40, ma: -20 }, 0.6);
-    yield 0.7;
   }
 
   // ── 나 ──
@@ -1051,9 +997,7 @@ export class Home extends Cover {
     this.heard = clamp(this.heard + (plays && this.song < 0 ? dt : -dt) / 0.8);
     this.pinch();
     this.fret(dt);
-    this.scene?.step(dt);
     if (this.behind && this.cat.x > HOME - 2 && this.cat.face > 0) this.behind = false;
-    if (this.leaving_ && this.scene && (this.left -= dt / 1.1) <= 0) this.scene = null;
     const screen = this.lap.v;
     if (this.me.type >= 1 && !this.aside && (this.nextBit -= dt) <= 0) {
       this.nextBit = rand(1.1, 2.4);
