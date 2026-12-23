@@ -473,8 +473,8 @@ export class Person {
   }
 
   /** 목에서 on(x, y) 만큼 떨어진 자리 */
-  private around(b: ReturnType<Person['bones']>) {
-    const [c, s] = [Math.cos(b.lean), Math.sin(b.lean)];
+  private around(b: ReturnType<Person['bones']>, lean = b.lean) {
+    const [c, s] = [Math.cos(lean), Math.sin(lean)];
     return (x: number, y: number): Pt => [b.top[0] + x * c - y * s, b.top[1] + x * s + y * c];
   }
 
@@ -514,7 +514,10 @@ export class Person {
 
   private scarf(p: Painter, b: ReturnType<Person['bones']>) {
     const { v } = b;
-    const on = this.around(b);
+    // 뒤로 깊이 기대면 목도리는 몸통을 다 따라 젖혀지지 않고 고개와 몸 사이에 걸립니다. 그대로 젖히면 앞쪽이 들려 입과 턱을 덮습니다.
+    const back = ease((-b.lean / DEG - 18) / 22);
+    const lean = lerp(b.lean, (b.lean * 0.4 + b.head * DEG) * 0.8 + b.lean * 0.2, back);
+    const on = this.around(b, lean);
     const root = on(9, 5);
     this.follow(root, b.run);
     const pts: Pt[] = [root, ...this.tail.map((q): Pt => [(q.x - this.x) / (this.k * this.flip), q.y / this.k])];
@@ -530,8 +533,8 @@ export class Person {
     };
     if (b.lean / DEG < 35) drape(pts.slice(0, 5).map(([x, y], i): Pt => [x - 5.4 - i * 0.7, y - i * 0.5]), 5.4);
     drape(pts, 6.2);
-    p.sprite('wrap', ...on(1.6, 0.6), b.lean / DEG + v.head * 0.18);
-    p.sprite('knot', ...on(9.4, 7.4), (b.lean / DEG) * 0.7 + v.head * 0.12, 0.92, 0.92);
+    p.sprite('wrap', ...on(1.6, 0.6 + back * 1.6), lean / DEG + v.head * 0.18 * (1 - back));
+    p.sprite('knot', ...on(9.4, 7.4 + back * 1.6), (lean / DEG) * 0.7 + v.head * 0.12, 0.92, 0.92);
   }
 
   /**
