@@ -1,7 +1,7 @@
 'use client';
 /**
  * 첫 화면의 이야기 맛보기. 만드는 사람이 되기까지를 핵심만 간추려 여섯 장으로 넘겨 봅니다.
- * - 한 장에 낙서 하나(objects.ts, 글 썸네일과 같은 획)와 제목, 두세 줄뿐입니다. 자세한 이야기는 단추 하나로 소개 페이지에 넘깁니다.
+ * - 한 장에 낙서 하나(objects.ts, 글 썸네일과 같은 획)와 제목, 두세 줄뿐입니다. 자세한 이야기는 단추 하나로 소개 페이지에 넘기고, 넘어가면 그 이야기가 바로 재생됩니다(/about#story).
  * - 그림을 누르거나 밀거나, 방향키나 단추로 넘깁니다. 넘긴 장의 그림은 펜으로 그려지듯 나타납니다.
  * 스크립트가 없으면 여섯 장이 아래로 이어집니다.
  */
@@ -16,6 +16,9 @@ import Doodle from '../Doodle';
 import { lineBreaks } from '../Lines';
 import { OBJECTS } from './objects';
 import s from './taster.module.css';
+
+/** 단추에 손이 닿으면 이야기를 그리는 코드를 미리 받아, 넘어가자마자 그림이 움직이게 합니다. */
+const fetchStory = () => void Promise.all([import('@/app/about/toon/engine'), import('@/app/about/toon/panels')]).catch(() => {});
 
 const home = copy['/'];
 type N = 1 | 2 | 3 | 4 | 5 | 6;
@@ -147,7 +150,7 @@ export default function StoryTaster() {
         </nav>
         <p className={s.more}>
           <span data-page-field="이야기 안내">{home['이야기 안내']}</span>
-          <Link href="/about" data-ph="about_open" data-ph-page={index + 1}>
+          <Link href="/about#story" onPointerEnter={fetchStory} onPointerDown={fetchStory} onFocus={fetchStory} data-ph="about_open" data-ph-page={index + 1}>
             <svg className={s.cat} viewBox="0 0 90 58" aria-hidden="true">
               <path className={s.tail} d="M70 54Q92 50 84 30Q80 20 86 14" />
               <path d="M14 57L17 27Q15 14 18 5L30 15Q38 12 46 15L57 5Q60 16 58 28Q74 34 75 57Z" />

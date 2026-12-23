@@ -68,7 +68,7 @@ export default function NavProgress() {
     };
     const onNear = (e: Event) => {
       const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
-      if (a?.getAttribute('href')?.replace(/\/$/, '') === '/about') warm(COVER, ...PUPPETS);
+      if (a?.getAttribute('href')?.replace(/\/?(#.*)?$/, '') === '/about') warm(COVER, ...PUPPETS);
     };
     const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
     const idle = window.setTimeout(() => !saving && warm(COVER), 1800);
