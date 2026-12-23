@@ -33,8 +33,8 @@ export default function Room() {
     if (!box || !far || !near || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const scenery = new Scenery();
     const show = (home.current = new Home(scenery));
-    // 개발할 때 /?act=guitar 처럼 열면 그 몸짓부터 봅니다.
-    const act = process.env.NODE_ENV === 'development' && new URLSearchParams(location.search).get('act');
+    // /?act=guitar 처럼 열면 그 몸짓부터 봅니다. 개발할 때와 README 그림을 찍을 때(scripts/readme-shots.mjs) 씁니다.
+    const act = new URLSearchParams(location.search).get('act');
     if (act) show.cue(act);
     let dead = false;
     let ready = false;

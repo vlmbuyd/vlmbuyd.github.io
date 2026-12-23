@@ -23,7 +23,7 @@ const mime = {
 };
 
 /** 바깥 주소로는 요청을 보내지 않는 페이지를 여는 newPage 를 함께 줍니다. */
-export async function openSite() {
+export async function openSite({ args = [] } = {}) {
   const server = createServer(async (req, res) => {
     try {
       const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -39,7 +39,7 @@ export async function openSite() {
     }
   });
   const executablePath = chromePath();
-  const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
+  const browser = await chromium.launch({ args, ...(executablePath ? { executablePath } : { channel: 'chrome' }) });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const origin = 'http://127.0.0.1:' + server.address().port;
