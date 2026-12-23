@@ -152,7 +152,7 @@
     transform: none;
   }
 }
-.restScarf + img,
+.restBack + img,
 .wind {
   position: absolute;
   inset: 0;
@@ -164,11 +164,12 @@
   bottom: auto;
   height: calc(400% / 3);
 }
-.restScarf {
+/* 움직이지 않는 화면의 머리와 목도리 자락. 언덕 그림의 헤드셋과 목도리 뒤에 놓입니다. */
+.restBack {
   position: absolute;
-  left: calc(1140% / 24);
-  top: calc(470% / 12);
-  width: calc(360% / 24);
+  left: calc(985% / 24);
+  top: calc(318% / 12);
+  width: calc(515% / 24);
   height: auto;
 }
 .restTail {
