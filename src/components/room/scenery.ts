@@ -6,6 +6,7 @@
  */
 import { clamp, during, ease, lerp, type Box } from '@/app/about/puppet/painter';
 import { versionOf } from '@/app/about/puppet/sheets';
+import { Reel } from './reel';
 import data from './scenery.json';
 
 export type Thing = keyof typeof data.pieces;
@@ -55,7 +56,7 @@ void main(){
   a*=mix(1.,.78,line); // 뒤로 물러나 보이게 선을 조금 옅게 둡니다
   gl_FragColor=vec4(mix(rgb,ink,line)*a,a);
 }`;
-const VIEW = `precision highp float;varying vec2 v,q;uniform sampler2D a,b,mask,cloud;uniform float on,off,mixed,t,rain,snow,film,stars;${NOISE}
+const VIEW = `precision highp float;varying vec2 v,q;uniform sampler2D a,b,mask,cloud;uniform float on,off,mixed,t,rain,snow,stars;${NOISE}
 void main(){
   float n=rub(q*vec2(1.,1.2)+q.yx*.4);
   float at=(q.x+q.y*.7)/1.7;
@@ -87,15 +88,25 @@ void main(){
     vec2 id=floor(g);float h=hash(id+float(i)*31.);vec2 f=fract(g)-.5-.32*(vec2(h,hash(id+9.))-.5)*2.;
     c=mix(c,vec3(.96,.97,1.),snow*step(.42,h)*smoothstep(.15,.05,length(f))*.85);
   }
-  if(film>0.){ // 빛바랜 필름
-    float l=dot(c,vec3(.3,.59,.11));
-    c=mix(c,vec3(l)*vec3(1.1,1.,.84),.42)*(.9+.05*sin(t*17.)+.04*sin(t*7.3));
-    c+=(hash(q*340.+floor(t*12.))-.5)*.07;
-    c*=.62+.38*smoothstep(0.,.13,min(min(q.x,1.-q.x),min(q.y,1.-q.y)));
-    c*=smoothstep(.08,.1,q.y)*smoothstep(.92,.9,q.y)*.85+.15;
-  }
-  float al=seen*mix(.93,.9,film);
+  float al=seen*.93;
   gl_FragColor=vec4(c*al,al);
+}`;
+/* 스크린에 비친 필름(reel.ts). 상영관 그림처럼 가장자리가 떨리는 연필 선과 오돌토돌한 결을 입힙니다. */
+const FILM = `precision highp float;varying vec2 v,q;uniform sampler2D reel;uniform float on,off,t;${NOISE}
+void main(){
+  float n=rub(q*vec2(1.,1.2)+q.yx*.4),at=(q.x+q.y*.7)/1.7;
+  float seen=smoothstep(at-.02,at+.14,on*1.3-.02-n*.13)*(1.-smoothstep(at-.02,at+.16,off*1.34-.02-n*.14));
+  if(seen<=0.){gl_FragColor=vec4(0.);return;}
+  vec2 u=vec2(q.x,(q.y-.5)/.843+.5);
+  float k=floor(t*5.);
+  vec2 w=vec2(noise(q*vec2(64.,46.)+k*3.1),noise(q*vec2(64.,46.)-k*2.3+9.))-.5;
+  vec3 c=texture2D(reel,u+w*vec2(.0085,.0125)).rgb;
+  c*=.8+.3*noise(q*vec2(210.,150.))+.12*rub(q*1.3);
+  c*=1.13+.035*sin(t*17.)+.025*sin(t*7.3);
+  c+=(hash(q*340.+floor(t*12.))-.5)*.05;
+  c*=.7+.3*smoothstep(0.,.12,min(min(q.x,1.-q.x),min(u.y,1.-u.y)));
+  c=mix(vec3(.075,.07,.066),c,step(0.,u.y)*step(u.y,1.));
+  gl_FragColor=vec4(c*seen*.95,seen*.95);
 }`;
 /* 벽난로의 불꽃. 붓으로 찍은 듯 세 겹으로 나뉘어 위로 흔들립니다. */
 const FIRE = `precision highp float;varying vec2 q;uniform float on,t;${NOISE}
@@ -123,6 +134,8 @@ type State = { on: number; off: number };
 
 export class Scenery {
   scene: SceneName = 'window';
+  /** 스크린에 걸린 필름 */
+  readonly reel = new Reel();
   /** 붓이 지나간 만큼. 지우는 동안에는 off 가 오릅니다. 멈춘 그림에서 이어지도록 침대와 창문은 처음부터 그려져 있습니다. */
   private things = Object.fromEntries((Object.keys(data.pieces) as Thing[]).map((k) => [k, { on: +(k === 'bed' || SCENES.window.includes(k as never)), off: 0 }])) as Record<Thing, State>;
   private queue: Thing[] = [];
@@ -148,13 +161,19 @@ export class Scenery {
     const next: Thing[] = SCENES[scene];
     for (const k of Object.keys(this.things) as Thing[]) if (k !== 'bed' && this.things[k].on && !next.includes(k)) this.things[k].off ||= 0.001;
     this.queue = next.filter((k) => !this.things[k].on || this.things[k].off);
+    if (scene === 'film') this.reel.load();
   }
   /** 다 그려졌는지 */
   get drawn() {
     return !this.queue.length && SCENES[this.scene].every((k) => this.things[k].on > 0.9);
   }
+  /** 스크린이 다 내려와 필름이 도는 동안 */
+  get rolling() {
+    return this.things.screen.on > 0.72 && !this.things.screen.off;
+  }
   step(dt: number) {
     this.t += dt;
+    if (this.rolling) this.reel.step(dt);
     this.turn = Math.min(1, this.turn + dt / 4.5);
     let busy = false;
     for (const k of Object.keys(this.things) as Thing[]) {
@@ -183,7 +202,7 @@ export class Scenery {
     };
     try {
       await Promise.all(Object.entries(files).map(([k, f]) => put(k, f)));
-      for (const [name, frag] of Object.entries({ PIECE, VIEW, GLOW, FIRE })) {
+      for (const [name, frag] of Object.entries({ PIECE, VIEW, FILM, GLOW, FIRE })) {
         const prog = gl.createProgram()!;
         for (const [type, code] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]] as const) {
           const sh = gl.createShader(type)!;
@@ -248,7 +267,7 @@ export class Scenery {
       fill();
     };
     const lit = (thing: Thing, from = 0.6) => ease((things[thing].on - from) / (1 - from)) * (1 - ease(things[thing].off * 1.6));
-    const scenery = (into: readonly number[], thing: Thing, [a, b, m]: [View, View, number], crop: readonly number[], film: number) => {
+    const scenery = (into: readonly number[], thing: Thing, [a, b, m]: [View, View, number], crop: readonly number[]) => {
       const { on, off } = things[thing];
       const at = use('VIEW');
       place(at, into);
@@ -258,7 +277,7 @@ export class Scenery {
       map(at, 'mask', 'mask', 2);
       map(at, 'cloud', 'cloud', 3);
       const some = (v: View) => (a === v ? 1 - m : 0) + (b === v ? m : 0);
-      for (const [n, v] of Object.entries({ on: ease((on - 0.42) / 0.58), off: ease(off * 1.3), mixed: m, t: t % 900, rain: some('rain'), snow: some('snow'), stars: some('night'), film })) gl.uniform1f(at(n), v);
+      for (const [n, v] of Object.entries({ on: ease((on - 0.42) / 0.58), off: ease(off * 1.3), mixed: m, t: t % 900, rain: some('rain'), snow: some('snow'), stars: some('night') })) gl.uniform1f(at(n), v);
       fill();
     };
     const piece = (name: Thing, alpha = 1) => {
@@ -284,16 +303,27 @@ export class Scenery {
       const [a, b] = [AIR[this.from], AIR[this.view]];
       glow(137, -130, 150, a.map((v, i) => lerp(v, b[i], m)), 0.26 * night, 1.5);
     }
-    if (things.window.on) scenery(PANE, 'window', [this.from, this.view, this.turn], [0, 0, 1, 1], 0);
+    if (things.window.on) scenery(PANE, 'window', [this.from, this.view, this.turn], [0, 0, 1, 1]);
     if (things.screen.on) {
       const on = lit('screen', 0.5);
       glow(155, -160, 128, [0.78, 0.72, 0.62], (0.24 + 0.03 * Math.sin(t * 7)) * on, 1.6);
-      // 장면이 천천히 흐르다가 다음 장면으로 넘어갑니다
-      const n = Math.floor(t / 7);
-      const u = (t / 7) % 1;
-      const reel: View[] = ['sunset', 'snow', 'night', 'dawn'];
-      const z = lerp(0.62, 0.52, u);
-      scenery(SCREEN, 'screen', [reel[n % 4], reel[(n + 1) % 4], ease((u - 0.86) / 0.14)], [n % 2 ? lerp(0.05, 0.3, u) : lerp(0.34, 0.12, u), 0.24, z, z * 0.72], 1);
+      const at = use('FILM');
+      const cel = this.reel.frame();
+      gl.activeTexture(gl.TEXTURE0);
+      if (cel) {
+        const fresh = !this.maps.reel;
+        gl.bindTexture(gl.TEXTURE_2D, (this.maps.reel ??= gl.createTexture()!));
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, cel);
+        if (fresh) {
+          for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        }
+      }
+      map(at, 'reel', 'reel', 0);
+      place(at, SCREEN);
+      for (const [n, v] of Object.entries({ on: ease((things.screen.on - 0.42) / 0.58), off: ease(things.screen.off * 1.3), t: t % 900 })) gl.uniform1f(at(n), v);
+      fill();
     }
     if (things.lamp.on) {
       const [lx, ly] = data.spots.lamp;

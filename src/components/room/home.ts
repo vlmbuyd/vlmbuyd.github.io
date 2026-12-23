@@ -509,7 +509,27 @@ export class Home extends Cover {
     me.to({ ...LAP_, ...WATCH }, 1);
     yield 1.2;
     if (this.free) this.catRun(this.watchFilm());
-    for (let i = 0; i < 6; i++) {
+    // 여섯 컷쯤 보는 동안 팝콘을 집어 먹다가, 상어가 솟는 순간에는 고양이와 함께 놀랍니다
+    const { reel } = this.back;
+    const end = this.t + 40;
+    let scared = false;
+    while (this.t < end) {
+      if (reel.name === 'shark' && !scared) {
+        if (reel.at < 3.3) {
+          me.to({ tilt: -2, head: -9, eye: 1.1 }, 1.4); // 저도 모르게 몸을 내밉니다
+          yield 0.1;
+          continue;
+        }
+        scared = true;
+        this.pop(70, -140);
+        me.to({ tilt: -9, head: -15, eye: 1.25, brow: 1, wow: 0.8, neck: -1 }, 0.2, 0.25);
+        this.cat.press(-1.5);
+        this.cat.flick();
+        yield 1.5;
+        me.to({ ...WATCH, brow: 0, wow: 0, neck: 0, smile: 0.8 }, 0.8);
+        yield 1.4;
+        me.to({ smile: 0.2 }, 0.6);
+      }
       me.hand = 'hand-type';
       me.to({ mx: 82, my: -68, ma: 50 }, 0.55); // 한 알 집어서
       yield 0.6;
@@ -522,19 +542,7 @@ export class Home extends Cover {
         yield 0.2;
       }
       me.to({ ...LAP_, yawn: 0, head: -11 }, 0.8);
-      if (i === 2) {
-        // 놀라는 장면
-        yield 0.9;
-        this.pop(70, -140);
-        me.to({ tilt: -9, head: -15, eye: 1.25, brow: 1, wow: 0.8, neck: -1 }, 0.2, 0.25);
-        this.cat.press(-1.5);
-        this.cat.flick();
-        yield 1.4;
-        me.to({ ...WATCH, brow: 0, wow: 0, neck: 0, smile: 0.8 }, 0.8);
-        yield 1.3;
-        me.to({ smile: 0.2 }, 0.6);
-      }
-      yield rand(1.2, 2.2);
+      for (let left = rand(1.6, 3); left > 0 && (reel.name !== 'shark' || scared); left -= 0.1) yield 0.1;
     }
     corn.to({ x: 6, y: -30 }, 0.9);
     me.to({ mx: 10, my: -36, ma: 150, up: 0, head: 0 }, 0.9);
