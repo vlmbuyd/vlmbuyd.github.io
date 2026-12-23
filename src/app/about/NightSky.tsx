@@ -3,7 +3,8 @@
  * 밤 언덕 위의 하늘. 은하수(galaxy.webp)와 옅은 구름(sky.webp)은 CSS 로 천천히 흐르고, 별과 유성은 이 캔버스가 그립니다.
  * - 별은 저마다 다른 빠르기로 반짝이고, 마우스가 다가가면 밝아집니다.
  * - 별은 동그란 점이 아니라 물감이 번진 얼룩(blot)으로 찍어, 뒤에 칠한 은하수에 묻어나게 합니다.
- * - 천칭자리는 실제 별 자리와 밝기대로 놓고, 평소에는 다른 별처럼 조용히 둡니다. 다가가면 별 사이로 저울이 옅은 선으로 그려지고 곁에 작게 이름이 적힙니다.
+ * - 천칭자리는 실제 별 자리와 밝기대로 놓고, 흩뿌린 별 가루로 옅게 이어 은하수에 묻어나게 합니다. 다가가면 별이 하나씩 깨어나고,
+ *   흩어져 있던 가루가 모여 저울이 되어 바람에 살짝 흔들리고, 그 아래 손글씨로 이름이 떠오릅니다. 떠나면 다시 가루로 흩어집니다.
  * - 유성은 이따금 하나씩 떨어지고, 드물게 몇 개가 잇달아 떨어집니다. 하늘을 누르면 그 자리에서 하나가 떨어집니다.
  * 화면 밖이거나 탭이 가려지거나 화면을 옮기는 동안에는 쉬고, 움직임 줄이기 설정에서는 한 장만 그립니다.
  */
@@ -22,6 +23,15 @@ const STARS: Star[] = Array.from({ length: 230 }, () => {
 /** 천칭자리의 별. [적경(도), 적위(도), 등급] 순서로 알파, 베타, 감마, 시그마, 입실론, 타우입니다. */
 const LIBRA: [number, number, number][] = [[222.72, -16.04, 2.75], [229.25, -9.38, 2.61], [233.88, -14.79, 3.91], [226.02, -25.28, 3.29], [234.26, -28.14, 3.58], [234.66, -29.78, 3.66]];
 const LINES = [[2, 0], [0, 1], [1, 2], [0, 3], [2, 4], [4, 5]];
+/** 두 별 사이에 흩뿌린 가루. [선을 따라간 자리, 옆으로 비낀 정도, 크기, 진하기] */
+const DUST = LINES.map(() => Array.from({ length: 64 }, () => [rnd(), (rnd() + rnd() + rnd() - 1.5) * 2.2, 0.6 + rnd() ** 3 * 1.7, 0.35 + rnd() * 0.65]));
+/** 별자리 둘레에 묻어나는 잔별. [자리 x, y, 크기, 진하기] 이고 한 칸은 하늘의 1도입니다. */
+const NEAR = Array.from({ length: 54 }, () => {
+  const [a, d] = [rnd() * 6.283, rnd() ** 0.7 * 17];
+  return [Math.cos(a) * d * 0.86, Math.sin(a) * d, 0.3 + rnd() ** 4 * 0.9, 0.25 + rnd() * 0.5];
+});
+/** 저울이 되는 가루. [획을 따라간 자리, 흩어져 있던 방향과 거리, 크기, 늦게 오는 정도, 옆으로 비낀 정도] */
+const GRAIN = Array.from({ length: 620 }, () => [rnd(), rnd() * 6.283, 3 + rnd() ** 0.8 * 9, 0.42 + rnd() ** 4 * 1.2, rnd(), (rnd() + rnd() - 1) * 1.3]);
 const smooth = (v: number) => {
   const u = Math.min(1, Math.max(0, v));
   return u * u * (3 - 2 * u);
@@ -84,6 +94,18 @@ export default function NightSky() {
       c.setTransform(k, 0, 0, k, 0, 0);
       if (still || !raf) draw();
     };
+    /** 별자리 뒤에서 은은하게 밝아지는 하늘 */
+    const haze = document.createElement('canvas');
+    [haze.width, haze.height] = [256, 256];
+    const mist = haze.getContext('2d')!;
+    for (let i = 0; i < 26; i++) {
+      const [x, y, r] = [128 + (rnd() + rnd() - 1) * 66, 128 + (rnd() + rnd() - 1) * 70, 26 + rnd() * 34];
+      const g = mist.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, i % 3 ? '#a9bbe614' : '#ffe2b01a');
+      g.addColorStop(1, '#a9bbe600');
+      mist.fillStyle = g;
+      mist.fillRect(0, 0, 256, 256);
+    }
     /** 하늘을 올려다본 모습이라 동쪽(적경이 큰 쪽)이 왼쪽입니다. */
     const libra = () => {
       const wide = w > 820;
@@ -94,93 +116,113 @@ export default function NightSky() {
         return [cx + x * 0.97 + y * 0.24 + drift.x * 0.8, cy - x * 0.24 + y * 0.97 + drift.y * 0.8];
       });
       const close = mouse.on > 0.3 && Math.hypot(cx - mouse.x, cy - mouse.y) < k * 17;
-      pen = Math.min(1, Math.max(0, pen + (close ? dt / 2.6 : -dt / 1.1)));
-      c.lineCap = c.lineJoin = 'round';
-      c.strokeStyle = '#ffe9bd';
+      pen = Math.min(1, Math.max(0, pen + (close ? dt / 3.4 : -dt / 1.9)));
+      const wake = smooth(pen * 2.6);
+      c.globalAlpha = 0.22 + 0.36 * wake;
+      c.drawImage(haze, cx - k * 24, cy - k * 23, k * 48, k * 48);
+      NEAR.forEach(([x, y, r, a], i) => {
+        const beat = 0.5 + 0.5 * Math.sin(clock * (0.6 + (i % 7) * 0.21) + i * 1.9);
+        c.globalAlpha = a * (0.35 + 0.5 * beat) + wake * 0.2;
+        dab(i % 3 ? cool : warm, i, cx + x * k + drift.x * 0.6, cy + y * k + drift.y * 0.6, r);
+      });
       LINES.forEach(([a, b], i) => {
-        // 별에 닿기 조금 앞에서 멈추는 가는 실선
         const [[x, y], [x2, y2]] = [at[a], at[b]];
         const d = Math.hypot(x2 - x, y2 - y);
-        const [ux, uy] = [((x2 - x) / d) * 7, ((y2 - y) / d) * 7];
-        const u = smooth(pen * 3.2 - i * 0.22);
-        c.globalAlpha = 0.09 + 0.15 * u;
-        c.lineWidth = 0.9;
-        c.beginPath();
-        c.moveTo(x + ux, y + uy);
-        c.lineTo(x2 - ux, y2 - uy);
-        c.stroke();
+        const [ux, uy] = [(x2 - x) / d, (y2 - y) / d];
+        const lit = smooth(pen * 5 - i * 0.34);
+        const many = Math.min(DUST[i].length, Math.round(d / 2.7));
+        for (let j = 0; j < many; j++) {
+          const [s, off, r, alpha] = DUST[i][j];
+          const mid = 0.4 + 0.6 * Math.abs(s * 2 - 1) ** 1.3; // 별 가까이에서 짙고 가운데로 갈수록 스러집니다
+          const flow = Math.max(0, Math.sin(clock * 0.8 - s * 5 - i * 1.7)) ** 6; // 빛이 별에서 별로 천천히 건너갑니다
+          const wide = off * (1.5 - 0.95 * lit);
+          c.globalAlpha = Math.min(1, alpha * mid * (0.34 + 0.24 * flow + 0.42 * lit));
+          dab(warm, j, x + ux * d * s - uy * wide, y + uy * d * s + ux * wide, r * (0.5 + 0.12 * lit));
+        }
       });
       at.forEach(([x, y], i) => {
         const beat = 0.5 + 0.5 * Math.sin(clock * (0.9 + i * 0.17) + i * 2.1);
-        const r = (4.6 - LIBRA[i][2]) * (wide ? 0.8 : 0.62) + 0.6 + pen * 0.35;
-        c.globalAlpha = 0.6 + 0.2 * beat + pen * 0.16;
+        const u = pen * 5.4 - i * 0.42;
+        const flare = u > 0 && u < 1.6 ? Math.sin((u / 1.6) * Math.PI) : 0; // 차례로 한 번씩 크게 반짝입니다
+        const lit = smooth(u);
+        const r = (4.6 - LIBRA[i][2]) * (wide ? 0.92 : 0.68) + 0.7 + lit * 0.5 + flare * 0.9;
+        c.globalAlpha = Math.min(1, 0.66 + 0.2 * beat + lit * 0.14);
         dab(warm, i, x, y, r * (0.95 + 0.1 * beat));
+        if (lit * (0.4 + 0.3 * beat) + flare < 0.05) return;
+        // 붓끝으로 짧게 그은 네 갈래 빛
+        c.fillStyle = '#fff3d6';
+        c.globalAlpha = Math.min(0.8, lit * (0.26 + 0.2 * beat) + flare * 0.5);
+        const [L, t] = [r * (3.4 + flare * 2.4), r * 0.2];
+        for (const [vx, vy] of [[1, 0], [0, 1]]) {
+          c.beginPath();
+          c.moveTo(x - vx * L, y - vy * L);
+          c.quadraticCurveTo(x + vy * t, y + vx * t, x + vx * L, y + vy * L);
+          c.quadraticCurveTo(x - vy * t, y - vx * t, x - vx * L, y - vy * L);
+          c.fill();
+        }
       });
       if (pen > 0.01) scale(at, k, cx, cy, wide);
     };
-    /** 별자리 위로 그어지는 저울. 베타가 기둥 꼭대기, 감마와 알파가 저울대의 두 끝입니다. */
+    /** 별 가루가 모여 이루는 저울. 베타가 기둥 꼭대기, 감마와 알파가 저울대의 두 끝입니다. */
     const scale = (at: [number, number][], k: number, cx: number, cy: number, wide: boolean) => {
+      type P = [number, number];
       const [right, head, left] = at;
-      const sway = Math.sin(clock * 0.9) * 0.05;
-      const mid = [(left[0] + right[0]) / 2, (left[1] + right[1]) / 2];
-      const foot = [mid[0] + k * 0.3, cy + k * 9.6];
-      const line = (from: number, to: number, path: () => number) => {
-        const u = smooth((pen - from) / (to - from));
-        if (!u) return;
-        c.beginPath();
-        const length = path();
-        c.setLineDash([length * u, length * 2]);
-        c.stroke();
-      };
-      c.globalAlpha = 0.5;
-      c.lineWidth = wide ? 1.4 : 1;
-      line(0.1, 0.45, () => {
-        c.moveTo(left[0], left[1]);
-        c.quadraticCurveTo(mid[0], mid[1] - k * 0.9, right[0], right[1]);
-        return Math.hypot(right[0] - left[0], right[1] - left[1]) * 1.06;
-      });
-      line(0.25, 0.65, () => {
-        c.moveTo(head[0], head[1]);
-        c.quadraticCurveTo(mid[0] + k * 0.1, mid[1], foot[0], foot[1]);
-        return Math.hypot(foot[0] - head[0], foot[1] - head[1]) * 1.06;
-      });
-      line(0.55, 0.8, () => {
-        c.moveTo(foot[0] - k * 2.1, foot[1] + k * 0.35);
-        c.quadraticCurveTo(foot[0], foot[1] - k * 0.5, foot[0] + k * 2.1, foot[1] + k * 0.3);
-        return k * 4.6;
-      });
-      [left, right].forEach(([x, y], i) => {
-        const swing = sway * (i ? 1 : -1);
-        const drop = k * 4.7;
+      const breeze = Math.sin(clock * 0.8) * 0.7 + Math.sin(clock * 0.37 + 1) * 0.5;
+      const mid: P = [(left[0] + right[0]) / 2, (left[1] + right[1]) / 2];
+      const foot: P = [head[0] + (mid[0] - head[0]) * 0.9, cy + k * 9.6];
+      const bow = (a: P, b: P, c: P) => (s: number): P => [(1 - s) ** 2 * a[0] + 2 * s * (1 - s) * b[0] + s * s * c[0], (1 - s) ** 2 * a[1] + 2 * s * (1 - s) * b[1] + s * s * c[1]];
+      const run = (a: P, b: P) => bow(a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], b);
+      /** 획마다 [길이의 비율, 시작하는 때, 자리] */
+      const strokes: [number, number, (s: number) => P][] = [
+        [9, 0.2, bow(left, [mid[0], mid[1] - k * 0.9], right)],
+        [17, 0.28, bow(head, [mid[0], mid[1] + k], foot)],
+        [5, 0.42, bow([foot[0] - k * 2.3, foot[1] + k * 0.4], [foot[0], foot[1] - k * 0.6], [foot[0] + k * 2.3, foot[1] + k * 0.35])],
+      ];
+      for (const [i, [x, y]] of [left, right].entries()) {
+        const swing = breeze * 0.05 * (i ? 0.8 : 1);
+        const [drop, half] = [k * 4.7, k * 2.2];
         const [px, py] = [x + Math.sin(swing) * drop, y + Math.cos(swing) * drop];
-        const half = k * 2.05;
         const tilt = half * Math.sin(swing) * 0.8;
-        for (const side of [-1, 1])
-          line(0.42 + i * 0.06, 0.72 + i * 0.06, () => {
-            c.moveTo(x, y);
-            c.lineTo(px + side * half, py + side * tilt);
-            return Math.hypot(half, drop) * 1.05;
-          });
-        line(0.6 + i * 0.06, 0.92 + i * 0.06, () => {
-          c.moveTo(px - half * 1.12, py - tilt);
-          c.lineTo(px + half * 1.12, py + tilt);
-          c.quadraticCurveTo(px + half * 0.7, py + k * 1.35, px, py + k * 1.35);
-          c.quadraticCurveTo(px - half * 0.7, py + k * 1.35, px - half * 1.12, py - tilt);
-          return half * 5.4;
-        });
-      });
-      c.setLineDash([]);
-      const u = smooth((pen - 0.6) / 0.4);
+        const [l, r]: P[] = [[px - half, py - tilt], [px + half, py + tilt]];
+        strokes.push([5, 0.34 + i * 0.05, run([x, y], l)], [5, 0.36 + i * 0.05, run([x, y], r)], [4.4, 0.44 + i * 0.05, run(l, r)], [6, 0.48 + i * 0.05, bow(l, [px - tilt, py + k * 2.8], r)]);
+      }
+      const total = strokes.reduce((sum, [n]) => sum + n, 0);
+      let first = 0;
+      for (const [n, from, on] of strokes) {
+        const many = Math.round((GRAIN.length * n) / total);
+        for (let j = first; j < Math.min(GRAIN.length, first + many); j++) {
+          const [s, a, far, r, late, off] = GRAIN[j];
+          const u = smooth((pen - from - late * 0.16 - s * 0.08) / 0.3);
+          if (u <= 0) continue;
+          const [x, y] = on(s);
+          // 크게 감아 돌며 모여듭니다
+          const [turn, gap] = [a + (1 - u) * 1.7, far * k * (1 - u) ** 1.4];
+          c.globalAlpha = Math.min(1, u * (0.5 + 0.34 * Math.sin(clock * (0.9 + late) + j)) * (r > 0.8 ? 1 : 0.86));
+          dab(j % 5 ? warm : cool, j, x + Math.cos(turn) * gap + off * 0.8, y + Math.sin(turn) * gap * 0.8 + off * 0.5, r * (wide ? 0.86 : 0.6));
+        }
+        first += many;
+      }
+      // 이름. 한 글자씩 떠오르며 별빛이 번집니다
+      const size = wide ? Math.max(24, k * 2.1) : 19;
+      const hand = getComputedStyle(cv).getPropertyValue('--font-hand') || 'cursive';
+      c.textAlign = 'center';
       c.fillStyle = '#fff3d6';
-      c.textAlign = 'left';
-      const [tx, ty] = wide ? [cx + k * 8.1, cy - k * 1.2] : [cx - k * 5, cy + k * 13];
-      c.globalAlpha = u * 0.62;
-      c.font = `400 ${wide ? 13 : 11}px ${getComputedStyle(cv).fontFamily}`;
-      c.letterSpacing = '0.08em';
-      c.fillText('libra', tx, ty);
-      c.globalAlpha = u * 0.5;
-      c.letterSpacing = '0px';
-      c.fillText('천칭자리', tx, ty + (wide ? 19 : 16));
+      c.shadowColor = '#ffe2a0';
+      const write = (text: string, y: number, px: number, from: number, alpha: number) => {
+        c.font = `400 ${px}px ${hand}`;
+        let x = cx - k * 0.4 - c.measureText(text).width / 2;
+        [...text].forEach((ch, i) => {
+          const u = smooth((pen - from - i * 0.028) / 0.16);
+          const width = c.measureText(ch).width;
+          c.globalAlpha = u * alpha;
+          c.shadowBlur = 14 * (1 - u) + 2;
+          c.fillText(ch, x + width / 2, y + (1 - u) * 7);
+          x += width;
+        });
+      };
+      write('천칭자리', cy + k * 13.4, size, 0.66, 0.84);
+      write('Libra', cy + k * 13.4 + size * 0.86, size * 0.66, 0.76, 0.6);
+      c.shadowBlur = 0;
     };
     const draw = () => {
       c.clearRect(0, 0, w, h);

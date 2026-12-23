@@ -2,13 +2,13 @@
 소개 페이지의 밤 언덕. 언덕에 앉아 별을 보는 뒷모습 둘을 붓질 수만 번으로 칠합니다.
 사이트 곳곳에 앉아 있는 목도리 두른 작은 사람(src/components/Sitter.tsx)의 뒷모습이라 둥글고 뻗친 머리, 노란 목도리, 검은 옷이 같습니다. 곁에는 같은 목도리를 두른 작은 검은 고양이가 앉고, 잔디에는 사과가 빛나는 노트북과 야구공이 놓여 있습니다.
 
-쓰는 법: python3 scripts/paint/hill.py            public/about/hill.webp, hill-wind.webp, hill-tail.webp, hill-tail-rest.webp 를 만듭니다.
+쓰는 법: python3 scripts/paint/hill.py            public/about/hill.webp, 그리고 이름 뒤에 -wind, -tail, -tail-rest, -scarf, -scarf-rest 가 붙은 그림을 만듭니다.
         python3 scripts/paint/hill.py sky        하늘의 붓결 public/about/sky.webp 와 은하수 galaxy.webp 만 만듭니다.
         python3 scripts/paint/hill.py 미리보기.png  하늘까지 얹은 한 장을 봅니다.
 
-hill-wind.webp 는 바람 지도입니다. 빨강은 머리카락, 초록은 풀, 파랑은 목도리 자락이 얼마나 흔들리는지를 담고,
-src/app/about/NightHill.tsx 가 이 지도대로 그림을 살짝 밀어 바람을 만듭니다.
-고양이 꼬리는 휘두를 수 있게 곧게 편 한 줄(hill-tail.webp)로 따로 뽑고, 움직이지 않는 화면에는 말아 둔 꼬리(hill-tail-rest.webp)를 얹습니다.
+hill-wind.webp 는 바람 지도입니다. 빨강은 머리카락, 초록은 풀이 얼마나 흔들리는지를 담고,
+src/app/about/NightHill.tsx 가 이 지도대로 그림을 살짝 밀고 그 위에 풀을 한 올씩 심어 바람을 만듭니다.
+고양이 꼬리와 목도리 자락은 휘두를 수 있게 곧게 편 한 줄(hill-tail.webp, hill-scarf.webp)로 따로 뽑고, 움직이지 않는 화면에는 -rest 가 붙은 그림을 얹습니다.
 """
 import os
 import sys
@@ -327,16 +327,19 @@ def fringe(s, p, across, out, n, ln, wind=None):
         s.stroke(bend(o, a + np.pi / 2, 5, 0, 3), 5, (c('#d7a75c'), c('#d7a75c')), wind)
 
 
-def scarf_tail(s):
-    """바람에 날리는 자락"""
-    line = [(1150, 548), (1226, 536), (1300, 566), (1372, 556), (1436, 522)]
+DRAPE = [(1150, 548), (1226, 536), (1300, 566), (1372, 556), (1436, 522)]
+
+
+def scarf_tail(s, line=DRAPE):
+    """바람에 날리는 자락. 곧은 줄을 주면 휘두를 수 있게 편 자락을 칠합니다."""
     q = np.asarray(spline(line))
     d = np.gradient(q, axis=0)
     d /= np.linalg.norm(d, axis=1)[:, None]
     nr = np.c_[-d[:, 1], d[:, 0]] * np.linspace(24, 33, len(q))[:, None]
     ang = lambda p: np.arctan2(*d[int(np.argmin(((q - p) ** 2).sum(1)))][::-1])
     fringe(s, q[-1], nr[-1], d[-1], 9, 34, (2, 1, 1))
-    cloth(s, [*(q + nr), *(q - nr)[::-1]], 24, [([(1150, 542), (1226, 530), (1300, 558), (1364, 550)], 17, 3.4), ([(1200, 554), (1290, 580), (1370, 570), (1420, 548)], 15, 2.6)], 41, ang, 1100, (1150, 1440), smooth=False)
+    on = lambda u, v: tuple(q[int(u * (len(q) - 1))] + (0, v))
+    cloth(s, [*(q + nr), *(q - nr)[::-1]], 24, [([on(0.02, -6), on(0.28, -7), on(0.52, -8), on(0.74, -7)], 17, 3.4), ([on(0.18, 14), on(0.48, 15), on(0.76, 14), on(0.94, 14)], 15, 2.6)], 41, ang, 1100, smooth=False)
     brushed(s, line, (24, 33), (0.8, 0.89), 3)
 
 
@@ -385,6 +388,11 @@ def hair(s):
                 b = b + (gold - b) * rng.uniform(0.2, 0.7)
             s.stroke(small_(q), rng.uniform(1.2, 2.4), (lo + (md - lo) * min(lit, 1), b), taper=5)
     s.im[...] = np.where(m[..., None] > 127, s.im, keep)
+    # 가마에서 멀어질수록 바람에 많이 흔들립니다. 헤드셋이 누르는 자리는 가만히 둡니다
+    yy, xx = np.mgrid[0:s.h, 0:s.w].astype(np.float32) / K
+    y0, y1 = small_((1084, 300))[1], small_((1084, 470))[1]
+    calm = np.clip(1 - np.abs(xx - HEAD_AT[0]) / (108 * HEAD), 0, 1) ** 0.4
+    s.wind[..., 2] = np.where(m > 0, (255 * np.clip((yy - y0) / (y1 - y0), 0, 1) ** 1.3 * calm).astype(np.uint8), s.wind[..., 2])
     for x in np.linspace(1000, 1168, 60):  # 목덜미의 짧은 머리 끝
         y = 478 + 10 * (1 - ((x - 1084) / 90) ** 2)
         s.stroke(small_(bend(np.array([x, y - 10]) + rng.normal(0, 2, 2), np.pi / 2 + (1084 - x) / 420, rng.uniform(12, 22), 0, 5)), rng.uniform(1.6, 2.8), (lo, md))
@@ -559,7 +567,8 @@ def laptop(s):
     s.over(np.broadcast_to(c('#fbf8ee'), (s.h, s.w, 3)), fruit)
 
 
-def paint():
+def paint(rest):
+    """언덕 한 장. 목도리 자락은 바람에 따로 나부끼므로 rest 에 칠합니다."""
     s = Canvas()
     ground(s)
     grass(s, -6, 60, 9000, 40, tips=1.1)
@@ -572,7 +581,7 @@ def paint():
     lay(s, small(big))
     hair(s)
     headset(s)
-    scarf_tail(s)
+    scarf_tail(rest)
     scarf(s)
     flowers(s)
     grass(s, 66, 350, 27000, 46)
@@ -654,12 +663,15 @@ if __name__ == '__main__':
         im[..., 3] = (np.clip((np.arange(n) - 20) / 130, 0, 1)[:, None] * 255).astype(np.uint8)
         cv2.imwrite(str(OUT / 'hill-foot.webp'), cv2.resize(im, (1800, round(n * 0.75)), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 62])
         sys.exit()
-    s = paint()
-    rest, straight = Canvas(), Canvas()
+    drape, rest, straight, ribbon = Canvas(), Canvas(), Canvas(), Canvas()
+    s = paint(drape)
+    scarf_tail(ribbon, [(100, 100), (174, 100), (248, 100), (322, 100), (394, 100)])
     tail(rest, REST)
     tail(straight, [(100, 100), (100 + TAIL / 2, 100), (100 + TAIL, 100)])
     if len(sys.argv) > 1:
         lay(s, small(rest))
+        a = s.im[..., 3:] / 255.0
+        s.im = (drape.im * (1 - a) + s.im).astype(np.uint8)
         a = s.im[..., 3:] / 255.0
         out = sky() * (1 - a) + s.im[..., :3]
         g = cv2.resize(galaxy(), (s.w, s.h)).astype(float)
@@ -685,3 +697,5 @@ if __name__ == '__main__':
         # 자리는 src/app/about/NightHill.tsx 의 TAIL, REST 와 같습니다
         cut(straight.im, (60, 40, 60 + TAIL + 100, 160), 'hill-tail.webp', 480)
         cut(small(rest), (1490, 830, 1680, 990), 'hill-tail-rest.webp', 380)
+        cut(ribbon.im, (90, 40, 450, 160), 'hill-scarf.webp', 540)
+        cut(drape.im, (1140, 470, 1500, 620), 'hill-scarf-rest.webp', 540)

@@ -1,47 +1,169 @@
 'use client';
 /**
- * 소개 페이지 끝의 밤 언덕. 붓으로 칠한 그림(scripts/paint/hill.py) 한 장에 바람을 붑니다.
- * - 바람 지도(hill-wind.webp)의 빨강은 머리카락, 초록은 풀, 파랑은 목도리 자락입니다. 지도에 칠한 만큼만 그림을 살짝 밀어 흔듭니다.
- * - 고양이 꼬리는 곧게 편 그림(hill-tail.webp)을 마디마다 스프링이 달린 줄에 입힌 것입니다. 고양이에 손을 대면 귀를 털며 꼬리를 홱 뿌리칩니다.
+ * 소개 페이지 끝의 밤 언덕. 붓으로 칠한 그림(scripts/paint/hill.py) 위로 바람이 지나갑니다.
+ * - 바람은 왼쪽에서 오른쪽으로 물결처럼 밀려옵니다(GUST). 풀, 머리카락, 목도리가 모두 이 바람 하나를 따라 움직여 따로 놀지 않습니다.
+ * - 풀은 그림 위에 한 올씩 심은 가는 잎(plant)이고, 뿌리는 박힌 채 끝만 눕습니다. 색은 그 자리의 그림에서 떠 옵니다. 바람이 지나는 자리는 잎이 뒤집히듯 밝아집니다.
+ * - 머리카락은 바람 지도(hill-wind.webp)의 빨강만큼 그림을 밀고, 목덜미의 몇 올은 풀처럼 따로 날립니다.
+ * - 목도리 자락과 고양이 꼬리는 곧게 편 그림(hill-scarf.webp, hill-tail.webp)을 마디마다 스프링이 달린 줄에 입힌 것입니다. 고양이에 손을 대면 귀를 털며 꼬리를 홱 뿌리칩니다.
  * 그림은 처음부터 <img> 로 보이고, 준비되면 같은 자리에 캔버스를 겹칩니다. 화면 밖, 화면을 옮기는 동안, 움직임 줄이기 설정에서는 그리지 않습니다.
  */
 import { useEffect, useRef } from 'react';
 import s from './night.module.css';
 
-const VERT = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
-const FRAG = `precision highp float;varying vec2 v;uniform sampler2D img;uniform sampler2D wind;uniform float t;uniform float ear;
+/** 캔버스는 언덕 그림(2400 x 1200)과 그 아래로 이어지는 풀밭까지 덮습니다. */
+const [W, H] = [2400, 1600];
+/** 지금 이 자리에 부는 바람의 세기(0..1). 큰 물결 둘이 겹쳐 셌다 잦아들었다 합니다. 아래 gust 와 같은 식입니다. */
+const GUST = `float gust(vec2 p,float t){
+  float a=.5+.5*sin(p.x*.0042-t*1.15+.7*sin(p.y*.006+t*.21));
+  float b=.5+.5*sin(p.x*.0101-t*1.9+p.y*.008+1.7*sin(t*.13));
+  return clamp((a*a*.8+b*.28)*(.72+.28*sin(t*.31+1.)),0.,1.);
+}`;
+const gust = (x: number, y: number, t: number) => {
+  const a = 0.5 + 0.5 * Math.sin(x * 0.0042 - t * 1.15 + 0.7 * Math.sin(y * 0.006 + t * 0.21));
+  const b = 0.5 + 0.5 * Math.sin(x * 0.0101 - t * 1.9 + y * 0.008 + 1.7 * Math.sin(t * 0.13));
+  return Math.min(1, Math.max(0, (a * a * 0.8 + b * 0.28) * (0.72 + 0.28 * Math.sin(t * 0.31 + 1))));
+};
+const PLACE = `gl_Position=vec4(p.x/${W / 2}.-1.,1.-p.y/${H / 2}.,0.,1.);`;
+const VERT = `attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x,p.y);${PLACE}}`;
+const FRAG = `precision highp float;varying vec2 v;uniform sampler2D img;uniform sampler2D wind;uniform sampler2D foot;uniform float t;uniform float ear;
+${GUST}
 void main(){
-  vec3 w=texture2D(wind,v).rgb;
-  float gust=.62+.38*sin(t*.47)*sin(t*.19+1.);
+  vec2 at=v/vec2(2400.,1200.);
+  vec3 w=at.y<1.?texture2D(wind,at).rgb:vec3(0.,.5,0.);
+  float g=gust(v,t);
   vec2 o=vec2(0.);
-  o+=vec2(-1.,.55)*w.r*gust*(.0034*sin(t*2.1-v.x*70.+v.y*46.)+.0015*sin(t*3.7-v.x*150.+v.y*120.));
-  o.x+=w.g*gust*(.0021*sin(t*1.5-v.x*38.+v.y*16.)+.0009*sin(t*2.9-v.x*120.+v.y*70.));
-  o+=w.b*vec2(.0062*sin(t*1.05),.0048*cos(t*1.05+.6));
-  vec2 d=(v-vec2(.605,.525))*vec2(2.,1.);
-  o+=ear*exp(-dot(d,d)*1100.)*vec2(.0045*sin(t*64.),.0015);
-  vec4 c=texture2D(img,v+o);
-  c.rgb*=1.+w.g*.2*gust*sin(t*1.1-v.x*15.+v.y*9.);
+  o-=w.r*vec2(1.,-.22)*(13.*g+4.*sin(t*3.1-v.x*.075+v.y*.04)*(.35+g)+1.8*sin(t*5.3-v.x*.19));
+  o.x-=w.g*(7.*g+1.6*sin(t*3.1-v.x*.05+v.y*.03));
+  vec2 d=(at-vec2(.605,.525))*vec2(2.,1.);
+  o+=ear*exp(-dot(d,d)*1100.)*vec2(10.8*sin(t*64.),1.8);
+  vec2 q=v+o;
+  vec4 c=q.y<1200.?texture2D(img,q/vec2(2400.,1200.)):vec4(0.);
+  if(q.y>1000.){vec4 f=texture2D(foot,vec2(q.x/2400.,min(.999,(q.y-1000.)/700.)));c=f+c*(1.-f.a);}
+  c.rgb*=1.+w.g*(.62*g-.16);
   gl_FragColor=vec4(min(c.rgb,c.a),c.a);
 }`;
 
-const STRIP_VERT = 'attribute vec4 q;varying vec2 v;void main(){v=q.zw;gl_Position=vec4(q.x/1200.-1.,1.-q.y/600.,0.,1.);}';
+/* 풀 한 올. at 은 뿌리, as 는 [줄기를 따라간 자리, 옆, 길이, 처음 기운 각도], sway 는 [바람에 눕는 정도, 저마다의 박자] */
+const BLADE_VERT = `attribute vec2 at;attribute vec4 as;attribute vec2 sway;attribute vec3 tint;uniform float t;varying vec3 c;
+${GUST}
+void main(){
+  float g=gust(at,t);
+  float a=as.w+sway.x*(.1+1.05*g+(.05+.16*g)*sin(t*(3.4+sway.y*1.8)+sway.y*40.));
+  vec2 r=vec2(sin(as.w),-cos(as.w)),e=vec2(sin(a),-cos(a));
+  float u=as.x;
+  vec2 dir=normalize(mix(r,e,u));
+  vec2 p=at+as.z*(u*(1.-u)*r+u*u*e)+vec2(-dir.y,dir.x)*as.y*(1.-u*u*.92);
+  c=tint*(1.+(sway.x>0.?1.:0.)*(.75*g-.18)*(.35+u));
+  ${PLACE}
+}`;
+const BLADE_FRAG = 'precision mediump float;varying vec3 c;void main(){gl_FragColor=vec4(min(c,1.),1.);}';
+
+const STRIP_VERT = `attribute vec4 q;varying vec2 v;void main(){v=q.zw;vec2 p=q.xy;${PLACE}}`;
 const STRIP_FRAG = 'precision mediump float;varying vec2 v;uniform sampler2D img;void main(){gl_FragColor=texture2D(img,v);}';
 
+/** 언덕 등성이의 높이. hill.py 의 ridge 와 같습니다. */
+const ridge = (x: number) => 1010 - 128 * Math.exp(-(((x - 1230) / 620) ** 2)) + 26 * Math.sin(x / 260 + 0.6) + 40 * ((x - 1230) / 1200) ** 2;
+const STEM = 4; // 풀 한 올의 마디 수
+const BLADES = 7000;
+const STRIDE = 11;
+
+/** 풀을 뒤에서 앞으로 심습니다. look 은 그 자리에 칠해진 색, free 는 풀이 난 자리인지 알려 줍니다. */
+function plant(look: (x: number, y: number) => [number, number, number], free: (x: number, y: number) => boolean) {
+  const data: number[] = [];
+  const index: number[] = [];
+  let count = 0;
+  const add = (x: number, y: number, long: number, wide: number, lean: number, flex: number, root: number[], tip: number[]) => {
+    const [first, beat] = [count, Math.random()];
+    for (let i = 0; i <= STEM; i++) {
+      const u = i / STEM;
+      const tint = root.map((v, k) => v + (tip[k] - v) * u);
+      for (const side of i < STEM ? [-1, 1] : [0]) {
+        data.push(x, y, u, side * wide, long, lean, flex, beat, ...tint);
+        count++;
+      }
+      if (i) index.push(first + i * 2 - 2, first + i * 2 - 1, first + i * 2);
+      if (i && i < STEM) index.push(first + i * 2 - 1, first + i * 2, first + i * 2 + 1);
+    }
+  };
+  // 목덜미에서 빠져나와 바람에 날리는 머리칼 몇 올. 헤드셋과 목도리 뒤에 먼저 그립니다
+  for (let i = 0; i < 11; i++) add(1122 + i * 1.6, 436 + (i % 4) * 4, 64 + ((i * 7) % 5) * 7, 1.9, 2.42 - i * 0.03, -(0.76 + ((i * 3) % 7) * 0.05), [0.03, 0.04, 0.065], [0.07, 0.09, 0.14]);
+  const wisps = index.length;
+  const roots = Array.from({ length: BLADES }, () => {
+    const x = -30 + Math.random() * (W + 60);
+    const top = ridge(x) + 3;
+    return [x, top + Math.random() ** 1.15 * (H + 40 - top)];
+  }).sort((a, b) => a[1] - b[1]);
+  for (const [x, y] of roots) {
+    if (!free(x, y)) continue;
+    const near = Math.min(1, (y - ridge(x)) / 420);
+    let long = (30 + 26 * near) * (0.6 + Math.random() * 0.75);
+    if (!free(x, y - long * 0.75)) long *= 0.5; // 앉은 둘과 물건을 가리지 않습니다
+    const c = look(x, y);
+    const v = 0.8 + Math.random() * 0.75;
+    add(x, y + 4, long, 1.3 + near * 1.1 + Math.random() * 0.8, 0.2 + (Math.random() - 0.4) * 0.7, 0.62 + Math.random() * 0.5, c.map((q) => q * 0.62), [c[0] * v * 1.24, c[1] * v * 1.18, c[2] * v]);
+  }
+  return { data: new Float32Array(data), index: new Uint16Array(index), wisps };
+}
+
+/** 목도리 자락의 뿌리 자리와 길이. hill.py 의 DRAPE, hill-scarf.webp 를 자른 자리와 맞춥니다. */
+const SCARF = { x: 1150, y: 548, before: 10, length: 360, half: 60 };
 /** 꼬리의 뿌리 자리와 길이. 그림(2400 x 1200) 좌표이고 hill.py 의 SEAT, TAIL 과 맞춥니다. */
 const TAIL = { x: 1508, y: 952, before: 27, length: 326, half: 40.8 };
 const JOINTS = 24;
 const deg = Math.PI / 180;
 /** 뿌리(0)에서 끝(1)까지 말려 있는 각도 */
 const CURL: [number, number][] = [[0, 20], [0.2, 6], [0.45, -32], [0.65, -76], [0.85, -120], [1, -160]];
-const curlAt = (u: number) => {
-  const i = Math.max(1, CURL.findIndex(([x]) => x >= u));
-  const [[x0, a0], [x1, a1]] = [CURL[i - 1], CURL[i]];
+/** 바람에 뜬 자락의 각도 */
+const DRAPE: [number, number][] = [[0, -12], [0.12, -8], [0.34, 17], [0.5, 8], [0.66, -10], [0.84, -26], [1, -24]];
+const angleAt = (curve: [number, number][], u: number) => {
+  const i = Math.max(1, curve.findIndex(([x]) => x >= u));
+  const [[x0, a0], [x1, a1]] = [curve[i - 1], curve[i]];
   return (a0 + ((a1 - a0) * (u - x0)) / (x1 - x0)) * deg;
 };
+/** 마디의 각도를 이어 띠의 두 가장자리를 냅니다. */
+const lay = (strip: Float32Array, angle: number[], { x: x0, y: y0, before, length, half }: typeof TAIL) => {
+  const gap = length / (JOINTS - 1);
+  let [x, y] = [x0 - before * Math.cos(angle[0]), y0 - before * Math.sin(angle[0])];
+  for (let i = 0; i < JOINTS; i++) {
+    const [c, s] = [Math.cos(angle[i]), Math.sin(angle[i])];
+    const [nx, ny] = [-s * half, c * half];
+    const u = i / (JOINTS - 1);
+    strip.set([x - nx, y - ny, u, 0, x + nx, y + ny, u, 1], i * 8);
+    x += c * gap;
+    y += s * gap;
+  }
+  return strip;
+};
+
+/** 바람에 나부끼는 목도리 자락. 물결이 뿌리에서 끝으로 흘러가고, 바람이 세면 곧게 뜨고 잦아들면 처집니다. */
+function makeScarf() {
+  const rest = Array.from({ length: JOINTS }, (_, i) => angleAt(DRAPE, i / (JOINTS - 1)));
+  const angle = [...rest];
+  const speed = rest.map(() => 0);
+  const strip = new Float32Array(JOINTS * 8);
+  let ripple = 0;
+  let sag = 0;
+  return (dt: number, now: number) => {
+    const g = gust(SCARF.x + 120, SCARF.y, now);
+    sag += (0.42 - g - sag) * (1 - Math.exp(-dt * 1.6));
+    ripple += dt * (2.1 + g * 1.9);
+    for (let i = 0; i < JOINTS; i++) {
+      const u = i / (JOINTS - 1);
+      const wave = Math.sin(ripple - u * 5.2) * (0.13 + 0.3 * g) + Math.sin(ripple * 1.7 - u * 9) * 0.09 * g;
+      const to = rest[i] * (0.62 + 0.3 * sag) + sag * 0.62 * Math.min(1, u * 2.2) + wave * Math.min(1, u * 1.7);
+      const w = 17 - 6 * u;
+      for (let n = 0; n < 2; n++) {
+        speed[i] += ((to - angle[i]) * w * w - 1.7 * w * speed[i]) * (dt / 2);
+        angle[i] += speed[i] * (dt / 2);
+      }
+    }
+    return lay(strip, angle, SCARF);
+  };
+}
 
 /** 스프링으로 이은 꼬리. flick 을 부르면 위로 치켜들었다가 바깥으로 홱 뿌리치고 다시 말립니다. */
 function makeTail() {
-  const rest = Array.from({ length: JOINTS }, (_, i) => curlAt(i / (JOINTS - 1)));
+  const rest = Array.from({ length: JOINTS }, (_, i) => angleAt(CURL, i / (JOINTS - 1)));
   const angle = [...rest];
   const speed = rest.map(() => 0);
   const strip = new Float32Array(JOINTS * 8);
@@ -52,7 +174,7 @@ function makeTail() {
     for (let i = 0; i < JOINTS; i++) {
       const u = i / (JOINTS - 1);
       const t = clock - flicked - u * 0.07; // 뿌리에서 끝으로 늦게 전해집니다
-      let to = rest[i] + Math.sin(clock * 1.05 - u * 1.6) * 0.17 * u + Math.sin(clock * 0.43) * 0.08 * u;
+      let to = rest[i] + Math.sin(clock * 1.05 - u * 1.6) * 0.24 * u + Math.sin(clock * 0.43) * 0.12 * u;
       if (t > 0 && t < 0.13) to = (-96 - 34 * u) * deg;
       else if (t >= 0.13 && t < 0.34) to = (-24 + 58 * u) * deg;
       else if (t >= 0.34 && t < 0.46) to = (-70 - 60 * u) * deg;
@@ -72,18 +194,7 @@ function makeTail() {
     },
     advance(seconds: number) {
       for (let left = Math.min(seconds, 0.1); left > 0; left -= 1 / 240) step(1 / 240);
-      const gap = TAIL.length / (JOINTS - 1);
-      let x = TAIL.x - TAIL.before * Math.cos(angle[0]);
-      let y = TAIL.y - TAIL.before * Math.sin(angle[0]);
-      for (let i = 0; i < JOINTS; i++) {
-        const [c, s] = [Math.cos(angle[i]), Math.sin(angle[i])];
-        const [nx, ny] = [-s * TAIL.half, c * TAIL.half];
-        const u = i / (JOINTS - 1);
-        strip.set([x - nx, y - ny, u, 0, x + nx, y + ny, u, 1], i * 8);
-        x += c * gap;
-        y += s * gap;
-      }
-      return strip;
+      return lay(strip, angle, TAIL);
     },
   };
 }
@@ -113,18 +224,20 @@ export default function NightHill() {
     let last = 0;
     let gl: WebGLRenderingContext | null = null;
     let draw = (_now: number, _dt: number) => {};
-    const tail = makeTail();
+    const [tail, scarf] = [makeTail(), makeScarf()];
     let nextFlick = 0;
+    let heavy = 0; // 느린 기기에서는 한 장씩 걸러 그립니다
 
     const frame = (now: number) => {
       raf = seen && ready && !dead ? requestAnimationFrame(frame) : 0;
-      // 평소에는 초당 30장, 꼬리를 뿌리칠 때만 더 촘촘히 그립니다.
-      if ((now - last < 32 && !tail.startled) || !gl || document.querySelector('[data-settling]')) return;
+      if ((heavy > 40 && now - last < 32) || !gl || document.querySelector('[data-settling]')) return;
       if (now > nextFlick) {
         if (nextFlick) tail.flick();
         nextFlick = now + 9000 + Math.random() * 8000;
       }
-      draw(now, (now - last) / 1000);
+      const gap = now - last;
+      if (gap < 200 && heavy <= 40) heavy = Math.max(0, heavy + (gap > 24 ? 1 : -1));
+      draw(now, gap / 1000);
       last = now;
       cv.dataset.on = 'true';
     };
@@ -136,14 +249,14 @@ export default function NightHill() {
       const w = Math.min(2400, Math.round(host.clientWidth * Math.min(devicePixelRatio, 1.5)));
       if (!gl || cv.width === w) return;
       cv.width = w;
-      cv.height = Math.round(w / 2);
+      cv.height = Math.round((w * H) / W);
       gl.viewport(0, 0, cv.width, cv.height);
     };
     const start = async () => {
       started = true;
-      const images = await Promise.all([load('/about/hill.webp'), load('/about/hill-wind.webp'), load('/about/hill-tail.webp')]).catch(() => null);
+      const images = await Promise.all([load('/about/hill.webp'), load('/about/hill-wind.webp'), load('/about/hill-tail.webp'), load('/about/hill-foot.webp'), load('/about/hill-scarf.webp')]).catch(() => null);
       if (!images || dead) return;
-      gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
+      gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
       if (!gl) return;
       const g = gl;
       const program = (vert: string, frag: string) => {
@@ -159,10 +272,11 @@ export default function NightHill() {
       };
       const hill = program(VERT, FRAG);
       const strip = program(STRIP_VERT, STRIP_FRAG);
-      if (!hill || !strip) return;
-      const [sheet, ribbon] = [g.createBuffer(), g.createBuffer()];
+      const blade = program(BLADE_VERT, BLADE_FRAG);
+      if (!hill || !strip || !blade) return;
+      const [sheet, ribbon, field, order] = Array.from({ length: 4 }, () => g.createBuffer());
       g.bindBuffer(g.ARRAY_BUFFER, sheet);
-      g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+      g.bufferData(g.ARRAY_BUFFER, new Float32Array([0, H, W * 2, H, 0, -H]), g.STATIC_DRAW);
       images.forEach((im, i) => {
         g.activeTexture(g.TEXTURE0 + i);
         g.bindTexture(g.TEXTURE_2D, g.createTexture());
@@ -174,28 +288,74 @@ export default function NightHill() {
       g.useProgram(hill);
       g.uniform1i(g.getUniformLocation(hill, 'img'), 0);
       g.uniform1i(g.getUniformLocation(hill, 'wind'), 1);
+      g.uniform1i(g.getUniformLocation(hill, 'foot'), 3);
       const [time, ear] = [g.getUniformLocation(hill, 't'), g.getUniformLocation(hill, 'ear')];
-      g.useProgram(strip);
-      g.uniform1i(g.getUniformLocation(strip, 'img'), 2);
+      // 심을 자리의 색과, 풀이 난 자리를 작은 그림에서 읽습니다
+      const small = document.createElement('canvas');
+      [small.width, small.height] = [W / 4, H / 4];
+      const pen = small.getContext('2d', { willReadFrequently: true })!;
+      const read = (...layers: [HTMLImageElement, number, number][]) => {
+        pen.clearRect(0, 0, W / 4, H / 4);
+        for (const [im, y, h] of layers) pen.drawImage(im, 0, y, W / 4, h);
+        return pen.getImageData(0, 0, W / 4, H / 4).data;
+      };
+      const looks = read([images[0], 0, 300], [images[3], 250, 175]);
+      const map = read([images[1], 0, 300]);
+      const spot = (v: number, end: number) => Math.min(end / 4 - 1, Math.max(0, Math.round(v / 4)));
+      const find = (x: number, y: number) => (spot(y, H) * (W / 4) + spot(x, W)) * 4;
+      const { data, index, wisps } = plant(
+        (x, y) => {
+          const i = find(x, y);
+          return [looks[i] / 255, looks[i + 1] / 255, looks[i + 2] / 255];
+        },
+        (x, y) => y > 1160 || map[find(x, y) + 1] > 70,
+      );
+      g.bindBuffer(g.ARRAY_BUFFER, field);
+      g.bufferData(g.ARRAY_BUFFER, data, g.STATIC_DRAW);
+      g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, order);
+      g.bufferData(g.ELEMENT_ARRAY_BUFFER, index, g.STATIC_DRAW);
+      const cloth = g.getUniformLocation(strip, 'img');
+      const breeze = g.getUniformLocation(blade, 't');
       const [p, q] = [g.getAttribLocation(hill, 'p'), g.getAttribLocation(strip, 'q')];
-      g.enableVertexAttribArray(p);
-      g.enableVertexAttribArray(q);
+      const parts = [['at', 2], ['as', 4], ['sway', 2], ['tint', 3]].map(([name, n]) => [g.getAttribLocation(blade, name as string), n as number]);
+      /** 쓰는 자리만 켜고 이어 줍니다. */
+      const wire = (buffer: WebGLBuffer | null, list: number[][], stride: number) => {
+        for (let i = 0; i < 4; i++) g.disableVertexAttribArray(i);
+        g.bindBuffer(g.ARRAY_BUFFER, buffer);
+        let from = 0;
+        for (const [at, n] of list) {
+          g.enableVertexAttribArray(at);
+          g.vertexAttribPointer(at, n, g.FLOAT, false, stride * 4, from * 4);
+          from += n;
+        }
+      };
+      g.enable(g.BLEND);
       g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
-      draw = (now, dt) => {
-        const shape = tail.advance(dt);
-        g.disable(g.BLEND);
-        g.useProgram(hill);
-        g.uniform1f(time, (now / 1000) % 3600);
-        g.uniform1f(ear, tail.startled);
-        g.bindBuffer(g.ARRAY_BUFFER, sheet);
-        g.vertexAttribPointer(p, 2, g.FLOAT, false, 0, 0);
-        g.drawArrays(g.TRIANGLES, 0, 3);
-        g.enable(g.BLEND);
+      const band = (shape: Float32Array, unit: number) => {
         g.useProgram(strip);
-        g.bindBuffer(g.ARRAY_BUFFER, ribbon);
+        g.uniform1i(cloth, unit);
+        wire(ribbon, [[q, 4]], 4);
         g.bufferData(g.ARRAY_BUFFER, shape, g.DYNAMIC_DRAW);
-        g.vertexAttribPointer(q, 4, g.FLOAT, false, 0, 0);
         g.drawArrays(g.TRIANGLE_STRIP, 0, JOINTS * 2);
+      };
+      const blades = (t: number, from: number, many: number) => {
+        g.useProgram(blade);
+        g.uniform1f(breeze, t);
+        wire(field, parts, STRIDE);
+        g.drawElements(g.TRIANGLES, many, g.UNSIGNED_SHORT, from * 2);
+      };
+      draw = (now, dt) => {
+        const t = (now / 1000) % 3600;
+        g.clear(g.COLOR_BUFFER_BIT);
+        band(scarf(Math.min(dt, 0.05), t), 4); // 목에 두른 목도리 밑에서 나옵니다
+        blades(t, 0, wisps);
+        g.useProgram(hill);
+        g.uniform1f(time, t);
+        g.uniform1f(ear, tail.startled);
+        wire(sheet, [[p, 2]], 2);
+        g.drawArrays(g.TRIANGLES, 0, 3);
+        blades(t, wisps, index.length - wisps);
+        band(tail.advance(dt), 2);
       };
       ready = true;
       size();
@@ -230,9 +390,10 @@ export default function NightHill() {
 
   return (
     <div ref={box} className={s.hill}>
+      <img src="/about/hill-scarf-rest.webp" data-img="done" width={540} height={225} alt="" className={s.restScarf} loading="lazy" decoding="async" />
       <img src="/about/hill.webp" data-img="done" width={2400} height={1200} alt="밤 언덕에 노란 목도리를 두르고 앉아 별을 보는 사람과 같은 목도리를 두른 작은 검은 고양이의 뒷모습. 사람은 회색 헤드셋을 썼고, 옆에는 사과가 빛나는 검은 노트북과 야구공이 놓여 있습니다." loading="lazy" decoding="async" />
       <img src="/about/hill-tail-rest.webp" data-img="done" width={380} height={320} alt="" className={s.restTail} loading="lazy" decoding="async" />
-      <canvas ref={canvas} aria-hidden="true" />
+      <canvas ref={canvas} className={s.wind} aria-hidden="true" />
       <span className={s.apple} aria-hidden="true" />
       <img src="/about/hill-foot.webp" data-img="done" width={1800} height={525} alt="" className={s.foot} loading="lazy" decoding="async" />
       <span className={s.pet} onPointerEnter={() => flick.current()} onPointerDown={() => flick.current()} aria-hidden="true" />
