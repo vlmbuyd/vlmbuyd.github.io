@@ -211,7 +211,7 @@ export default function AboutPage() {
             </p>
           </div>
           <figure className={clsx(s.print, s.tilt)} data-reveal="">
-            <img src="/photos/yean-and-cat.webp" width={960} height={1200} alt="창가에서 삼색 고양이와 나란히 앉은 김예안" loading="lazy" decoding="async" />
+            <img src="/photos/yean-with-camera.webp" width={768} height={1024} alt="공원 광장에서 작은 카메라를 눈에 대고 사진을 찍는 김예안" loading="lazy" decoding="async" />
           </figure>
         </div>
         <Trait n={1} />
