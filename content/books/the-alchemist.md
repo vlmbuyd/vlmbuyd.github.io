@@ -2,7 +2,7 @@
 title: 연금술사
 author: 파울로 코엘료
 status: done
-when: 군 전역 무렵
+when: '2021.11'
 color: ochre
 line: 세상의 아름다움을 보면서도 숟가락 속 기름 두 방울을 잊지 않는 것이 행복이라는 이야기
 categories: [소설]

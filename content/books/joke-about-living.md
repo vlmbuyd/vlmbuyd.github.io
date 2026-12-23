@@ -2,7 +2,7 @@
 title: 살고 싶다는 농담
 author: 허지웅
 status: done
-when: 군 전역 무렵
+when: '2022.05'
 color: sky
 line: 벌어질 일이 벌어진 것이니 수습하고, 감당하고, 다음 일을 하자는 이야기
 categories: [에세이]

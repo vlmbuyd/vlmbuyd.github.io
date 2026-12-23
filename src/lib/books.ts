@@ -132,8 +132,9 @@ export function getBooks(): Book[] {
     })
     .sort((a, b) => {
       if (a.status !== b.status) return a.status === 'reading' ? 1 : -1;
-      const date = a.status === 'reading' ? 'started' : 'finished';
-      return (b[date] ?? '').localeCompare(a[date] ?? '');
+      // 날짜까지 남지 않은 책은 `when` 의 연월로 차례를 정합니다.
+      const at = (x: Book) => (x.status === 'reading' ? x.started : x.finished) ?? x.when.replace('.', '-');
+      return at(b).localeCompare(at(a));
     });
   return cache;
 }
