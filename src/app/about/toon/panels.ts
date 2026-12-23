@@ -390,7 +390,7 @@ class Workbook extends Scene {
   protected tick(dt: number) {
     const h = this.half;
     if (!h) return;
-    if (!this.go && this.t > 7) this.go = true;
+    if (!this.go && this.t > 5.6) this.go = true;
     if (!this.go) return;
     const f = Math.exp(-dt * 13);
     [h.x, h.y, h.deg] = [h.x * f, h.y * f, h.deg * f];
@@ -473,7 +473,7 @@ class Workbook extends Scene {
       const s = this.t - this.ask;
       if (this.wait) {
         left.to({ up: 1, head: wave(this.t, 2.2) * 4 - 3, gx: 1, gy: -0.2, mx: 80, my: -50, ma: 26, smile: 0, tilt: 9, brow: 0.5 }, 0.4);
-        if (this.t > 7) this.tap();
+        if (this.t > 5.6) this.tap();
       } else if (s < 1.6) {
         left.to({ up: 1, head: -5, gx: 1, gy: -0.3, mx: 80, my: -50, ma: 26, smile: 0, tilt: 8, brow: 0.5 }, 0.4, 0.15); // 짚은 자리에서 고개를 들고
       } else if (s < 3.8) {
@@ -641,12 +641,48 @@ class Talk extends Scene {
 }
 
 // ── 8. 프로덕트 엔지니어 ──
-/** 그때 그 자리. 연습장에 긋던 색연필 선이 바닥을 건너 지금 내 노트북까지 이어집니다. */
+/** 색연필 선이 닿을 곳. 지금의 내 노트북 화면입니다. */
+const GOAL: Pt = [368, -78];
+/** 혼자 이어질 때 선이 지나는 길. 가운데에서 한 바퀴 돕니다. */
+const wander = (n: number): Pt => {
+  const loop = during(n, 0.3, 0.62, 0.12);
+  return [lerp(168, GOAL[0], n) + Math.sin((n - 0.3) * 19.6) * 22 * loop, -3 - 13 * loop * (1 - Math.cos((n - 0.3) * 19.6)) - Math.sin(n * 9) * 3 + (GOAL[1] + 4) * ease((n - 0.58) / 0.34)];
+};
+/**
+ * 그때 그 자리. 연습장에 긋던 색연필 선을 지금 내 노트북까지 독자가 이어 줍니다.
+ * 독자가 그은 모양이 그대로 남고, 두 사람이 이어지면 그 선을 따라 별이 피어납니다. 긋지 않거나 도중에 멈추면 남은 길은 선이 혼자 갑니다.
+ */
 class Twice extends Scene {
   private kid = this.add(OUTFIT.kid, 88, 1.0, KID);
   private me = this.add(OUTFIT.now, 492, 1.06, SIT, -1);
   private line = 0;
   private met = -9;
+  private trail: Pt[] = [wander(0)];
+  private moved = -1; // 마지막으로 그은 때
+  private alone: { from: Pt; n: number; q: number } | null = null;
+  rub = (x: number, y: number, _dx: number, _dy: number, pressed: boolean) => {
+    const [tx, ty] = this.trail.at(-1)!;
+    if (!pressed || this.met > 0 || Math.hypot(x - tx, y - ty) > 70) return false;
+    this.alone = null;
+    this.moved = this.t;
+    if (Math.hypot(x - tx, y - ty) < 3) return false;
+    this.trail.push([lerp(tx, x, 0.6), Math.min(-2, lerp(ty, y, 0.6))]); // 손떨림을 조금 눌러 부드럽게 잇습니다
+    if (this.trail.at(-1)![0] > GOAL[0] - 12) this.join(); // 내 곁에만 닿으면 이어집니다
+    else if (this.trail.length > 400) this.go();
+    return true;
+  };
+  tap = () => this.go();
+  done = () => this.met > 0;
+  target = () => (this.moved >= 0 || this.alone || this.met > 0 || this.t < 1.3 ? null : { x: 180, y: -8, r: 30, path: [[178, -8], [226, -40], [282, -46], [312, -56], [GOAL[0] - 6, GOAL[1]]] as Pt[] });
+  private go() {
+    const from = this.trail.at(-1)!;
+    if (this.met < 0) this.alone ??= { from, n: clamp((from[0] - 168) / 200), q: 0 };
+  }
+  private join() {
+    if (this.met > 0) return;
+    this.met = this.t;
+    this.cat!.prey = null;
+  }
   constructor() {
     super();
     this.kid.hold = (p) => p.sprite('pencil', 8, 3, 28, 0.92);
@@ -686,22 +722,37 @@ class Twice extends Scene {
     }
   }
   protected tick(dt: number) {
-    this.line += (span(this.u, 0.26, 0.58) - this.line) * (1 - Math.exp(-dt * 5));
-    if (this.line > 0.96 && this.met < 0) this.met = this.t;
+    const tip = this.trail.at(-1)!;
+    this.line = Math.max(this.line, clamp((tip[0] - 168) / 200));
+    if (this.met > 0) return;
+    if (this.moved < 0 ? this.u > 0.46 : this.t - this.moved > 1.8) this.go();
+    const a = this.alone;
+    if (a) {
+      a.q = Math.min(1, a.q + dt / lerp(2.4, 0.9, a.n));
+      const [x, y] = wander(lerp(a.n, 1, a.q));
+      const [ox, oy] = wander(a.n);
+      const p: Pt = [x + (a.from[0] - ox) * (1 - a.q), y + (a.from[1] - oy) * (1 - a.q)];
+      if (Math.hypot(p[0] - tip[0], p[1] - tip[1]) > 3) this.trail.push(p);
+      if (a.q === 1) this.join();
+    }
+    if (this.line > 0.05) this.cat!.prey = [tip[0], tip[1]]; // 고양이도 연필 끝을 좇습니다
   }
   light(c: Ctx) {
     glow(c, 330, -30, 260, LAMP, 0.34 * this.line);
+    // 이어진 선을 따라 어린 쪽에서부터 별이 하나씩 피어납니다
+    if (this.met < 0) return;
+    for (let i = 0; i < 9; i++) {
+      const s = this.t - this.met - i * 0.11;
+      const [x, y] = this.trail[Math.floor(((i + 0.5) / 9) * (this.trail.length - 1))];
+      const up = 12 + seed(i, 7) * 26;
+      bit(c, 'star-1', x + (seed(i, 8) - 0.5) * 14, y - up * ease(s / 1.2) + wave(this.t, 3, i * 0.2) * 2, (0.9 + seed(i, 9) * 0.8) * pop(s, 0, 0.5), i * 40 + this.t * 10);
+    }
   }
   protected paint(p: Painter) {
     // 연필 끝에서 나온 선
-    const pts: Pt[] = Array.from({ length: 60 }, (_, i) => {
-      const n = (i / 59) * this.line;
-      const loop = during(n, 0.3, 0.62, 0.12);
-      return [lerp(168, 380, n) + Math.sin((n - 0.3) * 19.6) * 22 * loop, -3 - 13 * loop * (1 - Math.cos((n - 0.3) * 19.6)) - Math.sin(n * 9) * 3 - 34 * ease((n - 0.86) / 0.14)];
-    });
-    if (this.line > 0.02) {
-      p.ribbon('line', pts, 2.6, { tint: [8.6, 6.8, 4.2] });
-    }
+    if (this.trail.length > 2) p.ribbon('line', this.trail, 2.6, { tint: [8.6, 6.8, 4.2] });
+    const [x, y] = this.trail.at(-1)!;
+    if (this.moved >= 0 && this.met < 0 && !this.alone) this.put(p, 'pencil', x, y, 28, 1);
     this.put(p, 'pad', 178, -7, 0, 0.8);
     this.cat!.draw(p);
     this.kid.draw(p);
@@ -737,5 +788,5 @@ export const PANELS: Record<string, Spec> = {
   talk: { make: () => new Talk(), set: 'night', sky: TOON.town, cam: (u) => box(270, lerp(-190, -160, u), 580, 380) },
   beside: { make: () => new Beside(), set: 'table', sky: TOON.dawn, cam: (u) => pan(box(224, -138, 400, 320), box(268, -146, 452, 340), ease(u * 2)) },
   reach: { make: () => new Reach(), sky: TOON.dawn, cam: () => box(0, 4, 112, 204) },
-  twice: { make: () => new Twice(), set: 'classroom', sky: (s) => duo(TOON.noon, TOON.dusk, 0.15 + 0.5 * s.u), cam: (u) => pan(box(270, -120, 590, 330), box(290, -150, 600, 390), ease(u)) },
+  twice: { make: () => new Twice(), set: 'classroom', sky: (s) => duo(TOON.noon, TOON.dusk, 0.15 + 0.5 * s.u), cam: (u) => pan(box(270, -96, 590, 290), box(288, -101, 600, 330), ease(u)) },
 };

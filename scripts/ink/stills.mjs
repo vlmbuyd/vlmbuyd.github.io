@@ -19,7 +19,7 @@ const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable
 const TOON = {
   classroom: [0.5, 5], pad: [0.98, 5], game: [0.5, 9], faces: [0.7, 7], dorm: [0.62, 6], laundry: [0.5, 5], clock: [0.45, 2.2], nights: [0.5, 2], watch: [0.5, 1.2],
   festival: [0.3, 4], phone: [0.8, 4], lights: [0.58, 4], learning: [0.5, 9.5], leading: [0.5, 2.6], script: [1, 12], share: [0.5, 3.6],
-  subway: [0.24, 3.9], route: [0.97, 21], bus: [0.9, 4.7], screen: [0.4, 4.9], puzzle: [0.5, 17], talk: [0.5, 1.7], beside: [0.6, 23], reach: [0.6, 9.4], twice: [0.6, 6],
+  subway: [0.24, 3.9], route: [0.97, 21], bus: [0.9, 4.7], screen: [0.4, 4.9], puzzle: [0.5, 17], talk: [0.5, 1.7], beside: [0.6, 23], reach: [0.6, 9.4], twice: [0.8, 9.8],
 };
 /** 칸 하나를 정한 만큼 흘려보낸 뒤 webp 로 돌려받습니다. */
 const drawn = (p, name, u, seconds) =>

@@ -40,17 +40,19 @@ const LINES = CHAPTERS.map((_, i) => {
 const linesOf = (ch: number, cut: Cut) => (cut.say ? LINES[ch - 1].slice(...cut.say) : []);
 
 /** 줄이 나타나는 때(초). 앞줄을 읽을 만큼 기다렸다가 나옵니다. */
-const HEAD = 1.5;
-const read = (line: string) => 0.7 + line.length * 0.068;
+const HEAD = 1.15;
+const read = (line: string) => 0.55 + line.length * 0.055;
 const whenOf = (ch: number, cut: Cut, head: boolean) => {
-  let t = head ? 2.3 : HEAD;
+  let t = head ? 1.8 : HEAD;
   return linesOf(ch, cut).map((l) => {
     const at = t;
-    t += read(l.text) + (l.gap ? 0.5 : 0);
+    t += read(l.text) + (l.gap ? 0.35 : 0);
     return at;
   });
 };
-const PATIENCE = 8; // 만질 수 있는 칸에서 기다리는 시간
+const PATIENCE = 7; // 만질 수 있는 칸에서 기다리는 시간
+/** 혼자 이어지더라도 끝맺음까지 보여 줄 칸과, 그때까지 기다리는 시간 */
+const WAIT: Record<string, number> = { puzzle: 23, twice: 13 };
 const END = PAGES.length;
 const FIRST = CHAPTERS.map((_, i) => PAGES.findIndex((p) => p.ch === i + 1));
 
@@ -122,7 +124,7 @@ export default function Story() {
       }
       if (p) {
         const c = p.cuts[cut];
-        const from = was?.page === page ? 0 : was ? 420 : 250;
+        const from = was?.page === page ? 0 : was ? 330 : 250;
         setTimeout(() => {
           const q = now.current;
           if (q?.page === page && q.cut >= cut) stage.current?.on(c.name, c.secs);
@@ -308,13 +310,13 @@ export default function Story() {
       const times = whenOf(p.ch, c, !!p.head && !a.cut);
       const lines = times.filter((t) => t <= k.t).length;
       if (lines !== a.lines && lines > a.lines) return put({ ...a, lines });
-      const said = times.length ? times.at(-1)! + read(linesOf(p.ch, c).at(-1)!.text) + 1.5 : 0;
+      const said = times.length ? times.at(-1)! + read(linesOf(p.ch, c).at(-1)!.text) + 1.2 : 0;
       let until = Math.max(c.stay ?? c.secs * 0.86, said);
       if (c.touch) {
         const st = stage.current;
-        if (k.touched >= 0) until = Math.max(said, k.touched + (st?.done(c.name) ? 2.8 : c.rest ?? 4));
-        else until = Math.max(until, said + 1, PATIENCE);
-        if (c.name === 'puzzle' && !st?.done(c.name)) until = Math.max(until, 26);
+        if (k.touched >= 0) until = Math.max(said, k.touched + (st?.done(c.name) ? 2.3 : c.rest ?? 3.6));
+        else until = Math.max(until, said + 0.8, PATIENCE);
+        if (WAIT[c.name] && !st?.done(c.name)) until = Math.max(until, WAIT[c.name]);
       }
       if (k.t > until) next('auto');
     };
