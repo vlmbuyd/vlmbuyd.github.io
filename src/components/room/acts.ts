@@ -1839,13 +1839,22 @@ const MUGS = [
   { name: 'cup3', x: 223, h: 20, to: 222 },
 ] as const;
 const ROSY: Tint = [8.4, 4.6, 4.4];
-/** 말풍선에 쓰는 글자의 획. 한 글자가 10칸 네모입니다. */
-const O = (x: number, y: number, r: number): Pt[] => run(12, (u): Pt => [x + r * Math.sin(u * 6.6), y - r * Math.cos(u * 6.6)]);
-const WORDS: Record<'no' | 'sorry', Pt[][]> = {
-  // 어허!
-  no: [O(2.4, 5, 2.4), [[5, 5], [7.8, 4.9]], [[8, 0], [8.2, 5], [8, 10.4]], [[13, 0.8], [15.6, 0.6]], [[11.6, 2.9], [17, 2.7]], O(14.3, 6.9, 2.2), [[17, 5.9], [19.6, 5.8]], [[19.8, 0], [20, 5], [19.8, 10.4]], [[24, 0], [23.9, 3.4], [23.6, 6.6]], [[23.5, 9.2], [23.7, 9.9]]],
-  // 미안
-  sorry: [[[0.4, 1.6], [0.6, 5], [0.7, 7.8]], [[0.4, 1.5], [3, 1.4], [5.2, 1.5], [5.3, 4.6], [5.2, 7.7]], [[0.7, 7.8], [3, 7.9], [5.2, 7.7]], [[8, 0], [8.2, 5], [8, 10.2]], O(14, 3.2, 2.3), [[18.6, 0], [18.8, 3.4], [18.6, 6.9]], [[18.7, 3.2], [21, 3.1]], [[12.6, 7.2], [12.7, 9], [13, 10.4], [16, 10.6], [19.6, 10.3]]],
+/** 말풍선 속 낙서 한 줄. 글자를 쓰지 않고, 펜이 동글동글 말려 가거나(loop) 뾰족뾰족 오르내리며(zig) 궁시렁거리는 소리를 냅니다. */
+const mutter = (kind: 'loop' | 'zig', x: number, y: number, wide: number, tall: number, n: number): Pt[] =>
+  kind === 'loop'
+    ? run(n * 18, (u): Pt => {
+        const a = u * n * Math.PI * 2;
+        const r = tall * (0.72 + 0.28 * Math.sin(u * 17 + y * 2)); // 고리마다 크기가 조금씩 다릅니다
+        return [x + wide * u - Math.sin(a) * r * 1.05, y + Math.cos(a) * r - r * 0.2];
+      })
+    : run(n * 2, (u): Pt => {
+        const k = Math.round(u * n * 2);
+        return [x + wide * u, y + (k % 2 ? -1 : 1) * tall * (0.6 + 0.4 * Math.sin(k * 2.3 + 1))];
+      });
+/** 혼낼 때는 세 줄을 빽빽하게, 사과할 때는 두 줄을 작고 느슨하게 */
+const MUTTER = {
+  scold: { wide: 36, lines: [mutter('loop', 1, -8.6, 34, 4.4, 7), mutter('zig', 1, 1, 33, 3.4, 8), mutter('loop', 3, 10.4, 21, 3.9, 4)] },
+  sorry: { wide: 24, lines: [mutter('loop', 2, -4.6, 20, 3.1, 4), mutter('loop', 4, 5.4, 11, 2.6, 2)] },
 };
 const NOOK = -44; // 등 뒤, 베개 앞
 const LAP = { mx: SIT.mx, my: SIT.my, ma: SIT.ma, nx: SIT.nx, ny: SIT.ny, na: SIT.na };
@@ -1857,7 +1866,7 @@ class Mischief extends Act {
   private mugs: Mug[] = MUGS.map(() => ({ x: 0, y: 0, deg: 0, vx: 0, vy: 0, spin: 0, free: false, down: false }));
   private slide = MUGS.map(() => new Springs({ x: 0, y: 0, deg: 0 }));
   private thud = { at: -9, x: 0 };
-  private say: { word: keyof typeof WORDS; at: number; for: number } = { word: 'no', at: -99, for: 0 };
+  private say: { how: keyof typeof MUTTER; at: number; for: number } = { how: 'scold', at: -99, for: 0 };
   private huff = -9;
   private loved = -9;
   private beat = 0; // 이야기가 어디까지 왔는지. 나와 고양이의 대본이 서로를 기다립니다
@@ -1893,12 +1902,12 @@ class Mischief extends Act {
     me.to({ brow: 1, eye: 1.2, wow: 0.7, neck: -2 }, 0.18);
     yield 0.75;
     me.hand = 'hand-open';
-    this.say = { word: 'no', at: this.t, for: 2.5 };
+    this.say = { how: 'scold', at: this.t, for: 2.9 };
     me.to({ mx: 92, my: -92, ma: -62, tilt: 6, brow: -1, wow: 0, smile: -0.5, neck: 0 }, 0.35, 0.1);
     this.beat = 4;
-    yield* this.talk(3);
+    yield* this.talk(6, true);
     me.to({ mx: 88, my: -84, ma: -50 }, 0.5);
-    yield 1.1;
+    yield 0.7;
     me.hand = 'hand-type';
     me.to({ ...LAP, tilt: SIT.tilt, brow: 0, smile: -0.2 }, 0.8);
     // 내려와서 등 뒤로 가는 고양이를 눈으로 좇습니다
@@ -1913,8 +1922,8 @@ class Mischief extends Act {
     me.type = 0;
     me.to({ up: 1, gx: -1, gy: 0.5, head: -5, tilt: 1, brow: 0.3, smile: -0.6 }, 0.8);
     yield 1.7;
-    this.say = { word: 'sorry', at: this.t, for: 2.6 };
-    yield* this.talk(2);
+    this.say = { how: 'sorry', at: this.t, for: 2.6 };
+    yield* this.talk(4);
     me.to({ smile: 0.3 }, 0.6);
     this.beat = 6;
     yield* this.until(7);
@@ -1941,15 +1950,17 @@ class Mischief extends Act {
     me.type = 1;
     yield 3.4;
   }
-  /** 입을 벌렸다 다물며 말합니다. */
-  private *talk(n: number): Script {
+  /** 입을 벌렸다 다물며 궁시렁거립니다. 혼낼 때는 든 손도 말에 맞춰 까딱입니다. */
+  private *talk(n: number, scold = false): Script {
+    const { me } = this.h;
     for (let i = 0; i < n; i++) {
-      this.h.me.to({ wow: 0.95, head: 1 }, 0.12);
+      me.to({ wow: i % 3 === 1 ? 0.6 : 0.95, head: 1 }, 0.12);
+      if (scold) me.to(i % 2 ? { my: -92, ma: -62 } : { my: -95, ma: -74 }, 0.3);
       yield 0.17;
-      this.h.me.to({ wow: 0.15, head: -1 }, 0.14);
-      yield 0.17;
+      me.to({ wow: 0.15, head: -1 }, 0.14);
+      yield i % 3 === 2 ? 0.3 : 0.17;
     }
-    this.h.me.to({ wow: 0 }, 0.2);
+    me.to({ wow: 0 }, 0.2);
   }
   private *until(n: number): Script {
     while (this.beat < n) yield 0.05;
@@ -2166,26 +2177,30 @@ class Mischief extends Act {
       });
     }
   }
-  /** 입가에서 부풀어 오르는 말풍선. 글자는 한 획씩 써집니다. */
+  /** 입가에서 부풀어 오르는 말풍선. 글자 대신, 말하는 동안 궁시렁거리는 낙서가 한 줄씩 그어집니다. */
   private speech(p: Painter) {
-    const { word, at, for: long } = this.say;
+    const { how, at, for: long } = this.say;
+    const { wide, lines } = MUTTER[how];
     const u = this.t - at;
     if (u < 0 || u > long) return;
     const k = ease(u / 0.22) * (1 - ease((u - long + 0.3) / 0.3));
     if (k < 0.02) return;
-    const big = 1.4;
-    const wide = (word === 'no' ? 25 : 21) * big;
     p.group(82, -121, Math.sin(u * 3) * 0.8 - 3, k, k, () => {
-      const [cx, cy, rx, ry] = [wide / 2 + 5, -23, wide / 2 + 9.5, 15];
+      const tall = how === 'scold' ? 21 : 14;
+      const [cx, cy, rx, ry] = [wide / 2 + 5, -8 - tall, wide / 2 + 9.5, tall];
       const rim = run(30, (s): Pt => {
         const a = (118 + 336 * s) * DEG; // 꼬리가 나올 자리를 비우고 한 바퀴
         return [cx + Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.8 * rx, cy + Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.8 * ry];
       });
       p.ink([[-3, 3], ...rim, [-3, 3]], 0.85, { tint: CHALK, taper: 0 });
-      const pen = clamp((u - 0.12) / 0.45) * WORDS[word].length;
-      WORDS[word].forEach((q, i) => {
+      const pen = clamp((u - 0.15) / (long * 0.62)) * lines.length;
+      const shake = Math.floor(u * 7); // 손으로 다시 그은 듯 초마다 몇 번씩 조금 떨립니다
+      lines.forEach((q, i) => {
         const s = clamp(pen - i);
-        if (s > 0) p.ink(run(8, (v): Pt => along(q, v * s)).map(([x, y]): Pt => [cx - wide / 2 + x * big, cy + (y - 5.2) * big]), 0.95, { tint: CHALK, taper: 0.12 });
+        if (s < 0.02) return;
+        const [dx, dy] = [Math.sin(shake * 12.9 + i * 4.1) * 0.5, Math.sin(shake * 7.7 + i * 2.3) * 0.5];
+        const n = Math.max(4, Math.round(q.length * s * (q.length < 30 ? 4 : 1)));
+        p.ink(run(n, (v): Pt => along(q, v * s)).map(([x, y]): Pt => [cx - wide / 2 + x + dx * 0.8, cy + y + dy * 0.8]), how === 'scold' ? 0.6 : 0.52, { tint: CHALK, taper: 0.12 });
       });
     });
   }
