@@ -147,8 +147,8 @@ export default async function BookPage({ params }: Params) {
           {b.line && <p className={s.line} data-page-field="line">{lineBreaks(b.line)}</p>}
           <dl className={s.stats}>
             <div>
-              <dt>{reading ? '읽기 시작' : b.started && b.finished ? '읽은 기간' : '완독일'}</dt>
-              <dd data-page-field={!reading && !b.finished && b.when ? 'when' : undefined}>{reading ? dateLabel(b.started) : period}</dd>
+              <dt>{!b.started && !b.finished ? '읽은 때' : reading ? '읽기 시작' : b.started && b.finished ? '읽은 기간' : '완독일'}</dt>
+              <dd data-page-field={!b.started && !b.finished && b.when ? 'when' : undefined}>{reading ? dateLabel(b.started) || b.when : period}</dd>
             </div>
             {reading && b.lastMarkedPage > 0 && (
               <div>

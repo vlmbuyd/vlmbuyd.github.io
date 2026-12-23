@@ -16,6 +16,10 @@ export const jackets: Partial<Record<string, Jacket>> = {
   'draw-without-fear': { art: Gesture, base: '#323d5c', wash: '#566389', below: true },
   'fear-and-wonder': { art: InProfile, base: '#57403b', wash: '#86625a', center: true },
   'a-thousand-shakes': { art: Dandelion, base: '#2e4d4a', wash: '#4f7b74' },
+  almond: { art: Almonds, base: '#5b3f35', wash: '#8f6751', center: true },
+  'the-alchemist': { art: Oasis, base: '#2b3658', wash: '#546397', below: true, center: true },
+  'joke-about-living': { art: Lighthouse, base: '#243c49', wash: '#456b7a', center: true },
+  'like-bonobono': { art: Otter, base: '#2f5668', wash: '#5a8da0', below: true },
   'ai-bigdata-in-a-year': { art: Constellation, base: '#28313e', wash: '#48586d', below: true },
   'atomic-habits': { art: OnePercent, base: '#5f4c26', wash: '#8e743c', below: true, center: true },
   habitus: { art: GildedPyramid, base: '#5a3235', wash: '#874d50', center: true, size: 15 },
@@ -292,6 +296,80 @@ function Flight() {
       <path d="M10 139H67Q90 121 93 78Q100 121 118 139H141Q141 115 154 114Q145 89 169 85Q185 79 191 102Q209 115 191 139H238M78 139Q93 115 106 139M79 122H108M85 104H102" stroke="#ae4e36" />
       <path d="M8 154H231M163 151V115L177 99M163 132L154 124M47 149V120Q46 107 36 107Q23 109 28 123Q11 134 31 141" stroke="#307456" />
       <path d="M128 84Q113 95 99 86M123 138H137" strokeWidth="3" strokeDasharray="2 8" />
+    </>
+  );
+}
+
+function Almonds() {
+  return (
+    <>
+      <g transform="rotate(-9 120 88)">
+        <path d="M121 10C160 34 180 78 170 118Q160 156 121 160Q80 156 70 118C61 78 82 34 121 10Z" fill="#d9a06b" />
+        <path d="M119 26Q116 38 117 46M97 45Q90 56 88 66M146 47Q154 60 155 70M82 118Q86 134 96 143M160 116Q155 134 145 143M121 143Q122 149 121 153" stroke="#8e5a3a" strokeWidth="3" />
+        <path d="M101 90L102 97M140 90L139 97" strokeWidth="7" stroke="#3b2a25" />
+        <path d="M110 121H131" stroke="#3b2a25" strokeWidth="4.4" />
+      </g>
+      <path d="M32 104C52 114 59 133 50 149Q38 163 22 153C10 141 14 118 32 104Z" fill="#c48a58" />
+      <path d="M31 118Q27 130 30 143M42 124Q43 134 39 144" stroke="#8e5a3a" strokeWidth="2.8" />
+      <path d="M212 112C224 128 222 145 208 153Q191 156 186 142C183 127 194 115 212 112Z" fill="#fff0d6" />
+      <path d="M207 122Q198 131 198 143" stroke="#c48a58" strokeWidth="2.8" />
+    </>
+  );
+}
+
+function Oasis() {
+  return (
+    <>
+      <path d="M-6 134Q42 104 94 128T190 118Q220 108 248 122V190H-6Z" fill="#d8a45c" stroke="#f1cd8b" />
+      <path d="M-6 158Q60 134 124 156T248 146V190H-6Z" fill="#b97f45" stroke="#f1cd8b" />
+      <path d="M176 24Q160 40 174 56Q188 66 202 56Q180 54 176 24Z" fill="#fbe6b0" stroke="#fbe6b0" />
+      <path d="M60 124Q58 92 70 66M88 128Q92 104 84 84" stroke="#f4e2c0" strokeWidth="6" />
+      <g fill="#6fa585" stroke="#a8d3b0" strokeWidth="3">
+        <path d="M70 66Q52 46 32 58Q52 56 70 66ZM70 66Q62 40 42 34Q60 48 70 66ZM70 66Q76 40 98 38Q80 48 70 66ZM70 66Q94 54 108 70Q88 64 70 66ZM70 66Q52 70 46 86Q58 74 70 66Z" />
+        <path d="M84 84Q98 70 114 78Q98 78 84 84ZM84 84Q100 86 106 98Q94 90 84 84ZM84 84Q72 78 62 86Q74 84 84 84Z" />
+      </g>
+      <g stroke="#fff3da" fill="#fff3da">
+        <path d="M150 120L144 144H162L158 120Q154 114 150 120Z" fill="#c96b58" />
+        <circle cx="154" cy="109" r="6" />
+        <path d="M168 104L172 146" strokeWidth="3" />
+        <path d="M158 123L169 121" strokeWidth="3.4" />
+      </g>
+      <path d="M24 22V31M19 26H29M128 18V25M124 21H132M222 76V84M218 80H226M142 58V63M139 60H145" strokeWidth="3" />
+    </>
+  );
+}
+
+function Lighthouse() {
+  return (
+    <>
+      <path d="M112 48L-8 14V74ZM132 48L250 20V82Z" fill="#f4d58c" stroke="none" opacity="0.62" />
+      <path d="M106 62L96 146H148L138 62Z" fill="#fff4de" />
+      <path d="M104 80H140L143 100H101ZM98 122H146L148 142H96Z" fill="#c7604f" stroke="#c7604f" strokeWidth="2" />
+      <path d="M108 60V40H136V60Z" fill="#ffe08a" />
+      <path d="M103 40Q122 14 141 40ZM100 62H144M122 24V15" fill="#7c3f3c" />
+      <path d="M66 150Q86 134 122 143T182 151" fill="#3a4a4f" stroke="#cfe0de" />
+      <path d="M-8 156Q14 144 36 156T80 156 124 156 168 156 212 156 256 156M-4 172Q18 162 40 172T84 172 128 172 172 172 216 172 252 172" stroke="#9fd0d8" strokeWidth="4.4" />
+      <path d="M44 104Q50 98 55 104Q60 97 67 103M184 112Q190 106 195 112Q200 106 206 111" strokeWidth="3" />
+    </>
+  );
+}
+
+function Otter() {
+  return (
+    <>
+      <path d="M-8 118Q20 106 48 118T104 118 160 118 216 118 256 118V190H-8Z" fill="#2f7f9c" stroke="#bfe6ec" />
+      <path d="M58 122Q60 88 104 92Q146 82 186 108Q206 116 212 104Q222 96 226 106Q224 128 196 132Q120 148 78 136Q60 132 58 122Z" fill="#8d6a54" stroke="#f3e4cf" />
+      <path d="M92 100Q130 88 168 110Q130 128 96 122Z" fill="#ead6b8" stroke="none" />
+      <path d="M34 98Q30 66 62 62Q94 62 94 94Q94 122 64 124Q36 122 34 98Z" fill="#8d6a54" stroke="#f3e4cf" />
+      <path d="M40 72Q32 66 38 60Q46 58 50 65M80 64Q86 56 92 62Q94 70 88 74" fill="#8d6a54" stroke="#f3e4cf" />
+      <path d="M42 100Q44 86 64 86Q84 86 86 100Q84 116 64 117Q46 116 42 100Z" fill="#ead6b8" stroke="none" />
+      <path d="M50 84L51 85M77 83L78 84" stroke="#2c211d" strokeWidth="7" />
+      <path d="M58 94Q64 90 70 94Q68 100 64 101Q60 100 58 94Z" fill="#2c211d" stroke="none" />
+      <path d="M64 101V105Q58 111 54 106M64 105Q70 111 74 106M42 98L31 95M42 104L32 107M86 98L97 94M86 104L96 106" stroke="#4a372e" strokeWidth="2.6" />
+      <path d="M116 100Q112 82 130 78Q148 80 146 100Q132 108 116 100ZM130 80V102M121 84L126 102M140 84L136 102" fill="#f0b7a0" strokeWidth="2.8" />
+      <path d="M108 112Q106 102 118 100M154 112Q156 102 144 100" stroke="#6b4c3c" strokeWidth="9" />
+      <path d="M-4 146Q18 136 40 146T84 146 128 146 172 146 216 146 250 146M30 166Q50 158 70 166T110 166M150 164Q170 156 190 164" stroke="#bfe6ec" strokeWidth="3.4" />
+      <path d="M186 40Q196 32 206 40T226 40M24 34Q32 27 40 34" strokeWidth="3" />
     </>
   );
 }
