@@ -92,26 +92,28 @@ class Plane extends Act {
     const { h } = this;
     const { me, cat } = h;
     yield* h.shut();
-    this.hands('hand-type');
-    me.to({ ...CROSS, tilt: 6, curve: 24, head: 11, mx: 62, my: -50, ma: 14, nx: 80, ny: -44, na: 24, eye: 0.8 }, 0.9);
+    this.hands('hand-pinch', 'hand-cup');
+    me.overLap = false; // 왼손은 종이 뒤에서 받치고, 엄지만 앞으로 넘어옵니다
+    me.to({ ...CROSS, tilt: 6, curve: 24, head: 11, mx: 56, my: -56, ma: 4, nx: 76, ny: -46, na: -8, eye: 0.8 }, 0.9);
     yield 0.6;
     this.fold.to({ on: 1 }, 0.5);
     yield 0.6;
     for (const f of [1, 2]) {
-      // 접고, 손끝으로 금을 꾹 눌러 훑습니다
-      me.to({ mx: 68, my: -68, ma: 40 }, 0.4);
-      yield 0.3;
+      // 오른손으로 위쪽 귀퉁이를 집어 내려 접고, 손끝으로 금을 꾹 눌러 훑습니다
+      me.hand = 'hand-pinch' as Hand;
+      me.to(f < 2 ? { mx: 56, my: -56, ma: 4 } : { mx: 57, my: -47, ma: 4 }, 0.4);
+      yield 0.42;
       this.fold.to({ f }, 0.65);
-      me.to({ mx: 64, my: -50, ma: 14 }, 0.55);
+      me.to({ mx: 57, my: f < 2 ? -47 : -45, ma: 10 }, 0.62);
       yield 0.6;
-      me.to({ mx: 84, my: -53, ma: 14, head: 13 }, 0.55);
-      yield 0.6;
-      me.to({ mx: 61, my: -50, ma: 14, head: 11 }, 0.45);
-      yield 0.4;
+      me.to({ mx: 79, my: f < 2 ? -53 : -46, ma: 8, head: 13 }, 0.6);
+      yield 0.62;
+      me.to({ mx: 57, my: -48, ma: 8, head: 11 }, 0.45);
+      yield 0.42;
     }
-    me.hand = 'hand-pinch' as Hand;
-    me.to({ mx: 64, my: -50, ma: 10 }, 0.4);
-    yield 0.4;
+    me.to({ mx: 60, my: -47, ma: 6 }, 0.35);
+    yield 0.35;
+    me.farHand = 'hand-type';
     this.held = true;
     h.catRun(this.chase());
     me.to({ mx: 74, my: -80, ma: -14, nx: 62, ny: -40, na: 20, head: -2, up: 1, gx: 1, gy: -0.3 }, 0.8);
@@ -146,6 +148,7 @@ class Plane extends Act {
     this.fold.to({ on: 0 }, 0.3);
     yield 0.4;
     this.held = false;
+    me.overLap = true;
     yield* h.open();
   }
   private *chase(): Script {
@@ -229,6 +232,9 @@ class Plane extends Act {
       p.ink([...pts, pts[0]], 0.62, { taper: 0.1 });
       if (f > 0.1) p.ink([pts[3], [lerp(pts[3][0], pts[1][0], 0.5), lerp(pts[3][1], pts[1][1], 0.5) + 1], pts[1]], 0.4, { alpha: clamp(f) });
     });
+    // 종이 아래쪽을 앞에서 누르는 왼손 엄지
+    const { nx, ny } = this.h.me.v;
+    p.sprite('thumb' as Name, nx + 14, ny + 4, 16, 0.85 * on, undefined, { alpha: on });
   }
   front(p: Painter) {
     if (!(this.s > FLY.mark[11] && this.s < FLY.mark[16])) this.plane(p);
