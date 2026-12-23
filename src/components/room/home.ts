@@ -29,7 +29,6 @@ const PLAN: [SceneName, View | undefined, ...string[]][] = [
   ['moon', undefined, 'fishing', 'climb'],
   ['sketches', undefined, 'whale'],
   ['washing', undefined, 'bubbles'],
-  ['kitchen', undefined, 'noodles', 'climb'],
   ['snaps', undefined, 'snap'],
   ['hearth', undefined, 'knit', 'climb'],
   ['kitchen', undefined, 'mischief'],
@@ -45,7 +44,6 @@ const PERCH: Partial<Record<SceneName, { x: number; y: number; moods: Mood[]; gr
   window: { x: 153, y: -59, moods: ['view', 'lounge', 'nap', 'me'] },
   book: { x: 116, y: -173, moods: ['lounge', 'nap', 'me'], grab: true },
   hearth: { x: 184, y: -109, moods: ['lounge', 'nap', 'me'], grab: true },
-  kitchen: { x: 174, y: -188, moods: ['lounge', 'me'] },
   moon: { x: 186, y: -154, moods: ['lounge', 'nap'], g: 300 }, // 달까지는 천천히 떠오릅니다
 };
 /** 고양이가 곁에 있어야 하는 일. 올라가 있으면 먼저 내려옵니다. */
