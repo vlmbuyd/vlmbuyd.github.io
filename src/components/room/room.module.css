@@ -1,9 +1,9 @@
 /*
- * 첫 화면의 새벽 작업실. 왼쪽은 페이지 바탕, 오른쪽은 방이고 방의 네 가장자리가 가림막으로 바탕에 스며듭니다.
- * 방 안의 자리 값(%)은 모두 방 그림(1800 x 1600) 안의 비율입니다.
+ * 첫 화면. 소개 표지처럼 바탕을 비워 두고, 왼쪽에는 글을, 오른쪽에는 나와 고양이를 놓습니다.
+ * 뒤의 배경은 상황마다 연필로 그려졌다가 지워집니다. 그림 칸(.stage)은 낙서 310 x 274 칸이고, 캔버스는 빛이 잘리지 않게 첫 화면 전체를 덮습니다.
  */
 .hero {
-  --tall: clamp(540px, min(90svh, 62vw), 1040px); /* 아래 이야기가 조금 비치도록 화면을 다 채우지 않습니다 */
+  --tall: clamp(560px, min(90svh, 60vw), 980px); /* 아래 이야기가 조금 비치도록 화면을 다 채우지 않습니다 */
   position: relative;
   height: var(--tall);
   margin-top: calc(var(--header-h) * -1);
@@ -11,134 +11,74 @@
   overflow: clip;
 }
 .room {
-  --wide: calc(var(--tall) * 1.204);
-  --tone: transparent;
   position: absolute;
-  top: 0;
-  left: calc(69% - var(--wide) / 2);
-  width: var(--wide);
-  aspect-ratio: 9 / 8;
+  inset: 0;
   z-index: -1;
-  overflow: hidden;
-  mask-image:
-    linear-gradient(90deg, transparent, #00000012 4%, #00000052 11%, #000000ad 19%, #000 28%, #000 88%, #000000b8 94%, #0000003d 98.5%, transparent),
-    linear-gradient(#000 84%, #000000c7 87%, #00000057 90%, #00000014 92%, transparent 93.4%);
-  mask-composite: intersect;
 }
-.world {
-  position: absolute;
-  inset: 0;
-  will-change: transform;
-}
-.world > img:not(.live) {
+.room > canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  color: var(--graphite);
 }
-.window {
-  position: absolute;
-  left: 19.4444%;
-  top: -0.875%;
-  width: 61.1111%;
-  height: 51.25%;
-}
-.town {
-  position: absolute;
-  inset: 0;
-  will-change: transform;
-}
-.town > * {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.live {
-  position: absolute;
-  left: 12.2222%;
-  top: 3.75%;
-  width: 80%;
-  height: 86.25%;
-}
-.room:not([data-live]) .live:is(canvas) {
+.room:not([data-live]) > canvas {
   visibility: hidden;
 }
-/* 상황에 따라 방에 번지는 빛깔 */
-.tone {
+.stage {
+  position: absolute;
+  right: max(calc((100% - var(--wrap)) / 2 - 10px), 14px);
+  bottom: 4%;
+  width: min(calc((var(--tall) - var(--header-h)) * 1.075), 59%);
+  aspect-ratio: 310 / 274;
+}
+.stage > img {
   position: absolute;
   inset: 0;
-  background-color: var(--tone);
-  opacity: 0;
-  mask-image: radial-gradient(62% 60% at 50% 54%, #000, #0000008c 55%, transparent);
-  pointer-events: none;
-  transition: opacity 1200ms var(--ease), background-color 1200ms var(--ease);
+  width: 100%;
+  height: 100%;
 }
-.room[data-mood='bug'] .tone {
-  background-color: var(--pencil-rose);
-  opacity: 0.2;
-}
-.room[data-mood='win'] .tone {
-  background-color: var(--pencil-ochre);
-  opacity: 0.17;
-}
-.room[data-mood='music'] .tone {
-  background-color: var(--pencil-lavender);
-  opacity: 0.17;
-}
-.room[data-mood='sleep'] .tone {
-  background-color: var(--room-sleep);
-  opacity: 0.62;
-}
-/* 창밖 하늘의 천칭자리 */
-.sky {
-  --text: var(--hill-text);
-  --text-2: var(--hill-text-2);
-  --text-3: var(--hill-text-2);
-  --graphite: var(--hill-text);
+.me,
+.cat,
+.scene {
   position: absolute;
-  left: 45.6667%;
-  top: 7.8%;
-  width: 7.6%;
+}
+.me,
+.cat {
+  left: 0;
+  top: 0;
+  border-radius: 40%;
+}
+.me {
+  width: 23%;
+  height: 50%;
+  margin: -24% 0 0 -11%;
+}
+.cat {
+  width: 13%;
+  height: 19%;
+  margin: -8% 0 0 -6%;
+}
+.scene {
+  left: 51%;
+  top: 6%;
+  width: 46%;
+  height: 58%;
+  border-radius: 12px;
+}
+:is(.me, .cat, .scene):focus-visible {
+  outline: 2px solid var(--accent);
+}
+/* 글과 그림 사이 하늘에 조용히 떠 있는 천칭자리 */
+.sky {
+  position: absolute;
+  left: 41%;
+  top: 27%;
+  width: clamp(64px, 6vw, 96px);
 }
 .sky > div {
   width: 100%;
   margin: 0;
-}
-.me,
-.cat,
-.game,
-.lamp {
-  position: absolute;
-  border-radius: 40%;
-}
-.me {
-  left: -5%;
-  top: -14%;
-  width: 10%;
-  height: 28%;
-}
-.cat {
-  left: -3.6%;
-  top: -3.6%;
-  width: 7.2%;
-  height: 7.2%;
-}
-.game {
-  left: 22.5%;
-  top: 49.625%;
-  width: 8.0556%;
-  height: 7.125%;
-  border-radius: 12px;
-}
-.lamp {
-  left: 82.2222%;
-  top: 43.75%;
-  width: 6.1111%;
-  height: 8.125%;
-}
-:is(.me, .cat, .game, .lamp):focus-visible {
-  outline: 2px solid var(--hill-star);
 }
 
 /* ── 소개 글 ── */
@@ -257,23 +197,25 @@
 
 @media (max-width: 960px) {
   .hero {
-    --tall: clamp(360px, 92vw, 700px);
     height: auto;
-    padding-bottom: 26px;
+    padding: calc(var(--header-h) + 8px) 0 26px;
+  }
+  .stage {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    width: min(100%, 640px);
+    margin: 0 auto;
   }
   .room {
-    position: relative;
-    top: 0;
-    left: calc(50% - var(--wide) / 2);
-    margin-bottom: calc(var(--tall) * -0.06);
-    mask-image:
-      linear-gradient(90deg, transparent, #0000007a 7%, #000 16%, #000 86%, #0000007a 94%, transparent),
-      linear-gradient(#000 84%, #000000c7 87%, #00000057 90%, #00000014 92%, transparent 93.4%);
+    position: static;
+  }
+  .sky {
+    display: none;
   }
   .hello {
     height: auto;
-    margin-top: -34px;
-    padding-top: 0;
+    padding-top: 6px;
   }
   .photo {
     position: absolute;
@@ -291,8 +233,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .photo,
-  .tone {
+  .photo {
     transition: none;
   }
 }

@@ -11,7 +11,7 @@ import { DUSK_PAPER } from '@ds/tokens';
 import { sheetUrl } from './sheets';
 
 type Piece = { uv: number[]; box?: number[]; core?: number; on?: number }; // on 이 1이면 물건 장
-/** 조각 이름. 먹그림 인형(atlas.json)과 첫 화면의 방(components/room/atlas.json) */
+/** 조각 이름. 먹그림 인형(atlas.json)과 첫 화면에서 쓰는 물건(components/room/atlas.json) */
 export type Name = keyof typeof atlas | keyof typeof room;
 export type Pt = [number, number];
 type Mat = [number, number, number, number, number, number];

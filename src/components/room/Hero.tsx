@@ -7,18 +7,17 @@ import Room from './Room';
 import s from './room.module.css';
 
 /**
- * 첫 화면. 왼쪽은 페이지 바탕에 자기소개를 두고, 오른쪽으로 갈수록 새벽 작업실이 스며 나옵니다.
- * 화면을 다 채우지 않아 아래 이야기가 조금 비치고, 글 밑의 단추가 그리로 데려갑니다. 천칭자리는 창밖 하늘에 있습니다.
+ * 첫 화면. 소개 표지처럼 왼쪽에는 자기소개를, 오른쪽에는 침대에 앉은 나와 고양이를 둡니다. 뒤의 배경은 상황마다 그려졌다가 지워집니다.
+ * 화면을 다 채우지 않아 아래 이야기가 조금 비치고, 글 밑의 단추가 그리로 데려갑니다.
  */
 export default function Hero() {
   const home = copy['/'];
   return (
     <section className={s.hero} aria-labelledby="intro-title" data-libra-zone>
-      <Room>
-        <div className={s.sky}>
-          <Libra />
-        </div>
-      </Room>
+      <Room />
+      <div className={s.sky}>
+        <Libra />
+      </div>
       <div className={`wrap ${s.hello}`}>
         <figure className={s.photo}>
           <img width="960" height="1200" alt="창가에서 삼색 고양이와 나란히 앉은 김예안" src="/photos/yean-and-cat.webp" />

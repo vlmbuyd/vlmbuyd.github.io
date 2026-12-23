@@ -1,7 +1,7 @@
 /**
  * 소개 페이지와 첫 화면의 멈춘 그림을 뽑습니다. 움직임 줄이기 설정, WebGL 이 없는 기기, 스크립트가 없을 때, 그리고 첫 화면이 뜨는 순간에 보이는 그림입니다.
- * 인형(src/app/about/puppet), 첫 화면의 방(src/components/room)이나 장면을 고친 뒤 사이트를 띄워 두고 다시 뽑습니다.
- * 쓰는 법: node scripts/ink/stills.mjs [주소, 기본 http://localhost:3000]     첫 화면의 작업실만 뽑으려면 두 번째에 room 을 적습니다.
+ * 인형(src/app/about/puppet), 첫 화면(src/components/room)이나 장면을 고친 뒤 사이트를 띄워 두고 다시 뽑습니다.
+ * 쓰는 법: node scripts/ink/stills.mjs [주소, 기본 http://localhost:3000]     첫 화면만 뽑으려면 두 번째에 room 을 적습니다.
  */
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -81,22 +81,40 @@ const shot = (selector, seconds, cut, size) =>
   );
 const save = (name, data) => writeFileSync(new URL(`still-${name}.webp`, out), Buffer.from(data, 'base64'));
 
-/** 첫 화면: 작업실의 사람과 화면, 고양이를 뽑습니다. */
-const desk = async () => {
-  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
-  await page.waitForSelector('[data-live] canvas');
-  const still = await shot('[data-mood] canvas[aria-hidden]', 0.6, { x: (220 - 900) / 2.2, y: (60 - 1284) / 2.2, w: 1440 / 2.2, h: 1380 / 2.2 }, [1440, 1380]);
-  writeFileSync(new URL('../../public/home/night-still.webp', import.meta.url), Buffer.from(still, 'base64'));
+/** 첫 화면: 뒤의 배경과 앞의 사람, 고양이를 겹쳐 뽑습니다. 캔버스는 그린 순간에만 읽을 수 있어 done 안에서 배경을 먼저 옮겨 둡니다. */
+const home = async () => {
+  await page.goto(`${base}/`, { waitUntil: 'load' });
+  await page.waitForSelector('[data-live] canvas[data-front]', { timeout: 60000 });
+  const still = await page.evaluate(
+    () =>
+      new Promise((ok) => {
+        const [rear, front, stage] = ['rear', 'front', 'stage'].map((k) => document.querySelector(`[data-${k}]`));
+        const to = Object.assign(document.createElement('canvas'), { width: 1240, height: 1096 }).getContext('2d');
+        const [a, b] = [stage.getBoundingClientRect(), front.getBoundingClientRect()];
+        const put = (im, width) => to.drawImage(im, ((a.left - b.left) * width) / b.width, ((a.top - b.top) * width) / b.width, (a.width * width) / b.width, (a.height * width) / b.width, 0, 0, 1240, 1096);
+        const done = (url) => {
+          put(rear, rear.width);
+          const im = new Image();
+          im.onload = () => {
+            put(im, im.width);
+            ok(to.canvas.toDataURL('image/webp', 0.82).split(',')[1]);
+          };
+          im.src = url;
+        };
+        front.dispatchEvent(new CustomEvent('ink-still', { detail: { seconds: 0.6, done } }));
+      }),
+  );
+  writeFileSync(new URL('../../public/home/home-still.webp', import.meta.url), Buffer.from(still, 'base64'));
 };
 
 if (room) {
-  await desk();
+  await home();
   process.exit(await browser.close());
 }
 await page.waitForSelector('[data-live]');
 save('cover', await shot('header > canvas', 0.2, { x: -21, y: -880 / 6, w: 195, h: 920 / 6 }, [1170, 920]));
 
-await desk();
+await home();
 
 await page.goto(`${base}/about/`, { waitUntil: 'networkidle' });
 const likes = page.locator('[data-cell]');

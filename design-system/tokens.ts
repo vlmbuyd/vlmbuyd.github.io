@@ -174,9 +174,6 @@ export const PHOTO = { paper: '#EFE9DC', white: '#FBF8F1', ink2: '#5A554B', ink3
  */
 export const HILL = { sky: '#0B1322', mid: '#12304A', low: '#3C7A80', star: '#FFE2A0', text: '#F4EDDD', text2: '#C3CCD2' } as const;
 
-/** 첫 화면의 작업실(src/components/room)에서 내가 졸 때 방에 내려앉는 어둠. 방의 색은 붓으로 칠한 그림(scripts/paint)이 정합니다. */
-export const ROOM = { sleep: '#1A2146' } as const;
-
 /**
  * 소개 페이지 웹툰(src/app/about/toon)의 하늘과 벽. 무대 그림은 먹과 그늘뿐이고, 칸마다 [위, 아래] 두 색이 때와 기분을 정합니다.
  * 색은 한 칸에 한 계열만 쓰고, 이야기를 잇는 실은 늘 목도리 색(PENCILS.ochre)입니다.
