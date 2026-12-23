@@ -639,7 +639,7 @@ export class Cover {
     yield 0.2;
   }
   /** 웅크렸다가 뛰어 내려앉습니다. 몸을 펴고, 모으고, 앞발부터 딛는 순서가 뛰는 시간에 맞춰 이어집니다. */
-  *hop(x: number, y: number, { over = 12, ready = 0.3, letter = -1 } = {}): Script {
+  *hop(x: number, y: number, { over = 12, ready = 0.3, letter = -1, g = 760 } = {}): Script {
     const { cat } = this;
     if (Math.abs(x - cat.x) > 4) yield* this.turn(x);
     cat.track = null;
@@ -650,7 +650,7 @@ export class Cover {
     yield 0.09;
     cat.press(-3);
     cat.to('leap', 0.17);
-    const sec = cat.leap(x, y, over);
+    const sec = cat.leap(x, y, over, g);
     yield sec * 0.44;
     cat.to('tuck', sec * 0.42);
     yield sec * 0.26;

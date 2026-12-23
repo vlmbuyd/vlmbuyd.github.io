@@ -26,17 +26,28 @@ const PLAN: [SceneName, View | undefined, ...string[]][] = [
   ['window', 'day', 'code', 'think', 'hum'],
   ['clouds', undefined, 'plane'],
   ['beam', undefined, 'shadow'],
-  ['moon', undefined, 'fishing'],
+  ['moon', undefined, 'fishing', 'climb'],
   ['sketches', undefined, 'whale'],
   ['washing', undefined, 'bubbles'],
-  ['kitchen', undefined, 'noodles'],
+  ['kitchen', undefined, 'noodles', 'climb'],
   ['snaps', undefined, 'snap'],
-  ['hearth', undefined, 'knit'],
+  ['hearth', undefined, 'knit', 'climb'],
   ['bare', undefined, 'dream'],
   ['music', undefined, 'focus'],
 ];
 /** 몸짓을 바로 부를 때(?act=) 어울리는 배경 */
 const WHERE: Record<string, number> = Object.fromEntries(PLAN.flatMap(([, , ...acts], i) => acts.filter((a) => a !== 'code').map((a) => [a, i])));
+/** 고양이가 올라앉는 자리. moods 는 위에서 하는 일, grab 은 앞발로 매달렸다가 올라서는 높은 자리입니다. */
+type Mood = 'view' | 'lounge' | 'nap' | 'me';
+const PERCH: Partial<Record<SceneName, { x: number; y: number; moods: Mood[]; grab?: boolean; g?: number }>> = {
+  window: { x: 153, y: -59, moods: ['view', 'lounge', 'nap', 'me'] },
+  book: { x: 116, y: -173, moods: ['lounge', 'nap', 'me'], grab: true },
+  hearth: { x: 184, y: -109, moods: ['lounge', 'nap', 'me'], grab: true },
+  kitchen: { x: 174, y: -188, moods: ['lounge', 'me'] },
+  moon: { x: 186, y: -154, moods: ['lounge', 'nap'], g: 300 }, // 달까지는 천천히 떠오릅니다
+};
+/** 고양이가 곁에 있어야 하는 일. 올라가 있으면 먼저 내려옵니다. */
+const TOGETHER = new Set(['pet', 'cuddle', 'helper', 'wand', 'carol', 'film', ...Object.keys(ACTS)]);
 /** 헤드폰을 쓰고 있는 상황. 여기 적은 일이 든 상황에서는 몸짓은 그대로 두고 헤드폰만 씌웁니다. */
 const LISTEN = new Set(['focus', 'sip', 'gaze', 'read', 'doze', 'hum', 'whale', 'knit']);
 const BEAT = 0.62; // 헤드폰에서 나오는 노래의 한 박(초)
@@ -120,6 +131,7 @@ export class Home extends Cover {
     this.asked = null;
     while (this.acts.length) {
       const act = this.acts.shift()!;
+      if (TOGETHER.has(act)) yield* this.down();
       yield* this.act(act);
       this.settle();
       yield act === 'code' ? 0.2 : rand(2.4, 4);
@@ -169,8 +181,11 @@ export class Home extends Cover {
   }
   private *change(scene: SceneName, view?: View): Script {
     const fresh = this.back.scene !== scene;
+    this.moving = true;
+    if (fresh) yield* this.down();
     this.leaving_ = true;
     this.back.set(scene, view);
+    this.moving = false;
     if (!fresh) return;
     yield 1.6;
     // 새로 그려지는 쪽을 한 번 올려다봅니다
@@ -201,6 +216,7 @@ export class Home extends Cover {
       wand: () => this.wand(),
       carol: () => this.carol(),
       hello: () => this.hello(),
+      climb: () => this.climbing(),
     };
     return ACTS[name] ? this.stage(name) : (all[name] ?? all.code)();
   }
@@ -787,13 +803,119 @@ export class Home extends Cover {
 
   // ── 고양이 ──
   private get free() {
-    return !this.petting && !this.onLap && !this.cat.flying;
+    return !this.petting && !this.onLap && !this.cat.flying && !this.above;
+  }
+  /** 창턱이나 선반 위에 있는 동안 */
+  private get above() {
+    return this.cat.y < -30;
+  }
+  private climbed = -1; // 고양이가 올라가 본 상황
+  private up = false; // 올라가려고 웅크릴 때부터 다시 내려올 때까지
+  private moving = false; // 배경을 바꾸려고 고양이가 내려오기를 기다리는 동안
+  /** 올라가 있던 고양이를 기다립니다. 딛고 있던 것이 지워지기 전에 내려옵니다. */
+  private *down(): Script {
+    const { cat } = this;
+    if (this.up && cat.y > -1 && !cat.flying) this.catRun(this.rest(3)); // 막 뛰려던 참이면 그만둡니다
+    this.up = false;
+    while (cat.flying) yield 0.05;
+    if (cat.y > -1) return;
+    this.calm();
+    this.catRun(this.home());
+    while (cat.y < -1 || cat.flying) yield 0.05;
+    yield 0.5;
+  }
+  /** 다 그려진 배경에 올라갈 자리가 있고, 곧 함께할 일이 없을 때 */
+  private get canClimb() {
+    return !!PERCH[this.back.scene] && this.back.drawn && this.climbed !== this.step_ && !this.moving && this.free && !this.acts.some((a) => TOGETHER.has(a));
+  }
+  /** 올라갈 만한 것이 있으면 뛰어올라, 한두 가지 일을 하며 머물다가 내려옵니다. */
+  private *perch(): Script {
+    const { cat } = this;
+    const { x, y, moods, grab, g } = PERCH[this.back.scene]!;
+    this.climbed = this.step_;
+    this.up = true;
+    yield* this.pose('sit', 0.6, 0.6);
+    yield* this.turn(x);
+    cat.prey = [x, y - 16]; // 저기 올라가 볼까
+    yield 1.3;
+    cat.flick();
+    yield 0.5;
+    cat.prey = null;
+    if (Math.abs(x - cat.x) > 30) yield* this.walk(x + (x > cat.x ? -24 : 24), 26);
+    cat.to('crouch', 0.45);
+    cat.to({ pitch: -1.5 }, 0.3);
+    yield 0.45;
+    cat.wiggle = 0.8;
+    yield 0.9;
+    cat.wiggle = 0;
+    if (grab) yield* this.hang({ n: -1, x, y, l: x - 20, r: x + 20, at: () => y });
+    else yield* this.hop(x, y, { over: 9, ready: 0.12, g });
+    yield* this.pose(y < -165 ? 'loaf' : 'sit', 0.6, 1.2); // 천장 가까이에서는 몸을 낮춥니다
+    const all: Record<Mood, () => Script> = { view: () => this.view(), lounge: () => this.lounge(), nap: () => this.drowse(), me: () => this.overlook() };
+    const picks = [...moods].sort(() => Math.random() - 0.5).slice(0, 2);
+    if (moods[0] === 'view' && !picks.includes('view')) picks[0] = 'view';
+    for (const m of picks.sort((a, b) => moods.indexOf(a) - moods.indexOf(b))) {
+      yield* all[m]();
+      yield 0.6;
+    }
+    yield* this.home();
+    this.up = false;
+  }
+  /** 고양이가 올라가 노는 동안 나는 하던 일을 합니다. */
+  private *climbing(): Script {
+    if (this.free && PERCH[this.back.scene] && this.climbed !== this.step_) this.catRun(this.perch());
+    yield* this.wearing === 'phones' ? this.focus(20) : this.typing(20);
+  }
+  /** 창턱에 등을 보이고 앉아 창밖을 봅니다. */
+  private *view(): Script {
+    const { cat } = this;
+    cat.wag = 0.7;
+    yield* this.pose('back', 0.9, 2.2);
+    for (const ha of [7, -6, 3]) {
+      cat.to({ ha }, 1.4);
+      yield 2.7;
+      if (ha === -6) cat.flick();
+    }
+    cat.wag = 1;
+  }
+  /** 몸을 말고 꼬리를 늘어뜨린 채 잠깐 좁니다. */
+  private *drowse(): Script {
+    const { cat } = this;
+    yield* this.pose('loaf', 0.8, 0.9);
+    yield* this.yawn();
+    cat.wag = 0.3;
+    cat.to('sleep', 1.6);
+    cat.to({ ta: 98, tc: 30, tl: 36 }, 1.4);
+    yield rand(6, 9);
+    cat.flick();
+    yield 0.7;
+    cat.wag = 1;
+    yield* this.pose('sit', 0.9, 0.9);
+  }
+  /** 위에서 나를 물끄러미 내려다보다가 눈을 천천히 깜박입니다. */
+  private *overlook(): Script {
+    const { cat } = this;
+    yield* this.turn(0);
+    yield* this.pose('loaf', 0.8, 0.5);
+    cat.to({ ta: 98, tc: 34, tl: 36 }, 0.8);
+    cat.prey = [58, -104];
+    yield 2.6;
+    cat.greet();
+    yield 2.4;
+    cat.flick();
+    yield 1.6;
+    cat.prey = null;
   }
   protected nextCat() {
     const all: Record<string, () => Script> = { groom: () => this.groom(), nap: () => this.nap(), tumble: () => this.tumble(), pounce: () => this.pounce(), peek: () => this.peek(), stretch: () => this.catStretch() };
     if (!this.catQueue.length) this.catQueue = Object.keys(all).sort(() => Math.random() - 0.5);
-    const name = this.catQueue.shift()!;
     const self = this;
+    if (this.canClimb && Math.random() < (this.climbed < 0 ? 0.6 : 0.8))
+      return (function* (): Script {
+        yield* self.perch();
+        yield* self.rest(rand(4, 7));
+      })();
+    const name = this.catQueue.shift()!;
     return (function* (): Script {
       yield* all[name]();
       yield* self.rest(rand(5, 9));
