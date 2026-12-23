@@ -36,6 +36,8 @@ const PLAN: [SceneName, View | undefined, ...string[]][] = [
 ];
 /** 몸짓을 바로 부를 때(?act=) 어울리는 배경 */
 const WHERE: Record<string, number> = Object.fromEntries(PLAN.flatMap(([, , ...acts], i) => acts.filter((a) => a !== 'code').map((a) => [a, i])));
+/** 헤드폰을 쓰고 있는 상황. 여기 적은 일이 든 상황에서는 몸짓은 그대로 두고 헤드폰만 씌웁니다. */
+const LISTEN = new Set(['sip', 'gaze', 'read', 'doze', 'hum', 'whale', 'knit']);
 const BITS: Name[] = ['bit-tag', 'bit-brace', 'bit-paren', 'bit-arrow', 'bit-semi'] as Name[];
 const ASIDE = { x: 124, y: 3 }; // 덮은 노트북을 내려 두는 자리
 const PAWS = 122; // 고양이가 대신 칠 때 앉는 자리
@@ -109,6 +111,7 @@ export class Home extends Cover {
     const acts = first ? own : ['code', ...own];
     if (this.t > 1) yield* this.change(scene, view);
     else this.back.set(scene, view);
+    yield* this.dress(own.some((a) => LISTEN.has(a)));
     this.acts = this.asked ? [this.asked] : [...acts];
     this.asked = null;
     while (this.acts.length) {
@@ -117,7 +120,19 @@ export class Home extends Cover {
       this.settle();
       yield act === 'code' ? 0.2 : rand(2.4, 4);
     }
-    if (this.t > this.wearUntil) yield* this.swap();
+  }
+  /** 상황에 맞춰 헤드폰을 씁니다. 나머지 상황에서는 때가 되면 안경, 헤드폰, 맨얼굴을 돌아가며 바꿉니다. */
+  private *dress(listen: boolean): Script {
+    if (!listen) {
+      if (this.t > this.wearUntil) yield* this.swap();
+      return;
+    }
+    if (this.t < 1) this.me.s.set({ phones: 1 });
+    else if (this.wearing !== 'phones') {
+      if (this.wearing === 'glasses') yield* this.glasses();
+      yield* this.headphones(1);
+    }
+    this.wearUntil = this.t + rand(16, 24);
   }
   /** 다음 상황을 무작위로 고릅니다. 한 번 나온 상황은 나머지가 다 나온 뒤에 다시 나옵니다. */
   private deal() {

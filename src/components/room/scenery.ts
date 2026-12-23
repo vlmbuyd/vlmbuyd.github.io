@@ -306,7 +306,7 @@ export class Scenery {
     if (things.beam.on) glow(172, -150, 92, [1, 0.86, 0.6], 0.26 * lit('beam'), 1.5);
     if (things.clouds.on) glow(196, -183, 60, WARM, 0.2 * lit('clouds'), 1.7);
     if (things.kitchen.on) glow(174, -160, 96, WARM, 0.15 * lit('kitchen'), 1.6);
-    if (things.hearth.on) glow(183, -30, 132, [1, 0.58, 0.3], (0.3 + 0.04 * Math.sin(t * 5.3) + 0.03 * Math.sin(t * 8.9)) * lit('hearth'), 1.7);
+    if (things.hearth.on) glow(183, -44, 84, [1, 0.58, 0.3], (0.3 + 0.04 * Math.sin(t * 5.3) + 0.03 * Math.sin(t * 8.9)) * lit('hearth'), 1.7);
     for (const name of ['shelf', 'posters', 'screen', 'moon', 'window', 'pots', 'plant', 'lamp', 'tree', 'bulbs', 'clouds', 'beam', 'sketches', 'washing', 'kitchen', 'snaps', 'hearth', 'bed'] as const) piece(name);
     if (things.hearth.on) {
       const on = lit('hearth', 0.7);
