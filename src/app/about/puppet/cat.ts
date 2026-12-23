@@ -69,6 +69,8 @@ export class Cat {
   prey: Pt | null = null;
   /** 코끝의 자리 */
   nose: Pt = [0, 0];
+  /** 머리의 자리와 기울기(고양이 기준). 모자를 씌울 때 씁니다 */
+  crown: [number, number, number] = [0, -26, 0];
   private flight: { vx: number; vy: number; g: number; left: number; to: Pt } | null = null;
   private lean = new Springs({ deg: 0 });
   lick = 0;
@@ -406,7 +408,8 @@ export class Cat {
     const lap = this.lick * Math.sin(this.t * 6.2);
     // 눈길을 돌리면 고개가 통째로 그쪽으로 기울며 따라갑니다.
     const turn = this.gaze.v.yaw * calm;
-    p.group(x + turn * side * 0.05, y + this.gaze.v.pitch * calm * 0.5, (v.ha - this.lean.v.deg * 0.6 + lap * 4 + turn * 0.16) * side, 1, 1, () => {
+    this.crown = [x + turn * side * 0.05, y + this.gaze.v.pitch * calm * 0.5, (v.ha - this.lean.v.deg * 0.6 + lap * 4 + turn * 0.16) * side];
+    p.group(...this.crown, 1, 1, () => {
       const front = ease((Math.cos(yaw * DEG) + 0.25) / 0.6);
       const back = clamp(v.ears + v.yawn * 0.6 + clamp((this.speed - 90) / 90) * 0.8);
       const warp = (a: number, b: number): Pt => {

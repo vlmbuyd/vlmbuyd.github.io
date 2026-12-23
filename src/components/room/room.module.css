@@ -27,9 +27,11 @@
 }
 .stage {
   position: absolute;
-  right: max(calc((100% - var(--wrap)) / 2 - 10px), 14px);
+  /* 넓은 화면에서 침대가 글을 덮지 않게 크기를 묶고, 커진 만큼은 오른쪽 여백으로 밀어 냅니다 */
+  --wide: min(calc((var(--tall) - var(--header-h)) * 1.075), 59%, calc(var(--wrap) * 0.77));
+  right: max(calc((100% - var(--wrap)) / 2 - 10px - max(0px, var(--wide) - var(--wrap) * 0.7)), 14px);
   bottom: 4%;
-  width: min(calc((var(--tall) - var(--header-h)) * 1.075), 59%);
+  width: var(--wide);
   aspect-ratio: 310 / 274;
 }
 .stage > img {

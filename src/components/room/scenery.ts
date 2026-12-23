@@ -18,6 +18,14 @@ export const SCENES = {
   tree: ['tree'],
   film: ['screen'],
   moon: ['moon'],
+  clouds: ['clouds'],
+  beam: ['beam'],
+  sketches: ['sketches'],
+  washing: ['washing'],
+  kitchen: ['kitchen'],
+  snaps: ['snaps'],
+  hearth: ['hearth'],
+  bare: [],
 } satisfies Record<string, Thing[]>;
 export type SceneName = keyof typeof SCENES;
 
@@ -88,6 +96,18 @@ void main(){
   }
   float al=seen*mix(.93,.9,film);
   gl_FragColor=vec4(c*al,al);
+}`;
+/* 벽난로의 불꽃. 붓으로 찍은 듯 세 겹으로 나뉘어 위로 흔들립니다. */
+const FIRE = `precision highp float;varying vec2 q;uniform float on,t;${NOISE}
+void main(){
+  float y=1.-q.y,x=(q.x-.5)*2.;
+  float n=noise(vec2(q.x*5.,q.y*4.+t*2.1))*.6+noise(vec2(q.x*11.+3.,q.y*9.+t*3.4))*.4;
+  float h=on*(1.-x*x)*(.62+.2*sin(t*2.3)*noise(vec2(t*.9,3.)))+(n-.5)*.62*smoothstep(0.,.3,y);
+  float a=smoothstep(y-.05,y+.05,h);
+  float b=smoothstep(y-.05,y+.05,h*.66),c=smoothstep(y-.04,y+.04,h*.36);
+  vec3 col=mix(mix(vec3(.83,.36,.22),vec3(.95,.62,.27),b),vec3(1.,.88,.58),c);
+  a*=(.86+.14*rub(q))*on;
+  gl_FragColor=vec4(col*a,a);
 }`;
 const GLOW = 'precision mediump float;varying vec2 q;uniform vec4 tone;uniform float hard;void main(){float d=length(q-.5)*2.;float a=pow(clamp(1.-d,0.,1.),hard)*tone.a;gl_FragColor=vec4(tone.rgb*a,a*.55);}';
 
@@ -163,7 +183,7 @@ export class Scenery {
     };
     try {
       await Promise.all(Object.entries(files).map(([k, f]) => put(k, f)));
-      for (const [name, frag] of Object.entries({ PIECE, VIEW, GLOW })) {
+      for (const [name, frag] of Object.entries({ PIECE, VIEW, GLOW, FIRE })) {
         const prog = gl.createProgram()!;
         for (const [type, code] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]] as const) {
           const sh = gl.createShader(type)!;
@@ -283,7 +303,20 @@ export class Scenery {
     }
     if (things.moon.on) glow(174, -164, 74, [1, 0.86, 0.58], 0.3 * lit('moon'), 1.8);
     if (things.tree.on) glow(184, -92, 118, WARM, 0.17 * lit('tree'), 1.6);
-    for (const name of ['shelf', 'posters', 'screen', 'moon', 'window', 'pots', 'plant', 'lamp', 'tree', 'bulbs', 'bed'] as const) piece(name);
+    if (things.beam.on) glow(172, -150, 92, [1, 0.86, 0.6], 0.26 * lit('beam'), 1.5);
+    if (things.clouds.on) glow(196, -183, 60, WARM, 0.2 * lit('clouds'), 1.7);
+    if (things.kitchen.on) glow(174, -160, 96, WARM, 0.15 * lit('kitchen'), 1.6);
+    if (things.hearth.on) glow(183, -30, 132, [1, 0.58, 0.3], (0.3 + 0.04 * Math.sin(t * 5.3) + 0.03 * Math.sin(t * 8.9)) * lit('hearth'), 1.7);
+    for (const name of ['shelf', 'posters', 'screen', 'moon', 'window', 'pots', 'plant', 'lamp', 'tree', 'bulbs', 'clouds', 'beam', 'sketches', 'washing', 'kitchen', 'snaps', 'hearth', 'bed'] as const) piece(name);
+    if (things.hearth.on) {
+      const on = lit('hearth', 0.7);
+      const at = use('FIRE');
+      place(at, [158, -58, 50, 52]);
+      gl.uniform1f(at('on'), on);
+      gl.uniform1f(at('t'), t % 900);
+      fill();
+      data.spots.candles.forEach(([cx, cy], i) => glow(cx, cy, 13, [1, 0.8, 0.44], on * (0.6 + 0.12 * Math.sin(t * 6 + i * 2)), 1.6));
+    }
     if (things.bulbs.on) {
       const on = lit('bulbs');
       data.spots.bulbs.forEach(([bx, by], i) => glow(bx, by, 17, WARM, on * (0.42 + 0.2 * Math.sin(t * 1.3 + i * 2.1)), 1.7));

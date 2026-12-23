@@ -2,11 +2,13 @@
  * 첫 화면에서 벌어지는 일. 소개 표지의 나와 고양이(puppet/cover.ts)가 이번에는 침대 위에 있습니다.
  * 상황(PLAN)이 바뀔 때마다 뒤의 배경(scenery.ts)이 지워지고 새로 그려지며, 그 앞에서 어울리는 일을 합니다.
  * 두드리기가 기본이고, 그 사이에 기타, 책, 영화, 꾸벅 졸기, 창밖 보기, 고양이와 놀기가 하나씩 섞입니다.
+ * 종이비행기, 그림자놀이, 꿈처럼 한 장면을 통째로 쓰는 이야기는 acts.ts 에 있습니다. 순서는 들어올 때마다 섞입니다.
  * 기타나 책 같은 것은 등 뒤에서 꺼내고, 다 쓰면 다시 등 뒤로 넣습니다.
  */
 import { CROSS, Cover, HOME, LEGS } from '@/app/about/puppet/cover';
 import { Springs, clamp, during, ease, lerp, rand, type Name, type Painter, type Pt, type Script } from '@/app/about/puppet/painter';
 import { SIT, lapOf, spark, zzz, type Hand, type Pose } from '@/app/about/puppet/person';
+import { ACTS, type Act } from './acts';
 import type { Scenery, SceneName, View } from './scenery';
 
 /** [배경, 창밖, 차례로 할 일] */
@@ -22,6 +24,15 @@ const PLAN: [SceneName, View | undefined, ...string[]][] = [
   ['moon', undefined, 'code', 'doze'],
   ['window', 'snow', 'code', 'cuddle'],
   ['window', 'day', 'code', 'think', 'hum'],
+  ['clouds', undefined, 'plane'],
+  ['beam', undefined, 'shadow'],
+  ['moon', undefined, 'fishing'],
+  ['sketches', undefined, 'whale'],
+  ['washing', undefined, 'bubbles'],
+  ['kitchen', undefined, 'noodles'],
+  ['snaps', undefined, 'snap'],
+  ['hearth', undefined, 'knit'],
+  ['bare', undefined, 'dream'],
 ];
 /** 몸짓을 바로 부를 때(?act=) 어울리는 배경 */
 const WHERE: Record<string, number> = Object.fromEntries(PLAN.flatMap(([, , ...acts], i) => acts.filter((a) => a !== 'code').map((a) => [a, i])));
@@ -95,7 +106,7 @@ export class Home extends Cover {
     const [scene, view, ...rest] = PLAN[this.step_];
     const own = rest.filter((a) => a !== 'code').sort(() => Math.random() - 0.5);
     // 잠깐 들른 사람도 바로 볼 수 있게, 처음에는 두드리기를 짧게 하고 그 상황의 일을 먼저 합니다
-    const acts = first || rest[0] !== 'code' ? own : ['code', ...own];
+    const acts = first ? own : ['code', ...own];
     if (this.t > 1) yield* this.change(scene, view);
     else this.back.set(scene, view);
     this.acts = this.asked ? [this.asked] : [...acts];
@@ -108,7 +119,7 @@ export class Home extends Cover {
     }
     if (this.t > this.wearUntil) yield* this.swap();
   }
-  /** 다음 상황을 무작위로 고릅니다. 창가와 다른 배경을 번갈아 뽑고, 한 번 나온 상황은 나머지가 다 나온 뒤에 다시 나옵니다. */
+  /** 다음 상황을 무작위로 고릅니다. 한 번 나온 상황은 나머지가 다 나온 뒤에 다시 나옵니다. */
   private deal() {
     if (this.asked) return WHERE[this.asked] ?? 0;
     const all = PLAN.map((_, i) => i);
@@ -126,10 +137,11 @@ export class Home extends Cover {
       this.deck = all.filter((i) => i !== at);
       return at;
     }
-    const kind = PLAN[this.step_][0] === 'window';
-    const fit = (i: number) => (PLAN[i][0] === 'window') !== kind;
-    if (!this.deck.some(fit)) this.deck.push(...all.filter(fit));
-    const at = pick(this.deck.filter(fit));
+    if (!this.deck.length) this.deck = all.filter((i) => i !== this.step_);
+    // 창가는 여러 번 나오므로 잇달아 나오지 않게 하고, 끝에 몰릴 만큼 남으면 먼저 뽑습니다
+    const pane = (i: number) => PLAN[i][0] === 'window';
+    const [panes, others] = [this.deck.filter(pane), this.deck.filter((i) => !pane(i))];
+    const at = pick(pane(this.step_) ? (others.length ? others : panes) : panes.length >= others.length ? panes : this.deck);
     this.deck = this.deck.filter((i) => i !== at);
     return at;
   }
@@ -138,6 +150,7 @@ export class Home extends Cover {
   }
   private *change(scene: SceneName, view?: View): Script {
     const fresh = this.back.scene !== scene;
+    this.leaving_ = true;
     this.back.set(scene, view);
     if (!fresh) return;
     yield 1.6;
@@ -169,7 +182,23 @@ export class Home extends Cover {
       carol: () => this.carol(),
       hello: () => this.hello(),
     };
-    return (all[name] ?? all.code)();
+    return ACTS[name] ? this.stage(name) : (all[name] ?? all.code)();
+  }
+  /** 작은 이야기(acts.ts) 하나. 끝난 뒤에도 고양이가 쓴 모자처럼 남은 것은 다음 상황으로 넘어갈 때 옅어지며 사라집니다. */
+  private scene: Act | null = null;
+  private left = 1;
+  private leaving_ = false;
+  private *stage(name: string): Script {
+    this.scene = new ACTS[name](this);
+    [this.left, this.leaving_] = [1, false];
+    yield* this.scene.play();
+  }
+  private layer(p: Painter, name: 'back' | 'lap' | 'front') {
+    if (!this.scene || this.left < 0.01) return;
+    const old = p.fade;
+    p.fade = old * this.left;
+    this.scene[name](p);
+    p.fade = old;
   }
   /** 정해 둔 몸짓을 그 배경과 함께 바로 봅니다. */
   cue(name: string) {
@@ -222,7 +251,7 @@ export class Home extends Cover {
 
   // ── 노트북 ──
   /** 노트북을 덮어 앞에 내려 둡니다. */
-  private *shut(): Script {
+  *shut(): Script {
     const { me, lap } = this;
     if (this.crossed) yield* this.cross();
     me.type = 0;
@@ -242,7 +271,7 @@ export class Home extends Cover {
     me.to({ mx: 90, my: -20, ma: 30, tilt: 28, curve: 27, nx: 74, ny: -40 }, 0.7);
     yield 0.8;
   }
-  private *open(): Script {
+  *open(): Script {
     const { me, lap } = this;
     me.hand = me.farHand = 'hand-type';
     me.to({ ...LEGS, hx: SIT.hx, hy: SIT.hy, tall: SIT.tall, tilt: 28, curve: 27, head: 6, eye: 1, mx: 90, my: -20, ma: 30, nx: 74, ny: -44, up: 0, gx: 0, gy: 0, smile: 0 }, 0.9);
@@ -732,6 +761,7 @@ export class Home extends Cover {
   private bitY = -80;
   /** 무릎 위에서 다루는 물건. 가까운 팔보다 뒤, 몸보다 앞에 놓입니다. */
   private held(p: Painter) {
+    this.layer(p, 'lap');
     const { guitar, novel, corn, t } = this;
     if (guitar.v.on > 0.02) {
       const { x, y, deg, on } = guitar.v;
@@ -780,6 +810,8 @@ export class Home extends Cover {
     for (const s of [this.guitar, this.novel, this.corn, this.toy]) s.step(dt);
     this.pinch();
     this.fret(dt);
+    this.scene?.step(dt);
+    if (this.leaving_ && this.scene && (this.left -= dt / 1.1) <= 0) this.scene = null;
     const screen = this.lap.v;
     if (this.me.type >= 1 && !this.aside && (this.nextBit -= dt) <= 0) {
       this.nextBit = rand(1.1, 2.4);
@@ -791,11 +823,13 @@ export class Home extends Cover {
   }
   draw(p: Painter) {
     const { me, cat, t, toy } = this;
+    this.layer(p, 'back');
     if (this.cupIn === 'ground') this.cup(p);
     me.draw(p);
     if (this.aside) this.book(p);
     if (this.kernel && me.hand === 'hand-type') p.sprite('kernel', me.v.mx + 7, me.v.my - 7, 20, 0.8);
     if (!this.onLap) cat.draw(p);
+    this.layer(p, 'front');
     if (toy.v.on > 0.02) this.stick(p);
     if (this.moth.v.on > 0.08) this.flutter(p);
     if (this.sleepy > 0) zzz(p, 70, -132, t - this.sleepy);

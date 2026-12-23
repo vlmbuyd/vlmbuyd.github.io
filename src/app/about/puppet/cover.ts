@@ -39,10 +39,10 @@ export class Cover {
   protected sleepy = -1;
   protected flash = { at: -9, x: 0, y: 0 };
   protected notes = -1;
-  protected petting = false;
+  petting = false;
   protected wallUp = new Springs({ on: 0 }); // 기댈 때만 그려지는 벽
   protected aside = false; // 노트북을 바닥에 내려 두었습니다
-  protected onLap = false; // 고양이가 무릎 위에 있습니다
+  onLap = false; // 고양이가 무릎 위에 있습니다
   protected musing = -1;
   leaving = false;
   protected slip = -1; // 다 떠난 뒤 남은 컵과 바닥 선이 쓸려 나가는 정도
@@ -566,7 +566,7 @@ export class Cover {
 
   // ── 고양이 ──
   protected perched = false; // 나비가 코에 앉은 동안
-  protected *pose(name: CatPoseName, sec: number, hold: number): Script {
+  *pose(name: CatPoseName, sec: number, hold: number): Script {
     this.cat.to(name, sec);
     yield hold;
   }
@@ -581,7 +581,7 @@ export class Cover {
     } else yield* this.pose('back', 0.75, sec);
   }
   /** 목적지에 가까워지면 천천히 멈춥니다. */
-  protected *walk(to: number, pace = 34): Script {
+  *walk(to: number, pace = 34): Script {
     const { cat } = this;
     cat.to('stand', 0.5);
     yield 0.3;
@@ -623,12 +623,12 @@ export class Cover {
     this.moth.to({ on: 0 }, 0.3);
   }
   /** 고양이에게 새 대본을 줍니다. 걷던 중에 바뀌어도 앉은 채 미끄러지지 않도록 걸음부터 멈춥니다. */
-  protected catRun(script: Script) {
+  catRun(script: Script) {
     this.cat.pace = 0;
     this.its.run(script);
   }
   /** 고개부터 돌리고 몸이 따라 돕니다. */
-  protected *turn(to: number): Script {
+  *turn(to: number): Script {
     const { cat } = this;
     const face = to > cat.x ? 1 : -1;
     if (face === cat.face) return;
@@ -639,7 +639,7 @@ export class Cover {
     yield 0.2;
   }
   /** 웅크렸다가 뛰어 내려앉습니다. 몸을 펴고, 모으고, 앞발부터 딛는 순서가 뛰는 시간에 맞춰 이어집니다. */
-  protected *hop(x: number, y: number, { over = 12, ready = 0.3, letter = -1 } = {}): Script {
+  *hop(x: number, y: number, { over = 12, ready = 0.3, letter = -1 } = {}): Script {
     const { cat } = this;
     if (Math.abs(x - cat.x) > 4) yield* this.turn(x);
     cat.track = null;
@@ -662,7 +662,7 @@ export class Cover {
     yield 0.2;
   }
   /** 앞발로 허공을 휙 할큅니다. */
-  protected *swat(n: number, letter = -1): Script {
+  *swat(n: number, letter = -1): Script {
     const { cat } = this;
     cat.to('bat', 0.28);
     yield 0.26;
@@ -1236,7 +1236,7 @@ export class Cover {
     this.on.gone?.();
   }
 
-  protected pop(x: number, y: number) {
+  pop(x: number, y: number) {
     this.flash = { at: this.t, x, y };
   }
   /** 마우스가 움직이면 눈이 먼저 가고 고개가 따라갑니다. 다른 일을 하는 중이면 못 본 체합니다. */

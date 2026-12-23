@@ -30,7 +30,7 @@ const VERT = `#version 300 es
 in vec2 p; in vec2 t; in vec4 c; in float s; out vec2 uv; out vec4 col; flat out int sheet;
 void main() { gl_Position = vec4(p, 0., 1.); uv = t; col = c; sheet = int(s); }`;
 const FRAG = `#version 300 es
-precision mediump float; in vec2 uv; in vec4 col; flat in int sheet; out vec4 o; uniform sampler2D a, b;
+precision mediump float; in vec2 uv; in vec4 col; flat in int sheet; out vec4 o; uniform sampler2D a, b; uniform vec4 lens;
 void main() {
   vec4 x = texture(a, uv, -.7), y = texture(b, uv, -.7);
   int kind = sheet & 3;
@@ -38,6 +38,7 @@ void main() {
   if ((sheet & 4) != 0) q.rgb = vec3(q.a); // 한 가지 색의 그림자
   if ((sheet & 16) != 0) q.rgb = mix(q.rgb, vec3(q.a), .11); // 검은 옷에도 빛이 얹혀 어둠과 갈라집니다
   o = vec4(q.rgb * col.rgb, (sheet & 8) != 0 ? 0. : q.a) * col.a;
+  if (lens.z > 0.) o *= smoothstep(1., .985, length((gl_FragCoord.xy - lens.xy) / lens.zw)); // 둥근 창 안만 남깁니다
 }`;
 const FULL = `#version 300 es
 out vec2 uv; uniform vec2 part; void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); uv = p * part; gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
@@ -159,6 +160,7 @@ export class Painter {
   private m = 0;
   private mat: Mat = [1, 0, 0, 1, 0, 0];
   private stack: Mat[] = [];
+  private lenses: { from: number; to: number; at: [number, number, number, number] }[] = []; // 둥근 창 안에만 찍을 구간
   private fbo: WebGLFramebuffer;
   private sheet: WebGLTexture;
   private vao: WebGLVertexArrayObject;
@@ -258,6 +260,7 @@ export class Painter {
     }
     this.box = { x, y, k };
     this.n = this.m = 0;
+    this.lenses = [];
     this.area = [1, 1, -1, -1];
     this.fade = 1;
     this.wash = WHITE;
@@ -280,7 +283,19 @@ export class Painter {
     gl.bindVertexArray(this.vao);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data.subarray(0, this.n * STRIDE));
     gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, this.index.subarray(0, this.m));
-    gl.drawElements(gl.TRIANGLES, this.m, gl.UNSIGNED_INT, 0);
+    const lens = gl.getUniformLocation(this.prog, 'lens');
+    const strike = (from: number, to: number, [x, y, rx, ry]: readonly number[]) => {
+      if (to <= from) return;
+      gl.uniform4f(lens, ((x + 1) / 2) * W, ((y + 1) / 2) * H, (rx / 2) * W, (ry / 2) * H);
+      gl.drawElements(gl.TRIANGLES, to - from, gl.UNSIGNED_INT, from * 4);
+    };
+    let done = 0;
+    for (const { from, to, at } of this.lenses) {
+      strike(done, from, [0, 0, 0, 0]);
+      strike(from, to, at);
+      done = to;
+    }
+    strike(done, this.m, [0, 0, 0, 0]);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(paste);
@@ -315,6 +330,13 @@ export class Painter {
     gl.disable(gl.SCISSOR_TEST);
   }
 
+  /** 안에서 그리는 것을 타원 창 안에만 보이게 합니다. 겹쳐 쓰거나 halo 안에서 쓰지 않습니다. */
+  clip(x: number, y: number, rx: number, ry: number, draw: () => void) {
+    const [a, b, c, d, e, f] = this.mat;
+    const from = this.m;
+    draw();
+    this.lenses.push({ from, to: this.m, at: [a * x + c * y + e, b * x + d * y + f, Math.hypot(a, c) * rx, Math.hypot(b, d) * ry] });
+  }
   /** 안에서 그리는 것을 통째로 옮기고 돌립니다. */
   group(x: number, y: number, deg: number, sx: number, sy: number, draw: () => void) {
     this.stack.push(this.mat);

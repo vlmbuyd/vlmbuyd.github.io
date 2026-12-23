@@ -176,6 +176,138 @@ for name, d, w in (
     PIECES[name] = ((-w - 1, -7, w + 1, 7), 60, draw)
 
 
+circle = lambda x, y, a, b=None, n=30, a0=0, a1=6.3: u([(x + a * np.cos(t), y + (b or a) * np.sin(t)) for t in np.linspace(a0, a1, n)])
+BLUSH, FROST, FOREST = (226, 142, 150), (150, 178, 222), (120, 154, 128)
+
+
+@piece('bowl', (-24, -8, 24, 22), 51)
+def _(s):
+    """라면 그릇. (0, 0)은 그릇 입의 가운데입니다."""
+    block(s, 'M-21 0C-20 9 -13 16.500 -7 18L7 18C13 16.500 20 9 21 0C14 3.500 -14 3.500 -21 0Z', (196, 92, 78), 6)
+    ink(s, 'M-19 5.500C-10 9 10 9 19 5.500', 3.4)
+    for x in (-13, -4.5, 4.5, 13):
+        ink(s, f'M{x - 2.4} 11.400L{x} 9.200L{x + 2.4} 11.400', 2.6)
+    block(s, 'M-7 17.500L7 17.500L6 20.500L-6 20.500Z', (196, 92, 78), 4)
+    q = circle(0, 0, 21, 4.6)
+    s.fill(q, color=(222, 164, 98))
+    s.line(q, 5, taper=(0, 0))
+    for i, y in enumerate((-1.6, 0.2, 2)):
+        ink(s, f'M{-15 + i * 2} {y}C{-8 + i} {y - 2.400} {-3} {y + 2.200} {3} {y - 0.500}C{8} {y - 2} {12} {y + 1} {15 - i} {y - 0.500}', 1.9, press=0.4)
+    for x, y in ((-9, -1), (8, 1.4), (12, -1)):
+        s.fill(circle(x, y, 1.5, 0.9, 10), color=FOREST)
+
+
+@piece('naru', (-8, -7, 8, 7), 52)
+def _(s):
+    """어묵 한 조각"""
+    q = u([((5.6 + 0.7 * np.cos(a * 9)) * np.cos(a), (4.8 + 0.6 * np.cos(a * 9)) * np.sin(a)) for a in np.linspace(0, 6.3, 70)])
+    s.fill(q, smooth=False)
+    s.line(q, 4, taper=(0, 0))
+    s.tint(circle(0.4, 0, 2.6, 2.2, 20), BLUSH, smooth=False)
+    ink(s, 'M0 0C1.600 -0.800 1.800 1.400 0 1.400C-2.400 1.200 -2.200 -2 0.600 -2.200C2.800 -2.200 3.400 0 3 1.400', 2)
+
+
+def frame(s, x0, y0, x1, y1, w):
+    for a, b, c, d in ((x0, y0, x1, y0), (x1, y0, x1, y1), (x1, y1, x0, y1), (x0, y1, x0, y0)):
+        ink(s, f'M{a} {b}L{c} {d}', w, taper=(0, 0))
+
+
+@piece('camera', (-17, -16, 19, 12), 53)
+def _(s):
+    """즉석 카메라. 렌즈가 오른쪽을 보고, 왼쪽 위가 눈을 대는 창입니다."""
+    block(s, 'M-6 -8L-5 -13L4 -13L5 -8Z', (62, 58, 68), 4.6)
+    block(s, 'M-15.500 -7L-12 -7L-12 -2L-15.500 -2Z', (62, 58, 68), 3.6)
+    block(s, 'M-12 -8L9 -8L9 9L-12 9Z', OAT, 0)
+    block(s, 'M-12 1L9 1L9 9L-12 9Z', (112, 148, 168), 0)
+    frame(s, -12, -8, 9, 9, 5.4)
+    ink(s, 'M-12 1L9 1', 3.2, taper=(0, 0))
+    block(s, 'M9 -5.500L15 -6.500L15 5L9 4Z', (62, 58, 68), 5)
+    s.fill(circle(4.6, -3.6, 1.7, n=14), color=(208, 84, 74))
+    ink(s, 'M-9 5.500L5 5.500', 3.2, taper=(0, 0))
+
+
+@piece('photo', (-11, -13, 11, 14), 54)
+def _(s):
+    """막 나온 즉석 사진의 틀. 안쪽은 어둡습니다."""
+    block(s, 'M-9 -11L9 -11L9 12L-9 12Z', None, 0)
+    block(s, 'M-7 -9L7 -9L7 5.500L-7 5.500Z', (92, 88, 96), 0)
+    frame(s, -9, -11, 9, 12, 4.4)
+    frame(s, -7, -9, 7, 5.5, 2.2)
+
+
+@piece('shot', (-7.5, -9.500, 7.5, 6), 55)
+def _(s):
+    """사진 속에 떠오르는 고양이"""
+    block(s, 'M-7 -9L7 -9L7 5.500L-7 5.500Z', (240, 206, 150), 0)
+    s.fill(u([(-4.6, 5.5), (-4.8, 0), (-5, -7), (-2.2, -3.6), (2.2, -3.6), (5, -7), (4.8, 0), (4.6, 5.5)]), black=True)
+    for x in (-2, 2):
+        s.fill(circle(x, -0.6, 1.25, n=14))
+        s.fill(circle(x + 0.2, -0.4, 0.55, n=10), black=True)
+    s.tint(u([(-4.4, 3.6), (4.4, 3.6), (4.2, 5.4), (-4.2, 5.4)]), OCHRE, smooth=False)
+
+
+@piece('ball', (-10, -10, 10, 10), 56)
+def _(s):
+    """털실 뭉치"""
+    q = circle(0, 0, 8)
+    s.fill(q, color=(206, 112, 96))
+    s.line(q, 5.4, taper=(0, 0))
+    for k in (-4.5, -1.5, 1.5, 4.5):
+        ink(s, f'M{-6.4 + abs(k) * 0.3} {k - 1}C-2 {k - 3.4} 3 {k - 2.6} {6.4 - abs(k) * 0.3} {k + 1}', 2.4, press=0.4)
+    ink(s, 'M-3 -6.800C-6 -2 -5 3 -1.500 7M2 -7.400C-1 -3 0 3 3.500 6.600', 2.4)
+
+
+@piece('hat', (-13, -15, 13, 6), 57)
+def _(s):
+    """고양이 털모자. (0, 0)이 정수리에 닿는 자리입니다."""
+    block(s, 'M-9 0C-9 -7 -5 -10 0 -10C5 -10 9 -7 9 0Z', (206, 112, 96), 5.4)
+    for x in (-5, -1.7, 1.7, 5):
+        ink(s, f'M{x} -1C{x * 1.05} -5 {x * 0.8} -7 {x * 0.6} -9', 2.2, press=0.4)
+    block(s, 'M-10 -1.500C-4 0 4 0 10 -1.500L10 2.500C4 4.200 -4 4.200 -10 2.500Z', OAT, 5)
+    for x in range(-7, 8, 3):
+        ink(s, f'M{x} -0.200L{x} 3', 2, taper=(0, 0))
+    q = u([((3.2 + 0.5 * np.cos(a * 8)) * np.cos(a), -11.4 + (3 + 0.5 * np.cos(a * 8)) * np.sin(a)) for a in np.linspace(0, 6.3, 50)])
+    s.fill(q, color=OAT, smooth=False)
+    s.line(q, 3.6, taper=(0, 0))
+
+
+@piece('soap', (-8, -14, 8, 10), 58)
+def _(s):
+    """비눗물 통"""
+    block(s, 'M-5.500 -7L5.500 -7L6 8L-6 8Z', FROST, 5.4)
+    block(s, 'M-5.800 -10L5.800 -10L5.800 -6.500L-5.800 -6.500Z', (232, 146, 170), 4.4)
+    q = circle(0, -10.4, 5.4, 1.7, 20)
+    s.fill(q, color=(92, 88, 96))
+    s.line(q, 3, taper=(0, 0))
+    q = circle(0, 1, 3, n=16)
+    s.fill(q)
+    s.line(q, 2.2, taper=(0, 0))
+
+
+@piece('starlet', (-9, -9, 9, 9), 59)
+def _(s):
+    q = u([((7.4 if i % 2 == 0 else 3.5) * np.sin(i * np.pi / 5), -(7.4 if i % 2 == 0 else 3.5) * np.cos(i * np.pi / 5)) for i in range(11)])
+    s.fill(q, color=(250, 208, 116), smooth=False)
+    s.line(q, 4.4, taper=(0, 0))
+    ink(s, 'M-2.400 -1.500L-0.600 -4.400', 2)
+
+
+@piece('crayon', (-3, -26, 5, 3), 60)
+def _(s):
+    """색연필. (0, 0)이 심 끝입니다."""
+    block(s, 'M-1.900 -5L1.900 -5L1.900 -23L-1.900 -23Z', (112, 148, 208), 4)
+    block(s, 'M-1.900 -5L0 0L1.900 -5Z', OAT, 3.4)
+    s.fill(u([(-0.8, -2), (0, 0.4), (0.8, -2)]), black=True, smooth=False)
+
+
+@piece('sketch', (-3, -26, 38, 3), 61)
+def _(s):
+    """스케치북의 펼친 면. 화면에서 비스듬히 눕힙니다."""
+    block(s, 'M0 0L34 0L34 -23L0 -23Z', None, 5.4)
+    for x in range(2, 34, 4):
+        ink(s, f'M{x} -21.500C{x - 0.6} -25 {x + 2} -25 {x + 1.4} -21.500', 2.2, taper=(0, 0))
+
+
 def main():
     art = []
     for name, (b, seed, f) in PIECES.items():
