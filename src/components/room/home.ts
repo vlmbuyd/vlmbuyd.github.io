@@ -35,6 +35,7 @@ const PLAN: [SceneName, View | undefined, ...string[]][] = [
   ['kitchen', undefined, 'mischief'],
   ['bare', undefined, 'dream'],
   ['music', undefined, 'focus'],
+  ['window', 'day', 'code', 'fishbowl'],
 ];
 /** 몸짓을 바로 부를 때(?act=) 어울리는 배경 */
 const WHERE: Record<string, number> = Object.fromEntries(PLAN.flatMap(([, , ...acts], i) => acts.filter((a) => a !== 'code').map((a) => [a, i])));
@@ -106,6 +107,8 @@ export class Home extends Cover {
 
   /** 고양이가 내 등 뒤로 지나가는 동안. 다리와 몸이 고양이를 가립니다. */
   behind = false;
+  /** 고양이가 어항에 담긴 동안. 몸이 어항 모양이라 acts.ts 의 장면이 대신 그립니다. */
+  poured = false;
 
   constructor(readonly back: Scenery) {
     super();
@@ -1070,7 +1073,7 @@ export class Home extends Cover {
     me.draw(p);
     if (this.aside) this.book(p);
     if (this.kernel && me.hand === 'hand-type') p.sprite('kernel', me.v.mx + 7, me.v.my - 7, 20, 0.8);
-    if (!this.onLap && !this.behind) cat.draw(p);
+    if (!this.onLap && !this.behind && !this.poured) cat.draw(p);
     this.layer(p, 'front');
     if (toy.v.on > 0.02) this.feather(p);
     if (this.moth.v.on > 0.08) this.flutter(p);

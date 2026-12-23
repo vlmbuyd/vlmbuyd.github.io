@@ -153,6 +153,15 @@ export class Cat {
     this.slow = true;
     this.blink = 0;
   }
+  /** 눈을 빠르게 한 번 깜빡입니다. */
+  bat() {
+    this.slow = false;
+    this.blink = 0;
+  }
+  /** 몸 없이 머리만 그립니다. 어항에 담긴 고양이처럼 몸을 따로 그릴 때 씁니다. */
+  mask(p: Painter, x: number, y: number, deg = 0, sx = 1, sy = 1) {
+    p.group(x, y, deg, this.k * sx, this.k * sy, () => this.head(p, [0, 0], 1));
+  }
 
   step(dt: number) {
     this.t += dt;
