@@ -8,13 +8,26 @@
   --spine: clamp(46px, (100cqw - var(--extension) - (var(--count) - 1) * var(--gap)) / var(--count), 70px);
   --open: min(100cqw, var(--spine) + var(--extension));
   position: relative;
-  display: flex;
   --rail-height: clamp(224px, 26cqw, 292px);
   height: var(--rail-height);
-  gap: var(--gap);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
+}
+
+.track {
+  display: flex;
+  gap: var(--gap);
+  width: max-content;
+  min-width: 100%;
+  height: 100%;
+  overflow: clip;
+}
+/* 책이 많아지면 책등을 좁히는 대신 옆으로 이어 꽂고, 부드럽게 밀어 봅니다. 움직임은 useGlide 가 맡습니다. */
+@container (min-width: 621px) {
+  .strip[data-long] {
+    --spine: 84px;
+  }
 }
 
 .strip::-webkit-scrollbar {
@@ -316,8 +329,9 @@
   }
   @container (min-width: 1010px) {
     /* 도중에 방향을 바꿔도 늘어나는 사진끼리 남은 폭을 나눠 씁니다. */
-    .strip {
-      max-width: calc(var(--count) * var(--spine) + (var(--count) - 1) * var(--gap) + var(--extension));
+    .track {
+      width: calc(var(--count) * var(--spine) + (var(--count) - 1) * var(--gap) + var(--extension));
+      min-width: 0;
     }
     .book {
       flex: 0 0 var(--spine);
@@ -359,8 +373,10 @@
   --rail-height: clamp(236px, 30cqw, 336px);
   --spine: max(52px, 58cqw / max(1, var(--count) - 1) - var(--gap));
   --open: 42cqw;
-  max-width: none;
   margin-top: var(--space-5);
+}
+.shelf[data-kind='year'] .track {
+  width: 100%;
 }
 @media (prefers-reduced-motion: no-preference) {
   @container (min-width: 1010px) {

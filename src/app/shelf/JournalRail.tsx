@@ -2,9 +2,10 @@
 
 import { lineBreaks } from '@/components/Lines';
 import Link from 'next/link';
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { vars } from '@/lib/css';
 import { underlinePath } from '@/lib/handmark';
+import { useGlide } from './useGlide';
 import s from './JournalRail.module.css';
 
 export type RailEntry = {
@@ -32,6 +33,8 @@ const number = (n: number) => String(n).padStart(2, '0');
 const HOVER_DELAY = 90;
 /** 연도는 사진이 크게 바뀌므로 조금 더 머문 뒤에 펼칩니다. */
 const YEAR_HOVER_DELAY = 130;
+/** 이보다 많으면 책등을 좁히지 않고 넉넉한 폭으로 두어 옆으로 밀어 봅니다. */
+const LONG = 10;
 
 type Props = {
   entries: RailEntry[];
@@ -47,6 +50,7 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
   const [selected, setSelected] = useState(initialIndex);
   const years = kind === 'year';
   const strip = useRef<HTMLDivElement>(null);
+  const shelf = useRef<HTMLDivElement>(null);
   const timer = useRef<number | undefined>(undefined);
   const order = entries.flatMap((entry, i) => entry.empty ? [] : [i]);
   const active = order.includes(selected) ? selected : order[order.length - 1];
@@ -56,24 +60,7 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  useLayoutEffect(() => {
-    const rail = strip.current;
-    if (!rail) return;
-    const reveal = () => {
-      if (rail.scrollWidth <= rail.clientWidth) return;
-      const book = rail.children[active] as HTMLElement | undefined;
-      if (!book) return;
-      const start = book.offsetLeft;
-      const end = start + book.offsetWidth;
-      // 책등을 펼쳐도 위아래로 읽던 위치는 그대로 둡니다.
-      if (start < rail.scrollLeft) rail.scrollTo({ left: start, behavior: 'smooth' });
-      else if (end > rail.scrollLeft + rail.clientWidth) rail.scrollTo({ left: end - rail.clientWidth, behavior: 'smooth' });
-    };
-    reveal();
-    const observer = new ResizeObserver(reveal);
-    observer.observe(rail);
-    return () => observer.disconnect();
-  }, [active]);
+  const glide = useGlide({ strip, track: shelf, active, intro: !years, onRest: (i) => order.includes(i) && setSelected(i) });
 
   if (!order.length) return null;
   const current = entries[active];
@@ -141,67 +128,69 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
           {current.excerpt && <p id={'intro-' + current.id} data-page-field={current.id + '년 소개'}>{lineBreaks(current.excerpt)}</p>}
         </div>
       )}
-      <div className={s.strip} ref={strip} style={vars({ '--count': entries.length })} onPointerLeave={() => window.clearTimeout(timer.current)}>
-        {entries.map(({ id, href, title, label, excerpt, picture, cover, number: no, empty }, i) => empty ? (
-          <span key={id} className={s.book} data-empty onPointerEnter={() => window.clearTimeout(timer.current)}>
-            <span className={s.spine}><span>{no}<span className="sr-only">년 기록 없음</span></span></span>
-          </span>
-        ) : (
-          <Link
-            key={id}
-            href={href}
-            prefetch={years ? false : undefined}
-            onNavigate={() => onVisit?.(id)}
-            data-ph={track}
-            data-ph-index={i}
-            className={s.book}
-            data-open={active === i}
-            aria-label={[label, title].filter(Boolean).join(' ')}
-            aria-describedby={active === i && excerpt ? 'intro-' + id : undefined}
-            onPointerEnter={(e) => {
-              // 키보드로 책을 펼칠 때 정지한 포인터 아래의 책이 다시 열리지 않게 합니다.
-              window.clearTimeout(timer.current);
-              if (e.pointerType !== 'mouse' || i === active) return;
-              timer.current = window.setTimeout(() => setSelected(i), years ? YEAR_HOVER_DELAY : HOVER_DELAY);
-            }}
-            onFocus={(e) => {
-              if (e.currentTarget.matches(':focus-visible')) open(i);
-            }}
-            onKeyDown={(e) => {
-              const pos = order.indexOf(i);
-              const target = { ArrowLeft: order[pos - 1], ArrowRight: order[pos + 1], Home: order[0], End: order.at(-1) }[e.key];
-              if (target === undefined || e.altKey || e.metaKey || e.ctrlKey) return;
-              e.preventDefault();
-              const link = strip.current?.children[target] as HTMLElement | undefined;
-              if (years && !link?.offsetWidth) {
-                open(target);
-                requestAnimationFrame(() => link?.focus({ preventScroll: true }));
-              } else {
-                link?.focus({ preventScroll: true });
-              }
-            }}
-          >
-            <div className={s.picture} data-cover={cover || undefined} aria-hidden="true">
-              {kind === 'book' || cover ? (
-                <>
-                  <div className={s.backdrop}>{picture}</div>
-                  <div className={s.front}>{picture}</div>
-                </>
-              ) : (
-                picture
-              )}
-            </div>
-            {no && !cover && !years && (
-              <span className={s.openNumber} aria-hidden="true">
-                {no}
-              </span>
-            )}
-            <span className={s.spine} aria-hidden="true">
-              <span>{no ?? number(i + 1)}</span>
-              <strong>{title.replace(/^[\d-]+주차:\s*/, '')}</strong>
+      <div className={s.strip} ref={strip} data-long={(!years && entries.length >= LONG) || undefined} style={vars({ '--count': entries.length })} onPointerLeave={() => window.clearTimeout(timer.current)}>
+        <div className={s.track} ref={shelf}>
+          {entries.map(({ id, href, title, label, excerpt, picture, cover, number: no, empty }, i) => empty ? (
+            <span key={id} className={s.book} data-empty onPointerEnter={() => window.clearTimeout(timer.current)}>
+              <span className={s.spine}><span>{no}<span className="sr-only">년 기록 없음</span></span></span>
             </span>
-          </Link>
-        ))}
+          ) : (
+            <Link
+              key={id}
+              href={href}
+              prefetch={years ? false : undefined}
+              onNavigate={() => onVisit?.(id)}
+              data-ph={track}
+              data-ph-index={i}
+              className={s.book}
+              data-open={active === i}
+              aria-label={[label, title].filter(Boolean).join(' ')}
+              aria-describedby={active === i && excerpt ? 'intro-' + id : undefined}
+              onPointerEnter={(e) => {
+                // 키보드로 책을 펼칠 때 정지한 포인터 아래의 책이 다시 열리지 않게 합니다.
+                window.clearTimeout(timer.current);
+                if (e.pointerType !== 'mouse' || i === active || glide.moving()) return;
+                timer.current = window.setTimeout(() => setSelected(i), years ? YEAR_HOVER_DELAY : HOVER_DELAY);
+              }}
+              onFocus={(e) => {
+                if (e.currentTarget.matches(':focus-visible')) open(i);
+              }}
+              onKeyDown={(e) => {
+                const pos = order.indexOf(i);
+                const target = { ArrowLeft: order[pos - 1], ArrowRight: order[pos + 1], Home: order[0], End: order.at(-1) }[e.key];
+                if (target === undefined || e.altKey || e.metaKey || e.ctrlKey) return;
+                e.preventDefault();
+                const link = shelf.current?.children[target] as HTMLElement | undefined;
+                if (years && !link?.offsetWidth) {
+                  open(target);
+                  requestAnimationFrame(() => link?.focus({ preventScroll: true }));
+                } else {
+                  link?.focus({ preventScroll: true });
+                }
+              }}
+            >
+              <div className={s.picture} data-cover={cover || undefined} aria-hidden="true">
+                {kind === 'book' || cover ? (
+                  <>
+                    <div className={s.backdrop}>{picture}</div>
+                    <div className={s.front}>{picture}</div>
+                  </>
+                ) : (
+                  picture
+                )}
+              </div>
+              {no && !cover && !years && (
+                <span className={s.openNumber} aria-hidden="true">
+                  {no}
+                </span>
+              )}
+              <span className={s.spine} aria-hidden="true">
+                <span>{no ?? number(i + 1)}</span>
+                <strong>{title.replace(/^[\d-]+주차:\s*/, '')}</strong>
+              </span>
+            </Link>
+          ))}
+        </div>
       </div>
       {!years && (
         <div className={s.preview} key={current.id}>
