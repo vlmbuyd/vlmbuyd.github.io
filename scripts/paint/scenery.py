@@ -320,10 +320,6 @@ def _(d):
             d.line([(x, yy - s * 0.4), (x + np.cos(a) * s * 0.6, yy + np.sin(a) * s * 0.2), (x + np.cos(a) * s, yy + np.sin(a) * s * 0.6)], 0.85, (176, 200, 172) if r.random() < 0.6 else CHALK, 0.62, 0.35)
     for a, b, y0, sag in ((-14, 17, -146, 6), (-27, 26, -112, 8), (-36, 37, -74, 9), (-44, 45, -34, 9)):  # 감아 내린 줄
         d.line([(cx + a, y0), (cx + (a + b) / 2, y0 + sag + 3), (cx + b, y0 - 5)], 1.2, OCHRE, 0.85)
-    for x, y, c, s in ((-9, -128, ROSE, 3.2), (11, -120, SKY, 2.9), (-19, -92, CLAY, 3.6), (6, -90, OCHRE, 3.3), (23, -84, LAV, 3.2), (-30, -50, SKY, 3.7), (-6, -52, ROSE, 3.8), (17, -54, CLAY, 3.4), (35, -44, OCHRE, 3.5), (-18, -20, LAV, 3.5), (15, -20, SKY, 3.5)):
-        d.wash(ring(cx + x, y, s), c, 0.92)
-        d.shut(ring(cx + x, y, s, n=16)[:-1], 0.85)
-        d.line([(cx + x - s * 0.4, y - s * 0.4), (cx + x - s * 0.1, y - s * 0.6)], 0.8, (255, 255, 255))
     star = [(cx + (9.5 if i % 2 == 0 else 4.2) * np.sin(i * np.pi / 5), -190 - (9.5 if i % 2 == 0 else 4.2) * np.cos(i * np.pi / 5)) for i in range(10)]
     d.wash(star, OCHRE, 0.95)
     d.shut(star, 1.1, smooth=False)
@@ -337,6 +333,25 @@ def _(d):
             d.shut([(m, -h - 1), (m + s * 6, -h - 7), (m + s * 7, -h - 2)], 0.9)
     SPOTS['tree'] = [[round(cx + x, 1), y] for x, y in ((-12, -143), (3, -138.5), (14, -148), (-24, -107), (-9, -103), (8, -104), (23, -114), (-33, -69), (-17, -64), (2, -63), (20, -68), (34, -77), (-41, -29), (-24, -24), (-3, -22), (18, -25), (39, -36))]
     SPOTS['star'] = [cx, -190]
+
+
+def ball(i, x, y, c, s, string):
+    """트리의 방울. 고양이가 툭 치면 흔들리도록 하나씩 따로 그립니다. 실의 끝이 매달린 자리입니다."""
+    SPOTS.setdefault('balls', []).append([x, y, string + s])
+
+    @piece(f'ball{i}', (x - 6, y - s - string - 1, x + 6, y + 6), 50 + i)
+    def _(d):
+        d.line([(x, y - s - string), (x + 0.3, y - s - string / 2), (x, y - s)], 0.6, alpha=0.8, taper=(0, 0))
+        d.line([(x - 1.1, y - s - 0.4), (x + 1.1, y - s - 0.4)], 1.7, OCHRE, 0.95, taper=(0, 0))
+        d.wash(ring(x, y, s), SHADE, 0.9)
+        d.wash(ring(x, y, s), c, 0.92)
+        d.shut(ring(x, y, s, n=16)[:-1], 0.85)
+        d.line([(x - s * 0.4, y - s * 0.4), (x - s * 0.1, y - s * 0.6)], 0.8, (255, 255, 255))
+
+
+# 앞의 둘은 고양이의 앞발이 닿는 자리에 있습니다(home.ts 의 tap)
+for i, (x, y, c, s, string) in enumerate(((177.5, -38, SKY, 4, 6), (165, -19, LAV, 3.6, 4.5), (175, -128, ROSE, 3.2, 2.5), (195, -120, SKY, 2.9, 2.5), (165, -92, CLAY, 3.6, 2.5), (190, -90, OCHRE, 3.3, 2.5), (207, -84, LAV, 3.2, 2.5), (154, -50, OCHRE, 3.5, 2.5), (183, -58, ROSE, 3.6, 2.5), (201, -54, CLAY, 3.4, 2.5), (219, -44, OCHRE, 3.5, 2.5), (199, -20, SKY, 3.5, 2.5))):
+    ball(i, x, y, c, s, string)
 
 
 @piece('bulbs', (-34, -226, 238, -172), 10)

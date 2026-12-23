@@ -143,6 +143,8 @@ export class Scenery {
   /** 붓이 지나간 만큼. 지우는 동안에는 off 가 오릅니다. 멈춘 그림에서 이어지도록 침대와 창문은 처음부터 그려져 있습니다. */
   private things = Object.fromEntries((Object.keys(data.pieces) as Thing[]).map((k) => [k, { on: +(k === 'bed' || SCENES.window.includes(k as never)), off: 0 }])) as Record<Thing, State>;
   readonly loose: Record<keyof typeof CUPS, Loose> = { cup1: { x: 0, y: 0, deg: 0 }, cup2: { x: 0, y: 0, deg: 0 }, cup3: { x: 0, y: 0, deg: 0 } };
+  /** 트리의 방울이 흔들린 각도와 빠르기 */
+  private balls = data.spots.balls.map(() => ({ deg: 0, v: 0 }));
   private queue: Thing[] = [];
   private from: View = 'night';
   private view: View = 'night';
@@ -176,8 +178,25 @@ export class Scenery {
   get rolling() {
     return this.things.screen.on > 0.72 && !this.things.screen.off;
   }
+  /** 트리의 방울을 툭 칩니다. 가까이 매달린 방울도 가지를 따라 조금 흔들립니다. */
+  knock(i: number, force: number) {
+    const [x, y] = data.spots.balls[i];
+    data.spots.balls.forEach(([bx, by], j) => {
+      this.balls[j].v -= force * (i === j ? 1 : 0.3 * Math.max(0, 1 - Math.hypot(bx - x, by - y) / 48));
+    });
+  }
+  /** 방울이 지금 있는 자리 */
+  ball(i: number): [number, number] {
+    const [x, y, long] = data.spots.balls[i];
+    const a = (this.balls[i].deg * Math.PI) / 180;
+    return [x - Math.sin(a) * long, y - long * (1 - Math.cos(a))];
+  }
   step(dt: number) {
     this.t += dt;
+    for (const b of this.balls) {
+      b.v += (-Math.sin((b.deg * Math.PI) / 180) * 1900 - b.v * 1.05) * dt;
+      b.deg += b.v * dt;
+    }
     if (this.rolling) this.reel.step(dt);
     this.turn = Math.min(1, this.turn + dt / 4.5);
     if (!this.things.kitchen.on) for (const c of Object.values(this.loose)) c.x = c.y = c.deg = 0; // 부엌이 지워지면 컵도 제자리로 돌아갑니다
@@ -346,6 +365,12 @@ export class Scenery {
     if (things.hearth.on) glow(183, -44, 84, [1, 0.58, 0.3], (0.3 + 0.04 * Math.sin(t * 5.3) + 0.03 * Math.sin(t * 8.9)) * lit('hearth'), 1.7);
     for (const name of ['shelf', 'posters', 'screen', 'moon', 'window', 'pots', 'plant', 'lamp', 'tree', 'bulbs', 'clouds', 'beam', 'sketches', 'washing', 'kitchen', 'snaps', 'hearth', 'bed'] as const) piece(name);
     for (const [name, from] of Object.entries(CUPS) as [keyof typeof CUPS, number][]) piece(name, { on: (things.kitchen.on - from) / (1 - from), off: things.kitchen.off }, this.loose[name]);
+    if (things.tree.on)
+      this.balls.forEach(({ deg }, i) => {
+        const [bx, by] = this.ball(i);
+        const from = 0.5 + ((i * 5) % 12) * 0.03;
+        piece(`ball${i}` as Thing, { on: clamp((things.tree.on - from) / 0.16), off: things.tree.off }, { x: bx - data.spots.balls[i][0], y: by - data.spots.balls[i][1], deg });
+      });
     if (things.hearth.on) {
       const on = lit('hearth', 0.7);
       const at = use('FIRE');

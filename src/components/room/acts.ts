@@ -45,6 +45,10 @@ function road(pts: Pt[]) {
   return { get, length: far[far.length - 1], mark: mark.map((m) => far[m]) };
 }
 
+/** 막대나 낚싯대를 쥔 자리(손목에서)와, 손이 향한 쪽에서 막대가 선 각도 */
+export const GRIP: Pt = [13, -5];
+export const ROD = -56;
+
 export abstract class Act {
   t = 0;
   constructor(protected h: Home) {}
@@ -425,29 +429,30 @@ class Fishing extends Act {
     const { h } = this;
     const { me, cat } = h;
     yield* h.shut();
-    this.hands('hand-fist', 'hand-cup');
+    this.hands('hand-wand', 'hand-cup');
+    me.hold = (p) => this.pole(p);
     me.overLap = false;
     me.to({ ...CROSS, tilt: 0, curve: 18, head: -4, mx: 12, my: -50, ma: 150, nx: 77, ny: -40, na: -20 }, 0.9);
     yield 0.8;
     this.jar.to({ on: 1 }, 0.5);
     this.rod.to({ on: 1 }, 0.4);
-    me.to({ mx: 70, my: -66, ma: -20 }, 0.8);
+    me.to({ mx: 70, my: -66, ma: 16 }, 0.8);
     h.catRun(this.stare());
     yield 1;
     for (const [i, star] of this.sky.entries()) {
       this.eye(star.at, 0.5);
       yield 0.5;
       // 낚싯대를 뒤로 젖혔다가 던집니다
-      me.to({ mx: 58, my: -78, ma: -66, tilt: -6 }, 0.55);
+      me.to({ mx: 58, my: -78, ma: -28, tilt: -6 }, 0.55);
       this.rod.to({ flick: -1 }, 0.5);
       yield 0.6;
-      me.to({ mx: 80, my: -70, ma: -14, tilt: 7 }, 0.26);
+      me.to({ mx: 80, my: -70, ma: 24, tilt: 7 }, 0.26);
       this.rod.to({ flick: 0.7 }, 0.2);
       yield 0.12;
       this.hook.to({ x: star.at[0], y: star.at[1] + 9 }, 0.75, 0.12);
       yield 0.3;
       this.rod.to({ flick: 0 }, 0.7, 0.3);
-      me.to({ mx: 76, my: -66, ma: -24, tilt: 2 }, 0.8);
+      me.to({ mx: 76, my: -66, ma: 14, tilt: 2 }, 0.8);
       yield i === 1 ? 1.5 : 0.95;
       for (let j = 0; j < 2; j++) {
         star.tug = 1; // 톡, 톡
@@ -457,14 +462,14 @@ class Fishing extends Act {
         yield 0.35;
       }
       me.to({ eye: 1.2, brow: 0.6 }, 0.2);
-      me.to({ mx: 64, my: -80, ma: -52, tilt: -8, curve: 13 }, 0.6);
+      me.to({ mx: 64, my: -80, ma: -14, tilt: -8, curve: 13 }, 0.6);
       this.rod.to({ bend: 1 }, 0.4);
       yield 0.65;
       h.pop(star.at[0], star.at[1]);
       star.state = 'hook';
       this.rod.to({ bend: 0.3 }, 0.4, 0.4);
       this.hook.to({ x: 100, y: -112 }, 1, 0.22);
-      me.to({ brow: 0, eye: 1, smile: 0.7, mx: 66, my: -76, ma: -36, tilt: 0 }, 0.9);
+      me.to({ brow: 0, eye: 1, smile: 0.7, mx: 66, my: -76, ma: 2, tilt: 0 }, 0.9);
       for (let s = 0; s < 1.1; s += 0.05) {
         this.eye([this.hook.v.x, this.hook.v.y + 20], 0.3);
         yield 0.05;
@@ -481,10 +486,12 @@ class Fishing extends Act {
     }
     // 병을 한참 들여다보다가, 뚜껑을 열어 하늘로 돌려보냅니다
     this.rod.to({ on: 0 }, 0.4);
-    this.hands('hand-type', 'hand-cup');
     me.to({ mx: 66, my: -44, ma: 6, head: 12, smile: 0.8, tilt: 6 }, 0.9);
     cat.flick();
-    yield 2.6;
+    yield 0.4;
+    this.hands('hand-type', 'hand-cup');
+    me.hold = null;
+    yield 2.2;
     this.jar.to({ tip: 1 }, 0.7);
     for (const star of this.sky) {
       star.state = 'home';
@@ -536,11 +543,24 @@ class Fishing extends Act {
       }
     }
   }
-  private end(): Pt {
+  private end(d = 56): Pt {
     const { bend, flick } = this.rod.v;
-    const a = (this.h.me.wrist - 18 + flick * 16) * DEG;
-    const [x, y] = [this.h.me.v.mx, this.h.me.v.my];
-    return [x + Math.cos(a) * 62 + bend * 9, y + Math.sin(a) * 62 + bend * 20];
+    const a = (this.h.me.wrist + ROD + flick * 16) * DEG;
+    const [x, y] = this.tip(...GRIP);
+    return [x + Math.cos(a) * d + (d > 0 ? bend * 9 : 0), y + Math.sin(a) * d + (d > 0 ? bend * 20 : 0)];
+  }
+  /** 낚싯대. 손 뒤에 그려 엄지와 검지 사이로 나옵니다. */
+  private pole(p: Painter) {
+    const { on, bend } = this.rod.v;
+    if (on < 0.03) return;
+    const { me } = this.h;
+    const old = p.fade;
+    p.fade = old * on;
+    const [e, b] = [this.end(), this.end(-13)];
+    const [x, y] = [me.v.mx, me.v.my];
+    const mid: Pt = [lerp(b[0], e[0], 0.55) - bend * 2, lerp(b[1], e[1], 0.55) - bend * 9];
+    p.group(0, 0, -me.wrist, 1, 1, () => p.ribbon('edge', run(12, (u) => [(1 - u) ** 2 * b[0] + 2 * u * (1 - u) * mid[0] + u * u * e[0] - x, (1 - u) ** 2 * b[1] + 2 * u * (1 - u) * mid[1] + u * u * e[1] - y]), (q) => lerp(1.5, 0.5, q)));
+    p.fade = old;
   }
   private star(p: Painter, i: number) {
     const s = this.sky[i];
@@ -575,11 +595,7 @@ class Fishing extends Act {
     if (on < 0.03) return;
     const old = p.fade;
     p.fade = old * on;
-    const [x, y] = [this.h.me.v.mx, this.h.me.v.my];
     const e = this.end();
-    const mid: Pt = [lerp(x, e[0], 0.55) - bend * 2, lerp(y, e[1], 0.55) - bend * 9];
-    const [bx, by] = this.tip(-6, 1);
-    p.ribbon('edge', run(12, (u) => [(1 - u) ** 2 * bx + 2 * u * (1 - u) * mid[0] + u * u * e[0], (1 - u) ** 2 * by + 2 * u * (1 - u) * mid[1] + u * u * e[1]]), (s) => lerp(1.5, 0.5, s));
     const { x: hx, y: hy } = this.hook.v;
     const slack = (1 - bend) * 12;
     p.ink(run(14, (u) => [lerp(e[0], hx, u) + Math.sin(u * Math.PI) * Math.sin(this.t * 1.7) * 2, lerp(e[1], hy, u) + Math.sin(u * Math.PI) * slack]), 0.36, { taper: 0, tint: CHALK });

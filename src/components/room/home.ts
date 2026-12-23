@@ -8,7 +8,7 @@
 import { CROSS, Cover, HOME, LEGS } from '@/app/about/puppet/cover';
 import { DEG, Springs, clamp, during, ease, lerp, rand, type Name, type Painter, type Pt, type Script } from '@/app/about/puppet/painter';
 import { SIT, lapOf, spark, zzz, type Hand, type Pose } from '@/app/about/puppet/person';
-import { ACTS, type Act } from './acts';
+import { ACTS, GRIP, ROD, type Act } from './acts';
 import type { Scenery, SceneName, View } from './scenery';
 
 /** [배경, 창밖, 차례로 할 일] */
@@ -709,15 +709,16 @@ export class Home extends Cover {
     this.petting = true;
     me.to({ mx: 8, my: -50, ma: 150, tilt: 0, head: -3 }, 0.8);
     yield 0.75;
-    me.hand = 'hand-fist';
+    me.hand = 'hand-wand' as Hand;
+    me.hold = (p) => this.stick(p);
     toy.set({ x: 118, y: -70, on: 0 });
     toy.to({ on: 1 }, 0.4);
-    me.to({ mx: 84, my: -76, ma: -26, tilt: 9, head: 4, smile: 0.6, up: 0.7, gx: 1, gy: 0.4 }, 0.9);
+    me.to({ mx: 82, my: -84, ma: 0, tilt: 9, head: 4, smile: 0.6, up: 0.7, gx: 1, gy: 0.4 }, 0.9);
     yield 0.8;
     this.catRun(this.chase_());
     for (const [x, y] of [[158, -30], [172, -54], [150, -40], [166, -72], [146, -28], [176, -46], [156, -80], [168, -34], [150, -56], [160, -24]]) {
       toy.to({ x, y }, 0.95);
-      me.to({ mx: 84 + (x - 160) * 0.3, my: -76 + (y + 48) * 0.22, ma: -26 + (y + 48) * 0.5, head: 2 + (y + 48) * 0.12 }, 0.85);
+      me.to({ mx: 82 + (x - 160) * 0.3, my: -84 + (y + 48) * 0.18, ma: (y + 48) * 0.5, head: 2 + (y + 48) * 0.12 }, 0.85);
       yield 1.05;
     }
     toy.to({ x: cat.x + 14, y: -7 }, 0.7); // 마지막에는 잡혀 줍니다
@@ -730,6 +731,7 @@ export class Home extends Cover {
     toy.to({ on: 0 }, 0.4);
     me.to({ mx: 10, my: -50, ma: 150, tilt: 1, eye: 1, smile: 0.4, up: 0 }, 0.8);
     yield 0.8;
+    me.hold = null;
     me.hand = 'hand-type';
   }
   private *chase_(): Script {
@@ -791,18 +793,77 @@ export class Home extends Cover {
   }
   private *bauble(): Script {
     const { cat } = this;
+    yield* this.walk(HOME, 24);
     yield* this.turn(400);
-    yield* this.pose('sit', 0.6, 0.6);
-    cat.prey = [165, -50];
-    yield 1.6;
-    yield* this.swat(4);
+    yield* this.pose('sit', 0.6, 0.3);
+    yield* this.track(0, 1.3);
+    // 조심스럽게 한 번 대 보고, 흔들리는 것을 눈으로 좇다가 조금 더 세게
+    yield* this.tap(0, 170);
+    yield* this.track(0, 1.7);
+    cat.to({ ha: 12 }, 0.4);
+    yield* this.tap(0, 280);
+    yield* this.track(0, 1.2);
+    // 신이 나서 잇따라 툭툭 치다가, 크게 되돌아온 방울에 놀랍니다
+    yield* this.tap(0, 220, 0.1);
+    yield* this.tap(0, 330, 0.1);
+    yield* this.track(0, 0.42);
+    cat.press(2.2);
+    cat.flick();
+    cat.to({ ears: 0.9, eye: 1.45, cx: 2.4, cy: -19, hx: 0.6, hy: -3.6 }, 0.14);
+    yield* this.track(0, 1.3);
     cat.to('sit', 0.6);
-    yield 1.4;
-    yield* this.swat(3);
+    yield* this.track(0, 1.2);
+    // 이번에는 아래쪽 방울
+    yield* this.track(1, 0.8);
+    yield* this.tap(1, 200);
+    yield* this.track(1, 1);
+    yield* this.tap(1, 280);
+    yield* this.track(1, 1.6);
     cat.prey = null;
     yield* this.pose('wrap', 0.8, 1.4);
     cat.greet();
     yield 4;
+  }
+  /** 흔들리는 방울을 눈과 고개로 좇습니다. */
+  private *track(i: number, sec: number): Script {
+    for (let s = 0; s < sec; s += 0.04) {
+      this.cat.prey = this.back.ball(i);
+      yield 0.04;
+    }
+  }
+  /** 트리의 방울을 앞발로 툭 칩니다. 발끝이 닿는 순간에 방울이 흔들립니다. */
+  private *tap(i: number, force: number, ready = 0.26): Script {
+    const { cat, back } = this;
+    const reach = (dx: number, dy: number) => {
+      const [x, y] = back.ball(i);
+      return { ax: (x + dx - cat.x) / cat.k, ay: (y + dy - cat.y) / cat.k };
+    };
+    cat.to(i ? { cx: 5, cy: -21.4, hx: 1 } : { cx: 7.6, cy: -23.4, hx: -2.4, hy: -5.6 }, ready + 0.06); // 고개는 조금 뒤로 빼고
+    cat.to(reach(i ? -5 : -6, i ? -5 : 9), ready);
+    yield* this.track(i, ready + 0.04);
+    cat.to(reach(-2.5, 0.5), 0.09);
+    yield 0.07;
+    back.knock(i, force);
+    cat.to(reach(0.5, -1), 0.09);
+    yield* this.track(i, 0.1);
+    cat.to({ ax: i ? 12 : 20, ay: i ? -8 : -18 }, 0.24);
+    yield* this.track(i, 0.22);
+    if (ready > 0.2) cat.to({ ax: 9.5, ay: 0, cx: 4.6, cy: -21, hx: 2.6, hy: -5 }, 0.4);
+  }
+  /** 트리 곁에 있을 때 심심풀이로 한두 번 툭툭 칩니다. */
+  private *dab(): Script {
+    const { cat } = this;
+    yield* this.walk(HOME, 24);
+    yield* this.turn(400);
+    yield* this.pose('sit', 0.6, 0.3);
+    const i = Math.random() < 0.65 ? 0 : 1;
+    yield* this.track(i, 0.9);
+    for (let n = Math.random() < 0.5 ? 1 : 2; n > 0; n--) {
+      yield* this.tap(i, rand(180, 300));
+      yield* this.track(i, rand(1.1, 1.8));
+    }
+    cat.prey = null;
+    yield* this.pose('wrap', 0.8, 1);
   }
 
   // ── 고양이 ──
@@ -919,9 +980,10 @@ export class Home extends Cover {
         yield* self.perch();
         yield* self.rest(rand(4, 7));
       })();
-    const name = this.catQueue.shift()!;
+    const tree = this.back.scene === 'tree' && this.back.drawn && this.free && Math.random() < 0.75;
+    const name = tree ? '' : this.catQueue.shift()!;
     return (function* (): Script {
-      yield* all[name]();
+      yield* tree ? self.dab() : all[name]();
       yield* self.rest(rand(5, 9));
     })();
   }
@@ -1010,7 +1072,7 @@ export class Home extends Cover {
     if (this.kernel && me.hand === 'hand-type') p.sprite('kernel', me.v.mx + 7, me.v.my - 7, 20, 0.8);
     if (!this.onLap && !this.behind) cat.draw(p);
     this.layer(p, 'front');
-    if (toy.v.on > 0.02) this.stick(p);
+    if (toy.v.on > 0.02) this.feather(p);
     if (this.moth.v.on > 0.08) this.flutter(p);
     if (this.sleepy > 0) zzz(p, 70, -132, t - this.sleepy);
     if (this.heard > 0.01) this.leak(p, this.heard);
@@ -1053,14 +1115,23 @@ export class Home extends Cover {
       p.ink(Array.from({ length: 6 }, (_, j): Pt => [-9 + i * 3 + Math.sin(j * 1.1 + this.t * 1.6 + i) * 1.3, -13 - u * 9 - j * 1.8]), 0.36, { alpha: during(u, 0, 1, 0.4) * 0.6 });
     }
   }
-  /** 낚싯대와 실, 그 끝의 깃털 */
+  /** 막대. 손 뒤에 그려 엄지와 검지 사이로 나옵니다. */
   private stick(p: Painter) {
+    const old = p.fade;
+    p.fade = old * this.toy.v.on;
+    const [c, s] = [Math.cos(ROD * DEG), Math.sin(ROD * DEG)];
+    p.ribbon('edge', Array.from({ length: 8 }, (_, i): Pt => [GRIP[0] + c * lerp(-14, 52, i / 7), GRIP[1] + s * lerp(-14, 52, i / 7)]), (q) => lerp(1.35, 0.6, q));
+    p.fade = old;
+  }
+  /** 막대 끝에 매달린 실과 깃털 */
+  private feather(p: Painter) {
     const { x, y, on } = this.toy.v;
-    const { mx, my } = this.me.v;
-    const tip: Pt = [mx + 40, my - 34];
+    const { me } = this;
+    const [c, s] = [Math.cos(me.wrist * DEG), Math.sin(me.wrist * DEG)];
+    const [tx, ty] = [GRIP[0] + Math.cos(ROD * DEG) * 52, GRIP[1] + Math.sin(ROD * DEG) * 52];
+    const tip: Pt = [me.v.mx + c * tx - s * ty, me.v.my + s * tx + c * ty];
     const old = p.fade;
     p.fade = old * on;
-    p.ink([[mx - 3, my + 4], [mx + 20, my - 17], tip], 1, { taper: 0.1 });
     const sag = 10 + 4 * Math.sin(this.t * 2);
     p.ink(Array.from({ length: 9 }, (_, i): Pt => {
       const u = i / 8;
