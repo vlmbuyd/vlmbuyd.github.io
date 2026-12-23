@@ -6,23 +6,23 @@
  * 기타나 책 같은 것은 등 뒤에서 꺼내고, 다 쓰면 다시 등 뒤로 넣습니다.
  */
 import { CROSS, Cover, HOME, LEGS } from '@/app/about/puppet/cover';
-import { Springs, clamp, during, ease, lerp, rand, type Name, type Painter, type Pt, type Script } from '@/app/about/puppet/painter';
+import { DEG, Springs, clamp, during, ease, lerp, rand, type Name, type Painter, type Pt, type Script } from '@/app/about/puppet/painter';
 import { SIT, lapOf, spark, zzz, type Hand, type Pose } from '@/app/about/puppet/person';
 import { ACTS, type Act } from './acts';
 import type { Scenery, SceneName, View } from './scenery';
 
 /** [배경, 창밖, 차례로 할 일] */
 const PLAN: [SceneName, View | undefined, ...string[]][] = [
-  ['window', 'night', 'code', 'sip', 'aha'],
+  ['window', 'night', 'code', 'sip', 'aha', 'focus'],
   ['music', undefined, 'guitar'],
-  ['window', 'rain', 'code', 'gaze'],
+  ['window', 'rain', 'code', 'gaze', 'focus'],
   ['book', undefined, 'read'],
   ['window', 'sunset', 'code', 'helper', 'stretch'],
   ['tree', undefined, 'code', 'carol'],
   ['film', undefined, 'film'],
   ['window', 'dawn', 'code', 'wand', 'cross'],
   ['moon', undefined, 'code', 'doze'],
-  ['window', 'snow', 'code', 'cuddle'],
+  ['window', 'snow', 'code', 'cuddle', 'focus'],
   ['window', 'day', 'code', 'think', 'hum'],
   ['clouds', undefined, 'plane'],
   ['beam', undefined, 'shadow'],
@@ -33,11 +33,13 @@ const PLAN: [SceneName, View | undefined, ...string[]][] = [
   ['snaps', undefined, 'snap'],
   ['hearth', undefined, 'knit'],
   ['bare', undefined, 'dream'],
+  ['music', undefined, 'focus'],
 ];
 /** 몸짓을 바로 부를 때(?act=) 어울리는 배경 */
 const WHERE: Record<string, number> = Object.fromEntries(PLAN.flatMap(([, , ...acts], i) => acts.filter((a) => a !== 'code').map((a) => [a, i])));
 /** 헤드폰을 쓰고 있는 상황. 여기 적은 일이 든 상황에서는 몸짓은 그대로 두고 헤드폰만 씌웁니다. */
-const LISTEN = new Set(['sip', 'gaze', 'read', 'doze', 'hum', 'whale', 'knit']);
+const LISTEN = new Set(['focus', 'sip', 'gaze', 'read', 'doze', 'hum', 'whale', 'knit']);
+const BEAT = 0.62; // 헤드폰에서 나오는 노래의 한 박(초)
 const BITS: Name[] = ['bit-tag', 'bit-brace', 'bit-paren', 'bit-arrow', 'bit-semi'] as Name[];
 const ASIDE = { x: 124, y: 3 }; // 덮은 노트북을 내려 두는 자리
 const PAWS = 122; // 고양이가 대신 칠 때 앉는 자리
@@ -84,6 +86,8 @@ export class Home extends Cover {
   private tunes: { at: number; x: number; y: number }[] = [];
   private bits: { at: number; x: number; n: number }[] = [];
   private nextBit = 2;
+  private song = rand(4, 12); // 노래가 새어 나오기까지 남은 시간. 0보다 작으면 새어 나오는 중입니다
+  private heard = 0; // 새어 나오는 노래가 보이는 정도
   private typist = false; // 고양이가 대신 두드리는 동안
   /** 누를 수 있는 자리 */
   where: { me: Pt; cat: Pt } = { me: [46, -70], cat: [HOME, -22] };
@@ -178,7 +182,8 @@ export class Home extends Cover {
   }
   private act(name: string): Script {
     const all: Record<string, () => Script> = {
-      code: () => this.typing(rand(9, 13)),
+      code: () => (this.wearing === 'phones' ? this.focus(rand(9, 13)) : this.typing(rand(9, 13))),
+      focus: () => this.focus(rand(17, 22)),
       sip: () => this.sip(),
       aha: () => this.aha(),
       stretch: () => this.stretch(),
@@ -318,6 +323,25 @@ export class Home extends Cover {
     me.wink();
     yield 0.4;
     me.to({ smile: 0.4 }, 0.5);
+  }
+  /** 헤드폰을 쓴 채 화면에 집중해 두드립니다. 눈은 화면에 두고, 고개만 박자에 맞춰 아주 조금 끄덕입니다. */
+  private *focus(sec: number): Script {
+    const { me } = this;
+    const eyes = { eye: 1, up: 1, gx: 0.6, gy: 0.9 }; // 뜬 눈으로 화면을 내려다봅니다
+    this.settle(0.8);
+    me.to({ ...eyes, tilt: SIT.tilt + 3, head: 4, brow: -0.5, smile: 0.15 }, 0.9);
+    yield 0.9;
+    const beats = Math.round(sec / BEAT);
+    for (let i = 0; i < beats; i++) {
+      me.to({ head: i % 2 ? 6 : 3.6, smile: i % 16 < 11 ? 0.15 : 0.5 }, BEAT * 0.8);
+      yield BEAT;
+    }
+    me.to({ tilt: SIT.tilt, head: 0, brow: 0, smile: 0, up: 0, gx: 0, gy: 0 }, 0.7);
+  }
+  /** 바꿔 쓸 차례에 헤드폰이 오면, 쓰자마자 그대로 두드리는 일로 돌아갑니다. */
+  protected *jam(): Script {
+    yield* this.headphones(1);
+    yield* this.focus(12);
   }
   /** 졸기 전에 고양이부터 재웁니다. */
   private *nod(): Script {
@@ -823,6 +847,11 @@ export class Home extends Cover {
     if (this.look > 0) this.seen = this.seen > 2.4 ? 9 : this.seen + dt;
     else this.seen = Math.max(0, this.seen - dt); // 6초 남짓 지나면 다시 좇습니다
     for (const s of [this.guitar, this.novel, this.corn, this.toy]) s.step(dt);
+    // 헤드폰 속의 노래는 쓰고 있는 내내가 아니라, 두드리는 사이에 간간이 잠깐만 새어 나옵니다
+    const plays = this.me.v.phones > 0.9 && this.notes < 0;
+    if (plays && (this.song > 0 ? this.me.type >= 1 : true)) this.song -= dt;
+    if (this.song < -6) this.song = rand(16, 30);
+    this.heard = clamp(this.heard + (plays && this.song < 0 ? dt : -dt) / 0.8);
     this.pinch();
     this.fret(dt);
     this.scene?.step(dt);
@@ -848,6 +877,7 @@ export class Home extends Cover {
     if (toy.v.on > 0.02) this.stick(p);
     if (this.moth.v.on > 0.08) this.flutter(p);
     if (this.sleepy > 0) zzz(p, 70, -132, t - this.sleepy);
+    if (this.heard > 0.01) this.leak(p, this.heard);
     if (this.notes > 0) this.tune(p, t - this.notes);
     if (this.musing > 0) this.muse(p, t - this.musing);
     // 두드린 글자가 화면에서 떠올라 흩어집니다
@@ -860,6 +890,25 @@ export class Home extends Cover {
       p.sprite('note', n.x + u * 30 + Math.sin(u * 8 + n.x) * 4, n.y - ease(u) * 54, Math.sin(u * 6) * 14, 0.9, undefined, { alpha: during(u, 0, 1, 0.3) });
     }
     spark(p, this.flash.x, this.flash.y, (t - this.flash.at) / 0.6);
+  }
+  /** 헤드폰 속의 노래. 가끔 덮개 뒤로 울림이 박자마자 번지고, 작은 음표가 머리 뒤로 떠오릅니다. */
+  private leak(p: Painter, on: number) {
+    const { me, t } = this;
+    const [x, y, turn] = me.ear;
+    for (let i = 0; i < 2; i++) {
+      const u = (t / (BEAT * 2) + i / 2) % 1;
+      const r = 12 + u * 9;
+      p.ribbon('paper', Array.from({ length: 9 }, (_, j): Pt => {
+        const a = (180 + turn + (j - 4) * 9) * DEG;
+        return [x + Math.cos(a) * r, y + Math.sin(a) * r * 1.15];
+      }), (s) => 0.25 + 0.5 * Math.sin(s * Math.PI), { alpha: during(u, 0, 1, 0.35) * 0.85 * on });
+    }
+    for (let i = 0; i < 3; i++) {
+      const life = t / (BEAT * 7) + i / 3;
+      const u = life % 1;
+      const n = Math.floor(life) * 3 + i; // 음표마다 조금씩 다른 길
+      p.sprite('note', x - 16 - ease(u) * 20 + Math.sin(u * 7 + n) * 3.5, y - 8 - u * 50 - (n % 2) * 6, Math.sin(u * 5 + n * 2) * 13, lerp(0.45, 0.72, ease(u * 2)), undefined, { alpha: during(u, 0, 1, 0.28) * 0.95 * on });
+    }
   }
   private cup(p: Painter) {
     p.sprite('cup', -8, 0);

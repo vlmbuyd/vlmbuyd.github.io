@@ -115,6 +115,7 @@ export class Person {
   private tail: { x: number; y: number; px: number; py: number }[] = [];
   private lastX = 0;
   private brow = [0, 0, 0]; // 안경이 얹히는 자리와 기울기
+  ear = [0, 0, 0]; // 헤드폰 덮개의 한가운데와 고개의 기울기
 
   constructor(
     public wear: Wear,
@@ -494,6 +495,7 @@ export class Person {
     const bend = this.lag * DEG;
     const [hc, hs] = [Math.cos(turn * DEG) * big, Math.sin(turn * DEG) * big];
     this.brow = [neck[0] + EYE[0] * hc - EYE[1] * hs, neck[1] + EYE[0] * hs + EYE[1] * hc, turn];
+    this.ear = [neck[0] - 4 * hc + 15 * hs, neck[1] - 4 * hs - 15 * hc, turn];
     this.glasses(p, hand, true); // 먼 쪽 알은 머리보다 먼저 그려 콧등 뒤로 가려집니다
     p.group(neck[0], neck[1], turn, big, big, () => {
       p.sprite(wear.head, 0, 0, 0, 1, 1, {
