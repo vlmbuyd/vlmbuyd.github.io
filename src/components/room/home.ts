@@ -32,6 +32,7 @@ const PLAN: [SceneName, View | undefined, ...string[]][] = [
   ['kitchen', undefined, 'noodles', 'climb'],
   ['snaps', undefined, 'snap'],
   ['hearth', undefined, 'knit', 'climb'],
+  ['kitchen', undefined, 'mischief'],
   ['bare', undefined, 'dream'],
   ['music', undefined, 'focus'],
 ];
@@ -103,7 +104,10 @@ export class Home extends Cover {
   /** 누를 수 있는 자리 */
   where: { me: Pt; cat: Pt } = { me: [46, -70], cat: [HOME, -22] };
 
-  constructor(private back: Scenery) {
+  /** 고양이가 내 등 뒤로 지나가는 동안. 다리와 몸이 고양이를 가립니다. */
+  behind = false;
+
+  constructor(readonly back: Scenery) {
     super();
     this.catQueue = ['peek', 'groom'];
     this.wearUntil = rand(16, 24);
@@ -818,10 +822,10 @@ export class Home extends Cover {
     if (this.up && cat.y > -1 && !cat.flying) this.catRun(this.rest(3)); // 막 뛰려던 참이면 그만둡니다
     this.up = false;
     while (cat.flying) yield 0.05;
-    if (cat.y > -1) return;
+    if (cat.y > -1 && !this.behind) return;
     this.calm();
     this.catRun(this.home());
-    while (cat.y < -1 || cat.flying) yield 0.05;
+    while (cat.y < -1 || cat.flying || this.behind) yield 0.05;
     yield 0.5;
   }
   /** 다 그려진 배경에 올라갈 자리가 있고, 곧 함께할 일이 없을 때 */
@@ -985,6 +989,7 @@ export class Home extends Cover {
     this.pinch();
     this.fret(dt);
     this.scene?.step(dt);
+    if (this.behind && this.cat.x > HOME - 2 && this.cat.face > 0) this.behind = false;
     if (this.leaving_ && this.scene && (this.left -= dt / 1.1) <= 0) this.scene = null;
     const screen = this.lap.v;
     if (this.me.type >= 1 && !this.aside && (this.nextBit -= dt) <= 0) {
@@ -998,11 +1003,12 @@ export class Home extends Cover {
   draw(p: Painter) {
     const { me, cat, t, toy } = this;
     this.layer(p, 'back');
+    if (this.behind) cat.draw(p);
     if (this.cupIn === 'ground') this.cup(p);
     me.draw(p);
     if (this.aside) this.book(p);
     if (this.kernel && me.hand === 'hand-type') p.sprite('kernel', me.v.mx + 7, me.v.my - 7, 20, 0.8);
-    if (!this.onLap) cat.draw(p);
+    if (!this.onLap && !this.behind) cat.draw(p);
     this.layer(p, 'front');
     if (toy.v.on > 0.02) this.stick(p);
     if (this.moth.v.on > 0.08) this.flutter(p);

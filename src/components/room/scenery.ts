@@ -40,7 +40,7 @@ const AIR: Record<View, [number, number, number]> = { night: [0.5, 0.36, 0.72], 
 const WARM: [number, number, number] = [1, 0.74, 0.4];
 const BULB: [number, number, number][] = [[1, 0.8, 0.46], [1, 0.62, 0.56], [0.62, 0.8, 1], [0.82, 0.74, 1]];
 
-const VERT = 'attribute vec2 p;uniform vec4 to,uv;varying vec2 v,q;void main(){q=p;v=uv.xy+p*uv.zw;gl_Position=vec4(to.xy+p*to.zw,0.,1.);}';
+const VERT = 'attribute vec2 p;uniform vec4 to,uv;uniform vec3 roll;varying vec2 v,q;void main(){q=p;v=uv.xy+p*uv.zw;vec2 d=(p-.5)*to.zw;gl_Position=vec4(to.xy+p*to.zw+vec2(d.x*roll.x+d.y*roll.y,d.x*roll.z+d.y*roll.x),0.,1.);}';
 const NOISE = `float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
 float rub(vec2 p){return noise(p*vec2(7.,26.))*.6+noise(p*vec2(19.,70.))*.4;}`;
@@ -131,6 +131,10 @@ const load = (src: string) =>
   });
 
 type State = { on: number; off: number };
+/** 선반에서 떨어질 수 있는 것. 그려진 자리에서 옮겨 간 만큼과 기울어진 각도입니다. */
+export type Loose = { x: number; y: number; deg: number };
+/** 컵마다 부엌이 이만큼 그려진 뒤에 나타납니다 */
+const CUPS = { cup1: 0.5, cup2: 0.56, cup3: 0.62 } as const;
 
 export class Scenery {
   scene: SceneName = 'window';
@@ -138,6 +142,7 @@ export class Scenery {
   readonly reel = new Reel();
   /** 붓이 지나간 만큼. 지우는 동안에는 off 가 오릅니다. 멈춘 그림에서 이어지도록 침대와 창문은 처음부터 그려져 있습니다. */
   private things = Object.fromEntries((Object.keys(data.pieces) as Thing[]).map((k) => [k, { on: +(k === 'bed' || SCENES.window.includes(k as never)), off: 0 }])) as Record<Thing, State>;
+  readonly loose: Record<keyof typeof CUPS, Loose> = { cup1: { x: 0, y: 0, deg: 0 }, cup2: { x: 0, y: 0, deg: 0 }, cup3: { x: 0, y: 0, deg: 0 } };
   private queue: Thing[] = [];
   private from: View = 'night';
   private view: View = 'night';
@@ -175,6 +180,7 @@ export class Scenery {
     this.t += dt;
     if (this.rolling) this.reel.step(dt);
     this.turn = Math.min(1, this.turn + dt / 4.5);
+    if (!this.things.kitchen.on) for (const c of Object.values(this.loose)) c.x = c.y = c.deg = 0; // 부엌이 지워지면 컵도 제자리로 돌아갑니다
     let busy = false;
     for (const k of Object.keys(this.things) as Thing[]) {
       const s = this.things[k];
@@ -280,17 +286,18 @@ export class Scenery {
       for (const [n, v] of Object.entries({ on: ease((on - 0.42) / 0.58), off: ease(off * 1.3), mixed: m, t: t % 900, rain: some('rain'), snow: some('snow'), stars: some('night') })) gl.uniform1f(at(n), v);
       fill();
     };
-    const piece = (name: Thing, alpha = 1) => {
-      const { on, off } = things[name];
-      if (!on) return;
+    const piece = (name: Thing, { on, off } = things[name], { x: dx, y: dy, deg }: Loose = { x: 0, y: 0, deg: 0 }) => {
+      if (on <= 0) return;
       const { uv, box } = data.pieces[name];
       const at = use('PIECE');
-      place(at, [box[0], box[1], box[2] - box[0], box[3] - box[1]]);
+      place(at, [box[0] + dx, box[1] + dy, box[2] - box[0], box[3] - box[1]]);
+      const [c, s] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
+      gl.uniform3f(at('roll'), c - 1, (s * h) / w, (-s * w) / h);
       gl.uniform4f(at('uv'), uv[0], uv[1], uv[2], uv[3]);
       map(at, 'art', 'art', 0);
       map(at, 'order', 'order', 1);
       gl.uniform1f(at('on'), on);
-      gl.uniform1f(at('off'), off * alpha);
+      gl.uniform1f(at('off'), off);
       gl.uniform1f(at('t'), Math.floor(t * 3) * 1.7);
       gl.uniform1f(at('full'), 0.00055);
       gl.uniform3f(at('ink'), ...this.ink);
@@ -338,6 +345,7 @@ export class Scenery {
     if (things.kitchen.on) glow(174, -160, 96, WARM, 0.15 * lit('kitchen'), 1.6);
     if (things.hearth.on) glow(183, -44, 84, [1, 0.58, 0.3], (0.3 + 0.04 * Math.sin(t * 5.3) + 0.03 * Math.sin(t * 8.9)) * lit('hearth'), 1.7);
     for (const name of ['shelf', 'posters', 'screen', 'moon', 'window', 'pots', 'plant', 'lamp', 'tree', 'bulbs', 'clouds', 'beam', 'sketches', 'washing', 'kitchen', 'snaps', 'hearth', 'bed'] as const) piece(name);
+    for (const [name, from] of Object.entries(CUPS) as [keyof typeof CUPS, number][]) piece(name, { on: (things.kitchen.on - from) / (1 - from), off: things.kitchen.off }, this.loose[name]);
     if (things.hearth.on) {
       const on = lit('hearth', 0.7);
       const at = use('FIRE');

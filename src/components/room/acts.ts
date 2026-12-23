@@ -1,10 +1,10 @@
 /**
  * 첫 화면의 상황마다 벌어지는 작은 이야기들. 하나가 한 장면입니다.
- * 종이비행기, 그림자놀이, 별 낚시, 살아난 고래 그림, 비눗방울, 한밤의 라면, 고양이 사진, 고양이 모자, 그리고 꿈입니다.
+ * 종이비행기, 그림자놀이, 별 낚시, 살아난 고래 그림, 비눗방울, 한밤의 라면, 고양이 사진, 고양이 모자, 컵을 떨어뜨리는 고양이, 그리고 꿈입니다.
  * 대본(play)이 몸짓을 이끌고, 물건은 뒤(back), 무릎 위(lap), 맨 앞(front)의 차례로 그립니다.
  * 노트북을 치우고 되돌리는 일은 home.ts 의 shut 과 open 이 합니다.
  */
-import { Cat } from '@/app/about/puppet/cat';
+import { CAT, Cat } from '@/app/about/puppet/cat';
 import { CROSS, HOME, LEGS } from '@/app/about/puppet/cover';
 import { DEG, Springs, clamp, during, ease, even, lerp, pick, rand, span, type Name, type Painter, type Pt, type Script, type Tint } from '@/app/about/puppet/painter';
 import { Person, SIT, STAND, spark, zzz, type Hand } from '@/app/about/puppet/person';
@@ -1830,4 +1830,373 @@ class Dream extends Act {
   }
 }
 
-export const ACTS: Record<string, new (h: Home) => Act> = { plane: Plane, shadow: Shadow, fishing: Fishing, whale: Whale, bubbles: Bubbles, noodles: Noodles, snap: Snap, knit: Knit, dream: Dream };
+// ── 컵을 떨어뜨리는 고양이 ──
+const POT: Pt = [174, -188]; // 냄비 위
+const SHELF = -164;
+const MUGS = [
+  { name: 'cup1', x: 199, h: 17, to: 184 },
+  { name: 'cup2', x: 211, h: 13, to: 203 },
+  { name: 'cup3', x: 223, h: 20, to: 222 },
+] as const;
+const ROSY: Tint = [8.4, 4.6, 4.4];
+/** 말풍선에 쓰는 글자의 획. 한 글자가 10칸 네모입니다. */
+const O = (x: number, y: number, r: number): Pt[] => run(12, (u): Pt => [x + r * Math.sin(u * 6.6), y - r * Math.cos(u * 6.6)]);
+const WORDS: Record<'no' | 'sorry', Pt[][]> = {
+  // 어허!
+  no: [O(2.4, 5, 2.4), [[5, 5], [7.8, 4.9]], [[8, 0], [8.2, 5], [8, 10.4]], [[13, 0.8], [15.6, 0.6]], [[11.6, 2.9], [17, 2.7]], O(14.3, 6.9, 2.2), [[17, 5.9], [19.6, 5.8]], [[19.8, 0], [20, 5], [19.8, 10.4]], [[24, 0], [23.9, 3.4], [23.6, 6.6]], [[23.5, 9.2], [23.7, 9.9]]],
+  // 미안
+  sorry: [[[0.4, 1.6], [0.6, 5], [0.7, 7.8]], [[0.4, 1.5], [3, 1.4], [5.2, 1.5], [5.3, 4.6], [5.2, 7.7]], [[0.7, 7.8], [3, 7.9], [5.2, 7.7]], [[8, 0], [8.2, 5], [8, 10.2]], O(14, 3.2, 2.3), [[18.6, 0], [18.8, 3.4], [18.6, 6.9]], [[18.7, 3.2], [21, 3.1]], [[12.6, 7.2], [12.7, 9], [13, 10.4], [16, 10.6], [19.6, 10.3]]],
+};
+const NOOK = -44; // 등 뒤, 베개 앞
+const LAP = { mx: SIT.mx, my: SIT.my, ma: SIT.ma, nx: SIT.nx, ny: SIT.ny, na: SIT.na };
+const SAT = { ...CAT.sit };
+const LOW = { ...CAT.sit, ry: -8.6, cx: 7, cy: -15.6, arch: -11, hx: 4, hy: -4 }; // 천장 가까이에서 몸을 낮춘 자세
+const SULK = { ...CAT.sit, cy: -19.5, hy: -3, pitch: 0.7, eye: 0.62, ears: 0.8, yaw: 40 };
+type Mug = { x: number; y: number; deg: number; vx: number; vy: number; spin: number; free: boolean; down: boolean };
+class Mischief extends Act {
+  private mugs: Mug[] = MUGS.map(() => ({ x: 0, y: 0, deg: 0, vx: 0, vy: 0, spin: 0, free: false, down: false }));
+  private slide = MUGS.map(() => new Springs({ x: 0, y: 0, deg: 0 }));
+  private thud = { at: -9, x: 0 };
+  private say: { word: keyof typeof WORDS; at: number; for: number } = { word: 'no', at: -99, for: 0 };
+  private huff = -9;
+  private loved = -9;
+  private beat = 0; // 이야기가 어디까지 왔는지. 나와 고양이의 대본이 서로를 기다립니다
+
+  *play(): Script {
+    const { h } = this;
+    const { me } = h;
+    h.settle(0.8);
+    me.type = 0.95;
+    h.catRun(this.prowl());
+    yield* this.until(1);
+    // 첫 번째 컵. 소리에 고개를 들지만, 어쩌다 그랬으려니 합니다
+    me.type = 0;
+    me.to({ brow: 1, eye: 1.15, neck: -1 }, 0.2);
+    this.eye([MUGS[0].to, -4], 0.4);
+    yield 1.1;
+    this.eye(POT, 0.6);
+    me.to({ brow: 0.4, eye: 1 }, 0.5);
+    yield 1.5;
+    h.settle(0.8);
+    me.type = 0.95;
+    yield 0.7;
+    yield* this.until(2);
+    // 두 번째. 이번에는 고양이를 빤히 봅니다
+    me.type = 0;
+    me.to({ brow: 1, eye: 1.15, neck: -1 }, 0.2);
+    this.eye([MUGS[1].to, -4], 0.3);
+    yield 0.7;
+    this.eye([196, -190], 0.5);
+    me.to({ tilt: 2, brow: -0.7, eye: 0.95, smile: -0.3 }, 0.7);
+    yield* this.until(3);
+    // 세 번째는 눈을 마주친 채로 밀었습니다
+    me.to({ brow: 1, eye: 1.2, wow: 0.7, neck: -2 }, 0.18);
+    yield 0.75;
+    me.hand = 'hand-open';
+    this.say = { word: 'no', at: this.t, for: 2.5 };
+    me.to({ mx: 92, my: -92, ma: -62, tilt: 6, brow: -1, wow: 0, smile: -0.5, neck: 0 }, 0.35, 0.1);
+    this.beat = 4;
+    yield* this.talk(3);
+    me.to({ mx: 88, my: -84, ma: -50 }, 0.5);
+    yield 1.1;
+    me.hand = 'hand-type';
+    me.to({ ...LAP, tilt: SIT.tilt, brow: 0, smile: -0.2 }, 0.8);
+    // 내려와서 등 뒤로 가는 고양이를 눈으로 좇습니다
+    while (this.beat < 5) {
+      this.eye([h.cat.x, h.cat.y - 26], 0.4);
+      yield 0.1;
+    }
+    h.settle(0.9);
+    me.type = 0.7;
+    yield 3;
+    // 두드리다 말고 등 뒤가 마음에 걸립니다
+    me.type = 0;
+    me.to({ up: 1, gx: -1, gy: 0.5, head: -5, tilt: 1, brow: 0.3, smile: -0.6 }, 0.8);
+    yield 1.7;
+    this.say = { word: 'sorry', at: this.t, for: 2.6 };
+    yield* this.talk(2);
+    me.to({ smile: 0.3 }, 0.6);
+    this.beat = 6;
+    yield* this.until(7);
+    // 돌아온 고양이에게 손을 내밀고 기다립니다
+    me.to({ up: 1, gx: 1, gy: 0.8, head: 3, tilt: 8, brow: 0.2, smile: 0.3 }, 0.7);
+    yield 1.8;
+    me.hand = 'hand-open';
+    me.to({ tilt: 25, curve: 26, head: 3, mx: 120, my: -40, ma: 28, nx: 84, ny: -60, smile: 0.6 }, 1);
+    this.beat = 8;
+    yield* this.until(9);
+    this.loved = this.t;
+    me.to({ up: 0, smile: 1, brow: 0, warm: 0.7 }, 0.5);
+    for (let i = 0; i < 7; i++) {
+      me.to(i % 2 ? { mx: 118, my: -52, ma: 26 } : { mx: 126, my: -45, ma: 46 }, 0.5);
+      h.cat.to({ hy: i % 2 ? -5 : -3, ha: i % 2 ? -9 : 6, happy: 1, eye: 0, ears: i % 2 ? 0.15 : 0.6, pitch: -0.8 }, 0.46);
+      yield 0.5;
+    }
+    this.beat = 10;
+    me.to({ mx: 104, my: -70, ma: 0, tilt: 10, smile: 0.7, warm: 0 }, 0.6);
+    yield 0.6;
+    me.hand = 'hand-type';
+    h.settle(0.8);
+    yield 0.6;
+    me.type = 1;
+    yield 3.4;
+  }
+  /** 입을 벌렸다 다물며 말합니다. */
+  private *talk(n: number): Script {
+    for (let i = 0; i < n; i++) {
+      this.h.me.to({ wow: 0.95, head: 1 }, 0.12);
+      yield 0.17;
+      this.h.me.to({ wow: 0.15, head: -1 }, 0.14);
+      yield 0.17;
+    }
+    this.h.me.to({ wow: 0 }, 0.2);
+  }
+  private *until(n: number): Script {
+    while (this.beat < n) yield 0.05;
+  }
+
+  // ── 고양이 ──
+  private *prowl(): Script {
+    const { h } = this;
+    const { cat } = h;
+    const face: Pt = [66, -104];
+    yield* h.pose('sit', 0.6, 0.5);
+    cat.prey = [200, -196]; // 저 위에 반짝이는 것
+    yield 1.4;
+    cat.flick();
+    yield 0.4;
+    cat.prey = null;
+    yield* h.hop(...POT, { over: 4, ready: 0.45 });
+    cat.to({ ...LOW }, 0.5);
+    yield 0.8;
+    // 앞발로 톡톡 건드려 보다가, 아래를 내려다보고, 툭
+    yield* this.paw(0, 2);
+    yield 0.35;
+    this.tip_(0);
+    yield 0.25;
+    yield* this.peer(0);
+    this.beat = 1;
+    yield 1.5;
+    // 모르는 척 딴 데를 봅니다
+    cat.prey = null;
+    cat.to({ ...LOW, yaw: 34, pitch: -1, ha: 6 }, 0.6);
+    yield 2.2;
+    yield* h.hop(191, SHELF, { over: 7, ready: 0.24 });
+    yield* h.pose('sit', 0.45, 0.4);
+    yield* this.paw(1, 1);
+    cat.prey = face; // 나를 한 번 보고
+    yield 0.9;
+    cat.prey = null;
+    yield* this.paw(1, 1);
+    this.tip_(1);
+    yield 0.25;
+    yield* this.peer(1);
+    this.beat = 2;
+    yield 1.3;
+    cat.prey = null;
+    yield* h.walk(203, 20);
+    yield* h.pose('sit', 0.45, 0.2);
+    // 눈을 똑바로 마주친 채 천천히 밉니다
+    cat.prey = face;
+    yield 1.2;
+    cat.to({ ax: 17, ay: -9, cx: 6 }, 0.7);
+    yield 0.9;
+    for (let i = 1; i <= 3; i++) {
+      this.slide[2].to({ x: i * 1.4, y: i * 0.9, deg: i * 2 }, 0.3);
+      cat.to({ ax: 17 + i * 1.7 }, 0.3);
+      yield 0.62;
+    }
+    cat.to({ ax: 25, ay: -10 }, 0.12);
+    this.tip_(2);
+    yield 0.6;
+    cat.to({ ...SAT }, 0.4);
+    this.beat = 3;
+    yield* this.until(4);
+    // 혼이 나서 귀를 눕히고 눈을 피합니다
+    cat.press(2.4);
+    cat.prey = null;
+    cat.to({ ears: 1, eye: 1.3, hy: -3.4, cy: -19 }, 0.16);
+    yield 0.9;
+    cat.to({ yaw: 34, pitch: 0.9, eye: 0.6, ha: 8 }, 0.5);
+    yield 1.3;
+    yield* h.hop(HOME, 0, { over: 6, ready: 0.3 });
+    // 등 뒤로 돌아가 등을 돌리고 앉습니다
+    cat.wag = 0.4;
+    cat.to('stand', 0.4);
+    yield* h.turn(0);
+    h.behind = true;
+    yield* this.trudge(NOOK);
+    cat.to({ ...SULK }, 0.7);
+    this.beat = 5;
+    yield 0.9;
+    this.huff = this.t; // 흥
+    cat.press(1.4);
+    cat.wag = 2.3;
+    yield* this.until(6);
+    cat.flick(0);
+    cat.to({ ears: 0.3 }, 0.3);
+    yield 0.8;
+    cat.to({ yaw: -34, pitch: -0.6, eye: 0.9, ha: -4 }, 0.6); // 어깨 너머로 슬쩍 보고
+    yield 1.5;
+    cat.to({ ...SULK, ears: 0.5 }, 0.45); // 아직이라는 듯 다시 고개를 돌립니다
+    yield 1.5;
+    cat.wag = 1;
+    cat.flick(1);
+    cat.to({ ears: 0.1, eye: 1 }, 0.4);
+    yield 0.7;
+    yield* h.turn(400);
+    yield* this.trudge(172);
+    // 돌아와서는 조금 떨어져 딴 데를 보고 앉습니다
+    cat.to({ ...SAT, yaw: 32, pitch: -0.4 }, 0.6);
+    this.beat = 7;
+    yield* this.until(8);
+    yield 0.6;
+    cat.to({ yaw: -22, pitch: -0.3 }, 0.6); // 내민 손을 보고
+    yield 1.2;
+    cat.greet();
+    yield 0.9;
+    yield* h.turn(0);
+    yield* h.walk(140, 26);
+    cat.wag = 0.7;
+    cat.to('sit', 0.6);
+    yield 0.5;
+    cat.to({ hx: 6, hy: -5, ha: -8, pitch: -0.4 }, 0.4); // 손끝에 코를 대 보고
+    yield 0.8;
+    cat.to({ hx: 7.5, hy: -4, ha: 10, happy: 1, eye: 0 }, 0.4); // 머리를 비빕니다
+    yield 0.35;
+    this.beat = 9;
+    yield* this.until(10);
+    cat.greet();
+    cat.to({ happy: 0, eye: 1, ha: 0, hy: -5, ears: 0 }, 0.4);
+    yield 0.8;
+    yield* h.pose('loaf', 0.8, 6);
+  }
+  /** 삐진 걸음. 고개를 낮추고 걷습니다. */
+  private *trudge(to: number): Script {
+    const { h } = this;
+    h.cat.to({ pitch: 0.6, hy: -3 }, 0.4);
+    yield* h.walk(to, 46);
+  }
+  /** 앞발로 컵을 톡톡 건드립니다. 건드릴 때마다 선반 끝으로 조금씩 밀립니다. */
+  private *paw(i: number, n: number): Script {
+    const { cat } = this.h;
+    const mug = MUGS[i];
+    const [ax, ay] = [(mug.x - 5 - cat.x) / cat.k, (SHELF - mug.h * 0.7 - cat.y) / cat.k];
+    cat.prey = [mug.x, SHELF - 6];
+    cat.to(i ? { cx: 6, cy: -20 } : { cx: 8 }, 0.3);
+    for (let j = 0; j < n; j++) {
+      cat.to({ ax: ax - 5, ay: ay - 6 }, 0.24);
+      yield 0.3;
+      cat.to({ ax: ax + 1, ay }, 0.1);
+      yield 0.09;
+      const s = this.slide[i];
+      s.to({ x: s.v.x + 1, y: s.v.y + 1.2, deg: 7 }, 0.1);
+      yield 0.12;
+      s.to({ deg: 1.5 }, 0.3, 0.55);
+      cat.to({ ax: ax - 4, ay: ay - 4 }, 0.2);
+      yield 0.42;
+    }
+  }
+  /** 컵이 선반 앞으로 넘어갑니다. */
+  private tip_(i: number) {
+    const { cat } = this.h;
+    const mug = MUGS[i];
+    if (i < 2) cat.to({ ax: (mug.x - 1 - cat.x) / cat.k, ay: (SHELF - mug.h * 0.6 - cat.y) / cat.k }, 0.1);
+    const m = this.mugs[i];
+    const s = this.slide[i].v;
+    const fall = Math.sqrt((2 * (-SHELF - s.y - 5)) / 620);
+    Object.assign(m, { x: s.x, y: s.y, deg: s.deg, free: true, vx: (mug.to - mug.x - s.x) / fall / 1.25, vy: 0, spin: ((i === 1 ? -90 : 90) - s.deg) / fall });
+  }
+  /** 떨어진 것을 고개를 빼고 내려다봅니다. */
+  private *peer(i: number): Script {
+    const { cat } = this.h;
+    cat.to({ cx: 8, cy: i ? -17 : -14.6, hx: 6, hy: -2, ax: 9.5, ay: 0 }, 0.35);
+    while (!this.mugs[i].down) {
+      cat.prey = [MUGS[i].x + this.mugs[i].x, SHELF + this.mugs[i].y];
+      yield 0.03;
+    }
+    cat.flick();
+  }
+  step(dt: number) {
+    super.step(dt);
+    MUGS.forEach((mug, i) => {
+      const [m, s] = [this.mugs[i], this.slide[i]];
+      if (!m.free) {
+        s.step(dt);
+        Object.assign(m, s.v);
+      } else if (Math.abs(m.vx) + Math.abs(m.vy) + Math.abs(m.spin) > 0) {
+        m.vy += 620 * dt;
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        m.deg += m.spin * dt;
+        // 옆으로 누우면 컵의 가운데가 이불에서 반폭만큼 떠 있습니다
+        const floor = -SHELF - 4.4 + mug.h / 2 + 0.6;
+        if (m.y > floor) {
+          m.y = floor;
+          const flat = Math.sign(m.deg) * 90;
+          if (!m.down) this.thud = { at: this.t, x: mug.x + m.x };
+          m.down = true;
+          if (m.vy > 60) [m.vy, m.vx, m.spin] = [-m.vy * 0.26, m.vx * 0.5, (flat - m.deg) * 4];
+          else [m.vy, m.vx, m.spin, m.deg] = [0, 0, 0, flat];
+        }
+      }
+      const to = this.h.back.loose[mug.name];
+      [to.x, to.y, to.deg] = [m.x, m.y, m.deg];
+    });
+  }
+  front(p: Painter) {
+    const { t } = this;
+    spark(p, this.thud.x, 0, (t - this.thud.at) / 0.55, 5, 13, { tint: CHALK, w: 0.6 });
+    this.speech(p);
+    // 흥, 하고 코로 내쉰 숨
+    const u = (t - this.huff) / 1.1;
+    if (u > 0 && u < 1)
+      for (const i of [0, 1]) {
+        const [x, y, r] = [NOOK - 22 - ease(u) * (9 + i * 5), -30 + i * 6 - u * 4, 1.6 + ease(u) * (2.6 - i)];
+        p.ink(run(10, (s): Pt => [x + Math.cos(s * 5.4) * r, y + Math.sin(s * 5.4) * r * 0.85]), 0.55, { tint: CHALK, alpha: during(u, 0, 1, 0.3), taper: 0.2 });
+      }
+    // 화해한 뒤 떠오르는 작은 하트
+    for (const i of [0, 1]) {
+      const s = (t - this.loved - 0.5 - i * 0.9) / 2.6;
+      if (s <= 0 || s >= 1) continue;
+      const k = (i ? 0.7 : 1) * ease(s * 5);
+      p.group(133 + i * 9 + Math.sin(s * 6 + i) * 3, -66 - ease(s) * 30, Math.sin(s * 5) * 9, k, k, () => {
+        const heart = run(20, (q): Pt => [5.2 * Math.sin(q * 6.283) ** 3, -(4.2 * Math.cos(q * 6.283) - 1.6 * Math.cos(q * 12.566) - 0.7 * Math.cos(q * 18.85) - 0.3 * Math.cos(q * 25.13))]);
+        p.ink(heart, 0.95, { tint: ROSY, taper: 0, alpha: during(s, 0, 1, 0.25) });
+      });
+    }
+  }
+  /** 입가에서 부풀어 오르는 말풍선. 글자는 한 획씩 써집니다. */
+  private speech(p: Painter) {
+    const { word, at, for: long } = this.say;
+    const u = this.t - at;
+    if (u < 0 || u > long) return;
+    const k = ease(u / 0.22) * (1 - ease((u - long + 0.3) / 0.3));
+    if (k < 0.02) return;
+    const big = 1.4;
+    const wide = (word === 'no' ? 25 : 21) * big;
+    p.group(82, -121, Math.sin(u * 3) * 0.8 - 3, k, k, () => {
+      const [cx, cy, rx, ry] = [wide / 2 + 5, -23, wide / 2 + 9.5, 15];
+      const rim = run(30, (s): Pt => {
+        const a = (118 + 336 * s) * DEG; // 꼬리가 나올 자리를 비우고 한 바퀴
+        return [cx + Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.8 * rx, cy + Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.8 * ry];
+      });
+      p.ink([[-3, 3], ...rim, [-3, 3]], 0.85, { tint: CHALK, taper: 0 });
+      const pen = clamp((u - 0.12) / 0.45) * WORDS[word].length;
+      WORDS[word].forEach((q, i) => {
+        const s = clamp(pen - i);
+        if (s > 0) p.ink(run(8, (v): Pt => along(q, v * s)).map(([x, y]): Pt => [cx - wide / 2 + x * big, cy + (y - 5.2) * big]), 0.95, { tint: CHALK, taper: 0.12 });
+      });
+    });
+  }
+}
+/** 꺾은선에서 길이의 u 만큼 간 자리 */
+function along(q: Pt[], u: number): Pt {
+  const far = q.reduce<number[]>((a, c, i) => [...a, i ? a[i - 1] + Math.hypot(c[0] - q[i - 1][0], c[1] - q[i - 1][1]) : 0], []);
+  const d = u * far[far.length - 1];
+  const i = Math.max(1, far.findIndex((f) => f >= d - 1e-6));
+  const s = clamp((d - far[i - 1]) / (far[i] - far[i - 1] || 1));
+  return [lerp(q[i - 1][0], q[i][0], s), lerp(q[i - 1][1], q[i][1], s)];
+}
+
+export const ACTS: Record<string, new (h: Home) => Act> = { plane: Plane, shadow: Shadow, fishing: Fishing, whale: Whale, bubbles: Bubbles, noodles: Noodles, snap: Snap, knit: Knit, mischief: Mischief, dream: Dream };

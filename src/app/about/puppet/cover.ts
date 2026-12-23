@@ -82,7 +82,7 @@ export class Cover {
   protected get keys() {
     return KEYS[+this.crossed];
   }
-  protected settle(sec = 0.7) {
+  settle(sec = 0.7) {
     const { me } = this;
     me.to({ ...TYPE, ...this.keys }, sec);
     me.hand = me.farHand = 'hand-type'; // 두 손 모두 손가락을 펴 자판 위에 올립니다
