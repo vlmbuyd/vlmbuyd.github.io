@@ -102,6 +102,7 @@ export default function Story() {
   const clock = useRef({ t: 0, touched: -1 });
   const [at, setAt] = useState<At | null>(null);
   const now = useRef<At | null>(null);
+  const begun = useRef<Cut | null>(null); // 이미 시작시킨 칸. 그림 도구가 늦게 준비되면 이 칸부터 그립니다
   const [auto, setAuto] = useState(true);
   const [calm, setCalm] = useState(false);
   const [sound, setSound] = useState(true);
@@ -117,6 +118,7 @@ export default function Story() {
     (page: number, cut = 0) => {
       const was = now.current;
       clock.current = { t: 0, touched: -1 };
+      begun.current = null;
       const p = PAGES[page];
       if (was && was.page !== page && PAGES[was.page]) {
         const old = PAGES[was.page].cuts.map((c) => c.name);
@@ -127,7 +129,9 @@ export default function Story() {
         const from = was?.page === page ? 0 : was ? 330 : 250;
         setTimeout(() => {
           const q = now.current;
-          if (q?.page === page && q.cut >= cut) stage.current?.on(c.name, c.secs);
+          if (q?.page !== page || q.cut < cut) return;
+          begun.current = c;
+          stage.current?.on(c.name, c.secs);
         }, from + (p.head && !cut ? 350 : 0));
         music.current?.play(c.mood);
         PAGES.slice(page, page + 3).forEach((q) => stage.current?.warm(...q.cuts.map((v) => v.name)));
@@ -245,9 +249,9 @@ export default function Story() {
           });
           stage.current = made;
           PAGES.slice(0, 3).forEach((q) => made.warm(...q.cuts.map((v) => v.name)));
+          // 칸을 시작시키는 곳은 enter 하나입니다. 여기서 또 부르면 그리던 그림이 지워지고 처음부터 다시 그려집니다.
+          if (now.current && begun.current) made.on(begun.current.name, begun.current.secs);
           await made.ready();
-          const a = now.current;
-          if (a && PAGES[a.page]) made.on(PAGES[a.page].cuts[a.cut].name, PAGES[a.page].cuts[a.cut].secs);
         })
         .catch(() => {});
     };
