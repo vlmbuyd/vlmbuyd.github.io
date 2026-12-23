@@ -54,8 +54,6 @@ const shared = [
   ['--t-float', t.COSMOS.floatDur],
   ['--float-lift', t.COSMOS.floatLift],
   ['--float-tilt', t.COSMOS.floatTilt],
-  ['--libra-step', `${t.COSMOS.libra.linkStep}ms`],
-  ['--libra-scale', `${t.COSMOS.libra.scaleAt}ms`],
   ['--t-sky', t.COSMOS.skyCycle],
   ['--t-sky-2', t.COSMOS.skyCycle2],
   ['/* 글꼴 */'],

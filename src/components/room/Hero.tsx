@@ -1,6 +1,5 @@
 import copy from '@/data/page-copy.json';
 import { SITE } from '@/data/site';
-import Libra from '../Libra';
 import { lineBreaks } from '../Lines';
 import SocialLinks from '../SocialLinks';
 import Room from './Room';
@@ -13,11 +12,8 @@ import s from './room.module.css';
 export default function Hero() {
   const home = copy['/'];
   return (
-    <section className={s.hero} aria-labelledby="intro-title" data-libra-zone>
+    <section className={s.hero} aria-labelledby="intro-title">
       <Room />
-      <div className={s.sky}>
-        <Libra />
-      </div>
       <div className={`wrap ${s.hello}`}>
         <figure className={s.photo}>
           <img width="960" height="1200" alt="창가에서 삼색 고양이와 나란히 앉은 김예안" src="/photos/yean-and-cat.webp" />

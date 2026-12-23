@@ -71,17 +71,6 @@
 :is(.me, .cat, .scene):focus-visible {
   outline: 2px solid var(--accent);
 }
-/* 글과 그림 사이 하늘에 조용히 떠 있는 천칭자리 */
-.sky {
-  position: absolute;
-  left: 41%;
-  top: 27%;
-  width: clamp(64px, 6vw, 96px);
-}
-.sky > div {
-  width: 100%;
-  margin: 0;
-}
 
 /* ── 소개 글 ── */
 .hello {
@@ -211,9 +200,6 @@
   }
   .room {
     position: static;
-  }
-  .sky {
-    display: none;
   }
   .hello {
     height: auto;
