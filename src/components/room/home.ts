@@ -6,7 +6,7 @@
  */
 import { CROSS, Cover, HOME, LEGS } from '@/app/about/puppet/cover';
 import { Springs, clamp, during, ease, lerp, rand, type Name, type Painter, type Pt, type Script } from '@/app/about/puppet/painter';
-import { SIT, lapOf, spark, zzz, type Pose } from '@/app/about/puppet/person';
+import { SIT, lapOf, spark, zzz, type Hand, type Pose } from '@/app/about/puppet/person';
 import type { Scenery, SceneName, View } from './scenery';
 
 /** [배경, 창밖, 차례로 할 일] */
@@ -29,13 +29,39 @@ const BITS: Name[] = ['bit-tag', 'bit-brace', 'bit-paren', 'bit-arrow', 'bit-sem
 const ASIDE = { x: 124, y: 3 }; // 덮은 노트북을 내려 두는 자리
 const PAWS = 122; // 고양이가 대신 칠 때 앉는 자리
 
+/**
+ * 무릎에 기댄 책. 옆에서 보므로 이쪽 표지의 바깥과 저쪽 책장의 글줄이 함께 보입니다.
+ * 책등은 SPOT 에서 TALL 쪽으로 뻗고, 책장은 책등을 축으로 이쪽(OUT)에서 얼굴 쪽(UP)을 지나 저쪽으로 돕니다.
+ */
+const SPOT: Pt = [86, -45];
+const [LW, LH] = [26, 34]; // 책장의 너비와 키
+const [TALL, UP, OUT]: Pt[] = [[0.74, -0.67], [-0.67, -0.74], [0.05, 0.42]];
+const WIDE = 0.62; // 펼친 책이 바닥에서 들린 각도(라디안)
+const FLIP = 1.45; // 한 장 넘기는 시간(초)
+/** 책장 위의 자리(책등에서 x, 아래에서 -y)를 화면으로 옮깁니다. turn 은 책장의 각도, curl 은 종이가 휜 정도입니다. */
+const bend = (turn: number, curl = 0, big = 1) => (x: number, y: number): Pt => {
+  let [px, py] = [TALL[0] * -y * big, TALL[1] * -y * big];
+  const twist = curl * 0.35 * (0.5 + y / LH); // 집은 아래쪽이 먼저 갑니다
+  for (let i = 0; i < 6; i++) {
+    const a = turn + twist + curl * ((i + 0.5) / 6 - 0.5);
+    px += ((x * big) / 6) * (Math.cos(a) * OUT[0] + Math.sin(a) * UP[0]);
+    py += ((x * big) / 6) * (Math.cos(a) * OUT[1] + Math.sin(a) * UP[1]);
+  }
+  return [px, py];
+};
+/** 넘어가는 책장. 처음에는 집은 끝이 앞서고, 내려앉을 때는 끝이 뒤따릅니다. */
+const leaf = (q: number) => bend(lerp(WIDE + 0.1, Math.PI - WIDE - 0.1, q), 1.5 * Math.sin(q * Math.PI * 2) * (q < 0.5 ? 1 : 0.8) + lerp(0.5, -0.5, q));
+const HOLD = 0.3; // 책장을 집는 높이(아래에서부터)
+
 export class Home extends Cover {
-  private step_ = -1;
+  private step_ = -1; // 지금 상황
+  private deck: number[] = []; // 아직 나오지 않은 상황
   private acts: string[] = [];
   private asked: string | null = null;
   /** 손에 든 것이 나타난 정도와 자리. 등 뒤에서 나와 등 뒤로 들어갑니다. */
   private guitar = new Springs({ on: 0, x: 20, y: -40, deg: -70 });
-  private novel = new Springs({ on: 0, page: 0 });
+  private novel = new Springs({ on: 0, hand: 0 }); // hand 는 책장을 집은 정도
+  private flip = -9; // 책장을 넘기기 시작한 때
   private corn = new Springs({ on: 0, x: 24, y: -20 });
   private toy = new Springs({ on: 0, x: 150, y: -40 });
   private kernel = 0; // 손에 든 팝콘
@@ -62,8 +88,12 @@ export class Home extends Cover {
   // ── 차례 ──
   /** 상황 하나를 처음부터 끝까지 이어 갑니다. */
   private *program(): Script {
-    this.step_ = (this.step_ + 1) % PLAN.length;
-    const [scene, view, ...acts] = PLAN[this.step_];
+    const first = this.step_ < 0;
+    this.step_ = this.deal();
+    const [scene, view, ...rest] = PLAN[this.step_];
+    const own = rest.filter((a) => a !== 'code').sort(() => Math.random() - 0.5);
+    // 잠깐 들른 사람도 바로 볼 수 있게, 처음에는 두드리기를 짧게 하고 그 상황의 일을 먼저 합니다
+    const acts = first || rest[0] !== 'code' ? own : ['code', ...own];
     if (this.t > 1) yield* this.change(scene, view);
     else this.back.set(scene, view);
     this.acts = this.asked ? [this.asked] : [...acts];
@@ -75,6 +105,31 @@ export class Home extends Cover {
       yield act === 'code' ? 0.2 : rand(2.4, 4);
     }
     if (this.t > this.wearUntil) yield* this.swap();
+  }
+  /** 다음 상황을 무작위로 고릅니다. 창가와 다른 배경을 번갈아 뽑고, 한 번 나온 상황은 나머지가 다 나온 뒤에 다시 나옵니다. */
+  private deal() {
+    if (this.asked) return WHERE[this.asked] ?? 0;
+    const all = PLAN.map((_, i) => i);
+    const pick = (from: number[]) => from[Math.floor(Math.random() * from.length)];
+    if (this.step_ < 0) {
+      // 요즘 처음으로 본 상황은 빼서, 다시 들어와도 다른 장면에서 시작합니다
+      let past: number[] = [];
+      try {
+        past = JSON.parse(localStorage.getItem('home-opened') ?? '[]');
+      } catch {}
+      const at = pick(all.filter((i) => !past.includes(i)));
+      try {
+        localStorage.setItem('home-opened', JSON.stringify([at, ...past].slice(0, 7)));
+      } catch {}
+      this.deck = all.filter((i) => i !== at);
+      return at;
+    }
+    const kind = PLAN[this.step_][0] === 'window';
+    const fit = (i: number) => (PLAN[i][0] === 'window') !== kind;
+    if (!this.deck.some(fit)) this.deck.push(...all.filter(fit));
+    const at = pick(this.deck.filter(fit));
+    this.deck = this.deck.filter((i) => i !== at);
+    return at;
   }
   protected next() {
     return this.program();
@@ -116,7 +171,6 @@ export class Home extends Cover {
   }
   /** 정해 둔 몸짓을 그 배경과 함께 바로 봅니다. */
   cue(name: string) {
-    this.step_ = (WHERE[name] ?? 0) - 1;
     this.asked = name;
     this.mine.run(this.program());
   }
@@ -290,27 +344,37 @@ export class Home extends Cover {
     yield* this.shut();
     me.to({ tilt: 0, curve: 20, mx: 8, my: -50, ma: 150, nx: 58, ny: -62, na: -40, head: -3 }, 0.8);
     yield 0.7;
-    me.hand = 'hand-open';
-    novel.set({ page: 0 });
-    novel.to({ on: 1 }, 0.8);
-    const HELD = { mx: 66, my: -50, ma: -14, nx: 80, ny: -56, na: -24, tilt: 5, curve: 22, head: 12, eye: 0.66, up: 0, gx: 0, smile: 0 };
-    me.to(HELD, 1);
+    me.hand = 'hand-hold' as Hand;
     me.farHand = 'hand-open';
-    yield 1.1;
+    me.overLap = false; // 먼 손은 책 뒤를 받칩니다
+    this.flip = -9;
+    novel.set({ hand: 0 });
+    novel.to({ on: 1 }, 0.8);
+    const HELD = { mx: 69, my: -44, ma: -26, nx: 82, ny: -58, na: -40, tilt: 5, curve: 22, head: 11, eye: 0.8, up: 1, gx: 0.2, gy: 1, smile: 0 };
+    me.to(HELD, 1);
+    yield 1.2;
     for (let i = 0; i < 4; i++) {
-      for (const h of [12, 14.5]) {
-        me.to({ head: h, gx: h > 13 ? 0.7 : -0.2 }, 1.5);
-        yield rand(1.3, 1.9);
+      // 줄을 따라 눈이 오가고, 아래로 갈수록 고개를 조금 더 숙입니다
+      for (const h of [10, 12, 14]) {
+        me.to({ head: h, gx: 0.8 }, 1.1);
+        yield rand(0.8, 1.1);
+        me.to({ gx: -0.4 }, 0.3);
+        yield 0.25;
       }
-      me.to({ nx: 98, ny: -76, na: -60 }, 0.55);
-      yield 0.45;
-      novel.set({ page: 0 });
-      novel.to({ page: 1 }, 0.95);
-      me.to({ nx: 74, ny: -80 }, 0.6);
-      yield 0.6;
-      me.to({ nx: HELD.nx, ny: HELD.ny, na: HELD.na }, 0.6);
+      // 책장 끝을 집어 넘기고, 다시 표지를 받칩니다
+      novel.to({ hand: 1 }, 0.5);
+      yield 0.22;
+      me.hand = 'hand-pinch' as Hand;
+      yield 0.3;
+      this.flip = this.t;
+      me.to({ head: 8, gx: -0.2 }, FLIP);
+      yield FLIP + 0.05;
+      novel.to({ hand: 0 }, 0.6);
+      yield 0.25;
+      me.hand = 'hand-hold' as Hand;
+      yield 0.3;
       if (i === 1) {
-        me.to({ head: -8, up: 1, gx: 0.7, gy: -1, eye: 1 }, 1);
+        me.to({ head: -8, gx: 0.7, gy: -1, eye: 1 }, 1);
         this.musing = this.t;
         yield 3.4;
         this.musing = -1;
@@ -318,12 +382,28 @@ export class Home extends Cover {
         yield 1;
       }
     }
-    me.to({ eye: 0, head: -4, smile: 0.5 }, 1);
+    me.to({ up: 0, eye: 0, head: -4, smile: 0.5 }, 1);
     yield 1.5;
     novel.to({ on: 0 }, 0.7);
     me.to({ eye: 1, mx: 10, my: -50, ma: 150, tilt: 0 }, 0.8);
     yield 0.8;
+    me.overLap = true;
     yield* this.open();
+  }
+  /** 책장을 집은 손은 책장의 끝을 따라갑니다. */
+  private get turned() {
+    return ease((this.t - this.flip) / FLIP);
+  }
+  private pinch() {
+    const { me, novel } = this;
+    const k = novel.v.hand;
+    if (k < 0.01 || novel.v.on < 0.9) return;
+    const q = this.t - this.flip < FLIP + 0.7 ? this.turned : 0;
+    const [x, y] = leaf(q)(LW, -LH * HOLD);
+    const a = lerp(-34, -62, q);
+    const [c, s] = [Math.cos((me.wrist * Math.PI) / 180), Math.sin((me.wrist * Math.PI) / 180)];
+    const to = { mx: SPOT[0] + x - (18 * c + 4 * s), my: SPOT[1] + y - (18 * s - 4 * c), ma: a };
+    me.s.set({ mx: lerp(69, to.mx, k), my: lerp(-44, to.my, k), ma: lerp(-26, to.ma, k) });
   }
   /** 불을 끄고 팝콘을 먹으며 영화를 봅니다. */
   private *film(): Script {
@@ -638,20 +718,32 @@ export class Home extends Cover {
       const hum = Math.max(0, 1 - (t - this.strum) / 0.5);
       p.group(x, y + Math.sin(t * 60) * 0.25 * hum, deg, on, on, () => p.sprite('guitar', 0, 0));
     }
-    if (novel.v.on > 0.02) {
-      const { on, page } = novel.v;
-      p.group(lerp(14, 83, on), lerp(-46, -60, on), -16, 1.5 * on, 1.5 * on, () => {
-        p.sprite('book', 0, 0);
-        if (page > 0.02 && page < 0.98) p.sprite('page', 0, -1, 0, Math.cos(page * Math.PI) || 0.01, 1 + Math.sin(page * Math.PI) * 0.12);
-      });
-    }
+    if (novel.v.on > 0.02) p.group(lerp(14, SPOT[0], novel.v.on), lerp(-46, SPOT[1], novel.v.on), (1 - novel.v.on) * -30, novel.v.on, novel.v.on, () => this.pages(p));
     if (corn.v.on > 0.02) p.group(corn.v.x, corn.v.y, 0, corn.v.on * 1.25, corn.v.on * 1.25, () => p.sprite('popcorn', 0, 0));
+  }
+  /** 펼친 책. 저쪽 표지와 책장, 넘어가는 한 장, 이쪽 책장과 표지의 차례로 쌓습니다. */
+  private pages(p: Painter) {
+    const sheet = (name: 'jacket' | 'leaf', at: (x: number, y: number) => Pt, light: number, w = 0.66) => {
+      p.plate(name as Name, [1, 0, 0, 1, 0, 0], { warp: at, tint: [light, light * 0.99, light * 0.965] });
+      const run = (n: number, f: (u: number) => Pt) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
+      p.ink([...run(8, (u) => at(LW * u, 0)), ...run(8, (u) => at(LW, -LH * u)).slice(1), ...run(8, (u) => at(LW * (1 - u), -LH)).slice(1)], w, { taper: 0.2 });
+    };
+    const far = Math.PI - WIDE;
+    sheet('jacket', bend(far + 0.06, 0, 1.06), 0.8, 0.78);
+    for (const i of [0, 1]) sheet('leaf', bend(far - 0.04 - i * 0.07, -0.5), 0.9 + i * 0.06);
+    const q = this.turned;
+    if (q > 0.002 && q < 0.998) sheet('leaf', leaf(q), lerp(0.9, 0.96, q) + 0.05 * Math.sin(q * Math.PI));
+    p.sprite('thumb' as Name, ...bend(far - 0.1, -0.5)(LW * 0.6, 0), 24, 0.8);
+    for (const i of [1, 0]) sheet('leaf', bend(WIDE + 0.05 + i * 0.07, 0.5), 0.9);
+    sheet('jacket', bend(WIDE - 0.06, 0, 1.06), 1, 0.78);
+    p.ink([bend(WIDE, 0, 1.06)(0, 0), bend(WIDE, 0, 1.06)(0, -LH)], 0.9, { taper: 0.1 });
   }
   step(dt: number) {
     super.step(dt);
     if (this.look > 0) this.seen = this.seen > 2.4 ? 9 : this.seen + dt;
     else this.seen = Math.max(0, this.seen - dt); // 6초 남짓 지나면 다시 좇습니다
     for (const s of [this.guitar, this.novel, this.corn, this.toy]) s.step(dt);
+    this.pinch();
     const screen = this.lap.v;
     if (this.me.type >= 1 && !this.aside && (this.nextBit -= dt) <= 0) {
       this.nextBit = rand(1.1, 2.4);
