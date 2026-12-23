@@ -828,12 +828,27 @@ const TINTS: Tint[] = [[7.6, 5.4, 6.6], [5.2, 6.8, 7.9], [6, 7.5, 6], [7.8, 6.8,
 class Bubbles extends Act {
   private wand = new Springs({ on: 0, dip: 0 });
   private list: Bubble[] = [];
-  private grow = 0;
+  private grow = 0; // 막대에 매달려 부푸는 방울의 크기
+  private seed = rand(0, 9); // 그 방울의 빛깔
   private nosed = false;
-  private free = (r: number, vx: number, vy = rand(-13, -6)) => {
-    const [x, y] = this.ring();
-    this.list.push({ x: x + r * 0.7, y, vx, vy, r, age: 0, life: rand(5.5, 9), seed: rand(0, 9), gone: 0 });
+  /** 부풀던 자리, 크기, 빛깔 그대로 막대를 떠납니다. 여기서 달라지면 방울이 사라졌다 나타난 것처럼 보입니다. */
+  private free = (vx: number, vy: number) => {
+    const [x, y] = this.bud();
+    this.list.push({ x, y, vx, vy, r: this.grow, age: 0, life: rand(5.5, 9), seed: this.seed, gone: 0 });
+    this.grow = 0;
+    this.seed = rand(0, 9);
   };
+  private *blow(from: number, to: number, sec: number): Script {
+    for (const t0 = this.t; this.t - t0 < sec; ) {
+      this.grow = lerp(from, to, ease((this.t - t0) / sec));
+      yield 1 / 120;
+    }
+    this.grow = to;
+  }
+  private bud(): Pt {
+    const [x, y] = this.ring();
+    return [x + this.grow * 0.85, y];
+  }
   private ring(): Pt {
     const [x, y] = this.tip(31, -7);
     const { dip } = this.wand.v;
@@ -864,19 +879,13 @@ class Bubbles extends Act {
       me.to({ tilt: 6, curve: 21, head: -1, yawn: 0.34, brow: 0.3 }, 0.9);
       if (n % 2 === 0) {
         // 천천히 불어 하나를 크게 만듭니다
-        for (let s = 0; s < 1.9; s += 1 / 60) {
-          this.grow = 1.5 + ease(s / 1.9) * (n ? 11 : 9);
-          yield 1 / 60;
-        }
-        this.free(this.grow, 15, -9);
-        this.grow = 0;
+        yield* this.blow(1.5, n ? 12.5 : 10.5, 1.9);
+        this.free(15, -9);
       } else
         for (let i = 0; i < 9; i++) {
-          this.grow = rand(1.5, 3);
-          this.free(rand(2.6, 6.4), rand(20, 46), rand(-20, 2));
-          yield 0.15;
+          yield* this.blow(0.8, rand(2.6, 6.4), 0.15);
+          this.free(rand(20, 46), rand(-20, 2));
         }
-      this.grow = 0;
       me.to({ yawn: 0, smile: 0.8, brow: 0, tilt: 1, mx: 70, my: -58, ma: 0 }, 0.6);
       for (let s = 0; s < 1.7; s += 0.1) {
         const b = this.list[this.list.length - 1];
@@ -931,6 +940,16 @@ class Bubbles extends Act {
       }
       b.vx += (Math.sin(this.t * 0.7 + b.seed) * 7 + 4 - b.vx) * dt * 0.7;
       b.vy += (-6 + Math.sin(this.t * 0.9 + b.seed * 3) * 6 - b.vy) * dt * 0.6;
+      for (const o of this.list) {
+        // 겹친 방울은 서로 살며시 밀어냅니다
+        const [dx, dy] = [b.x - o.x, b.y - o.y];
+        const d = Math.hypot(dx, dy) || 1;
+        const deep = b.r + o.r + 1.5 - d;
+        if (o === b || o.gone || deep <= 0) continue;
+        const push = (deep * dt * 26 * o.r) / (b.r + o.r);
+        b.vx += (dx / d) * push;
+        b.vy += (dy / d) * push;
+      }
       if (!this.nosed && b.r > 8 && b.age > 1.6 && !cat.flying) {
         // 큰 방울 하나는 고양이 코로 갑니다
         const [nx, ny] = cat.nose;
@@ -952,16 +971,16 @@ class Bubbles extends Act {
     }
     this.list = this.list.filter((b) => b.gone < 1);
   }
-  private film(p: Painter, x: number, y: number, r: number, seed: number, alpha = 1) {
+  private film(p: Painter, x: number, y: number, r: number, seed: number) {
     const w = 0.05 * Math.sin(this.t * 5 + seed);
     const round = (k: number, a: number, b: number, n = 26) => run(n, (u) => [x + Math.cos(lerp(a, b, u)) * r * k * (1 + w), y + Math.sin(lerp(a, b, u)) * r * k * (1 - w)]);
     const c = Math.floor(seed) % 4;
     p.shine = true; // 테두리 없이 빛만 얹어 얇은 막처럼 보입니다
-    p.flat(round(1, 0, 6.28, 20), [0.7, 0.8, 0.95], 0.1 * alpha);
-    p.ink(round(1, 0, 6.4), 0.42, { tint: CHALK, alpha: 0.85 * alpha, taper: 0 });
-    p.ink(round(0.84, 0.3 + seed, 2 + seed, 12), Math.min(1, r * 0.1), { tint: TINTS[c], alpha: 0.8 * alpha });
-    p.ink(round(0.86, 2.7 + seed, 3.9 + seed, 10), Math.min(0.9, r * 0.09), { tint: TINTS[(c + 1) % 4], alpha: 0.7 * alpha });
-    p.ink(round(0.68, 3.7, 4.5, 8), Math.min(1.1, r * 0.13), { tint: [8.6, 8.6, 8.4], alpha: 0.95 * alpha });
+    p.flat(round(1, 0, 6.28, 20), [0.7, 0.8, 0.95], 0.1);
+    p.ink(round(1, 0, 6.4), 0.42, { tint: CHALK, alpha: 0.85, taper: 0 });
+    p.ink(round(0.84, 0.3 + seed, 2 + seed, 12), Math.min(1, r * 0.1), { tint: TINTS[c], alpha: 0.8 });
+    p.ink(round(0.86, 2.7 + seed, 3.9 + seed, 10), Math.min(0.9, r * 0.09), { tint: TINTS[(c + 1) % 4], alpha: 0.7 });
+    p.ink(round(0.68, 3.7, 4.5, 8), Math.min(1.1, r * 0.13), { tint: [8.6, 8.6, 8.4], alpha: 0.95 });
     p.shine = false;
   }
   private stick(p: Painter) {
@@ -984,11 +1003,10 @@ class Bubbles extends Act {
     const { on, dip } = this.wand.v;
     if (on > 0.03) {
       if (dip <= 0.55) this.stick(p);
-      const b = this.ring();
-      if (this.grow > 0) this.film(p, b[0] + this.grow * 0.8, b[1], this.grow, 2.2);
+      if (this.grow > 0) this.film(p, ...this.bud(), this.grow, this.seed);
     }
     for (const b of this.list) {
-      if (!b.gone) this.film(p, b.x, b.y, b.r, b.seed, clamp(b.age * 6));
+      if (!b.gone) this.film(p, b.x, b.y, b.r, b.seed);
       else
         for (let i = 0; i < 7; i++) {
           const [c, s] = [Math.cos(i * 0.9 + b.seed), Math.sin(i * 0.9 + b.seed)];
