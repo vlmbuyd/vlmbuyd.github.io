@@ -1,15 +1,14 @@
 /**
- * 표지의 글자 'o' 에 낀 고양이. 상자만 보면 들어가고 싶어지는 고양이라, 빈 속으로 쏙 뛰어들어 물처럼 꽉 채웁니다.
+ * 표지의 글자 'o' 에 낀 고양이. 상자만 보면 들어가고 싶어지는 고양이라, 빈 속으로 쏙 뛰어들어 글자와 한 몸이 됩니다. 귀와 눈과 꼬리만 남습니다.
  * 한참 눈만 멀뚱멀뚱 뜨고 있다가, 나오려고 버둥거리면 글자가 오뚝이처럼 흔들리고, 마침내 쏙 빠져나옵니다.
- * 몸은 letters.ts 가 잰 빈 속의 모양을 그대로 따르고, 글자(DOM)와 몸(캔버스)은 같은 각도로 함께 기웁니다.
+ * 몸은 letters.ts 가 잰 글자의 모양을 그대로 따르고, 글자(DOM)와 몸(캔버스)은 같은 각도로 함께 기웁니다.
  */
 import { CAT } from './cat';
 import { HOME, type Cover } from './cover';
 import type { Hole } from './letters';
 import { Springs, cap, clamp, ease, lerp, type Painter, type Pt, type Script, type Tint } from './painter';
 
-const BEAN: Tint = [0.95, 0.62, 0.55]; // 발바닥
-const RIM: Tint = [0.92, 0.9, 0.86];
+const LILAC: Tint = [0.8, 0.67, 0.78]; // 귀 안쪽
 const ROLL = 0.3; // 1도 기울 때 둥근 밑동이 굴러가는 거리
 const run = (n: number, f: (u: number) => Pt) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
 
@@ -20,8 +19,8 @@ export class Stuck {
   private spin = 0;
   private slosh = 0; // 한 박자 늦게 출렁이는 몸
   private slip = 0;
-  /** in 은 속을 채운 정도, up 은 머리가 솟은 높이, tug 는 안간힘, paws 는 테두리를 짚은 정도, hop 은 글자가 들썩인 높이입니다. */
-  private body = new Springs({ in: 0, up: 0, tug: 0, paws: 0, hop: 0 });
+  /** in 은 속을 채운 정도, up 은 머리가 솟은 높이, tug 는 안간힘, hop 은 글자가 들썩인 높이입니다. */
+  private body = new Springs({ in: 0, up: 0, tug: 0, hop: 0 });
   private head: number; // 머리가 놓이는 높이
   private size: number;
   private still = true;
@@ -69,7 +68,7 @@ export class Stuck {
     this.still = false;
     [cat.face, cat.turned] = [1, 1];
     cat.to({ ...CAT.sit, yaw: 0, pitch: 0, eye: 1.35, ears: 0.5, ha: 0, hy: 0 }, 0.16);
-    body.set({ in: 0.12, up: 5, tug: 0, paws: 0, hop: 0 });
+    body.set({ in: 0.12, up: 5, tug: 0, hop: 0 });
     body.to({ in: 1 }, 0.42, 0.34);
     body.to({ up: 0 }, 0.5, 0.3);
     this.push(62);
@@ -78,7 +77,6 @@ export class Stuck {
     this.nudge(0.5);
     h.glance();
     yield 0.6;
-    body.to({ paws: 1 }, 0.4);
     cat.to({ eye: 1, ears: 0.15 }, 0.5);
     // 눈만 멀뚱멀뚱
     for (const s of [1.3, 0.24, 1.5]) yield* this.stare(s);
@@ -232,64 +230,78 @@ export class Stuck {
     const stir = clamp((Math.abs(this.spin) - 34) / 40);
     if (stir < 0.05) return;
     for (const s of [-1, 1])
-      for (const i of [0, 1]) p.ink(run(8, (u): Pt => [hole.x + s * (hole.rim * lerp(0.3, 0.8, u) + i * 2), hole.top - 9 - i * 4 + 7 * u * u]), 0.6, { alpha: stir * 0.8, taper: 0.5 });
+      for (const i of [0, 1]) p.ink(run(8, (u): Pt => [hole.x + s * (hole.rim * lerp(0.3, 0.8, u) + i * 2), hole.crown - 19 * this.size - i * 4 + 9 * u * u]), 0.6, { alpha: stir * 0.8, taper: 0.5 });
   }
-  /** 글자의 빈 속 모양대로 담긴 몸. 아래로는 꼬리가 빠져나와 있습니다. */
+  /** 글자와 한 몸이 된 고양이. 속을 글자의 먹으로 메우고, 글자 위로 귀가, 아래로 꼬리가 나오고, 속에는 눈만 남습니다. */
   private liquid(p: Painter) {
     const { t, hole, slosh, size: k } = this;
     const { cat } = this.h;
-    const { in: full, up, tug, paws } = this.body.v;
+    const { in: full, up, tug } = this.body.v;
     const f = clamp(full);
-    const pant = Math.sin(t * lerp(1.7, 15, tug)) * lerp(0.4, 0.7, tug);
-    const hx = hole.x + clamp(slosh * 0.22, -2.4, 2.4) * k + tug * Math.sin(t * 23) * 0.4;
-    const hy = this.head - up * k + pant * 0.4;
+    const { ink } = hole;
+    const strip = (pts: Pt[], w: (s: number) => number) => {
+      const n = pts.length - 1;
+      const side = pts.map(([x, y], i): [Pt, Pt] => {
+        const [a, b] = [pts[Math.max(0, i - 1)], pts[Math.min(n, i + 1)]];
+        const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        const [nx, ny] = [((b[1] - a[1]) / d) * w(i / n), (-(b[0] - a[0]) / d) * w(i / n)];
+        return [[x + nx, y + ny], [x - nx, y - ny]];
+      });
+      for (let i = 0; i < n; i++) p.flat([side[i][0], side[i + 1][0], side[i + 1][1], side[i][1]], ink);
+    };
+    /** 높이마다 잰 왼쪽과 오른쪽 사이를 채웁니다. */
+    const fill = (top: number, low: number, at: (y: number) => readonly [number, number], n = 40) => {
+      const rows = run(n, (u) => [0, lerp(top, low, 0.5 - 0.5 * Math.cos(u * Math.PI))]).map(([, y]) => [y, ...at(y)] as const);
+      rows.slice(1).forEach(([y, l, r], i) => p.flat([[rows[i][1], rows[i][0]], [rows[i][2], rows[i][0]], [r, y], [l, y]], ink));
+    };
     const mid = this.head;
-    const [top, low] = [lerp(mid - 16 * k, hole.top - 0.4, f), lerp(mid + 14 * k, hole.low + 0.4, f)];
-    const fat = 1 + 0.03 * tug * (1 + Math.sin(t * 13)) + Math.max(0, full - 1) * 0.5;
-    // 꼬리. 밑으로 늘어져 살랑거리다가 힘을 줄 때는 빳빳해집니다
-    const from: Pt = [hole.x + 2 * k, hole.low - 4];
-    const tail = run(14, (u): Pt => [from[0] + (-9 * u + Math.sin(t * lerp(1.6, 16, tug) - u * 2.6) * lerp(6, 2, tug) * u * u) * k, from[1] + 27 * k * u * f - 5 * k * u ** 3]);
-    if (f > 0.65) p.ribbon('edge', tail, (s) => lerp(2.6, 1.8, s) * k * cap((1 - s) * 28, 2) * ease((f - 0.5) / 0.4));
-    // 곧은 등뼈에서 왼쪽과 오른쪽 폭을 따로 재어 빈 속의 테두리를 그대로 따릅니다. 둥근 위아래 끝은 촘촘히 그립니다
-    p.ribbon('fur', run(40, (u): Pt => [hole.x, lerp(top, low, 0.5 - 0.5 * Math.cos(u * Math.PI))]), (s): Pt => {
-      const [l, r] = hole.span(lerp(top, low, s));
-      const ball = 11 * k * Math.sqrt(Math.max(0.02, 1 - (2 * s - 1) ** 2));
-      return [lerp(ball, (hole.x - l + 0.4) * fat, f), lerp(ball, (r - hole.x + 0.4) * fat, f)];
-    });
-    // 뒷발. 글자 바닥에 발바닥을 붙이고 앉아 있다가 버둥거릴 때 번갈아 찹니다
-    const pad = (x: number, y: number, deg: number, big: number) =>
-      p.group(x, y, deg, big * k, big * k, () => {
-        p.blob('paper', 0, 0, 5.3, 4.6, { tint: RIM });
-        p.blob('edge', 0, 0, 4.8, 4.1);
-        p.blob('paper', 0, 1, 1.9, 1.4, { tint: BEAN });
-        for (const i of [-1, 0, 1]) p.blob('paper', i * 2.3, -1.7 - (i ? 0 : 0.6), 0.85, 0.95, { tint: BEAN });
-      });
-    if (f > 0.6)
-      for (const s of [-1, 1]) {
-        const kick = tug * Math.max(0, Math.sin(t * 13 + (s > 0 ? Math.PI : 0)));
-        const y = hole.low - 9 * k - kick * 5 * k;
-        const [l, r] = hole.span(y);
-        pad(clamp(hole.x + s * 5.6 * k, l + 3 * k, r - 3 * k), y, s * (10 + kick * 14), ease((f - 0.6) / 0.4));
+    // 글자를 캔버스에 한 번 더 그려 귀와 꼬리와 속이 이음매 없이 붙게 합니다. fat 은 뒤의 글자가 비치지 않을 만큼의 여유입니다
+    const fat = 1.008 + 0.018 * tug * (1 + Math.sin(t * 13));
+    const skin = (y: number) => hole.skin(y).map((x) => hole.x + (x - hole.x) * fat) as [number, number];
+    const heart = (hole.crown + hole.foot) / 2;
+    p.group(hole.x, heart, 0, 1, fat, () => p.group(-hole.x, -heart, 0, 1, 1, () => {
+      if (f > 0.97) fill(hole.crown, hole.foot, skin);
+      else {
+        fill(hole.crown, hole.top + 0.2, skin, 8);
+        fill(hole.top, hole.low, (y) => [skin(y)[0], hole.span(y)[0]]);
+        fill(hole.top, hole.low, (y) => [hole.span(y)[1], skin(y)[1]]);
+        fill(hole.low - 0.2, hole.foot, skin, 8);
+        const [top, low] = [lerp(mid - 16 * k, hole.top, f), lerp(mid + 16 * k, hole.low, f)];
+        fill(top, low, (y) => {
+          const ball = 13 * k * Math.sqrt(Math.max(0, 1 - ((2 * (y - top)) / (low - top) - 1) ** 2));
+          const [l, r] = hole.span(y);
+          return [Math.max(l, hole.x - ball * (1 + f * 0.3)), Math.min(r, hole.x + ball * (1 + f * 0.3))];
+        });
       }
-    // 턱 밑에 눌린 목도리
-    const y = hy + 4 * k;
-    const [l, r] = hole.span(y);
-    const wide = Math.min(13 * k, (r - l) / 2 - 0.6);
-    p.ribbon('scarf', run(12, (u): Pt => [hx + lerp(-wide, wide, u), y + Math.sin(u * Math.PI) * 3.4 * k]), (s) => 2.5 * k * cap(s * 26, 2.2) * cap((1 - s) * 26, 2.2));
-    p.ribbon('scarf', [[hx + 4 * k, y + 3 * k], [hx + 5.4 * k, y + 7 * k], [hx + (5.6 + slosh * 0.1) * k, y + 12 * k]], (s) => lerp(1.8, 2.7, s) * k);
-    cat.mask(p, hx, hy, clamp(-slosh * 0.5, -10, 10), k * lerp(1, 1.04, f), k * lerp(1, 1.04, f));
-    // 앞발. 글자 테두리를 짚고 버팁니다
-    if (paws < 0.05) return;
-    for (const s of [-1, 1]) {
-      const work = tug * Math.sin(t * 11 + (s > 0 ? Math.PI : 0));
-      const at = this.head + 17 * k - work * 4 * k;
-      const [a, b] = hole.span(at);
-      const x = (s < 0 ? a : b) - s * lerp(5, 0.5, paws) * k + s * Math.max(0, work) * 1.6;
-      p.group(x, at, s * 12, paws * k, paws * k, () => {
-        p.blob('paper', 0, 0, 4.7, 4, { tint: RIM });
-        p.blob('edge', 0, 0, 4.2, 3.5);
-        for (const i of [-1, 1]) p.ink([[s * 1.2 + i * 1.3, 0.6], [s * 1.4 + i * 1.4, 2.9]], 0.36, { taper: 0.3, tint: [7.6, 7.5, 7.2] });
-      });
+    }));
+    // 귀. 글자의 어깨에서 돋아나 쫑긋거리고, 힘을 주면 옆으로 눕습니다
+    const grow = ease((f - 0.3) / 0.6);
+    const back = clamp(cat.s.v.ears);
+    if (grow > 0.02)
+      for (const s of [-1, 1]) {
+        const flick = cat.ear[s > 0 ? 1 : 0] * 5 + back * 7;
+        const root = hole.x + s * hole.rim * 0.44;
+        const shoulder = (x: number) => {
+          let y = hole.crown;
+          while (y < mid && !(x > hole.skin(y)[0] && x < hole.skin(y)[1])) y += 0.4;
+          return y + 1.6;
+        };
+        const half = 6.6 * k;
+        const [a, b] = [root - s * half, root + s * half];
+        const tip: Pt = [root + s * (2.6 * k + flick) - slosh * 0.12, hole.crown + (-13 + back * 5) * k * grow - up * 0.3];
+        const [pa, pb]: Pt[] = [[a, shoulder(a)], [b, shoulder(b)]];
+        p.flat([pa, [lerp(a, tip[0], 0.55) - s * 0.7 * k, lerp(pa[1], tip[1], 0.55)], [tip[0] - s * 0.7, tip[1]], [tip[0] + s * 0.7, tip[1] + 0.3], [lerp(b, tip[0], 0.5) + s * 0.8 * k, lerp(pb[1], tip[1], 0.5)], pb], ink);
+        // 귀 안쪽
+        const base: Pt = [root + s * 0.6 * k, lerp(pa[1], pb[1], 0.5) - 1.6 * k];
+        p.ribbon('paper', run(8, (u): Pt => [lerp(base[0], tip[0], u * 0.8), lerp(base[1], tip[1], u * 0.8)]), (u) => 3 * k * grow * (1 - u) ** 0.7 * cap(u * 9 + 0.5, 2.4), { tint: LILAC });
+      }
+    // 꼬리. 밑동에서 늘어져 살랑거리다가 힘을 줄 때는 빳빳해집니다
+    if (f > 0.65) {
+      const long = 27 * k * ease((f - 0.65) / 0.3);
+      const tail = run(18, (u): Pt => [hole.x + 2 * k + (-9 * u + Math.sin(t * lerp(1.6, 16, tug) - u * 2.6) * lerp(6, 2, tug) * u * u) * k, hole.foot - 2.5 + long * u - 5 * k * u ** 3]);
+      strip(tail, (u) => lerp(2.6, 1.9, u) * k * cap((1 - u) * 26, 2.2));
     }
+    const pant = Math.sin(t * lerp(1.7, 15, tug)) * lerp(0.4, 0.7, tug);
+    cat.eyes(p, hole.x + clamp(slosh * 0.22, -2.4, 2.4) * k + tug * Math.sin(t * 23) * 0.4, mid - 2 * k - up * k + pant * 0.4, clamp(-slosh * 0.5, -10, 10), k * 1.18);
   }
 }

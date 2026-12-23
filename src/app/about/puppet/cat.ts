@@ -82,7 +82,8 @@ export class Cat {
   private blink = 9;
   private nextBlink = 3;
   private slow = false; // 천천히 감았다 뜨는 눈인사
-  private ear = [0, 0];
+  /** 두 귀가 쫑긋거린 정도 */
+  ear = [0, 0];
   private earSpeed = [0, 0];
   private nextEar = 4;
   private tip = 0;
@@ -161,6 +162,11 @@ export class Cat {
   /** 몸 없이 머리만 그립니다. 어항에 담긴 고양이처럼 몸을 따로 그릴 때 씁니다. */
   mask(p: Painter, x: number, y: number, deg = 0, sx = 1, sy = 1) {
     p.group(x, y, deg, this.k * sx, this.k * sy, () => this.head(p, [0, 0], 1));
+  }
+
+  /** 눈만 그립니다. 글자 'o' 와 한 몸이 되었을 때 씁니다. */
+  eyes(p: Painter, x: number, y: number, deg: number, k: number) {
+    p.group(x, y, deg, k, k, () => this.head(p, [0, 6], 1, true));
   }
 
   step(dt: number) {
@@ -408,7 +414,7 @@ export class Cat {
   }
 
   /** 머리. 얼굴의 눈, 코, 수염은 공 위의 점처럼 돌아갑니다. */
-  private head(p: Painter, [x, y]: Pt, flip: number) {
+  private head(p: Painter, [x, y]: Pt, flip: number, bare = false) {
     const v = this.s.v;
     const side = clamp(flip * 1.6, -1, 1);
     const calm = 1 - v.bk;
@@ -427,8 +433,8 @@ export class Cat {
         const roll = Math.sin(yaw * DEG) * (1 - (a / 14) ** 2) * front; // 머리의 결도 얼굴과 같은 쪽으로 돕니다
         return [a + roll * 1.1 * (1 - top) + top * (this.ear[a > 0 ? 1 : 0] * 4.6 * s + back * 5.4 * s) + top * Math.sin(yaw * DEG) * -1.4, b + top * (back * 8 + Math.abs(this.ear[a > 0 ? 1 : 0]) * 1.2)];
       };
-      if (front < 0.99) p.sprite('cat-back', 0, 0, 0, 1, 1, { warp });
-      if (front > 0.01) p.sprite('cat-head', 0, 0, 0, 1, 1, { warp, alpha: front });
+      if (front < 0.99 && !bare) p.sprite('cat-back', 0, 0, 0, 1, 1, { warp });
+      if (front > 0.01 && !bare) p.sprite('cat-head', 0, 0, 0, 1, 1, { warp, alpha: front });
       if (front < 0.05) return;
       const on = (deg: number, h: number): [number, number, number] => [9.6 * Math.sin((yaw * 0.86 + deg) * DEG), h + pitch * 1.2, Math.cos((yaw + deg) * DEG)];
       const lid = this.blink < 0.09 ? 1 - this.blink / 0.09 : clamp((this.blink - 0.12) / 0.12);
@@ -451,6 +457,7 @@ export class Cat {
           p.ink([-2, -1, 0, 1, 2].map((i): Pt => [ex + i * 1.45 * wide, ey + bow * (1 - (i / 2) ** 2) - bow * 0.4]), 0.6, { taper: 0.3, alpha: front, tint: PALE });
         }
       }
+      if (bare) return;
       const [nx, ny, see] = on(0, -2.5);
       const w = clamp(see, 0.35);
       this.nose = [this.x + (x + nx * 1.1) * this.k, this.y + (y + ny - 1.6) * this.k];

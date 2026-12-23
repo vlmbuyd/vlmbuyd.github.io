@@ -14,7 +14,7 @@ import { Cover as Show, coverBox } from './puppet/cover';
 import { toTop } from './OneScroll';
 import { readLetters } from './puppet/letters';
 import { play } from './puppet/run';
-import { DUSK, type Kit } from './puppet/painter';
+import { DUSK, type Kit, type Tint } from './puppet/painter';
 import { sheetUrl, versionOf } from './puppet/sheets';
 import ink from './puppet/atlas.json';
 import props from '@/components/room/atlas.json';
@@ -44,7 +44,7 @@ export default function Cover({ style, paper, label, note, children }: { style: 
     /** 고양이가 올라설 자리를 글자의 모양에서 읽습니다. */
     const measure = () => {
       const p = word.current;
-      if (!p || !show.current) return;
+      if (!p?.isConnected || !show.current) return;
       const c = document.createElement('canvas').getContext('2d')!;
       const style = getComputedStyle(p);
       const size = parseFloat(style.fontSize);
@@ -57,7 +57,7 @@ export default function Cover({ style, paper, label, note, children }: { style: 
         const r = span.getBoundingClientRect();
         return { ch: span.textContent!, left: r.left - b.left, base: r.top - b.top + (r.height - up - low) / 2 + up, size };
       });
-      show.current.place(readLetters(glyphs, style.fontFamily, place), -place.x / place.k, (b.width - place.x) / place.k);
+      show.current.place(readLetters(glyphs, style.fontFamily, place, style.color.match(/[\d.]+/g)!.slice(0, 3).map((v) => +v / 255) as unknown as Tint), -place.x / place.k, (b.width - place.x) / place.k);
     };
     const fresh = () => {
       show.current = new Show({

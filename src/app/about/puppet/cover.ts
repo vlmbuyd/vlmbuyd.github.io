@@ -1428,6 +1428,7 @@ export class Cover {
     p.sprite('ground', far * 0.8, 0);
     this.wall_(p);
     this.layer(p, 'back');
+    this.den?.draw(p); // 글자처럼 나보다 뒤에 놓입니다
     if (this.cupIn === 'ground') {
       p.sprite('cup', CUP + far, -1, Math.min(24, far * 0.4));
       for (let i = 0; i < 2; i++) {
@@ -1439,7 +1440,6 @@ export class Cover {
     me.draw(p);
     if (this.aside) this.book(p);
     if (this.bagAt === 'front') this.carry(p);
-    this.den?.draw(p);
     if (!this.onLap && !this.den?.inside) cat.draw(p);
     this.layer(p, 'front');
     if (this.moth.v.on > 0.08) this.flutter(p);

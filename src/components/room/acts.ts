@@ -19,7 +19,9 @@ class Shadow extends Act<Home> {
   private who = 'none';
   private show = new Springs({ on: 0, x: 0, y: 0, a: 0 });
   private beat = 0;
-  private boo = new Springs({ y: 80, mouth: 0 });
+  private boo = new Springs({ y: 84 }); // 벽에 떠오른 고양이 그림자의 높이
+  /** 고양이의 차례. 1이면 불빛 앞에서 몸을 일으키고, 2면 앞발을 뻗고, 3이면 내려앉습니다. 그림자의 앞발은 이때의 고양이 앞발을 그대로 따릅니다. */
+  private cue = 0;
   private *turnTo(who: string): Script {
     this.show.to({ on: 0 }, 0.22);
     yield 0.24;
@@ -67,15 +69,17 @@ class Shadow extends Act<Home> {
       yield 0.36;
     }
     // 그때 밑에서 커다란 고양이 그림자가 올라옵니다
-    this.boo.to({ y: 14 }, 1.5);
+    this.cue = 1;
+    yield 0.3;
+    this.boo.to({ y: 14 }, 1.3);
     me.to({ gy: -0.4 }, 0.4);
-    yield 1.3;
+    yield 1.4;
+    this.cue = 2;
     me.to({ eye: 1.25, brow: 1, smile: 0 }, 0.3);
-    this.boo.to({ mouth: 1, y: 6 }, 0.3);
+    this.boo.to({ y: 6 }, 0.3);
     yield 0.25;
     this.show.to({ x: 92, y: -76, a: -30 }, 0.7); // 새가 깜짝 놀라 달아납니다
     yield 0.6;
-    this.boo.to({ mouth: 0.25 }, 0.5);
     me.to({ mx: 70, my: -50, ma: 14, nx: 78, ny: -50, na: 12, brow: 0, eye: 0, smile: 1, head: 2 }, 0.8);
     for (let i = 0; i < 5; i++) {
       me.to({ tilt: i % 2 ? 1 : 3.6 }, 0.2); // 킥킥 웃습니다
@@ -83,7 +87,9 @@ class Shadow extends Act<Home> {
     }
     yield 1;
     me.to({ eye: 1, gy: 0.7, head: 3 }, 0.6);
-    this.boo.to({ y: 84 }, 1.6);
+    this.cue = 3;
+    yield 0.25;
+    this.boo.to({ y: 84 }, 1.4);
     this.show.to({ on: 0 }, 0.3);
     yield 1.8;
     yield* h.open();
@@ -93,18 +99,31 @@ class Shadow extends Act<Home> {
     const { cat } = h;
     yield* h.turn(400);
     cat.to('sit', 0.5);
-    for (let s = 0; s < 14.6; s += 0.05) {
-      cat.prey = [WALL[0] + this.show.v.x, WALL[1] + this.show.v.y];
-      yield 0.05;
-    }
-    // 불빛 앞에서 앞발을 들고 일어섭니다
-    cat.to('bat', 0.5);
+    const follow = function* (this: Shadow, going: () => boolean): Script {
+      while (going()) {
+        cat.prey = [WALL[0] + this.show.v.x, WALL[1] + this.show.v.y];
+        yield 0.05;
+      }
+    }.bind(this);
+    yield* follow(() => this.cue < 1);
+    // 불빛 앞에서 몸을 낮췄다가 천천히 일으키고
+    cat.to('crouch', 0.3);
+    yield 0.3;
+    cat.to('sit', 1.1);
+    yield* follow(() => this.cue < 2);
+    // 새를 향해 앞발을 번쩍 뻗습니다
     cat.press(-1.4);
-    yield 1.6;
-    cat.to({ yawn: 1, ears: 0.2 }, 0.3);
-    yield 0.7;
+    cat.to('bat', 0.26);
+    cat.to({ yawn: 1, ears: 0.2 }, 0.26);
+    yield 0.85;
     cat.to({ yawn: 0 }, 0.3);
-    yield 1.2;
+    for (let i = 0; i < 3; i++) {
+      cat.to({ ay: -14, ax: 17 }, 0.2); // 달아난 자리를 휘젓고
+      yield 0.22;
+      cat.to({ ay: -36, ax: 14 }, 0.24);
+      yield 0.34;
+    }
+    yield* follow(() => this.cue < 3);
     cat.prey = null;
     cat.to('sit', 0.6);
     cat.greet();
@@ -167,7 +186,7 @@ class Shadow extends Act<Home> {
           }
         });
       p.fade = old;
-      const { y: by, mouth } = this.boo.v;
+      const { y: by } = this.boo.v;
       if (by > 78) return;
       // 고양이 그림자. 불빛 아래에서 떠올라 앞발을 쳐듭니다
       const [cx, cy] = [WALL[0] + 2, WALL[1] + by + 12];
@@ -178,9 +197,13 @@ class Shadow extends Act<Home> {
       }
       B(cx, cy, 27, 19.6);
       B(cx, cy + 42, 25, 30);
-      const paw: Pt = [cx - 34 + mouth * 8, cy + lerp(30, -12, mouth)];
-      R(bend([cx - 18, cy + 34], [cx - 34, cy + 24], paw), (u) => 8 - u * 1.4);
-      B(paw[0], paw[1], 7.4, 7);
+      // 두 앞발은 실제 고양이의 앞발이 들린 만큼 함께 들립니다
+      const { ax, ay, by: far } = this.h.cat.s.v;
+      for (const [side, lift, out] of [[-1, clamp(-far / 60), 0], [1, clamp(-ay / 36, 0, 1.1), ax - 14]]) {
+        const paw: Pt = [cx + side * lerp(30, 41, clamp(lift * 1.6)) + out, cy + lerp(38, -15, lift)];
+        R(bend([cx + side * 14, cy + 40], [cx + side * 40, cy + 40], paw), (u) => 8.4 - u * 2.4);
+        B(paw[0], paw[1], 7.4, 7);
+      }
     });
   }
 }
