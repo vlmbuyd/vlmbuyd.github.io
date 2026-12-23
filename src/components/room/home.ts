@@ -59,13 +59,15 @@ export class Home extends Cover {
   private acts: string[] = [];
   private asked: string | null = null;
   /** 손에 든 것이 나타난 정도와 자리. 등 뒤에서 나와 등 뒤로 들어갑니다. */
-  private guitar = new Springs({ on: 0, x: 20, y: -40, deg: -70 });
+  private guitar = new Springs({ on: 0, x: 20, y: -40, deg: -70, grip: 32, held: 0 }); // grip 은 왼손이 짚은 자리, held 는 목을 쥔 정도
   private novel = new Springs({ on: 0, hand: 0 }); // hand 는 책장을 집은 정도
   private flip = -9; // 책장을 넘기기 시작한 때
   private corn = new Springs({ on: 0, x: 24, y: -20 });
   private toy = new Springs({ on: 0, x: 150, y: -40 });
   private kernel = 0; // 손에 든 팝콘
   private strum = -9;
+  private chord = 0;
+  private frets = [0, 0, 0, 0]; // 손가락마다 줄을 짚은 자리
   private tunes: { at: number; x: number; y: number }[] = [];
   private bits: { at: number; x: number; n: number }[] = [];
   private nextBit = 2;
@@ -282,28 +284,30 @@ export class Home extends Cover {
   private *play_(): Script {
     const { me, guitar } = this;
     yield* this.shut();
-    const HELD = { x: 72, y: -43, deg: -20 };
+    const HELD = { x: 68, y: -40, deg: -24 };
     guitar.set({ x: 4, y: -44, deg: -78 });
     me.to({ ...CROSS, tilt: -2, curve: 16, head: -4, mx: 8, my: -52, ma: 150, nx: 30, ny: -60 }, 0.9);
     yield 0.75;
     guitar.to({ on: 1 }, 0.35);
-    me.hand = me.farHand = 'hand-fist';
+    [me.hand, me.farHand] = ['hand-pick' as Hand, 'hand-cup' as Hand];
+    me.overLap = false; // 왼팔은 기타 뒤로 지나가 목을 아래에서 감쌉니다
+    guitar.set({ grip: 32 });
     yield 0.3;
     guitar.to(HELD, 1);
-    me.overLap = true;
-    me.to({ mx: 64, my: -52, ma: 40, nx: 104, ny: -58, na: -50, tilt: 5, curve: 20, head: 6 }, 1);
+    guitar.to({ held: 1 }, 0.9);
+    me.to({ mx: 56, my: -54, ma: 40, tilt: 5, curve: 20, head: 6, arm: 0.86 }, 1);
     yield 1.1;
     if (this.free) this.catRun(this.listen());
     me.to({ eye: 0.55, smile: 0.35 }, 0.8);
-    const chords: [number, number][] = [[104, -58], [98, -56], [107, -59], [101, -57]];
+    const chords = [32, 38, 29, 35];
     for (let i = 0; i < 30; i++) {
       const down = i % 2 === 0;
       if (i % 8 === 0) {
-        const [nx, ny] = chords[(i / 8) % 4];
-        me.to({ nx, ny }, 0.4);
+        guitar.to({ grip: chords[(i / 8) % 4] }, 0.42);
+        this.chord = i / 8;
       }
       // 손목이 내려오며 줄을 쓸고, 가볍게 되돌아옵니다
-      me.to(down ? { mx: 70, my: -35, ma: 58 } : { mx: 65, my: -48, ma: 32 }, down ? 0.34 : 0.4, 0.05);
+      me.to(down ? { mx: 58, my: -49, ma: 74 } : { mx: 55.5, my: -55, ma: 36 }, down ? 0.34 : 0.42, 0.05);
       me.to({ head: down ? 9 : 5.5, tilt: down ? 5 : 3.6 }, 0.55);
       yield 0.16;
       if (down) {
@@ -314,13 +318,16 @@ export class Home extends Cover {
       if (i === 13) me.to({ eye: 0, smile: 0.7 }, 0.9);
       if (i === 23) me.to({ eye: 0.8, up: 0.5, gx: 1, gy: 0.4, smile: 0.9 }, 0.8);
     }
-    me.to({ eye: 1, up: 0, smile: 0.3, head: 0, mx: 62, my: -46, ma: 20 }, 0.9);
+    me.to({ eye: 1, up: 0, smile: 0.3, head: 0, mx: 57, my: -52, ma: 48 }, 0.9);
     yield 1.6; // 마지막 소리가 잦아들기를 기다립니다
     guitar.to({ x: 4, y: -44, deg: -78 }, 1);
-    me.to({ mx: 10, my: -52, ma: 150, nx: 40, ny: -62, tilt: -3, head: -4 }, 1);
+    guitar.to({ held: 0 }, 0.8);
+    me.to({ arm: 1, mx: 10, my: -52, ma: 150, tilt: -3, head: -4 }, 1);
     yield 0.85;
     guitar.to({ on: 0 }, 0.3);
     yield 0.35;
+    me.overLap = true;
+    me.s.set({ nx: me.v.nx, ny: me.v.ny, na: me.v.na });
     yield* this.open();
   }
   private *listen(): Script {
@@ -389,6 +396,19 @@ export class Home extends Cover {
     yield 0.8;
     me.overLap = true;
     yield* this.open();
+  }
+  /** 왼손은 기타 목을 따라다니며, 코드가 바뀌면 손가락이 하나씩 자리를 옮깁니다. */
+  private fret(dt: number) {
+    const { me, guitar } = this;
+    const { x, y, deg, grip, held, on } = guitar.v;
+    const shapes = [[-1.4, 1, -0.2, 2.4], [0.6, -1.2, 1.4, 0], [1.6, 0.4, -1.4, 2.2], [-0.4, 1.8, 0.4, -1.2]];
+    this.frets = this.frets.map((v, i) => v + (shapes[this.chord % 4][i] - v) * (1 - Math.exp(-dt * (15 - i * 2.4))));
+    if (on < 0.05 || held < 0.01) return;
+    const [c, s] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
+    const [u, v] = [grip + 0.6, 13];
+    const at = { nx: x + u * c - v * s, ny: y + u * s + v * c, na: -68 };
+    const k = ease(held);
+    me.s.set({ nx: lerp(30, at.nx, k), ny: lerp(-60, at.ny, k), na: lerp(-24, at.na, k) });
   }
   /** 책장을 집은 손은 책장의 끝을 따라갑니다. */
   private get turned() {
@@ -716,7 +736,22 @@ export class Home extends Cover {
     if (guitar.v.on > 0.02) {
       const { x, y, deg, on } = guitar.v;
       const hum = Math.max(0, 1 - (t - this.strum) / 0.5);
-      p.group(x, y + Math.sin(t * 60) * 0.25 * hum, deg, on, on, () => p.sprite('guitar', 0, 0));
+      p.group(x, y + Math.sin(t * 60) * 0.25 * hum, deg, on, on, () => {
+        const { grip, held } = guitar.v;
+        if (held > 0.5) p.sprite('thumb' as Name, grip + 4, -1.6, -14, 0.8 * ease(held * 2 - 1)); // 목 너머로 넘어온 엄지
+        p.sprite('guitar', 0, 0);
+        if (held < 0.5) return;
+        // 아래에서 감아 올라와 줄을 짚은 손가락 넷
+        for (const i of [3, 2, 1, 0]) {
+          const x = grip + 0.4 + i * 3.5;
+          const tip = lerp(3, this.frets[i], ease(held * 2 - 1));
+          const pts: Pt[] = [[x + 0.9, 7.6], [x + 1.5, 4.6], [x + 0.9, 1.6 + tip * 0.5], [x - 0.3, tip]];
+          p.ribbon('edge', pts, (s) => 1.75 - 0.25 * s, { grow: 0.78 });
+          p.blob('edge', x - 0.3, tip, 1.55, 1.5, { grow: 0.78 });
+          p.ribbon('paper', pts, (s) => 1.75 - 0.25 * s);
+          p.blob('paper', x - 0.3, tip, 1.55, 1.5);
+        }
+      });
     }
     if (novel.v.on > 0.02) p.group(lerp(14, SPOT[0], novel.v.on), lerp(-46, SPOT[1], novel.v.on), (1 - novel.v.on) * -30, novel.v.on, novel.v.on, () => this.pages(p));
     if (corn.v.on > 0.02) p.group(corn.v.x, corn.v.y, 0, corn.v.on * 1.25, corn.v.on * 1.25, () => p.sprite('popcorn', 0, 0));
@@ -744,6 +779,7 @@ export class Home extends Cover {
     else this.seen = Math.max(0, this.seen - dt); // 6초 남짓 지나면 다시 좇습니다
     for (const s of [this.guitar, this.novel, this.corn, this.toy]) s.step(dt);
     this.pinch();
+    this.fret(dt);
     const screen = this.lap.v;
     if (this.me.type >= 1 && !this.aside && (this.nextBit -= dt) <= 0) {
       this.nextBit = rand(1.1, 2.4);
