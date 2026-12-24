@@ -12,6 +12,8 @@ export type Field = {
 
 export type PageDocument = {
   fields: Field[];
+  /** 서평이면 인용문마다 쪽수를 따로 고칩니다. */
+  quotes?: boolean;
   serialize: (changes: Map<string, string>) => string;
 };
 
@@ -119,7 +121,7 @@ export function pageDocument(text: string, source: Pick<PageSource, 'path' | 'pa
     });
   } else paragraph(0, body.length, '본문');
 
-  return { fields, serialize(changes) {
+  return { fields, quotes: source.path.startsWith('content/books/'), serialize(changes) {
     let result = text;
     for (const field of fields.filter(f => changes.has(f.key)).sort((a, b) => b.start - a.start)) {
       const value = changes.get(field.key)!;

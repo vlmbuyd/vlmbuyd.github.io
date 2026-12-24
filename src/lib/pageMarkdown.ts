@@ -2,7 +2,7 @@ import { Marked, type Token } from 'marked';
 import { blogInlineExtensions } from './markdown-inline';
 import { decodeEntities } from '@/app/studio/write/lib/markdown';
 
-type Piece = { start: number; end: number; text: string };
+type Piece = { start: number; end: number; text: string; page?: boolean };
 type Wrapper = { start: number; end: number; from: number; to: number };
 type Context = { prefix: string; inline: boolean; quote: boolean; wrappers: Wrapper[] };
 const contexts = new WeakMap<Piece, Context & { raw: string }>();
@@ -118,6 +118,27 @@ export function markdownPieces(value: string): Piece[] {
   return pieces.filter((piece) => piece.text.trim());
 }
 
+/** 서평의 인용문마다 쪽수를 적는 자리입니다. 쪽수가 없으면 앞머리의 빈자리를 가리킵니다. */
+export function quotePages(value: string) {
+  return [...value.matchAll(/(?:^>[^\n]*(?:\n|$))+/gm)].map(m => {
+    const [head, mark, page] = m[0].match(/^> ?(\*\*(\d[\dp~\-,]*)\*\*)?/)!;
+    const end = m.index + head.length;
+    const piece: Piece = { start: end - (mark?.length ?? 0), end, text: (page ?? '').replace(/p$/, ''), page: true };
+    return { piece, from: m.index, to: m.index + m[0].length };
+  });
+}
+
+function pageMark(text: string) {
+  const page = text.replace(/\s|^\s*p\.?|(?:p|쪽|페이지)\s*$/gi, '').replace(/[~–]/g, '-');
+  if (!page) return '';
+  if (!/^\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*$/.test(page)) throw Error('쪽수는 71 또는 71-72처럼 숫자로 적어 주세요.');
+  return '**' + page + 'p**';
+}
+
+/** 문장을 모두 지운 인용문은 쪽수만 남지 않게 함께 걷어 냅니다. */
+export const dropEmptyQuotes = (value: string) =>
+  value.replace(/^> ?\*\*\d[\dp~\-,]*\*\*[ \t]*(?:\r?\n>[ \t]*)*(?:\r?\n(?!>)(?:[ \t]*\r?\n)*|$(?![\r\n]))/gm, '').trimEnd();
+
 function literal(line: string, inline: boolean) {
   const entity = (c: string) => `&#${c.charCodeAt(0)};`;
   return line
@@ -164,14 +185,23 @@ function removeText(before: string, removed: string, after: string) {
   return before + gap + after;
 }
 
-export function editMarkdown(value: string, edits: { piece: Piece; text: string }[]) {
+export function editMarkdown(value: string, all: { piece: Piece; text: string }[]) {
+  // 쪽수부터 바꾸고, 뒤에 오는 문장의 위치를 길이가 달라진 만큼 옮깁니다.
+  const pages = all.filter(e => e.piece.page).map(({ piece, text }) => {
+    const mark = pageMark(text);
+    // 새로 적으면 문장과 한 칸 띄우고, 지우면 띄웠던 칸도 없앱니다.
+    return piece.text ? { start: piece.start - (mark ? 0 : 1), end: piece.end, text: mark } : { ...piece, text: mark && mark + ' ' };
+  });
+  const edits = all.filter(e => !e.piece.page);
+  const at = (n: number) => pages.reduce((sum, p) => p.end <= n ? sum + p.text.length - (p.end - p.start) : sum, n);
+  for (const p of [...pages].sort((a, b) => b.start - a.start)) value = value.slice(0, p.start) + p.text + value.slice(p.end);
   const wrappers = new Set<Wrapper>();
   let changes: Edit[] = edits.map(({ piece, text }) => {
     if (!text.trim()) for (const w of contexts.get(piece)?.wrappers ?? []) wrappers.add(w);
-    return { start: piece.start, end: piece.end, text: text.trim() ? replacePiece(piece, text) : '' };
+    return { start: at(piece.start), end: at(piece.end), text: text.trim() ? replacePiece(piece, text) : '' };
   });
   // 중첩된 표시를 안쪽부터 확인합니다. 글 사이의 사진, 코드 등은 편집 범위에 들어가지 않습니다.
-  for (const w of [...wrappers].sort((a, b) => b.start - a.start)) {
+  for (const w of [...wrappers].map(w => ({ start: at(w.start), end: at(w.end), from: at(w.from), to: at(w.to) })).sort((a, b) => b.start - a.start)) {
     const inside = changes.filter(e => e.start >= w.from && e.end <= w.to).sort((a, b) => b.start - a.start);
     let content = value.slice(w.from, w.to);
     for (const e of inside) content = content.slice(0, e.start - w.from) + e.text + content.slice(e.end - w.from);

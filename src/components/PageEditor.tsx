@@ -18,9 +18,9 @@ async function loadPage(source: PageSource, root: HTMLElement) {
   const file = await readFile(source.path);
   if (!file) throw Error('저장소에서 원본을 찾지 못했어요.');
   const doc = pageDocument(file.text, source, true);
-  const { fields, runs } = pageTexts(doc);
+  const { fields, runs, pages } = pageTexts(doc);
   // 글 파일은 머리말(제목)만 고칩니다. 이 페이지의 본문을 글 본문과 이어 붙이지 않습니다.
-  const body = source.copy || source.post ? new Map<HTMLElement, PageText>() : bindBody(root, { fields, runs });
+  const body = source.copy || source.post ? new Map<HTMLElement, PageText>() : bindBody(root, { fields, runs, pages });
   return { source, doc, sha: file.sha, text: file.text, fields, body, changes: new Set<PageText>() };
 }
 type Loaded = Awaited<ReturnType<typeof loadPage>>;
@@ -137,7 +137,7 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
         }
         change(value, page, value.field.single ? text.replace(/\n/g, ' ') : text);
         // 다음 문장을 누르는 순간 앞 문장이 다시 펼쳐져 터치 위치가 밀리지 않도록 합니다.
-        const deleted = !text.trim() && !requiresText(value);
+        const deleted = !text.trim() && !!value.original && !requiresText(value);
         if (deleted !== el.hasAttribute('data-page-deleted')) {
           el.toggleAttribute('data-page-deleted', deleted);
           if (deleted) el.append(...orig.nodes);

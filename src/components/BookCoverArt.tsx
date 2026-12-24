@@ -20,6 +20,7 @@ export const jackets: Partial<Record<string, Jacket>> = {
   'the-alchemist': { art: Oasis, base: '#2b3658', wash: '#546397', below: true, center: true },
   'joke-about-living': { art: Lighthouse, base: '#243c49', wash: '#456b7a', center: true },
   'like-bonobono': { art: Otter, base: '#2f5668', wash: '#5a8da0', below: true },
+  'the-little-prince': { art: SmallPlanet, base: '#2b3658', wash: '#546397', below: true, center: true },
   'ai-bigdata-in-a-year': { art: Constellation, base: '#28313e', wash: '#48586d', below: true },
   'atomic-habits': { art: OnePercent, base: '#5f4c26', wash: '#8e743c', below: true, center: true },
   habitus: { art: GildedPyramid, base: '#5a3235', wash: '#874d50', center: true, size: 15 },
@@ -370,6 +371,23 @@ function Otter() {
       <path d="M108 112Q106 102 118 100M154 112Q156 102 144 100" stroke="#6b4c3c" strokeWidth="9" />
       <path d="M-4 146Q18 136 40 146T84 146 128 146 172 146 216 146 250 146M30 166Q50 158 70 166T110 166M150 164Q170 156 190 164" stroke="#bfe6ec" strokeWidth="3.4" />
       <path d="M186 40Q196 32 206 40T226 40M24 34Q32 27 40 34" strokeWidth="3" />
+    </>
+  );
+}
+
+function SmallPlanet() {
+  return (
+    <>
+      <path d="M44 190Q46 128 120 124T196 190Z" fill="#d8a45c" stroke="#f1cd8b" />
+      <path d="M76 158Q84 150 94 157M140 146Q150 139 160 147M104 174Q114 167 126 174" stroke="#b97f45" strokeWidth="3.4" />
+      <path d="M94 128V70Q96 38 120 38T146 70V128Q120 136 94 128Z" fill="#a8d3b0" fillOpacity="0.16" stroke="#fff3da" strokeWidth="3" />
+      <path d="M120 38V31M104 66Q105 54 112 49" stroke="#fff3da" strokeWidth="3" />
+      <path d="M120 126Q117 108 121 88" stroke="#6fa585" strokeWidth="4.4" />
+      <path d="M119 112Q106 112 103 101Q116 100 119 112ZM120 105Q132 104 136 94Q123 93 120 105Z" fill="#6fa585" stroke="#a8d3b0" strokeWidth="2.6" />
+      <path d="M121 90Q105 88 106 73Q109 61 121 60Q135 61 136 74Q135 88 121 90Z" fill="#c7604f" stroke="#f0b7a0" strokeWidth="3" />
+      <path d="M114 72Q121 64 128 71Q129 80 121 80Q115 78 119 73M108 77Q114 86 121 86" stroke="#f0b7a0" strokeWidth="2.6" />
+      <path d="M200 22L204 34L216 36L206 43L208 55L199 47L188 52L193 41L185 32L197 33Z" fill="#fbe6b0" stroke="#fbe6b0" strokeWidth="2.6" />
+      <path d="M34 38V49M28 43H40M58 92V100M54 96H62M184 92V100M180 96H188M22 128V134M19 131H25M76 20V25M73 22H79M218 124V131M214 127H222" stroke="#fff3da" strokeWidth="3" />
     </>
   );
 }

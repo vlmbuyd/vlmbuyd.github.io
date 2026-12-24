@@ -396,6 +396,11 @@
   font-size: 12px;
   line-height: 34px;
 }
+/* 쪽수가 없는 구절은 편집할 때만 쪽수 칸을 보여 줍니다. */
+:global(#main:not([data-page-editing])) .pquote figcaption:has(> :empty),
+.pquote:not(:has(p)) {
+  display: none;
+}
 .mine {
   position: relative;
   padding: 8px 0;

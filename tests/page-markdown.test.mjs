@@ -156,3 +156,25 @@ test('손 밑줄과 동그라미 안에 괄호나 등호를 붙여 넣어도 원
     assert.deepEqual(texts(result), ['a(b)=c']);
   }
 });
+
+test('서평은 인용문마다 쪽수를 적고 고치고 지우며, 다 지운 인용문은 쪽수도 함께 없앤다', () => {
+  const header = '---\ntitle: 책\n---\n\n';
+  const body = '> 하나\n> 둘\n\n> **71p** 셋\n>\n> 넷\n\n> **80-81p** 다섯\n\n> 여섯\n';
+  const load = () => {
+    const doc = pageDocument(header + body, { path: 'content/books/book.md' }, true);
+    return { doc, ...pageTexts(doc) };
+  };
+  const save = (doc, edits) => patchPage(doc, edits).slice(header.length);
+  const set = (value, text) => Object.assign(value, { text });
+  let { doc, pages, runs } = load();
+  assert.deepEqual(pages.map(p => p.text.original), ['', '71', '80-81', '']);
+  assert.equal(save(doc, [
+    set(pages[0].text, '12'), set(runs.get('하나 둘')[0], '새 문장'), set(pages[1].text, 'p. 72~73쪽'), set(runs.get('셋')[0], ''),
+    set(pages[2].text, ''), set(pages[3].text, '99'), set(runs.get('여섯')[0], '일곱'),
+  ]), '> **12p** 새 문장\n\n> **72-73p**\n>\n> 넷\n\n> 다섯\n\n> **99p** 일곱\n');
+  ({ doc, pages, runs } = load());
+  assert.equal(save(doc, [set(runs.get('셋')[0], ''), set(runs.get('넷')[0], '')]), '> 하나\n> 둘\n\n> **80-81p** 다섯\n\n> 여섯\n');
+  ({ doc, pages, runs } = load());
+  assert.equal(save(doc, [set(runs.get('다섯')[0], ''), set(pages[2].text, '90'), set(runs.get('여섯')[0], '')]), '> 하나\n> 둘\n\n> **71p** 셋\n>\n> 넷\n');
+  assert.throws(() => save(doc, [set(pages[0].text, '앞쪽')]), /쪽수/);
+});

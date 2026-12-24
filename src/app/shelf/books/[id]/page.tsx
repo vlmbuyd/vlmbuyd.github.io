@@ -203,7 +203,7 @@ export default async function BookPage({ params }: Params) {
                               <p key={k} dangerouslySetInnerHTML={{ __html: h }} />
                             ))}
                           </blockquote>
-                          {block.type === 'quote' && block.page && <figcaption className="mono">p.{block.page.replace(/p$/, '')}</figcaption>}
+                          {block.type === 'quote' && <figcaption className="mono">p.<span data-page-mark="">{block.page.replace(/p$/, '')}</span></figcaption>}
                         </figure>
                       ))}
                     </div>

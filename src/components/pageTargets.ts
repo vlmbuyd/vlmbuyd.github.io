@@ -1,6 +1,6 @@
 import { normalizeText, type PageText, type pageTexts } from '@/lib/pagePatches';
 
-export const targetSelector = '[data-page-field], [data-page-run]';
+export const targetSelector = '[data-page-field], [data-page-run], [data-page-mark]';
 
 // br로 줄을 합치면 브라우저가 문단 전체를 한 번에 줄 맞춤합니다.
 // 직접 나눈 줄은 각각 따로 맞추되, 앞뒤 문장은 한 입력에서 이어 쓸 수 있게 합니다.
@@ -116,6 +116,14 @@ export function bindBody(root: HTMLElement, texts: ReturnType<typeof pageTexts>)
     if (pieces?.length === elements.length) elements.forEach((el, i) => bound.set(el, pieces[i]));
     else elements.forEach(el => el.dataset.pageUnbound = '');
   }
+  // 쪽수는 같은 숫자나 빈칸이 여럿이라, 바로 위 문장이 원문 어디에 있는지로 찾습니다.
+  for (const el of root.querySelectorAll<HTMLElement>('[data-page-mark]')) {
+    const run = [...el.closest('figure')?.querySelectorAll<HTMLElement>('[data-page-run]') ?? []].find(r => bound.has(r));
+    const start = run && bound.get(run)?.piece?.start;
+    const page = texts.pages.find(p => start != null && p.from <= start && start < p.to);
+    if (page && visibleText(el) === normalizeText(page.text.original)) bound.set(el, page.text);
+    else el.dataset.pageUnbound = '';
+  }
   return bound;
 }
 
@@ -185,7 +193,7 @@ export function renderText(el: HTMLElement, text: string) {
 /** 저장에 성공한 뒤에만 삭제 표시를 걷고, 비어 버린 서식과 문단도 화면에서 없앱니다. */
 export function applyDeletions(main: HTMLElement) {
   for (const el of main.querySelectorAll<HTMLElement>('[data-page-deleted]')) {
-    if (el.hasAttribute('data-page-field')) {
+    if (el.matches('[data-page-field], [data-page-mark]')) {
       delete el.dataset.pageDeleted;
       renderText(el, '');
       continue;

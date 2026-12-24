@@ -58,7 +58,7 @@
   --edit-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath fill='%23a6bffd' stroke='%23182038' stroke-width='1.5' stroke-linejoin='round' d='M3 16L17 2l5 5L8 21l-6 1ZM14 5l5 5'/%3E%3C/svg%3E") 2 22, text;
   cursor: var(--edit-cursor);
 }
-:global([data-page-editing] :is([data-page-field], [data-page-run]):not([data-page-unbound])) {
+:global([data-page-editing] :is([data-page-field], [data-page-run], [data-page-mark]):not([data-page-unbound])) {
   cursor: var(--edit-cursor);
   border-radius: 3px;
   -webkit-box-decoration-break: clone;
@@ -107,12 +107,12 @@
   font: 600 13px/1.5 var(--font-sans);
   white-space: nowrap;
 }
-:global([data-page-editing] :is([data-page-field], [data-page-run]):not([data-page-unbound]):is(:hover, :focus-visible, :focus-within)) {
+:global([data-page-editing] :is([data-page-field], [data-page-run], [data-page-mark]):not([data-page-unbound]):is(:hover, :focus-visible, :focus-within)) {
   outline: 1px dashed var(--accent);
   outline-offset: 3px;
   background-color: var(--accent-soft);
 }
-:global([data-page-editing] :is([data-page-field], [data-page-run]):focus-within) {
+:global([data-page-editing] :is([data-page-field], [data-page-run], [data-page-mark]):focus-within) {
   outline-style: solid;
 }
 :global([data-page-editing] [contenteditable]) {
@@ -134,4 +134,8 @@
 :global([data-page-editing] [data-page-changed]:empty)::before {
   content: '문구 입력';
   color: var(--text-2);
+}
+:global([data-page-editing] [data-page-mark]:empty)::before {
+  content: '쪽수 적기';
+  color: var(--accent-strong);
 }
