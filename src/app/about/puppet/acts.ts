@@ -448,6 +448,7 @@ export class Snap extends Act {
   private card = new Springs({ on: 0, x: 0, y: 0, deg: 0, dev: 0, k: 1 });
   private where: 'none' | 'slot' | 'hand' | 'air' | 'rope' = 'none';
   private hung = 0;
+  private pulled = 0; // 카메라에서 사진을 뽑은 때
   *play(): Script {
     const { h } = this;
     const { me } = h;
@@ -487,6 +488,7 @@ export class Snap extends Act {
     me.hand = 'hand-pinch' as Hand;
     me.to({ mx: 80, my: -46, ma: -6 }, 0.5);
     yield 0.55;
+    this.pulled = this.t;
     this.where = 'hand';
     this.cam.to({ on: 0 }, 0.5);
     me.to({ mx: 76, my: -72, ma: -34, nx: 74, ny: -40, na: 10, head: 1, gy: 0.2 }, 0.6);
@@ -604,7 +606,7 @@ export class Snap extends Act {
   }
   lap(p: Painter) {
     const { on, x, y, deg } = this.cam.v;
-    if (on < 0.03) return;
+    if (on < 0.12) return;
     if (this.where === 'slot') this.photo(p, ...this.at(1, 2 + this.card.v.on * 15), deg + 2, 0.86);
     p.sprite(as('camera'), x, y, deg, 1.12 * on);
   }
@@ -619,7 +621,9 @@ export class Snap extends Act {
     if (this.where === 'hand') {
       const a = this.h.me.wrist;
       const [hx, hy] = this.tip(21, -13);
-      this.photo(p, hx, hy, a * 0.6 + 14);
+      const [sx, sy] = this.at(1, 17); // 카메라에 물려 있던 자리에서 손끝으로 옮겨 옵니다
+      const u = ease((this.t - this.pulled) / 0.3);
+      this.photo(p, lerp(sx, hx, u), lerp(sy, hy, u), lerp(this.cam.v.deg + 2, a * 0.6 + 14, u), lerp(0.86, 1, u));
     }
     if (this.where === 'air') this.photo(p, this.card.v.x, this.card.v.y - Math.sin(clamp((this.card.v.x - 100) / Math.max(20, this.h.hook[0] - 100)) * Math.PI) * 14, this.card.v.deg);
   }

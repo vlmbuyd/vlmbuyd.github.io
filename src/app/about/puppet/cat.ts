@@ -5,7 +5,7 @@
  * - 고개는 공처럼 돕니다. 눈, 코, 수염이 얼굴 위를 미끄러져 뒤통수로 넘어갑니다.
  * - 꼬리는 마디마다 스프링이 달려 뿌리의 움직임이 끝으로 흘러갑니다.
  */
-import { DEG, Springs, cap, clamp, ease, even, lerp, limb, rand, reach, shape, type Name, type Painter, type Pt, type Tint } from './painter';
+import { DEG, Springs, cap, clamp, ease, even, lerp, limb, rand, reach, shape, span, type Name, type Painter, type Pt, type Tint } from './painter';
 
 const BACK = {
   rx: 0, ry: -7.8, cx: 0, cy: -20.5, arch: 0, // 엉덩이, 가슴, 등의 굽음(- 위로 둥글게)
@@ -71,6 +71,8 @@ export class Cat {
   nose: Pt = [0, 0];
   /** 머리의 자리와 기울기(고양이 기준). 모자를 씌울 때 씁니다 */
   crown: [number, number, number] = [0, -26, 0];
+  /** 다른 모습(어항에 담긴 몸)과 자리를 바꿀 때 남은 머리의 어긋남. 금세 0으로 돌아갑니다 */
+  slide = new Springs({ x: 0, y: 0, deg: 0 });
   private flight: { vx: number; vy: number; g: number; left: number; to: Pt } | null = null;
   private lean = new Springs({ deg: 0 });
   lick = 0;
@@ -150,6 +152,13 @@ export class Cat {
     [this.x, this.y] = f.to;
     this.flight = null;
   }
+  /** 지금 화면에서 머리가 놓인 자리와 기울기 */
+  get skull(): [number, number, number] {
+    const [mid, a] = [16 * this.k, this.lean.v.deg * Math.sign(this.turned || 1)];
+    const [x, y] = [this.crown[0] * this.k, mid + this.crown[1] * this.k];
+    const [c, s] = [Math.cos(a * DEG), Math.sin(a * DEG)];
+    return [this.x + x * c - y * s, this.y - mid + x * s + y * c, a + this.crown[2]];
+  }
   greet() {
     this.slow = true;
     this.blink = 0;
@@ -161,7 +170,7 @@ export class Cat {
   }
   /** 몸 없이 머리만 그립니다. 어항에 담긴 고양이처럼 몸을 따로 그릴 때 씁니다. */
   mask(p: Painter, x: number, y: number, deg = 0, sx = 1, sy = 1) {
-    p.group(x, y, deg, this.k * sx, this.k * sy, () => this.head(p, [0, 0], 1));
+    p.group(x, y, deg + this.slide.v.deg, this.k * sx, this.k * sy, () => this.head(p, [0, 0], 1));
   }
 
   /** 눈만 그립니다. 글자 'o' 와 한 몸이 되었을 때 씁니다. */
@@ -180,6 +189,7 @@ export class Cat {
     if (this.flight) this.fly(dt);
     else this.lean.to({ deg: 0 }, 0.2);
     this.lean.step(dt);
+    this.slide.step(dt);
     if (this.track) this.y += (this.track(this.x) - this.y) * (1 - Math.exp(-dt * 26));
     if (this.prey) {
       const [px, py] = [(this.prey[0] - this.x) * this.face, this.prey[1] - this.y + 30 * this.k];
@@ -233,11 +243,11 @@ export class Cat {
   }
 
   draw(p: Painter) {
-    const flip = Math.sign(this.turned || 1) * Math.max(0.24, Math.abs(this.turned));
+    const flip = Math.sign(this.turned || 1) * Math.max(0.12, Math.abs(this.turned));
     const s = clamp(this.squash, -0.3, 0.3);
     // 뛰는 동안에는 몸통 가운데를 축으로 나아가는 쪽을 향해 기웁니다.
     const mid = 16 * this.k;
-    p.group(this.x, this.y - mid, this.lean.v.deg * flip, 1, 1, () =>
+    p.group(this.x + this.slide.v.x, this.y + this.slide.v.y - mid, this.lean.v.deg * flip, 1, 1, () =>
       p.group(0, mid, 0, this.k * (1 - s * 0.7), this.k * (1 + s), () => {
         let head: Pt = [0, 0];
         p.group(0, 0, 0, flip, 1, () => (head = this.body(p)));
@@ -382,11 +392,14 @@ export class Cat {
     const swing = Math.sin(this.t * 1.9) * 0.6 - this.speed * 0.04;
     const knot: Pt = [lerp(bx, band[4][0], 0.45), lerp(by, band[4][1], 0.45) + 0.6];
     const end = even([knot, [knot[0] + ux * 0.6 + swing * 0.5, Math.min(knot[1] + 4, -3)], [knot[0] + ux * 0.4 + swing + Math.max(0, knot[1] + 9.6) * 0.8, Math.min(knot[1] + 7.4, -2.2)]], 8); // 바닥에 닿으면 앞으로 눕습니다
-    if (this.s.v.bk < 0.5) {
-      p.ribbon('edge', end, (s) => lerp(1.5, 2.3, s), { grow: 0.7 });
-      p.ribbon('scarf', end, (s) => lerp(1.5, 2.3, s));
-      const [q, e] = [end[end.length - 3], end[end.length - 1]];
-      p.sprite('fringe', e[0], e[1], Math.atan2(e[1] - q[1], e[0] - q[0]) / DEG, 0.36, 0.36);
+    // 등을 돌리면 자락이 툭 없어지지 않고 매듭 속으로 말려 들어갑니다.
+    const out = 1 - span(this.s.v.bk, 0.3, 0.8);
+    if (out > 0.03) {
+      const line = end.map(([x, y]): Pt => [lerp(knot[0], x, out), lerp(knot[1], y, out)]);
+      p.ribbon('edge', line, (s) => lerp(1.5, 2.3, s) * out, { grow: 0.7 * out });
+      p.ribbon('scarf', line, (s) => lerp(1.5, 2.3, s) * out);
+      const [q, e] = [line[line.length - 3], line[line.length - 1]];
+      p.sprite('fringe', e[0], e[1], Math.atan2(e[1] - q[1], e[0] - q[0]) / DEG, 0.36 * out, 0.36 * out);
     }
     p.ribbon('edge', even(band, 12), (s) => 2.1 * cap(s * 14, 1.6) * cap((1 - s) * 14, 1.6), { grow: 0.7 });
     p.ribbon('scarf', even(band, 12), (s) => 2.1 * cap(s * 14, 1.6) * cap((1 - s) * 14, 1.6));

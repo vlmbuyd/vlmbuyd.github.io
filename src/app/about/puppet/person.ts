@@ -95,6 +95,7 @@ export class Person {
   /** 무릎 위에 얹힌 것(노트북, 책). 다리와 팔 사이에 그립니다. */
   lap: ((p: Painter) => void) | null = null;
   overLap = true; // 먼 팔을 무릎 위의 것보다 앞에 그립니다
+  private over_ = 1; // 앞뒤가 바뀔 때 팔이 툭 나타나거나 사라지지 않게 잠깐에 걸쳐 옮겨 갑니다
   rest: Rest = lapOf(SIT);
   private t = rand(0, 60);
   private step_ = 0;
@@ -145,6 +146,7 @@ export class Person {
     this.t += dt;
     this.s.step(dt);
     this.turned += (this.face - this.turned) * (1 - Math.exp(-dt * 11));
+    this.over_ = clamp(this.over_ + (this.overLap ? dt : -dt) * 5);
     this.gait += ((this.pace ? 1 : 0) - this.gait) * (1 - Math.exp(-dt * 7));
     this.x += this.pace * this.face * dt;
     this.step_ += (Math.abs(this.pace) * dt) / (this.pace > 150 ? 98 : 64);
@@ -446,11 +448,11 @@ export class Person {
     }
     torso();
     this.lap?.(p);
-    if (this.lap && this.overLap && v.over < 0.5 && this.gait < 0.5) {
+    if (this.lap && this.over_ > 0.01 && v.over < 0.5 && this.gait < 0.5) {
       // 먼 손이 몸 앞(자판이나 머리 위)으로 나올 때만 앞에 다시 그립니다. 바닥을 짚거나 등 뒤로 가면 몸 뒤에 남깁니다.
       // 손이 오가는 동안 서서히 나타나고 사라져, 자세가 바뀔 때 팔이 툭 튀지 않습니다.
       const [x, y] = b.theirs;
-      const show = Math.max(span(x, 46, 52), span(-y, 96, 100));
+      const show = Math.max(span(x, 46, 52), span(-y, 96, 100)) * ease(this.over_);
       if (show > 0.01) {
         // 자판 위에서는 팔꿈치 가까이부터 그려 가까운 팔 밑으로 자연스럽게 이어지고, 팔을 들면 목도리를 가리지 않게 더 바깥부터 그립니다.
         const old = p.fade;
@@ -522,16 +524,18 @@ export class Person {
     this.follow(root, b.run);
     const pts: Pt[] = [root, ...this.tail.map((q): Pt => [(q.x - this.x) / (this.k * this.flip), q.y / this.k])];
     // 두 자락. 뒤 자락은 조금 짧고, 앞 자락 위에 매듭이 놓입니다.
-    const drape = (line: Pt[], w: number) => {
+    const drape = (line: Pt[], full: number, k = 1) => {
+      const w = full * k;
       const width = (s: number) => lerp(w * 0.78, w, clamp(s * 2.4));
-      p.ribbon('edge', line, width, { grow: 1.1 });
+      p.ribbon('edge', line, width, { grow: 1.1 * k });
       p.ribbon('scarf', line, width);
       const [q, e] = [line[line.length - 2], line[line.length - 1]];
       const low = clamp((e[1] + 12) / 6); // 바닥에 닿으면 술도 눕습니다
       const deg = Math.atan2(e[1] - q[1], e[0] - q[0]) / DEG;
-      p.sprite('fringe', e[0], e[1], lerp(deg, deg > 90 || deg < -90 ? 180 : 0, low), 1, w / 6.2);
+      p.sprite('fringe', e[0], e[1], lerp(deg, deg > 90 || deg < -90 ? 180 : 0, low), k, w / 6.2);
     };
-    if (b.lean / DEG < 35) drape(pts.slice(0, 5).map(([x, y], i): Pt => [x - 5.4 - i * 0.7, y - i * 0.5]), 5.4);
+    const rear = 1 - span(b.lean / DEG, 27, 35); // 깊이 숙이면 뒤 자락이 앞 자락 밑으로 스며듭니다
+    if (rear > 0.03) drape(pts.slice(0, 5).map(([x, y], i): Pt => [x - (5.4 + i * 0.7) * rear, y - i * 0.5]), 5.4, rear);
     drape(pts, 6.2);
     p.sprite('wrap', ...on(1.6, 0.6 + back * 1.6), lean / DEG + v.head * 0.18 * (1 - back));
     p.sprite('knot', ...on(9.4, 7.4 + back * 1.6), (lean / DEG) * 0.7 + v.head * 0.12, 0.92, 0.92);

@@ -1630,7 +1630,11 @@ class Fishbowl extends Act<Home> {
     yield sec * 0.56 + 0.01;
     while (cat.flying) yield 0.01;
     // 주룩 흘러내려 어항을 채웁니다
+    const [hx, hy, tilt] = cat.skull;
     h.poured = true;
+    // 뛰어든 머리가 있던 자리에서 이어서 담깁니다
+    cat.slide.set({ x: hx - jar.v.x, y: hy + 57, deg: tilt });
+    cat.slide.to({ x: 0, y: 0, deg: 0 }, 0.3);
     [cat.face, cat.turned, cat.y] = [1, 1, 0];
     cat.to({ ...CAT.sit, yaw: 0, eye: 1.2, ears: 0.1, ha: 0, tl: 32 }, 0.2);
     body.set({ up: 1 });
@@ -1706,6 +1710,8 @@ class Fishbowl extends Act<Home> {
     yield 0.34;
     h.poured = false;
     [cat.x, cat.y] = [jar.v.x, MOUTH + 2];
+    cat.slide.set({ x: -8, y: 10 });
+    cat.slide.to({ x: 0, y: 0 }, 0.24);
     cat.to('leap', 0.12);
     cat.press(-3.4);
     this.push(-60);
@@ -1808,7 +1814,7 @@ class Fishbowl extends Act<Home> {
     const full = clamp(v.in);
     const pant = Math.sin(t * lerp(1.7, 15, tug)) * lerp(0.5, 0.7, tug);
     const top = lerp(-3, FULL, full) + pant * 0.6;
-    const head: Pt = [slosh * 0.34 + tug * Math.sin(t * 23) * 0.5, lerp(-11.5, -57, up) + pant * 0.5];
+    const head: Pt = [slosh * 0.34 + tug * Math.sin(t * 23) * 0.5 + cat.slide.v.x, lerp(-11.5, -57, up) + pant * 0.5 + cat.slide.v.y];
     // 주둥이 밖으로 빠져나온 꼬리. 끝만 살랑거리다가 힘을 줄 때는 곧게 섭니다
     const tail = run(14, (u): Pt => {
       const curl = Math.sin(t * 1.5 - u * 2.4) * lerp(5, 1.5, tug) + 5;
