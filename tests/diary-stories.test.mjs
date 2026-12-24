@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import film from '../src/data/woowacourse-film.json' with { type: 'json' };
 import copy from '../src/data/page-copy.json' with { type: 'json' };
 import { PAGES } from '../src/app/about/toon/pages.ts';
 import { TALES } from '../src/app/diary/story/tales.ts';
@@ -31,3 +32,22 @@ test('칸마다 그림과 멈춘 그림이 있고 이름이 겹치지 않는다'
     }
   }
 });
+
+test('우테코 영상의 자막은 줄마다 나올 때가 있고 서로 겹치지 않는다', () => {
+  const chapters = film.chapters.filter((c) => c.say.length);
+  let last = 0;
+  chapters.forEach((c, i) => {
+    const lines = copy['/diary'][`우테코 영상 ${i + 1}장 자막`]?.split('\n');
+    assert.equal(lines?.length, c.say.length, `우테코 영상 ${i + 1}장`);
+    c.say.forEach(([from, to], j) => {
+      assert.ok(from >= last && to <= film.length, `${i + 1}장 ${j + 1}줄의 때`);
+      assert.ok(to - from >= 1 + lines[j].length * 0.05, `${i + 1}장 ${j + 1}줄은 읽을 시간이 모자랍니다`);
+      last = to;
+    });
+  });
+  assert.equal(copy['/diary'][`우테코 영상 ${chapters.length + 1}장 자막`], undefined);
+  for (const what of ['끝', '다음 단추']) assert.ok(copy['/diary'][`우테코 영상 ${what}`]);
+  for (const file of ['woowacourse.mp4', 'woowacourse-poster.webp']) assert.ok(existsSync(new URL(`../public/diary/${file}`, import.meta.url)), file);
+});
+
+test('취준 일기에는 이야기를 만들지 않는다', () => assert.equal(TALES.jobhunt, undefined));

@@ -275,4 +275,5 @@ def main():
     save('note', v / np.abs(v).max() * 0.5, '64k', wavs)
 
 
-main()
+if __name__ == '__main__':
+    main()

@@ -156,7 +156,7 @@ export function bubble(c: Ctx, x: number, y: number, w: number, h: number, k: nu
 export function rough(c: Ctx, pts: Pt[], fill: string | null, w = 1.6, close = true) {
   const trace = (o: number) => {
     c.beginPath();
-    pts.forEach(([x, y], i) => c.lineTo(x + (seed(i + Math.round(x), 3 + o) - 0.5) * o, y + (seed(i + Math.round(y), 5 + o) - 0.5) * o));
+    pts.forEach(([x, y], i) => c.lineTo(x + (seed(i, 3 + o) - 0.5) * o, y + (seed(i, 5 + o) - 0.5) * o));
     if (close) c.closePath();
   };
   c.lineJoin = c.lineCap = 'round';

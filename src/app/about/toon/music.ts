@@ -1,17 +1,21 @@
 /**
  * 이야기에 깔리는 음악과 장면 소리.
- * - 음악은 피아노와 현, 두 겹을 함께 틀고 장면에 따라 현의 크기와 소리의 밝기만 바꿉니다. 곡은 scripts/sound/theme.py 가 만듭니다.
+ * - 음악은 피아노와 현, 두 겹을 함께 틀고 장면에 따라 현의 크기와 소리의 밝기만 바꿉니다.
+ * - 곡은 이야기마다 다릅니다(SONGS). 소개 페이지의 왈츠는 scripts/sound/theme.py, 군대 일기의 느린 걸음은 scripts/sound/march.py 가 만듭니다.
  * - 장면 소리(버스, 전철, 세탁기, 풀벌레)는 음악 밑에 작게 깔립니다. scripts/sound/ambience.py 가 만들고, 그 장이 가까워질 때 하나씩 받습니다.
  * - 끈 적이 있으면 다음에도 꺼진 채로 시작합니다.
  */
-const LOOP = 50.93616780045352; // theme.py 가 알려 주는 한 바퀴의 길이
+/** 파일 이름의 앞말과, 만드는 스크립트가 알려 주는 한 바퀴의 길이. notes 는 누를 때 나는 음(D5 에서 떨어진 반음 수)으로, 그 곡의 어느 화음 위에서도 어울리는 다섯 음입니다. */
+const SONGS = {
+  theme: { loop: 50.93616780045352, notes: [-7, -5, -3, 0, 2, 5, 7, 9, 12] },
+  march: { loop: 54.857142857142854, notes: [-10, -7, -5, -3, 0, 2, 5, 7, 9] },
+};
+export type Song = keyof typeof SONGS;
 const PAD = 0.25;
 const AIR = 16; // ambience.py 의 LONG
 const QUIET = 0.42; // 장면 소리는 음악보다 훨씬 작습니다
 const KEY = 'about-story-sound';
 const HIGH = 16000;
-/** 어느 화음 위에서도 어울리는 다섯 음 (D5 에서 떨어진 반음 수) */
-const NOTES = [-7, -5, -3, 0, 2, 5, 7, 9, 12];
 
 export type Air = 'paper' | 'night' | 'washer' | 'desk' | 'crowd' | 'tree' | 'heart' | 'subway' | 'bus';
 /** air 는 그 자리에서 들리는 소리와 크기 */
@@ -34,7 +38,7 @@ export class Music {
   private hush = 1;
   on = true;
 
-  constructor() {
+  constructor(private song: Song = 'theme') {
     try {
       this.on = localStorage.getItem(KEY) !== 'off';
     } catch {
@@ -43,7 +47,7 @@ export class Music {
   }
   /** 소리 파일을 미리 받습니다. */
   fetch() {
-    return (this.loading ??= Promise.all(['theme-piano', 'theme-strings', 'note'].map((n) => fetch(`/about/toon/${n}.m4a`).then((r) => r.arrayBuffer()))));
+    return (this.loading ??= Promise.all([`${this.song}-piano`, `${this.song}-strings`, 'note'].map((n) => fetch(`/about/toon/${n}.m4a`).then((r) => r.arrayBuffer()))));
   }
   /** 누른 순간에 불러야 브라우저가 소리를 허락합니다. */
   async start() {
@@ -63,7 +67,7 @@ export class Music {
       this.note = note;
       const at = ctx.currentTime + 0.08;
       this.sources = [[a, this.piano], [b, this.strings]].map(([buffer, to]) => {
-        const s = new AudioBufferSourceNode(ctx, { buffer: buffer as AudioBuffer, loop: true, loopStart: PAD, loopEnd: PAD + LOOP });
+        const s = new AudioBufferSourceNode(ctx, { buffer: buffer as AudioBuffer, loop: true, loopStart: PAD, loopEnd: PAD + SONGS[this.song].loop });
         s.connect(to as GainNode);
         s.start(at, PAD);
         return s;
@@ -140,6 +144,7 @@ export class Music {
   /** 화면을 누를 때의 한 음. 누를수록 천천히 올라갔다 내려옵니다. */
   pluck(size = 1) {
     if (!this.ctx || !this.note || !this.on) return;
+    const { notes: NOTES } = SONGS[this.song];
     const i = this.step++ % (NOTES.length * 2 - 2);
     const semi = NOTES[i < NOTES.length ? i : NOTES.length * 2 - 2 - i];
     const s = new AudioBufferSourceNode(this.ctx, { buffer: this.note, playbackRate: 2 ** (semi / 12) });

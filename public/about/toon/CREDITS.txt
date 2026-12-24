@@ -1,6 +1,6 @@
-Sounds in the story on /about/
+Sounds in the stories on /about/ and /diary/books/
 
-Music (theme-piano, theme-strings, note): written for this site.
+Music (theme-piano, theme-strings, march-piano, march-strings, note, and the soundtrack of /diary/woowacourse.mp4): written for this site.
 Instruments: Versilian Community Sample Library and VSCO 2 Community Edition, CC0.
 
 Scene sounds (amb-*), edited and mixed with sounds made for this site:

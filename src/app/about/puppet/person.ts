@@ -504,9 +504,11 @@ export class Person {
     const big = wear.big ?? 1;
     if (!wear.scarf) {
       if (wear.neck === 'hoodie') p.sprite('hoodie-back', ...on(1.6, 1.4), b.lean / DEG, 1, 1, { tint: wear.inner ?? wear.tint });
-      const pts: Pt[] = [on(-1, 8), neck, [neck[0] + 2, neck[1] - 8]];
-      p.ribbon('edge', pts, 7, { grow: 1 });
-      p.ribbon('paper', pts, 7);
+      // 목은 어깨에서 살짝 넓고 턱 밑으로 갈수록 가늘어지며, 고개가 기운 쪽으로 함께 굽습니다. 윗부분은 얼굴 속에 묻혀 한 살로 이어집니다.
+      const pts: Pt[] = [on(-1.4, 9), on(0.6, 3), neck, [neck[0] + 7 * Math.sin(turn * DEG), neck[1] - 7 * Math.cos(turn * DEG)]];
+      const wide = (s: number) => lerp(8.2, 6.6, clamp(s * 1.6));
+      p.ribbon('edge', pts, wide, { grow: 1 });
+      p.ribbon('paper', pts, wide);
     }
     const bend = this.lag * DEG;
     const [hc, hs] = [Math.cos(turn * DEG) * big, Math.sin(turn * DEG) * big];

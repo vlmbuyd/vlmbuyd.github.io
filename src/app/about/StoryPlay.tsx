@@ -15,7 +15,7 @@ import copy from '@/data/page-copy.json';
 import { vars } from '@/lib/css';
 import { track } from '@/scripts/analytics';
 import type { Stage } from './toon/engine';
-import { Music } from './toon/music';
+import { Music, type Song } from './toon/music';
 import type { Cut, Page } from './toon/pages';
 import type { Spec } from './toon/set';
 import s from './story.module.css';
@@ -31,6 +31,8 @@ export type Tale = {
   text: Record<string, string>;
   copy?: string;
   before: string;
+  /** 깔리는 곡. 적지 않으면 소개 페이지의 왈츠입니다. */
+  song?: Song;
   /** 칸 속 그림. 이야기를 열 때 받습니다. */
   panels: () => Promise<Record<string, Spec>>;
   /** 혼자 이어지더라도 끝맺음까지 보여 줄 칸과, 그때까지 기다리는 시간 */
@@ -223,7 +225,7 @@ export default function StoryPlay({ tale, end, onNext }: Props) {
       el.showModal();
       el.focus();
       document.documentElement.dataset.story = document.documentElement.dataset.focus = '';
-      music.current ??= new Music();
+      music.current ??= new Music(tale.song);
       setSound(music.current.on);
       setTold(music.current.on);
       setTimeout(() => setTold(false), 5600);
@@ -291,7 +293,7 @@ export default function StoryPlay({ tale, end, onNext }: Props) {
     };
     const leaving = () => {
       prepare();
-      music.current ??= new Music();
+      music.current ??= new Music(tale.song);
       void music.current.start(); // 누른 순간에 열어야 소리가 납니다
     };
     const take = () => open(1, 'cover');
