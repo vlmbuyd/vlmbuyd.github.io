@@ -133,3 +133,43 @@
     transition: none;
   }
 }
+/* 그림 이야기를 여는 단추 */
+.story {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin-top: 22px !important;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.story button {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 20px 0 16px;
+  border: 0;
+  background: none;
+  font: 600 15px / 1 var(--font-sans);
+  color: var(--text);
+  cursor: pointer;
+  transition: color var(--t-fast, 160ms) var(--ease);
+}
+.story button:hover {
+  color: var(--accent);
+}
+.story button svg:not(.storyFrame) {
+  position: relative;
+  width: 17px;
+  fill: currentcolor;
+}
+.storyFrame {
+  --sketch-fill: var(--surface);
+  z-index: -1;
+}
+.story button:hover .storyFrame {
+  --sketch-fill: var(--surface-2);
+}

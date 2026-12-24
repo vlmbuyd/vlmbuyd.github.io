@@ -1,5 +1,5 @@
 """
-소개 페이지 웹툰의 무대. 표지와 같은 먹붓으로 장마다 한 곳씩 그립니다.
+소개 페이지와 시기별 일기 책의 이야기에 까는 무대. 표지와 같은 먹붓으로 장마다 한 곳씩 그립니다.
 쓰는 법: python3 scripts/ink/toon.py [이름 ...] [--preview 폴더]
 - 결과는 public/about/toon/set-이름.webp 이고, 색 없이 먹과 옅은 그늘, 옅은 빛만 있습니다. 벽색과 하늘색은 화면이 깔아서 장면의 기분에 따라 바뀝니다.
 - 그림은 1664 x 1222 이고 낙서 칸 (-60, -430)부터 640 x 470 칸을 담습니다. 바닥(y = 0)은 1118 입니다(src/app/about/toon/set.ts).
@@ -619,6 +619,243 @@ def road(s, r):
             s.solid(oval(x + 66, 830, 17, 10), -0.8, 4, smooth=True)
         x += r.uniform(180, 280)
     s.solid([(-10, 1184), (1674, 1184), (1674, 1240), (-10, 1240)], 0.6, 5)
+
+
+# ── 시기별 일기 책의 이야기(src/app/diary/story)에서 쓰는 곳 ──
+def hills(s, r, y, high, v, n=7, line=4):
+    """겹겹이 물러난 산등성이"""
+    pts = [(x, y - high * (0.35 + 0.65 * r.random())) for x in np.linspace(-80, 1744, n)]
+    c = spline(pts)
+    s.solid(np.vstack([c, [(1760, 1240), (-90, 1240)]]), v, 0)
+    s.stroke(c, line, taper=(0, 0))
+
+
+def pine(s, r, x, y, h, v):
+    """붓으로 툭툭 그은 소나무"""
+    s.stroke([(x, y), (x + r.uniform(-3, 3), y - h)], 7, taper=(0, 0.6))
+    for i in range(4):
+        q = y - h * (0.18 + i * 0.2)
+        w = h * (0.3 - i * 0.055)
+        s.solid([(x - w, q), (x - w * 0.5, q - h * 0.12), (x, q - h * 0.34), (x + w * 0.5, q - h * 0.12), (x + w, q + 3), (x + w * 0.4, q + 8), (x - w * 0.4, q + 7)], v, 3.6, smooth=True)
+
+
+def ground(s, r, y, v, n=90, tuft=(9, 22)):
+    s.wash([(0, y), (1664, y), (1664, 1222), (0, 1222)], v)
+    s.stroke([(0, y + 4), (500, y - 4), (1100, y + 5), (1664, y - 2)], 5, taper=(0, 0))
+    for _ in range(n):
+        x, q = r.uniform(0, 1660), r.uniform(y + 20, 1214)
+        s.stroke([(x, q), (x + r.uniform(-4, 6), q - r.uniform(*tuft))], 2.4, taper=(0, 0.6))
+
+
+@scene
+def diner(s, r):
+    """부대 근처 식당. 상과 사람은 화면이 놓습니다."""
+    bricks(s, r, 22)
+    # 미닫이 유리문과 바깥의 산
+    s.rect(90, 150, 700, BASE - 60, 0.32, 7)
+    for x in (116, 408):
+        s.rect(x, 178, x + 266, 760, -0.42, 5)
+        s.solid(np.vstack([spline([(x + 4, 640), (x + 90, 540), (x + 170, 600), (x + 262, 520)]), [(x + 262, 756), (x + 4, 756)]]), 0.14, 3)
+        s.rect(x, 784, x + 266, BASE - 84, 0.16, 5)
+    s.rect(130, 188, 366, 214, -0.2, 3)
+    # 발
+    s.rect(70, 96, 720, 122, 0.5, 6)
+    for i in range(7):
+        x = 92 + i * 88
+        s.solid([(x, 122), (x + 84, 122), (x + 80, 232 + 10 * (i % 2)), (x + 4, 236)], 0.44 if i % 2 else 0.24, 4.4)
+    # 벽에 붙인 차림표
+    for i, x in enumerate((810, 910, 1010, 1110, 1210)):
+        s.rect(x, 170, x + 72, 400, -0.36, 4.4, tilt=r.uniform(-1.6, 1.6))
+        for q in range(4):
+            y = 208 + q * 40
+            s.stroke([(x + 24, y), (x + 50, y + r.uniform(-3, 3))], 5)
+            s.stroke([(x + 36, y - 12), (x + 35, y + 14)], 4)
+        s.solid([(x + 24, 162), (x + 50, 163), (x + 49, 178), (x + 25, 177)], -0.6, 0)
+    # 달력과 시계
+    s.solid(oval(1440, 230, 58), 0.42, 6, smooth=True)
+    s.solid(oval(1440, 230, 45), -0.36, 3.6, smooth=True)
+    s.stroke([(1440, 230), (1440, 196)], 5, taper=(0, 0.2))
+    s.stroke([(1440, 230), (1466, 240)], 4, taper=(0, 0.2))
+    s.rect(1370, 400, 1530, 600, -0.36, 5)
+    s.rect(1370, 400, 1530, 440, 0.5, 4)
+    for j in range(4):
+        for i in range(5):
+            s.wash(oval(1394 + i * 28, 468 + j * 32, 4.5, n=8), 0.5)
+    # 띠벽과 바닥
+    s.wash([(760, 760), (1664, 756), (1664, BASE - 60), (760, BASE - 60)], 0.18)
+    s.stroke([(710, 760), (1200, 754), (1664, 758)], 5, taper=(0, 0))
+    for x in range(800, 1664, 108):
+        s.stroke([(x, 764), (x + 1, BASE - 62)], 2.6)
+    planks(s, r, 0.36)
+
+
+@scene
+def cherry(s, r):
+    """훈련장으로 가는 벚꽃 길. 꽃은 옅은 빛으로 두어 화면의 분홍이 비칩니다."""
+    hills(s, r, 700, 190, 0.12, 8, 3)
+    hills(s, r, 800, 130, 0.2, 9, 3.4)
+    s.wash([(0, 860), (1664, 860), (1664, 1222), (0, 1222)], 0.0)
+    ground(s, r, 880, 0.16, 120)
+    # 멀어지는 길가의 울타리
+    for x in range(-10, 1700, 120):
+        s.stroke([(x, 900), (x + 1, 816)], 6, taper=(0, 0))
+    for y in (836, 866):
+        s.stroke([(-10, y), (800, y - 4), (1700, y + 2)], 3.4, taper=(0, 0))
+    # 나무 넷. 가지가 길 위로 드리웁니다.
+    for x, k, d in ((130, 1.05, 1), (600, 0.8, -1), (1080, 0.86, 1), (1530, 1.1, -1)):
+        y = 960
+        s.solid([(x - 34 * k, y), (x - 20 * k, y - 220 * k), (x - 30 * k + d * 20, y - 420 * k), (x + 14 * k + d * 26, y - 440 * k), (x + 22 * k, y - 220 * k), (x + 40 * k, y)], 0.7, 6)
+        for q in range(4):
+            s.stroke([(x + (q * 13 - 20) * k, y - 20), (x + (q * 10 - 14) * k, y - 250 * k)], 3)
+        for a, l in ((-1, 210), (1, 230), (0.2, 190)):
+            s.stroke([(x + d * 8, y - 400 * k), (x + a * l * 0.5 * k, y - 520 * k), (x + a * l * k, y - 600 * k)], 13 * k, taper=(0, 0.6))
+        for i in range(19):  # 고르게 흩어 겹쳐 한 덩이의 꽃구름이 되게 합니다
+            j = (i * 7) % 19
+            q = ((j + 0.5) / 19) ** 0.5
+            a = j * 2.4
+            px, py = x + np.cos(a) * 250 * k * q, y - (600 + np.sin(a) * 150 * q) * k
+            w, h = r.uniform(200, 290) * k, r.uniform(130, 190) * k
+            n = 13
+            s.solid([(px + w / 2 * np.cos(a) * r.uniform(0.86, 1.12), py + h / 2 * np.sin(a) * r.uniform(0.84, 1.14)) for a in np.linspace(0, 2 * np.pi, n)[:-1]], -r.uniform(0.3, 0.55), 2.6, smooth=True)
+            for _ in range(9):
+                fx, fy = px + r.uniform(-0.4, 0.4) * w, py + r.uniform(-0.36, 0.36) * h
+                s.stroke([(fx - 6, fy + 3), (fx, fy - 4), (fx + 7, fy + 2)], 2.2, taper=(0.3, 0.4))
+    # 길
+    s.wash([(0, BASE - 92), (1664, BASE - 92), (1664, 1222), (0, 1222)], -0.12)
+    s.stroke([(0, BASE - 90), (700, BASE - 96), (1664, BASE - 88)], 4.4, taper=(0, 0))
+    for _ in range(90):
+        x, y = r.uniform(0, 1660), r.uniform(BASE - 80, 1214)
+        s.wash(oval(x, y, r.uniform(4, 9), r.uniform(2, 4.5), 9), -0.5)
+    for _ in range(26):
+        x, y = r.uniform(0, 1600), r.uniform(BASE - 60, 1210)
+        s.stroke([(x, y), (x + r.uniform(20, 70), y)], 2.2)
+
+
+@scene
+def ridge(s, r):
+    """밤새 걷는 산길. 별과 새벽빛은 화면이 칠합니다."""
+    hills(s, r, 620, 230, 0.3, 7, 3)
+    hills(s, r, 760, 210, 0.44, 8, 3.4)
+    for x in np.arange(20, 1660, 74):
+        pine(s, r, x + r.uniform(-20, 20), 900 + r.uniform(-14, 14), r.uniform(120, 230), 0.62)
+    s.wash([(0, 880), (1664, 880), (1664, 1222), (0, 1222)], 0.0)
+    ground(s, r, 890, 0.6, 70)
+    for x, h in ((70, 470), (1580, 520), (1460, 330)):
+        pine(s, r, x, 1010, h, 0.76)
+    # 자갈길
+    s.wash([(0, BASE - 70), (1664, BASE - 70), (1664, 1222), (0, 1222)], 0.4)
+    s.stroke([(0, BASE - 70), (620, BASE - 78), (1664, BASE - 66)], 4.6, taper=(0, 0))
+    for _ in range(54):
+        x, y, q = r.uniform(0, 1660), r.uniform(BASE - 50, 1212), r.uniform(5, 15)
+        s.solid(oval(x, y, q, q * 0.55, 9), r.uniform(0.3, 0.6), 2.4, smooth=True)
+
+
+@scene
+def guardroom(s, r):
+    """CCTV 근무를 서는 방. 화면 속 풍경은 화면이 틀어 줍니다."""
+    bricks(s, r, 34)
+    s.rect(300, 120, 1364, 706, 0.6, 7)
+    for j in range(2):
+        for i in range(3):
+            x, y = 330 + i * 340, 148 + j * 274
+            s.rect(x, y, x + 316, y + 254, 0.8, 5)
+            m = [(x + 16, y + 14), (x + 300, y + 14), (x + 300, y + 226), (x + 16, y + 226)]
+            s._poly(s.ink, np.array(m, float), 0)
+            s.wash(m, 0)
+            for a, b in zip(m, m[1:] + m[:1]):
+                s.stroke([a, b], 4, taper=(0, 0))
+            s.wash(oval(x + 286, y + 240, 5, n=8), -0.7)
+    for x in (380, 1280):  # 전선
+        s.stroke([(x, 706), (x + 12, 790), (x - 4, 880)], 5, taper=(0, 0))
+    # 근무표와 열쇠
+    sheet(s, 90, 210, 140, 190, -2, r, lines=7)
+    sheet(s, 1440, 190, 150, 120, 3, r, lines=4)
+    s.rect(1440, 380, 1600, 520, 0.4, 5)
+    for i in range(4):
+        x = 1462 + i * 34
+        s.stroke([(x, 404), (x, 440)], 3)
+        s.solid(oval(x, 456, 9, 13), -0.4, 3, smooth=True)
+    s.wash([(0, 800), (1664, 796), (1664, BASE - 60), (0, BASE - 60)], 0.2)
+    s.stroke([(0, 800), (820, 794), (1664, 798)], 5, taper=(0, 0))
+    planks(s, r, 0.46)
+
+
+@scene
+def platform(s, r):
+    """기차역 승강장. 기차와 사람은 화면이 놓습니다."""
+    x = -20
+    while x < 1680:  # 건너편 동네
+        w, h = r.uniform(90, 180), r.uniform(90, 250)
+        s.solid([(x, 800 - h), (x + w, 800 - h), (x + w, 860), (x, 860)], 0.2, 3.4)
+        for yy in np.arange(800 - h + 20, 780, 40):
+            for xx in np.arange(x + 14, x + w - 22, 34):
+                s.wash([(xx, yy), (xx + 14, yy), (xx + 14, yy + 18), (xx, yy + 18)], 0.4)
+        x += w
+    for q in (120, 700, 1240):
+        bush(s, r, q, 880, 260, 150, 0.32, 18)
+    # 지붕
+    s.solid([(-20, 60), (1690, 40), (1690, 120), (-20, 140)], 0.56, 7)
+    s.stroke([(-20, 168), (1690, 146)], 5, taper=(0, 0))
+    for x in range(40, 1700, 150):
+        s.stroke([(x, 62), (x + 8, 160)], 3.4, taper=(0, 0))
+    for x in (250, 1330):
+        s.solid([(x - 15, 150), (x + 15, 150), (x + 15, BASE - 60), (x - 15, BASE - 60)], 0.46, 5)
+        s.stroke([(x - 90, 152), (x - 14, 250)], 8, taper=(0, 0))
+        s.stroke([(x + 90, 150), (x + 14, 250)], 8, taper=(0, 0))
+    # 역 이름판과 시계
+    for x in (600, 960):
+        s.stroke([(x, 150), (x, 228)], 5, taper=(0, 0))
+    s.rect(540, 226, 1030, 336, -0.42, 6)
+    s.wash([(546, 306), (1026, 306), (1026, 332), (546, 332)], 0.5)
+    s.stroke([(1180, 146), (1180, 206)], 5, taper=(0, 0))
+    s.solid(oval(1180, 256, 52), 0.5, 6, smooth=True)
+    s.solid(oval(1180, 256, 40), -0.5, 3.6, smooth=True)
+    s.stroke([(1180, 256), (1180, 228)], 5, taper=(0, 0.2))
+    s.stroke([(1180, 256), (1160, 270)], 4, taper=(0, 0.2))
+    # 승강장 바닥
+    s.wash([(0, BASE - 66), (1664, BASE - 66), (1664, 1222), (0, 1222)], 0.26)
+    s.rect(-20, BASE - 84, 1690, BASE - 64, 0.1, 5)
+    s.wash([(0, BASE - 42), (1664, BASE - 42), (1664, BASE - 22), (0, BASE - 22)], -0.3)
+    for x in range(0, 1700, 44):
+        s.stroke([(x, BASE - 42), (x, BASE - 22)], 2.4, taper=(0, 0))
+    for i in range(12):
+        x = 832 + (i - 5.5) * 170
+        s.stroke([(832 + (x - 832) * 0.9, BASE - 18), (832 + (x - 832) * 1.2, SIZE[1])], 2.4)
+
+
+@scene
+def yard(s, r):
+    """산 바로 아래의 작은 부대. 눈과 노을은 화면이 칠합니다."""
+    hills(s, r, 560, 260, 0.2, 7, 3.4)
+    hills(s, r, 720, 170, 0.34, 9, 3.4)
+    for x in np.arange(10, 1660, 92):
+        pine(s, r, x + r.uniform(-20, 20), 800, r.uniform(110, 190), 0.5)
+    # 생활관
+    s.rect(330, 560, 1360, 960, 0.24, 7)
+    s.solid([(296, 566), (360, 500), (1330, 500), (1396, 566)], 0.58, 6)
+    for i in range(7):
+        x = 372 + i * 140
+        if i == 3:
+            s.rect(x - 6, 720, x + 102, 960, 0.62, 5)
+            s.stroke([(x + 48, 722), (x + 48, 958)], 4, taper=(0, 0))
+            s.rect(x - 26, 696, x + 122, 718, 0.4, 5)
+            continue
+        s.rect(x, 640, x + 92, 760, 0.66, 5)
+        s.stroke([(x + 46, 640), (x + 46, 760)], 4, taper=(0, 0))
+        s.stroke([(x, 700), (x + 92, 700)], 3.4, taper=(0, 0))
+        s.rect(x - 8, 760, x + 100, 772, 0.2, 4)
+    # 깃대와 가로등
+    s.stroke([(200, 960), (200, 250)], 8, taper=(0, 0))
+    s.solid(oval(200, 246, 9), -0.5, 3.4, smooth=True)
+    s.stroke([(1500, 980), (1500, 470)], 8, taper=(0, 0))
+    s.stroke([(1500, 474), (1470, 440), (1432, 446)], 7, taper=(0, 0))
+    s.solid(oval(1424, 456, 24, 12), -0.7, 4, smooth=True)
+    s.wash([(0, 950), (1664, 950), (1664, 1222), (0, 1222)], 0.0)
+    s.wash([(0, 954), (1664, 954), (1664, 1222), (0, 1222)], 0.18)
+    s.stroke([(0, 954), (640, 948), (1664, 956)], 5, taper=(0, 0))
+    for _ in range(30):
+        x, y = r.uniform(0, 1600), r.uniform(980, 1210)
+        s.stroke([(x, y), (x + r.uniform(20, 80), y + 1)], 2.2)
 
 
 def make(name, folder=None):

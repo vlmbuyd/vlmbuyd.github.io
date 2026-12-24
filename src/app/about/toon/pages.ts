@@ -38,14 +38,14 @@ export type Page = {
 
 /** 지하철 칸이 흐르는 시간(초), 그 안에서 갈아타는 때, 노선도가 먼저 나와 있는 시간. 노선도(toon/ride.ts 의 Route)도 이 박자로 달립니다. */
 export const RIDE = { secs: 14.4, change: [4.9, 9.6], lead: 2.1 };
-const REST = 99;
-const P_CUT: Rect = [0, 18.5, 100, 52];
-const P_TEXT: Rect = [0, 74, 100];
-const P_HEAD: Rect = [0, 0, 100];
-const SIDE = { head: { l: [65, 7, 36], p: P_HEAD } as Spot, cut: { l: [0, 0, 61, 100], p: P_CUT } as Spot, text: { l: [65, 40, 36], p: P_TEXT } as Spot };
-const LEFT = { head: { l: [0, 7, 36], p: P_HEAD } as Spot, cut: { l: [39, 0, 61, 100], p: P_CUT } as Spot, text: { l: [0, 40, 37], p: P_TEXT } as Spot };
+export const REST = 99;
+export const P_CUT: Rect = [0, 18.5, 100, 52];
+export const P_TEXT: Rect = [0, 74, 100];
+export const P_HEAD: Rect = [0, 0, 100];
+export const SIDE = { head: { l: [65, 7, 36], p: P_HEAD } as Spot, cut: { l: [0, 0, 61, 100], p: P_CUT } as Spot, text: { l: [65, 40, 36], p: P_TEXT } as Spot };
+export const LEFT = { head: { l: [0, 7, 36], p: P_HEAD } as Spot, cut: { l: [39, 0, 61, 100], p: P_CUT } as Spot, text: { l: [0, 40, 37], p: P_TEXT } as Spot };
 /** 머리말이 없는 화면. 세로로 긴 화면에서는 그림이 조금 더 커집니다. */
-const TALL: Rect = [0, 4, 100, 62];
+export const TALL: Rect = [0, 4, 100, 62];
 
 export const PAGES: Page[] = [
   {

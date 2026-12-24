@@ -1,7 +1,7 @@
 /**
  * 소개 페이지와 첫 화면의 멈춘 그림을 뽑습니다. 움직임 줄이기 설정, WebGL 이 없는 기기, 스크립트가 없을 때, 그리고 첫 화면이 뜨는 순간에 보이는 그림입니다.
  * 인형(src/app/about/puppet), 첫 화면(src/components/room)이나 장면을 고친 뒤 사이트를 띄워 두고 다시 뽑습니다.
- * 쓰는 법: node scripts/ink/stills.mjs [주소, 기본 http://localhost:3000]     첫 화면만 뽑으려면 두 번째에 room 을 적습니다.
+ * 쓰는 법: node scripts/ink/stills.mjs [주소, 기본 http://localhost:3000]     첫 화면만 뽑으려면 두 번째에 room 을, 일기 책 한 권의 이야기만 뽑으려면 military 처럼 책 이름을 적습니다.
  */
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -9,7 +9,8 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const base = process.argv[2] ?? 'http://localhost:3000';
 /** 이야기의 몇 칸만 확인할 때. 예: OUT=/tmp node scripts/ink/stills.mjs http://localhost:3000 subway@0.7@9,bus */
-const only = process.argv[3]?.split(',');
+const book = ['military', 'woowacourse', 'jobhunt'].find((id) => id === process.argv[3]);
+const only = book ? undefined : process.argv[3]?.split(',');
 const out = new URL('../../public/about/', import.meta.url);
 
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -19,6 +20,11 @@ const TOON = {
   festival: [0.3, 4], phone: [0.8, 4], lights: [0.58, 4], learning: [0.5, 9.5], leading: [0.5, 2.6], script: [1, 12], share: [0.5, 3.6],
   subway: [0.24, 3.9], route: [0.97, 21], bus: [0.9, 4.7], screen: [0.4, 4.9], puzzle: [0.5, 17], talk: [0.5, 1.7], beside: [0.6, 23], reach: [0.6, 9.4], twice: [0.8, 9.8],
 };
+/** 시기별 일기 책의 이야기(src/app/diary/story). 책마다 그 책의 페이지를 열어 뽑습니다. */
+const TALES = {
+  military: { feast: [0.4, 3], blossom: [0.6, 5.4], march: [0.62, 8], choco: [0.7, 9], cctv: [0.4, 4], leave: [0.8, 8.4], snow: [0.2, 1.8], trust: [0.3, 5] },
+};
+const SETS = [...(book ? [] : [['/about/', TOON]]), ...Object.entries(TALES).filter(([id]) => !book || id === book).map(([id, set]) => [`/diary/books/${id}/`, set])];
 /** 칸 하나를 정한 만큼 흘려보낸 뒤 webp 로 돌려받습니다. */
 const drawn = (p, name, u, seconds) =>
   p.locator(`[data-panel="${name}"] canvas`).evaluate(
@@ -37,22 +43,24 @@ const drawn = (p, name, u, seconds) =>
       }),
     { u, seconds },
   );
-const toons = async (width, height, tail) => {
+const toons = async (width, height, tail, [path, set]) => {
+  const names = only ? only.filter((q) => set[q.split('@')[0]]) : Object.keys(set);
+  if (!names.length) return;
   const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: tail ? 2 : 1.25 });
-  await p.goto(`${base}/about/#story-1`, { waitUntil: 'load' });
+  await p.goto(`${base}${path}#story-1`, { waitUntil: 'load' });
   await p.waitForSelector('dialog [data-live]', { timeout: 60000 });
   await p.addStyleTag({ content: 'dialog section { display: block !important; }' });
-  for (const asked of only ?? Object.keys(TOON)) {
+  for (const asked of names) {
     const [name, ...at] = asked.split('@');
-    const [u, seconds] = at.length ? at.map(Number) : TOON[name];
+    const [u, seconds] = at.length ? at.map(Number) : set[name];
     const data = await drawn(p, name, u, seconds);
     writeFileSync(only ? `${process.env.OUT ?? '.'}/${asked}${tail}.webp` : new URL(`toon/still-${name}${tail}.webp`, out), Buffer.from(data, 'base64'));
   }
   await p.close();
 };
 const room = only?.[0] === 'room';
-if (!room) await Promise.all([toons(1280, 860, ''), toons(390, 844, '-s')]);
-if (only && !room) process.exit(await browser.close());
+if (!room) for (const set of SETS) await Promise.all([toons(1280, 860, '', set), toons(390, 844, '-s', set)]);
+if ((only || book) && !room) process.exit(await browser.close());
 
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
 await page.goto(`${base}/about/`, { waitUntil: 'networkidle' });

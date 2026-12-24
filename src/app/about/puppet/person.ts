@@ -38,6 +38,7 @@ export type Wear = {
   legs?: Name;
   tint?: Tint; // 옷 색
   legTint?: Tint;
+  shoe?: Tint; // 신발 색. 비우면 하얀 운동화입니다
   scarf?: boolean;
   neck?: 'hoodie' | 'collar' | 'crew'; // 목도리가 없을 때 목둘레에 얹는 것
   /** 깃 사이로 보이는 교복 넥타이 */
@@ -271,7 +272,7 @@ export class Person {
     // 가까운 발은 반대쪽 허벅지 밑으로 들어가 보이지 않고, 먼 발은 이쪽 정강이 밑으로 나와 발끝만 보입니다.
     const shoe = () => {
       const k = far ? lerp(1, 0.86, fold) : 1 - ease(f * 1.3);
-      if (k > 0.03 && !base) p.sprite('shoe', end[0], end[1], a, k, k);
+      if (k > 0.03 && !base) p.sprite('shoe', end[0], end[1], a, k, k, { tint: this.wear.shoe });
     };
     const draw = (pts: Pt[], w: (s: number) => number, from = 0, to = 1) => {
       if (base) return p.ribbon('edge', pts, w, { grow: 1.15 });
