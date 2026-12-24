@@ -115,7 +115,8 @@ export function getBooks(): Book[] {
         coverTitle: String(data.coverTitle ?? title),
         author: String(data.author ?? ''),
         status: data.status === 'reading' ? 'reading' : 'finished',
-        when: String(data.when ?? ''),
+        // 다 읽은 날만 적은 책도 서재에서 언제 읽었는지 보이게 연월을 채웁니다.
+        when: String(data.when ?? (day(data.finished) ?? '').slice(0, 7).replace('-', '.')),
         started: day(data.started),
         finished: day(data.finished),
         stars: Number(data.stars ?? 0),
