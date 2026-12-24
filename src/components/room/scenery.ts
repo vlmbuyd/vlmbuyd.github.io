@@ -6,6 +6,7 @@
  */
 import { clamp, during, ease, lerp, type Box } from '@/app/about/puppet/painter';
 import { versionOf } from '@/app/about/puppet/sheets';
+import { GRID, Pillow } from './pillow';
 import { Reel } from './reel';
 import data from './scenery.json';
 
@@ -40,7 +41,8 @@ const AIR: Record<View, [number, number, number]> = { night: [0.5, 0.36, 0.72], 
 const WARM: [number, number, number] = [1, 0.74, 0.4];
 const BULB: [number, number, number][] = [[1, 0.8, 0.46], [1, 0.62, 0.56], [0.62, 0.8, 1], [0.82, 0.74, 1]];
 
-const VERT = 'attribute vec2 p;uniform vec4 to,uv;uniform vec3 roll;varying vec2 v,q;void main(){q=p;v=uv.xy+p*uv.zw;vec2 d=(p-.5)*to.zw;gl_Position=vec4(to.xy+p*to.zw+vec2(d.x*roll.x+d.y*roll.y,d.x*roll.z+d.y*roll.x),0.,1.);}';
+// m 은 그물의 점이 밀려난 만큼입니다. 베개만 쓰고, 나머지 그림에서는 0입니다.
+const VERT = 'attribute vec2 p,m;uniform vec4 to,uv;uniform vec3 roll;varying vec2 v,q;void main(){q=p;v=uv.xy+p*uv.zw;vec2 d=(p-.5)*to.zw;gl_Position=vec4(to.xy+(p+m)*to.zw+vec2(d.x*roll.x+d.y*roll.y,d.x*roll.z+d.y*roll.x),0.,1.);}';
 const NOISE = `float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
 float rub(vec2 p){return noise(p*vec2(7.,26.))*.6+noise(p*vec2(19.,70.))*.4;}`;
@@ -141,7 +143,7 @@ export class Scenery {
   /** 스크린에 걸린 필름 */
   readonly reel = new Reel();
   /** 붓이 지나간 만큼. 지우는 동안에는 off 가 오릅니다. 멈춘 그림에서 이어지도록 침대와 창문은 처음부터 그려져 있습니다. */
-  private things = Object.fromEntries((Object.keys(data.pieces) as Thing[]).map((k) => [k, { on: +(k === 'bed' || SCENES.window.includes(k as never)), off: 0 }])) as Record<Thing, State>;
+  private things = Object.fromEntries((Object.keys(data.pieces) as Thing[]).map((k) => [k, { on: +(k === 'bed' || k === 'pillow' || SCENES.window.includes(k as never)), off: 0 }])) as Record<Thing, State>;
   readonly loose: Record<keyof typeof CUPS, Loose> = { cup1: { x: 0, y: 0, deg: 0 }, cup2: { x: 0, y: 0, deg: 0 }, cup3: { x: 0, y: 0, deg: 0 } };
   /** 트리의 방울이 흔들린 각도와 빠르기 */
   private balls = data.spots.balls.map(() => ({ deg: 0, v: 0 }));
@@ -155,6 +157,8 @@ export class Scenery {
   private programs: Record<string, { prog: WebGLProgram; at: (name: string) => WebGLUniformLocation | null }> = {};
   private maps: Record<string, WebGLTexture> = {};
   private size = [1, 1];
+  readonly pillow = new Pillow(data.pieces.pillow.box);
+  private net: { at: WebGLBuffer | null; moved: WebGLBuffer | null; quad: WebGLBuffer | null; count: number } = { at: null, moved: null, quad: null, count: 0 };
   private ink: [number, number, number] = [0.81, 0.784, 0.722];
 
   /** 다음 상황. 이미 있는 것은 그대로 두고, 없어질 것만 지웁니다. */
@@ -166,7 +170,7 @@ export class Scenery {
     }
     this.scene = scene;
     const next: Thing[] = SCENES[scene];
-    for (const k of Object.keys(this.things) as Thing[]) if (k !== 'bed' && this.things[k].on && !next.includes(k)) this.things[k].off ||= 0.001;
+    for (const k of Object.keys(this.things) as Thing[]) if (k !== 'bed' && k !== 'pillow' && k !== 'creases' && this.things[k].on && !next.includes(k)) this.things[k].off ||= 0.001;
     this.queue = next.filter((k) => !this.things[k].on || this.things[k].off);
     if (scene === 'film') this.reel.load();
   }
@@ -236,6 +240,7 @@ export class Scenery {
           gl.attachShader(prog, sh);
         }
         gl.bindAttribLocation(prog, 0, 'p');
+        gl.bindAttribLocation(prog, 1, 'm');
         gl.linkProgram(prog);
         if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
         const known = new Map<string, WebGLUniformLocation | null>();
@@ -244,7 +249,17 @@ export class Scenery {
     } catch {
       return false;
     }
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    const [nx, ny] = [GRID[0] + 1, GRID[1] + 1];
+    const cells = Array.from({ length: GRID[0] * GRID[1] }, (_, i) => {
+      const a = Math.floor(i / GRID[0]) * nx + (i % GRID[0]);
+      return [a, a + 1, a + nx, a + 1, a + nx + 1, a + nx];
+    }).flat();
+    this.net = { at: gl.createBuffer(), moved: gl.createBuffer(), quad: gl.createBuffer(), count: cells.length };
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(cells), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.net.at);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(Array.from({ length: nx * ny }, (_, i) => [(i % nx) / GRID[0], Math.floor(i / nx) / GRID[1]]).flat()), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.net.quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -305,7 +320,7 @@ export class Scenery {
       for (const [n, v] of Object.entries({ on: ease((on - 0.42) / 0.58), off: ease(off * 1.3), mixed: m, t: t % 900, rain: some('rain'), snow: some('snow'), stars: some('night') })) gl.uniform1f(at(n), v);
       fill();
     };
-    const piece = (name: Thing, { on, off } = things[name], { x: dx, y: dy, deg }: Loose = { x: 0, y: 0, deg: 0 }) => {
+    const piece = (name: Thing | 'creases', { on, off } = things[name as Thing], { x: dx, y: dy, deg }: Loose = { x: 0, y: 0, deg: 0 }, mesh = 0) => {
       if (on <= 0) return;
       const { uv, box } = data.pieces[name];
       const at = use('PIECE');
@@ -320,7 +335,8 @@ export class Scenery {
       gl.uniform1f(at('t'), Math.floor(t * 3) * 1.7);
       gl.uniform1f(at('full'), 0.00055);
       gl.uniform3f(at('ink'), ...this.ink);
-      fill();
+      if (mesh) gl.drawElements(gl.TRIANGLES, mesh, gl.UNSIGNED_SHORT, 0);
+      else fill();
     };
 
     const night = lit('window', 0.5);
@@ -364,6 +380,19 @@ export class Scenery {
     if (things.kitchen.on) glow(174, -160, 96, WARM, 0.15 * lit('kitchen'), 1.6);
     if (things.hearth.on) glow(183, -44, 84, [1, 0.58, 0.3], (0.3 + 0.04 * Math.sin(t * 5.3) + 0.03 * Math.sin(t * 8.9)) * lit('hearth'), 1.7);
     for (const name of ['shelf', 'posters', 'screen', 'moon', 'window', 'pots', 'plant', 'lamp', 'tree', 'bulbs', 'clouds', 'beam', 'sketches', 'washing', 'kitchen', 'snaps', 'hearth', 'bed'] as const) piece(name);
+    // 베개는 그물에 얹어 휘어 그리고, 눌린 만큼 주름을 그어 넣습니다
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.net.at);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.net.moved);
+    gl.bufferData(gl.ARRAY_BUFFER, this.pillow.offset, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+    piece('pillow', undefined, undefined, this.net.count);
+    if (this.pillow.pressed > 0.03) piece('creases', { on: this.pillow.pressed, off: 0 }, undefined, this.net.count);
+    gl.disableVertexAttribArray(1);
+    gl.vertexAttrib2f(1, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.net.quad);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     for (const [name, from] of Object.entries(CUPS) as [keyof typeof CUPS, number][]) piece(name, { on: (things.kitchen.on - from) / (1 - from), off: things.kitchen.off }, this.loose[name]);
     if (things.tree.on)
       this.balls.forEach(({ deg }, i) => {

@@ -368,21 +368,25 @@ export class Cover {
     me.to({ head: 3 }, 0.4);
   }
 
+  /** 뒤로 기댄 자세. 여기서는 두 손으로 바닥을 짚고, 첫 화면에서는 베개에 등을 맡깁니다(room/home.ts). */
+  protected readonly back_: Partial<Pose> & { tilt: number } = { mx: 14, my: -12.5, ma: 100, mk: 1, nx: 24, ny: -10, tilt: -15 };
+  protected readonly laze: Partial<Pose> = LEAN;
   /** 뒤로 기대어 흥얼거립니다. */
   protected *hum(): Script {
     const { me } = this;
     me.type = 0;
     [me.hand, me.farHand] = ['hand-fist', 'hand-fist'];
-    me.to({ mx: 14, my: -12.5, ma: 100, mk: 1, nx: 24, ny: -10, tilt: -15, curve: 8, head: -13, eye: 0, smile: 0.7 }, 0.95);
+    const { tilt } = this.back_;
+    me.to({ curve: 8, ...this.back_, head: -13, eye: 0, smile: 0.7 }, 0.95);
     yield 1;
     this.notes = this.t;
     for (let i = 0; i < 10; i++) {
       const a = i % 2;
-      me.to({ head: a ? -7 : -18, tilt: a ? -13 : -16, aa: a && !this.crossed ? -17 : 0 }, 0.42);
+      me.to({ head: a ? -7 : -18, tilt: tilt + (a ? 2 : -1), aa: a && !this.crossed ? -17 : 0 }, 0.42);
       yield 0.42;
     }
     this.notes = -1;
-    me.to({ aa: this.crossed ? 8 : 0, eye: 1 }, 0.3);
+    me.to({ hx: SIT.hx, aa: this.crossed ? 8 : 0, eye: 1 }, 0.3);
     [me.hand, me.farHand] = ['hand-type', 'hand-type'];
   }
 
@@ -425,16 +429,17 @@ export class Cover {
     yield* this.headphones(1);
     me.type = 0;
     [me.hand, me.farHand] = ['hand-fist', 'hand-fist'];
-    me.to({ mx: 14, my: -12.5, ma: 100, mk: 1, nx: 24, ny: -10, tilt: -9, curve: 12, head: -10, eye: 0, smile: 0.7 }, 0.8);
+    const tilt = this.back_.tilt + 6;
+    me.to({ ...this.back_, tilt, curve: 12, head: -10, eye: 0, smile: 0.7 }, 0.8);
     yield 0.8;
     this.notes = this.t;
     for (let i = 0; i < 8; i++) {
-      me.to({ head: i % 2 ? -5 : -14, tilt: i % 2 ? -8 : -10.5 }, 0.42); // 눈 감고 박자를 탑니다
+      me.to({ head: i % 2 ? -5 : -14, tilt: tilt + (i % 2 ? 1 : -1.5) }, 0.42); // 눈 감고 박자를 탑니다
       yield 0.42;
     }
     // 그대로 노래를 들으며 몸을 노트북 쪽으로 당겨 집중합니다.
     this.settle(0.5);
-    me.to({ tilt: SIT.tilt + 4, head: 6, eye: 1, smile: 0.3 }, 0.5);
+    me.to({ hx: SIT.hx, tilt: SIT.tilt + 4, head: 6, eye: 1, smile: 0.3 }, 0.5);
     yield 0.5;
     for (let i = 0; i < 26; i++) {
       me.to({ head: 6 + (i % 2) * 2.4, tilt: SIT.tilt + 4 + (i % 2) * 0.8, smile: i % 8 < 4 ? 0.3 : 0.6 }, 0.2);
@@ -466,7 +471,7 @@ export class Cover {
     yield 0.65;
     // 기지개를 켜듯 물러앉으면 벽이 톡 생깁니다.
     this.wallUp.to({ on: 1 }, 0.5, 0.1);
-    me.to({ ...LEAN, mx: 62, my: -40, ma: 40, nx: 70, ny: -38, na: 30, head: -4, tall: 80 }, 0.9, 0.12);
+    me.to({ ...this.laze, mx: 62, my: -40, ma: 40, nx: 70, ny: -38, na: 30, head: -4, tall: 80 }, 0.9, 0.12);
     yield 0.62;
     this.pop(WALL - 4, -112);
     me.to({ eye: 0, head: -14, smile: 0.6 }, 0.6); // 후

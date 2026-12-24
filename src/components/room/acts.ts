@@ -940,7 +940,7 @@ class Bug implements Vision {
     }
   }
 }
-const HEAD: Pt = [-2, -113];
+const HEAD: Pt = [-16, -98];
 class Dream extends Act<Home> {
   private air = new Springs({ on: 0, shake: 0 });
   private now: Vision | null = null;
@@ -954,19 +954,19 @@ class Dream extends Act<Home> {
     const { me, cat } = h;
     yield* h.shut();
     this.hands('hand-type');
-    // 너무 눕히면 왼쪽 글에 머리가 닿으므로 베개에 살짝만 기댑니다
-    const REST = { ...LEGS, hx: 25, tilt: -27, curve: 3, head: 14, mx: 40, my: -40, ma: 30, nx: 46, ny: -42, na: 26, up: 0, smile: 0, brow: 0, wow: 0, neck: 0 };
+    // 엉덩이를 앞으로 빼고 미끄러지듯 누워, 등과 뒤통수를 베개에 파묻습니다. 물러앉은 채로 눕히면 왼쪽 글에 머리가 닿습니다
+    const REST = { ...LEGS, hx: 45, tilt: -52, curve: 4, head: -6, mx: 40, my: -40, ma: 30, nx: 46, ny: -42, na: 26, up: 0, smile: 0, brow: 0, wow: 0, neck: 0 };
     me.to({ ...LEGS, tilt: -4, curve: 10, head: -12, yawn: 1, eye: 0, mx: 72, my: -100, ma: -110 }, 0.9); // 하품하고
     yield 1.5;
     me.to({ yawn: 0, eye: 0.6 }, 0.5);
     me.to(REST, 1.5); // 베개에 푹 기댑니다
     yield 1.6;
     h.catRun(this.nap());
-    for (const [head, eye, sec] of [[19, 0.3, 0.9], [12, 0.55, 0.5], [22, 0.1, 1.2]] as const) {
+    for (const [head, eye, sec] of [[-3, 0.3, 0.9], [-10, 0.55, 0.5], [0, 0.1, 1.2]] as const) {
       me.to({ head, eye }, sec);
       yield sec;
     }
-    me.to({ eye: 0, head: 19 }, 0.8); // 턱이 목도리에 살짝 묻힙니다
+    me.to({ eye: 0, head: -9 }, 0.8); // 뒤통수가 베개에 푹 파묻힙니다
     me.breathe = 1.7;
     this.asleep = this.t;
     yield 1.6;
@@ -983,7 +983,7 @@ class Dream extends Act<Home> {
         this.air.to({ on: 0 }, 1);
         yield 1;
         me.to({ smile: 0.2, brow: 0 }, 0.8);
-        me.to({ head: 21 }, 1.4);
+        me.to({ head: -6 }, 1.4);
         yield 1.8;
         this.now = null;
         continue;
@@ -993,7 +993,7 @@ class Dream extends Act<Home> {
         // 꿈이 급해질수록 뒤척입니다
         const w = clamp(s / dream.sec);
         this.air.to({ shake: bug ? w * w : 0 }, 0.3);
-        me.to({ head: 19 + rand(-6, 6) * w, mx: 40 + rand(-4, 4) * w, my: -40 + rand(-3, 3) * w }, 0.3);
+        me.to({ head: -9 + rand(-6, 6) * w, mx: 40 + rand(-4, 4) * w, my: -40 + rand(-3, 3) * w }, 0.3);
         yield 0.2;
       }
       this.burst = this.t;

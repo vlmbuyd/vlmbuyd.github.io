@@ -474,6 +474,19 @@ export class Person {
     }
   }
 
+  /** 등의 바깥선과 뒤통수의 둥근 자리. 기댄 베개가 이만큼 눌립니다. */
+  get leaned() {
+    const b = this.bones();
+    const back = [0.08, 0.2, 0.32, 0.44, 0.56, 0.68, 0.8, 0.92].map((s) => {
+      const [p, q] = [b.at(s), b.at(s, -this.v.wm * (s > 0.75 ? 0.75 : 0.92))];
+      const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      return { at: q, out: [(q[0] - p[0]) / d, (q[1] - p[1]) / d] as Pt };
+    });
+    const a = ((b.lean / DEG) * 0.4 + b.head) * DEG;
+    const [x, y] = this.around(b)(3.4, -3 + this.v.neck);
+    return { back, head: { at: [x - 9 * Math.cos(a) + 27 * Math.sin(a), y - 9 * Math.sin(a) - 27 * Math.cos(a)] as Pt, r: 29 } };
+  }
+
   /** 목에서 on(x, y) 만큼 떨어진 자리 */
   private around(b: ReturnType<Person['bones']>, lean = b.lean) {
     const [c, s] = [Math.cos(lean), Math.sin(lean)];

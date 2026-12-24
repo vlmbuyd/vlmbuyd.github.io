@@ -6,7 +6,7 @@
  * 기타나 책 같은 것은 등 뒤에서 꺼내고, 다 쓰면 다시 등 뒤로 넣습니다.
  */
 import { CHALK, GRIP, ROD } from '@/app/about/puppet/acts';
-import { CROSS, Cover, HOME, LEGS } from '@/app/about/puppet/cover';
+import { CROSS, Cover, HOME, LEAN, LEGS } from '@/app/about/puppet/cover';
 import { DEG, Springs, clamp, during, ease, lerp, rand, type Name, type Painter, type Pt, type Script } from '@/app/about/puppet/painter';
 import { SIT, lapOf, spark, zzz, type Hand, type Pose } from '@/app/about/puppet/person';
 import { ACTS } from './acts';
@@ -108,6 +108,9 @@ export class Home extends Cover {
   /** 고양이가 어항에 담긴 동안. 몸이 어항 모양이라 acts.ts 의 장면이 대신 그립니다. */
   poured = false;
   protected plays = ACTS;
+  /** 침대에서는 물러앉아 등 뒤의 베개에 등을 맡기고, 두 손은 배 위에 둡니다. */
+  protected readonly back_ = { hx: 20, mx: 44, my: -40, ma: 26, mk: 1, nx: 52, ny: -42, na: 24, tilt: -24 };
+  protected readonly laze = { ...LEAN, hx: 25, tilt: -24, ax: 129, bx: 139 };
   readonly chalk = CHALK;
 
   constructor(readonly back: Scenery) {
@@ -987,6 +990,7 @@ export class Home extends Cover {
   }
   step(dt: number) {
     super.step(dt);
+    this.back.pillow.step(dt, this.me.leaned);
     if (this.look > 0) this.seen = this.seen > 2.4 ? 9 : this.seen + dt;
     else this.seen = Math.max(0, this.seen - dt); // 6초 남짓 지나면 다시 좇습니다
     for (const s of [this.guitar, this.novel, this.corn, this.toy]) s.step(dt);
