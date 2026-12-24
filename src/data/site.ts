@@ -33,7 +33,7 @@ export const DEFAULT_OPEN_GRAPH = {
   locale: SITE.locale,
   url: './',
   images: [{
-    url: '/brand/blog-signature-v8.jpg',
+    url: '/brand/blog-signature-v9.jpg',
     type: 'image/jpeg',
     width: 1200,
     height: 630,

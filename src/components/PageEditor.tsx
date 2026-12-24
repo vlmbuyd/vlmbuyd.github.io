@@ -5,8 +5,9 @@ import { usePathname } from 'next/navigation';
 import { GitHubError, readFile, writePageFiles } from '@/app/maps/github';
 import { pageSource, postSource, type PageSource } from '@/lib/pageEdit';
 import { pageDocument } from '@/lib/pageDocument';
-import { pageTexts, patchPage, requiresText, type PageText } from '@/lib/pagePatches';
+import { draftKeys, pageTexts, patchPage, requiresText, type Draft, type PageText } from '@/lib/pagePatches';
 import { frontTitle, postRefEdits } from '@/lib/postRefs';
+import { mergeText } from '@/lib/mergeText';
 import { applyDeletions, bindBody, matchesField, prepareTargets, renderText, startInput, targetSelector } from './pageTargets';
 import s from './PageEditor.module.css';
 
@@ -14,14 +15,50 @@ type Status = { count: number; deleted: number; empty: boolean; loading: boolean
 const initial: Status = { count: 0, deleted: 0, empty: false, loading: false, saving: false, done: false, error: '' };
 const describe = (e: unknown) => e instanceof Error ? e.message : '원본을 확인할 수 없어요. 다시 시도해 주세요.';
 
+type Save = { path: string; sha: string; base: string; text: string };
+
+/** 편집하는 사이 다른 곳에서 먼저 고쳤으면, 최신 원본에 이번에 고친 줄을 얹어 다시 저장합니다. */
+async function saveFiles(drafts: Save[]) {
+  for (let left = 3; ; left--) {
+    try {
+      return await writePageFiles(drafts.map(({ path, sha, text }) => ({ path, sha, text })));
+    } catch (e) {
+      if (!left || !(e instanceof GitHubError) || ![409, 422].includes(e.status)) throw e;
+      drafts = await Promise.all(drafts.map(async draft => {
+        const file = await readFile(draft.path);
+        const text = file && mergeText(draft.base, draft.text, file.text);
+        if (!file || text == null) throw e;
+        return { ...draft, sha: file.sha, base: file.text, text };
+      }));
+    }
+  }
+}
+
+// 저장하기 전에 새로 고침하거나 창을 닫아도 이어서 고칠 수 있게, 고친 문구를 이 브라우저에만 적어 둡니다.
+const draftKey = (path: string) => 'page-draft:' + path;
+function readDraft(path: string): Draft[] {
+  try {
+    return JSON.parse(localStorage.getItem(draftKey(path)) ?? '[]');
+  } catch {
+    return [];
+  }
+}
+function writeDraft(path: string, edits: Draft[]) {
+  try {
+    if (edits.length) localStorage.setItem(draftKey(path), JSON.stringify(edits));
+    else localStorage.removeItem(draftKey(path));
+  } catch { /* 저장 공간을 못 써도 편집은 계속합니다. */ }
+}
+
 async function loadPage(source: PageSource, root: HTMLElement) {
   const file = await readFile(source.path);
   if (!file) throw Error('저장소에서 원본을 찾지 못했어요.');
   const doc = pageDocument(file.text, source, true);
-  const { fields, runs, pages } = pageTexts(doc);
+  const texts = pageTexts(doc);
+  const { fields } = texts;
   // 글 파일은 머리말(제목)만 고칩니다. 이 페이지의 본문을 글 본문과 이어 붙이지 않습니다.
-  const body = source.copy || source.post ? new Map<HTMLElement, PageText>() : bindBody(root, { fields, runs, pages });
-  return { source, doc, sha: file.sha, text: file.text, fields, body, changes: new Set<PageText>() };
+  const body = source.copy || source.post ? new Map<HTMLElement, PageText>() : bindBody(root, texts);
+  return { source, doc, sha: file.sha, text: file.text, fields, body, keys: draftKeys(texts), lost: [] as Draft[], changes: new Set<PageText>() };
 }
 type Loaded = Awaited<ReturnType<typeof loadPage>>;
 
@@ -54,7 +91,32 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
     value.text = next;
     if (value.original === next) page.changes.delete(value);
     else page.changes.add(value);
+    keep(page);
     notify({ error: '' });
+  }
+
+  // 원본이 바뀌어 되살리지 못한 문구(lost)도 저장하거나 버릴 때까지 남겨 둡니다.
+  function keep(page: Loaded) {
+    writeDraft(page.source.path, [...page.lost, ...[...page.changes].map(v => ({ key: page.keys.get(v)!, original: v.original, text: v.text }))]);
+  }
+
+  function restore(page: Loaded) {
+    const values = new Map([...page.keys].map(([value, key]) => [key, value]));
+    const elements = new Map([...page.body].map(([el, value]) => [value, el]));
+    for (const edit of readDraft(page.source.path)) {
+      const value = values.get(edit.key);
+      const el = value && (elements.get(value) ?? [...main.querySelectorAll<HTMLElement>('[data-page-field]')]
+        .find(e => e.dataset.pageField === value.field.key && sourceOf(e)?.path === page.source.path));
+      if (!value || !el || value.original !== edit.original) {
+        page.lost.push(edit);
+        continue;
+      }
+      value.text = edit.text;
+      page.changes.add(value);
+      display(el, value, page);
+    }
+    if (page.lost.length) notify({ error: `그사이 원본이 바뀌어 ${page.lost.length}곳은 자리를 찾지 못했어요. 고쳤던 문구: ` + page.lost.map(e => e.text || '(삭제)').join(' / ') });
+    else notify();
   }
 
   function display(el: HTMLElement, value: PageText, page: Loaded) {
@@ -93,6 +155,7 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
     if (!files.has(source.path)) {
       files.set(source.path, loadPage(source, root).then(page => {
         loaded.add(page);
+        if (!abort.signal.aborted) restore(page);
         return page;
       }).catch(e => { files.delete(source.path); throw e; }));
     }
@@ -103,6 +166,12 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
     notify({ loading: true });
     open(source, main).then(() => { if (!request) notify({ loading: false }); })
       .catch(e => { if (!request) notify({ loading: false, error: describe(e) }); });
+  }
+
+  // 일기처럼 날마다 파일이 다른 화면은, 임시 저장이 남은 날만 미리 엽니다.
+  for (const el of main.querySelectorAll<HTMLElement>('[data-page-entry], [data-page-post]')) {
+    const source = sourceOf(el);
+    if (source?.path && readDraft(source.path).length) open(source, el.closest<HTMLElement>('[data-page-entry]') ?? main).catch(e => notify({ error: describe(e) }));
   }
 
   async function activate(el: HTMLElement, click?: MouseEvent) {
@@ -152,7 +221,10 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
 
   function cancel() {
     if (status.saving) return;
-    if (status.done || !status.count || confirm('저장하지 않은 수정 내용을 버릴까요?')) close();
+    if (status.done || !status.count || confirm('저장하지 않은 수정 내용을 버릴까요?')) {
+      for (const page of loaded) writeDraft(page.source.path, []);
+      close();
+    }
   }
 
   async function save() {
@@ -161,29 +233,33 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
     notify({ saving: true, error: '' });
     try {
       const batch = [...loaded].filter(p => p.changes.size).map(p => ({
-        path: p.source.path, sha: p.sha, text: patchPage(p.doc, p.changes),
+        path: p.source.path, sha: p.sha, base: p.text, text: patchPage(p.doc, p.changes),
       }));
       // 글 제목을 고쳤으면 다른 글에 그 제목을 그대로 적은 링크도 같은 커밋에서 새 제목으로 바꿉니다.
       for (const page of [...loaded].filter(p => p.source.post && p.changes.size)) {
         const slug = page.source.path.split('/').pop()!.replace(/\.md$/, '');
         const after = batch.find(f => f.path === page.source.path)!.text;
-        const shas = new Map<string, string>();
+        const read = new Map<string, { sha: string; text: string }>();
         const edits = await postRefEdits(
           { fromSlug: slug, toSlug: slug, fromTitle: frontTitle(page.text), toTitle: frontTitle(after) },
-          async path => { const file = await readFile(path); if (file) shas.set(path, file.sha); return file?.text; },
+          async path => { const file = await readFile(path); if (file) read.set(path, file); return file?.text; },
           batch.map(f => f.path),
         );
-        for (const edit of edits) batch.push({ path: edit.path, sha: shas.get(edit.path)!, text: edit.text });
+        for (const edit of edits) {
+          const { sha, text: base } = read.get(edit.path)!;
+          batch.push({ path: edit.path, sha, base, text: edit.text });
+        }
       }
-      await writePageFiles(batch);
+      await saveFiles(batch);
       if (abort.signal.aborted) return;
+      for (const page of loaded) writeDraft(page.source.path, []);
       applyDeletions(main);
       originals.clear();
       notify({ done: true, saving: false });
       timeout = window.setTimeout(close, 2100);
     } catch (e) {
       notify({ saving: false, error: e instanceof GitHubError && [409, 422].includes(e.status)
-        ? '다른 곳에서 먼저 수정했어요. 고친 문구를 복사해 두고 새로 고침해 주세요.' : describe(e) });
+        ? '다른 곳에서 같은 줄을 먼저 고쳤어요. 고친 문구를 복사해 두고, 새로 고침한 뒤 다시 고쳐 주세요.' : describe(e) });
     }
   }
 

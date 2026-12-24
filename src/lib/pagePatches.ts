@@ -32,6 +32,22 @@ export function pageTexts(doc: PageDocument) {
   return { fields, runs, pages };
 }
 
+export type Draft = { key: string; original: string; text: string };
+
+/** 임시 저장한 문구가 어느 칸의 것인지 알아보는 이름. 같은 문장이 여럿이면 몇 번째인지까지 적습니다. */
+export function draftKeys({ fields, runs, pages }: ReturnType<typeof pageTexts>) {
+  const keys = new Map<PageText, string>();
+  for (const [key, value] of fields) keys.set(value, 'field:' + key);
+  for (const [key, values] of runs) values.forEach((value, i) => keys.set(value, `run:${i}:${key}`));
+  // 쪽수는 빈칸이 여럿이라, 그 인용문의 글로 알아봅니다.
+  const starts = [...runs.values()].flat().filter(v => v.piece);
+  for (const { from, to, text } of pages) {
+    const quote = starts.find(v => v.piece!.start >= from && v.piece!.start < to);
+    if (quote) keys.set(text, 'page:' + keys.get(quote));
+  }
+  return keys;
+}
+
 /** 본문과 설명 문구는 지울 수 있지만 제목, 기간 등 페이지 구성에 쓰는 값은 남깁니다. */
 export function requiresText({ field, piece }: PageText) {
   return !piece && (field.single || field.key.endsWith('제목'));

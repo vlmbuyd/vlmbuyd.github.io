@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { markdownPieces, replacePiece } from '../src/lib/pageMarkdown.ts';
 import { renderMarkdown } from '../src/lib/markdown-shared.ts';
 import { pageDocument } from '../src/lib/pageDocument.ts';
+import { mergeText } from '../src/lib/mergeText.ts';
 import { pageTexts, patchPage, requiresText } from '../src/lib/pagePatches.ts';
 
 const texts = (value) => markdownPieces(value).map((p) => p.text);
@@ -177,4 +178,14 @@ test('서평은 인용문마다 쪽수를 적고 고치고 지우며, 다 지운
   ({ doc, pages, runs } = load());
   assert.equal(save(doc, [set(runs.get('다섯')[0], ''), set(pages[2].text, '90'), set(runs.get('여섯')[0], '')]), '> 하나\n> 둘\n\n> **71p** 셋\n>\n> 넷\n');
   assert.throws(() => save(doc, [set(pages[0].text, '앞쪽')]), /쪽수/);
+});
+
+test('편집하는 사이 다른 줄이 바뀌었으면 합쳐서 저장하고, 같은 줄이면 덮어쓰지 않는다', () => {
+  const base = '> **1p** 가\n> 나\n\n> 다\n\n> 라\n';
+  assert.equal(mergeText(base, base.replace('라', '마'), base.replace('> 나\n\n> 다', '> 나\n> 다').replace('1p', '1-2p')), '> **1-2p** 가\n> 나\n> 다\n\n> 마\n');
+  assert.equal(mergeText(base, base.replace('> 나\n', ''), base.replace('라', '마')), '> **1p** 가\n\n> 다\n\n> 마\n');
+  assert.equal(mergeText(base, base.replace('나', '바'), base.replace('나', '사')), undefined);
+  assert.equal(mergeText(base, base + '끝\n', base + '다른 끝\n'), undefined);
+  assert.equal(mergeText(base, base.replace('나', '바'), base.replace('나', '바').replace('라', '마')), base.replace('나', '바').replace('라', '마'));
+  assert.equal(mergeText(base, base.replace('가', '하'), base), base.replace('가', '하'));
 });
