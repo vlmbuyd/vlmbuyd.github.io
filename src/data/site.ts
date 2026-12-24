@@ -33,11 +33,11 @@ export const DEFAULT_OPEN_GRAPH = {
   locale: SITE.locale,
   url: './',
   images: [{
-    url: '/brand/blog-signature-v6.jpg',
+    url: '/brand/blog-signature-v7.jpg',
     type: 'image/jpeg',
     width: 1200,
     height: 630,
-    alt: '목도리를 두르고 앉아 노트북을 두드리는 사람을 분필 선으로 그린 그림과 김예안, 프로덕트 엔지니어, 프론트엔드에 집중이라는 글씨',
+    alt: '언덕에 나란히 앉은 사람과 까만 고양이의 뒷모습을 분필 선으로 그린 그림과 김예안, 프로덕트 엔지니어, 프론트엔드에 집중이라는 글씨',
   }],
 };
 
