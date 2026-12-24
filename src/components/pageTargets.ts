@@ -1,4 +1,7 @@
 import { normalizeText, type PageText, type pageTexts } from '@/lib/pagePatches';
+import { plainText } from '@/lib/inlineMarks';
+import { canMark } from '@/lib/pageMarkdown';
+import { inkInput, inkNodes, inkText, isBreak, type Pen } from './pageInk';
 
 export const targetSelector = '[data-page-field], [data-page-run], [data-page-mark]';
 
@@ -9,10 +12,6 @@ function diaryBreak() {
   gap.dataset.line = '';
   gap.dataset.pageBreak = '';
   return gap;
-}
-
-function isBreak(node: Node | null | undefined) {
-  return node?.nodeName === 'BR' || (node instanceof HTMLElement && node.hasAttribute('data-page-break'));
 }
 
 function prepareDiaryLines(main: HTMLElement) {
@@ -45,11 +44,48 @@ function prepareDiaryLines(main: HTMLElement) {
   };
 }
 
-// 본문에서 링크·강조·손 밑줄 안쪽과 바깥쪽은 따로 고칩니다. React가 관리하는
+const inkMarks = 'strong, del, .hand-mark';
+const blockTags = 'p,ul,ol,li,h1,h2,h3,h4,h5,h6,blockquote,pre,table,figure,div,hr,details,section';
+
+/** 글자와 표시로만 된 줄이면 한 칸으로 묶습니다. 원문을 읽는 쪽(markdownPieces 의 whole)과 같은 기준입니다. */
+function plainInk(nodes: Node[]) {
+  let marked = false;
+  const ok = nodes.every(function test(node): boolean {
+    if (node.nodeType === Node.TEXT_NODE || isBreak(node)) return true;
+    if (!(node instanceof HTMLElement) || !node.matches(inkMarks)) return false;
+    marked = true;
+    const inside = node.matches('.hand-mark') ? node.querySelector(':scope > .hand-mark-text') : node;
+    return !!inside && Array.from(inside.childNodes).every(test);
+  });
+  return ok && marked;
+}
+
+// 글자와 표시로만 된 문단은 통째로, 링크나 코드가 섞인 문단은 그 안팎을 따로 고칩니다. React가 관리하는
 // 컴포넌트는 감싸지 않고 서버가 렌더링한 마크다운의 텍스트 노드만 감쌉니다.
 function prepareBody(root: HTMLElement) {
-  function visit(parent: HTMLElement) {
-    const nodes = Array.from(parent.childNodes);
+  function visit(parent: HTMLElement, top = false) {
+    let line: Node[] = [];
+    for (const node of [...parent.childNodes, null]) {
+      if (node && !(node instanceof HTMLElement && node.matches(blockTags + ', [data-page-lines]'))) {
+        line.push(node);
+        continue;
+      }
+      if (top && plainInk(line)) wrap(parent, line);
+      else if (line.length) pieces(parent, line);
+      line = [];
+      if (node instanceof HTMLElement && !node.matches(skip)) visit(node, top);
+    }
+  }
+  const skip = 'code, pre, table, script, style, button, [aria-hidden=true], .photo-frame, .question-label, .book-summary-tag, .book-summary-hint';
+  function wrap(parent: HTMLElement, run: Node[]) {
+    while (isBreak(run[0]) || (run[0]?.nodeType === Node.TEXT_NODE && !run[0].textContent!.trim() && isBreak(run[1]))) run.shift();
+    while (isBreak(run.at(-1))) run.pop();
+    const span = document.createElement('span');
+    span.dataset.pageRun = '';
+    parent.insertBefore(span, run[0]);
+    span.append(...run);
+  }
+  function pieces(parent: HTMLElement, nodes: Node[]) {
     let run: Node[] = [];
     function flush() {
       // 강조에서 시작하거나 끝나는 줄의 경계는 편집할 원문 범위 밖에 있습니다.
@@ -71,32 +107,36 @@ function prepareBody(root: HTMLElement) {
         run.push(node);
       } else {
         flush();
-        if (node instanceof HTMLElement && !node.matches('code, pre, table, script, style, button, [aria-hidden=true], .photo-frame, .question-label, .book-summary-tag, .book-summary-hint')) visit(node);
+        if (node instanceof HTMLElement && !node.matches(skip)) visit(node);
       }
     }
     flush();
   }
   root.querySelectorAll<HTMLElement>('p,li,h1,h2,h3,h4,h5,h6').forEach(block => {
-    if (!block.parentElement?.closest('p,li,pre,table') && !block.closest('pre,table')) visit(block);
+    if (!block.parentElement?.closest('p,li,pre,table') && !block.closest('pre,table')) visit(block, true);
   });
 }
 
 // 강조 앞뒤처럼 한 줄의 일부만 차지하는 문구는 이웃과 같은 줄에 흐릅니다.
 function wrapFragments(el: HTMLElement) {
   if (!el.querySelector('[data-page-break]') || el.matches(':only-child')) return;
+  let part: HTMLElement | undefined;
   for (const node of Array.from(el.childNodes)) {
-    if (node.nodeType !== Node.TEXT_NODE || !node.textContent) continue;
-    const part = document.createElement('span');
-    part.dataset.pageFragment = '';
-    part.tabIndex = 0;
-    el.insertBefore(part, node);
-    part.append(node);
+    if (isBreak(node)) part = undefined;
+    else if (part) part.append(node);
+    else if (node.textContent) {
+      part = document.createElement('span');
+      part.dataset.pageFragment = '';
+      part.tabIndex = 0;
+      el.insertBefore(part, node);
+      part.append(node);
+    }
   }
 }
 
 function visibleText(el: HTMLElement) {
   const clone = el.cloneNode(true) as HTMLElement;
-  clone.querySelectorAll('svg,[aria-hidden="true"]').forEach(n => n.remove());
+  clone.querySelectorAll('svg,.hand-mark-char,[aria-hidden="true"]').forEach(n => n.remove());
   clone.querySelectorAll('br,.intro-sentence,[data-line]').forEach(n => n.after('\n'));
   return normalizeText(clone.textContent ?? '');
 }
@@ -166,7 +206,7 @@ export function prepareTargets(main: HTMLElement) {
 
 export function matchesField(el: HTMLElement, value: PageText) {
   const key = visibleText(el);
-  return key === normalizeText(value.original) || key === normalizeText(value.text);
+  return key === normalizeText(value.original) || key === normalizeText(plainText(value.text));
 }
 
 export function renderText(el: HTMLElement, text: string) {
@@ -181,12 +221,7 @@ export function renderText(el: HTMLElement, text: string) {
     parent.append(group);
   }
   const diary = run?.parentElement?.hasAttribute('data-page-lines');
-  const parts: Node[] = [];
-  for (const line of text.split('\n')) {
-    if (parts.length) parts.push(diary ? diaryBreak() : document.createElement('br'));
-    parts.push(document.createTextNode(line));
-  }
-  el.replaceChildren(...parts, ...el.querySelectorAll(':scope > svg, :scope > [aria-hidden=true]'));
+  el.replaceChildren(...inkNodes(text, () => diary ? diaryBreak() : document.createElement('br')), ...el.querySelectorAll(':scope > svg, :scope > [aria-hidden=true]'));
   if (diary && el.hasAttribute('data-page-run')) wrapFragments(el);
 }
 
@@ -213,18 +248,23 @@ export function applyDeletions(main: HTMLElement) {
   }
 }
 
+/** 고치는 칸 안에 글을 놓습니다. 일기는 나눈 줄마다 줄 맞춤이 그대로 유지되게 합니다. */
+function fillInput(input: HTMLElement, text: string, diary: boolean) {
+  input.replaceChildren(...inkNodes(text, () => diary ? diaryBreak() : document.createTextNode('\n'), true));
+}
+
 // 줄 끝 공백은 innerText에서 빠질 수 있고, 블록 사이의 개행은 textContent에서 빠집니다.
 function inputText(input: HTMLElement) {
-  return input.contentEditable === 'true' && !input.childElementCount ? input.textContent : input.innerText;
+  return inkText(input, input.contentEditable === 'true' && !input.childElementCount ? input.textContent : input.innerText);
 }
 
 // 강조 양옆에 걸친 입력 전체를 인라인 상자 하나로 감싸면 양옆 줄까지 다시 접힙니다.
 // 클릭한 줄만 입력으로 바꾸고, 줄 경계를 지울 때는 이어진 원문을 한 번에 편집합니다.
-function editFragment(el: HTMLElement, input: HTMLElement, text: string, index: number) {
+function editFragment(el: HTMLElement, input: HTMLElement, text: string, index: number, merged: (cursor: number) => void) {
   const lines = text.split('\n');
   const before = lines.slice(0, index);
   const after = lines.slice(index + 1);
-  input.textContent = lines[index];
+  fillInput(input, lines[index], false);
   renderText(el, text);
   el.querySelectorAll('[data-page-fragment]')[index].replaceWith(input);
 
@@ -242,17 +282,18 @@ function editFragment(el: HTMLElement, input: HTMLElement, text: string, index: 
     if (backward) range.setEnd(selection.anchorNode, selection.anchorOffset);
     else range.setStart(selection.anchorNode, selection.anchorOffset);
     if (range.toString() || !(backward ? before : after).length) return;
-    const cursor = before.reduce((count, line) => count + line.length + 1, 0) + (backward ? 0 : inputText(input).length);
+    const cursor = before.reduce((count, line) => count + plainText(line).length + 1, 0) + (backward ? 0 : plainText(inputText(input)).length);
     const full = [...before, inputText(input), ...after].join('\n');
     before.length = after.length = 0;
     for (const node of Array.from(el.childNodes)) if (node !== input) node.remove();
-    input.textContent = full;
-    selection.collapse(input.firstChild, cursor);
+    fillInput(input, full, false);
+    merged(cursor);
   });
   return read;
 }
 
-export function startInput(el: HTMLElement, value: PageText, click?: MouseEvent) {
+/** `pick` 은 누르기 전에 끌어서 골라 둔 글자들입니다(pickedLetters). */
+export function startInput(el: HTMLElement, value: PageText, changed: () => void, click?: Pick<MouseEvent, 'clientX' | 'clientY' | 'detail'>, pick?: [number, number]) {
   const input = document.createElement('span');
   input.setAttribute('role', 'textbox');
   input.setAttribute('aria-label', value.field.label);
@@ -260,14 +301,14 @@ export function startInput(el: HTMLElement, value: PageText, click?: MouseEvent)
   input.contentEditable = 'plaintext-only';
   const fragments = [...el.querySelectorAll(':scope > [data-page-fragment]')];
   let read = () => inputText(input);
+  let pen: Pen | undefined;
   if (fragments.length > 1 && fragments.length === value.text.split('\n').length) {
     const selected = click?.detail ? document.elementFromPoint(click.clientX, click.clientY) : document.activeElement;
     const index = Math.max(0, fragments.findIndex(part => part === selected));
-    read = editFragment(el, input, value.text, index);
+    read = editFragment(el, input, value.text, index, cursor => { pen?.reset(); pen?.select(cursor, cursor); });
   } else {
-    input.textContent = value.text;
+    fillInput(input, value.text, !!el.parentElement?.hasAttribute('data-page-lines') && value.text.includes('\n'));
     el.replaceChildren(input, ...el.querySelectorAll(':scope > svg, :scope > [aria-hidden=true]'));
-    if (el.parentElement?.hasAttribute('data-page-lines') && value.text.includes('\n')) renderText(input, value.text);
   }
   // Chromium은 plaintext-only에서 공백 처리를 강제로 바꿉니다. 강조 옆의
   // 공백도 읽을 때처럼 줄 끝에서 접고, 붙여 넣을 때는 글자만 받습니다.
@@ -284,8 +325,10 @@ export function startInput(el: HTMLElement, value: PageText, click?: MouseEvent)
     });
   }
   input.focus({ preventScroll: true });
+  if (value.piece && !value.piece.page) pen = inkInput(input, changed);
   const selection = window.getSelection();
-  if (click?.detail) {
+  if (pick && pen && fragments.length < 2) pen.pick(pick);
+  else if (click?.detail) {
     const { clientX: x, clientY: y } = click;
     const point = document.caretPositionFromPoint?.(x, y);
     const range = !point ? document.caretRangeFromPoint?.(x, y) : null;
@@ -295,5 +338,5 @@ export function startInput(el: HTMLElement, value: PageText, click?: MouseEvent)
     selection?.selectAllChildren(input);
     selection?.collapseToEnd();
   }
-  return { input, read };
+  return { input, read, pen, inkable: !!pen && canMark(value.piece!) };
 }

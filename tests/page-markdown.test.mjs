@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { markdownPieces, replacePiece } from '../src/lib/pageMarkdown.ts';
+import { canMark, markdownPieces, replacePiece } from '../src/lib/pageMarkdown.ts';
+import { bit, inkMarkdown, plainText, readInk, writeInk } from '../src/lib/inlineMarks.ts';
 import { renderMarkdown } from '../src/lib/markdown-shared.ts';
 import { pageDocument } from '../src/lib/pageDocument.ts';
 import { mergeText } from '../src/lib/mergeText.ts';
@@ -56,10 +57,8 @@ test('삭제한 글에 딸린 서식만 걷고 사진과 코드, 남은 링크�
   const photo = '![사진](/photos/diary/test.webp)';
   const after = '[다른 링크](/keep)와 `코드`';
   const body = [photo, '**처음 ((생각))**', '[링크](/remove)', '<<작품>>', after].join('\n\n');
-  assert.equal(deleteRuns(body, '처음', '생각', '링크', '작품'), photo + '\n\n' + after);
-  assert.equal(deleteRuns(body, '생각'), body.replace(' ((생각))', ''));
-  assert.equal(deleteRuns('두 ((단어)) 사이', '단어'), '두 사이');
-  assert.equal(deleteRuns('앞\n==강조==\n뒤', '강조'), '앞\n뒤');
+  assert.equal(deleteRuns(body, '처음 생각', '링크', '작품'), photo + '\n\n' + after);
+  assert.equal(deleteRuns('앞\n\n두 ((단어)) 사이\n\n뒤', '두 단어 사이'), '앞\n\n뒤');
 });
 
 test('목록이나 인용의 문장을 지워도 빈 기호가 남지 않는다', () => {
@@ -135,19 +134,57 @@ test('한 문단 안의 인용문과 들여쓴 줄, 원래 있던 줄바꿈은 �
   assert.equal(replacePiece(pieces[4], '처음\n나중'), '처음<br>나중');
 });
 
-test('일기의 줄 사이에 동그라미나 밑줄이 있어도 양옆 문장만 이어 쓰고 다시 나눌 수 있다', () => {
-  const source = { path: 'content/notebook/2021-04-25.md' };
-  const header = '---\ndate: 2021-04-25\n---\n\n';
+test('표시가 든 문단도 한 번에 이어 쓰고, 표시 바로 앞뒤에서도 줄을 나누거나 합칠 수 있다', () => {
   const body = '강당으로 들어갔다.\n그 안에서 ((조금의 위로))를 받았다.\n그래도 ==괜찮다==.\n';
-  const doc = pageDocument(header + body, source, true);
+  const edit = (from, to) => {
+    const { doc, value } = whole(body, '강당으로 들어갔다. 그 안에서 조금의 위로를 받았다. 그래도 괜찮다.');
+    assert.ok(value.text.includes(from));
+    value.text = value.text.replace(from, to);
+    return saved(doc, value);
+  };
+  assert.equal(edit('들어갔다.\n그', '들어갔다. 그'), body.replace('들어갔다.\n그', '들어갔다. 그'));
+  assert.equal(edit(ink('circle', '조금의 위로'), '\n' + ink('circle', '조금의 위로') + '\n'), body.replace(' ((조금의 위로))', ' \n((조금의 위로))\n'));
+  assert.equal(edit(ink('circle', '조금의 위로'), '위로'), body.replace('((조금의 위로))', '위로'));
+});
+
+const ink = (mark, text) => writeInk(text.split('').map(ch => ({ ch, on: bit(mark) })));
+function whole(body, key) {
+  const doc = pageDocument('---\ndate: 2021-04-25\n---\n\n' + body, { path: 'content/notebook/2021-04-25.md' }, true);
+  return { doc, value: pageTexts(doc).runs.get(key)[0] };
+}
+const saved = (doc, value) => patchPage(doc, [value]).split('---\n\n')[1];
+
+test('고른 말에 밑줄, 동그라미, 굵게, 낫표를 입히고 걷으면 원문의 표시도 그대로 생기고 사라진다', async () => {
+  const { doc, value } = whole('평범한 하루였다. (정말로)\n그래도 좋았다.\n', '평범한 하루였다. (정말로) 그래도 좋았다.');
+  assert.ok(canMark(value.piece));
+  const inks = readInk(value.text);
+  const put = (word, mark) => { const at = value.text.indexOf(word); for (let i = at; i < at + word.length; i++) inks[i].on |= bit(mark); };
+  put('평범한 하루였다', 'under'); put('하루', 'circle'); put('(정말로)', 'bold'); put('그래도 좋았다', 'bracket');
+  value.text = writeInk(inks);
+  const out = saved(doc, value);
+  assert.equal(out, '==평범한 ((하루))였다==. **&#40;정말로&#41;**\n<<그래도 좋았다>>.\n');
+  const { html } = await renderMarkdown(out, { breaks: true });
+  assert.equal(html.match(/class="hand-mark /g).length, 3);
+  const again = whole(out, '평범한 하루였다. (정말로) 그래도 좋았다.');
+  assert.equal(again.value.text, value.text);
+  again.value.text = plainText(again.value.text);
+  assert.equal(saved(again.doc, again.value), '평범한 하루였다. (정말로)\n그래도 좋았다.\n');
+});
+
+test('표시는 줄마다 따로 긋고 양 끝 빈칸을 빼며, 24자를 넘긴 동그라미는 글자만 남긴다', () => {
+  assert.equal(writeInk(' 가 \n나 '.split('').map(ch => ({ ch, on: bit('under') }))), ' ' + ink('under', '가') + ' \n' + ink('under', '나') + ' ');
+  assert.equal(ink('circle', '가'.repeat(25)), '가'.repeat(25));
+  assert.equal(inkMarkdown(ink('circle', 'a(b)')), '((a&#40;b&#41;))');
+});
+
+test('링크가 섞인 문단은 지금처럼 조각마다 고치고, 표시 안의 조각에는 겹쳐 긋지 않는다', () => {
+  const doc = pageDocument('---\ndate: 2021-04-25\n---\n\n**앞 말** 가운데 [링크](/a) 뒤\n', { path: 'content/notebook/2021-04-25.md' }, true);
   const { runs } = pageTexts(doc);
-  const [first] = runs.get('강당으로 들어갔다. 그 안에서');
-  const [middle] = runs.get('를 받았다. 그래도');
-  assert.equal(first.text, '강당으로 들어갔다.\n그 안에서 ');
-  assert.equal(middle.text, '를 받았다.\n그래도 ');
-  first.text = '강당으로 들어갔다. 그 안에서';
-  middle.text = '를 받았다.\n오늘도\n그래도';
-  assert.equal(patchPage(doc, [first, middle]), header + '강당으로 들어갔다. 그 안에서 ((조금의 위로))를 받았다.\n오늘도\n그래도 ==괜찮다==.\n');
+  assert.equal(canMark(runs.get('앞 말')[0].piece), false);
+  const [link, mid] = [runs.get('링크')[0], runs.get('가운데')[0]];
+  link.text = ink('under', '링크');
+  mid.text = ink('circle', '가운데');
+  assert.equal(patchPage(doc, [link, mid]).split('---\n\n')[1], '**앞 말** ((가운데)) [==링크==](/a) 뒤\n');
 });
 
 test('손 밑줄과 동그라미 안에 괄호나 등호를 붙여 넣어도 원래 표시가 남는다', async () => {

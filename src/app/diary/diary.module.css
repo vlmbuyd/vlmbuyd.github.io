@@ -881,7 +881,7 @@
   text-wrap: balance;
 }
 .body > * + h3,
-.body p + p:has(> strong:first-child, > [data-line]:first-child > strong:first-child) {
+.body p + p:has(> strong:first-child, > [data-line]:first-child > strong:first-child, > [data-line]:first-child > [data-page-run]:first-child > strong:first-child) {
   margin-top: 4em;
 }
 .body hr {

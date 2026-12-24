@@ -1,4 +1,5 @@
 import type { Field, PageDocument } from './pageDocument';
+import { plainText } from './inlineMarks';
 import { dropEmptyQuotes, editMarkdown, markdownPieces, quotePages } from './pageMarkdown';
 
 type Piece = ReturnType<typeof markdownPieces>[number];
@@ -23,8 +24,8 @@ export function pageTexts(doc: PageDocument) {
       field: { key: 'page.' + from, label: '쪽수', section: field.section, value: piece.text, single: true },
       body: field, piece, original: piece.text, text: piece.text,
     } });
-    for (const piece of markdownPieces(field.value)) {
-      const key = normalizeText(piece.text);
+    for (const piece of markdownPieces(field.value, true)) {
+      const key = normalizeText(plainText(piece.text));
       if (!runs.has(key)) runs.set(key, []);
       runs.get(key)!.push({ field, piece, original: piece.text, text: piece.text });
     }

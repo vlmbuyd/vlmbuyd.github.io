@@ -1,9 +1,10 @@
 import { Marked, type Token } from 'marked';
 import { blogInlineExtensions } from './markdown-inline';
 import { decodeEntities } from '@/app/studio/write/lib/markdown';
+import { bit, inkMarkdown, writeInk, type Ink, type Mark } from './inlineMarks';
 
 type Piece = { start: number; end: number; text: string; page?: boolean };
-type Wrapper = { start: number; end: number; from: number; to: number };
+type Wrapper = { start: number; end: number; from: number; to: number; mark?: boolean };
 type Context = { prefix: string; inline: boolean; quote: boolean; wrappers: Wrapper[] };
 const contexts = new WeakMap<Piece, Context & { raw: string }>();
 const marked = new Marked({ gfm: true, breaks: true });
@@ -25,9 +26,54 @@ function locate(source: string, raw: string, cursor: number, end: number) {
   return { start, end: cursor };
 }
 
-/** 보이는 글자와 그 글자를 바꿀 원문 범위입니다. 주소, 코드, 표, 사진과 서식 기호는 건드리지 않습니다. */
-export function markdownPieces(value: string): Piece[] {
+const marks: Record<string, Mark> = { strong: 'bold', cjkStrong: 'bold', del: 'strike', handUnder: 'under', handCircle: 'circle', handBracket: 'bracket' };
+const isPage = (raw: string) => /^\*\*\d[\dp~\-,]*\*\*$/.test(raw); // 서평의 인용 쪽수
+
+/** 글자와 표시로만 된 문단이면 표시까지 함께 읽습니다. 링크, 코드, 사진이 섞였으면 null 입니다. */
+function readMarks(tokens: Token[], on = 0): Ink[] | null {
+  const out: Ink[] = [];
+  for (const token of tokens) {
+    if (token.type === 'br' || (token.type === 'html' && /^<br\s*\/?>$/i.test(token.raw.trim()))) {
+      out.push({ ch: '\n', on });
+    } else if ((token.type === 'text' && !('tokens' in token && token.tokens)) || token.type === 'escape') {
+      if (('escaped' in token && token.escaped) || /^@\d{4}\.\d{2}\.\d{2}$/.test(token.raw)) return null;
+      const text = token.type === 'escape' ? token.text : decodeEntities(token.raw);
+      for (const ch of text.split('')) out.push({ ch, on });
+    } else if (marks[token.type] && 'tokens' in token && token.tokens) {
+      const inner = readMarks(token.tokens, on | bit(marks[token.type]));
+      if (!inner) return null;
+      out.push(...inner);
+    } else return null;
+  }
+  return out;
+}
+
+/**
+ * 보이는 글자와 그 글자를 바꿀 원문 범위입니다. 주소, 코드, 표, 사진과 서식 기호는 건드리지 않습니다.
+ * `blocks` 를 켜면 글자와 표시로만 된 문단을 조각내지 않고 하나로 읽습니다. 표시를 넘나들며 고르고, 줄을 나누고, 긋고 지울 수 있습니다.
+ */
+export function markdownPieces(value: string, blocks = false): Piece[] {
   const pieces: Piece[] = [];
+
+  function whole(tokens: Token[], cursor: number, limit: number, ctx: Context) {
+    if (!blocks || !tokens.some(t => marks[t.type])) return false;
+    let from = 0;
+    if (ctx.quote && isPage(tokens[0].raw)) {
+      cursor = locate(value, tokens[0].raw, cursor, limit)?.end ?? cursor;
+      for (from = 1; tokens[from]?.type === 'br';) from++;
+    }
+    const rest = tokens.slice(from);
+    if (!rest.some(t => marks[t.type]) || (ctx.quote && /^\[!/.test(rest[0].raw))) return false;
+    const inks = readMarks(rest);
+    const start = inks && locate(value, rest[0].raw.replace(/\n+$/, ''), cursor, limit)?.start;
+    if (!inks || start == null) return false;
+    let end = limit;
+    while (/\s/.test(value[end - 1])) end--;
+    const piece = { start, end, text: writeInk(inks) };
+    pieces.push(piece);
+    contexts.set(piece, { ...ctx, raw: value.slice(start, end) });
+    return true;
+  }
 
   function walk(tokens: Token[], cursor: number, limit: number, ctx: Context) {
     let previous: Piece | undefined;
@@ -71,7 +117,7 @@ export function markdownPieces(value: string): Piece[] {
       const inner = token.tokens;
       // 안쪽 글을 모두 지울 때만 바깥의 서식 기호와 링크 주소도 함께 걷어 냅니다.
       const inline = (from: number, to: number) => {
-        const wrapper = { start, end, from, to };
+        const wrapper = { start, end, from, to, mark: !!marks[token.type] };
         walk(inner, from, to, { ...ctx, inline: true, wrappers: [wrapper, ...ctx.wrappers] });
       };
       switch (token.type) {
@@ -84,12 +130,14 @@ export function markdownPieces(value: string): Piece[] {
           walk(inner, start + indent + task, end, { ...ctx, prefix: ctx.prefix + ' '.repeat(indent) });
           break;
         }
-        case 'heading':
-          walk(inner, start + (raw.match(/^ {0,3}#{1,6}[ \t]+/)?.[0].length ?? 0), end, { ...ctx, inline: true });
+        case 'heading': {
+          const at = start + (raw.match(/^ {0,3}#{1,6}[ \t]+/)?.[0].length ?? 0);
+          if (!whole(inner, at, end, { ...ctx, inline: true })) walk(inner, at, end, { ...ctx, inline: true });
           break;
+        }
         case 'paragraph':
         case 'text':
-          walk(inner, start, end, ctx);
+          if (!whole(inner, start, end, ctx)) walk(inner, start, end, ctx);
           break;
         case 'link':
           // 자동 링크와 축약 참조는 글자 자체가 주소나 식별자입니다.
@@ -105,7 +153,7 @@ export function markdownPieces(value: string): Piece[] {
         case 'handUnder':
         case 'handCircle':
         case 'handBracket': {
-          if (ctx.quote && /^\*\*\d[\dp~\-,]*\*\*$/.test(raw)) break; // 서평의 인용 쪽수
+          if (ctx.quote && isPage(raw)) break;
           const length = raw[0] === raw[1] && token.type !== 'em' ? 2 : 1;
           inline(start + length, end - length);
           break;
@@ -139,16 +187,8 @@ function pageMark(text: string) {
 export const dropEmptyQuotes = (value: string) =>
   value.replace(/^> ?\*\*\d[\dp~\-,]*\*\*[ \t]*(?:\r?\n>[ \t]*)*(?:\r?\n(?!>)(?:[ \t]*\r?\n)*|$(?![\r\n]))/gm, '').trimEnd();
 
-function literal(line: string, inline: boolean) {
-  const entity = (c: string) => `&#${c.charCodeAt(0)};`;
-  return line
-    .replace(/[&<>\\*`_~[\]|]/g, entity)
-    .replace(inline ? /[()=]/g : /[()=]{2,}/g, (run) => run.replace(/./g, entity))
-    .replace(/^([ \t]*)([-+#=>])/, (_, indent, marker) => indent + entity(marker))
-    .replace(/^([ \t]*\d+)([.)])/, (_, number, marker) => number + entity(marker))
-    .replace(/^(?: {4}|\t)/, (s) => s.replace(/./g, entity))
-    .replace(/(https?|ftp):\/\/|www\.|[\w.-]+@/gi, (s) => s.replace(/[:.@]/, entity));
-}
+/** 표시를 새로 입힐 수 있는 자리인지. 이미 표시 안에 든 조각에는 겹쳐 긋지 않습니다. */
+export const canMark = (piece: Piece) => !piece.page && !contexts.get(piece)?.wrappers.some(w => w.mark);
 
 /** 바뀐 조각만 원문에 끼울 문자열로 바꿉니다. 양옆에 붙은 강조나 링크의 경계 공백도 유지합니다. */
 export function replacePiece(piece: Piece, next: string): string {
@@ -157,7 +197,7 @@ export function replacePiece(piece: Piece, next: string): string {
   const before = /^\s/.test(next) ? '' : piece.text.match(/^[ \t]+/)?.[0] ?? '';
   const after = /\s$/.test(next) ? '' : piece.text.match(/[ \t]+$/)?.[0] ?? '';
   const newline = ctx?.inline ? '<br>' : '\n' + (ctx?.prefix ?? '');
-  return before + next.split(/\r\n?|\n/).map(line => literal(line, !!ctx?.inline)).join(newline) + after;
+  return before + next.split(/\r\n?|\n/).map(line => inkMarkdown(line, !!ctx?.inline)).join(newline) + after;
 }
 
 type Edit = { start: number; end: number; text: string };

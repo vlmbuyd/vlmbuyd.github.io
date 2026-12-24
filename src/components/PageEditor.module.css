@@ -54,6 +54,49 @@
 }
 @media (max-width: 360px) { .bar svg { display: none; } }
 
+.tools {
+  position: fixed;
+  z-index: 66;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-2);
+  font: 14px/1 var(--font-sans);
+  box-shadow: 0 6px 22px rgb(0 0 0 / .18);
+}
+.tools button {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  padding-inline: var(--space-2);
+  border-radius: calc(var(--radius) / 2);
+}
+.tools button:hover { background: var(--accent-soft); color: var(--text); }
+.tools button[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-strong); }
+.tools [data-mark='bold'] { font-weight: 800; }
+.tools [data-mark='strike'] { text-decoration: line-through; }
+.tools [data-mark='under'] span {
+  padding-block: 3px;
+  font-size: 13px;
+  background: linear-gradient(transparent 82%, var(--accent) 82%, var(--accent) 94%, transparent 94%);
+}
+.tools [data-mark='circle'] span {
+  width: 22px;
+  height: 16px;
+  border: 1.6px solid var(--accent);
+  border-radius: 50%;
+  transform: rotate(-8deg);
+}
+.tools [data-mark='bracket'] span::before { content: '「 」'; }
+@media (pointer: coarse) {
+  .tools button { min-width: 44px; height: 44px; }
+}
+
 :global([data-page-editing]) {
   --edit-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath fill='%23a6bffd' stroke='%23182038' stroke-width='1.5' stroke-linejoin='round' d='M3 16L17 2l5 5L8 21l-6 1ZM14 5l5 5'/%3E%3C/svg%3E") 2 22, text;
   cursor: var(--edit-cursor);
@@ -139,3 +182,18 @@
   content: '쪽수 적기';
   color: var(--accent-strong);
 }
+/* 고치는 칸 안의 표시. 저장하면 그려질 선과 같은 모양을 글자 뒤에 깔아, 이어서 칠 수 있게 합니다. */
+:global([data-page-editing] [contenteditable] [data-ink='under']) {
+  padding-bottom: .24em;
+  background: var(--ink) left bottom / 100% .44em no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+:global([data-page-editing] [contenteditable] [data-ink='circle']) {
+  padding: .2em .3em;
+  background: var(--ink) center / 100% 100% no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+:global([data-page-editing] [contenteditable] [data-ink='bracket'])::before { content: '「'; color: var(--text-2); }
+:global([data-page-editing] [contenteditable] [data-ink='bracket'])::after { content: '」'; color: var(--text-2); }
