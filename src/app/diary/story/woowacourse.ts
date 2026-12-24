@@ -7,6 +7,9 @@ import { SIT, STAND, laptop, type Pose } from '@/app/about/puppet/person';
 import { BENCH, LIGHT, OUTFIT, Scene, burst, friend } from '@/app/about/puppet/scenes';
 import { BLACK, LAMP, alpha, at, bit, duo, fan, glow, mix, pan, seed, star, type Duo, type Fan, type Spec } from '@/app/about/toon/set';
 import { box, bubble, clamp, cloud, desk, ease, lerp, line, oval, pen, pop, rough, solid, wave, type Ctx } from './props';
+import { loadPlanets, Pet, type PlanetPose } from './planet';
+
+if (typeof window !== 'undefined') loadPlanets();
 
 const span = (t: number, a: number, b: number) => ease((t - a) / (b - a));
 const view = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
@@ -14,6 +17,7 @@ const view = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
 // ── 1. 물감 한 방울 ──
 const DROP: Pt = [300, -262];
 class Drop extends Scene {
+  private pet = new Pet();
   private me = this.add(OUTFIT.puzzle, 176, 1.12, { ...SIT, head: 12, up: 0 });
   private let_ = -9;
   constructor() {
@@ -22,10 +26,11 @@ class Drop extends Scene {
     this.me.lap = (p) => laptop(p, { ...this.me.rest, glow: 0.8 });
     this.play(this.studies());
   }
-  tap = () => {
+  tap = (x?: number, y?: number) => {
+    if (this.pet.poke(this.t, x, y)) return;
     if (this.let_ < 0) this.let_ = this.t;
   };
-  done = () => this.hit > 4;
+  done = () => this.hit > 5;
   target = () => (this.t > 3.4 && this.let_ < 0 ? { x: DROP[0], y: DROP[1], r: 30 } : null);
   /** 떨어진 물감이 번진 정도 */
   private get hit() {
@@ -53,6 +58,23 @@ class Drop extends Scene {
     c.fillStyle = g;
     c.fillRect(x0, y0, x1 - x0, y1 - y0);
     glow(c, 330, -218, 90, LAMP, 0.8);
+    // 잿빛일 때는 창틀 뒤에서 빼꼼 들여다보고, 색이 번지면 구름을 남기며 창밖을 가로지릅니다.
+    c.save();
+    c.beginPath();
+    c.rect(164, -420, 284, 300); // 커튼 사이
+    c.clip();
+    const peek = during(this.t, 1, this.let_ < 0 ? 99 : this.let_ + 1.4, 0.7);
+    if (peek > 0 && this.hit < 0.9) this.pet.draw(c, this.t, 'sitting', lerp(494, 440, peek), -232 + wave(this.t, 2.2) * 3, 104, { deg: lerp(20, -14, peek) + wave(this.t, 3) * 3 });
+    const q = (this.hit - 0.9) / 4.6;
+    if (q > 0 && q < 1.3) {
+      const way = (n: number): Pt => [lerp(110, 520, n), -268 - Math.sin(n * Math.PI) * 66 + n * 14];
+      for (let i = 1; i < 7; i++) {
+        const n = q - i * 0.085;
+        if (n > 0) cloud(c, ...way(Math.floor(n / 0.085) * 0.085), 10 - i * 1.1, mix(PAPER, TOON.dawn[1], 0.2), 0.95 - i * 0.13, Math.floor(n / 0.085));
+      }
+      this.pet.draw(c, this.t, 'fly-body', ...way(q), 108, { deg: -6 + q * 22 + wave(this.t, 1.6) * 3 });
+    }
+    c.restore();
   }
   over(c: Ctx) {
     // 물감이 번진 자리만 빼고 세상의 색을 걷어 냅니다.
@@ -128,6 +150,7 @@ class Drop extends Scene {
 
 // ── 2. 실패하는 테스트 ──
 class PairUp extends Scene {
+  private pet = new Pet();
   private pal = this.add(friend('head-curl', 'lav', { legs: 'slacks' }), 74, 1.2, { ...STAND, tilt: 12, curve: 14, mx: 62, my: -112, ma: -10, nx: 24, ny: -80, head: 6, up: 1, gx: 1, gy: 0.4 });
   private me = this.add(OUTFIT.learner, 168, 1.16, { ...BENCH, tilt: 11, mx: 66, my: -84, ma: 0, nx: 78, ny: -84, na: 0, head: 4, up: 1, gx: 1 });
   private pass = 0; // 통과한 테스트의 수
@@ -139,7 +162,8 @@ class PairUp extends Scene {
     super();
     this.play(this.turns(), this.points());
   }
-  tap = () => {
+  tap = (x?: number, y?: number) => {
+    if (this.pet.poke(this.t, x, y)) return;
     this.asked = true;
   };
   done = () => this.pass > 1 && this.t - this.ran > 1.9;
@@ -179,6 +203,7 @@ class PairUp extends Scene {
     me.to({ up: 1, gx: 1, gy: -0.6, head: -7, brow: 0.5, smile: 0.4 }, 0.5);
   }
   over(c: Ctx) {
+    this.late(c);
     // 노트북 화면에 뜬 테스트를 크게 띄워 보여 줍니다.
     const k = pop(this.t, 0.4, 0.6);
     c.save();
@@ -213,6 +238,18 @@ class PairUp extends Scene {
     }
     c.restore();
   }
+  private late(c: Ctx) {
+    // 책상 끝에서 행성이 둘도 노트북 한 대를 나눠 씁니다. 테스트가 통과하면 함께 폴짝 뜁니다.
+    const s = this.t - this.ran;
+    const up = this.pass && s < 1.3 ? Math.abs(Math.sin(s * 7)) * 16 * (1 - s / 1.3) : 0;
+    const rise = ease((this.t - 0.9) / 0.7);
+    c.save();
+    c.beginPath();
+    c.rect(300, -400, 300, 309); // 책상 뒤에서 쑥 올라옵니다
+    c.clip();
+    this.pet.draw(c, this.t, 'pair', 394, lerp(-40, -124, rise) - up + wave(this.t, 2.4) * 1.4, 96, { deg: wave(this.t, 3.2) * 2, tall: 1 + up * 0.004 });
+    c.restore();
+  }
   protected paint(p: Painter) {
     this.pal.draw(p);
     this.put(p, 'stool', 168, -38.5, 0, 1, 1, 0.64);
@@ -228,6 +265,7 @@ class PairUp extends Scene {
 
 // ── 3. 첫 배포 ──
 class Launch extends Scene {
+  private pet = new Pet();
   private pals = [this.add(friend('head-bob', 'clay', { legs: 'slacks' }), 44, 1, { ...STAND, up: 1, gx: 1 }), this.add(friend('head-short', 'sage', { legs: 'slacks', neck: 'collar', inner: [1, 1, 1] }), 500, 1.02, { ...STAND, up: 1, gx: 1 }, -1)];
   private me = this.add(OUTFIT.leader, 112, 1.1, { ...STAND, up: 1, gx: 1, gy: 0.6, mx: 30, my: -84, ma: -10 });
   private on = -9;
@@ -237,7 +275,8 @@ class Launch extends Scene {
     super();
     this.play(this.starts(), this.cheers());
   }
-  tap = () => {
+  tap = (x?: number, y?: number) => {
+    if (this.pet.poke(this.t, x, y)) return;
     if (this.on < 0) this.on = this.t;
   };
   done = () => this.go > 104 && this.t - this.on > 4.4;
@@ -286,6 +325,15 @@ class Launch extends Scene {
       if (this.speed > 4) cloud(c, 176 + this.go - q * 62, -58 - q * 40, 6 + q * 15, mix(PAPER, TOON.joy[1], 0.2), 0.7 * during(q, 0, 1, 0.3), i);
     }
     const s = this.t - this.on;
+    // 단추를 누르면 상자 위에 있던 행성이가 로켓처럼 날아오릅니다.
+    const fly = this.on > 0 ? Math.max(0, s - 0.35) : 0;
+    const q = fly / 3.4;
+    const [px, py] = [lerp(238, 560, q ** 1.5), -146 - 330 * ease(q * 0.86) + (fly ? Math.sin(this.t * 30) * 0.8 : wave(this.t, 2) * 1.5)];
+    for (let i = 1; i < 8; i++) {
+      const n = q - i * 0.05;
+      if (fly && n > 0 && n < 1) cloud(c, lerp(238, 560, n ** 1.5) - 14, -146 - 330 * ease(n * 0.86) + 34, 5 + i * 2.1, mix(PAPER, TOON.joy[0], 0.1), 0.9 - i * 0.11, i);
+    }
+    if (q < 1.1) this.pet.draw(c, this.t, 'rocket', px, py, 88 * pop(this.t, 0.5, 0.6), { flip: -1, deg: fly ? lerp(-14, 26, q) : wave(this.t, 2) * 2, tall: fly ? 1 + 0.1 * during(q, 0, 0.4, 0.4) : 1 - 0.1 * during(s, 0, 0.35, 0.3) * +(this.on > 0) });
     if (this.on > 0 && s > 1.2) {
       const [x, y] = [214 + this.go, -190 + wave(this.t, 2) * 3];
       bit(c, 'star-1', x, y, 2.2 * pop(s, 1.2, 0.6), this.t * 14);
@@ -329,6 +377,7 @@ class Launch extends Scene {
 type Row = { x: number; y: number; k: number; who: number; lag: number };
 const ROWS: Row[] = [0, 1].flatMap((r) => Array.from({ length: [9, 7][r] }, (_, i) => ({ x: -66 + r * 28 + i * [82, 110][r], y: [80, 160][r] + seed(i, r + 3) * 8, k: [0.94, 1.34][r], who: (i * 3 + r + 1) % 4, lag: seed(i, r + 6) })));
 class TechTalk extends Scene {
+  private pet = new Pet();
   private me = this.add(OUTFIT.speaker, 446, 1.1, { ...STAND, mx: 44, my: -92, ma: -20, up: 1, gx: 1 }, -1);
   private slide = 0;
   private turned = 0;
@@ -346,7 +395,10 @@ class TechTalk extends Scene {
     this.me.hand = 'hand-open';
     this.me.to({ mx: 62, my: -128, ma: -46, head: -9, gy: -0.6, smile: 0.9 }, 0.35);
   }
-  tap = () => this.next();
+  tap = (x?: number, y?: number) => {
+    if (this.pet.poke(this.t, x, y)) return;
+    this.next();
+  };
   done = () => this.slide > 2 && this.t - this.turned > 2.6;
   target = () => (this.t > 1.8 && this.slide < 1 ? { x: 236, y: -274, r: 60 } : null);
   private *talks(): Script {
@@ -414,6 +466,11 @@ class TechTalk extends Scene {
     glow(c, this.me.x, -40, 130, LAMP, 0.28);
   }
   over(c: Ctx) {
+    // 화면 옆에서 행성이가 막대로 짚어 줍니다. 장이 넘어갈 때마다 깡충 뜁니다.
+    const j = this.t - this.turned;
+    const hop = this.slide && j < 0.6 ? Math.sin((j / 0.6) * Math.PI) * 20 : 0;
+    const joy = this.clap > 0 ? Math.abs(Math.sin(this.t * 6)) * 9 : 0;
+    this.pet.draw(c, this.t, 'pointer', lerp(-50, this.slide ? 74 : 22, ease((this.t - 0.6) / 0.8)), -124 - hop - joy, 112, { flip: -1, deg: wave(this.t, 1.5) * 5 - (this.slide && j < 1.6 ? 8 : 0), tall: 1 + hop * 0.004 });
     const dark = mix(TOON.stage[0], BLACK, 0.52);
     for (const o of ROWS) fan(c, `back-${o.who}` as Fan, o.x, o.y + wave(this.t, 4, o.lag) * 1.2 - (this.clap > 0 ? Math.abs(Math.sin(this.t * 7 + o.lag * 9)) * 4 : 0), o.k, wave(this.t, 5, o.lag * 3) * 1.6, { wash: [dark, o.k > 1 ? 0.8 : 0.62] });
     if (this.clap > 0)
@@ -434,6 +491,7 @@ class TechTalk extends Scene {
 
 // ── 5. 데모데이 ──
 class Booth extends Scene {
+  private pet = new Pet();
   private guest = this.add(friend('head-long', 'ochre', { legs: 'slacks', bag: [0.62, 0.7, 0.9] }), -30, 1.14, { ...STAND, up: 1, gx: 1 });
   private me = this.add(OUTFIT.varsity, 316, 1.14, { ...STAND, up: 1, gx: 1, mx: 26, my: -86, ma: 0, nx: 34, ny: -86 }, -1);
   private pal = this.add(friend('head-short', 'blue', { legs: 'slacks', neck: 'hoodie' }), 440, 1.12, { ...STAND, up: 1, gx: 1 }, -1);
@@ -449,7 +507,8 @@ class Booth extends Scene {
     this.at_ = this.t;
   }
   private asked = false;
-  tap = () => {
+  tap = (x?: number, y?: number) => {
+    if (this.pet.poke(this.t, x, y)) return;
     this.asked = true;
   };
   done = () => this.step_ > 4 && this.t - this.at_ > 2.2;
@@ -498,6 +557,17 @@ class Booth extends Scene {
     const s = this.t - this.at_;
     const n = this.step_;
     const out = (sec: number) => 1 - span(s, sec - 0.2, sec);
+    // 책상 위의 행성이. 말문이 막히면 같이 머리를 싸매고, 끝에는 두 팔을 들어 응원합니다.
+    const pose: PlanetPose = n === 3 || n === 4 ? 'steam' : n === 5 ? 'antennae' : 'sitting';
+    const fresh = n === 3 || n === 5 ? pop(s, 0, 0.4) : pop(this.t, 0.4, 0.6);
+    const lift = n === 5 ? Math.abs(Math.sin(this.t * 5)) * 9 : 0;
+    const rise = ease((this.t - 0.6) / 0.6) * (n === 3 || n === 4 ? 0.42 : n === 5 ? 1 : 0.62);
+    c.save();
+    c.beginPath();
+    c.rect(100, -400, 160, 309);
+    c.clip();
+    this.pet.draw(c, this.t, pose, 212, lerp(-50, -140, rise) - lift + wave(this.t, 2.6) * 1.6, 86 * (0.8 + 0.2 * fresh), { deg: n === 3 || n === 4 ? Math.sin(this.t * 9) * 2.4 : wave(this.t, 2) * 3, tall: 1 + lift * 0.006 });
+    c.restore();
     if (n === 1 || n === 3) bubble(c, 122, -248 + wave(this.t, 2) * 2, 58, 52, pop(s, 0.1, 0.4), -1, () => pen(c, '?', 0, 3, 46, { color: BLACK }));
     if (n === 2) bubble(c, 262, -262, 164, 46, pop(s, 0.1, 0.4) * out(2.1), 1, () => pen(c, '이런 서비스예요!'.slice(0, Math.max(0, Math.floor((s - 0.2) * 14))), 0, 1, 24, { color: BLACK }));
     if (n === 4)
@@ -533,6 +603,7 @@ class Booth extends Scene {
 // ── 6. 마음의 내력 ──
 const TOP = 860;
 class Cloud extends Scene {
+  private pet = new Pet();
   private me = this.add({ ...OUTFIT.now }, 240, 1.16, { ...SIT, up: 1, gx: 1, gy: -0.7, head: -14, smile: 0.7 });
   private high = 0;
   private want = 0;
@@ -544,7 +615,8 @@ class Cloud extends Scene {
     super();
     this.play(this.rises());
   }
-  tap = () => {
+  tap = (x?: number, y?: number) => {
+    if (this.pet.poke(this.t, x, y)) return;
     if (this.drop > 0) return;
     this.taps++;
     this.puff += 0.24;
@@ -645,6 +717,18 @@ class Cloud extends Scene {
   }
   over(c: Ctx) {
     const s = this.t - this.land;
+    // 오를 때는 곁을 한 바퀴 날고, 떨어진 뒤에는 옆에서 아령을 들며 내력을 쌓습니다.
+    const q = (this.t - 2.2) / 5;
+    if (this.drop < 0 && q > 0 && q < 1) this.pet.draw(c, this.t, 'fly-body', lerp(-60, 560, q), -250 + Math.sin(q * Math.PI * 2) * 44, 118, { deg: Math.cos(q * Math.PI * 2) * 14 });
+    if (this.land > 0 && s > 1.6) {
+      const lift = Math.max(0, Math.sin((s - 2.2) * 2.6));
+      const k = pop(s, 1.6, 0.6);
+      c.fillStyle = alpha(BLACK, 0.2);
+      c.beginPath();
+      c.ellipse(130, 12, 40 * k, 6, 0, 0, 7);
+      c.fill();
+      this.pet.draw(c, this.t, 'dumbbell', 130, -44 - lift * 13, 112 * k, { deg: Math.sin(s * 14) * 1.2 * lift, tall: 1 + (lift - 0.4) * 0.06 });
+    }
     if (this.land > 0 && s < 1.4) {
       for (let i = 0; i < 8; i++) cloud(c, 286 + (i - 3.5) * 32 * ease(s * 1.8), 0 - ease(s) * 14 * (i % 3), 15 * (1 - s / 1.6), mix(TOON.dawn[1], PAPER, 0.5), 0.9 * (1 - s / 1.4), i + 4);
       pen(c, '쿵', 356, -176 - ease(s * 2) * 14, 62, { a: 1 - span(s, 0.9, 1.4), k: pop(s, 0, 0.25), deg: 8, color: BLACK });

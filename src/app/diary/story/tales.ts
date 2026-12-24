@@ -32,7 +32,7 @@ const PAGES: Record<DiaryBook['id'], Page[]> = {
     shot(7, 'right', { name: 'trust', secs: 13, mood: { strings: 0.6, air: ['night', 0.8] }, alt: '노을이 지고 별이 뜨는 부대 마당에 나란히 앉아 후임의 말을 듣고 가슴에 손을 얹는 모습' }),
   ],
   woowacourse: [
-    shot(1, 'left', { name: 'drop', secs: 12.5, touch: '물감 한 방울을 떨어뜨려 보세요.', rest: 9, mood: { strings: 0, air: ['desk', 0.7] }, alt: '잿빛 방에서 노트북 앞에 앉아 있다가 노란 물감 한 방울이 떨어지며 방에 색이 번지는 모습' }),
+    shot(1, 'left', { name: 'drop', secs: 14.5, touch: '물감 한 방울을 떨어뜨려 보세요.', rest: 9, mood: { strings: 0, air: ['desk', 0.7] }, alt: '잿빛 방에서 노트북 앞에 앉아 있다가 노란 물감 한 방울이 떨어지며 방에 색이 번지는 모습' }),
     shot(2, 'right', { name: 'pairup', secs: 16, touch: '테스트를 눌러 다시 돌려 보세요.', rest: 8, mood: { strings: 0.24, air: ['desk', 0.9] }, alt: '한 사람은 코드를 치고 한 사람은 뒤에서 짚어 주며 실패하는 테스트를 하나씩 통과시키는 모습' }),
     shot(3, 'left', { name: 'launch', secs: 14, touch: '빨간 단추를 눌러 출발시켜 보세요.', rest: 8, mood: { strings: 0.5, air: ['crowd', 0.5] }, alt: '리본을 두른 예쁜 상자는 꿈쩍하지 않고, 테이프를 덕지덕지 붙인 상자가 덜컹거리며 굴러가자 모두 손을 드는 모습' }),
     shot(4, 'right', { name: 'techtalk', secs: 16, touch: '화면을 눌러 다음 장으로 넘겨 보세요.', rest: 10, mood: { strings: 0.56, air: ['crowd', 0.34] }, alt: '대본을 앞에 두고 무대에 서서 객석을 향해 웃으며 발표하는 모습' }),
