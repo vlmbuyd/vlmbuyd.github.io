@@ -27,6 +27,11 @@
   height: 100%;
   overflow: visible;
 }
+/* 웅크린 자세는 다리를 벌려 넓어 보이므로 선 자세보다 조금 작게 둡니다. */
+.small {
+  transform: scale(0.86);
+  transform-origin: 50% 94%;
+}
 .heat,
 .shine {
   opacity: 0;
@@ -47,6 +52,7 @@
   top: -4px;
   left: 0;
   width: 100px;
+  max-width: none; /* 칸 너비에 맞춰 줄어들면 팔이 주먹에 닿지 않습니다 */
   height: 8px;
   fill: none;
   stroke-width: 1.3;

@@ -5,6 +5,7 @@
  * 두 자세 모두 200 x 200 좌표이고, 발이 닿는 바닥은 y 188 입니다.
  */
 import type { CSSProperties } from 'react';
+import clsx from 'clsx';
 import { COSMOS, STROKE } from '@ds/tokens';
 import s from './Rubber.module.css';
 
@@ -98,8 +99,8 @@ const Parts = ({ parts }: { parts: Part[] }) =>
     </g>
   ));
 /** 연필 결 사이로 뒤의 책등이 비치지 않게, 같은 색을 한 톤 눌러 밑에 깔아 둡니다. */
-const Sheet = ({ name, parts, children }: { name: string; parts: Part[]; children?: React.ReactNode }) => (
-  <svg data-p={name} className={s.sheet} viewBox="0 0 200 200">
+const Sheet = ({ name, small, parts, children }: { name: string; small?: boolean; parts: Part[]; children?: React.ReactNode }) => (
+  <svg data-p={name} className={clsx(s.sheet, small && s.small)} viewBox="0 0 200 200">
     <g stroke="none">{parts.map((p, i) => p.fill && <path key={i} d={p.d} fill={under(p.fill)} />)}</g>
     <g filter="url(#pencil)">
       <Parts parts={parts} />
@@ -117,7 +118,7 @@ export default function Rubber() {
         </svg>
       ))}
       <div data-p="figure" className={s.figure}>
-        <Sheet name="crouch" parts={CROUCH}>
+        <Sheet name="crouch" small parts={CROUCH}>
           <path data-p="shine" className={s.shine} d={SHINE} stroke={C.steam} strokeWidth={STROKE.doodle * 1.1} />
         </Sheet>
         <Sheet name="punch" parts={PUNCH} />

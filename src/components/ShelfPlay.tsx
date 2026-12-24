@@ -26,7 +26,7 @@ const HANG_W = 54;
 const CAT_W = 54;
 /** 마법사는 지팡이까지 쳐도 책등 몇 권 너비만큼, 다른 손님만큼 작게 둡니다. */
 const MAGE_W = 74;
-const GUM_W = 92;
+const GUM_W = 84;
 /** 처음 들어왔을 때 첫 손님이 오기까지, 그리고 책이 다 넘어간 뒤 다음 손님이 오기까지 기다리는 시간(ms) */
 const FIRST = 120;
 const AFTER_TURN = 1300;
@@ -376,14 +376,14 @@ export default function ShelfPlay({ row, turn, seen, onVisit }: { row: RefObject
         show(punch, 0);
         show(hat, 0);
         show(crouch, 1);
-        [0, 1, 2, 3].forEach((i) => puff(i, [spot[0] + (i % 2 ? 30 : -30), -5], { dx: (i % 2 ? 1 : -1) * (12 + i * 5), up: 8 + i * 2, size: 0.7, duration: 620 }));
+        [0, 1, 2, 3].forEach((i) => puff(i, [spot[0] + (i % 2 ? 25 : -25), -5], { dx: (i % 2 ? 1 : -1) * (12 + i * 5), up: 8 + i * 2, size: 0.7, duration: 620 }));
         books.forEach((b) => nudge(b, 0, (local(b) > spot[0] ? 1 : -1) * 1.2 * toward, 380));
         await play(figure, [stand(spot, 0, 1.16, 0.78), stand(spot, 0, 0.95, 1.07), stand(spot)].map((transform) => ({ opacity: 1, transform })), { duration: 340, easing: 'ease-out' });
         // 힘을 끌어올립니다. 심장이 뛰듯 몸이 울리고, 살갗이 달아오르고, 온몸에서 김이 피어오릅니다.
         all('heat').forEach((h) => void play(h, [{ opacity: 0 }, { opacity: 0.85 }], { duration: 620, delay: 150, easing: 'ease-in' }));
         void play(p('shine'), [0, 0.9, 0.45, 0.95, 0.6].map((opacity) => ({ opacity })), { duration: 1400, delay: 200 });
         const vents: Pt[] = [[-30, -40], [28, -62], [-6, -84], [40, -34], [-38, -10], [12, -88], [-20, -66], [36, -8], [2, -70], [-34, -52], [30, -76], [-12, -90], [40, -48], [-28, -24]];
-        vents.forEach(([x, y], i) => puff(i + 4, [spot[0] + x, y], { dx: x * 0.35, up: 30 + ((i * 17) % 34), size: 0.8 + ((i * 7) % 5) / 10, delay: 80 + i * 72 }));
+        vents.forEach(([x, y], i) => puff(i + 4, [spot[0] + x * 0.8, y * 0.8], { dx: x * 0.3, up: 30 + ((i * 17) % 34), size: 0.8 + ((i * 7) % 5) / 10, delay: 80 + i * 72 }));
         await play(figure, [[1, 1], [1.05, 0.95], [0.98, 1.03], [1.06, 0.94], [0.98, 1.03], [1.07, 0.92], [1, 1]].map(([sx, sy]) => ({ opacity: 1, transform: stand(spot, 0, sx, sy) })), { duration: 1200, easing: 'ease-in-out' });
         if (gone) return;
 
@@ -396,7 +396,7 @@ export default function ShelfPlay({ row, turn, seen, onVisit }: { row: RefObject
         const both = (frames: Keyframe[], options: KeyframeAnimationOptions) => (void play(hat, frames, options), play(figure, frames, options));
         const pull = (t: number) => -13 * out(t);
         void both(trace(12, (t) => ({ opacity: 1, transform: stand(spot, pull(t)) })), linear(360));
-        await reach((t) => shoulder(spot, pull(t)), (t) => go([spot[0] + 24, -44], wind, out(t)), 360);
+        await reach((t) => shoulder(spot, pull(t)), (t) => go([spot[0] + 22, -40], wind, out(t)), 360);
         await reach(() => shoulder(spot, -13), (t) => [wind[0] + Math.sin(t * 30) * 1.2, wind[1]], 110, 10);
         if (gone) return;
         const thrust = (t: number) => mix(-13, 9, t);
@@ -409,7 +409,7 @@ export default function ShelfPlay({ row, turn, seen, onVisit }: { row: RefObject
         [0, 1, 2].forEach((i) => puff(i, [mix(spot[0] + 20, target[0], (i + 1) / 4), -50], { dx: -10, up: 16, size: 0.6, duration: 700 }));
         const lunge: Pt = [spot[0] + 5, 0];
         await reach(() => shoulder(lunge, 9), (t) => [target[0] + Math.sin(t * 20) * 1.5 * (1 - t), target[1]], 170, 10);
-        const held: Pt = [lunge[0] + 25, -42];
+        const held: Pt = [lunge[0] + 23, -38];
         await reach(() => shoulder(lunge, 9), (t) => go(target, held, out(t) + Math.sin(t * Math.PI) * 0.12), 240);
         await wait(140);
         if (gone) return;
