@@ -102,6 +102,7 @@
   margin-top: 6px;
 }
 .controls button {
+  position: relative;
   height: 40px;
   min-width: 40px;
   padding: 0 14px;
@@ -116,6 +117,13 @@
 .controls button:hover {
   transform: translateY(-2px) rotate(-2deg);
   background: var(--surface);
+}
+/* 떠오른 만큼 생긴 아래 빈틈도 손이 닿은 것으로 봐서, 가장자리에서 덜덜 떨리지 않습니다. */
+.controls button:hover::after {
+  content: '';
+  position: absolute;
+  inset: auto -4px -6px;
+  height: 8px;
 }
 .nextBtn {
   flex: 1;

@@ -19,6 +19,13 @@
   box-shadow: 0 30px 50px -28px rgba(0, 0, 0, 0.95);
   z-index: 2;
 }
+/* 떠오른 만큼 생긴 아래 빈틈도 손이 닿은 것으로 봐서, 가장자리에서 덜덜 떨리지 않습니다. */
+.card:hover::after {
+  content: '';
+  position: absolute;
+  inset: auto -4px -16px;
+  height: 18px;
+}
 
 /* 마스킹 테이프 */
 .tape {

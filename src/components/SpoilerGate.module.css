@@ -34,6 +34,7 @@
   color: var(--accent);
 }
 .btn {
+  position: relative;
   margin-top: 12px;
   height: 42px;
   padding: 0 18px;
@@ -49,4 +50,11 @@
 .btn:hover {
   border-color: var(--accent);
   transform: translateY(-2px);
+}
+/* 떠오른 만큼 생긴 아래 빈틈도 손이 닿은 것으로 봐서, 가장자리에서 덜덜 떨리지 않습니다. */
+.btn:hover::after {
+  content: '';
+  position: absolute;
+  inset: auto -4px -6px;
+  height: 8px;
 }

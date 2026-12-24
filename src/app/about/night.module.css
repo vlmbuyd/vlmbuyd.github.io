@@ -99,6 +99,13 @@
   color: var(--hill-star);
   transform: translateY(-3px) rotate(-0.8deg);
 }
+/* 떠오른 만큼 생긴 아래 빈틈도 손이 닿은 것으로 봐서, 가장자리에서 덜덜 떨리지 않습니다. */
+.mail:hover::after {
+  content: '';
+  position: absolute;
+  inset: auto -4px -9px;
+  height: 11px;
+}
 .mail:active {
   transform: scale(0.97);
 }

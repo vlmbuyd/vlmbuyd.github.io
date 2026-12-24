@@ -74,6 +74,7 @@
   padding-top: 96px;
 }
 .bookNav a {
+  position: relative;
   display: grid;
   gap: 4px;
   padding: 20px 22px;
@@ -86,6 +87,13 @@
 .bookNav a:hover {
   transform: translateY(-4px);
   border-color: var(--line-strong);
+}
+/* 떠오른 만큼 생긴 아래 빈틈도 손이 닿은 것으로 봐서, 가장자리에서 덜덜 떨리지 않습니다. */
+.bookNav a:hover::after {
+  content: '';
+  position: absolute;
+  inset: auto -4px -10px;
+  height: 12px;
 }
 .bookNav small {
   font-size: 12px;
@@ -248,7 +256,7 @@
 }
 .mapCard:hover {
   border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-  transform: translateY(-3px);
+  transform: scale(1.015); /* 위로 옮기지 않고 부풀려, 아래 가장자리에서도 손을 놓치지 않습니다 */
 }
 
 .reading {

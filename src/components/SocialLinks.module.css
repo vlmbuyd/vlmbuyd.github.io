@@ -7,6 +7,7 @@
   list-style: none;
 }
 .link {
+  position: relative;
   display: grid;
   place-items: center;
   min-width: 46px;
@@ -19,6 +20,13 @@
 .link:hover,
 .link:focus-visible {
   transform: translateY(-4px) rotate(-7deg);
+}
+/* 떠오른 만큼 생긴 아래 빈틈도 손이 닿은 것으로 봐서, 가장자리에서 덜덜 떨리지 않습니다. */
+.link:hover::after {
+  content: '';
+  position: absolute;
+  inset: auto -4px -10px;
+  height: 12px;
 }
 .link:active {
   transform: translateY(0) scale(0.92);

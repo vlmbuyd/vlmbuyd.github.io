@@ -54,9 +54,13 @@
   pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .satellite {
+    animation: orbit var(--t-orbit) linear infinite paused;
+    transition: opacity 260ms var(--ease);
+  }
   .theme:hover .satellite {
     opacity: 1;
-    animation: orbit var(--t-orbit) linear infinite;
+    animation-play-state: running;
   }
 }
 @keyframes orbit {

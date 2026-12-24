@@ -81,6 +81,7 @@
 
 /* 아는 사람만 누르는 작은 일기장 */
 .secret {
+  position: relative;
   display: inline-block;
   margin-left: 12px;
   font-size: 15px;
@@ -94,4 +95,11 @@
   opacity: 1;
   color: #d9b26a;
   transform: rotate(3deg) translateY(-2px);
+}
+/* 떠오른 만큼 생긴 아래 빈틈도 손이 닿은 것으로 봐서, 가장자리에서 덜덜 떨리지 않습니다. */
+.secret:hover::after {
+  content: '';
+  position: absolute;
+  inset: auto -4px -8px;
+  height: 10px;
 }

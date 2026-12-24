@@ -218,6 +218,7 @@
   margin-top: 64px;
 }
 .pagerLink {
+  position: relative;
   display: grid;
   gap: 6px;
   padding: 20px;
@@ -233,6 +234,13 @@
   border-color: var(--line-strong);
   background: var(--bg-soft);
   transform: translateY(-3px);
+}
+/* 떠오른 만큼 생긴 아래 빈틈도 손이 닿은 것으로 봐서, 가장자리에서 덜덜 떨리지 않습니다. */
+.pagerLink:hover::after {
+  content: '';
+  position: absolute;
+  inset: auto -4px -8px;
+  height: 10px;
 }
 .next {
   text-align: right;

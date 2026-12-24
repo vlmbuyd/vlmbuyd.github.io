@@ -376,25 +376,33 @@ main {
 }
 
 /* 그림에 마우스를 올리면 천천히 한 번 기울었다 돌아옵니다. 눈에 띄되 정신 사납지 않게 둡니다. */
+@property --sway {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+/* 흔들림은 늘 걸어 두고 크기(--sway)만 서서히 키우고 줄입니다. 손을 떼도 그림이 툭 제자리로 튀지 않습니다. */
 .dance-on-hover .dancer {
   transform-box: fill-box;
   transform-origin: 50% 70%;
-  transition: transform 520ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  animation: doodle-sway 2.6s ease-in-out infinite alternate paused;
+  transition: --sway 520ms var(--ease);
 }
 .dance-on-hover:hover .dancer {
-  animation: doodle-sway 2.6s ease-in-out infinite alternate;
+  --sway: 1;
+  animation-play-state: running;
 }
 @keyframes doodle-sway {
-  0% {
-    transform: rotate(-1.6deg) translateY(0) scale(1.02);
+  from {
+    transform: rotate(calc(var(--sway) * -1.6deg)) scale(calc(1 + var(--sway) * 0.02));
   }
-  100% {
-    transform: rotate(1.6deg) translateY(-3px) scale(1.035);
+  to {
+    transform: rotate(calc(var(--sway) * 1.6deg)) translateY(calc(var(--sway) * -3px)) scale(calc(1 + var(--sway) * 0.035));
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .boil-on-hover:hover .boil-target,
-  .dance-on-hover:hover .dancer {
+  .dance-on-hover .dancer {
     animation: none;
   }
 }

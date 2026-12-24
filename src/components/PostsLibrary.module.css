@@ -360,7 +360,7 @@
 }
 /* 펼친 카드에 손을 올리면 칸째로 살짝 들립니다. */
 .slot[data-active]:has(.feature:is(:hover, :focus-visible)) {
-  transform: translateY(-4px) rotate(-0.25deg);
+  transform: scale(1.01) rotate(-0.25deg); /* 부풀리면 가장자리에서도 손을 놓치지 않습니다 */
 }
 /* 책등 면. 칸이 펼쳐지면 곧 걷히고, 다시 접힐 때는 카드가 사라진 뒤에 덮입니다. */
 .spine {
