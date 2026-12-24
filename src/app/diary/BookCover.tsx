@@ -35,7 +35,7 @@ export default function BookCover({ book }: { book: DiaryBook }) {
           )}
         </div>
         <span className={s.when}>{day(book.from) + ' ~ ' + (book.until ? day(book.until) : '')}</span>
-        <span className={clsx(s.tag, 'hand')}>{book.name}</span>
+        <span className={clsx(s.tag, 'hand')} style={{ backgroundImage: `url(/diary/label-${book.id}.webp)` }}>{book.name}</span>
       </div>
     </div>
   );

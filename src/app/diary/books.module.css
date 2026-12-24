@@ -59,18 +59,17 @@
   letter-spacing: 0.04em;
   opacity: 0.78;
 }
-/* 표지에 붙인 이름표 */
+/* 표지에 붙인 이름표. 찢은 종이 그림(scripts/paint/covers.py)에 연필로 적었습니다. */
 .tag {
   position: absolute;
-  left: 20%;
-  bottom: 9%;
-  padding: 0.22em 0.62em 0.16em;
+  left: 17%;
+  bottom: 7%;
+  padding: 0.44em 0.86em 0.36em;
   font-size: 15cqw;
   line-height: 1.1;
-  color: #26231f;
-  background: #f7f1e3;
-  border-radius: 2px;
-  box-shadow: 0 1px 3px #0003;
+  color: #2b2722;
+  background: center / 100% 100% no-repeat;
+  filter: brightness(0.93) drop-shadow(0 1px 1px #0005) drop-shadow(0 3px 4px #0003);
   transform: rotate(-2.5deg);
   white-space: nowrap;
 }

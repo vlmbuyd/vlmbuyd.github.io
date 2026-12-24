@@ -1,7 +1,7 @@
 """
 시기별 일기 책의 표지. 색종이를 손으로 찢어 붙이고 연필로 몇 군데만 그은 그림입니다.
 쓰는 법: python3 scripts/paint/covers.py [이름 ...]
-- 결과는 public/diary/cover-이름.webp 이고 600 x 800 입니다. 제목과 기간은 화면이 얹습니다(src/app/diary/BookCover.tsx).
+- 결과는 public/diary/cover-이름.webp 이고 600 x 800 입니다. 제목을 적는 이름표는 label-이름.webp 입니다. 제목과 기간은 화면이 얹습니다(src/app/diary/BookCover.tsx).
 """
 import sys
 from pathlib import Path
@@ -78,6 +78,7 @@ class Collage:
         paper *= 1 - (np.clip(1 - (edge - peel) / 7, 0, 1) * 0.1)[..., None]
         piece = pulp * (1 - face[..., None]) + paper * face[..., None]
         self.im = self.im * (1 - body[..., None]) + piece * body[..., None]
+        return piece, body
 
     def pencil(self, pts, w=4.6, color=PENCIL, a=0.86):
         """연필로 두 번 겹쳐 그은 선. 종이의 결에 걸려 군데군데 비칩니다."""
@@ -166,6 +167,23 @@ def jobhunt():
     c.save('jobhunt')
 
 
+def label(name, color, seed, corners):
+    """제목을 적는 이름표. 책의 색이 옅게 밴 종이를 손으로 뜯어 냈습니다. 둘레는 비워 두어 표지 위에 얹힙니다."""
+    c = Collage((0, 0, 0), seed)
+    piece, body = c.tear([(60 + x * 480, 320 + y * 166) for x, y in corners], color, 0.72, 11, 0)
+    im = np.dstack([piece, body * 255])[300 * SS:506 * SS, 40 * SS:560 * SS]
+    im = cv2.resize(im.clip(0, 255), (520, 206), interpolation=cv2.INTER_AREA).round().astype(np.uint8)
+    path = ROOT / f'public/diary/label-{name}.webp'
+    Image.fromarray(im, 'RGBA').save(path, quality=82, method=6)
+    print('label', name, path.stat().st_size // 1024, 'KB')
+
+
+def labels():
+    label('military', (226, 224, 194), 5, [(0, 0.06), (0.4, 0), (1, 0.08), (0.97, 0.55), (1, 0.98), (0.5, 0.94), (0.02, 1), (0.03, 0.5)])
+    label('woowacourse', (221, 229, 222), 23, [(0.02, 0), (0.55, 0.07), (0.98, 0), (1, 0.5), (0.96, 1), (0.45, 0.95), (0, 0.97), (0.03, 0.45)])
+    label('jobhunt', (239, 218, 184), 37, [(0, 0.02), (0.5, 0.05), (1, 0), (0.98, 0.45), (1, 0.93), (0.6, 1), (0.03, 0.95), (0, 0.5)])
+
+
 if __name__ == '__main__':
-    for name in sys.argv[1:] or ('woowacourse', 'jobhunt'):
+    for name in sys.argv[1:] or ('woowacourse', 'jobhunt', 'labels'):
         globals()[name]()
