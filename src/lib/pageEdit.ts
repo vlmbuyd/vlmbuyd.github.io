@@ -1,3 +1,5 @@
+import { DIARY_BOOKS, inDiaryBook } from '@/data/diaryBooks';
+
 /** 소유자 메뉴와 편집기가 공유하는 주소 목록. URL로 임의의 저장소 경로를 지정할 수 없습니다. */
 const pages = new Map([
   ['/', '첫 화면'], ['/posts', '글'], ['/posts/all', '전체 글'], ['/about', '소개'], ['/projects', '프로젝트'],
@@ -36,6 +38,11 @@ export function pageSource(pathname: string, entry?: string): PageSource | undef
   if (year) {
     if (entry && (!/^\d{4}-\d{2}-\d{2}(-\d+)?$/.test(entry) || !entry.startsWith(year + '-'))) return;
     return { title: year + '년의 기록', year, path: entry ? 'content/notebook/' + entry + '.md' : '' };
+  }
+  const book = DIARY_BOOKS.find((b) => url === '/diary/books/' + b.id);
+  if (book) {
+    if (entry && (!/^\d{4}-\d{2}-\d{2}(-\d+)?$/.test(entry) || !inDiaryBook(book, entry))) return;
+    return { title: book.name, year: book.id, path: entry ? 'content/notebook/' + entry + '.md' : '' };
   }
   const match = /^\/(projects|activities|shelf\/books|shelf)\/([a-zA-Z0-9가-힣-]+)(?:\/(\d{2}))?$/.exec(url);
   if (!match) return;

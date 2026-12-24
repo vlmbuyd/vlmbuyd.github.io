@@ -1,0 +1,130 @@
+/* 시기별 일기 책. 표지는 서재의 학습 노트와 같은 크기 비율이고, 이름표와 책갈피 끈만 다릅니다. */
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px clamp(24px, 3.4vw, 52px);
+  margin: 0 0 clamp(56px, 7vw, 92px);
+  padding: 0;
+  list-style: none;
+}
+.book {
+  display: grid;
+  grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+  gap: clamp(16px, 1.8vw, 26px);
+  align-items: center;
+  height: 100%;
+  color: inherit;
+  perspective: 950px;
+  scroll-margin-top: 120px;
+}
+.cover {
+  position: relative;
+  transform-origin: 5% 70%;
+  transition: transform var(--t-spring) var(--spring);
+}
+.book:is(:hover, :focus-visible) .cover {
+  transform: translateY(-8px) rotateY(-11deg) rotateZ(-1.5deg);
+}
+.volume {
+  border-radius: 4px 9px 9px 4px;
+}
+/* 책갈피 끈. 책 뒤에서 나와 아래로 늘어지고, 손을 올리면 살랑입니다. */
+.ribbon {
+  position: absolute;
+  z-index: -1;
+  right: 21%;
+  bottom: -13%;
+  width: 6.5%;
+  height: 24%;
+  background: var(--accent-tone);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+  transform: rotate(3deg);
+  transform-origin: 50% 0;
+  transition: transform 900ms var(--ease);
+}
+.book:is(:hover, :focus-visible) .ribbon {
+  transform: rotate(-7deg);
+}
+.when {
+  position: absolute;
+  top: 7%;
+  left: 19%;
+  font: 500 max(10px, 5.4cqw) / 1.3 var(--font-mono);
+  letter-spacing: 0.04em;
+  opacity: 0.78;
+}
+/* 표지에 붙인 이름표 */
+.tag {
+  position: absolute;
+  left: 20%;
+  bottom: 9%;
+  padding: 0.22em 0.62em 0.16em;
+  font-size: 15cqw;
+  line-height: 1.1;
+  color: #26231f;
+  background: #f7f1e3;
+  border-radius: 2px;
+  box-shadow: 0 1px 3px #0003;
+  transform: rotate(-2.5deg);
+  white-space: nowrap;
+}
+.about {
+  display: grid;
+  gap: 9px;
+  align-content: center;
+  word-break: keep-all;
+}
+.about h3 {
+  margin: 0;
+  font: 600 clamp(18px, 1.6vw, 21px) / 1.4 var(--font-sans);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.about p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--text-2);
+}
+.about .meta {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.now {
+  color: var(--accent);
+}
+.book:is(:hover, :focus-visible) h3 {
+  color: var(--accent);
+}
+/* 책 페이지 첫머리의 표지 */
+.first {
+  width: min(100%, 190px);
+  justify-self: end;
+  transform: rotate(3deg);
+}
+@media (max-width: 1100px) {
+  .shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .shelf {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  .book {
+    grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+    gap: 20px;
+  }
+  .first {
+    width: 124px;
+    justify-self: start;
+    margin-bottom: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover,
+  .ribbon {
+    transition: none;
+  }
+}

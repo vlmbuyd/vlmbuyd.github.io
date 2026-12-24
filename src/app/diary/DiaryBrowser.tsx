@@ -1,6 +1,6 @@
 'use client';
 /**
- * 한 해의 기록을 일기장처럼 넘겨 읽는 화면.
+ * 한 해의 기록이나 한 시기의 일기만 모은 책(kind)을 일기장처럼 넘겨 읽는 화면.
  * - 왼쪽: 그해의 목차 하나만 늘 떠 있습니다. 달 이름 아래 그 달의 장을 적고, 지금 읽는 장만 조금 진하게 짚어 줍니다.
  *   눈은 가운데 일기에 머물도록 목차는 옅은 색으로 둡니다.
  * - 가운데: 줄 공책 같은 장을 달마다 묶어 이어 붙입니다. 스크롤하면 장이 한 장씩 내려앉습니다.
@@ -36,8 +36,15 @@ type DiaryItem = {
   more?: DiaryPart[];
 };
 
-type YearLink = { year: number; title: string; count: number; photo?: string };
+/** 넘겨 볼 일기장 하나. 한 해이거나 한 시기의 책입니다. */
+export type Album = { id: string; href: string; label: string; title: string; count: number; photo?: string };
 type Turn = 'next' | 'prev';
+const WORDS = {
+  year: { one: '연도', prev: '이전 해', next: '다음 해', other: '다른 해' },
+  book: { one: '시기', prev: '앞 책', next: '다음 책', other: '다른 시기' },
+};
+/** 이 일기장을 부르는 말. 해는 '2021년의 일기', 책은 '군대 일기' */
+const nameOf = (a: Album, kind: keyof typeof WORDS) => (kind === 'year' ? a.label + '년의 일기' : a.label);
 
 const monthOf = (item: DiaryItem) => Number(item.iso.slice(5, 7));
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
@@ -59,16 +66,21 @@ declare global {
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 type Props = {
-  year: number;
-  /** 앞(더 이른) 해와 뒤(더 늦은) 해 */
-  prev?: YearLink;
-  next?: YearLink;
-  years: YearLink[];
+  kind: keyof typeof WORDS;
+  /** 지금 펼친 일기장 */
+  here: Album;
+  /** 앞(더 이른) 일기장과 뒤(더 늦은) 일기장 */
+  prev?: Album;
+  next?: Album;
+  /** 이른 것부터 */
+  albums: Album[];
   items: DiaryItem[];
   children: ReactNode;
 };
 
-export default function DiaryBrowser({ year, prev, next, years, items, children }: Props) {
+export default function DiaryBrowser({ kind, here, prev, next, albums, items, children }: Props) {
+  const words = WORDS[kind];
+  const name = nameOf(here, kind);
   const [current, setCurrent] = useState(items[0]?.id);
   const feedRef = useRef<HTMLDivElement>(null);
   const tocRef = useRef<HTMLOListElement>(null);
@@ -76,15 +88,17 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
   const index = Math.max(0, items.findIndex((item) => item.id === current));
   const now = items[index];
   const months = useMemo(() => {
-    const groups: { month: number; start: number; items: DiaryItem[] }[] = [];
+    const groups: { key: string; label: string; start: number; items: DiaryItem[] }[] = [];
+    const wide = items[0]?.iso.slice(0, 4) !== items.at(-1)?.iso.slice(0, 4); // 여러 해에 걸친 책은 해가 바뀌는 달에 연도를 함께 적습니다
     items.forEach((item, i) => {
-      const month = monthOf(item);
-      if (groups.at(-1)?.month !== month) groups.push({ month, start: i, items: [] });
+      const key = item.iso.slice(0, 7);
+      const was = groups.at(-1);
+      if (was?.key !== key) groups.push({ key, label: (wide && was?.key.slice(0, 4) !== key.slice(0, 4) ? key.slice(0, 4) + '년 ' : '') + monthOf(item) + '월', start: i, items: [] });
       groups.at(-1)!.items.push(item);
     });
     return groups;
   }, [items]);
-  const nowMonth = now ? monthOf(now) : undefined;
+  const nowMonth = now?.iso.slice(0, 7);
 
   // 목차가 길면 지금 장이 목차 가운데쯤 오도록 목차 안에서만 옮깁니다. 페이지는 움직이지 않습니다.
   // 목차를 부드럽게 굴리면 브라우저가 페이지의 부드러운 스크롤을 도중에 멈춰 버려서, 목차는 바로 옮깁니다.
@@ -202,12 +216,11 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
   useEffect(() => {
     for (const y of [prev, next]) {
       if (!y) continue;
-      router.prefetch(`/diary/${y.year}/`);
+      router.prefetch(y.href);
       if (y.photo) new Image().src = y.photo;
     }
-    const here = years.find((y) => y.year === year)?.photo;
-    if (here) new Image().src = here;
-  }, [prev, next, router, years, year]);
+    if (here.photo) new Image().src = here.photo;
+  }, [prev, next, router, here.photo]);
   // 새 해가 자리를 잡고 한 번 그려지면, 기다리던 필름에 걷혀도 된다고 알립니다.
   useEffect(() => {
     const arrived = window.__diaryArrived;
@@ -216,20 +229,20 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
     requestAnimationFrame(() => requestAnimationFrame(() => arrived()));
   }, []);
   const turningRef = useRef(false);
-  const turnTo = (to: number) => async (e?: MouseEvent) => {
+  const turnTo = (to: Album) => async (e?: MouseEvent) => {
     if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)) return;
     e?.preventDefault();
-    if (turningRef.current || to === year) return;
-    const url = `/diary/${to}/`;
-    const sorted = [...years].sort((a, b) => a.year - b.year);
-    const at = sorted.findIndex((y) => y.year === to);
-    const here = sorted.find((y) => y.year === year);
-    if (reduced() || at < 0 || !here) {
+    if (turningRef.current || to.id === here.id) return;
+    const url = to.href;
+    // 필름은 해마다의 대표 사진이 있을 때만 감습니다. 책은 바로 펼칩니다.
+    if (reduced() || kind === 'book') {
       router.push(url);
       return;
     }
     turningRef.current = true;
-    const film = openFilm(here, sorted[at], sorted[at + (to > year ? 1 : -1)]);
+    const [at, from] = [to, here].map((a) => albums.findIndex((b) => b.id === a.id));
+    const frame = (a?: Album) => a && { year: Number(a.id), title: a.title, photo: a.photo };
+    const film = openFilm(frame(here)!, frame(to)!, frame(albums[at + (at > from ? 1 : -1)]));
     const arrived = new Promise<void>((resolve) => {
       window.__diaryArrived = resolve;
     });
@@ -241,18 +254,18 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
     turningRef.current = false;
   };
 
-  const yearButton = (y: YearLink | undefined, dir: Turn) =>
+  const yearButton = (y: Album | undefined, dir: Turn) =>
     y ? (
       <a
-        href={`/diary/${y.year}/`}
+        href={y.href}
         className={clsx(s.turnBtn, dir === 'next' && s.turnNext)}
         rel={dir}
-        onClick={turnTo(y.year)}
-        aria-label={`${dir === 'prev' ? '이전 해' : '다음 해'} ${y.year}년 일기장으로 넘기기`}
+        onClick={turnTo(y)}
+        aria-label={`${words[dir]} ${nameOf(y, kind)}로 넘기기`}
       >
         <span className={s.turnArrow} aria-hidden="true">{dir === 'prev' ? '←' : '→'}</span>
         <span className={s.turnText}>
-          <span className={clsx(s.turnYear, 'hand')}>{y.year}</span>
+          <span className={clsx(s.turnYear, 'hand')}>{y.label}</span>
           {y.title && <span className={s.turnTitle}>{y.title}</span>}
         </span>
       </a>
@@ -274,33 +287,33 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
     return () => io.disconnect();
   }, []);
 
-  const floating = (y: YearLink | undefined, dir: Turn, cls: string) =>
+  const floating = (y: Album | undefined, dir: Turn, cls: string) =>
     y ? (
       <a
-        href={`/diary/${y.year}/`}
+        href={y.href}
         className={clsx(cls, dir === 'next' ? s.isNext : s.isPrev)}
         rel={dir}
-        onClick={turnTo(y.year)}
-        aria-label={`${dir === 'prev' ? '이전 해' : '다음 해'} ${y.year}년 일기장으로 넘기기`}
+        onClick={turnTo(y)}
+        aria-label={`${words[dir]} ${nameOf(y, kind)}로 넘기기`}
       >
         <span className={s.floatArrow} aria-hidden="true">{dir === 'prev' ? '←' : '→'}</span>
-        <span className={clsx(s.floatYear, 'hand')}>{y.year}</span>
+        <span className={clsx(s.floatYear, 'hand')}>{y.label}</span>
       </a>
     ) : null;
 
   return (
     <div className={s.browser}>
       <aside className={s.side}>
-        <Link className={s.back} href={`/diary/#${year}`}>← 서재로</Link>
+        <Link className={s.back} href={`/diary/#${here.id}`}>← 서재로</Link>
         {items.length > 0 && (
-          <nav className={s.toc} aria-label={`${year}년의 일기 목차`}>
+          <nav className={s.toc} aria-label={`${name} 목차`}>
             <p className={s.tocHead}>
-              <span className="hand">{year}년의 일기</span>
+              <span className="hand">{name}</span>
               <span className="mono">{index + 1} / {items.length}</span>
             </p>
             <ol ref={tocRef} className={s.tocList}>
               {months.map((g) => (
-                <li key={g.month} className={s.tocGroup} data-on={g.month === nowMonth || undefined}>
+                <li key={g.key} className={s.tocGroup} data-on={g.key === nowMonth || undefined}>
                   <a
                     href={`#${g.items[0].id}`}
                     className={clsx(s.tocMonth, 'hand')}
@@ -309,7 +322,7 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
                       go(g.items[0].id);
                     }}
                   >
-                    {g.month}월
+                    {g.label}
                   </a>
                   <ol>
                     {g.items.map((item) => {
@@ -336,22 +349,22 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
               ))}
             </ol>
             <DiaryProgress
-              seed={String(year)}
+              seed={here.id}
               index={index}
               total={items.length}
               marks={months.slice(1).map((g) => g.start)}
-              label={`${year}년의 일기 중 읽고 있는 자리`}
-              valueText={`${items.length}장 중 ${index + 1}번째 장, ${nowMonth}월`}
+              label={`${name} 중 읽고 있는 자리`}
+              valueText={`${items.length}장 중 ${index + 1}번째 장, ${now ? monthOf(now) : ''}월`}
             />
           </nav>
         )}
         <select
           className={s.picker}
-          aria-label="연도 선택"
-          value={year}
-          onChange={(e) => turnTo(Number(e.target.value))()}
+          aria-label={`${words.one} 선택`}
+          value={here.id}
+          onChange={(e) => turnTo(albums.find((a) => a.id === e.target.value)!)()}
         >
-          {years.map((y) => <option key={y.year} value={y.year}>{y.year}년</option>)}
+          {albums.map((a) => <option key={a.id} value={a.id}>{a.label + (kind === 'year' ? '년' : '')}</option>)}
         </select>
         {items.length > 0 && (
           <label className={s.dates}>
@@ -365,16 +378,16 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
         )}
       </aside>
       <div className={s.main}>
-        <nav ref={turnBarRef} className={s.turnBar} aria-label="다른 해의 일기장">
+        <nav ref={turnBarRef} className={s.turnBar} aria-label={`${words.other}의 일기장`}>
           {yearButton(prev, 'prev')}
           {yearButton(next, 'next')}
         </nav>
         {children}
         <div ref={feedRef} className={s.feed}>
           {months.map((group) => (
-            <section key={group.start} className={s.month} aria-labelledby={`m-${year}-${group.month}`}>
-              <h2 id={`m-${year}-${group.month}`} className={s.monthMark}>
-                <span className="hand">{group.month}월</span>
+            <section key={group.start} className={s.month} aria-labelledby={`m-${group.key}`}>
+              <h2 id={`m-${group.key}`} className={s.monthMark}>
+                <span className="hand">{group.label}</span>
                 <span className={s.monthCount}>{group.items.length}장</span>
               </h2>
               {group.items.map((item, j) => {
@@ -385,18 +398,18 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
           ))}
         </div>
         {/* 한 해를 다 읽으면 앞뒤 해로 넘어갈 수 있게, 그 해를 부르는 말과 함께 둡니다. */}
-        <nav ref={endRef} aria-label="다른 해의 기록" className={s.end}>
+        <nav ref={endRef} aria-label={`${words.other}의 기록`} className={s.end}>
           {[prev, next].map((a) =>
             a ? (
               <a
-                key={a.year}
+                key={a.id}
                 className={s.endCard}
-                rel={a.year < year ? 'prev' : 'next'}
-                href={`/diary/${a.year}/`}
-                onClick={turnTo(a.year)}
+                rel={a === prev ? 'prev' : 'next'}
+                href={a.href}
+                onClick={turnTo(a)}
               >
-                <span className={s.endHint}>{a.year < year ? '← 이전 해' : '다음 해 →'}</span>
-                <span className={clsx(s.endYear, 'hand')}>{a.year}</span>
+                <span className={s.endHint}>{a === prev ? `← ${words.prev}` : `${words.next} →`}</span>
+                <span className={clsx(s.endYear, 'hand')}>{a.label}</span>
                 {a.title && <span className={s.endTitle}>{a.title}</span>}
                 <span className={s.endCount}>{a.count}장의 일기</span>
               </a>
@@ -407,12 +420,12 @@ export default function DiaryBrowser({ year, prev, next, years, items, children 
       {(prev || next) && (
         <>
           {/* 넓은 화면: 양옆 여백에 옅게 둔 손잡이. 마우스를 올리면 진해지고, 누르면 그 해로 넘어갑니다. */}
-          <nav className={s.edges} data-away={away || undefined} inert={!away} aria-label="옆으로 다른 해 넘기기">
+          <nav className={s.edges} data-away={away || undefined} inert={!away} aria-label={`옆으로 ${words.other} 넘기기`}>
             {floating(prev, 'prev', s.edge)}
             {floating(next, 'next', s.edge)}
           </nav>
           {/* 좁은 화면: 아래 가운데에 작은 넘김 막대. */}
-          <nav className={s.pill} data-away={away || undefined} inert={!away} aria-label="아래에서 다른 해 넘기기">
+          <nav className={s.pill} data-away={away || undefined} inert={!away} aria-label={`아래에서 ${words.other} 넘기기`}>
             {floating(prev, 'prev', s.pillBtn)}
             {prev && next && <span className={s.pillRule} aria-hidden="true" />}
             {floating(next, 'next', s.pillBtn)}

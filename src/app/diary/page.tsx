@@ -2,16 +2,19 @@ import copy from '@/data/page-copy.json';
 import { lineBreaks } from '@/components/Lines';
 import type { Metadata } from 'next';
 import clsx from 'clsx';
-import { getDiaryYears } from '@/lib/diary';
+import Link from 'next/link';
+import { daysOf, getDiaryBooks, getDiaryYears } from '@/lib/diary';
 import { journalPhotoStyle } from '@/lib/journalPhoto';
 import { PENCILS } from '@ds/tokens';
 import { vars } from '@/lib/css';
 import Doodle from '@/components/Doodle';
 import { ShelfTabs } from '../shelf/Shelves';
 import ShelfIntro from '../shelf/ShelfIntro';
+import BookCover from './BookCover';
 import DiaryShelf from './DiaryShelf';
 import IntroNote from '../shelf/IntroNote';
 import s from './diary.module.css';
+import b from './books.module.css';
 import lib from '../shelf/library.module.css';
 
 export const metadata: Metadata = {
@@ -22,6 +25,7 @@ export const metadata: Metadata = {
 
 export default function DiaryPage() {
   const years = getDiaryYears();
+  const books = getDiaryBooks().filter((q) => q.entries.length);
   const albums = years.map(({ year, entries, cover }) => ({
     id: String(year),
     number: String(year),
@@ -49,7 +53,7 @@ export default function DiaryPage() {
     <div className={clsx('wrap', s.archive)}>
       <ShelfIntro />
       <ShelfTabs active="diary" />
-      <section id="panel-diary" role="tabpanel" aria-labelledby="tab-diary">
+      <section id="panel-diary" className={lib.panel} role="tabpanel" aria-labelledby="tab-diary">
         {years.length > 0 && (
           <IntroNote label="생각들 소개" seed="diary" doing="write" art={<Doodle name="loopencil" ink="var(--text-2)" paper="var(--surface-2)" tint={PENCILS.blue} accent={PENCILS.blue} draw className="dancer" />}>
             <p data-page-field="소개 1">{lineBreaks(copy['/diary']['소개 1'])}</p>
@@ -60,7 +64,30 @@ export default function DiaryPage() {
             <p data-page-field="소개 6">{lineBreaks(copy['/diary']['소개 6'])}</p>
           </IntroNote>
         )}
-        <h2 className="sr-only">연도별 기록</h2>
+        <div className={lib.shelfHead}>
+          <h2>시기별 일기</h2>
+          <p data-page-field="시기별 일기">{lineBreaks(copy['/diary']['시기별 일기'])}</p>
+        </div>
+        <ul className={b.shelf}>
+          {books.map((book) => (
+            <li key={book.id}>
+              <Link id={book.id} className={b.book} href={`/diary/books/${book.id}/`} data-ph="diary_book_open" data-ph-book={book.id}>
+                <BookCover book={book} />
+                <span className={b.about}>
+                  <h3>{book.title}</h3>
+                  <p>{lineBreaks(book.note)}</p>
+                  <span className={b.meta}>
+                    {daysOf(book.entries)}장의 일기{!book.until && <span className={b.now}>, 지금 쓰는 중</span>}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className={lib.shelfHead}>
+          <h2>연도별 일기</h2>
+          <p data-page-field="연도별 일기">{lineBreaks(copy['/diary']['연도별 일기'])}</p>
+        </div>
         <DiaryShelf albums={albums} />
       </section>
     </div>
