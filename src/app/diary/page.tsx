@@ -65,6 +65,11 @@ export default function DiaryPage() {
           </IntroNote>
         )}
         <div className={lib.shelfHead}>
+          <h2>연도별 일기</h2>
+          <p data-page-field="연도별 일기">{lineBreaks(copy['/diary']['연도별 일기'])}</p>
+        </div>
+        <DiaryShelf albums={albums} />
+        <div className={lib.shelfHead}>
           <h2>시기별 일기</h2>
           <p data-page-field="시기별 일기">{lineBreaks(copy['/diary']['시기별 일기'])}</p>
         </div>
@@ -84,11 +89,6 @@ export default function DiaryPage() {
             </li>
           ))}
         </ul>
-        <div className={lib.shelfHead}>
-          <h2>연도별 일기</h2>
-          <p data-page-field="연도별 일기">{lineBreaks(copy['/diary']['연도별 일기'])}</p>
-        </div>
-        <DiaryShelf albums={albums} />
       </section>
     </div>
   );
