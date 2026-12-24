@@ -175,7 +175,7 @@ class March extends Scene {
   }
   private say() {
     const i = this.n++;
-    this.says.push({ x: this.me.x + [20, 128, -78, 76, 176, -26][i % 6] + seed(i, 2) * 14, y: -204 - [0, 26, 14, 50, 8, 62][i % 6], at: this.t, size: 20 + seed(i, 4) * 13, deg: (seed(i, 5) - 0.5) * 10 });
+    this.says.push({ x: this.me.x + [30, 132, -18, 84, 180, 8][i % 6] + seed(i, 2) * 14, y: -204 - [0, 26, 14, 50, 8, 62][i % 6], at: this.t, size: 20 + seed(i, 4) * 13, deg: (seed(i, 5) - 0.5) * 10 });
     this.says = this.says.slice(-26);
   }
   private *mutters(): Script {
@@ -311,7 +311,7 @@ class Cctv extends Scene {
   tap = () => {
     if (this.caught < 0) this.caught = this.t;
   };
-  done = () => this.kept > 0;
+  done = () => this.kept > 0 && this.t - this.kept > 2;
   target = () => (this.t > 3.2 && this.caught < 0 ? { x: 300, y: -232, r: 52 } : null);
   private *watch(): Script {
     const { me } = this;
@@ -431,7 +431,7 @@ class Leave extends Scene {
   tap = () => {
     this.hi = true;
   };
-  done = () => this.met > 0;
+  done = () => this.met > 0 && this.t - this.met > 4;
   target = () => (this.me.x > 230 && !this.hi ? { x: this.me.x + 28, y: -150, r: 46 } : null);
   private get train() {
     const s = this.t;

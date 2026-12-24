@@ -23,6 +23,8 @@ const TOON = {
 /** 시기별 일기 책의 이야기(src/app/diary/story). 책마다 그 책의 페이지를 열어 뽑습니다. */
 const TALES = {
   military: { feast: [0.4, 3], blossom: [0.6, 5.4], march: [0.62, 8], choco: [0.7, 9], cctv: [0.4, 4], leave: [0.8, 8.4], snow: [0.2, 1.8], trust: [0.3, 5] },
+  woowacourse: { drop: [0.5, 9.6], pairup: [0.5, 6], launch: [0.6, 9.4], techtalk: [0.6, 7], booth: [0.6, 9], cloud: [0.4, 6] },
+  jobhunt: { pile: [0.5, 5], heading: [0.6, 11], coffee: [0.6, 9.2], basis: [0.6, 8], writing: [0.7, 11] },
 };
 const SETS = [...(book ? [] : [['/about/', TOON]]), ...Object.entries(TALES).filter(([id]) => !book || id === book).map(([id, set]) => [`/diary/books/${id}/`, set])];
 /** 칸 하나를 정한 만큼 흘려보낸 뒤 webp 로 돌려받습니다. */

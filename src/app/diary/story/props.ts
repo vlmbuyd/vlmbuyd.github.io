@@ -244,3 +244,26 @@ export class Drift {
 /** 노트를 왼쪽 가슴에 넣습니다. */
 export const TO_HEART: Partial<Pose> = { mx: 20, my: -92, ma: -140, nx: 70, ny: -52, up: 0, eye: 0.2, smile: 0.6, head: 10 };
 export { clamp, ease, lerp, pop, wave };
+
+/** 붓으로 두른 뭉게구름. n 이 다르면 모양도 다릅니다. */
+export function cloud(c: Ctx, x: number, y: number, r: number, color: string, a = 1, n = 0) {
+  if (r < 1 || a < 0.02) return;
+  const lumps = [[-1.5, 0.12, 0.62], [-0.85, -0.42, 0.8], [0.02, -0.72, 0.95], [0.86, -0.4, 0.82], [1.55, 0.1, 0.62], [0.7, 0.24, 0.7], [-0.6, 0.26, 0.7], [0, 0.1, 0.9]];
+  const put = (more: number) => {
+    c.beginPath();
+    lumps.forEach(([px, py, q], i) => {
+      const k = q * r * (0.9 + seed(i, n + 3) * 0.2) + more;
+      c.moveTo(x + px * r + k, y + py * r);
+      c.arc(x + px * r, y + py * r, k, 0, Math.PI * 2);
+    });
+  };
+  c.save();
+  c.globalAlpha *= a;
+  c.fillStyle = BLACK;
+  put(Math.min(1.7, 0.5 + r * 0.05));
+  c.fill();
+  c.fillStyle = color;
+  put(0);
+  c.fill();
+  c.restore();
+}

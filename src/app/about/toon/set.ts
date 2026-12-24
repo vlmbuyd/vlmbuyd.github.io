@@ -12,7 +12,7 @@ import atlas from './bits.json';
 import crowd from './crowd.json';
 import fans from './fans.json';
 
-export type SetName = 'classroom' | 'dorm' | 'laundry' | 'myroom' | 'festival' | 'campus' | 'hall' | 'night' | 'table' | 'subway' | 'bus' | 'diner' | 'cherry' | 'ridge' | 'guardroom' | 'platform' | 'yard';
+export type SetName = 'classroom' | 'dorm' | 'laundry' | 'myroom' | 'festival' | 'campus' | 'hall' | 'night' | 'table' | 'subway' | 'bus' | 'diner' | 'cherry' | 'ridge' | 'guardroom' | 'platform' | 'yard' | 'gym';
 export const SET = { x: -60, y: -430, w: 640, h: 470 };
 export type Duo = readonly [string, string];
 /** 꼭 보여야 하는 자리. 칸의 모양이 달라져도 이 네모는 잘리지 않습니다. */

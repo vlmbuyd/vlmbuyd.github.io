@@ -858,6 +858,48 @@ def yard(s, r):
         s.stroke([(x, y), (x + r.uniform(20, 80), y + 1)], 2.2)
 
 
+@scene
+def gym(s, r):
+    """아침 빛이 드는 동네 헬스장. 러닝머신과 사람은 화면이 놓습니다."""
+    # 큰 창과 건너편 지붕
+    for x in (300, 700, 1100):
+        s.rect(x, 130, x + 372, 700, 0.3, 7)
+        s.rect(x + 22, 152, x + 350, 680, -0.5, 5)
+        c = spline([(x + 24, 600 - r.uniform(0, 40)), (x + 120, 560), (x + 230, 590), (x + 348, 540 + r.uniform(0, 40))])
+        s.solid(np.vstack([c, [(x + 348, 678), (x + 24, 678)]]), 0.1, 3)
+        for i in range(2):
+            a = x + 60 + i * 130 + r.uniform(-10, 20)
+            s.solid([(a, 676), (a, 610), (a + 46, 566), (a + 92, 610), (a + 92, 676)], 0.26, 4)
+            s.rect(a + 32, 622, a + 58, 650, 0.02, 3)
+        s.stroke([(x + 186, 154), (x + 186, 678)], 6, taper=(0, 0))
+        s.stroke([(x + 24, 330), (x + 348, 328)], 5, taper=(0, 0))
+    s.rect(270, 700, 1500, 724, 0.44, 5)
+    # 시계와 벽에 붙은 시간표
+    s.solid(oval(180, 250, 62), 0.5, 6, smooth=True)
+    s.solid(oval(180, 250, 48), -0.6, 4, smooth=True)
+    s.stroke([(180, 250), (180, 216)], 5)
+    s.stroke([(180, 250), (150, 262)], 5)
+    sheet(s, 120, 380, 110, 140, -3, r, -0.4, 6)
+    sheet(s, 1530, 300, 100, 130, 4, r, -0.4, 5)
+    # 아령 선반
+    for x in (96, 560):
+        s.stroke([(x, 742), (x - 12, 958)], 12, taper=(0, 0))
+    for k, y in enumerate((800, 900)):
+        s.rect(80, y, 580, y + 20, 0.6, 5)
+        for i in range(5):
+            x, a = 130 + i * 96, 22 + i * 3.4 - k * 2
+            s.rect(x - 24, y - a - 6, x + 24, y - a + 6, 0.2, 3)
+            for d in (-26, 26):
+                s.solid(oval(x + d, y - a, 13, a), 0.74 - 0.12 * ((i + k) % 3), 4, smooth=True)
+    # 짐볼과 화분
+    s.solid(oval(1370, 868, 92, 90), 0.3, 6, smooth=True)
+    for q in (0.5, 0.0, -0.5):
+        s.stroke(spline([(1370 + 92 * q, 782), (1370 + 150 * q, 868), (1370 + 92 * q, 954)]), 2.6)
+    s.solid([(1500, 850), (1596, 850), (1582, 956), (1514, 956)], 0.4, 5)
+    bush(s, r, 1548, 770, 82, 110, 0.5)
+    planks(s, r, 0.3)
+
+
 def make(name, folder=None):
     s = Wall(SIZE, seed=30 + list(SETS).index(name))
     SETS[name](s, np.random.default_rng(11 + list(SETS).index(name)))
