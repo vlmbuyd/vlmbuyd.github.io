@@ -258,7 +258,7 @@ export class Cover {
     me.type = 0;
     me.to({ head: -4, up: 1, gx: -1, gy: 1 }, 0.35);
     yield 0.35;
-    me.to({ mx: CUP + 24, my: -21, ma: 130, mk: 1, tilt: -9, curve: 14, head: 10, up: 0 }, 0.75);
+    me.to({ mx: CUP + 14.6, my: -16, ma: 130, mk: 1, tilt: -9, curve: 14, head: 10, up: 0 }, 0.75);
     yield 0.8;
     this.cupIn = 'hand';
     me.hand = 'hand-fist';
@@ -269,7 +269,7 @@ export class Cover {
     yield 1.7;
     me.to({ mx: 74, my: -56, ma: -45, gx: 0, head: 2, eye: 0.6, smile: 0.9 }, 0.6);
     yield 1.2;
-    me.to({ mx: CUP + 24, my: -21, ma: 130, tilt: -9, head: 9, smile: 0 }, 0.85);
+    me.to({ mx: CUP + 14.6, my: -16, ma: 130, tilt: -9, head: 9, smile: 0 }, 0.85);
     yield 0.92;
     this.cupIn = 'ground';
     me.hold = null;

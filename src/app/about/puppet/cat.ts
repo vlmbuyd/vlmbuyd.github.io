@@ -243,7 +243,7 @@ export class Cat {
   }
 
   draw(p: Painter) {
-    const flip = Math.sign(this.turned || 1) * Math.max(0.12, Math.abs(this.turned));
+    const flip = Math.sign(this.turned || 1) * Math.max(0.24, Math.abs(this.turned));
     const s = clamp(this.squash, -0.3, 0.3);
     // 뛰는 동안에는 몸통 가운데를 축으로 나아가는 쪽을 향해 기웁니다.
     const mid = 16 * this.k;
