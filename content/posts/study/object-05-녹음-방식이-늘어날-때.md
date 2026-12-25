@@ -54,6 +54,9 @@ keywords: ["GRASP", "다형성"]
 > 객체에게 책임을 할당하는 첫 번째 원칙은 책임을 수행할 정보를 알고 있는 객체에게 책임을 할당하는 것이다. GRASP에서는 이를 INFORMATION EXPERT(정보 전문가) 패턴이라고 부른다.
 > (p. 139)
 
+> [!note]
+> 여기서 말하는 정보는 데이터와 다르다. 정보를 '알고' 있다고 해서 그 정보를 '저장'하고 있을 필요는 없다. 정보를 줄 수 있는 다른 객체를 알고 있거나, 필요할 때 계산해서 제공해도 된다. (p. 139)
+
 1. **책임을 수행하는 데 필요한 정보를 가지고 있는 객체에게 할당**하라.
 2. 책임을 수행하기 위한 객체 내부로 들어가 메시지를 처리하기 위해 필요한 절차와 구현을 고민하자. 객체가 책임을 수행하는 데 필요한 작업을 구상해보고 스스로 처리할 수 없는 작업이 무엇인지 가릴 정도의 수준이면 된다.
 3. 스스로 처리할 수 없는 작업이 있다면 외부에 도움을 요청한다(새 메시지).
@@ -69,6 +72,9 @@ keywords: ["GRASP", "다형성"]
 > (p. 140)
 
 내가 영화 예매 시스템에 객체들의 책임을 설계한다고 할 때 Screening 객체에 대해 "가격을 계산하라"는 협력에 이상적인 메시지를 바로 뽑아낼 수 있을까? "가격을 계산"하는 책임 외에도 예매를 구성하는 데에는 너무 다양한 요소가 있을 텐데. 또, "예매하라"는 메시지에 대해서는 바로 Reservation 객체를 구성할 생각부터 하지 않았을까?
+
+> [!note]
+> 책은 두 질문을 번갈아 던지며 메시지를 찾는다. "메시지를 전송할 객체는 무엇을 원하는가?", "메시지를 수신할 적합한 객체는 누구인가?" Screening은 예매하라는 메시지를 받지만 가격을 계산할 정보가 없다. 그래서 "가격을 계산하라"가 새 메시지가 되고 Movie가 받는다. Movie는 할인이 되는지 혼자 판단할 수 없으니 "할인 여부를 판단하라"를 DiscountCondition에게 보낸다. (pp. 139-141)
 
 의도는 알겠지만 도메인 모델 구성을 현실에서도 그렇게 수월하게 진행할 수 있을지는 모르겠다.
 
@@ -116,6 +122,15 @@ RecorderBar 컴포넌트
 - **CREATOR(창조자) 패턴:** 객체를 생성할 책임을 어떤 객체에게 할당할지에 대한 지침을 제공한다.
 - 이미 결합돼 있는 객체에게 생성 책임을 할당하라. 이미 존재하는 객체 사이의 관계를 이용하기 때문에 설계가 낮은 결합도를 유지할 수 있다.
 
+A를 만들 객체로는 아래 조건을 되도록 많이 만족하는 B를 고른다. (p. 145)
+
+- B가 A 객체를 포함하거나 참조한다.
+- B가 A 객체를 기록한다.
+- B가 A 객체를 긴밀하게 사용한다.
+- B가 A 객체를 초기화하는 데 필요한 데이터를 가지고 있다.
+
+Reservation을 만드는 일은 Screening이 맡는다. Screening은 영화, 상영 시간, 상영 순번을 알고 있고, 예매 요금을 계산하는 데 필요한 Movie도 알고 있기 때문이다.
+
 ### DiscountCondition 개선하기
 
 문제점은 변경에 취약한 클래스를 포함하고 있다는 것이다. 변경에 취약한 클래스란 코드를 수정해야 하는 이유를 하나 이상 가지는 클래스(낮은 응집도)를 말한다.
@@ -153,6 +168,18 @@ public class DiscountCondition {
 
 > [!note]
 > 기간 조건의 마지막 비교는 상영 시각이 종료 시각보다 늦지 않은지 확인하는 부분이라 `>= 0`이어야 한다. 옮겨 적은 코드에 `<= 0`으로 되어 있던 것을 책의 코드에 맞춰 바로잡았다.
+
+React에서 자주 쓰는 이런 컴포넌트에도 같은 질문을 해 볼 수 있다.
+
+```tsx
+function Comp() {
+  const { isLoading, data, isSuccess } = useAQuery();
+
+  if (isLoading) return ...
+  if (data) return ...
+  if (isSuccess) return ...
+}
+```
 
 > [!quote]
 > 응집도가 낮다는 것은 서로 연관성이 없는 기능이나 데이터가 하나의 클래스 안에 뭉쳐져 있다는 것을 의미한다. 따라서 낮은 응집도가 초래하는 문제를 해결하기 위해서는 **변경의 이유에 따라 클래스를 분리해야 한다.**
@@ -195,7 +222,7 @@ DiscountCondition
 
 ### 다형성을 통해 분리하기
 
-순번 조건과 기간 조건을 두 클래스로 나누기만 하면 Movie가 두 클래스 양쪽 모두에게 결합된다. 그래서 DiscountCondition이라는 역할을 두고 두 조건이 그 역할을 구현하게 한다.
+순번 조건과 기간 조건을 두 클래스로 나누기만 하면 Movie가 두 클래스 양쪽 모두에게 결합된다. 새로운 할인 조건이 생길 때마다 Movie도 함께 수정해야 한다. (pp. 155-156) 그래서 DiscountCondition이라는 역할을 두고 두 조건이 그 역할을 구현하게 한다.
 
 > [!quote]
 > 역할을 사용하면 객체의 구체적인 타입을 추상화할 수 있다.
@@ -337,9 +364,6 @@ driver = screenDriver
 - **전략 패턴:** 변화하는 녹음 방식을 교체 가능한 객체로 분리하는 설계
 - **DI:** 선택한 전략을 `RecorderBar` 내부에서 만들지 않고 외부에서 전달하는 방법
 
-> [!note]
-> 아래 "녹음 방식이 늘어난다면"에서는 `useRecording(mode)`가 안에서 `recordingDrivers[mode]`로 드라이버를 고른다. 이 경우 훅이 드라이버를 직접 선택하므로 위에서 정리한 DI의 정의와는 조금 다르다. DI까지 적용하려면 여기 `RecorderPage`처럼 바깥에서 드라이버를 골라 훅에 넘겨야 한다.
-
 다형성의 목적은 조건문을 완전히 제거하는 것이 아니다. **구현을 선택하는 곳은 한곳에 모으고 실제 행동은 각 구현 안에 두는 것**이다. 종류가 고정돼 있고 분기가 단순하다면 `if/else`나 `switch`가 더 명확할 수도 있다.
 
 만약 녹음 방식에 "camera"가 추가된다면? 새로운 전략을 추가한다.
@@ -391,6 +415,49 @@ const recordingDrivers = {
 > [!tip]
 > **PROTECTED VARIATIONS(변경 보호) 패턴.** 변경이 될 가능성이 높은 것에 대해 캡슐화하라.
 
+### Movie 클래스 개선하기
+
+Movie도 DiscountCondition과 같은 문제를 가지고 있다. 금액 할인 영화와 비율 할인 영화라는 두 가지 타입이 한 클래스 안에 있어서 변경의 이유가 하나 이상이다. 해결 방법도 같다. 타입마다 클래스를 나누고, 할인 금액을 계산하라는 같은 메시지에 각자의 방식으로 응답하게 한다. (pp. 159-162)
+
+```java
+public abstract class Movie {
+  private Money fee;
+  private List<DiscountCondition> discountConditions;
+
+  public Money calculateMovieFee(Screening screening) {
+    if (isDiscountable(screening)) {
+      return fee.minus(calculateDiscountAmount());
+    }
+    return fee;
+  }
+
+  // 할인 금액을 계산하는 방법은 하위 클래스가 정한다.
+  abstract protected Money calculateDiscountAmount();
+}
+
+public class AmountDiscountMovie extends Movie {
+  private Money discountAmount;
+
+  @Override
+  protected Money calculateDiscountAmount() {
+    return discountAmount;
+  }
+}
+
+public class PercentDiscountMovie extends Movie {
+  private double percent;
+
+  @Override
+  protected Money calculateDiscountAmount() {
+    return getFee().times(percent);
+  }
+}
+```
+
+DiscountCondition은 인터페이스로 만들었는데 Movie는 추상 클래스로 만들었다. 할인 조건끼리는 공유할 구현이 없지만, 영화는 할인 방식이 달라도 기본 요금과 할인 여부를 판단하는 코드를 공유해야 하기 때문이다. (pp. 157, 160)
+
+이제 Movie의 타입을 추가하더라도 Screening은 영향을 받지 않는다. 4장에서 Screening의 `switch`까지 새어 나왔던 할인 정책의 종류가 Movie 뒤로 감춰졌다.
+
 ### 변경과 유연성
 
 변경에 대비할 수 있는 두 가지 방법이 있다.
@@ -398,16 +465,29 @@ const recordingDrivers = {
 - 코드를 이해하고 수정하기 쉽도록 최대한 단순하게 설계
 - 코드를 수정하지 않고도 변경을 수용할 수 있도록 유연하게 설계
 
-대부분의 경우에 전자가 더 좋은 방법이지만 유사한 변경이 반복적으로 발생하고 있다면 복잡성이 상승하더라도 유연성을 추가하는 두 번째 방법이 더 좋다. **요소들 사이의 의존성의 정도가 유연성의 정도를 결정**한다.
+대부분의 경우에 전자가 더 좋은 방법이지만 유사한 변경이 반복적으로 발생하고 있다면 복잡성이 상승하더라도 유연성을 추가하는 두 번째 방법이 더 좋다.
+
+영화의 할인 정책을 실행 중에 바꿔야 한다는 요구사항이 생겼다고 하자. 상속으로 나눈 Movie는 할인 정책을 바꿀 때마다 새 인스턴스를 만들고 필요한 정보를 복사해야 한다. 할인 정책을 `DiscountPolicy`로 분리해 Movie에 합성하면, 연결된 인스턴스만 교체하면 된다. (p. 164)
+
+```java
+movie.changeDiscountPolicy(new PercentDiscountPolicy(...));
+```
+
+2장에서 봤던 영화 예매 시스템이 바로 이 구조다. **요소들 사이의 의존성의 정도가 유연성의 정도를 결정**한다.
 
 ### 책임 주도 설계의 대안: 리팩터링
 
-최대한 빠르게 목적한 기능을 수행하는 코드를 작성하는 것이다. 아무것도 없는 상태에서 책임과 협력에 관해 고민하기보다는 **일단 실행되는 코드를 얻고 난 후에 코드 상에 명확하게 드러나는 책임들을 올바른 위치로 이동시켜 보자!**
+적절한 책임과 객체를 고르는 일은 숙련된 설계자에게도 어렵다. (p. 166) 이때 책이 권하는 방법은 최대한 빠르게 목적한 기능을 수행하는 코드를 작성하는 것이다. 아무것도 없는 상태에서 책임과 협력에 관해 고민하기보다는 **일단 실행되는 코드를 얻고 난 후에 코드 상에 명확하게 드러나는 책임들을 올바른 위치로 이동시켜 보자!**
 
 단, 코드를 수정한 후에 동작이 바뀌어서는 안 된다. 캡슐화를 향상시키고, 응집도를 높이고, 결합도를 낮춰야 하지만 동작은 그대로 유지해야 한다.
 
 > [!tip]
 > 리팩터링이란 보이는 동작은 바꾸지 않은 채 내부 구조를 변경하는 것이다.
+
+책은 4장의 데이터 중심 코드를 이 방법으로 고친다. (pp. 167-174)
+
+1. 긴 메서드를 응집도 높은 작은 메서드로 나눈다. 응집도 높은 메서드는 변경되는 이유가 단 하나다.
+2. 나눈 메서드를 각 메서드가 사용하는 데이터를 가진 클래스로 옮긴다. 메서드 안에서 어떤 클래스의 접근자를 호출하는지 보면 옮길 곳을 알 수 있다.
 
 ## 읽으며 생각한 것
 
@@ -428,7 +508,7 @@ knot의 녹음 바는 `RecorderBar` 컴포넌트가 `useRecorderBar`를 쓰고, 
 
 ### 녹음 방식이 늘어난다면
 
-지금은 마이크 녹음과 화면 녹음이 있다. `useRecording` 안에서는 모드에 따라 분기한다.
+앞의 예시를 녹음 바에 대입해 봤다. 마이크 녹음과 화면 녹음이 있고, `useRecording` 안에서 모드에 따라 분기한다고 하자.
 
 ```ts
 function start(mode: RecordingMode) {
@@ -440,27 +520,19 @@ function start(mode: RecordingMode) {
 }
 ```
 
-카메라 녹음이 추가되면 `start`, `stop`, 정리하는 코드마다 분기를 하나씩 늘려야 한다. 녹음 방식마다 공통 계약을 가진 드라이버로 나눠 봤다.
+카메라 녹음이 추가되면 `start`, `stop`, 정리하는 코드마다 분기를 하나씩 늘려야 한다. 그래서 앞에서 만든 `recordingDrivers`에서 드라이버를 고르는 일은 녹음 페이지에 맡기고, 훅은 드라이버만 받게 했다.
 
-```ts
-interface RecordingDriver {
-  start(): Promise<MediaStream>;
-  stop(): void;
+```tsx
+function RecorderPage({ mode }: { mode: RecordingMode }) {
+  return <RecorderBar driver={recordingDrivers[mode]} />;
 }
 
-const recordingDrivers = {
-  microphone: microphoneDriver,
-  screen: screenDriver,
-  camera: cameraDriver,
-} satisfies Record<RecordingMode, RecordingDriver>;
-
-function useRecording(mode: RecordingMode) {
-  const driver = recordingDrivers[mode];
+function useRecording(driver: RecordingDriver) {
   // driver.start(), driver.stop()만 호출한다
 }
 ```
 
-`useRecording`은 이제 어떤 드라이버가 들어오는지 모른다. 바깥에서 드라이버를 골라 넣어 주기만 하면 된다. 전략 패턴과 의존성 주입을 함께 쓴 모양이 됐다.
+`useRecording`은 이제 어떤 드라이버가 들어오는지 모른다. 드라이버는 바깥에서 골라 넣어 준다. 전략 패턴과 의존성 주입을 함께 쓴 모양이 됐다.
 
 카메라가 추가될 때 바뀌는 곳과 그대로인 곳을 나눠 보면 이렇다.
 
