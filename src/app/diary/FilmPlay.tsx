@@ -211,7 +211,7 @@ export default function FilmPlay({ cue, links, onNext }: Props) {
       ref={dialog}
       id="story"
       className={s.film}
-      aria-label="우테코 일기 영상"
+      aria-label="우아한테크코스 영상"
       tabIndex={-1}
       onCancel={(e) => {
         e.preventDefault();

@@ -72,6 +72,11 @@
   transform: rotate(-2.5deg);
   white-space: nowrap;
 }
+/* 긴 이름은 글자만 조금 줄여 이름표 크기를 다른 책과 맞춥니다. */
+.tag[data-long] {
+  padding: 0.55em 0.8em 0.45em;
+  font-size: 13.5cqw;
+}
 .tag::before {
   content: '';
   position: absolute;
