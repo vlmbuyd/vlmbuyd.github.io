@@ -409,6 +409,10 @@
 .pquote p {
   font: 500 17px/34px var(--font-serif);
 }
+/* 문단 사이는 공책 한 줄을 비워, 글줄이 괘선에서 어긋나지 않게 합니다. */
+.pquote p + p {
+  margin-top: 34px;
+}
 .pquote figcaption {
   color: inherit;
   opacity: 0.72;
