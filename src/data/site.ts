@@ -47,7 +47,7 @@ export const NAV = [
   { href: '/projects', label: 'Projects', also: ['/portfolio'] as string[] },
   { href: '/posts', label: 'Posts', also: [] as string[] },
   { href: '/shelf', label: 'Shelf', also: ['/maps', '/diary'] as string[] },
-  { href: '/about', label: 'About', also: [] as string[] },
+  { href: '/about', label: 'About', also: ['/album'] as string[] },
 ] as const;
 
 /** 바닥글에서 보여 줄 전체 길 */
@@ -57,6 +57,7 @@ export const SITEMAP = [
   { href: '/posts', label: '글' },
   { href: '/shelf', label: '서재' },
   { href: '/about', label: '소개' },
+  { href: '/album', label: '사진첩' },
 ] as const;
 
 /**

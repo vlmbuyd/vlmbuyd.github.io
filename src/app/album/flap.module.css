@@ -1,0 +1,86 @@
+.flap {
+  display: inline-flex;
+}
+.cells {
+  display: inline-flex;
+  gap: 0.09em;
+}
+.gap {
+  width: 0.28em;
+}
+.slash {
+  height: 1.34em;
+  padding-inline: 0.12em;
+  line-height: 1.34em;
+  color: var(--text-3);
+}
+.cell {
+  position: relative;
+  display: inline-block;
+  min-width: 0.66em;
+  height: 1.34em;
+  line-height: 1.34em;
+  text-align: center;
+  perspective: 5em;
+}
+.size {
+  padding-inline: 0.12em;
+  visibility: hidden;
+}
+.top,
+.low {
+  position: absolute;
+  inset: 0 0 50%;
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: 0.14em 0.14em 0 0;
+}
+.low {
+  inset: 50% 0 0;
+  background: var(--surface);
+  border-radius: 0 0 0.14em 0.14em;
+}
+.top i,
+.low i {
+  position: absolute;
+  inset: 0 0 auto;
+  font-style: normal;
+}
+.low i {
+  top: -0.67em;
+}
+/* 접히는 자리의 가는 틈 */
+.low::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--bg);
+}
+.fall {
+  transform-origin: 50% 100%;
+  backface-visibility: hidden;
+  animation: fall 210ms var(--at) ease-in both;
+}
+.rise {
+  transform-origin: 50% 0;
+  backface-visibility: hidden;
+  animation: rise 340ms calc(var(--at) + 210ms) var(--ease) both;
+}
+@keyframes fall {
+  to {
+    transform: rotateX(-90deg);
+  }
+}
+@keyframes rise {
+  from {
+    transform: rotateX(90deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fall,
+  .rise {
+    animation-duration: 1ms;
+    animation-delay: 0ms;
+  }
+}

@@ -1,0 +1,301 @@
+.seat {
+  --r: 760px;
+  --tall: 112px;
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: 5;
+  width: min(100%, 790px);
+  height: var(--tall);
+  translate: -50% 0;
+  transition: height 720ms var(--ease);
+}
+.seat[data-photo] {
+  --tall: 124px;
+}
+.dial {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  clip-path: circle(var(--r) at 50% var(--r));
+  touch-action: none;
+  cursor: grab;
+}
+.dial:active {
+  cursor: grabbing;
+}
+.dial canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* 지금 고른 자리를 가리키는 점 */
+.point {
+  position: absolute;
+  left: 50%;
+  top: -13px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.views,
+.film {
+  position: absolute;
+  inset: 0;
+  transition: opacity 360ms var(--ease), transform 720ms var(--ease);
+}
+.views button,
+.film button {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform-origin: 0 var(--r);
+  will-change: transform;
+}
+.views button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 22px 14px 30px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  color: var(--text);
+}
+/* 링이 바뀌는 동안 이름은 옆으로 감겨 나가고 사진이 감겨 들어옵니다. */
+.seat[data-photo] .views,
+.seat:not([data-photo]) .film {
+  opacity: 0;
+  pointer-events: none;
+}
+.seat[data-photo] .views {
+  transform: rotate(-16deg);
+  transform-origin: 50% var(--r);
+}
+.seat:not([data-photo]) .film {
+  transform: rotate(16deg);
+  transform-origin: 50% var(--r);
+}
+.seat[data-photo] .views,
+.seat[data-photo] .plain {
+  visibility: hidden;
+  transition: opacity 260ms var(--ease), transform 520ms var(--ease), visibility 0s 300ms;
+}
+.plain {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  margin: 0;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--text-3);
+  pointer-events: none;
+  animation: soft 600ms 200ms var(--ease) both;
+}
+.dial[data-turn] .plain {
+  visibility: hidden; /* 돌리는 동안에는 이름과 설명이 어긋나 보이지 않게 숨깁니다 */
+}
+@keyframes soft {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* ── 사진을 꺼낸 동안 감겨 있는 필름 ── */
+.film button {
+  width: 42px;
+  height: 46px;
+  margin-top: 20px;
+  transform-origin: 0 calc(var(--r) - 20px);
+}
+.film img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 3px;
+  filter: brightness(0.62);
+  transition: filter var(--t-base) var(--ease);
+}
+.film button:hover img,
+.film button[data-on] img {
+  filter: none;
+}
+.foot {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  translate: -50% 0;
+  font: 400 15px/1 var(--font-serif);
+  transition: opacity 420ms var(--ease), transform 720ms var(--ease);
+}
+.seat:not([data-photo]) .foot {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(24px);
+}
+.close {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding-inline: 6px;
+  font: 600 13.5px/1 var(--font-sans);
+  letter-spacing: -0.03em;
+}
+.close i,
+.close i::after {
+  display: block;
+  width: 12px;
+  height: 1.5px;
+  background: currentColor;
+}
+.close i {
+  transform: rotate(45deg);
+  transition: transform 520ms var(--ease);
+}
+.close i::after {
+  content: '';
+  transform: rotate(-90deg);
+}
+.close:hover i {
+  transform: rotate(135deg);
+}
+
+/* ── 처음 온 사람에게 건네는 귀띔 ── */
+.nudge {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% + 22px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  color: var(--text);
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 500ms var(--ease), transform 700ms var(--ease);
+}
+.nudge[data-on] {
+  opacity: 1;
+  transform: none;
+}
+.nudge i {
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 1.5px 0 0 1.5px;
+  rotate: -45deg;
+}
+.nudge i:last-child {
+  rotate: 135deg;
+}
+.nudge[data-on] i {
+  animation: beckon 1.5s var(--ease-in-out) infinite alternate;
+}
+@keyframes beckon {
+  to {
+    transform: translate(-5px, -5px);
+    opacity: 0.35;
+  }
+}
+
+/* ── 키보드로 고를 때 ── */
+.keys {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.seat:has(.keys :focus-visible) .point {
+  outline: 1.5px dashed var(--accent);
+  outline-offset: 5px;
+}
+
+/* 네모 넷의 자리: 지도에 흩어진 점, 흐르는 줄, 겹친 달력, 고른 벽 */
+.mark {
+  position: relative;
+  width: 16px;
+  height: 16px;
+}
+.mark i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 1.5px;
+  background: currentColor;
+  transform: translate(var(--x, 0), var(--y, 0)) scale(var(--sx, 1), var(--sy, 1));
+  transition: transform 640ms var(--ease);
+}
+.mark i:nth-child(2) { transition-delay: 30ms; }
+.mark i:nth-child(3) { transition-delay: 60ms; }
+.mark i:nth-child(4) { transition-delay: 90ms; }
+.mark[data-mark='map'] i:nth-child(1) { --x: 0px; --y: 1px; --sx: 0.7; --sy: 0.7; }
+.mark[data-mark='map'] i:nth-child(2) { --x: 9px; --y: 0px; }
+.mark[data-mark='map'] i:nth-child(3) { --x: 4px; --y: 9px; --sx: 0.85; --sy: 0.85; }
+.mark[data-mark='map'] i:nth-child(4) { --x: 11px; --y: 10px; --sx: 0.55; --sy: 0.55; }
+.mark[data-mark='time'] i:nth-child(1) { --x: -2px; --y: 5px; --sx: 0.5; --sy: 1; }
+.mark[data-mark='time'] i:nth-child(2) { --x: 2.5px; --y: 5px; --sx: 0.5; --sy: 2.1; }
+.mark[data-mark='time'] i:nth-child(3) { --x: 7px; --y: 5px; --sx: 0.5; --sy: 1.4; }
+.mark[data-mark='time'] i:nth-child(4) { --x: 11.5px; --y: 5px; --sx: 0.5; --sy: 0.8; }
+.mark[data-mark='flip'] i:nth-child(1) { --x: 5px; --y: 7px; --sx: 2; --sy: 1.6; }
+.mark[data-mark='flip'] i:nth-child(2) { --x: 5px; --y: 0.5px; --sx: 1.7; --sy: 0.24; }
+.mark[data-mark='flip'] i:nth-child(3) { --x: 5px; --y: -2px; --sx: 1.4; --sy: 0.24; }
+.mark[data-mark='flip'] i:nth-child(4) { --x: 5px; --y: -2px; --sx: 1.4; --sy: 0; }
+.mark[data-mark='grid'] i:nth-child(1) { --x: 1px; --y: 1px; }
+.mark[data-mark='grid'] i:nth-child(2) { --x: 9px; --y: 1px; }
+.mark[data-mark='grid'] i:nth-child(3) { --x: 1px; --y: 9px; }
+.mark[data-mark='grid'] i:nth-child(4) { --x: 9px; --y: 9px; }
+/* 손을 올렸을 때와 골랐을 때의 움직임 */
+button:is(:hover, [data-on]) > .mark[data-mark='map'] i:nth-child(1) { --x: 1px; --y: 9px; }
+button:is(:hover, [data-on]) > .mark[data-mark='map'] i:nth-child(2) { --x: 2px; --y: 0px; }
+button:is(:hover, [data-on]) > .mark[data-mark='map'] i:nth-child(3) { --x: 10px; --y: 3px; }
+button:is(:hover, [data-on]) > .mark[data-mark='map'] i:nth-child(4) { --x: 9px; --y: 11px; }
+button:is(:hover, [data-on]) > .mark[data-mark='time'] i:nth-child(1) { --sy: 0.7; }
+button:is(:hover, [data-on]) > .mark[data-mark='time'] i:nth-child(2) { --sy: 1.3; }
+button:is(:hover, [data-on]) > .mark[data-mark='time'] i:nth-child(3) { --sy: 2.3; }
+button:is(:hover, [data-on]) > .mark[data-mark='time'] i:nth-child(4) { --sy: 1.4; }
+button:is(:hover, [data-on]) > .mark[data-mark='flip'] i:nth-child(1) { --y: 8px; --sy: 1.4; }
+button:is(:hover, [data-on]) > .mark[data-mark='flip'] i:nth-child(2) { --y: 1.5px; --sx: 2; }
+button:is(:hover, [data-on]) > .mark[data-mark='flip'] i:nth-child(3) { --y: -1.5px; --sx: 1.6; }
+button:is(:hover, [data-on]) > .mark[data-mark='grid'] i:nth-child(1) { --x: 0px; --y: 0px; }
+button:is(:hover, [data-on]) > .mark[data-mark='grid'] i:nth-child(2) { --x: 10px; --y: 2px; --sy: 1.6; }
+button:is(:hover, [data-on]) > .mark[data-mark='grid'] i:nth-child(3) { --x: 0px; --y: 8.5px; --sy: 1.6; }
+button:is(:hover, [data-on]) > .mark[data-mark='grid'] i:nth-child(4) { --x: 10px; --y: 10px; }
+
+@media (max-width: 639px) {
+  .seat {
+    --r: 440px;
+    --tall: 108px;
+  }
+  .views button {
+    padding: 21px 10px 30px;
+    font-size: 14.5px;
+  }
+  /* 좁은 화면에서는 나라 이름과 겹치지 않게 링 안의 설명 자리에서 귀띔합니다. */
+  .nudge {
+    bottom: 13px;
+    z-index: 1;
+    gap: 9px;
+    font-size: 12px;
+  }
+  .nudge[data-on] ~ .dial .plain {
+    visibility: hidden;
+  }
+}

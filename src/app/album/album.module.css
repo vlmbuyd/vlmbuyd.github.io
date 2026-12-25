@@ -1,0 +1,803 @@
+/* 블로그와 따로 선 화면입니다. 사진이 주인공이라 글자는 작게, 선은 가늘게 두고, 손글씨는 사진에 붙인 코멘트에만 씁니다. */
+.stage {
+  --side: clamp(20px, 3vw, 44px);
+  position: relative;
+  z-index: 45;
+  isolation: isolate;
+  container-type: inline-size;
+  height: 100svh;
+  margin-top: calc(-1 * var(--header-h));
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  color: var(--text);
+  background: var(--bg);
+}
+.stage[data-held] {
+  cursor: grabbing !important;
+}
+.ink,
+.sheets,
+.years,
+.notes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.years,
+.notes {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* ── 처음 들어올 때 세는 숫자 ── */
+.intro {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--bg);
+  pointer-events: none;
+  transition: opacity 700ms 160ms var(--ease);
+}
+.intro b {
+  font: 400 clamp(64px, 9vw, 132px)/1 var(--font-serif);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  transition: transform 760ms var(--ease-in-out), opacity 420ms var(--ease);
+}
+.stage[data-begun] .intro {
+  opacity: 0;
+}
+.stage[data-begun] .intro b {
+  opacity: 0;
+  transform: scale(1.7);
+}
+
+/* ── 사진 뒤로 크게 지나가는 해 ── */
+.years span {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  margin-top: -0.62em;
+  font: 400 clamp(150px, 27vw, 430px)/1 var(--font-serif);
+  letter-spacing: -0.04em;
+  color: var(--surface-2);
+  opacity: 0;
+  transition: opacity var(--t-base) var(--ease);
+  will-change: transform;
+}
+.years span[data-on='true'] {
+  opacity: 1;
+}
+.notes p {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-3);
+  opacity: 0;
+  transition: opacity 260ms var(--ease);
+  will-change: transform;
+}
+.notes p[data-on='true'] {
+  opacity: 1;
+}
+.notes em {
+  display: block;
+  max-width: 300px;
+  margin-top: 3px;
+  font: 400 21px/1.16 var(--font-hand);
+  color: var(--text);
+  word-break: keep-all;
+}
+
+/* ── 궤도 한가운데의 장소 이름 ── */
+.name {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 8.4svh);
+  translate: -50% -50%;
+  text-align: center;
+  white-space: nowrap;
+  transition: opacity 320ms var(--ease);
+}
+.name p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+  animation: rise 760ms 560ms var(--ease) both;
+}
+.name h2 {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0 2px;
+  font-size: clamp(44px, 6.4vw, 96px);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.06em;
+}
+.name h2 span {
+  overflow: hidden;
+}
+.name h2 i {
+  display: block;
+  font-style: normal;
+  animation: up 900ms var(--ease) both;
+}
+.name .degree {
+  font: 400 16px/1.2 var(--font-serif);
+  color: var(--text-3);
+  animation-delay: 700ms;
+}
+@keyframes up {
+  from {
+    transform: translateY(105%);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* ── 위쪽: 이름과 블로그로 가는 단추 ── */
+.head {
+  position: absolute;
+  left: var(--side);
+  top: 26px;
+  z-index: 2;
+  pointer-events: none;
+}
+.head h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.head p {
+  margin: 4px 0 0;
+  max-width: 300px;
+  font-size: 13px;
+  line-height: 1.55;
+  word-break: keep-all;
+  color: var(--text-2);
+  animation: rise 620ms var(--ease) both;
+}
+.back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  pointer-events: auto;
+  animation: rise 620ms 200ms var(--ease) both;
+}
+.exit {
+  position: absolute;
+  right: var(--side);
+  top: 16px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 5px 0 18px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  transition: color var(--t-base) var(--ease), scale 240ms var(--ease), opacity 400ms var(--ease);
+}
+/* 손을 올리면 밝은 색이 아래에서 둥글게 차오릅니다. */
+.exit::before {
+  content: '';
+  position: absolute;
+  left: -10%;
+  top: 100%;
+  width: 120%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 700ms var(--ease);
+}
+.exit:active {
+  scale: 0.96;
+}
+.roll {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  line-height: 1.5;
+}
+.roll b {
+  display: block;
+  font-weight: inherit;
+  transition: transform 520ms var(--ease);
+}
+.roll::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  transform: translateY(110%);
+  transition: transform 520ms var(--ease);
+}
+.out {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg);
+  transition: background var(--t-base) var(--ease), color var(--t-base) var(--ease);
+}
+.out svg {
+  grid-area: 1 / 1;
+  rotate: -45deg;
+  transition: transform 560ms var(--ease);
+}
+.out svg:first-child {
+  transform: translateX(-34px);
+}
+.stage :is(.out, .back, .pager, .more) svg {
+  width: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (hover: hover) {
+  .exit:hover {
+    color: var(--bg);
+  }
+  .exit:hover::before {
+    transform: translateY(-72%);
+  }
+  .exit:hover .roll b {
+    transform: translateY(-110%);
+  }
+  .exit:hover .roll::after {
+    transform: none;
+  }
+  .exit:hover .out {
+    background: var(--bg);
+    color: var(--text);
+  }
+  .exit:hover .out svg:first-child {
+    transform: none;
+  }
+  .exit:hover .out svg:last-child {
+    transform: translateX(34px);
+  }
+  .back:hover svg {
+    transform: translateX(-4px);
+  }
+}
+.back svg {
+  transition: transform 420ms var(--ease);
+}
+
+/* 보던 것을 바꾸는 동안 물러나는 글씨들 */
+.head,
+.countries,
+.zoom,
+.time,
+.pager,
+.name {
+  transition: opacity 420ms var(--ease), transform 720ms var(--ease), visibility 0s;
+}
+.stage[data-open] :is(.head, .countries, .zoom, .time, .pager, .name),
+.stage[data-leaving] :is(.head, .countries, .zoom, .time, .pager, .name, .exit),
+.stage[data-place] :is(.countries, .zoom),
+.stage:not([data-begun]) :is(.head, .exit) {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 260ms var(--ease), transform 480ms var(--ease), visibility 0s 260ms;
+}
+.stage[data-open] .head,
+.stage:not([data-begun]) .head {
+  transform: translateY(-14px);
+}
+.stage[data-open] :is(.countries, .time, .zoom),
+.stage[data-place] :is(.countries, .zoom) {
+  transform: translateY(18px);
+}
+.stage[data-leaving]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  animation: cover 460ms 120ms var(--ease) both;
+}
+@keyframes cover {
+  from {
+    opacity: 0;
+  }
+}
+.stage[data-view='grid'] .head {
+  transform: translateY(var(--roll, 0)); /* 벽과 함께 올라갑니다 */
+  transition: opacity 420ms var(--ease);
+}
+.stage[data-leaving] .ringSeat,
+.stage[data-mode]:not([data-begun]) .ringSeat {
+  opacity: 0;
+  transform: translateY(40px);
+}
+.ringSeat {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  transition: opacity 600ms var(--ease), transform 900ms var(--ease);
+}
+.ringSeat > * {
+  pointer-events: auto;
+}
+
+/* ── 지도 ── */
+.countries {
+  position: absolute;
+  left: var(--side);
+  bottom: 32px;
+  width: 190px;
+}
+.countries button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 42px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  color: var(--text-2);
+  animation: rise 700ms var(--ease) backwards;
+  transition: color var(--t-base) var(--ease), padding 520ms var(--ease), border-color var(--t-base) var(--ease);
+}
+.countries button:hover {
+  padding-left: 10px;
+  border-color: var(--text-2);
+  color: var(--text);
+}
+.countries button > span:last-child {
+  font: 400 15px/1 var(--font-serif);
+}
+.countries::before {
+  content: '';
+  position: absolute;
+  inset: -40px -60px -40px calc(-1 * var(--side));
+  z-index: -1;
+  background: radial-gradient(closest-side, var(--bg), transparent);
+  opacity: 0.8;
+  pointer-events: none;
+}
+.zoom {
+  position: absolute;
+  right: var(--side);
+  bottom: 32px;
+  display: grid;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+}
+.zoom button {
+  position: relative;
+  width: 42px;
+  height: 44px;
+  color: var(--text-2);
+  transition: color var(--t-base) var(--ease), scale 240ms var(--ease);
+}
+.zoom button:hover {
+  color: var(--text);
+}
+.zoom button:active {
+  scale: 0.86;
+}
+.zoom i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 13px;
+  height: 1.5px;
+  margin: -0.75px 0 0 -6.5px;
+  background: currentColor;
+  transition: transform 520ms var(--ease);
+}
+.zoom i:nth-child(2) {
+  transform: rotate(90deg);
+}
+.zoom button:hover i {
+  transform: scaleX(1.2);
+}
+.zoom button:hover i:nth-child(2) {
+  transform: rotate(90deg) scaleX(1.2);
+}
+
+/* ── 시간 ── */
+.time {
+  position: absolute;
+  left: var(--side);
+  right: var(--side);
+  bottom: 126px;
+  display: grid;
+  justify-items: center;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(18px);
+}
+.time[data-on] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.board {
+  position: absolute;
+  left: 0;
+  bottom: -92px;
+  font: 400 34px/1 var(--font-serif);
+}
+.ruler {
+  position: relative;
+  width: min(100%, 640px);
+  height: 40px;
+}
+.ruler > span {
+  position: absolute;
+  bottom: 6px;
+  width: 1.5px;
+  height: 28px;
+  margin-left: -0.75px;
+  background: var(--text);
+  transform-origin: 50% 100%;
+}
+.ruler > i {
+  position: absolute;
+  left: calc(var(--now, 1) * 100%);
+  bottom: -3px;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.ruler input {
+  position: absolute;
+  inset: 0 -8px;
+  width: calc(100% + 16px);
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.ruler:has(input:focus-visible) {
+  outline: 1.5px dashed var(--accent);
+  outline-offset: 6px;
+}
+.ruler img {
+  position: absolute;
+  bottom: 48px;
+  width: auto;
+  height: 84px;
+  max-width: 140px;
+  translate: -50% 0;
+  object-fit: cover;
+  pointer-events: none;
+  animation: peek 420ms var(--ease) both;
+}
+@keyframes peek {
+  from {
+    opacity: 0.4;
+    transform: scale(0.92);
+  }
+}
+.marks {
+  display: flex;
+  justify-content: space-between;
+  width: min(100% + 20px, 660px);
+  margin-inline: -10px;
+}
+.marks button {
+  min-height: 30px;
+  padding: 0 10px;
+  font: 400 14px/1 var(--font-serif);
+  color: var(--text-3);
+  transition: color var(--t-base) var(--ease);
+}
+.marks button:hover,
+.marks button[aria-pressed='true'] {
+  color: var(--text);
+}
+
+/* ── 달력 ── */
+.pager {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  translate: -50% 0;
+  font: 400 19px/1 var(--font-serif);
+  animation: rise 700ms 300ms var(--ease) backwards;
+}
+.pager button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: var(--text-2);
+  transition: color var(--t-base) var(--ease), scale 240ms var(--ease);
+}
+.pager button:hover {
+  color: var(--text);
+}
+.pager button:active {
+  scale: 0.86;
+}
+.pager button:disabled {
+  opacity: 0.22;
+}
+
+/* ── 꺼낸 사진 한 장 ── */
+.card {
+  position: absolute;
+  right: max(var(--side), calc((100vw - 1500px) / 2));
+  bottom: 134px;
+  z-index: 3;
+  width: 320px;
+  max-height: calc(100% - 226px);
+  overflow-y: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.card:focus {
+  outline: none;
+}
+.about p {
+  margin: 0;
+  overflow: hidden;
+  word-break: keep-all;
+}
+/* 줄마다 아래에서 밀려 올라옵니다. */
+.about i {
+  display: block;
+  font-style: normal;
+  animation: up 820ms var(--ease) both;
+}
+.about p:nth-child(1) i { animation-delay: 240ms; }
+.about p:nth-child(2) i { animation-delay: 300ms; }
+.about p:nth-child(3) i { animation-delay: 360ms; }
+.about p:nth-child(4) i { animation-delay: 420ms; }
+.about .where {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.055em;
+}
+.meta,
+.alt {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--text-2);
+}
+.about .note {
+  margin: 16px 0 10px;
+  font: 400 29px/1.24 var(--font-hand);
+  color: var(--text);
+}
+.about .alt {
+  margin-top: 8px;
+}
+.about .more {
+  margin-top: 14px;
+  overflow: visible;
+  animation: rise 700ms 520ms var(--ease) both;
+}
+.more a {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  background: linear-gradient(currentColor, currentColor) 0 calc(100% - 7px) / 100% 1px no-repeat;
+  transition: background-size 620ms var(--ease);
+}
+.more a:hover {
+  background-size: 0 1px;
+  background-position-x: 100%;
+}
+.more svg {
+  transition: transform 420ms var(--ease);
+}
+.more a:hover svg {
+  transform: translateX(5px);
+}
+
+/* ── 커서 곁의 이름표 ── */
+.cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 7;
+  pointer-events: none;
+}
+.cursor span {
+  display: block;
+  margin: 18px 0 0 16px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  color: var(--bg);
+  opacity: 0;
+  transform: scale(0.4);
+  transform-origin: 0 0;
+  transition: opacity 180ms var(--ease), transform 460ms var(--ease);
+}
+.cursor[data-on='true'] span {
+  opacity: 1;
+  transform: none;
+}
+
+/* ── 목록 ── */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stage[data-mode='stage'] .list,
+.stage[data-mode='wait'] .list {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.stage[data-mode='plain'] {
+  overflow-y: auto;
+  touch-action: auto;
+  padding: 110px var(--side) 80px;
+}
+.stage[data-mode='plain'] :is(.head, .exit) {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.stage[data-mode='plain'] :is(.countries, .zoom, .head p, .ink, .sheets, .notes, .years, .time, .cursor, .ringSeat) {
+  display: none;
+}
+.stage[data-mode='plain'] .list {
+  columns: 4 220px;
+  column-gap: 20px;
+}
+:global(html.no-js) .stage {
+  height: auto;
+  min-height: 100svh;
+  overflow: visible;
+  touch-action: auto;
+  padding: calc(var(--header-h) + 60px) var(--side) 80px;
+}
+:global(html.no-js) .stage > :not(.list) {
+  display: none;
+}
+:global(html.no-js) .stage .list {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  columns: 4 220px;
+  column-gap: 20px;
+}
+.list li {
+  break-inside: avoid;
+  margin-bottom: 20px;
+}
+.list button {
+  text-align: left;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.list img {
+  width: 100%;
+  height: auto;
+  margin-bottom: 6px;
+}
+
+@media (max-width: 1199px) {
+  .board {
+    display: none;
+  }
+  .countries,
+  .zoom {
+    bottom: 128px;
+  }
+}
+@media (max-width: 899px) {
+  .card {
+    inset: auto var(--side) 140px;
+    width: auto;
+    max-height: 168px;
+  }
+  .about .where {
+    font-size: 22px;
+  }
+  .about .note {
+    margin: 4px 0 2px;
+    font-size: 24px;
+  }
+  .about .alt,
+  .about .more {
+    margin-top: 0;
+  }
+}
+@media (max-width: 639px) {
+  .head {
+    top: 20px;
+  }
+  .head p {
+    max-width: 230px;
+    font-size: 12.5px;
+  }
+  .exit {
+    top: 12px;
+    height: 40px;
+    padding-left: 15px;
+    font-size: 13px;
+  }
+  .out {
+    width: 28px;
+    height: 28px;
+  }
+  .name {
+    top: calc(50% - 7svh);
+  }
+  .countries {
+    right: var(--side);
+    bottom: 126px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 18px;
+    width: auto;
+  }
+  .zoom {
+    display: none; /* 두 손가락으로 키우고 줄입니다 */
+  }
+  .time {
+    bottom: 124px;
+  }
+  .pager {
+    top: auto;
+    bottom: 126px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage *,
+  .stage *::before,
+  .stage *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+}

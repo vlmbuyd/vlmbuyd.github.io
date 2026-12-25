@@ -10,6 +10,7 @@ import { TRAITS } from '@/data/about';
 import copy from '@/data/page-copy.json';
 import { SKILLS } from '@/data/resume';
 import { SITE } from '@/data/site';
+import { getAlbum } from '@/lib/album';
 import { getArchive } from '@/lib/content';
 import { sheetUrl } from './puppet/sheets';
 import Cover from './Cover';
@@ -171,6 +172,10 @@ function Trait({ n }: { n: N }) {
   );
 }
 
+/** 사진첩으로 들어가는 문에 세워 둘 사진. 사진첩(content/album.yaml)에 있는 사진 가운데서 고릅니다. */
+const DOOR = ['/photos/review/mongolia-hill.webp', '/photos/diary-2024.webp', '/photos/wtc-level1-beach.webp', '/photos/review/mongolia-camel.webp', '/photos/diary/2023-05-27.webp', '/photos/diary-2025.webp', '/photos/diary/2023-04-17.webp'];
+const door = getAlbum().photos.filter((p) => DOOR.includes(p.src)).sort((a, b) => DOOR.indexOf(a.src) - DOOR.indexOf(b.src));
+
 const TOLD = ['knot', 'hanjari', 'ouch'];
 
 export default function AboutPage() {
@@ -246,6 +251,22 @@ export default function AboutPage() {
             걸어온 길 보기 <span className="arrow">→</span>
           </Link>
         </div>
+      </section>
+
+      <section className={clsx('wrap', s.album)} aria-labelledby="album-title">
+        <div className={s.albumHead} data-reveal="">
+          <h2 id="album-title">
+            <T field="사진첩 제목" />
+          </h2>
+          <Link href="/album" className="arrow-link" data-ph="about_album">
+            <T field="사진첩 단추" /> <span className="arrow">→</span>
+          </Link>
+        </div>
+        <Link href="/album" className={s.slices} aria-hidden="true" tabIndex={-1} data-ph="about_album" data-reveal="">
+          {door.map((p) => (
+            <img key={p.src} src={p.thumb} alt="" width={p.w} height={p.h} loading="lazy" decoding="async" />
+          ))}
+        </Link>
       </section>
 
       <NightClosing />

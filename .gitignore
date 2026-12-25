@@ -10,3 +10,6 @@ desktop/dist/
 desktop/ui/
 desktop/build/
 __pycache__/
+
+# 빌드할 때마다 만드는 사진첩의 작은 사진
+public/album/thumb/
