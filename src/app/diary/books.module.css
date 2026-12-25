@@ -59,7 +59,8 @@
   letter-spacing: 0.04em;
   opacity: 0.78;
 }
-/* 표지에 붙인 이름표. 찢은 종이 그림(scripts/paint/covers.py)에 연필로 적었습니다. */
+/* 표지에 붙인 이름표. 찢은 종이 그림(scripts/paint/covers.py)에 연필로 적었습니다.
+   기울인 칸에 filter 를 함께 걸면 Mac Chrome 이 글자를 그리지 않아서, 그림자는 글자 뒤의 종이(::before)에만 겁니다. */
 .tag {
   position: absolute;
   left: 17%;
@@ -68,10 +69,16 @@
   font-size: 15cqw;
   line-height: 1.1;
   color: #2b2722;
-  background: center / 100% 100% no-repeat;
-  filter: brightness(0.93) drop-shadow(0 1px 1px #0005) drop-shadow(0 3px 4px #0003);
   transform: rotate(-2.5deg);
   white-space: nowrap;
+}
+.tag::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--label) center / 100% 100% no-repeat;
+  filter: brightness(0.93) drop-shadow(0 1px 1px #0005) drop-shadow(0 3px 4px #0003);
 }
 .about {
   display: grid;

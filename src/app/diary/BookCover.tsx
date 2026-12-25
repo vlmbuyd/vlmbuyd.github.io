@@ -18,7 +18,7 @@ export default function BookCover({ book }: { book: DiaryBook }) {
           <img src={`/diary/cover-${book.id}.webp`} alt="" width={600} height={800} loading="lazy" decoding="async" />
         </div>
         <span className={s.when}>{day(book.from) + ' ~ ' + (book.until ? day(book.until) : '')}</span>
-        <span className={clsx(s.tag, 'hand')} style={{ backgroundImage: `url(/diary/label-${book.id}.webp)` }}>{book.name}</span>
+        <span className={clsx(s.tag, 'hand')} style={vars({ '--label': `url(/diary/label-${book.id}.webp)` })}>{book.name}</span>
       </div>
     </div>
   );

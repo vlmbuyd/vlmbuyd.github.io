@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { DIARY_BOOKS, inDiaryBook } from '../src/data/diaryBooks.ts';
 import { pageSource } from '../src/lib/pageEdit.ts';
@@ -31,4 +31,10 @@ test('책에서 고친 일기는 연도 페이지와 같은 파일에 저장된�
   assert.equal(pageSource(route, '2021-06-12').path, pageSource('/diary/2021/', '2021-06-12').path);
   assert.equal(pageSource(route, '2026-06-08'), undefined);
   assert.equal(pageSource('/diary/books/none/'), undefined);
+});
+
+test('표지 이름표에는 이름이 있고, 글자 칸에 filter 를 걸지 않는다', () => {
+  for (const book of DIARY_BOOKS) assert.ok(book.name.trim(), book.id);
+  const css = readFileSync('src/app/diary/books.module.css', 'utf8');
+  assert.doesNotMatch(css.match(/^\.tag \{[^}]*\}/m)[0], /filter:/);
 });
