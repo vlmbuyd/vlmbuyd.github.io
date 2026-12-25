@@ -11,6 +11,7 @@ import Screen from '@/components/Screen';
 import SectionHead from '@/components/SectionHead';
 import CaseRail from '@/components/cases/CaseRail';
 import CaseStudy, { CaseIndex, caseId } from '@/components/cases/CaseStudy';
+import Talks from '@/components/cases/Talks';
 import { activityOf, artFor, getProjects, projectParts } from '@/lib/content';
 import { renderMarkdown } from '@/lib/markdown';
 import { projectPdf } from '@/lib/pdf';
@@ -211,10 +212,29 @@ export default async function ProjectPage({ params }: Params) {
             <p>문제에서 결과까지의 흐름만 훑어봐도 됩니다. 더 궁금한 점은 사례 아래의 질문을 누르면 그 자리에서 펼쳐집니다.</p>
           </header>
           <CaseIndex items={cases.map((p) => ({ no: p.slug, title: p.title, kind: p.kind, number: p.numbers[0] }))} />
-          <CaseRail label="사례 목차" items={cases.map((p) => ({ id: caseId(p.slug), no: p.slug, label: p.short }))} />
+          <CaseRail label="사례 목차" items={[...cases.map((p) => ({ id: caseId(p.slug), no: p.slug, label: p.short })), ...(d.talks.length > 0 ? [{ id: 'talks', label: '논의 기록' }] : [])]} />
           {cases.map((p) => (
             <CaseStudy key={p.slug} project={project.id} part={p} no={p.slug} group={project.id} field={`parts.${p.n - 1}`} />
           ))}
+        </section>
+      )}
+
+      {d.talks.length > 0 && (
+        <section id="talks" className={clsx('wrap', s.cases)} aria-labelledby="talks-title">
+          <header className={s.casesHead}>
+            <span className={s.label}>논의와 결정</span>
+            <h2 id="talks-title">대안을 견주고 이렇게 정했습니다</h2>
+            {d.talksIntro && <p data-page-field="talksIntro">{lineBreaks(d.talksIntro)}</p>}
+          </header>
+          <Talks
+            talks={d.talks}
+            project={project.id}
+            field="talks"
+            caseOf={(see) => {
+              const part = cases.find((p) => p.slug === see);
+              return part && { label: part.short, href: `#${caseId(see)}` };
+            }}
+          />
         </section>
       )}
 

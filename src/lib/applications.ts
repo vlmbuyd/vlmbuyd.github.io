@@ -2,7 +2,7 @@
  * 회사별 지원 포트폴리오(content/applications)를 화면과 PDF 가 함께 쓰는 모양으로 풉니다.
  * 없는 사례나 질문을 가리키면 여기서 멈춰, 빈 페이지가 배포되지 않습니다.
  */
-import { getApplications, getProjects, projectParts, type Application, type PartQuestion, type Project, type ProjectPart } from './content';
+import { getApplications, getProjects, projectParts, type Application, type PartQuestion, type Project, type ProjectPart, type ProjectTalk } from './content';
 
 export type ResolvedCase = { no: string; ref: string; project: Project; part: ProjectPart; angle?: string; deep: PartQuestion[] };
 /** 같은 프로젝트의 사례를 이어서 묶은 것. 처음 보는 사람을 위해 묶음 앞에 프로젝트 소개를 둡니다. */
@@ -41,8 +41,13 @@ export function resolveApplication(app: Application) {
 
   const caseOf = (ref: string) => cases.find((c) => c.ref === ref) ?? fail(app, `${ref} 는 이 파일의 cases 에 없습니다.`);
   const fit = app.data.fit.map((f) => ({ ...f, cases: f.cases.map(caseOf) }));
+  const talks: ProjectTalk[] = app.data.talks.map((ref) => {
+    const [id, name] = ref.split('/');
+    const all = projectOf(id).data.talks;
+    return all.find((t) => t.id === name) ?? fail(app, `${ref} 논의 기록이 없습니다. 있는 기록: ${all.map((t) => `${id}/${t.id}`).join(', ')}`);
+  });
   const more = app.data.more.map((m) => ({ ...m, project: projectOf(m.ref) }));
-  return { cases, groups, fit, more };
+  return { cases, groups, fit, talks, more };
 }
 
 export const getApplication = (id: string) => getApplications().find((a) => a.id === id);

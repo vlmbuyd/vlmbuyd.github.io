@@ -10,6 +10,7 @@ import LinkIcon from '@/components/LinkIcon';
 import { lineBreaks } from '@/components/Lines';
 import CaseRail from '@/components/cases/CaseRail';
 import CaseStudy, { caseId } from '@/components/cases/CaseStudy';
+import Talks from '@/components/cases/Talks';
 import ProjectIntro from '@/components/cases/ProjectIntro';
 import { SITE } from '@/data/site';
 import { resolveApplication } from '@/lib/applications';
@@ -20,7 +21,7 @@ import s from './application.module.css';
 
 export default function ApplicationPage({ app }: { app: Application }) {
   const d = app.data;
-  const { cases, groups, fit, more } = resolveApplication(app);
+  const { cases, groups, fit, talks, more } = resolveApplication(app);
   const { github, linkedin, email } = SITE.links;
   return (
     <article className={clsx('wrap', s.page)}>
@@ -88,7 +89,7 @@ export default function ApplicationPage({ app }: { app: Application }) {
       )}
 
       <div className={s.cases}>
-        <CaseRail label="사례 목차" items={cases.map((c) => ({ id: caseId(c.no), no: c.no, label: c.part.short }))} />
+        <CaseRail label="사례 목차" items={cases.map((c) => ({ id: caseId(c.no), no: c.no, label: c.part.short })).concat(talks.length > 0 ? [{ id: 'talks', no: '', label: '논의 기록' }] : [])} />
         {groups.map((g) => (
           <div key={g.cases[0].ref}>
             <ProjectIntro project={g.project} />
@@ -98,6 +99,22 @@ export default function ApplicationPage({ app }: { app: Application }) {
           </div>
         ))}
       </div>
+
+      {talks.length > 0 && (
+        <section id="talks" className={s.section} aria-labelledby="talks-title">
+          <h2 id="talks-title" className={s.title}>
+            대안을 견주고 이렇게 정했습니다
+          </h2>
+          <Talks
+            talks={talks}
+            project={app.id}
+            caseOf={(see) => {
+              const c = cases.find((x) => x.part.slug === see);
+              return c && { label: c.part.short, href: `#${caseId(c.no)}` };
+            }}
+          />
+        </section>
+      )}
 
       {more.length > 0 && (
         <section className={s.section} aria-labelledby="more-title">

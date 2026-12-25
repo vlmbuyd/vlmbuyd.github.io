@@ -1,0 +1,242 @@
+.groups {
+  display: grid;
+  gap: var(--space-7);
+}
+.kind {
+  margin: 0 0 var(--space-2);
+  color: var(--text-2);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.talk {
+  border-top: 1px solid var(--line);
+  scroll-margin-top: calc(var(--header-h) + var(--space-5));
+}
+.talk:last-of-type {
+  border-bottom: 1px solid var(--line);
+}
+.row {
+  display: grid;
+  grid-template: 'proves number plus' auto 'title number plus' auto 'lead number plus' 1fr / minmax(0, 1fr) minmax(180px, 240px) 18px;
+  gap: 0 var(--space-6);
+  margin-inline: calc(var(--space-2) * -1);
+  padding: var(--space-5) var(--space-2);
+  transition: background-color var(--t-base) var(--ease);
+}
+.row:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+.proves {
+  grid-area: proves;
+  color: var(--accent-strong);
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.6;
+  letter-spacing: -0.015em;
+  word-break: keep-all;
+}
+.proves b {
+  margin-right: var(--space-2);
+  color: var(--text-3);
+  font-weight: 500;
+}
+.title {
+  grid-area: title;
+  margin: var(--space-1) 0 0;
+  font-size: clamp(18px, 1.8vw, 21px);
+  font-weight: 650;
+  line-height: 1.45;
+  letter-spacing: -0.04em;
+  word-break: keep-all;
+}
+.lead {
+  grid-area: lead;
+  max-width: 44em;
+  margin-top: var(--space-2);
+  color: var(--text-2);
+  font-size: 15.5px;
+  line-height: 1.7;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.number {
+  grid-area: number;
+  align-self: center;
+  display: grid;
+  gap: 2px;
+}
+.number strong {
+  color: var(--accent-strong);
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+.number small {
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.row > svg {
+  grid-area: plus;
+  align-self: center;
+}
+
+/* 펼친 자리 */
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--space-6) clamp(32px, 5vw, 64px);
+  align-items: start;
+  padding: var(--space-2) 0 var(--space-7);
+}
+.small {
+  margin: 0 0 var(--space-4);
+  color: var(--text-3);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.voices {
+  min-width: 0;
+  padding-top: var(--space-4);
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4) var(--space-5);
+  margin: var(--space-4) 0 0;
+}
+.numbers > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+.numbers dt {
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.55;
+  letter-spacing: -0.015em;
+  word-break: keep-all;
+}
+.numbers dd {
+  margin: 0;
+  color: var(--accent-strong);
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.04em;
+}
+.said {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.said li {
+  position: relative;
+  padding-left: var(--space-5);
+}
+/* 말한 차례대로 떠오릅니다. */
+@media (prefers-reduced-motion: no-preference) {
+  .talk[open] .said li {
+    animation: say 480ms var(--ease) calc(120ms + var(--k) * 90ms) backwards;
+  }
+}
+@keyframes say {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.line {
+  color: var(--accent);
+  --sketch-ink: var(--accent);
+  --sketch-width: 2;
+}
+.who {
+  margin: 0 0 var(--space-1);
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.who time {
+  margin-left: var(--space-2);
+  color: var(--text-3);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.mine blockquote {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.8;
+  letter-spacing: -0.015em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.mine blockquote::before {
+  content: '“';
+}
+.mine blockquote::after {
+  content: '”';
+}
+.other p:last-child {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.7;
+  letter-spacing: -0.015em;
+  word-break: keep-all;
+}
+.source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: var(--space-6) 0 0;
+  color: var(--text-3);
+  font-size: 14.5px;
+}
+.source a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-2);
+}
+.source a:is(:hover, :focus-visible) {
+  color: var(--accent-strong);
+}
+.note {
+  max-width: 48em;
+  margin: 0;
+  color: var(--text-3);
+  font-size: 13.5px;
+  line-height: 1.7;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+}
+
+@media (max-width: 900px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .row {
+    grid-template: 'proves plus' auto 'title plus' auto 'lead lead' auto 'number number' auto / minmax(0, 1fr) 18px;
+    gap: 0 var(--space-4);
+  }
+  .number {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px var(--space-2);
+    margin-top: var(--space-3);
+  }
+  .number strong {
+    font-size: 17px;
+  }
+}

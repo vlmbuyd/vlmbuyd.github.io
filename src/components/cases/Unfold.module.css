@@ -1,0 +1,34 @@
+.summary {
+  cursor: pointer;
+  list-style: none;
+}
+.summary::-webkit-details-marker {
+  display: none;
+}
+.plus {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  filter: url(#pencil);
+  transition: transform var(--t-base) var(--ease), stroke var(--t-fast) var(--ease);
+}
+.summary:is(:hover, :focus-visible) .plus {
+  stroke: var(--accent);
+}
+/* 펼치면 더하기가 돌아 닫는 표시가 됩니다. */
+.item[open]:not([data-closing]) .plus {
+  stroke: var(--accent);
+  transform: rotate(135deg);
+}
+.item[data-moving] .box {
+  overflow: clip;
+}
+.inner {
+  transition: opacity var(--t-fast) var(--ease);
+}
+.item[data-closing] .inner {
+  opacity: 0;
+}

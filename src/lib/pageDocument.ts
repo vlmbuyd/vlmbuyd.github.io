@@ -23,13 +23,14 @@ const labels: Record<string, string> = {
   highlights: '주요 경험', body: '설명', lead: '요약', caption: '사진 설명', line: '한 줄 평',
   points: '발표 요점', note: '설명', meta: '덧붙인 말', wrestled: '고민한 것', learned: '배운 것',
   found: '발견한 문제', action: '액션 아이템', result: '결과', text: '문장', why: '이유',
+  gain: '얻는 것', cost: '잃는 것', proves: '보여 주는 역량', talksIntro: '논의 기록 소개',
 };
 const sections: Record<string, string> = {
   highlights: '주요 경험', point: '한눈에 보기', features: '주요 기능', shots: '화면', talk: '발표',
-  parts: '구역', extras: '그 밖에 다듬은 일', records: '기록', chapters: '장', postGroups: '글 묶음', maps: '컨셉맵', thread: '토론',
+  parts: '구역', talks: '논의 기록', extras: '그 밖에 다듬은 일', records: '기록', chapters: '장', postGroups: '글 묶음', maps: '컨셉맵', thread: '토론',
 };
 const multiline = new Set(['summary', 'tagline', 'role', 'team', 'description', 'highlights', 'body', 'lead', 'caption',
-  'line', 'points', 'note', 'wrestled', 'learned', 'found', 'action', 'result', 'text', 'why']);
+  'line', 'points', 'note', 'wrestled', 'learned', 'found', 'action', 'result', 'text', 'why', 'gain', 'cost', 'talksIntro']);
 
 function copyDocument(text: string, page: string): PageDocument {
   const all = JSON.parse(text);

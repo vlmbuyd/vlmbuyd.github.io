@@ -9,7 +9,7 @@ import { SITE } from '@/data/site';
 import { applicationPath, applicationTitle, getApplication, pickQuestions, resolveApplication } from '@/lib/applications';
 import { getApplications, getProjects, projectParts } from '@/lib/content';
 import { applicationPdf, projectPdf } from '@/lib/pdf';
-import { ApplicationCover, CaseList, Demos, Facts, More, PaperCase, Shares, WebLink } from '../../Paper';
+import { ApplicationCover, CaseList, Demos, Facts, More, PaperCase, PaperTalks, Shares, WebLink } from '../../Paper';
 import s from '../../paper.module.css';
 
 export const dynamicParams = false;
@@ -43,6 +43,7 @@ function ProjectPaper({ id }: { id: string }) {
       {cases.map((p) => (
         <PaperCase key={p.slug} project={id} part={p} no={p.slug} deep={pickQuestions(p, p.deep)} />
       ))}
+      <PaperTalks talks={d.talks} path={`/projects/${id}/#talks`} />
       {d.extras.length > 0 && (
         <section className={s.keep}>
           <h2 className={s.h2}>그 밖에 다듬은 일</h2>
@@ -67,7 +68,7 @@ function ProjectPaper({ id }: { id: string }) {
 function ApplicationPaper({ id }: { id: string }) {
   const app = getApplication(id);
   if (!app) notFound();
-  const { cases, groups, fit, more } = resolveApplication(app);
+  const { cases, groups, fit, talks, more } = resolveApplication(app);
   return (
     <article className={s.paper} data-paper={applicationPdf(id)} data-title={`${applicationTitle(app)}, ${SITE.name}`}>
       <ApplicationCover app={app} fit={fit} cases={cases} path={applicationPath(id)} />
@@ -86,6 +87,7 @@ function ApplicationPaper({ id }: { id: string }) {
           ))}
         </div>
       ))}
+      <PaperTalks talks={talks} path={`${applicationPath(id)}#talks`} />
       <div className={s.sheet}>
         <More items={more} />
         <Shares app={app} />

@@ -14,6 +14,7 @@ cases:
   - { ref: knot/05 }
   - { ref: knot/04 }
   - { ref: knot/06 }
+talks: [knot/meeting-docs, knot/ab-test, knot/double-end, knot/logic-without-ui]
 more:
   - ref: hanjari
     title: 광고 없이 3,216명이 찾아온 동아리 플랫폼

@@ -71,6 +71,15 @@
 .options [data-mark] > span:last-child {
   padding-left: 1.4em;
 }
+.trade {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.1em 0.8em;
+}
+.trade b {
+  color: var(--text-3);
+  font-weight: 500;
+}
 .options [data-mark='drop'] strong {
   color: var(--text-2);
 }

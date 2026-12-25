@@ -286,6 +286,62 @@
   letter-spacing: -0.04em;
   white-space: nowrap;
 }
+/* 논의 기록 */
+.talk {
+  margin-top: 6mm;
+  break-inside: avoid;
+}
+.talk h3 {
+  margin-top: 0.6mm;
+  font-size: 13pt;
+  line-height: 1.4;
+  letter-spacing: -0.035em;
+}
+.talk .flow {
+  font-size: 9pt;
+}
+/* 견준 것을 나란히 놓아, 한 쪽에 기록 두 개가 들어갑니다. */
+.talk .flow > div {
+  padding-block: 0.55em;
+}
+.talk .flow ul {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6em 6mm;
+  align-items: start;
+}
+.talkEnd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 9mm;
+  align-items: center;
+  margin-top: 1mm;
+  padding: 2.4mm 4mm;
+  border-radius: 6px;
+  background: var(--bg-soft);
+}
+.talkEnd .numbers {
+  flex-wrap: nowrap;
+  gap: 6mm;
+  margin-top: 0 !important;
+}
+.talkEnd .numbers > div {
+  max-width: 30mm;
+}
+.proves {
+  margin-left: 0.6em;
+  color: var(--accent-strong);
+}
+.quote {
+  margin: 0;
+  padding-left: 4mm;
+  border-left: 1.5px solid var(--accent);
+  line-height: 1.7;
+}
+.quote footer {
+  margin-top: 1.5mm;
+  color: var(--text-2);
+  font-size: 8.6pt;
+}
 .qa {
   margin-top: 7mm;
 }

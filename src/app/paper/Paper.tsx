@@ -4,7 +4,8 @@ import CaseMedia, { isWide } from '@/components/cases/CaseMedia';
 import { lineBreaks } from '@/components/Lines';
 import { SITE } from '@/data/site';
 import type { ResolvedCase, resolveApplication } from '@/lib/applications';
-import { makePostFinder, type Application, type PartQuestion, type Project, type ProjectPart } from '@/lib/content';
+import { talkGroups } from '@/components/cases/Talks';
+import { makePostFinder, type Application, type PartQuestion, type Project, type ProjectPart, type ProjectTalk } from '@/lib/content';
 import { photoSize, renderMarkdown } from '@/lib/markdown';
 import s from './paper.module.css';
 
@@ -134,6 +135,50 @@ export async function PaperCase({ project, part, no, angle, deep }: { project: s
           </a>
         ))}
       </div>
+    </section>
+  );
+}
+
+/** 논의 기록. 종이에는 견준 것과, 그때 한 말 가운데 하나만 싣습니다. 나머지 대화는 웹에서 펼쳐 봅니다. */
+export function PaperTalks({ talks, path }: { talks: ProjectTalk[]; path: string }) {
+  if (talks.length === 0) return null;
+  return (
+    <section className={s.sheet}>
+      <h2 className={s.caseTitle}>대안을 견주고 이렇게 정했습니다</h2>
+      <WebLink path={path}>웹에서는 주고받은 말을 차례대로 펼쳐 볼 수 있습니다.</WebLink>
+      {talkGroups(talks).flatMap((g) =>
+        g.items.map((t) => {
+          const said = t.said.find((x) => 'quote' in x && x.print);
+          return (
+            <section key={t.id} className={s.talk}>
+              <p className={s.meta}>
+                {g.kind} <span className={s.proves}>{t.proves}</span>
+              </p>
+              <h3>{t.title}</h3>
+              <CaseFlow steps={t.flow} className={s.flow} />
+              <div className={s.talkEnd}>
+                {said && 'quote' in said && (
+                  <blockquote className={s.quote}>
+                    “{said.quote}”
+                    <footer>
+                      {t.source.href ? <a href={t.source.href}>{t.source.label}</a> : t.source.label}
+                      {said.at && `, ${said.at}`}
+                    </footer>
+                  </blockquote>
+                )}
+                <dl className={s.numbers}>
+                  {t.numbers.map((n) => (
+                    <div key={n.label}>
+                      <dt>{n.label}</dt>
+                      <dd>{n.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            </section>
+          );
+        }),
+      )}
     </section>
   );
 }

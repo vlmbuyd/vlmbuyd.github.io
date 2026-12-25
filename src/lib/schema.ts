@@ -118,12 +118,47 @@ const caseMedia = z.object({
  * 문제에서 결과까지 생각이 흘러간 순서 한 줄.
  * step 은 문제, 원인, 판단, 가설, 감수한 것, 결과처럼 짧은 이름표입니다.
  * 견준 것이 여럿이면 text 대신 options 에 적고, 고른 것은 mark: pick, 버린 것은 mark: drop 으로 표시합니다.
+ * 까닭은 why 한 문장으로 적거나, 얻는 것(gain)과 잃는 것(cost)으로 나눠 적습니다.
  */
+const flowOption = z
+  .object({ name: z.string(), mark: z.enum(['pick', 'drop']).optional(), why: z.string().optional(), gain: z.string().optional(), cost: z.string().optional() })
+  .refine((o) => (o.why ? !o.gain && !o.cost : !!o.gain && !!o.cost), 'why 하나만 적거나 gain 과 cost 를 함께 적어 주세요.');
 const flowStep = z.object({
   step: z.string(),
   text: z.string().optional(),
-  options: z.array(z.object({ name: z.string(), mark: z.enum(['pick', 'drop']).optional(), why: z.string() })).default([]),
+  options: z.array(flowOption).default([]),
 }).refine((f) => !!f.text !== f.options.length > 0, 'text 와 options 가운데 하나만 적어 주세요.');
+
+/**
+ * 회의나 코드 리뷰에서 대안을 견주고 정한 기록 하나. 접혀 있을 때는 lead 와 숫자만, 펼치면 견준 것과 실제로 한 말이 보입니다.
+ * 원문(quote)은 글쓴이의 말만 싣고, 팀원의 말은 이름 없이 역할(who)과 요약(gist)으로만 적습니다.
+ */
+const talk = z.object({
+  /** 주소(#talk-id)와 회사별 페이지가 가리키는 이름 */
+  id: z.string().regex(/^[a-z][a-z0-9-]*$/),
+  /** 제품 판단, 기술 토론처럼 묶음의 이름 */
+  kind: z.string(),
+  /** 이 기록이 보여 주는 역량 한 줄 */
+  proves: z.string(),
+  title: z.string(),
+  lead: z.string(),
+  numbers: z.array(z.object({ value: z.string(), label: z.string() })).min(1).max(2),
+  /** 쟁점, 견준 것, 정한 것, 그 뒤 */
+  flow: z.array(flowStep).min(3),
+  said: z
+    .array(
+      z.union([
+        /** at 은 녹음 시각, print 는 PDF 에 실을 말 */
+        z.object({ quote: z.string(), at: z.string().optional(), print: z.boolean().default(false) }).strict(),
+        z.object({ who: z.string(), gist: z.string(), at: z.string().optional() }).strict(),
+      ]),
+    )
+    .min(2)
+    .refine((all) => all.filter((x) => 'quote' in x && x.print).length === 1, 'PDF 에 실을 말(print: true)을 하나만 골라 주세요.'),
+  source: z.object({ label: z.string(), href: z.string().url().optional() }),
+  /** 이어지는 사례 번호(03) */
+  see: z.string().regex(/^\d{2}$/).optional(),
+});
 
 export const projectSchema = z.object({
   title: z.string(),
@@ -188,6 +223,9 @@ export const projectSchema = z.object({
       }),
     )
     .default([]),
+  /** 논의 기록을 어디서 어떻게 골랐는지 알리는 한두 문장 */
+  talksIntro: z.string().optional(),
+  talks: z.array(talk).default([]),
   /** 사례로 다루지 않았지만 함께 한 일 */
   extras: z.array(z.object({ text: z.string(), links: z.array(z.object({ label: z.string(), href: z.string() })).default([]) })).default([]),
 });
@@ -223,6 +261,8 @@ export const applicationSchema = z.object({
       }),
     )
     .min(1),
+  /** 함께 보여 줄 논의 기록. 프로젝트/기록 이름으로 적습니다. 예: knot/ab-test */
+  talks: z.array(z.string().regex(/^[a-z0-9-]+\/[a-z][a-z0-9-]*$/)).default([]),
   /** 사례로 풀지 않고 짧게 소개할 프로젝트. ref 는 content/projects 의 파일 이름입니다. */
   more: z
     .array(z.object({ ref: z.string(), title: z.string(), points: z.array(z.string()).min(1), numbers: z.array(z.object({ value: z.string(), label: z.string() })).max(3).default([]) }))

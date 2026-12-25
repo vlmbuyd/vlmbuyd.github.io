@@ -3,6 +3,7 @@
  *   npm run apply:check            모든 파일
  *   npm run apply:check -- daangn  한 파일
  * 막음: 없는 사례나 질문, 프로젝트 파일에 없는 숫자, 전화번호, 채우지 않은 자리, 쓰지 않기로 한 문장 부호
+ * 논의 기록(talks)은 프로젝트 파일에서 함께 봅니다. 팀원 이름이 원문에 남았는지는 사람이 읽어 확인합니다.
  * 살펴볼 것: PDF 에서 넘치기 쉬운 긴 문단, 사례로 이어지지 않은 답, 사례 수
  */
 import fs from 'node:fs';
@@ -69,6 +70,7 @@ export function checkText(id, data) {
     if ((c.angle?.length ?? 0) > 190) warnings.push(`cases ${c.ref}: angle 이 ${c.angle.length}자입니다.`);
   });
   if (data.company && data.cases.length > 4) warnings.push(`사례가 ${data.cases.length}개입니다. 회사별 페이지는 공고에 맞는 서너 개가 읽기 좋습니다.`);
+  if (data.company && data.talks.length > 3) warnings.push(`논의 기록이 ${data.talks.length}개입니다. 회사별 페이지에는 두세 개가 읽기 좋습니다.`);
   if (data.company && data.fit.length === 0) warnings.push('fit 이 비어 있습니다. 공고 문장과 경험을 이어 주면 읽는 사람이 바로 판단할 수 있습니다.');
   if (data.company && !data.jd) warnings.push('jd(공고 주소)가 없습니다.');
   return { id, errors, warnings };

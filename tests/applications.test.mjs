@@ -5,9 +5,9 @@ import fs from 'node:fs';
 import matter from 'gray-matter';
 import { applicationSchema } from '../src/lib/schema.ts';
 import { getProjects, projectParts } from '../src/lib/content.ts';
-import { pickQuestions } from '../src/lib/applications.ts';
+import { pickQuestions, resolveApplication } from '../src/lib/applications.ts';
 import { applicationIds, checkApplication, checkText } from '../skills/job-portfolio/scripts/check.mjs';
-import { availableCases, draft } from '../skills/job-portfolio/scripts/new.mjs';
+import { availableCases, availableTalks, draft } from '../skills/job-portfolio/scripts/new.mjs';
 
 const load = (id) => applicationSchema.parse(matter(fs.readFileSync(`content/applications/${id}.md`, 'utf8')).data);
 
@@ -44,6 +44,18 @@ test('사례는 문제에서 시작해 결과로 끝난다', () => {
   }
 });
 
+test('논의 기록은 고른 것과 버린 것의 득실을 함께 적고, 회사별 페이지는 있는 기록만 가리킨다', () => {
+  const talks = availableTalks();
+  assert.equal(new Set(talks.map((t) => t.ref)).size, talks.length);
+  for (const t of talks) {
+    const options = t.flow.flatMap((f) => f.options);
+    assert.ok(options.some((o) => o.mark === 'pick') && options.some((o) => o.mark === 'drop'), t.ref);
+    assert.ok(options.every((o) => o.gain && o.cost), t.ref);
+  }
+  const data = { ...load('base'), talks: ['knot/nothing-here'] };
+  assert.throws(() => resolveApplication({ id: 'x', data, body: '' }), /논의 기록이 없습니다/);
+});
+
 test('새 초안은 배포되지 않고, 다 채우기 전에는 검사를 통과하지 못한다', () => {
   const text = draft({ company: '새 회사', position: 'Frontend', jd: 'https://example.com/jobs/1', from: fs.readFileSync('content/applications/base.md', 'utf8') });
   const data = applicationSchema.parse(matter(text).data);
@@ -51,4 +63,5 @@ test('새 초안은 배포되지 않고, 다 채우기 전에는 검사를 통�
   assert.ok(data.more.length && data.shares.length && data.intro.length);
   assert.match(checkText('new', data).errors.join('\n'), /채우지 않은 자리/);
   for (const c of availableCases()) assert.ok(text.includes(`# ${c.ref} `), c.ref);
+  for (const t of availableTalks()) assert.ok(text.includes(`# ${t.ref} `), t.ref);
 });

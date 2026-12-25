@@ -31,7 +31,7 @@ export default function CaseFlow({ steps, field, className }: { steps: ProjectPa
       {steps.map((f, k) => {
         const at = field && `${field}.flow.${k}`;
         return (
-          <div key={f.step + k} className={clsx(s.step, f.step === '결과' && s.result)}>
+          <div key={f.step + k} className={clsx(s.step, ['결과', '정한 것'].includes(f.step) && s.result)}>
             <dt>{f.step}</dt>
             <dd>
               {f.text && <p data-page-field={at && `${at}.text`}>{lineBreaks(f.text)}</p>}
@@ -43,7 +43,16 @@ export default function CaseFlow({ steps, field, className }: { steps: ProjectPa
                         <Mark mark={o.mark} step={f.step} />
                         {o.name}
                       </strong>
-                      <span data-page-field={at && `${at}.options.${j}.why`}>{lineBreaks(o.why)}</span>
+                      {o.why ? (
+                        <span data-page-field={at && `${at}.options.${j}.why`}>{lineBreaks(o.why)}</span>
+                      ) : (
+                        <span className={s.trade}>
+                          <b>얻는 것</b>
+                          <span data-page-field={at && `${at}.options.${j}.gain`}>{o.gain}</span>
+                          <b>잃는 것</b>
+                          <span data-page-field={at && `${at}.options.${j}.cost`}>{o.cost}</span>
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
