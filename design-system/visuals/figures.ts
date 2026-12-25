@@ -287,7 +287,6 @@ function layoutDecision(spec: Of<'decision'>, s: Scene) {
   const vgap = 58;
   let y = PAD + (spec.steps[0].loop ? 26 : 0);
   const mark = (t: TextItem, on: string) => {
-    t.knockout = true;
     t.on = on;
     s.texts.push(t);
   };
@@ -347,6 +346,7 @@ function layoutSequence(spec: Of<'sequence'>, s: Scene) {
   });
   y = headBottom + 24;
   const lifeTop = headBottom + 9;
+  const labels: TextItem[] = [];
   spec.steps.forEach((st, k) => {
     const a = at.get(st.from) ?? 0;
     const str = spec.numbered ? `${k + 1}. ${st.label}` : st.label;
@@ -370,13 +370,24 @@ function layoutSequence(spec: Of<'sequence'>, s: Scene) {
     const dir = Math.sign(xb - xa);
     const span = Math.abs(xb - xa);
     const t = textItem(str, { size: BODY, maxW: Math.max(span + 8, 120), x: (xa + xb) / 2, y });
-    t.knockout = true;
     s.texts.push(t);
+    labels.push(t);
     y = t.y + t.h + 9;
     s.paths.push({ id: `e${k}`, ...arrowPath(xa + dir * 5, y, xb - dir * 6, y + 2, dir * 0.012), dash: st.dash, accent: hot });
     y += 24;
   });
-  spec.actors.forEach((_, i) => s.paths.unshift(line(`life${i}`, `M${P(cx(i), lifeTop)} L${P(cx(i) + 1, y - 2)}`, { dash: true, weight: 0.6, faded: true, under: true })));
+  // 세로줄은 글자를 만나면 끊었다가 다시 잇습니다. 바탕색을 깔면 종이 결 위에 네모가 비칩니다.
+  spec.actors.forEach((_, i) => {
+    const x = cx(i);
+    let from = lifeTop;
+    let d = '';
+    for (const t of labels.filter((l) => l.x - 4 < x && l.x + l.w + 4 > x)) {
+      if (t.y - 5 > from) d += `M${P(x, from)} L${P(x, t.y - 5)} `;
+      from = t.y + t.h + 4;
+    }
+    d += `M${P(x, from)} L${P(x + 1, y - 2)}`;
+    s.paths.unshift(line(`life${i}`, d, { dash: true, weight: 0.6, faded: true, under: true }));
+  });
   s.height = y + PAD - 6;
 }
 
