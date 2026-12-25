@@ -2,6 +2,8 @@ export type AlbumPlace = { id: string; name: string; country: string; at: [lat: 
 export type AlbumPhoto = {
   src: string;
   thumb: string;
+  /** 밀착 인화지(public/album/mini-번호.webp)에서의 자리: 번호, 왼쪽, 위, 너비, 높이 */
+  mini: [number, number, number, number, number];
   w: number;
   h: number;
   color: [number, number, number];
@@ -17,8 +19,18 @@ export type AlbumPhoto = {
 };
 export type AlbumData = { places: AlbumPlace[]; photos: AlbumPhoto[] };
 
+/** 밀착 인화지 한 변(px). scripts/album-photos.mjs 와 같아야 합니다. */
+export const MINI = 1536;
+
 export const VIEWS = ['map', 'time', 'flip', 'grid'] as const;
 export type View = (typeof VIEWS)[number];
+
+/** 모두 보기에서 사진을 나누는 기준 */
+export const GROUPS = ['time', 'country', 'place'] as const;
+export type GroupBy = (typeof GROUPS)[number];
+
+/** 펼쳐 놓은 한 묶음: 어느 달, 어느 곳, 어느 해, 어느 나라 */
+export type Room = { kind: 'month' | 'place' | 'time' | 'country'; key: string; name: string; sub: string; photos: number[]; /** 이어서 볼 다음 묶음의 이름 */ next?: string };
 
 export function dateLabel(date?: string) {
   if (!date) return '';

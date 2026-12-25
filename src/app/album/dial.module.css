@@ -5,7 +5,7 @@
   left: 50%;
   bottom: 0;
   z-index: 5;
-  width: min(100%, 790px);
+  width: min(100%, 850px);
   height: var(--tall);
   translate: -50% 0;
   transition: height 720ms var(--ease);
@@ -61,8 +61,7 @@
   gap: 6px;
   padding: 22px 14px 30px;
   font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.035em;
+  font-weight: 500;
   white-space: nowrap;
   color: var(--text);
 }
@@ -119,12 +118,12 @@
   height: 100%;
   object-fit: cover;
   border-radius: 3px;
-  filter: brightness(0.62);
-  transition: filter var(--t-base) var(--ease);
+  opacity: 0.55;
+  transition: opacity var(--t-base) var(--ease);
 }
 .film button:hover img,
 .film button[data-on] img {
-  filter: none;
+  opacity: 1;
 }
 .foot {
   position: absolute;
@@ -134,7 +133,8 @@
   align-items: center;
   gap: 16px;
   translate: -50% 0;
-  font: 400 15px/1 var(--font-serif);
+  font-size: 12.5px;
+  line-height: 1;
   transition: opacity 420ms var(--ease), transform 720ms var(--ease);
 }
 .seat:not([data-photo]) .foot {
@@ -148,8 +148,8 @@
   gap: 9px;
   min-height: 40px;
   padding-inline: 6px;
-  font: 600 13.5px/1 var(--font-sans);
-  letter-spacing: -0.03em;
+  font-size: 13.5px;
+  line-height: 1;
 }
 .close i,
 .close i::after {
@@ -180,8 +180,7 @@
   justify-content: center;
   gap: 14px;
   font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-weight: 500;
   white-space: nowrap;
   color: var(--text);
   opacity: 0;

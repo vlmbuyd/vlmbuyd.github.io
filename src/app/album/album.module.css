@@ -1,4 +1,8 @@
-/* 블로그와 따로 선 화면입니다. 사진이 주인공이라 글자는 작게, 선은 가늘게 두고, 손글씨는 사진에 붙인 코멘트에만 씁니다. */
+/*
+ * 블로그와 따로 선 화면입니다. 사진이 주인공이라 글자는 작게, 선은 가늘게 둡니다. 글꼴은 하는 일로 나눕니다.
+ * 이름(장소, 달, 해, 묶음)은 명조로 크게, 단추와 안내와 숫자는 Pretendard 로 작게, 손글씨는 글쓴이가 쓴 코멘트에만 씁니다.
+ * 명조는 20px 보다 작게 쓰지 않습니다. 작은 숫자는 자리가 흔들리지 않게 너비를 맞춥니다(tabular-nums).
+ */
 .stage {
   --side: clamp(20px, 3vw, 44px);
   position: relative;
@@ -11,12 +15,16 @@
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
   color: var(--text);
   background: var(--bg);
 }
 .stage[data-held] {
   cursor: grabbing !important;
 }
+.ground,
 .ink,
 .sheets,
 .years,
@@ -29,7 +37,41 @@
 .years,
 .notes {
   overflow: hidden;
+}
+.years,
+.notes,
+.ink,
+.ground {
   pointer-events: none;
+}
+/* 꺼낸 사진의 색이 물결처럼 차오르는 배경. 옮기기만 하므로 사진을 다시 그리지 않습니다. */
+.wash {
+  --wash: var(--bg);
+  position: absolute;
+  inset: 0;
+  background: var(--wash);
+  transform: translateY(calc(100% + 11svh));
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 900ms var(--ease-in-out), background 640ms var(--ease), visibility 0s 900ms;
+}
+.wash[data-on] {
+  transform: none;
+  visibility: visible;
+  transition: transform 1050ms var(--ease-in-out), background 640ms var(--ease), visibility 0s;
+}
+.wash svg {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% - 1px);
+  width: 200%;
+  max-width: none;
+  height: 10svh;
+  fill: var(--wash);
+  transition: transform 1400ms var(--ease-in-out), fill 640ms var(--ease);
+}
+.wash[data-on] svg {
+  transform: translateX(-50%);
 }
 
 /* ── 처음 들어올 때 세는 숫자 ── */
@@ -68,11 +110,14 @@
   letter-spacing: -0.04em;
   color: var(--surface-2);
   opacity: 0;
-  transition: opacity var(--t-base) var(--ease);
-  will-change: transform;
+  visibility: hidden;
+  transition: opacity var(--t-base) var(--ease), visibility 0s var(--t-base);
 }
 .years span[data-on='true'] {
   opacity: 1;
+  visibility: visible;
+  transition: opacity var(--t-base) var(--ease);
+  will-change: transform;
 }
 .notes p {
   position: absolute;
@@ -83,11 +128,14 @@
   line-height: 1.4;
   color: var(--text-3);
   opacity: 0;
-  transition: opacity 260ms var(--ease);
-  will-change: transform;
+  visibility: hidden;
+  transition: opacity 260ms var(--ease), visibility 0s 260ms;
 }
 .notes p[data-on='true'] {
   opacity: 1;
+  visibility: visible;
+  transition: opacity 260ms var(--ease);
+  will-change: transform;
 }
 .notes em {
   display: block;
@@ -98,44 +146,74 @@
   word-break: keep-all;
 }
 
-/* ── 궤도 한가운데의 장소 이름 ── */
-.name {
+/* ── 펼친 묶음의 이름과 다음 묶음 ── */
+.room {
   position: absolute;
-  left: 50%;
-  top: calc(50% - 8.4svh);
-  translate: -50% -50%;
-  text-align: center;
-  white-space: nowrap;
+  left: max(var(--side), calc((100cqw - 1480px) / 2));
+  top: clamp(104px, 14svh, 140px);
+  max-width: calc(100% - var(--side) * 2);
   transition: opacity 320ms var(--ease);
 }
-.name p {
-  margin: 0;
-  font-size: 13px;
-  color: var(--text-2);
-  animation: rise 760ms 560ms var(--ease) both;
-}
-.name h2 {
+.room h2 {
   display: flex;
-  justify-content: center;
-  margin: 4px 0 2px;
-  font-size: clamp(44px, 6.4vw, 96px);
-  font-weight: 700;
-  line-height: 1.16;
-  letter-spacing: -0.06em;
+  flex-wrap: wrap;
+  margin: 0 0 6px -0.04em;
+  font: 400 clamp(52px, 9.2cqw, 140px)/1.12 var(--font-serif);
+  font-variant-numeric: normal;
+  letter-spacing: -0.045em;
 }
-.name h2 span {
+.room h2 span {
+  margin-inline: -0.06em;
+  padding-inline: 0.06em;
   overflow: hidden;
 }
-.name h2 i {
+.room h2 i {
   display: block;
   font-style: normal;
   animation: up 900ms var(--ease) both;
 }
-.name .degree {
-  font: 400 16px/1.2 var(--font-serif);
-  color: var(--text-3);
-  animation-delay: 700ms;
+.room p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-2);
+  animation: rise 760ms 460ms var(--ease) both;
 }
+.room .degree {
+  color: var(--text-3);
+}
+.tail {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.tail button {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 14px;
+  padding: 14px 24px;
+  text-align: left;
+  pointer-events: auto;
+}
+.tail span {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.tail b {
+  font: 400 clamp(30px, 3.4vw, 48px)/1.3 var(--font-serif);
+  letter-spacing: -0.035em;
+}
+.tail svg {
+  transition: transform 420ms var(--ease);
+}
+.tail button:hover svg {
+  transform: translateX(8px);
+}
+
 @keyframes up {
   from {
     transform: translateY(105%);
@@ -158,18 +236,32 @@
 }
 .head h1 {
   margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.04em;
+  font: 400 22px/1.3 var(--font-serif);
+  letter-spacing: -0.035em;
 }
 .head p {
-  margin: 4px 0 0;
-  max-width: 300px;
+  margin: 5px 0 0;
+  max-width: 360px;
   font-size: 13px;
   line-height: 1.55;
   word-break: keep-all;
   color: var(--text-2);
   animation: rise 620ms var(--ease) both;
+}
+.stage[data-room] .head::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 104px;
+  background: linear-gradient(var(--bg) 12%, transparent);
+  opacity: 0.86;
+  animation: fade 600ms var(--ease) backwards;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
 }
 .back {
   display: flex;
@@ -177,8 +269,7 @@
   gap: 8px;
   min-height: 40px;
   font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-weight: 500;
   pointer-events: auto;
   animation: rise 620ms 200ms var(--ease) both;
 }
@@ -197,8 +288,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--bg) 78%, transparent);
   font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-weight: 500;
   transition: color var(--t-base) var(--ease), scale 240ms var(--ease), opacity 400ms var(--ease);
 }
 /* 손을 올리면 밝은 색이 아래에서 둥글게 차오릅니다. */
@@ -254,7 +344,7 @@
 .out svg:first-child {
   transform: translateX(-34px);
 }
-.stage :is(.out, .back, .pager, .more) svg {
+.stage :is(.out, .back, .pager, .more, .tail, .globe) svg {
   width: 17px;
   fill: none;
   stroke: currentColor;
@@ -296,15 +386,19 @@
 /* 보던 것을 바꾸는 동안 물러나는 글씨들 */
 .head,
 .countries,
-.zoom,
+.lens,
 .time,
 .pager,
-.name {
+.months,
+.by,
+.wall button,
+.room,
+.tail {
   transition: opacity 420ms var(--ease), transform 720ms var(--ease), visibility 0s;
 }
-.stage[data-open] :is(.head, .countries, .zoom, .time, .pager, .name),
-.stage[data-leaving] :is(.head, .countries, .zoom, .time, .pager, .name, .exit),
-.stage[data-place] :is(.countries, .zoom),
+.stage[data-open] :is(.head, .countries, .lens, .time, .pager, .months, .by, .wall button, .room, .tail),
+.stage[data-leaving] :is(.head, .countries, .lens, .time, .pager, .months, .by, .wall button, .room, .tail, .exit),
+.stage[data-room] :is(.countries, .lens, .time, .by, .wall button),
 .stage:not([data-begun]) :is(.head, .exit) {
   opacity: 0;
   visibility: hidden;
@@ -314,8 +408,8 @@
 .stage:not([data-begun]) .head {
   transform: translateY(-14px);
 }
-.stage[data-open] :is(.countries, .time, .zoom),
-.stage[data-place] :is(.countries, .zoom) {
+.stage[data-open] :is(.countries, .time, .lens),
+.stage[data-room] :is(.countries, .time, .lens) {
   transform: translateY(18px);
 }
 .stage[data-leaving]::after {
@@ -329,10 +423,6 @@
   from {
     opacity: 0;
   }
-}
-.stage[data-view='grid'] .head {
-  transform: translateY(var(--roll, 0)); /* 벽과 함께 올라갑니다 */
-  transition: opacity 420ms var(--ease);
 }
 .stage[data-leaving] .ringSeat,
 .stage[data-mode]:not([data-begun]) .ringSeat {
@@ -366,7 +456,6 @@
   border-top: 1px solid var(--line);
   font-size: 14px;
   font-weight: 500;
-  letter-spacing: -0.025em;
   color: var(--text-2);
   animation: rise 700ms var(--ease) backwards;
   transition: color var(--t-base) var(--ease), padding 520ms var(--ease), border-color var(--t-base) var(--ease);
@@ -377,7 +466,7 @@
   color: var(--text);
 }
 .countries button > span:last-child {
-  font: 400 15px/1 var(--font-serif);
+  font-size: 12.5px;
 }
 .countries::before {
   content: '';
@@ -388,13 +477,52 @@
   opacity: 0.8;
   pointer-events: none;
 }
-.zoom {
+.lens {
   position: absolute;
   right: var(--side);
   bottom: 32px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.globe {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 44px;
+  padding: 0 18px 0 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  font-size: 14px;
+  font-weight: 500;
+  transition: border-color var(--t-base) var(--ease), scale 240ms var(--ease);
+}
+.globe:hover {
+  border-color: var(--text-2);
+}
+.globe:active {
+  scale: 0.96;
+}
+.stage .globe svg {
+  width: 22px;
+}
+.globe :is(rect, ellipse) {
+  transition: rx 620ms var(--ease), transform 620ms var(--ease);
+  transform-origin: 50% 50%;
+}
+/* 누르면 바뀔 모습을 미리 보여 줍니다. 지구본일 때는 펴진 지도로 바뀝니다. */
+.globe svg[data-on] rect {
+  rx: 2px;
+}
+.globe svg:not([data-on]) rect {
+  transform: scale(0.765, 1);
+}
+.zoom {
   display: grid;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
 }
 .zoom button {
   position: relative;
@@ -446,34 +574,30 @@
   visibility: visible;
   transform: none;
 }
-.board {
-  position: absolute;
-  left: 0;
-  bottom: -92px;
-  font: 400 34px/1 var(--font-serif);
-}
 .ruler {
   position: relative;
   width: min(100%, 640px);
-  height: 40px;
+  height: 34px;
 }
 .ruler > span {
   position: absolute;
-  bottom: 6px;
-  width: 1.5px;
-  height: 28px;
-  margin-left: -0.75px;
-  background: var(--text);
-  transform-origin: 50% 100%;
+  bottom: 8px;
+  width: 1px;
+  height: 9px;
+  background: var(--text-3);
+  transition: height 320ms var(--ease);
 }
-.ruler > i {
+.ruler:hover > span {
+  height: 14px;
+}
+.ruler > b {
   position: absolute;
-  left: calc(var(--now, 1) * 100%);
-  bottom: -3px;
-  width: 5px;
-  height: 5px;
-  margin-left: -2.5px;
-  border-radius: 50%;
+  left: 0;
+  bottom: 5px;
+  width: 2px;
+  height: 24px;
+  margin-left: -0.5px;
+  border-radius: 2px;
   background: var(--accent);
 }
 .ruler input {
@@ -515,7 +639,7 @@
 .marks button {
   min-height: 30px;
   padding: 0 10px;
-  font: 400 14px/1 var(--font-serif);
+  font-size: 12.5px;
   color: var(--text-3);
   transition: color var(--t-base) var(--ease);
 }
@@ -533,7 +657,6 @@
   align-items: center;
   gap: 6px;
   translate: -50% 0;
-  font: 400 19px/1 var(--font-serif);
   animation: rise 700ms 300ms var(--ease) backwards;
 }
 .pager button {
@@ -552,6 +675,139 @@
 }
 .pager button:disabled {
   opacity: 0.22;
+}
+
+.unfold {
+  width: auto !important;
+  padding: 0 8px;
+}
+/* 해마다 열두 칸. 사진이 있는 달만 막대가 서고, 많을수록 길어집니다. */
+.months {
+  position: absolute;
+  left: var(--side);
+  bottom: 36px;
+  display: grid;
+  gap: 4px;
+  animation: rise 700ms 400ms var(--ease) backwards;
+}
+.months div {
+  display: grid;
+  grid-template-columns: 44px repeat(12, 11px);
+  align-items: end;
+  height: 26px;
+}
+.months div > button:first-child {
+  height: 26px;
+  text-align: left;
+  font-size: 12.5px;
+  line-height: 26px;
+  color: var(--text-2);
+}
+.months div > button:first-child:disabled {
+  color: var(--text-3);
+}
+.months div > button[aria-current] {
+  color: var(--accent);
+}
+.months i {
+  width: 3px;
+  height: 3px;
+  margin: 0 4px 9px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.months div > button:not(:first-child) {
+  position: relative;
+  height: 26px;
+}
+.months u {
+  position: absolute;
+  left: 4px;
+  bottom: 8px;
+  width: 3px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--text-2);
+  transform: scaleY(var(--much));
+  transform-origin: 50% 100%;
+  transition: transform 420ms var(--ease), background var(--t-base) var(--ease);
+}
+.months button:hover u {
+  transform: scaleY(1);
+  background: var(--text);
+}
+.months button[aria-current] u {
+  background: var(--accent);
+}
+
+/* ── 모두 보기 ── */
+.by {
+  position: absolute;
+  left: 50%;
+  top: 18px;
+  z-index: 3;
+  display: flex;
+  translate: -50% 0;
+  animation: rise 700ms 200ms var(--ease) backwards;
+}
+.by button {
+  position: relative;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-3);
+  transition: color var(--t-base) var(--ease);
+}
+.by button:hover,
+.by button[aria-pressed='true'] {
+  color: var(--text);
+}
+.by button::after {
+  content: '';
+  position: absolute;
+  inset: auto 14px 9px;
+  height: 1.5px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 520ms var(--ease);
+}
+.by button[aria-pressed='true']::after {
+  transform: none;
+}
+.wall {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.wall button {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 30px;
+  max-width: 168px;
+  text-align: left;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.wall b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 400 23px/1.3 var(--font-serif);
+  letter-spacing: -0.035em;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 520ms var(--ease);
+}
+.wall button:hover b {
+  background-size: 100% 1px;
+}
+.wall span {
+  font-size: 12px;
+  color: var(--text-3);
 }
 
 /* ── 꺼낸 사진 한 장 ── */
@@ -585,10 +841,9 @@
 .about p:nth-child(3) i { animation-delay: 360ms; }
 .about p:nth-child(4) i { animation-delay: 420ms; }
 .about .where {
-  font-size: 34px;
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -0.055em;
+  margin-bottom: 6px;
+  font: 400 44px/1.25 var(--font-serif);
+  letter-spacing: -0.045em;
 }
 .meta,
 .alt {
@@ -615,8 +870,7 @@
   gap: 9px;
   min-height: 40px;
   font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-weight: 500;
   background: linear-gradient(currentColor, currentColor) 0 calc(100% - 7px) / 100% 1px no-repeat;
   transition: background-size 620ms var(--ease);
 }
@@ -646,8 +900,7 @@
   border-radius: 999px;
   background: var(--text);
   font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-weight: 500;
   white-space: nowrap;
   color: var(--bg);
   opacity: 0;
@@ -684,7 +937,7 @@
   visibility: visible;
   transform: none;
 }
-.stage[data-mode='plain'] :is(.countries, .zoom, .head p, .ink, .sheets, .notes, .years, .time, .cursor, .ringSeat) {
+.stage[data-mode='plain'] :is(.countries, .lens, .by, .wall, .pager, .months, .head p, .ground, .wash, .ink, .sheets, .notes, .years, .time, .cursor, .ringSeat) {
   display: none;
 }
 .stage[data-mode='plain'] .list {
@@ -725,12 +978,12 @@
 }
 
 @media (max-width: 1199px) {
-  .board {
-    display: none;
-  }
   .countries,
-  .zoom {
+  .lens {
     bottom: 128px;
+  }
+  .months {
+    display: none; /* 좁은 화면에서는 위의 화살표로 넘깁니다 */
   }
 }
 @media (max-width: 899px) {
@@ -740,7 +993,8 @@
     max-height: 168px;
   }
   .about .where {
-    font-size: 22px;
+    margin-bottom: 2px;
+    font-size: 27px;
   }
   .about .note {
     margin: 4px 0 2px;
@@ -769,8 +1023,20 @@
     width: 28px;
     height: 28px;
   }
-  .name {
-    top: calc(50% - 7svh);
+  .room {
+    left: 16px;
+    top: 84px;
+  }
+  .by {
+    left: calc(var(--side) - 12px);
+    top: 92px;
+    translate: none;
+  }
+  .by button {
+    padding: 0 12px;
+  }
+  .wall b {
+    font-size: 20px;
   }
   .countries {
     right: var(--side);
@@ -779,6 +1045,9 @@
     grid-template-columns: 1fr 1fr;
     column-gap: 18px;
     width: auto;
+  }
+  .lens {
+    bottom: 236px;
   }
   .zoom {
     display: none; /* 두 손가락으로 키우고 줄입니다 */
@@ -800,4 +1069,13 @@
     transition-duration: 1ms !important;
     transition-delay: 0ms !important;
   }
+}
+
+/* 블로그의 사진 인화 효과는 여기서 쓰지 않습니다. 흐림이 겹치면 넘길 때 느려집니다. */
+.stage img[data-img] {
+  filter: none;
+  animation: none;
+}
+.stage .ruler img[data-img] {
+  animation: peek 420ms var(--ease) both;
 }

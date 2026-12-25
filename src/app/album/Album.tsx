@@ -6,24 +6,24 @@
  */
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { track } from '@/scripts/analytics';
 import { openLayer, type Layer } from '@/lib/historyLayer';
 import type copy from '@/data/page-copy.json';
 import Dial, { Arrow } from './Dial';
 import Flap from './Flap';
-import { calendarPages } from './formation';
+import { calendarPages, grouped } from './formation';
 import { createStage, type Stage } from './stage';
-import { dateLabel, VIEWS, type AlbumData, type View } from './types';
+import { dateLabel, GROUPS, VIEWS, type AlbumData, type GroupBy, type Room, type View } from './types';
 import s from './album.module.css';
 
 type Text = (typeof copy)['/album'];
 const PLAIN: Record<View, string> = { map: '지도로 보기', time: '시간순으로 보기', flip: '달력으로 보기', grid: '모두 보기' };
 const HINTS: Record<View, keyof Text> = { map: '지도 안내', time: '시간 안내', flip: '달력 안내', grid: '모두 안내' };
+const BACK: Record<View, string> = { map: '지도로 돌아가기', time: '시간으로 돌아가기', flip: '달력으로 돌아가기', grid: '전체로 돌아가기' };
+const BY: Record<GroupBy, string> = { time: '시기별', country: '나라별', place: '지역별' };
 const SEEN = 'album-seen';
 const two = (n: number) => String(n).padStart(2, '0');
-/** 2023-04-17 을 안내판에 놓을 2023 04 로 */
-const board = (date: string) => { const [y, m] = date.split('-'); return `${y} ${m ?? '  '}`; };
 const degree = ([lat, lon]: [number, number]) => `${Math.abs(lat).toFixed(2)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(2)}° ${lon < 0 ? 'W' : 'E'}`;
 /** 사진을 꺼내면 초점을 설명으로 옮깁니다. 다음 사진으로 넘길 때는 그대로 둡니다. */
 const focusCard = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
@@ -34,12 +34,19 @@ export default function Album({ data, text }: { data: AlbumData; text: Text }) {
   const root = useRef<HTMLDivElement>(null);
   const sheets = useRef<HTMLCanvasElement>(null);
   const ink = useRef<HTMLCanvasElement>(null);
+  const ground = useRef<HTMLCanvasElement>(null);
+  const wash = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLElement>(null);
+  const tail = useRef<HTMLDivElement>(null);
+  const wall = useRef<HTMLDivElement>(null);
+  const mark = useRef<HTMLElement>(null);
   const cursor = useRef<HTMLDivElement>(null);
   const labels = useRef<(HTMLElement | null)[]>([]);
   const yearEls = useRef<(HTMLElement | null)[]>([]);
-  const ticks = useRef<(HTMLElement | null)[]>([]);
+  const heads = useRef<(HTMLElement | null)[]>([]);
   const stage = useRef<Stage | null>(null);
   const layer = useRef<Layer | null>(null);
+  const roomLayer = useRef<Layer | null>(null);
   const back = useRef<HTMLElement | null>(null);
   const loaded = useRef(0);
 
@@ -51,14 +58,18 @@ export default function Album({ data, text }: { data: AlbumData; text: Text }) {
   const [open, setOpen] = useState(-1);
   const [reel, setReel] = useState<number[]>([]);
   const [still, setStill] = useState(false);
-  const [place, setPlace] = useState<string | null>(null);
+  const [room, setRoom] = useState<Room | null>(null);
   const [at, setAt] = useState('');
+  const [globe, setGlobe] = useState(false);
+  const [by, setBy] = useState<GroupBy>('time');
+  const [ruler, setRuler] = useState<number[]>([]);
   const [peek, setPeek] = useState<{ i: number; x: number } | null>(null);
 
   const names: Record<View, string> = { map: text['지도 이름'], time: text['시간 이름'], flip: text['달력 이름'], grid: text['모두 이름'] };
   const timed = useMemo(() => photos.flatMap((p, i) => (p.date ? [i] : [])), [photos]);
   const years = useMemo(() => [...new Set(timed.map((i) => photos[i].date!.slice(0, 4)))], [timed, photos]);
   const pages = useMemo(() => calendarPages(photos), [photos]);
+  const groups = useMemo(() => grouped(photos, places, by), [photos, places, by]);
   const countries = useMemo(() => {
     const out = new Map<string, number>();
     for (const p of photos) {
@@ -91,13 +102,28 @@ export default function Album({ data, text }: { data: AlbumData; text: Text }) {
     }
     setOpen(i);
   }, []);
+  /** 묶음을 펼치거나 접을 때. 휴대폰의 뒤로 가기로도 접을 수 있게 기록을 한 칸 더합니다. */
+  const onRoom = useCallback((next: Room | null) => {
+    setRoom(next);
+    if (next && !roomLayer.current) {
+      roomLayer.current = openLayer('album-room', () => { roomLayer.current = null; stage.current?.leaveRoom(); });
+      track('album_room_open', { kind: next.kind });
+    } else if (!next) {
+      roomLayer.current?.close();
+      roomLayer.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const made = createStage(
-      { root: root.current!, sheets: sheets.current!, ink: ink.current!, labels: labels.current, years: yearEls.current, ticks: ticks.current, cursor: matchMedia('(hover: hover) and (pointer: fine)').matches ? cursor.current : null },
+      {
+        root: root.current!, sheets: sheets.current!, ground: ground.current!, ink: ink.current!, wash: wash.current!,
+        labels: labels.current, years: yearEls.current, heads: heads.current, wall, title, tail, mark,
+        cursor: matchMedia('(hover: hover) and (pointer: fine)').matches ? cursor.current : null,
+      },
       data,
-      { open: show, place: setPlace, at: setAt, load: (v) => { loaded.current = v; } },
+      { open: show, room: onRoom, at: setAt, globe: setGlobe, ruler: setRuler, load: (v) => { loaded.current = v; } },
       still,
     );
     stage.current = made;
@@ -117,8 +143,8 @@ export default function Album({ data, text }: { data: AlbumData; text: Text }) {
     let shown = 0;
     const count = (now: number) => {
       const t = now - from;
-      const goal = seen ? 1 : Math.min(t > 3000 ? 1 : loaded.current, t / 1000);
-      shown = goal >= 1 && shown > 0.985 ? 1 : shown + (goal - shown) * 0.16;
+      const goal = seen ? 1 : Math.min(t > 3000 ? 1 : loaded.current, t / 800);
+      shown = goal >= 1 && shown > 0.985 ? 1 : shown + (goal - shown) * 0.18;
       setPercent(Math.round(shown * 100));
       if (!seen && shown < 1) { frame = requestAnimationFrame(count); return; }
       sessionStorage.setItem(SEEN, '1');
@@ -131,18 +157,25 @@ export default function Album({ data, text }: { data: AlbumData; text: Text }) {
       canvas.removeEventListener('webglcontextlost', lost);
       made.destroy();
       stage.current = null;
-      layer.current?.dispose();
-      layer.current = null;
+      for (const l of [layer, roomLayer]) { l.current?.dispose(); l.current = null; }
     };
-  }, [data, show]);
+  }, [data, show, onRoom]);
+  useLayoutEffect(() => { stage.current?.group(by); }, [by]);
+  useLayoutEffect(() => { stage.current?.heads(); }, [by, view, begun]);
 
   const go = (v: View) => {
+    const waits = !!roomLayer.current;
     stage.current?.view(v);
     setView(v);
-    const url = new URL(location.href);
-    if (v === 'map') url.searchParams.delete('view');
-    else url.searchParams.set('view', v);
-    history.replaceState(history.state, '', url);
+    const write = () => {
+      const url = new URL(location.href);
+      if (v === 'map') url.searchParams.delete('view');
+      else url.searchParams.set('view', v);
+      history.replaceState(history.state, '', url);
+    };
+    // 묶음을 접으며 되돌린 기록 한 칸이 자리를 잡은 뒤에 주소를 고칩니다.
+    if (waits) setTimeout(write, 160);
+    else write();
     track('album_view', { view: v });
   };
 
@@ -154,13 +187,13 @@ export default function Album({ data, text }: { data: AlbumData; text: Text }) {
       if (by && open < 0 && e.target instanceof HTMLElement && e.target.closest('[role=tablist]')) return;
       if (by) stage.current?.step(by);
       else if (e.key === 'Escape' && open >= 0) show(-1);
-      else if (e.key === 'Escape' && place) stage.current?.openPlace(-1);
+      else if (e.key === 'Escape' && room) stage.current?.leaveRoom();
       else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [mode, open, place, show]);
+  }, [mode, open, room, show]);
 
   const exit = (e: React.MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || !stage.current) return;
@@ -171,47 +204,58 @@ export default function Album({ data, text }: { data: AlbumData; text: Text }) {
     setTimeout(() => router.push('/'), stage.current.leave());
   };
 
-  const here = places.find((p) => p.id === place);
-  const herePhotos = here ? photos.filter((p) => p.place === here.id) : [];
   const photo = photos[open];
   const photoPlace = photo && places.find((p) => p.id === photo.place);
   const page = view === 'flip' ? pages.findIndex((p) => p.key === at) : -1;
+  const roomPlace = room?.kind === 'place' ? places.find((p) => p.id === room.key) : undefined;
 
   return (
-    <div ref={root} className={s.stage} data-writing-theme="dark" data-mode={mode} data-view={view} data-begun={begun || undefined} data-open={open >= 0 || undefined} data-place={place ?? undefined} data-leaving={leaving || undefined}>
-      <canvas ref={ink} className={s.ink} aria-hidden="true" />
+    <div ref={root} className={s.stage} data-writing-theme="dark" data-mode={mode} data-view={view} data-begun={begun || undefined} data-open={open >= 0 || undefined} data-room={room?.kind} data-leaving={leaving || undefined}>
+      <canvas ref={ground} className={s.ground} aria-hidden="true" />
       <div className={s.years} aria-hidden="true">
         {years.map((y, k) => (
           <span key={y} ref={(el) => { yearEls.current[k] = el; }}>{y}</span>
         ))}
       </div>
-      {here && (
-        <div className={s.name} key={here.id}>
-          <p>{here.country}</p>
-          <h2 aria-label={here.name}>
-            {[...here.name].map((ch, i) => <span key={i} aria-hidden="true"><i style={{ animationDelay: `${420 + i * 70}ms` }}>{ch}</i></span>)}
+      <div ref={wash} className={s.wash} aria-hidden="true"><svg viewBox="0 0 200 12" preserveAspectRatio="none"><path d="M0 7Q25 -4 50 6T100 7T150 6T200 7V12H0Z" /></svg></div>
+      {room && (
+        <section ref={title} className={s.room} aria-labelledby="album-room" key={room.kind + room.key}>
+          <h2 id="album-room" aria-label={room.name}>
+            {[...room.name].map((ch, i) => <span key={i} aria-hidden="true"><i style={{ animationDelay: `${260 + i * 45}ms` }}>{ch === ' ' ? '\u00a0' : ch}</i></span>)}
           </h2>
-          <p className={s.degree}>{degree(here.at)}</p>
-        </div>
+          <p>{[room.sub, `사진 ${room.photos.length}장`].filter(Boolean).join(', ')}</p>
+          {roomPlace && <p className={s.degree}>{degree(roomPlace.at)}</p>}
+          {room.photos.every((i) => photos[i].sketch) && <p>{text['자리 그림']}</p>}
+        </section>
       )}
       <canvas ref={sheets} className={s.sheets} aria-hidden="true" />
+      <canvas ref={ink} className={s.ink} aria-hidden="true" />
       <div className={s.notes} aria-hidden="true">
-        {photos.map((p, i) => p.date && (
-          <p key={p.src} ref={(el) => { labels.current[i] = el; }}>
-            <span>{[dateLabel(p.date), places.find((q) => q.id === p.place)?.name].filter(Boolean).join(', ')}</span>
-            {p.note && <em>{p.note}</em>}
-          </p>
-        ))}
+        {photos.map((p, i) => {
+          const where = places.find((q) => q.id === p.place)?.name;
+          return (p.date || where || p.note) && (
+            <p key={p.src} ref={(el) => { labels.current[i] = el; }}>
+              <span>{[where, dateLabel(p.date)].filter(Boolean).join(', ')}</span>
+              {p.note && <em>{p.note}</em>}
+            </p>
+          );
+        })}
       </div>
+      {room?.next && (
+        <div ref={tail} className={s.tail} key={room.key}>
+          <button type="button" onClick={() => stage.current?.nextRoom()}><span>이어서 보기</span><b>{room.next}</b><Arrow /></button>
+        </div>
+      )}
 
       <header className={s.head}>
-        <h1>{text['제목']}</h1>
-        {here ? (
-          <button type="button" className={s.back} onClick={() => stage.current?.openPlace(-1)}><Arrow back /> 지도로 돌아가기</button>
+        {room ? (
+          <button type="button" className={s.back} onClick={() => stage.current?.leaveRoom()}><Arrow back /> {BACK[view]}</button>
         ) : (
-          <p key={view}>{text[HINTS[view]]}</p>
+          <>
+            <h1>{text['제목']}</h1>
+            <p key={view}>{text[HINTS[view]]}</p>
+          </>
         )}
-        {here && <p key={here.id}>{herePhotos.every((p) => p.sketch) ? text['자리 그림'] : text['장소 안내']}</p>}
       </header>
       <Link href="/" className={s.exit} onClick={exit} prefetch={false} aria-label="블로그로 돌아가기">
         <span className={s.roll} data-text={text['블로그 단추']}><b>{text['블로그 단추']}</b></span>
@@ -231,24 +275,33 @@ export default function Album({ data, text }: { data: AlbumData; text: Text }) {
       </ol>
 
       {view === 'map' && begun && (
-        <nav className={s.countries} aria-label="나라" inert={!!here}>
-          {countries.map(([name, n], k) => (
-            <button key={name} type="button" onClick={() => stage.current?.country(name)} style={{ animationDelay: `${500 + k * 80}ms` }}>
-              <span>{name}</span>
-              <Flap text={two(n)} />
+        <>
+          <nav className={s.countries} aria-label="나라" inert={!!room}>
+            {countries.map(([name, n], k) => (
+              <button key={name} type="button" onClick={() => stage.current?.country(name)} style={{ animationDelay: `${500 + k * 80}ms` }}>
+                <span>{name}</span>
+                <Flap text={two(n)} />
+              </button>
+            ))}
+          </nav>
+          <div className={s.lens} inert={!!room}>
+            <button type="button" className={s.globe} aria-pressed={globe} onClick={() => { stage.current?.globe(!globe); track('album_globe', { on: !globe }); }}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" data-on={globe || undefined}>
+                <rect x="3.5" y="5.5" width="17" height="13" rx="6.5" />
+                <ellipse cx="12" cy="12" rx="4" ry="6.5" />
+                <path d="M3.5 12h17" />
+              </svg>
+              {globe ? text['지도 단추'] : text['지구본 단추']}
             </button>
-          ))}
-        </nav>
-      )}
-      {view === 'map' && begun && (
-        <div className={s.zoom} role="group" aria-label="지도 크기" inert={!!here}>
-          <button type="button" aria-label="가까이" onClick={() => stage.current?.zoom(2)}><i /><i /></button>
-          <button type="button" aria-label="멀리" onClick={() => stage.current?.zoom(0.5)}><i /></button>
-        </div>
+            <div className={s.zoom} role="group" aria-label="지도 크기">
+              <button type="button" aria-label="가까이" onClick={() => stage.current?.zoom(2)}><i /><i /></button>
+              <button type="button" aria-label="멀리" onClick={() => stage.current?.zoom(0.5)}><i /></button>
+            </div>
+          </div>
+        </>
       )}
 
-      <div className={s.time} data-on={view === 'time' && begun ? '' : undefined} inert={view !== 'time'}>
-        <Flap className={s.board} text={board(view === 'time' && at ? at : `${years[0]}`)} />
+      <div className={s.time} data-on={view === 'time' && begun ? '' : undefined} inert={view !== 'time' || !!room}>
         <div
           className={s.ruler}
           onPointerMove={(e) => {
@@ -257,11 +310,11 @@ export default function Album({ data, text }: { data: AlbumData; text: Text }) {
             const i = stage.current?.peek(t) ?? -1;
             if (e.pointerType === 'mouse' && i >= 0) setPeek({ i, x: t });
           }}
-          onPointerLeave={() => { stage.current?.peek(null); setPeek(null); }}
+          onPointerLeave={() => setPeek(null)}
         >
-          {timed.map((i, k) => <span key={i} ref={(el) => { ticks.current[k] = el; }} />)}
-          <i aria-hidden="true" />
-          <input type="range" min={0} max={1000} defaultValue={1000} aria-label="시간 옮기기" aria-valuetext={dateLabel(at)} onChange={(e) => stage.current?.scrub(Number(e.target.value) / 1000)} />
+          {ruler.map((x, k) => <span key={k} style={{ left: `${x * 100}%` }} />)}
+          <b ref={mark} aria-hidden="true" />
+          <input type="range" min={0} max={1000} defaultValue={0} aria-label="시간 옮기기" aria-valuetext={dateLabel(at)} onChange={(e) => stage.current?.scrub(Number(e.target.value) / 1000)} />
           {peek && <img key={peek.i} src={photos[peek.i].thumb} alt="" style={{ left: `${peek.x * 100}%` }} />}
         </div>
         <div className={s.marks}>
@@ -270,12 +323,44 @@ export default function Album({ data, text }: { data: AlbumData; text: Text }) {
           ))}
         </div>
       </div>
-      {view === 'flip' && page >= 0 && (
-        <div className={s.pager}>
-          <button type="button" aria-label="이전 장" disabled={page === 0} onClick={() => stage.current?.page(page - 1)}><Arrow back /></button>
-          <Flap text={`${two(page + 1)}/${two(pages.length)}`} />
-          <button type="button" aria-label="다음 장" disabled={page === pages.length - 1} onClick={() => stage.current?.page(page + 1)}><Arrow /></button>
-        </div>
+      {view === 'flip' && page >= 0 && !room && (
+        <>
+          <div className={s.pager}>
+            <button type="button" aria-label="이전 장" disabled={page === 0} onClick={() => stage.current?.page(page - 1)}><Arrow back /></button>
+            <button type="button" className={s.unfold} onClick={() => stage.current?.openMonth(page)}>{text['달 펼치기']}</button>
+            <button type="button" aria-label="다음 장" disabled={page === pages.length - 1} onClick={() => stage.current?.page(page + 1)}><Arrow /></button>
+          </div>
+          <nav className={s.months} aria-label="달 고르기">
+            {years.map((y) => {
+              const whole = pages.findIndex((p) => p.key === y);
+              return (
+                <div key={y}>
+                  <button type="button" disabled={whole < 0} aria-current={whole === page || undefined} aria-label={`${y}년, 달을 적지 않은 사진`} onClick={() => stage.current?.page(whole)}>{y}</button>
+                  {Array.from({ length: 12 }, (_, m) => {
+                    const k = pages.findIndex((p) => p.key === `${y}-${two(m + 1)}`);
+                    if (k < 0) return <i key={m} />;
+                    return <button key={m} type="button" aria-current={k === page || undefined} aria-label={`${y}년 ${m + 1}월, 사진 ${pages[k].photos.length}장`} style={{ '--much': Math.min(1, 0.3 + pages[k].photos.length / 12) } as React.CSSProperties} onClick={() => stage.current?.page(k)}><u /></button>;
+                  })}
+                </div>
+              );
+            })}
+          </nav>
+        </>
+      )}
+      {view === 'grid' && begun && (
+        <>
+          <div className={s.by} role="group" aria-label="사진을 나누는 기준" inert={!!room}>
+            {GROUPS.map((g) => <button key={g} type="button" aria-pressed={g === by} onClick={() => { setBy(g); track('album_group', { by: g }); }}>{BY[g]}</button>)}
+          </div>
+          <div ref={wall} className={s.wall} inert={!!room}>
+            {groups.map((g, k) => (
+              <button key={by + g.key} type="button" ref={(el) => { heads.current[k] = el; }} onPointerEnter={() => stage.current?.glow(k)} onPointerLeave={() => stage.current?.glow(-1)} onClick={() => stage.current?.openGroup(k)}>
+                <b>{g.name}</b>
+                <span>{g.photos.length}</span>
+              </button>
+            ))}
+          </div>
+        </>
       )}
 
       {photo && (

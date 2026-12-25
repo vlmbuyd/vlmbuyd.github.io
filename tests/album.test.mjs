@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { parse } from 'yaml';
-import { calendarPages, columns, flight, monthShape, orbit, project } from '../src/app/album/formation.ts';
+import { calendarPages, contact, facing, flight, grouped, monthShape, onBall, project, scatter, spread, wrap } from '../src/app/album/formation.ts';
 
 const album = parse(fs.readFileSync('content/album.yaml', 'utf8'));
 const map = JSON.parse(fs.readFileSync('public/album/map.json', 'utf8'));
@@ -40,18 +40,64 @@ test('장소는 그 나라의 땅 위에 놓입니다', () => {
   }
 });
 
-test('궤도의 사진은 앞에서 가까운 차례로 고르게 섭니다', () => {
-  assert.deepEqual(orbit(2, 2, 10), { away: 0, angle: 0 });
-  assert.equal(orbit(9, 0, 10).away, -1); // 끝과 처음이 이어집니다
-  assert.equal(orbit(1, 0, 2).away, 1); // 몇 장 없으면 이어지지 않습니다
-  const spots = Array.from({ length: 10 }, (_, k) => orbit(k, 3.3, 10).angle).sort((a, b) => a - b);
-  for (let i = 1; i < 10; i++) assert.ok(Math.abs(spots[i] - spots[i - 1] - (Math.PI * 2) / 10) < 1e-9);
+const over = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 0.5 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 0.5;
+const luck = (i, k) => (Math.sin(i * 91.7 + k * 12.3) + 1) / 2;
+const shapes = (n) => Array.from({ length: n }, (_, i) => [1.5, 0.75, 1, 1.78, 0.56][i % 5]);
+
+test('흘러가는 사진은 왼쪽이 옛날이고, 화면 위아래를 벗어나지 않습니다', () => {
+  for (const room of [{ w: 390, h: 480 }, { w: 1440, h: 640 }]) {
+    const { spots, length } = scatter(shapes(60).map((ratio, i) => ({ ratio, layer: i % 3, gap: i % 9 === 0, luck: [luck(i, 0), luck(i, 1), luck(i, 2)] })), room);
+    for (const [i, p] of spots.entries()) {
+      if (i) assert.ok(p.x > spots[i - 1].x, `${i} 번째 사진이 앞 사진보다 왼쪽에 있습니다`);
+      assert.ok(Math.abs(p.y) + p.h / 2 <= room.h / 2 + 1, `${i} 번째 사진이 위아래로 넘칩니다`);
+    }
+    assert.equal(length, spots.at(-1).x);
+  }
+  assert.equal(wrap(90, 100), -10); // 끝과 처음이 이어집니다
 });
 
-test('벽은 기둥 높이를 고르게 쌓습니다', () => {
-  const { rects, height } = columns([1, 0.5, 2, 1, 1], 400, 2, 10);
-  assert.equal(rects[1].x, 205);
-  assert.ok(height >= Math.max(...rects.map((r) => r.y + r.h)) - 0.01);
+test('펼친 묶음은 몇 장이든 겹치지 않고 판 안에 놓입니다', () => {
+  for (const width of [358, 740, 1344]) for (const n of [1, 2, 3, 4, 5, 7, 10, 18, 40, 300]) {
+    const { rects, height } = spread(shapes(n), width, 600, 0, () => 40);
+    assert.equal(rects.filter(Boolean).length, n);
+    for (const [i, r] of rects.entries()) {
+      assert.ok(r.x >= -0.5 && r.x + r.w <= width + 1, `${width} 폭 ${n} 장에서 ${i} 번째가 옆으로 넘칩니다`);
+      assert.ok(r.y + r.h <= height + 0.5);
+      for (const o of rects.slice(i + 1, i + 12)) assert.ok(!over(r, o), `${width} 폭 ${n} 장에서 ${i} 번째가 겹칩니다`);
+    }
+  }
+});
+
+test('모두 보기는 사진이 늘어도 겹치지 않고, 묶음마다 이름 자리가 있습니다', () => {
+  for (const [w, h] of [[350, 540], [1350, 640]]) for (const n of [12, 37, 300, 900]) {
+    const groups = [0, 1, 2, 3].map((g) => Array.from({ length: n }, (_, i) => i).filter((i) => i % 4 === g));
+    const { cells, heads, height, size } = contact(groups, shapes(n), [90, 90, 120, 90], { w, h });
+    assert.equal(cells.size, n);
+    assert.equal(heads.filter(Boolean).length, 4);
+    assert.ok(height <= h + 1 || size <= 46, '다 들어가지 않으면 가장 작은 칸으로 줄이고 굴려 봅니다');
+    const list = [...cells.values()];
+    for (const [i, r] of list.entries()) {
+      assert.ok(r.x + r.w <= w + 1);
+      for (const o of list.slice(i + 1, i + 40)) assert.ok(!over(r, o));
+    }
+  }
+});
+
+const photos = album.photos.map((p) => ({ ...p, date: p.date && String(p.date) }));
+test('사진은 시기, 나라, 지역으로 빠짐없이 나뉘고 대표 사진이 맨 앞에 섭니다', () => {
+  for (const by of ['time', 'country', 'place']) {
+    const groups = grouped(photos, album.places, by);
+    assert.deepEqual(groups.flatMap((g) => g.photos).sort((a, b) => a - b), album.photos.map((_, i) => i));
+    for (const g of groups) if (g.photos.some((i) => album.photos[i].cover)) assert.ok(album.photos[g.photos[0]].cover, g.name);
+  }
+});
+
+test('지구본에서 보고 있는 곳은 한가운데 앞쪽에 섭니다', () => {
+  for (const p of album.places) {
+    const [x, y] = project(p.at, 1);
+    const [x1, y1, z1] = onBall(p.at, facing(x, y));
+    assert.ok(Math.abs(x1) < 1e-6 && Math.abs(y1) < 1e-6 && z1 > 0.999, p.name);
+  }
 });
 
 test('달력은 한 달에 한 장이고, 달을 모르는 사진은 그해 첫 장에 모읍니다', () => {

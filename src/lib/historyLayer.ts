@@ -14,16 +14,23 @@ export type Layer = {
   dispose(): void;
 };
 
+/** 창 위에 창이 겹쳐 열리면 맨 위의 것만 뒤로 가기에 닫힙니다. */
+const stack: object[] = [];
+
 export function openLayer(name: string, onBack: () => void): Layer {
   const url = location.href;
   const start = window.scrollY;
   let y = start;
   let state: 'open' | 'closing' | 'done' = 'open';
+  const me = {};
+  stack.push(me);
   const stop = () => {
     state = 'done';
+    stack.splice(stack.indexOf(me), 1);
     window.removeEventListener('popstate', onPop, true);
   };
   function onPop(e: PopStateEvent) {
+    if (stack.at(-1) !== me) return;
     const wasOpen = state === 'open';
     e.stopImmediatePropagation();
     stop();

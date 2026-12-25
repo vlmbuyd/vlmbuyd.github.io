@@ -40,7 +40,7 @@ export function getAlbum(): AlbumData {
     if (p.place && !ids.has(p.place)) throw new Error(`content/album.yaml: ${p.src} 의 장소 "${p.place}" 가 places 에 없습니다.`);
     if (seen.has(p.src)) throw new Error(`content/album.yaml: ${p.src} 를 두 번 적었습니다.`);
     seen.add(p.src);
-    const m = (made as unknown as Record<string, { w: number; h: number; color: [number, number, number]; thumb: string }>)[p.src];
+    const m = (made as unknown as Record<string, { w: number; h: number; color: [number, number, number]; thumb: string; mini: AlbumPhoto['mini'] }>)[p.src];
     if (!m) throw new Error(`${p.src} 의 작은 사진이 없습니다. node scripts/album-photos.mjs 를 돌려 주세요.`);
     return { ...p, ...m };
   });
