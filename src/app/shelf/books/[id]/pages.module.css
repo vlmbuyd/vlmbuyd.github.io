@@ -1,0 +1,456 @@
+/* 서평을 한 장씩 넘겨 보는 창(PageTurner.tsx). 구절 카드와 같은 종이를 화면 가득 키우고, 왼쪽 책등을 축으로 넘깁니다. */
+.trigger {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin-top: 26px;
+  padding: 0 22px 1px 18px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  transition: transform var(--t-base) var(--spring);
+}
+.trigger[hidden] {
+  display: none;
+}
+.trigger:active {
+  transform: translateY(2px) rotate(-0.6deg);
+}
+.triggerFrame {
+  --sketch-fill: var(--surface);
+  --sketch-ink: var(--text-2);
+  --sketch-width: 1.9;
+  z-index: -1;
+}
+.trigger > svg:not(.triggerFrame) {
+  width: 30px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil);
+}
+.triggerLeaf {
+  fill: var(--surface);
+  transform-origin: 17px 16px;
+  transition: transform var(--t-slow) var(--ease);
+}
+.trigger:is(:hover, :focus-visible) .triggerLeaf {
+  transform: scaleX(-1);
+}
+
+.book {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+}
+.book::backdrop {
+  background: none;
+}
+.book[open] {
+  animation: grow var(--t-base) var(--ease);
+}
+.book[data-out] {
+  opacity: 0;
+  transform: scale(0.97);
+  transition:
+    opacity 220ms var(--ease),
+    transform 220ms var(--ease);
+}
+@keyframes grow {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+.stage {
+  --edge: clamp(6px, 1vw, 16px);
+  position: absolute;
+  inset: 0;
+  perspective: 230vw;
+  perspective-origin: 50% 46%;
+  touch-action: pan-y pinch-zoom;
+}
+.page {
+  --shade: 0;
+  position: absolute;
+  inset: var(--edge);
+  visibility: hidden;
+  outline: none;
+  transform-origin: 0 50%;
+  backface-visibility: hidden;
+}
+.page[data-at='now'] {
+  visibility: visible;
+}
+.page[data-turning] {
+  visibility: visible;
+  will-change: transform;
+}
+.page[data-turning='leaf'] {
+  z-index: 1;
+}
+/* 넘어가는 종이의 안쪽 그늘, 아래 종이에 드리운 그림자 */
+.page::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: linear-gradient(to right, var(--bg), color-mix(in srgb, var(--bg) 30%, transparent) 60%, color-mix(in srgb, var(--bg) 55%, transparent));
+  opacity: var(--shade);
+  pointer-events: none;
+}
+.edge {
+  --sketch-fill: color-mix(in srgb, var(--surface) 72%, var(--surface-2));
+  --sketch-ink: color-mix(in srgb, var(--text-3) 75%, transparent);
+  --sketch-width: 1.7;
+  --sketch-draw: 0s;
+  --sketch-delay: 0s;
+}
+.stitch {
+  position: absolute;
+  left: clamp(8px, 1.5vw, 24px);
+  top: 5%;
+  width: 12px;
+  height: 90%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  opacity: 0.55;
+  filter: url(#pencil);
+}
+.stitch path {
+  vector-effect: non-scaling-stroke;
+}
+
+/* ── 한 장 ── */
+.sheet {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.inner {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  min-height: 100%;
+  padding: 76px clamp(34px, 8vw, 132px) 96px clamp(40px, 9vw, 148px);
+}
+.words {
+  --size: clamp(30px, min(5vw, 9vh), 72px);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.page[data-size='m'] .words {
+  --size: clamp(26px, min(3.8vw, 7vh), 54px);
+}
+.page[data-size='l'] .words {
+  --size: clamp(22px, min(3vw, 5.6vh), 42px);
+}
+.page[data-size='xl'] .words {
+  --size: clamp(19px, min(2.3vw, 4.4vh), 32px);
+}
+.words > p {
+  max-width: 24em;
+  font: 500 var(--size) / 1.62 var(--font-serif);
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.own > p {
+  font: 500 calc(var(--size) * 0.86) / 1.62 var(--font-sans);
+  letter-spacing: -0.03em;
+}
+.folio {
+  display: block;
+  margin-top: clamp(20px, 3.4vh, 36px);
+  color: var(--text-2);
+  font: 13px/1.4 var(--font-mono);
+}
+.pen {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  color: var(--accent);
+  font: 13px/1.2 var(--font-mono);
+}
+.pen svg {
+  width: 26px;
+}
+:is(.pen, .thread, .top, .foot button) svg,
+svg.thread {
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil);
+}
+
+/* ── 내가 달아 둔 메모 ── 종이가 다 넘어온 뒤, 실이 그어지고 메모가 나타납니다. */
+.note {
+  position: relative;
+  width: 100%;
+  max-width: 34em;
+  color: color-mix(in srgb, var(--text) 92%, var(--bg));
+}
+.note p {
+  font-size: clamp(16px, 1.3vw, 19px);
+  line-height: 1.95;
+  letter-spacing: -0.012em;
+}
+.note p + p {
+  margin-top: 1em;
+}
+.thread {
+  position: absolute;
+  color: var(--accent);
+  opacity: 0.8;
+}
+.thread path {
+  stroke-dasharray: 1;
+}
+@media (min-width: 901px) {
+  .page[data-note] .inner {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: clamp(76px, 8vw, 128px);
+    padding-inline: clamp(64px, 7vw, 118px) clamp(48px, 6vw, 100px);
+  }
+  .page[data-note] .words {
+    justify-self: end;
+  }
+  .page[data-note] .words > p {
+    font-size: calc(var(--size) * 0.76);
+  }
+  /* 메모가 화면보다 길면 문장은 그 자리에 머물고 메모만 흐릅니다. */
+  .page[data-note] .words {
+    position: sticky;
+    top: 96px;
+    bottom: 110px;
+  }
+  .thread {
+    top: -4px;
+    right: calc(100% + 10px);
+    width: clamp(54px, 5.6vw, 88px);
+  }
+}
+@media (max-width: 900px) {
+  .page[data-note] .inner {
+    align-content: center;
+    gap: 34px;
+  }
+  .page[data-note] .words > p {
+    font-size: calc(var(--size) * 0.9);
+  }
+  .page[data-note] .words,
+  .note {
+    justify-self: start;
+  }
+  .note {
+    padding-left: 18px;
+    border-left: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  .thread {
+    display: none;
+  }
+}
+
+/* ── 머리와 바닥 ── 종이가 넘어가도 제자리에 있습니다. */
+.top,
+.foot {
+  position: absolute;
+  z-index: 2;
+  inset-inline: var(--side);
+  display: flex;
+  align-items: center;
+  --side: clamp(18px, 3.4vw, 54px);
+  pointer-events: none;
+}
+.top {
+  top: max(12px, env(safe-area-inset-top));
+  justify-content: space-between;
+  gap: 16px;
+}
+.top p {
+  display: flex;
+  gap: 14px;
+  min-width: 0;
+  padding-left: clamp(16px, 2vw, 30px);
+  color: var(--text-2);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.top :is(strong, span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.top strong {
+  color: var(--text);
+  font: 400 21px/1.3 var(--font-hand);
+}
+.top span {
+  align-self: center;
+}
+.top button,
+.foot button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: var(--text-2);
+  pointer-events: auto;
+  transition: color var(--t-fast);
+}
+.top button svg {
+  width: 22px;
+}
+.foot button svg {
+  width: 32px;
+  transition: transform var(--t-base) var(--ease);
+}
+.foot button {
+  color: var(--accent);
+}
+.foot button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.foot {
+  bottom: max(14px, env(safe-area-inset-bottom));
+  gap: clamp(10px, 1.6vw, 22px);
+  padding-left: clamp(10px, 1.4vw, 22px);
+}
+.track {
+  --at: 0;
+  position: relative;
+  flex: 1;
+  height: 44px;
+  pointer-events: auto;
+}
+.track svg {
+  position: absolute;
+  inset: 16px 0 auto;
+  width: 100%;
+  height: 12px;
+  max-width: none;
+  overflow: visible;
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 2;
+  stroke-linecap: round;
+  filter: url(#pencil);
+}
+.track path {
+  vector-effect: non-scaling-stroke;
+}
+.track svg + svg {
+  stroke: var(--accent);
+  stroke-width: 2.6;
+  clip-path: inset(-10px calc(100% - var(--at) * 100%) -10px -10px);
+  transition: clip-path var(--t-base) var(--ease);
+}
+.track input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+}
+.track input::-webkit-slider-thumb {
+  width: 15px;
+  height: 15px;
+  appearance: none;
+  border-radius: 52% 48% 50% 50% / 48% 54% 46% 52%;
+  background: var(--accent);
+}
+.track input::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border: 0;
+  border-radius: 52% 48% 50% 50% / 48% 54% 46% 52%;
+  background: var(--accent);
+}
+.count {
+  min-width: 5.4em;
+  color: var(--text-2);
+  font: 13px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+@media (max-width: 600px) {
+  .inner {
+    padding: 72px 28px 92px 38px;
+  }
+  .count {
+    min-width: 0;
+  }
+}
+@media (hover: hover) {
+  .top button:hover {
+    color: var(--accent);
+  }
+  .foot button:enabled:last-child:hover svg {
+    transform: translateX(5px);
+  }
+  .foot button:enabled:first-child:hover svg {
+    transform: translateX(-5px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .note {
+    transition:
+      opacity 420ms 160ms,
+      transform 520ms 120ms var(--ease);
+  }
+  .thread path {
+    transition: stroke-dashoffset var(--t-draw) 120ms var(--ease);
+  }
+  .page:is(:not([data-at='now']), [data-turning]) .note {
+    opacity: 0;
+    transform: translateX(-14px);
+    transition: none;
+  }
+  .page:is(:not([data-at='now']), [data-turning]) .thread path {
+    stroke-dashoffset: 1;
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .book[open] {
+    animation: none;
+  }
+  .trigger,
+  .triggerLeaf,
+  .track svg + svg,
+  .foot button svg {
+    transition: none;
+  }
+}

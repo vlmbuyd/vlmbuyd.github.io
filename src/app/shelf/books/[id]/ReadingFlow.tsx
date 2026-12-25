@@ -28,7 +28,7 @@ export default function ReadingFlow({ children }: { children: ReactNode }) {
   }, [children]);
 
   return (
-    <div ref={flow} className={`wrap ${s.flow}`}>
+    <div ref={flow} className={`wrap ${s.flow}`} data-reading-flow="">
       {children}
     </div>
   );

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import clsx from 'clsx';
 import BookCover from '@/components/BookCover';
+import PageTurner from './PageTurner';
 import ReadingFlow from './ReadingFlow';
 import TocRail from '@/components/TocRail';
 import { getBook, getBooks, paraHtml, type BookBlock } from '@/lib/books';
@@ -167,6 +168,7 @@ export default async function BookPage({ params }: Params) {
               </div>
             )}
           </dl>
+          {visible.length > 0 && <PageTurner title={b.title} />}
         </div>
       </header>
 
@@ -186,18 +188,18 @@ export default async function BookPage({ params }: Params) {
         {visible.map((sec, si) => (
           <div key={sec.id ?? `top-${si}`} className={s.flowSec} data-page-body="">
             {sec.title && (
-              <h2 id={sec.id} className={s.flowHead} data-reveal="">
+              <h2 id={sec.id} className={s.flowHead} data-reveal="" data-leaf="head">
                 {sec.title}
               </h2>
             )}
             {sec.entries.map((e) => {
               const paired = e.note && e.quotes.length > 0;
               return (
-                <div key={e.id} id={e.id} data-pair={paired || undefined} className={clsx(s.entry, 'pencil-emphasis', paired && s.paired)} style={vars({ '--underline': underlineImage(e.id) })}>
+                <div key={e.id} id={e.id} data-entry="" data-pair={paired || undefined} className={clsx(s.entry, 'pencil-emphasis', paired && s.paired)} style={vars({ '--underline': underlineImage(e.id) })}>
                   {e.quotes.length > 0 && (
                     <div className={s.clippings}>
                       {e.quotes.map(({ block, html }, qi) => (
-                        <figure key={qi} className={s.pquote}>
+                        <figure key={qi} className={s.pquote} data-leaf="quote">
                           <blockquote>
                             {html.map((h, k) => (
                               <p key={k} dangerouslySetInnerHTML={{ __html: h }} />
@@ -209,7 +211,7 @@ export default async function BookPage({ params }: Params) {
                     </div>
                   )}
                   {e.note && (
-                    <section className={s.mine} aria-label="내가 적은 글">
+                    <section className={s.mine} aria-label="내가 적은 글" data-leaf="mine" data-date={e.note.block.type === 'mine' ? e.note.block.date : undefined}>
                       {paired && (
                         <svg
                           className={s.thread}
