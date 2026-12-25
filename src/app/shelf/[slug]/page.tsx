@@ -156,7 +156,14 @@ export default async function SeriesPage({ params }: Params) {
               </>
             )}
             <PluckLine tone="play" />
-            {g.key === 'posts' && d.kind === 'writing' ? (
+            {g.key === 'posts' && d.kind === 'writing' && !personalSeries(series) ? (
+              // 글 탭과 같은 큰 카드입니다. 회고 시리즈만 책꽂이처럼 펼쳐 봅니다
+              <div className={s.postCards}>
+                {newestFirst(g.items).map((p, i) => (
+                  <PostCard key={p.id} post={toSummary(p)} index={i} />
+                ))}
+              </div>
+            ) : g.key === 'posts' && d.kind === 'writing' ? (
               <div className={s.postRail}>
                 <JournalRail noun="글" track="series_post_open" entries={newestFirst(g.items).map((p) => ({ ...journalEntry(p), number: chapterNumber(p, series.posts.indexOf(p)) }))} />
               </div>
