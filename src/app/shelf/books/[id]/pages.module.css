@@ -228,8 +228,11 @@
   min-height: 100cqh;
   padding: 28px calc(var(--gutter) + clamp(10px, 2vw, 36px));
 }
+/* --size 는 처음 크기, --least 는 줄일 수 있는 끝, --read 는 다 들어오지 않아 스크롤할 때의 크기입니다(PageTurner 의 fit). */
 .words {
   --size: clamp(30px, min(5vw, 9vh), 72px);
+  --least: 18px;
+  --read: clamp(18px, 1.5vw, 21px);
   max-width: 100%;
   overflow-wrap: anywhere;
 }
@@ -242,12 +245,30 @@
 .page[data-size='xl'] .words {
   --size: clamp(19px, min(2.3vw, 4.4vh), 32px);
 }
-.words > p {
+.page[data-size='text'] .words {
+  --size: clamp(18px, min(1.8vw, 3.4vh), 26px);
+}
+.body {
   max-width: 24em;
   font: 500 var(--size) / 1.62 var(--font-serif);
   letter-spacing: -0.02em;
   word-break: keep-all;
   text-wrap: balance;
+}
+.page[data-size='xl'] .body {
+  max-width: 28em;
+}
+.page[data-size='text'] .body {
+  max-width: 34em;
+  line-height: 1.8;
+  text-wrap: pretty;
+}
+.body p + p {
+  margin-top: 0.75em;
+}
+/* 끊어 적은 구절 사이는 문단 사이보다 조금 더 띄웁니다. */
+.body > div + div {
+  margin-top: 1.3em;
 }
 :is(.words, .note) strong {
   -webkit-box-decoration-break: clone;
@@ -256,8 +277,8 @@
   background: var(--pencil-line) left bottom / auto max(9px, 0.24em) repeat-x;
   font-weight: 550;
 }
-.own > p {
-  font: 500 calc(var(--size) * 0.86) / 1.62 var(--font-sans);
+.own .body {
+  font-family: var(--font-sans);
   letter-spacing: -0.03em;
 }
 .folio {
@@ -291,8 +312,6 @@ svg.thread {
 /* ── 내가 달아 둔 메모 ── 종이가 다 넘어온 뒤, 실이 그어지고 메모가 나타납니다. */
 .note {
   position: relative;
-  width: 100%;
-  max-width: 34em;
   color: color-mix(in srgb, var(--text) 92%, var(--bg));
 }
 .note p {
@@ -302,6 +321,13 @@ svg.thread {
 }
 .note p + p {
   margin-top: 1em;
+}
+.notes {
+  width: 100%;
+  max-width: 34em;
+}
+.note + .note {
+  margin-top: 40px;
 }
 .thread {
   position: absolute;
@@ -316,15 +342,19 @@ svg.thread {
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
     gap: clamp(76px, 7.4vw, 120px);
   }
-  .page[data-note] .words > p {
+  .page[data-note] .words {
+    justify-self: end;
+  }
+  .page[data-note]:not([data-size='text']) .body {
     font-size: calc(var(--size) * 0.76);
   }
-  /* 메모가 화면보다 길면 문장은 화면 가운데에 머물고 메모만 흐릅니다. */
-  .page[data-note] .words {
+  /* 구절과 메모 가운데 한쪽이 화면보다 길면, 짧은 쪽은 화면 가운데에 머물고 긴 쪽만 흐릅니다. */
+  .page[data-note] :is(.words, .notes) {
+    align-self: start;
+  }
+  .page[data-note] :is(.words, .notes):not([data-tall]) {
     position: sticky;
     top: 28px;
-    align-self: start;
-    justify-self: end;
     display: grid;
     align-content: center;
     min-height: calc(100cqh - 56px);
@@ -340,11 +370,11 @@ svg.thread {
     align-content: center;
     gap: 34px;
   }
-  .page[data-note] .words > p {
+  .page[data-note]:not([data-size='text']) .body {
     font-size: calc(var(--size) * 0.9);
   }
   .page[data-note] .words,
-  .note {
+  .notes {
     justify-self: start;
   }
   .note {
@@ -364,6 +394,13 @@ svg.thread {
   }
   .page[data-size='xl'] .words {
     --size: clamp(19px, 3.4vw, 29px);
+  }
+  .page[data-size='text'] .words {
+    --size: clamp(18px, 2.9vw, 24px);
+  }
+  .words {
+    --least: 17px;
+    --read: clamp(17px, 2.4vw, 20px);
   }
 }
 /* 좁은 화면에서는 실 대신 메모 옆에 연필로 세로 선을 긋습니다. */

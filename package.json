@@ -13,7 +13,7 @@
     "apply:check": "node --import ./skills/blog-visuals/scripts/register.mjs skills/job-portfolio/scripts/check.mjs",
     "start": "npx serve out",
     "lint": "tsc --noEmit",
-    "test": "node --import ./skills/blog-visuals/scripts/register.mjs --test tests/visuals.test.mjs tests/concept-map.test.mjs tests/concepts.test.mjs tests/editor-breaks.test.mjs tests/editor-drag.test.mjs tests/editor-rows.test.mjs tests/editor-photos.test.mjs tests/page-edit.test.mjs tests/page-markdown.test.mjs tests/editor-boxes.test.mjs tests/diary-write.test.mjs tests/diary-books.test.mjs tests/diary-stories.test.mjs tests/editor-reviews.test.mjs tests/hand-bracket.test.mjs tests/post-refs.test.mjs tests/cards.test.mjs tests/related.test.mjs tests/sentences.test.mjs tests/side-wheel.test.mjs tests/applications.test.mjs",
+    "test": "node --import ./skills/blog-visuals/scripts/register.mjs --test tests/visuals.test.mjs tests/concept-map.test.mjs tests/concepts.test.mjs tests/editor-breaks.test.mjs tests/editor-drag.test.mjs tests/editor-rows.test.mjs tests/editor-photos.test.mjs tests/page-edit.test.mjs tests/page-markdown.test.mjs tests/editor-boxes.test.mjs tests/diary-write.test.mjs tests/diary-books.test.mjs tests/diary-stories.test.mjs tests/editor-reviews.test.mjs tests/hand-bracket.test.mjs tests/post-refs.test.mjs tests/cards.test.mjs tests/related.test.mjs tests/memo-groups.test.mjs tests/side-wheel.test.mjs tests/applications.test.mjs",
     "tokens": "node design-system/scripts/tokens.mjs",
     "post:rename": "node --import ./skills/blog-visuals/scripts/register.mjs scripts/rename-post.mjs",
     "check:design": "node --import ./design-system/scripts/register.mjs design-system/scripts/check.mjs && node scripts/check-css.mjs",

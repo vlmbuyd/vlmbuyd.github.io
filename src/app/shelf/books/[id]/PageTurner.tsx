@@ -1,8 +1,9 @@
 'use client';
 /**
- * 서평을 한 장에 한 문장씩, 화면 가득 책 넘기듯 보는 창.
- * - 글은 따로 받지 않습니다. 단추를 누르는 순간 아래에 펼쳐진 서평(ReadingFlow)에서 그대로 옮겨 오고, 나누는 기준은 src/lib/sentences.ts 에 있습니다.
- * - 구절에 달아 둔 메모는 그 구절의 마지막 문장 옆에 함께 펼칩니다. 구절 없이 쓴 서평은 그 글도 한 문장씩 넘깁니다.
+ * 서평을 한 장에 한 묶음씩, 화면 가득 책 넘기듯 보는 창.
+ * - 글은 따로 받지 않습니다. 단추를 누르는 순간 아래에 펼쳐진 서평(ReadingFlow)에서 그대로 옮겨 옵니다.
+ * - 한 장은 함께 적어 둔 구절과 거기에 단 메모입니다. 묶는 기준은 src/lib/memoGroups.ts 에 있습니다.
+ * - 글자는 한 장에 다 들어오는 가장 큰 크기로 맞추고, 그래도 넘치면 읽기 편한 크기로 두고 그 장 안에서 위아래로 스크롤합니다.
  * - 종이 양옆 여백이나 아래 단추를 누르거나, 옆으로 스크롤하거나, 방향키로 넘깁니다. 휴대폰에서는 화면 양쪽을 톡 누르거나 밉니다. 밀 때는 종이가 손가락을 따라오고, 놓으면 넘어가거나 제자리로 돌아옵니다.
  * - 닫으면 읽던 자리의 페이지로 돌아오고, 다시 열면 보던 장부터 이어집니다.
  */
@@ -12,15 +13,12 @@ import clsx from 'clsx';
 import SketchFrame from '@/components/sketch/SketchFrame';
 import { vars } from '@/lib/css';
 import { lockPage, openLayer, type Layer } from '@/lib/historyLayer';
-import { isGap, sentenceSpans } from '@/lib/sentences';
+import { memoGroups, type Group, type Piece } from '@/lib/memoGroups';
 import { sideWheel } from '@/lib/sideWheel';
 import { track } from '@/scripts/analytics';
 import { PENCILS } from '@ds/tokens';
 import { PENCIL_FILTERS } from '@ds/visuals/pencil';
 import s from './pages.module.css';
-
-type Note = { html: string; date?: string };
-type Leaf = { kind: 'quote' | 'mine'; html: string; text: string; section: string; page: string; date?: string; note?: Note };
 
 /** 굵게 표시해 둔 말 아래의 연필 밑줄. 글자가 크면 매끈한 선은 벡터처럼 보여, 늘리지 않고 연필 결을 입혀 이어 붙입니다. */
 const LINE = vars({
@@ -35,75 +33,64 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
-/** 문단 하나를 문장별 HTML 로 나눕니다. 굵은 글과 손으로 그은 표시는 문장이 갈려도 양쪽에 남습니다. */
-function sentencesOf(p: HTMLElement) {
-  const at: [Text, number][] = [];
-  let text = '';
-  const walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
-  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-    if (n instanceof Text) {
-      for (let i = 0; i < n.length; i++) at[text.length + i] = [n, i];
-      text += n.data.replace(/\s/g, ' ');
-    } else if (n.nodeName === 'BR') text += '\n';
-  }
-  return sentenceSpans(text).map(([a, b]) => {
-    const range = document.createRange();
-    range.setStart(...at[a]);
-    range.setEnd(at[b - 1][0], at[b - 1][1] + 1);
-    let piece: Node = range.cloneContents();
-    let up = range.commonAncestorContainer;
-    if (up instanceof Text) up = up.parentNode!;
-    for (; up !== p; up = up.parentNode!) {
-      const wrap = up.cloneNode(false);
-      wrap.appendChild(piece);
-      piece = wrap;
-    }
-    const box = document.createElement('p');
-    box.appendChild(piece);
-    return { html: box.innerHTML, text: text.slice(a, b) };
-  });
+function collect(): Group[] {
+  return memoGroups(
+    [...document.querySelectorAll<HTMLElement>('[data-reading-flow] [data-leaf]')].flatMap((el): Piece[] => {
+      const kind = el.dataset.leaf as Piece['kind'];
+      if (kind === 'head') return [{ kind, html: '', text: el.textContent?.trim() ?? '' }];
+      const paras = [...el.querySelectorAll('p')];
+      if (!paras.length) return [];
+      return [
+        {
+          kind,
+          html: `<div>${paras.map((p) => p.outerHTML).join('')}</div>`,
+          text: paras.map((p) => p.textContent).join('\n'),
+          page: el.querySelector('[data-page-mark]')?.textContent?.trim(),
+          date: el.dataset.date,
+        },
+      ];
+    }),
+  );
 }
 
-function collect(): Leaf[] {
-  const leaves: Leaf[] = [];
-  let section = '';
-  let quoted: Element | null = null; // 방금 문장을 옮겨 온 구절이 있는 칸
-  let gap: { html: string; text: string } | null = null; // 줄임표만 적은 줄은 다음 문장 앞에 붙입니다
-  document.querySelectorAll<HTMLElement>('[data-reading-flow] [data-leaf]').forEach((el) => {
-    const kind = el.dataset.leaf;
-    if (kind === 'head') {
-      section = el.textContent?.trim() ?? '';
-      return;
-    }
-    const entry = el.closest<HTMLElement>('[data-entry]');
-    const paras = [...el.querySelectorAll<HTMLElement>('p')];
-    if (kind === 'mine' && entry && entry === quoted) {
-      leaves[leaves.length - 1].note = { html: paras.map((p) => p.outerHTML).join(''), date: el.dataset.date };
-      return;
-    }
-    const page = el.querySelector('[data-page-mark]')?.textContent?.trim() ?? '';
-    for (const piece of paras.flatMap(sentencesOf)) {
-      if (isGap(piece.text)) {
-        gap = piece;
-        continue;
-      }
-      const { html, text } = gap ? { html: `${gap.html}<br>${piece.html}`, text: `${gap.text}\n${piece.text}` } : piece;
-      gap = null;
-      leaves.push({ kind: kind === 'mine' ? 'mine' : 'quote', html, text, section, page, date: el.dataset.date });
-      if (kind === 'quote') quoted = entry;
-    }
-    const last = leaves[leaves.length - 1];
-    if (gap && last) last.html += `<br>${(gap as { html: string }).html}`;
-    gap = null;
-  });
-  return leaves;
-}
-
-/** 글이 길수록 글자를 조금씩 줄여 한 장에 담습니다. */
-const sizeOf = ({ text }: Leaf) => {
+/** 글이 짧을수록 크게 시작합니다. 여기서 정한 크기가 넘치면 fit 이 줄입니다. */
+const sizeOf = ({ text }: Group) => {
   const n = text.replace(/\s/g, '').length;
-  return n <= 22 ? 's' : n <= 52 ? 'm' : n <= 96 ? 'l' : 'xl';
+  return n <= 22 ? 's' : n <= 52 ? 'm' : n <= 96 ? 'l' : n <= 200 ? 'xl' : 'text';
 };
+
+/** 구절이 한 장에 다 들어오는 가장 큰 글자 크기를 찾습니다. 가장 작게 해도 넘치면 --read 크기로 두고 스크롤하게 합니다. */
+function fit(page: HTMLElement) {
+  const sheet = page.querySelector<HTMLElement>('[data-scroll]')!;
+  const words = page.querySelector<HTMLElement>('[data-words]')!;
+  const notes = page.querySelector<HTMLElement>('[data-notes]');
+  const body = words.querySelector<HTMLElement>('[data-body]')!;
+  const room = sheet.clientHeight - 56;
+  if (room <= 0) return;
+  const beside = notes && notes.offsetLeft > words.offsetLeft + words.offsetWidth; // 메모가 옆에 있으면 구절만, 아래에 있으면 둘을 합쳐 잽니다
+  for (const el of [words, notes]) if (el) el.dataset.tall = '';
+  const over = () => (notes && !beside ? notes.offsetTop + notes.offsetHeight - words.offsetTop : words.offsetHeight) > room;
+  body.style.fontSize = '';
+  if (over()) {
+    const px = (name: string) => {
+      body.style.fontSize = `var(${name})`;
+      return parseFloat(getComputedStyle(body).fontSize);
+    };
+    let high = px('--size');
+    let low = px('--least');
+    if (over()) body.style.fontSize = `min(var(--size), var(--read))`;
+    else {
+      while (high - low > 0.5) {
+        const mid = (high + low) / 2;
+        body.style.fontSize = `${mid}px`;
+        if (over()) high = mid;
+        else low = mid;
+      }
+      body.style.fontSize = `${low}px`;
+    }
+  }
+  for (const el of [words, notes]) if (el && el.offsetHeight <= room) delete el.dataset.tall;
+}
 
 const Pen = ({ date }: { date?: string }) => (
   <div className={s.pen}>
@@ -125,7 +112,7 @@ const SideArrow = () => (
 type Turn = { dir: 1 | -1; leaf: HTMLElement; under: HTMLElement; p: number; raf: number; moved: boolean };
 
 export default function PageTurner({ title }: { title: string }) {
-  const [leaves, setLeaves] = useState<Leaf[] | null>(null);
+  const [leaves, setLeaves] = useState<Group[] | null>(null);
   const [index, setIndex] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -256,6 +243,21 @@ export default function PageTurner({ title }: { title: string }) {
     [begin, count, land, settle],
   );
 
+  // 넘기기 전에 앞뒤 장까지 크기를 맞춰 둡니다. 창 크기가 바뀌거나 글꼴이 늦게 오면 다시 맞춥니다.
+  useLayoutEffect(() => {
+    const d = dialog.current;
+    if (!leaves || !d) return;
+    const all = () => pages.current.forEach(fit);
+    all();
+    const watch = new ResizeObserver(all);
+    watch.observe(d);
+    document.fonts.addEventListener('loadingdone', all);
+    return () => {
+      watch.disconnect();
+      document.fonts.removeEventListener('loadingdone', all);
+    };
+  }, [index, leaves]);
+
   // 새로 펼친 장은 늘 첫 줄부터 보여 줍니다.
   useLayoutEffect(() => {
     pages.current.get(index)?.querySelector('[data-scroll]')?.scrollTo(0, 0);
@@ -287,7 +289,12 @@ export default function PageTurner({ title }: { title: string }) {
     if (!leaves || !d) return;
     const wheel = sideWheel();
     const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      if (e.ctrlKey) return;
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) {
+        // 손잡이나 아래 막대 위에서 굴려도 긴 글이 내려갑니다.
+        if (!(e.target as Element).closest('[data-scroll]')) pages.current.get(at.current)?.querySelector('[data-scroll]')?.scrollBy(0, e.deltaY * (e.deltaMode === 1 ? 16 : 1));
+        return;
+      }
       e.preventDefault();
       const dir = wheel(e.deltaX * (e.deltaMode === 1 ? 16 : 1), e.deltaY * (e.deltaMode === 1 ? 16 : 1), e.timeStamp);
       if (dir) go(dir);
@@ -386,7 +393,7 @@ export default function PageTurner({ title }: { title: string }) {
               {[index - 1, index, index + 1]
                 .filter((i) => leaves[i])
                 .map((i) => {
-                  const { kind, html, page, date, note } = leaves[i];
+                  const { kind, html, page, date, notes } = leaves[i];
                   return (
                     <article
                       key={i}
@@ -397,7 +404,7 @@ export default function PageTurner({ title }: { title: string }) {
                       className={s.page}
                       data-at={i === index ? 'now' : i < index ? 'before' : 'after'}
                       data-size={sizeOf(leaves[i])}
-                      data-note={note ? '' : undefined}
+                      data-note={notes.length ? '' : undefined}
                       inert={i !== index}
                       tabIndex={-1}
                     >
@@ -407,19 +414,29 @@ export default function PageTurner({ title }: { title: string }) {
                       </svg>
                       <div className={s.sheet} data-scroll="">
                         <div className={s.inner}>
-                          <div className={clsx(s.words, kind === 'mine' && s.own)}>
-                            {kind === 'mine' && <Pen date={date} />}
-                            <p dangerouslySetInnerHTML={{ __html: html }} />
-                            {page && <span className={s.folio}>p.{page}</span>}
+                          <div className={clsx(s.words, kind === 'mine' && s.own)} data-words="">
+                            <div>
+                              {kind === 'mine' && <Pen date={date} />}
+                              <div className={s.body} data-body="" dangerouslySetInnerHTML={{ __html: html }} />
+                              {page && <span className={s.folio}>p.{page}</span>}
+                            </div>
                           </div>
-                          {note && (
-                            <aside className={s.note} aria-label="내가 적은 글">
-                              <SketchFrame seed={`note:${i}`} kind="vline" className={s.noteLine} />
-                              <svg className={s.thread} viewBox="0 0 80 42" aria-hidden="true">
-                                <path pathLength={1} d="M3 32Q20 37 36 17C47 2 29 5 34 18Q41 34 75 15M63 13L76 15 71 27" />
-                              </svg>
-                              <Pen date={note.date} />
-                              <div dangerouslySetInnerHTML={{ __html: note.html }} />
+                          {notes.length > 0 && (
+                            <aside className={s.notes} aria-label="내가 적은 글" data-notes="">
+                              <div>
+                                {notes.map((note, k) => (
+                                  <div key={k} className={s.note}>
+                                    <SketchFrame seed={`note:${i}:${k}`} kind="vline" className={s.noteLine} />
+                                    {k === 0 && (
+                                      <svg className={s.thread} viewBox="0 0 80 42" aria-hidden="true">
+                                        <path pathLength={1} d="M3 32Q20 37 36 17C47 2 29 5 34 18Q41 34 75 15M63 13L76 15 71 27" />
+                                      </svg>
+                                    )}
+                                    <Pen date={note.date} />
+                                    <div dangerouslySetInnerHTML={{ __html: note.html }} />
+                                  </div>
+                                ))}
+                              </div>
                             </aside>
                           )}
                         </div>
