@@ -68,7 +68,7 @@ export default async function ProjectPartPage({ params }: Params) {
         </div>
         {cur.reads.length > 0 && (
           <section id="more" className={s.partMore} aria-labelledby="more-title">
-            <h2 id="more-title">코드와 글로 확인하기</h2>
+            <h2 id="more-title">글과 기록으로 확인하기</h2>
             <Reads reads={cur.reads} notes />
           </section>
         )}
