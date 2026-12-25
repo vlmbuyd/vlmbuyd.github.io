@@ -178,8 +178,8 @@ export default function PageTurner({ title }: { title: string }) {
     t.p = p;
     const lift = Math.sin(Math.PI * Math.min(1, p));
     t.leaf.style.transform = `rotateY(${p * AWAY}deg) rotateZ(${lift * -1.6}deg)`;
-    t.leaf.style.setProperty('--shade', String(lift * 0.5 + p * 0.2));
-    t.under.style.setProperty('--shade', String((1 - p) * 0.55));
+    t.leaf.style.setProperty('--shade', String(Math.min(1, lift * 0.75 + p * 0.25)));
+    t.under.style.setProperty('--shade', String((1 - p) * 0.72));
   };
   const begin = useCallback((dir: 1 | -1): Turn | null => {
     const now = pages.current.get(at.current);
@@ -362,6 +362,7 @@ export default function PageTurner({ title }: { title: string }) {
                           </div>
                           {note && (
                             <aside className={s.note} aria-label="내가 적은 글">
+                              <SketchFrame seed={`note:${i}`} kind="vline" className={s.noteLine} />
                               <svg className={s.thread} viewBox="0 0 80 42" aria-hidden="true">
                                 <path pathLength={1} d="M3 32Q20 37 36 17C47 2 29 5 34 18Q41 34 75 15M63 13L76 15 71 27" />
                               </svg>

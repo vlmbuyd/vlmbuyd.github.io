@@ -2,6 +2,7 @@
 .trigger {
   position: relative;
   isolation: isolate;
+  justify-self: start;
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -83,7 +84,7 @@
   --edge: clamp(6px, 1vw, 16px);
   position: absolute;
   inset: 0;
-  perspective: 230vw;
+  perspective: 340vw;
   perspective-origin: 50% 46%;
   touch-action: pan-y pinch-zoom;
 }
@@ -106,13 +107,20 @@
 .page[data-turning='leaf'] {
   z-index: 1;
 }
+/* 들린 종이는 책등 쪽이 어둡고 끝으로 갈수록 빛을 받아, 아래 종이와 갈라져 보입니다. */
+.page[data-turning='leaf']::after {
+  background: linear-gradient(to right, var(--bg), transparent 62%, color-mix(in srgb, var(--text) 13%, transparent));
+}
+.page[data-turning='leaf'] .edge {
+  --sketch-ink: var(--text-2);
+}
 /* 넘어가는 종이의 안쪽 그늘, 아래 종이에 드리운 그림자 */
 .page::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: 12px;
-  background: linear-gradient(to right, var(--bg), color-mix(in srgb, var(--bg) 30%, transparent) 60%, color-mix(in srgb, var(--bg) 55%, transparent));
+  background: linear-gradient(to right, var(--bg), color-mix(in srgb, var(--bg) 45%, transparent) 55%, color-mix(in srgb, var(--bg) 60%, transparent));
   opacity: var(--shade);
   pointer-events: none;
 }
@@ -270,10 +278,31 @@ svg.thread {
     justify-self: start;
   }
   .note {
-    padding-left: 18px;
-    border-left: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    padding-left: 20px;
   }
   .thread {
+    display: none;
+  }
+  .words {
+    --size: clamp(30px, 6.6vw, 60px);
+  }
+  .page[data-size='m'] .words {
+    --size: clamp(26px, 5.2vw, 46px);
+  }
+  .page[data-size='l'] .words {
+    --size: clamp(22px, 4.2vw, 36px);
+  }
+  .page[data-size='xl'] .words {
+    --size: clamp(19px, 3.4vw, 29px);
+  }
+}
+/* 좁은 화면에서는 실 대신 메모 옆에 연필로 세로 선을 긋습니다. */
+.noteLine {
+  --sketch-ink: color-mix(in srgb, var(--accent) 65%, transparent);
+  --sketch-width: 2.2;
+}
+@media (min-width: 901px) {
+  .noteLine {
     display: none;
   }
 }
@@ -290,7 +319,7 @@ svg.thread {
   pointer-events: none;
 }
 .top {
-  top: max(12px, env(safe-area-inset-top));
+  top: calc(max(12px, env(safe-area-inset-top)) + 6px);
   justify-content: space-between;
   gap: 16px;
 }
@@ -340,7 +369,7 @@ svg.thread {
   cursor: default;
 }
 .foot {
-  bottom: max(14px, env(safe-area-inset-bottom));
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 4px);
   gap: clamp(10px, 1.6vw, 22px);
   padding-left: clamp(10px, 1.4vw, 22px);
 }
@@ -433,12 +462,12 @@ svg.thread {
   .thread path {
     transition: stroke-dashoffset var(--t-draw) 120ms var(--ease);
   }
-  .page:is(:not([data-at='now']), [data-turning]) .note {
+  .page:not([data-at='now']) .note {
     opacity: 0;
     transform: translateX(-14px);
     transition: none;
   }
-  .page:is(:not([data-at='now']), [data-turning]) .thread path {
+  .page:not([data-at='now']) .thread path {
     stroke-dashoffset: 1;
     transition: none;
   }
