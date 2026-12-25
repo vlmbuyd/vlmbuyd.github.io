@@ -370,8 +370,7 @@
 }
 .flowSec,
 .flowHead,
-.entry,
-.entry [data-leaf] {
+.entry {
   scroll-margin-top: calc(var(--header-h) + 20px);
 }
 .entry {
@@ -402,6 +401,10 @@
     var(--surface-2);
   border-radius: 3px 3px 14px 3px;
   box-shadow: 0 9px 18px -12px #0004;
+}
+/* 넘겨 보기를 닫으면 보던 구절로 초점이 옵니다. 누르는 것이 아니어서 테두리는 두르지 않습니다. */
+.entry [data-leaf]:focus {
+  outline: none;
 }
 .pquote blockquote {
   margin: 0;

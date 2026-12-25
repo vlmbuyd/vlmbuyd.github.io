@@ -54,13 +54,13 @@ function restoreScroll(y: number) {
 
 /**
  * 창이 떠 있는 동안 뒤 페이지가 움직이지 않게 막고, 닫을 때 읽던 자리로 되돌립니다.
- * 창 뒤에서 높이가 바뀌어(바닥글을 숨기는 등) 스크롤이 밀렸더라도 연 순간의 자리로 돌아옵니다. 다른 자리로 보내려면 풀 때 세로 위치를 넘깁니다.
+ * 창 뒤에서 높이가 바뀌어(바닥글을 숨기는 등) 스크롤이 밀렸더라도 연 순간의 자리로 돌아옵니다.
  */
 export function lockPage(cls: string) {
   const y = window.scrollY;
   document.documentElement.classList.add(cls);
-  return (to = y) => {
+  return () => {
     document.documentElement.classList.remove(cls);
-    restoreScroll(to);
+    restoreScroll(y);
   };
 }

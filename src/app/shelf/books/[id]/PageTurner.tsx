@@ -113,7 +113,8 @@ function fit(page: HTMLElement) {
   // text-wrap: balance 는 줄바꿈이 든 문단에서 넉넉한 줄까지 끊어 쓰지 않습니다.
   if (page.dataset.size !== 'text' && (!notes || beside)) {
     const height = body.offsetHeight;
-    let wide = body.offsetWidth;
+    const full = body.offsetWidth;
+    let wide = full;
     let narrow = wide / 2;
     while (wide - narrow > 1) {
       const mid = (wide + narrow) / 2;
@@ -121,7 +122,7 @@ function fit(page: HTMLElement) {
       if (body.offsetHeight > height) narrow = mid;
       else wide = mid;
     }
-    body.style.width = `${Math.ceil(wide)}px`;
+    body.style.width = wide < full ? `${Math.ceil(wide)}px` : '';
   }
   const above = Math.max(0, (room - words.offsetHeight) / 2);
   const spare = notes ? room - (beside ? notes.offsetHeight : both()) : 0;
@@ -200,7 +201,7 @@ export default function PageTurner({ title }: { title: string }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const pages = useRef(new Map<number, HTMLElement>());
   const turn = useRef<Turn | null>(null);
-  const layer = useRef<{ layer: Layer; unlock: (to?: number) => void } | null>(null);
+  const layer = useRef<{ layer: Layer; unlock: () => void } | null>(null);
   const drag = useRef<{ id: number; x: number; y: number; t: number; dx: number; held: boolean } | null>(null);
   const dragged = useRef(false);
   const touched = useRef(false); // 마지막으로 닿은 것이 마우스가 아니었는지
@@ -224,14 +225,14 @@ export default function PageTurner({ title }: { title: string }) {
     const from = turned.current || t?.moved ? shown.current?.[at.current + (t?.moved ? t.dir : 0)]?.from : undefined;
     const passage = from === undefined ? undefined : document.querySelectorAll<HTMLElement>(PIECES)[from];
     const settleOn = () => passage?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    layer.current?.unlock(); // 스크롤바가 돌아온 너비에서 자리를 재야 어긋나지 않습니다.
     settleOn();
     const y = passage && window.scrollY;
-    requestAnimationFrame(settleOn); // 뒤로 가기로 닫으면 브라우저가 연 자리로 되돌려 놓아 한 번 더 맞춥니다.
+    requestAnimationFrame(settleOn); // 잠금을 풀거나 뒤로 가기로 닫으면 연 자리로 돌아가므로 한 번 더 맞춥니다.
     const done = () => {
       d.close();
       delete d.dataset.out;
       setLeaves(null);
-      layer.current?.unlock(y);
       layer.current = null;
       if (passage) passage.tabIndex = -1;
       (passage ?? trigger.current)?.focus({ preventScroll: true });
