@@ -375,8 +375,7 @@
     transform: none;
   }
   .side .ticks,
-  .side .panelFrame,
-  .side .away {
+  .side .panelFrame {
     display: none;
   }
   .side .toggle {
@@ -432,18 +431,7 @@
   .side .panel a.current {
     color: var(--text);
   }
-  .side .subItem a {
-    padding-left: 14px;
-    font-size: 12.5px;
-  }
-  .side .subItem a > span {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .side .mark,
-  .side .subItem .mark {
+  .side .mark {
     left: -15px;
     top: 5px;
     height: calc(100% - 10px);

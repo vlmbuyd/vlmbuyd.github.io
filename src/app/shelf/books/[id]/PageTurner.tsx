@@ -552,18 +552,19 @@ export default function PageTurner({ title }: { title: string }) {
               </p>
               {parts.length > 1 && (
                 <label className={s.part}>
-                  <span>{leaf.section}</span>
+                  <span>{leaf.section || '소제목 고르기'}</span>
                   <svg viewBox="0 0 20 12" aria-hidden="true">
                     <path d="M3 2.6Q6.4 7 10.2 9.6Q13.4 6.4 17 2.2" />
                   </svg>
                   <select
                     aria-label="소제목으로 옮겨 가기"
-                    value={parts.findLast((p) => p.i <= index)?.i}
+                    value={leaf.section ? parts.findLast((p) => p.i <= index)?.i : ''}
                     onChange={(e) => {
                       jump(Number(e.target.value));
                       e.target.blur();
                     }}
                   >
+                    {!leaf.section && <option value="" disabled hidden />}
                     {parts.map(({ i, name }) => (
                       <option key={i} value={i}>
                         {name}
