@@ -5,6 +5,8 @@ import { readFile } from 'node:fs/promises';
 const SRC = new URL('../../../src/', import.meta.url);
 
 export async function resolve(spec, ctx, next) {
+  // 브라우저로 새지 않게 막는 표시일 뿐이라, 스크립트와 테스트에서는 빈 파일로 읽습니다.
+  if (spec === 'server-only') return { url: 'data:text/javascript,', shortCircuit: true };
   return next(spec.startsWith('@/') ? new URL(spec.slice(2), SRC).href : spec, ctx);
 }
 

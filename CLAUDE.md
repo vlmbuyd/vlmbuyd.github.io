@@ -46,6 +46,13 @@
 - 색, 선 굵기, 질감, 글꼴, 간격은 `design-system/tokens.ts` 에서만 고칩니다. 그림 규칙은 `design-system/rules/illustration.md` 에 있습니다.
 - 글 속 컨셉 맵(```canvas 블록)은 `skills/concept-map` 스킬을 따릅니다. 좌표 없이 초안(JSON)을 쓰고 `node skills/concept-map/scripts/map.mjs` 로 검사해 넣으면, 블로그 코드가 카드 크기와 자리를 정합니다.
 
+## 프로젝트 사례와 회사별 포트폴리오
+
+- 프로젝트의 문제 해결 사례는 `content/projects` 의 파일 한 곳에만 적습니다. 프로젝트 페이지, 질문 시트, 긴 글, 회사별 페이지, PDF 가 모두 이 파일을 읽습니다. 사례의 문장이나 숫자를 다른 파일에 옮겨 적지 않습니다.
+- 사례는 문제, 원인, 가설이나 판단, 감수한 것, 결과의 흐름(`parts.flow`)과 화면 하나, 숫자 한두 개로 한눈에 보여 줍니다. 자세한 이야기는 본문의 `### 질문?` 으로 두면 누르는 자리에서 시트로 펼쳐집니다. 사례 카드에 글을 더 늘어놓지 않습니다.
+- 회사에 지원할 때는 `skills/job-portfolio` 스킬을 따릅니다. `content/applications/<회사>.md` 하나가 공유할 페이지와 PDF 가 되고, `npm run apply:check` 가 근거 없는 숫자와 전화번호를 막습니다. 회사별 페이지는 메뉴와 사이트맵에 넣지 않습니다.
+- PDF 는 저장소에 올리지 않습니다. 배포할 때마다 `scripts/portfolio-pdf.mjs` 가 웹과 같은 내용으로 새로 뽑고, 넘치거나 글꼴이 빠지면 배포를 멈춥니다. 화면이나 사례를 고치면 `npm run build && npm run portfolio:pdf` 로 확인합니다.
+
 ## 처음 화면의 최근 글
 
 - 처음 화면의 "최근에 올린 글"은 따로 고치지 않아도 빌드할 때마다 저절로 바뀝니다. 개발 글(article), 회고(journal), 서재 감상평(review), 서재의 새 책 기록이 대상이고, 공부 노트(study)와 책 안의 작은 수정은 올라오지 않습니다.

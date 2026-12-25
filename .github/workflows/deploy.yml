@@ -24,12 +24,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # 지원 포트폴리오에 전화번호나 근거 없는 숫자가 있으면 배포를 멈춥니다.
+      - run: npm run apply:check
       - run: npm run build
         env:
           NEXT_PUBLIC_POSTHOG_KEY: ${{ vars.PUBLIC_POSTHOG_KEY }}
           NEXT_PUBLIC_POSTHOG_HOST: ${{ vars.PUBLIC_POSTHOG_HOST }}
       # 글 카드의 글자, 태그, 그림이 넘치거나 겹치면 배포를 멈춥니다.
       - run: npm run check:cards
+      # 포트폴리오 PDF 를 웹과 같은 내용으로 새로 뽑습니다. 넘치거나 글꼴이 빠지면 배포를 멈춥니다.
       - run: npm run portfolio:pdf
       # 배포 직전에 열어 둔 페이지가 옛 CSS와 JS를 찾지 못해 스타일 없는 화면이 보이지 않도록, 최근 배포의 정적 파일을 함께 올립니다.
       - uses: actions/cache/restore@v4

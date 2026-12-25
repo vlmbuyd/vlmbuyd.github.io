@@ -1,0 +1,54 @@
+// 회사별 지원 포트폴리오가 없는 사례를 가리키거나, 근거 없는 숫자나 개인정보를 담지 않게 지킵니다.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import matter from 'gray-matter';
+import { applicationSchema } from '../src/lib/schema.ts';
+import { getProjects, projectParts } from '../src/lib/content.ts';
+import { pickQuestions } from '../src/lib/applications.ts';
+import { applicationIds, checkApplication, checkText } from '../skills/job-portfolio/scripts/check.mjs';
+import { availableCases, draft } from '../skills/job-portfolio/scripts/new.mjs';
+
+const load = (id) => applicationSchema.parse(matter(fs.readFileSync(`content/applications/${id}.md`, 'utf8')).data);
+
+test('올린 지원 포트폴리오는 모두 검사를 통과한다', () => {
+  assert.ok(applicationIds().includes('base'));
+  for (const id of applicationIds()) {
+    const { errors, draft: writing } = checkApplication(id);
+    if (!writing) assert.deepEqual(errors, [], id);
+  }
+});
+
+test('근거 없는 숫자, 전화번호, 쓰지 않기로 한 부호를 막는다', () => {
+  const data = load('daangn');
+  const broken = (change) => checkText('x', change(structuredClone(data))).errors.join('\n');
+  assert.match(broken((d) => ((d.fit[0].answer = '사용자 4,000명이 썼습니다.'), d)), /4,000명/);
+  assert.match(broken((d) => ((d.cases[0].angle = '첫 문서까지 연 사용자가 26%에서 31%로 늘었습니다.'), d)), /31%/);
+  assert.match(broken((d) => ((d.more[1].numbers[0].value = '3,216명'), d)), /more falling/, '다른 프로젝트의 숫자');
+  assert.match(broken((d) => ((d.headline = '연락처 010-0000-0000'), d)), /전화번호/);
+  assert.match(broken((d) => ((d.intro[0].body = '설계 — 구현'), d)), /줄표/);
+  assert.match(broken((d) => ((d.headline = 'Knot를 만들었습니다'), d)), /소문자/);
+});
+
+test('사례의 질문은 본문에 있는 제목만 가리킨다', () => {
+  for (const project of getProjects()) for (const part of projectParts(project).parts) assert.doesNotThrow(() => pickQuestions(part, part.deep), project.id);
+  const part = projectParts(getProjects().find((p) => p.id === 'knot')).parts[0];
+  assert.throws(() => pickQuestions(part, ['없는 질문인가요?']), /질문이 없습니다/);
+});
+
+test('사례는 문제에서 시작해 결과로 끝난다', () => {
+  for (const c of availableCases()) {
+    assert.equal(c.flow[0].step, '문제', c.ref);
+    assert.equal(c.flow.at(-1).step, '결과', c.ref);
+    assert.ok(c.numbers.length > 0 && c.questions.length > 0, c.ref);
+  }
+});
+
+test('새 초안은 배포되지 않고, 다 채우기 전에는 검사를 통과하지 못한다', () => {
+  const text = draft({ company: '새 회사', position: 'Frontend', jd: 'https://example.com/jobs/1', from: fs.readFileSync('content/applications/base.md', 'utf8') });
+  const data = applicationSchema.parse(matter(text).data);
+  assert.equal(data.draft, true);
+  assert.ok(data.more.length && data.shares.length && data.intro.length);
+  assert.match(checkText('new', data).errors.join('\n'), /채우지 않은 자리/);
+  for (const c of availableCases()) assert.ok(text.includes(`# ${c.ref} `), c.ref);
+});

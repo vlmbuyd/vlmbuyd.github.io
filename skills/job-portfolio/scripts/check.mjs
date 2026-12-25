@@ -1,0 +1,100 @@
+/**
+ * 회사별 지원 포트폴리오(content/applications/<회사>.md)를 검사합니다.
+ *   npm run apply:check            모든 파일
+ *   npm run apply:check -- daangn  한 파일
+ * 막음: 없는 사례나 질문, 프로젝트 파일에 없는 숫자, 전화번호, 채우지 않은 자리, 쓰지 않기로 한 문장 부호
+ * 살펴볼 것: PDF 에서 넘치기 쉬운 긴 문단, 사례로 이어지지 않은 답, 사례 수
+ */
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import matter from 'gray-matter';
+import { resolveApplication } from '../../../src/lib/applications.ts';
+import { applicationSchema } from '../../../src/lib/schema.ts';
+
+const root = fileURLToPath(new URL('../../../', import.meta.url));
+const dir = root + 'content/applications/';
+export const applicationIds = () => fs.readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => f.replace(/\.md$/, ''));
+
+/** 새 초안의 채울 자리. new.mjs 가 넣고, 남아 있으면 검사가 막습니다. */
+export const BLANK = '[채우기]';
+
+const read = (folder) =>
+  fs.readdirSync(root + folder, { recursive: true }).filter((f) => String(f).endsWith('.md')).map((f) => fs.readFileSync(root + folder + '/' + f, 'utf8')).join('\n');
+
+/** 숫자와 바로 뒤의 단위(69개, 7.5시간, 84%). 단위가 다르면 다른 사실로 봅니다. */
+export const figures = (text) => [...text.matchAll(/(\d[\d,]*(?:\.\d+)?)\s?(%|[가-힣]{1,2})?/g)].map((m) => ({ all: m[0].trim(), n: m[1].replace(/,+$/, ''), unit: m[2] ?? '' }));
+
+const hasFigure = (source, { n, unit }) => {
+  const num = n.replace(/[.,]/g, (c) => '\\' + c);
+  const alt = unit === '%' ? '\\s?%' : unit ? `\\s?${unit[0]}` : '';
+  return new RegExp(`(?<![\\d.,])${num}${alt}(?!\\d)`).test(source);
+};
+
+export function checkText(id, data) {
+  const errors = [];
+  const warnings = [];
+  const mine = [
+    ['headline', data.headline],
+    ...data.intro.flatMap((x, i) => [[`intro ${i + 1}`, x.title], [`intro ${i + 1}`, x.body]]),
+    ...data.fit.map((x, i) => [`fit ${i + 1}`, x.answer]),
+    ...data.cases.map((x) => [`cases ${x.ref}`, x.angle ?? '']),
+    ...data.more.flatMap((x) => [x.title, ...x.points, ...x.numbers.flatMap((n) => [n.value, n.label])].map((t) => [`more ${x.ref}`, t])),
+    ...data.shares.flatMap((x) => [[`shares ${x.title}`, x.title], [`shares ${x.title}`, x.body]]),
+  ];
+
+  const everything = JSON.stringify(data);
+  if (/01[016-9][-.\s]?\d{3,4}[-.\s]?\d{4}|\+82/.test(everything)) errors.push('전화번호가 있습니다. 이력서에만 적고 공개 페이지에는 넣지 않습니다.');
+  if (everything.includes(BLANK)) errors.push(`채우지 않은 자리(${BLANK})가 남아 있습니다.`);
+  for (const [at, text] of mine) {
+    if (/[·—–]/.test(text)) errors.push(`${at}: 가운뎃점이나 줄표가 있습니다. "${text.slice(0, 40)}"`);
+    if (/\bKnot\b|\bKNOT\b/.test(text)) errors.push(`${at}: 서비스 이름은 소문자 knot 로 적습니다.`);
+  }
+
+  // 숫자는 프로젝트 파일에 있는 것만 씁니다. 회사마다 숫자가 달라지면 면접에서 설명할 수 없습니다.
+  const refs = [...new Set([...data.cases.map((c) => c.ref.split('/')[0]), ...data.more.map((m) => m.ref)])];
+  const projects = Object.fromEntries(refs.map((r) => [r, fs.readFileSync(`${root}content/projects/${r}.md`, 'utf8')]));
+  const allProjects = Object.values(projects).join('\n');
+  const everywhere = () => allProjects + read('content/activities') + read('content/posts/article');
+  for (const [at, text] of mine) {
+    const ref = /^more (.+)$/.exec(at)?.[1];
+    const source = at.startsWith('shares') ? everywhere() : ref ? projects[ref] : allProjects;
+    for (const f of figures(text)) if (!hasFigure(source, f)) errors.push(`${at}: "${f.all}" 이(가) 프로젝트 파일에 없습니다. 근거를 먼저 content/projects 에 적습니다.`);
+  }
+
+  data.fit.forEach((f, i) => {
+    if (f.cases.length === 0) warnings.push(`fit ${i + 1}: 이어지는 사례가 없습니다.`);
+    if (f.answer.length > 190) warnings.push(`fit ${i + 1}: 답이 ${f.answer.length}자입니다. 세 문장 안쪽으로 줄이면 표가 한눈에 읽힙니다.`);
+  });
+  data.cases.forEach((c) => {
+    if ((c.angle?.length ?? 0) > 190) warnings.push(`cases ${c.ref}: angle 이 ${c.angle.length}자입니다.`);
+  });
+  if (data.company && data.cases.length > 4) warnings.push(`사례가 ${data.cases.length}개입니다. 회사별 페이지는 공고에 맞는 서너 개가 읽기 좋습니다.`);
+  if (data.company && data.fit.length === 0) warnings.push('fit 이 비어 있습니다. 공고 문장과 경험을 이어 주면 읽는 사람이 바로 판단할 수 있습니다.');
+  if (data.company && !data.jd) warnings.push('jd(공고 주소)가 없습니다.');
+  return { id, errors, warnings };
+}
+
+export function checkApplication(id) {
+  const parsed = applicationSchema.safeParse(matter(fs.readFileSync(`${dir}${id}.md`, 'utf8')).data);
+  if (!parsed.success) return { id, errors: parsed.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`), warnings: [] };
+  const data = parsed.data;
+  try {
+    resolveApplication({ id, data, body: '' });
+  } catch (e) {
+    return { id, errors: [e.message], warnings: [] };
+  }
+  return { ...checkText(id, data), draft: data.draft };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const ids = process.argv.slice(2).length ? process.argv.slice(2) : applicationIds();
+  let bad = false;
+  for (const id of ids) {
+    const { errors, warnings, draft } = checkApplication(id);
+    console.log(`\n${id}${draft ? ' (초안, 배포하지 않음)' : ''}: ${errors.length ? `막음 ${errors.length}개` : '통과'}`);
+    errors.forEach((e) => console.log('  막음  ' + e));
+    warnings.forEach((w) => console.log('  살펴볼 것  ' + w));
+    bad ||= errors.length > 0;
+  }
+  if (bad) process.exitCode = 1;
+}
