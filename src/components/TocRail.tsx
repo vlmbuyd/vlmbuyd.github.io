@@ -4,6 +4,8 @@
  * 지금 읽는 제목의 획만 길고 파랗게 이어지고, 획에 마우스를 올리면 연필로 두른 상자에 제목 목록이 펼쳐집니다.
  * 휴대폰과 태블릿에서는 오른쪽 아래 작은 버튼으로 엽니다.
  * pinned를 주면 화면이 넓을 때 오른쪽 여백에 목차를 늘 펼쳐 둡니다. 긴 페이지에서 바로 옮겨 다니기 좋습니다.
+ * side를 주면 화면이 넓을 때 글 왼쪽 여백에 붙어 글과 함께 시작하고 끝납니다. 큰 제목은 다 보이고, 딸린 항목은 지금 읽는 제목 것만 펼칩니다.
+ * 제목이 속한 묶음에 data-toc-span="제목 id" 를 달아 두면, 위로 거슬러 읽을 때도 그 묶음의 제목이 켜집니다.
  *
  * 지금 읽는 제목에는 펜으로 밑줄을 긋고, 옆에 짧은 세로 획을 남깁니다.
  * 키보드로는 '목차' 버튼에서 열고, Esc 로 닫습니다.
@@ -19,6 +21,7 @@ import s from './TocRail.module.css';
 type Props = {
   headings: Heading[];
   pinned?: boolean;
+  side?: boolean;
   title?: string;
   /** 일기처럼 손글씨로 적은 목차 */
   hand?: boolean;
@@ -26,7 +29,7 @@ type Props = {
   ticks?: 'all' | 'top';
 };
 
-export default function TocRail({ headings, pinned, title = '이 글의 흐름', hand, ticks = 'all' }: Props) {
+export default function TocRail({ headings, pinned, side, title = '이 글의 흐름', hand, ticks = 'all' }: Props) {
   const [active, setActive] = useState(headings[0]?.slug);
   const [open, setOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
@@ -57,10 +60,12 @@ export default function TocRail({ headings, pinned, title = '이 글의 흐름',
   }, [headings, pinned]);
 
   useEffect(() => {
-    const els = headings.map((h) => document.getElementById(h.slug)).filter((e): e is HTMLElement => !!e);
+    const els = headings
+      .map((h) => document.querySelector<HTMLElement>(`[data-toc-span="${CSS.escape(h.slug)}"]`) ?? document.getElementById(h.slug))
+      .filter((e): e is HTMLElement => !!e);
     const io = new IntersectionObserver(
       (entries) => {
-        for (const e of entries) if (e.isIntersecting) setActive(e.target.id);
+        for (const e of entries) if (e.isIntersecting) setActive((e.target as HTMLElement).dataset.tocSpan ?? e.target.id);
       },
       { rootMargin: '-15% 0px -75% 0px' },
     );
@@ -97,6 +102,7 @@ export default function TocRail({ headings, pinned, title = '이 글의 흐름',
   const top = Math.min(...headings.map((h) => h.depth));
   let part: string | undefined;
   for (let i = at; i >= 0; i--) if (headings[i].depth === top) { part = headings[i].slug; break; }
+  const now = side ? headings.find((h) => h.slug === part) : pinned ? headings[at] : undefined;
   const go = (slug: string) => (e: React.MouseEvent) => {
     e.preventDefault();
     const target = document.getElementById(slug);
@@ -109,12 +115,13 @@ export default function TocRail({ headings, pinned, title = '이 글의 흐름',
       target.focus({ preventScroll: true });
     }
   };
+  let owner: string | undefined; // 딸린 항목이 속한 큰 제목
   const seed = `${title}:${headings[0].slug}`;
 
   return (
     <nav
       ref={navRef}
-      className={clsx(s.rail, open && s.open, pinned && s.pinned, hand && s.hand)}
+      className={clsx(s.rail, open && s.open, pinned && s.pinned, side && s.side, hand && s.hand)}
       aria-label="목차"
       onMouseLeave={() => setOpen(false)}
       onKeyDown={(e) => {
@@ -137,7 +144,7 @@ export default function TocRail({ headings, pinned, title = '이 글의 흐름',
       >
         <SketchFrame seed={`${seed}:btn`} radius={22} fill className={s.toggleFrame} />
         <span className={clsx(s.toggleLabel, 'hand')}>목차</span>
-        {pinned && at >= 0 && <span className={s.toggleNow}>{headings[at].text}</span>}
+        {now && <span className={s.toggleNow}>{now.text}</span>}
       </button>
       <ol className={s.ticks} aria-hidden="true" onMouseEnter={() => setOpen(true)} onClick={() => setOpen(true)}>
         {headings.filter((h) => ticks === 'all' || h.depth === top).map((h) => (
@@ -155,11 +162,12 @@ export default function TocRail({ headings, pinned, title = '이 글의 흐름',
         <p className={clsx(s.panelTitle, 'hand')}>{title}</p>
         <ol>
           {headings.map((h, i) => {
+            if (h.depth === top) owner = h.slug;
             const now = active === h.slug;
             return (
               <li
                 key={h.slug}
-                className={clsx(h.depth > top && s.subItem, h.depth === top && s.topItem)}
+                className={clsx(h.depth > top && s.subItem, h.depth === top && s.topItem, h.depth > top && owner !== part && s.away)}
                 style={{ '--i': Math.min(i, 14) } as CSSProperties}
               >
                 <a

@@ -36,9 +36,9 @@ const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 function collect(): Group[] {
   return memoGroups(
-    [...document.querySelectorAll<HTMLElement>('[data-reading-flow] [data-leaf]')].flatMap((el): Piece[] => {
-      const kind = el.dataset.leaf as Piece['kind'];
-      if (kind === 'head') return [{ kind, html: '', text: el.textContent?.trim() ?? '' }];
+    [...document.querySelectorAll<HTMLElement>('[data-reading-flow] [data-part], [data-reading-flow] [data-leaf]')].flatMap((el): Piece[] => {
+      if (el.dataset.part !== undefined) return [{ kind: 'head', html: '', text: el.dataset.part }];
+      const kind = el.dataset.leaf as 'quote' | 'mine';
       const paras = [...el.querySelectorAll('p')];
       if (!paras.length) return [];
       return [
@@ -95,8 +95,8 @@ function fit(page: HTMLElement) {
     return true;
   };
   const tall = () => words.offsetHeight > room;
-  // 메모가 아래에 놓이는 좁은 화면에서는 둘이 함께 들어오게, 안 되면 구절이 반쯤에서 끝나 메모가 이어 보이게 맞춥니다.
-  const done = (notes && !beside && (shrink(() => both() > room) || shrink(() => words.offsetHeight > room * 0.45))) || shrink(tall);
+  // 메모가 아래에 놓이는 좁은 화면에서는 둘이 함께 들어오게, 안 되면 구절이 반쯤에서 끝나거나 적어도 접은 쪽지는 보이게 맞춥니다.
+  const done = (notes && !beside && (shrink(() => both() > room) || shrink(() => words.offsetHeight > room * 0.45) || shrink(() => words.offsetHeight > room - 96))) || shrink(tall);
   if (!done) body.style.fontSize = 'min(var(--size), var(--read))';
   const above = Math.max(0, (room - words.offsetHeight) / 2);
   const spare = notes ? room - (beside ? notes.offsetHeight : both()) : 0;
@@ -323,7 +323,7 @@ export default function PageTurner({ title }: { title: string }) {
   useEffect(() => {
     if (!leaves) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.metaKey || e.ctrlKey) return;
+      if (e.altKey || e.metaKey || e.ctrlKey || e.target instanceof HTMLSelectElement) return;
       const button = (e.target as HTMLElement).closest?.('button');
       const scroll = (by: number) => pages.current.get(at.current)?.querySelector('[data-scroll]')?.scrollBy({ top: by, behavior: calm() ? 'auto' : 'smooth' });
       if (e.key === 'ArrowRight' || e.key === 'PageDown') go(1);
@@ -424,6 +424,8 @@ export default function PageTurner({ title }: { title: string }) {
   };
 
   const leaf = leaves?.[index];
+  // 소제목이 시작하는 장들. 위쪽 소제목을 누르면 골라서 옮겨 갑니다.
+  const parts = leaves?.flatMap((l, i) => (l.section && l.section !== leaves[i - 1]?.section ? [{ i, name: l.section }] : [])) ?? [];
   return (
     <>
       <button ref={trigger} type="button" className={s.trigger} onClick={open} aria-haspopup="dialog">
@@ -506,8 +508,29 @@ export default function PageTurner({ title }: { title: string }) {
             <header className={s.top}>
               <p>
                 <strong>{title}</strong>
-                {leaf.section && <span>{leaf.section}</span>}
               </p>
+              {parts.length > 1 && (
+                <label className={s.part}>
+                  <span>{leaf.section}</span>
+                  <svg viewBox="0 0 20 12" aria-hidden="true">
+                    <path d="M3 2.6Q6.4 7 10.2 9.6Q13.4 6.4 17 2.2" />
+                  </svg>
+                  <select
+                    aria-label="소제목으로 옮겨 가기"
+                    value={parts.findLast((p) => p.i <= index)?.i}
+                    onChange={(e) => {
+                      jump(Number(e.target.value));
+                      e.target.blur();
+                    }}
+                  >
+                    {parts.map(({ i, name }) => (
+                      <option key={i} value={i}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <button type="button" onClick={close} aria-label="닫기">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M5 5.5L19 18.5M18.6 5L5.4 19" />

@@ -79,14 +79,17 @@ export default async function BookPage({ params }: Params) {
   const visible = sections.filter((x) => x.entries.length > 0 || x.title);
   const review = visible.findIndex((section) => /^(읽고 나서|서평|총평|전체 평가)$/.test(section.title ?? ''));
   if (review > 0) visible.unshift(...visible.splice(review, 1));
-  const toc = visible.flatMap((sec) => [
-    ...(sec.title && sec.id ? [{ depth: 2, slug: sec.id, text: sec.title }] : []),
+  // 소제목으로 나눈 서평은 제목 없이 시작하는 앞부분까지 한 칸으로 쳐서, 어디서든 소제목 사이를 오갈 수 있게 합니다.
+  const divided = visible.length > 1 && visible.some((x) => x.title);
+  const parts = visible.map((sec, si) => ({ id: sec.id ?? `sec-top-${si}`, name: sec.title ?? (divided ? (si === 0 ? '처음' : '밑줄 친 구절') : '') }));
+  const toc = visible.flatMap((sec, si) => [
+    ...(parts[si].name ? [{ depth: 2, slug: parts[si].id, text: parts[si].name }] : []),
     ...sec.entries
       .filter((e) => e.note)
       .map((e) => {
         const pg = e.quotes.map(pageOf).filter(Boolean);
         const head = plain(e.note!.html[0] ?? '').slice(0, 22);
-        return { depth: sec.title ? 3 : 2, slug: e.id, text: `${pg.length ? `p.${pg[0]} ` : ''}${head}…` };
+        return { depth: parts[si].name ? 3 : 2, slug: e.id, text: `${pg.length ? `p.${pg[0]} ` : ''}${head}…` };
       }),
   ]);
   const mineCount = b.blocks.filter((x) => x.type === 'mine' && x.paras.length > 0).length;
@@ -185,10 +188,15 @@ export default async function BookPage({ params }: Params) {
       )}
 
       <ReadingFlow>
+        {divided && (
+          <div className={s.sideToc}>
+            <TocRail headings={toc} side title="이 책의 차례" />
+          </div>
+        )}
         {visible.map((sec, si) => (
-          <div key={sec.id ?? `top-${si}`} className={s.flowSec} data-page-body="">
+          <div key={parts[si].id} id={divided && !sec.title ? parts[si].id : undefined} className={s.flowSec} data-page-body="" data-part={parts[si].name} data-toc-span={divided ? parts[si].id : undefined}>
             {sec.title && (
-              <h2 id={sec.id} className={s.flowHead} data-reveal="" data-leaf="head">
+              <h2 id={sec.id} className={s.flowHead} data-reveal="">
                 {sec.title}
               </h2>
             )}
@@ -254,7 +262,7 @@ export default async function BookPage({ params }: Params) {
           </div>
         ))}
       </ReadingFlow>
-      <TocRail headings={toc} />
+      {!divided && <TocRail headings={toc} />}
 
       <nav className={clsx('wrap', s.bookNav)} aria-label="다른 책">
         {prev ? (
