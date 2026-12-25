@@ -1,0 +1,192 @@
+/* 사진 한 픽셀이 화면에서 차지하는 크기(--u)로 사진과 그림을 함께 놓습니다. 사진 밖의 그림은 화면 끝까지 이어집니다. */
+.door {
+  --u: min(100vw / 2160, 0.84px);
+  position: relative;
+  max-width: 100%;
+  margin-top: clamp(20px, 4vw, 60px);
+  padding-block: calc(var(--u) * 130) calc(var(--u) * 150);
+  overflow: hidden;
+}
+.scene {
+  position: relative;
+  left: calc(50% + var(--u) * -330);
+  width: calc(var(--u) * 1182);
+  height: calc(var(--u) * 666);
+}
+.land {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.land svg {
+  display: block;
+  width: calc(var(--u) * 1182);
+  height: calc(var(--u) * 666);
+}
+.pencil {
+  filter: url(#pencil);
+}
+.line {
+  stroke-width: calc(var(--w, 1) * var(--pen, 2.9px));
+  stroke-dasharray: 1.001;
+  stroke-dashoffset: 1.001;
+}
+.soft {
+  opacity: 0.5;
+}
+.tufts {
+  stroke-width: calc(var(--pen, 2.9px) * 0.62);
+  stroke-dasharray: none;
+}
+.oat {
+  stroke: none;
+  fill: color-mix(in oklab, var(--pencil-oat) 46%, var(--surface));
+}
+.coat {
+  stroke: none;
+  fill: var(--surface-2);
+}
+.fill,
+.tufts,
+.star,
+.glow {
+  opacity: 0;
+}
+/* 사진의 끝에서 바깥으로 그려져 나갑니다. */
+.door:global(.is-in) .line:not(.tufts) {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1500ms var(--ease-in-out) calc(200ms + var(--i, 0) * 130ms);
+}
+.door:global(.is-in) :is(.fill, .glow) {
+  opacity: 1;
+  transition: opacity 900ms 900ms var(--ease);
+}
+.door:global(.is-in) .tufts {
+  opacity: 0.5;
+  transition: opacity 900ms 1100ms var(--ease);
+}
+.door:global(.is-in) .star {
+  opacity: 0.8;
+  transition: opacity 900ms calc(1100ms + var(--i) * 110ms) var(--ease);
+}
+.glow {
+  stroke-width: 7px;
+  filter: url(#pencil);
+}
+.glow [data-tone='clay'] {
+  stroke: var(--pencil-clay);
+  opacity: 0.62;
+}
+.glow [data-tone='rose'] {
+  stroke: var(--pencil-rose);
+  opacity: 0.42;
+}
+.glow [data-tone='lavender'] {
+  stroke: var(--pencil-lavender);
+  opacity: 0.32;
+}
+.glow [data-tone='blue'] {
+  stroke: var(--pencil-blue);
+  opacity: 0.2;
+}
+.photo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.photo img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 1400ms var(--ease);
+}
+.photo:hover img {
+  transform: scale(1.025);
+}
+
+/* 이름은 사진첩과 같은 명조로 적습니다. */
+.words {
+  position: absolute;
+  left: max(28px, calc(50% + var(--u) * -1000));
+  top: calc(var(--u) * 122);
+  z-index: 2;
+}
+.words h2 {
+  margin: 0;
+  max-width: calc(var(--u) * 640);
+  font: 400 clamp(27px, calc(var(--u) * 57), 48px)/1.4 var(--font-serif);
+  letter-spacing: -0.04em;
+  word-break: keep-all;
+}
+.go {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  background: linear-gradient(currentColor, currentColor) 0 calc(100% - 8px) / 100% 1px no-repeat;
+  transition: background-size 620ms var(--ease);
+}
+.go svg {
+  width: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 420ms var(--ease);
+}
+.go:hover {
+  background-size: 0 1px;
+  background-position-x: 100%;
+}
+.go:hover svg {
+  transform: translate(2px, -2px);
+}
+
+/* 좁은 화면에서는 글을 위에 두고, 사진은 낙타가 있는 쪽만 남깁니다. */
+@media (max-width: 899px) {
+  .door {
+    --u: min(100vw / 900, 0.8px);
+    --pen: 3.8px;
+    padding-block: 8px calc(var(--u) * 120);
+  }
+  .words {
+    position: relative;
+    left: auto;
+    top: auto;
+    margin: 0 20px calc(var(--u) * 110);
+  }
+  .words h2 {
+    max-width: 11.5em;
+  }
+  .scene {
+    left: calc(100% - var(--u) * 1080);
+  }
+  .photo {
+    left: calc(var(--u) * 420);
+  }
+  .left {
+    transform: translateX(420px); /* 왼쪽 그림도 잘린 사진의 끝으로 따라옵니다 */
+  }
+  .photo img {
+    object-position: 100% 50%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .door .line {
+    stroke-dashoffset: 0;
+    transition: none !important;
+  }
+}
+:global(html.no-js) .door .line {
+  stroke-dashoffset: 0;
+}
+:global(html.no-js) .door :is(.fill, .glow, .tufts, .star) {
+  opacity: 1;
+}
