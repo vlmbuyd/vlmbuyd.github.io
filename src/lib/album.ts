@@ -6,27 +6,9 @@ import 'server-only';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
-import { z } from 'zod';
 import made from '@/data/album-photos.json';
 import type { AlbumData, AlbumPhoto } from '@/app/album/types';
-
-const placeSchema = z.strictObject({
-  id: z.string().regex(/^[a-z0-9-]+$/),
-  name: z.string(),
-  country: z.string(),
-  at: z.tuple([z.number().min(-85).max(85), z.number().min(-180).max(180)]),
-});
-const photoSchema = z.strictObject({
-  src: z.string().startsWith('/photos/'),
-  alt: z.string().min(1),
-  place: z.string().optional(),
-  date: z.preprocess((d) => (d === undefined ? d : String(d)), z.string().regex(/^\d{4}(-(0[1-9]|1[0-2])(-([0-2]\d|3[01]))?)?$/, '날짜는 2026-07-04, 2026-07, 2026 가운데 하나로 적습니다.').optional()),
-  note: z.string().optional(),
-  link: z.string().startsWith('/').optional(),
-  cover: z.boolean().optional(),
-  sketch: z.boolean().optional(),
-});
-const albumSchema = z.strictObject({ places: z.array(placeSchema), photos: z.array(photoSchema) });
+import { albumSchema } from './albumSchema';
 
 let cache: AlbumData | undefined;
 export function getAlbum(): AlbumData {

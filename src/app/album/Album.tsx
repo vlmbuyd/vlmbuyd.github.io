@@ -8,11 +8,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { track } from '@/scripts/analytics';
+import { useOwner } from '@/app/maps/github';
 import { openLayer, type Layer } from '@/lib/historyLayer';
 import type copy from '@/data/page-copy.json';
 import Dial, { Arrow } from './Dial';
 import Flap from './Flap';
 import { calendarPages, grouped } from './formation';
+import { handed } from './edit/draft';
 import { createStage, type Stage } from './stage';
 import { dateLabel, GROUPS, VIEWS, type AlbumData, type GroupBy, type Room, type View } from './types';
 import s from './album.module.css';
@@ -31,6 +33,19 @@ const focusCard = (el: HTMLElement | null) => el?.focus({ preventScroll: true })
 export default function Album({ data, text }: { data: AlbumData; text: Text }) {
   const { photos, places } = data;
   const router = useRouter();
+  const mine = useOwner().status === 'owner';
+  // 사진첩을 보다가 사진을 붙여 넣으면 편집 화면으로 가져갑니다.
+  useEffect(() => {
+    if (!mine) return;
+    const paste = (e: ClipboardEvent) => {
+      const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith('image/'));
+      if (!files.length) return;
+      handed.files = files;
+      router.push('/album/edit/');
+    };
+    document.addEventListener('paste', paste);
+    return () => document.removeEventListener('paste', paste);
+  }, [mine, router]);
   const root = useRef<HTMLDivElement>(null);
   const sheets = useRef<HTMLCanvasElement>(null);
   const ink = useRef<HTMLCanvasElement>(null);
@@ -257,6 +272,11 @@ export default function Album({ data, text }: { data: AlbumData; text: Text }) {
           </>
         )}
       </header>
+      {mine && (
+        <Link href="/album/edit/" className={s.add} prefetch={false} aria-label="사진 더하고 고치기">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" /></svg>
+        </Link>
+      )}
       <Link href="/" className={s.exit} onClick={exit} prefetch={false} aria-label="블로그로 돌아가기">
         <span className={s.roll} data-text={text['블로그 단추']}><b>{text['블로그 단추']}</b></span>
         <span className={s.out} aria-hidden="true"><Arrow /><Arrow /></span>
@@ -276,7 +296,7 @@ export default function Album({ data, text }: { data: AlbumData; text: Text }) {
 
       {view === 'map' && begun && (
         <>
-          <nav className={s.countries} aria-label="나라" inert={!!room}>
+          <nav className={s.countries} aria-label="나라" data-scrolls="" inert={!!room}>
             {countries.map(([name, n], k) => (
               <button key={name} type="button" onClick={() => stage.current?.country(name)} style={{ animationDelay: `${500 + k * 80}ms` }}>
                 <span>{name}</span>
@@ -377,6 +397,7 @@ export default function Album({ data, text }: { data: AlbumData; text: Text }) {
                 </Link>
               </p>
             )}
+            {mine && <p className={s.more}><Link href={`/album/edit/?photo=${encodeURIComponent(photo.src)}`} prefetch={false}>이 사진 고치기 <Arrow /></Link></p>}
           </div>
         </aside>
       )}

@@ -315,6 +315,8 @@ export function createStage(parts: Parts, { photos, places }: AlbumData, on: Sta
         p[axis] -= by;
         q[axis] += by;
       }
+      // 밀려난 사진이 화면 옆으로 잘리지 않게 합니다. 땅이 화면 끝에 있으면 그 자리까지만 따라 나갑니다.
+      for (const { x, card } of seen) card[0] = clamp(card[0], -Math.max(W / 2 - long * 0.7, Math.abs(x)), Math.max(W / 2 - long * 0.7, Math.abs(x)));
     }
     return list;
   };

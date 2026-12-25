@@ -59,7 +59,8 @@ export default function Dial({ view, names, plain, reel, begun, still, hint, onV
     let [w, h, dpr] = [1, 1, 1];
     let tone = { line: '', body: '', edge: '' };
     const measure = () => {
-      const el = box.current!;
+      const el = box.current;
+      if (!el) return; // 글꼴을 다 받기 전에 다른 페이지로 옮겨 간 때
       const css = getComputedStyle(el);
       tone = { line: css.getPropertyValue('--text'), body: css.getPropertyValue('--surface'), edge: css.getPropertyValue('--bg') };
       [w, h, dpr] = [el.clientWidth, el.clientHeight, Math.min(2, devicePixelRatio || 1)];

@@ -31,17 +31,12 @@ function toBlob(canvas: HTMLCanvasElement, type: string, quality: number) {
   return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
-export async function storeImage(file: File, draftId: string) {
-  const id = newId();
-  const keep = file.type === 'image/gif' || file.type === 'image/svg+xml';
-  if (keep) {
-    await putImage({ id, draftId, blob: file, width: 0, height: 0, name: file.name });
-    return { id, src: DRAFT_IMAGE + id };
-  }
+/** 긴 변을 max 로 줄여 새 그림으로 다시 그립니다. 다시 그린 그림에는 찍은 곳 같은 촬영 정보가 남지 않습니다. */
+export async function shrink(file: Blob, max = MAX) {
   const bmp = await decode(file);
   const w = 'naturalWidth' in bmp ? bmp.naturalWidth : bmp.width;
   const h = 'naturalHeight' in bmp ? bmp.naturalHeight : bmp.height;
-  const scale = Math.min(1, MAX / Math.max(w, h));
+  const scale = Math.min(1, max / Math.max(w, h));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(w * scale);
   canvas.height = Math.round(h * scale);
@@ -51,7 +46,13 @@ export async function storeImage(file: File, draftId: string) {
   let blob = await toBlob(canvas, 'image/webp', 0.84);
   if (!blob || blob.type !== 'image/webp') blob = await toBlob(canvas, 'image/jpeg', 0.86);
   if (!blob) throw new Error('그림을 바꾸지 못했습니다.');
-  await putImage({ id, draftId, blob, width: canvas.width, height: canvas.height, name: file.name });
+  return { blob, width: canvas.width, height: canvas.height };
+}
+
+export async function storeImage(file: File, draftId: string) {
+  const id = newId();
+  const keep = file.type === 'image/gif' || file.type === 'image/svg+xml';
+  await putImage({ id, draftId, name: file.name, ...(keep ? { blob: file, width: 0, height: 0 } : await shrink(file)) });
   return { id, src: DRAFT_IMAGE + id };
 }
 

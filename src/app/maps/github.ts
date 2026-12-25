@@ -153,18 +153,18 @@ export async function disconnect() {
   set({ status: 'visitor' });
 }
 
-const encode = (text: string) => {
-  const bytes = new TextEncoder().encode(text);
+const toBase64 = (bytes: Uint8Array) => {
   let binary = '';
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(binary);
 };
+const encode = (text: string) => toBase64(new TextEncoder().encode(text));
 const decode = (base64: string) => new TextDecoder().decode(Uint8Array.from(atob(base64.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
 const route = (path: string) => `/repos/${OWNER}/${REPO}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
 
 /** 저장소의 최신 파일을 읽습니다. 파일이 없으면 undefined를 돌려줍니다. */
-export async function readFile(path: string) {
-  const res = await call(`${route(path)}?ref=${BRANCH}`);
+export async function readFile(path: string, ref = BRANCH) {
+  const res = await call(`${route(path)}?ref=${ref}`);
   if (res.status === 404) return undefined;
   if (!res.ok) throw new GitHubError(explain(res.status), res.status);
   const body = (await res.json()) as { sha: string; content: string; encoding: string };
@@ -223,4 +223,49 @@ export async function writePageFiles(files: { path: string; text: string; sha: s
   });
   if (await current() !== parent) throw conflict();
   await gitData(`refs/heads/${BRANCH}`, { sha: commit.sha, force: false }, 'PATCH');
+}
+
+/** 글은 text, 그림은 blob 으로 적습니다. 둘 다 없으면 그 파일을 지웁니다. */
+export type Change = { path: string; text?: string; blob?: Blob };
+
+/**
+ * 글과 그림 여러 개를 한 번의 커밋으로 올립니다.
+ * 올리는 사이 다른 커밋이 먼저 들어오면 최신 파일을 다시 읽어 build 부터 새로 하므로, 다른 곳에서 고친 내용을 덮어쓰지 않습니다.
+ */
+export async function commitFiles(message: string, build: (read: (path: string) => Promise<string | undefined>) => Promise<Change[]>, onStep?: (done: number, all: number) => void) {
+  const sent = new Map<Blob, string>();
+  for (let attempt = 0; ; attempt++) {
+    const parent = (await gitData<{ object: { sha: string } }>(`ref/heads/${BRANCH}`)).object.sha;
+    const { tree: base } = await gitData<{ tree: { sha: string } }>(`commits/${parent}`);
+    const changes = await build(async (path) => (await readFile(path, parent))?.text);
+    const pictures = changes.filter((c) => c.blob && !sent.has(c.blob)).map((c) => c.blob!);
+    let next = 0;
+    let done = 0;
+    onStep?.(0, pictures.length);
+    const send = async () => {
+      while (next < pictures.length) {
+        const blob = pictures[next++];
+        const { sha } = await gitData<{ sha: string }>('blobs', { content: toBase64(new Uint8Array(await blob.arrayBuffer())), encoding: 'base64' });
+        sent.set(blob, sha);
+        onStep?.(++done, pictures.length);
+      }
+    };
+    await Promise.all([send(), send(), send()]);
+    const entries = [];
+    for (const { path, text, blob } of changes) {
+      const file = { path, mode: '100644', type: 'blob' };
+      if (text !== undefined) entries.push({ ...file, content: text });
+      else if (blob) entries.push({ ...file, sha: sent.get(blob) });
+      // 이미 없는 파일을 지우려 하면 커밋 전체가 거절되므로 먼저 있는지 봅니다.
+      else if ((await call(`${route(path)}?ref=${parent}`)).ok) entries.push({ ...file, sha: null });
+    }
+    const tree = await gitData<{ sha: string }>('trees', { base_tree: base.sha, tree: entries });
+    const commit = await gitData<{ sha: string }>('commits', { message, tree: tree.sha, parents: [parent], author: SIGNATURE, committer: SIGNATURE });
+    try {
+      await gitData(`refs/heads/${BRANCH}`, { sha: commit.sha, force: false }, 'PATCH');
+      return;
+    } catch (e) {
+      if (!(e instanceof GitHubError && e.status === 422) || attempt >= 3) throw e;
+    }
+  }
 }

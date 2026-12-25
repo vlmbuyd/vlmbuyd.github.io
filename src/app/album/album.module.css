@@ -291,6 +291,38 @@
   font-weight: 500;
   transition: color var(--t-base) var(--ease), scale 240ms var(--ease), opacity 400ms var(--ease);
 }
+/* 사이트 주인에게만 보이는 사진 더하기 */
+.add {
+  position: absolute;
+  right: calc(var(--side) + 122px);
+  top: 16px;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  transition: background var(--t-base) var(--ease), color var(--t-base) var(--ease), opacity 400ms var(--ease);
+}
+.add svg {
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  transition: rotate 560ms var(--ease);
+}
+@media (hover: hover) {
+  .add:hover {
+    background: var(--text);
+    color: var(--bg);
+  }
+  .add:hover svg {
+    rotate: 90deg;
+  }
+}
 /* 손을 올리면 밝은 색이 아래에서 둥글게 차오릅니다. */
 .exit::before {
   content: '';
@@ -397,9 +429,9 @@
   transition: opacity 420ms var(--ease), transform 720ms var(--ease), visibility 0s;
 }
 .stage[data-open] :is(.head, .countries, .lens, .time, .pager, .months, .by, .wall button, .room, .tail),
-.stage[data-leaving] :is(.head, .countries, .lens, .time, .pager, .months, .by, .wall button, .room, .tail, .exit),
+.stage[data-leaving] :is(.head, .countries, .lens, .time, .pager, .months, .by, .wall button, .room, .tail, .exit, .add),
 .stage[data-room] :is(.countries, .lens, .time, .by, .wall button),
-.stage:not([data-begun]) :is(.head, .exit) {
+.stage:not([data-begun]) :is(.head, .exit, .add) {
   opacity: 0;
   visibility: hidden;
   transition: opacity 260ms var(--ease), transform 480ms var(--ease), visibility 0s 260ms;
@@ -1013,6 +1045,12 @@
     max-width: 230px;
     font-size: 12.5px;
   }
+  .add {
+    right: calc(var(--side) + 104px);
+    top: 12px;
+    width: 40px;
+    height: 40px;
+  }
   .exit {
     top: 12px;
     height: 40px;
@@ -1042,9 +1080,19 @@
     right: var(--side);
     bottom: 126px;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid: repeat(2, auto) / auto-flow calc(50% - 9px);
     column-gap: 18px;
     width: auto;
+    overflow-x: auto;
+    scrollbar-width: none;
+    touch-action: pan-x;
+  }
+  /* 다섯 나라부터는 옆으로 밀어 봅니다. 다음 칸을 조금 보여 더 있다는 것을 알립니다. */
+  .countries:has(> :nth-child(5)) {
+    grid-auto-columns: 43%;
+  }
+  .countries::before {
+    display: none;
   }
   .lens {
     bottom: 236px;

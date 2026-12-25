@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 사진첩(/album) 지도의 해안선과 경계선(public/album/map.json), 지구본에 입힐 세계 지도(public/album/world.png)를 만듭니다.
 //   node scripts/album-map.mjs
-// 새로운 나라에 다녀왔을 때만 다시 돌리면 됩니다. 도시를 더하는 것만으로는 돌리지 않아도 됩니다.
+// 새로운 나라를 더하면 빌드할 때 저절로 다시 그립니다(--missing). 도시를 더하는 것만으로는 그리지 않습니다.
 // 원본은 누구나 자유롭게 쓸 수 있는 Natural Earth(퍼블릭 도메인)입니다.
 // - 가 본 나라: 가장 자세한 해안선과 도 경계
 // - 그 둘레(동아시아): 중간 자세함
@@ -9,13 +9,18 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import sharp from 'sharp';
+import { ALIAS } from './album-countries.mjs';
 
 const NE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/';
 const root = new URL('..', import.meta.url);
 const { places } = parse(readFileSync(new URL('content/album.yaml', root), 'utf8'));
-/** 흔히 부르는 이름과 Natural Earth 의 이름이 다른 나라 */
-const ALIAS = { 대만: '중화민국', 한국: '대한민국' };
 const visited = [...new Set(places.map((p) => p.country))];
+// 빌드하기 전에는 지도에 없는 나라가 생겼을 때만 새로 그립니다. 편집 화면에서 새 나라를 더해도 지도가 저절로 따라오게 하려는 것입니다.
+if (process.argv.includes('--missing')) {
+  const drawn = new Set(JSON.parse(readFileSync(new URL('public/album/map.json', root), 'utf8')).been.map((b) => b.name));
+  if (visited.every((name) => drawn.has(name))) process.exit();
+  process.on('uncaughtException', (e) => { console.warn(`사진첩 지도에 새 나라를 그리지 못했습니다. 나머지는 그대로 만듭니다. ${e.message}`); process.exit(); });
+}
 const SIZE = 2 ** 18;
 
 const load = async (name) => {
