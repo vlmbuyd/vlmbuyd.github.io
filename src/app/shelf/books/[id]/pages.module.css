@@ -254,7 +254,7 @@
   font: 500 var(--size) / 1.72 var(--font-serif);
   letter-spacing: -0.02em;
   word-break: keep-all;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 .page[data-size='xl'] .body {
   max-width: 28em;
@@ -262,7 +262,6 @@
 .page[data-size='text'] .body {
   max-width: 34em;
   line-height: 1.8;
-  text-wrap: pretty;
 }
 .body p + p {
   margin-top: 0.75em;
@@ -289,7 +288,6 @@
   font-family: var(--font-hand);
   line-height: 1.55;
   letter-spacing: 0;
-  text-wrap: pretty;
 }
 .label {
   display: flex;

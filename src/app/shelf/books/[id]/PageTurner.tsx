@@ -109,7 +109,8 @@ function fit(page: HTMLElement) {
   // 메모가 아래에 놓이는 좁은 화면에서는 둘이 함께 들어오게, 안 되면 구절이 반쯤에서 끝나거나 적어도 접은 쪽지는 보이게 맞춥니다.
   const done = (notes && !beside && (shrink(() => both() > room) || shrink(() => words.offsetHeight > room * 0.45) || shrink(() => words.offsetHeight > room - 96))) || shrink(tall);
   if (!done) body.style.fontSize = 'min(var(--size), var(--read))';
-  // 줄을 고르게 나누면 오른쪽이 비어 글이 왼쪽으로 쏠려 보입니다. 줄 수가 그대로인 가장 좁은 너비로 맞춰 남는 자리를 양옆에 나눕니다.
+  // 줄 수가 그대로인 가장 좁은 너비로 맞춰 줄 길이를 고르게 하고, 남는 자리를 양옆에 똑같이 나눕니다.
+  // text-wrap: balance 는 줄바꿈이 든 문단에서 넉넉한 줄까지 끊어 쓰지 않습니다.
   if (page.dataset.size !== 'text' && (!notes || beside)) {
     const height = body.offsetHeight;
     let wide = body.offsetWidth;
