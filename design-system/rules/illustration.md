@@ -94,6 +94,8 @@ AI는 SVG나 이미지 파일을 직접 그리지 않습니다. 색 코드도 �
 
 - 강조(highlight)는 독자가 가장 먼저 봐야 할 한 곳에만 줍니다.
 - 상자 이름은 짧은 명사(한글 12자 안쪽), 작은 설명은 18자 안쪽, 손글씨 메모는 왜 그런지 무엇이 바뀌는지만 짧게.
+- 선 이름은 그 선에서 오가는 일(부르는 함수, 보내는 요청, 걸리는 시간)을 적습니다. 코드가 선 위에 얹지 않고 선 곁의 빈자리에 놓습니다.
+- 나란한 상자에 메모를 둘 이상 달 때는 한 줄에 들어가게 짧게 씁니다. 길면 코드가 그림을 세로로 놓아 메모를 상자마다 한 줄씩 떼어 놓습니다.
 - 그림 아래 설명(caption)은 그림이 말하려는 것을 한 문장으로 끝맺어 씁니다. 화면 읽기 프로그램도 이 문장을 읽습니다.
 - 그림 앞이나 뒤 문장이 그림이 말하는 것을 짚어 줍니다. 그림만 덩그러니 두지 않습니다.
 - 글자 크기는 휴대폰 폭(340)으로 줄어도 11px 이상이 되게 코드가 정해 둡니다. 글을 짧게 쓸수록 시원해집니다.
@@ -105,7 +107,8 @@ AI는 SVG나 이미지 파일을 직접 그리지 않습니다. 색 코드도 �
 | 규칙 | 하지 않는 것 | 검사 코드 |
 | --- | --- | --- |
 | `reuse` | 다른 글의 낙서를 다시 쓰거나 조금만 바꿔 쓰기. 이름이 같거나, 같은 획이 많거나, 점이 놓인 자리가 대부분 겹치면 걸립니다. | name-taken, reused-strokes, motif-reused |
-| `overlap` | 글자끼리, 글자와 선, 글자와 상자 테두리가 겹치기. 상자 밖으로 글자가 삐져나오기. | text-overlap, text-on-line, text-on-border, text-in-box, text-overflow, out-of-bounds |
+| `overlap` | 글자끼리, 글자와 선, 글자와 상자 테두리가 겹치기. 상자 밖으로 글자가 삐져나오기. 나란한 메모가 바짝 붙어 한 문장처럼 이어져 읽히기. | text-overlap, text-too-close, text-on-line, text-on-border, text-in-box, text-overflow, out-of-bounds |
+| `vague` | 그림만 보고는 뜻을 알 수 없는 이름. "건너뛴 화살표"처럼 그림 모양을 부르는 말 대신 거기서 무슨 일이 일어나는지 적습니다. 긴 이름이 낱말 중간에서 잘리게 두지 않습니다. | drawing-word, word-broken |
 | `childish` | 얼굴(눈, 입), 캐릭터, 하트, 반짝이 여러 개 같은 유치한 장식. 우주를 그릴 때도 얼굴 달린 로켓, 우주인 캐릭터, 외계인, 웃는 별, 은하 그라데이션은 넣지 않습니다. 어른이 쓰는 작업 노트의 낙서처럼 담백하게 그립니다. | face-like, too-many-sparkles, childish-word |
 | `heavy` | 면을 먹으로 꽉 채우거나 굵은 획을 남발해 그림이 무거워 보이기. 먹 칠은 화살촉과 작은 점에만 씁니다. | heavy-ink, heavy-fill, heavy-line |
 | `dark` | 칠한 면이나 강조 색이 바탕만큼 어두워 그림이 꺼져 보이기. 칠한 면과 바탕의 대비는 1.3 이상, 직접 고른 색은 어두운 바탕에서 3 이상. | fill-too-dark, color-too-dark |
@@ -147,6 +150,7 @@ AI는 SVG나 이미지 파일을 직접 그리지 않습니다. 색 코드도 �
 | [tiny](../examples/bad/tiny.json) | 그림을 왼쪽 위 구석에 작게 그렸습니다. | too-small, off-center |
 | [icon](../examples/bad/icon.json) | "아이디어" 글에 전구 아이콘 하나만 덩그러니 놓았습니다. | too-few |
 | [sketch-overlap](../examples/bad/sketch-overlap.json) | 두 상자를 같은 칸에 놓아 글자가 겹칩니다. | same-cell, text-overlap |
+| [sketch-vague](../examples/bad/sketch-vague.json) | 선 이름이 그림 모양만 부르고, 긴 이름이 낱말 중간에서 잘립니다. | drawing-word, word-broken |
 | [sketch-busy](../examples/bad/sketch-busy.json) | 모든 단계를 강조했습니다. | too-many-highlights |
 | [sketch-text](../examples/bad/sketch-text.json) | 가운뎃점, 줄표, 대문자 서비스 이름을 썼습니다. | banned-char, knot-case |
 

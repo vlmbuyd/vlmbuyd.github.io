@@ -502,6 +502,8 @@ export const SKETCH = {
   minEffectiveFont: TYPE.minOnPhone,
   /** 글자와 상자 테두리 사이 최소 여백 */
   inset: SPACE[1],
+  /** 나란히 놓인 손글씨 메모 사이 최소 간격. 이보다 좁으면 두 메모가 한 문장처럼 이어져 읽힙니다. */
+  noteGap: 28,
   maxLines: 3,
   /** 강조는 그림 하나에 한 곳 */
   maxHighlight: 1,

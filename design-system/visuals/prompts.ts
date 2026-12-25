@@ -176,12 +176,13 @@ ${kindList}
 - 그림 폭은 ${SKETCH.width}, 휴대폰(${SKETCH.mobileWidth})에서도 글자가 ${SKETCH.minEffectiveFont}px 이상이 되도록 코드가 크기를 정합니다. 글을 짧게 쓰면 그만큼 시원해집니다.
 
 ## 하지 않는 것
-${donts(['overlap', 'busy', 'dark', 'spoiler', 'private', 'effects'])}
+${donts(['overlap', 'vague', 'busy', 'dark', 'spoiler', 'private', 'effects'])}
 
 ## 글자 규칙
 - 상자 이름(label)은 짧은 명사로. 한글 기준 12자 안쪽이 좋습니다. 길면 sub 에 나눠 적습니다.
 - sub 는 한 줄 설명, 18자 안쪽.
 - note 와 선 이름(label)은 연필 손글씨로 그려집니다. 왜 그런지, 무엇이 바뀌는지 짧게.
+- 선 이름은 그 선에서 오가는 일(부르는 함수, 보내는 요청, 걸리는 시간)을 적습니다. 나란한 상자의 note 는 한 줄에 들어가게 한글 7자 안쪽으로 씁니다.
 - caption 은 그림 아래 붙는 설명입니다. 그림이 말하려는 것을 한 문장으로.
 - "·", "—" 문자는 쓰지 않습니다. 팀 서비스 이름은 항상 소문자 knot.
 - 코드 이름은 그대로 씁니다(useState, Fiber 등).

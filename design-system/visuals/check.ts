@@ -1,6 +1,7 @@
 /**
  * 그림 검사기. 사람이 그렸든 어떤 AI가 그렸든 같은 기준으로 봅니다.
- * - 본문 그림: 글자끼리 겹침, 글자가 상자 테두리나 화살표에 걸림, 그림 밖으로 나감, 휴대폰에서 너무 작아짐
+ * - 본문 그림: 글자끼리 겹치거나 바짝 붙음, 글자가 상자 테두리나 화살표에 걸림, 그림 밖으로 나감, 휴대폰에서 너무 작아짐,
+ *   낱말이 중간에서 잘림, 그림 모양을 부르는 이름
  * - 썸네일 낙서: 모양 규칙, 200칸 안쪽, 구도(크기, 쏠림), 칠한 면과 강조 획 개수, 다른 낙서 돌려쓰기,
  *   유치한 장식(얼굴, 반짝이), 무거운 그림(먹으로 꽉 채운 면, 굵은 획), 어두운 색
  * - 공통: 블로그에서 쓰지 않는 문자(·, —)와 knot 표기
@@ -10,7 +11,7 @@ import { z } from 'zod';
 import { STROKE } from '../tokens';
 import { BANNED_CHARS, CHILDISH_WORDS, DOODLE, KNOT_CASE, MIN_FILL_CONTRAST, MIN_INK_CONTRAST, NIGHT, PENCILS, SKETCH, THEME } from './rules';
 import { type DoodleDraft, toStroke, type Stroke } from './doodle';
-import { layout, paintFor, type Rect, type Scene, type Seg } from './sketch';
+import { layout, paintFor, segHitsRect, type Rect, type Scene } from './sketch';
 import { parseSketch, type SketchSpec } from './spec';
 
 export type Issue = { level: 'error' | 'warn'; code: string; message: string };
@@ -26,6 +27,15 @@ export function checkText(text: string, where: string): Issue[] {
   for (const c of BANNED_CHARS) if (text.includes(c)) out.push(err('banned-char', `${where}: "${c}" 문자는 쓰지 않습니다. 쉼표나 띄어쓰기로 바꿔 주세요.`));
   if (KNOT_CASE.test(text) || text.includes('노트 팀')) out.push(err('knot-case', `${where}: 서비스 이름은 항상 소문자 knot 으로 씁니다.`));
   return out;
+}
+
+/** 그림 모양을 부르는 말. 무슨 일이 일어나는지는 알려 주지 못합니다. ("화살표 함수"는 문법 이름이라 뺍니다.) */
+const DRAWING_WORDS = /화살표(?!\s*함수)|점선|실선|(?:왼쪽|오른쪽|위쪽|아래쪽)\s*상자/;
+
+/** 상자, 메모, 선 이름에 그림 모양을 부르는 말이 있는지 봅니다. 설명(caption)에서는 써도 됩니다. */
+export function checkLabel(text: string, where: string): Issue[] {
+  const m = text.match(DRAWING_WORDS);
+  return m ? [err('drawing-word', `${where}: "${m[0]}" 은 그림 모양을 부르는 말이라 뜻이 전해지지 않습니다. 거기서 무슨 일이 일어나는지 적어 주세요.`)] : [];
 }
 
 function specTexts(spec: SketchSpec): [string, string][] {
@@ -80,17 +90,6 @@ const contains = (outer: Rect, inner: Rect, inset = 0) =>
   inner.x >= outer.x + inset && inner.y >= outer.y + inset && inner.x + inner.w <= outer.x + outer.w - inset && inner.y + inner.h <= outer.y + outer.h - inset;
 const shrink = (r: Rect, k: number): Rect => ({ x: r.x + k, y: r.y + k, w: r.w - 2 * k, h: r.h - 2 * k });
 
-function segHitsRect([x1, y1, x2, y2]: Seg, r: Rect) {
-  // 선분을 잘게 나눠 사각형 안에 들어오는 점이 있는지 봅니다. 그림이 작아 이 정도로 충분합니다.
-  const n = Math.max(2, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 3));
-  for (let i = 0; i <= n; i++) {
-    const x = x1 + ((x2 - x1) * i) / n;
-    const y = y1 + ((y2 - y1) * i) / n;
-    if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) return true;
-  }
-  return false;
-}
-
 const short = (lines: string[]) => {
   const s = lines.join(' ');
   return s.length > 14 ? `"${s.slice(0, 14)}…"` : `"${s}"`;
@@ -106,12 +105,17 @@ export function checkScene(scene: Scene): Issue[] {
     const name = short(t.lines);
     if (t.x < 0 || t.y < 0 || t.x + t.w > scene.width || t.y + t.h > scene.height) out.push(err('out-of-bounds', `글자 ${name} 가 그림 밖으로 나갑니다.`));
     if (t.lines.length > SKETCH.maxLines) out.push(warn('too-many-lines', `글자 ${name} 가 ${t.lines.length}줄로 길어집니다. ${SKETCH.maxLines}줄 안으로 줄여 주세요.`));
+    if (t.broken) out.push(warn('word-broken', `글자 ${name} 는 낱말이 중간에서 잘립니다. 더 짧은 이름을 쓰거나 상자를 옆 칸과 떨어뜨려 주세요.`));
     const effective = (t.size * SKETCH.mobileWidth) / scene.width;
     if (effective < SKETCH.minEffectiveFont) out.push(err('too-small', `글자 ${name} 가 휴대폰에서 ${effective.toFixed(1)}px 로 너무 작아집니다.`));
 
     // 글자끼리
     for (let k = i + 1; k < texts.length; k++) {
-      if (overlap(t, texts[k], 2)) out.push(err('text-overlap', `글자 ${name} 와 ${short(texts[k].lines)} 가 겹칩니다.`));
+      const o = texts[k];
+      if (overlap(t, o, 2)) out.push(err('text-overlap', `글자 ${name} 와 ${short(o.lines)} 가 겹칩니다.`));
+      // 상자 밖 손글씨 메모가 같은 높이에 바짝 붙으면 한 문장처럼 이어져 읽힙니다.
+      else if (t.font === 'hand' && o.font === 'hand' && !t.inside && !o.inside && overlap(t, o, SKETCH.noteGap) && t.y < o.y + o.h && o.y < t.y + t.h)
+        out.push(err('text-too-close', `메모 ${name} 와 ${short(o.lines)} 가 너무 가까워 한 문장처럼 이어져 보입니다. 더 짧게 줄이거나 그림을 세로로 놓아 주세요.`));
     }
 
     // 글자와 상자
@@ -165,7 +169,10 @@ export function checkSketch(input: string | unknown): SketchCheck {
   if (!parsed.spec) return { issues: parsed.errors.map((m) => err('schema', m)) };
   const spec = parsed.spec;
   const issues: Issue[] = [];
-  for (const [where, text] of specTexts(spec)) issues.push(...checkText(text, where));
+  for (const [where, text] of specTexts(spec)) {
+    issues.push(...checkText(text, where));
+    if (text !== spec.caption) issues.push(...checkLabel(text, where));
+  }
   if (spec.kind === 'graph') {
     const ids = new Set(spec.nodes.map((n) => n.id));
     const cells = new Set<string>();

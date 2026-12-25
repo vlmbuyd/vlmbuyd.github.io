@@ -38,6 +38,52 @@ test('글자가 겹치는 설계도는 잡아낸다', () => {
   assert.ok(r.issues.some((i) => i.code === 'text-overlap' || i.code === 'text-in-box'));
 });
 
+test('선 이름은 선 위에 얹지 않고 곁의 빈자리에 놓는다', () => {
+  const r = v.checkSketch({
+    kind: 'graph',
+    caption: '가로선, 세로선, 대각선 이름이 모두 선을 비켜난다.',
+    nodes: [
+      { id: 'a', label: '판매원', col: 0, row: 0 },
+      { id: 'b', label: '매표소', col: 2, row: 0 },
+      { id: 'c', label: '관객', col: 0, row: 2 },
+      { id: 'd', label: '가방', col: 2, row: 2 },
+    ],
+    edges: [
+      { from: 'a', to: 'b', label: '팔아 달라' },
+      { from: 'a', to: 'c', label: '보여 달라' },
+      { from: 'b', to: 'd', label: '새 의존성' },
+      { from: 'a', to: 'd', label: '꺼내 보기' },
+    ],
+  });
+  assert.deepEqual(r.issues, []);
+  const labels = r.scene.texts.filter((t) => t.font === 'hand');
+  assert.equal(labels.length, 4);
+  for (const t of labels) {
+    assert.ok(!t.knockout, t.lines.join(' '));
+    assert.ok(!r.scene.paths.some((p) => p.segs.some((s) => v.segHitsRect(s, t))), t.lines.join(' '));
+  }
+});
+
+test('나란한 메모가 두 줄로 접힐 만큼 길면 세로로 놓아 이어져 읽히지 않게 한다', () => {
+  const flow = (a, b) => v.checkSketch({ kind: 'flow', caption: '메모 둘', steps: [{ label: '액션', note: a }, { label: '계산', note: b }, { label: '데이터' }] });
+  const long = flow('암묵적 입출력이 있다', '인자와 반환값만 쓴다');
+  const notes = (r) => r.scene.texts.filter((t) => t.font === 'hand');
+  assert.deepEqual(long.issues, []);
+  assert.notEqual(notes(long)[0].y, notes(long)[1].y);
+  const short = flow('늘 같다', '매번 다르다');
+  assert.deepEqual(short.issues, []);
+  assert.equal(notes(short)[0].y, notes(short)[1].y);
+});
+
+test('바짝 붙은 메모와 뜻을 알 수 없는 이름을 잡아낸다', () => {
+  const note = (x, line) => ({ x, y: 100, w: 100, h: 32, lines: [line], size: 32, font: 'hand', weight: 400, tone: 'accent', anchor: 'middle' });
+  const scene = (gap) => ({ width: 600, height: 200, boxes: [], paths: [], texts: [note(40, '입출력이 있다'), note(140 + gap, '반환값만 쓴다')] });
+  assert.deepEqual(v.checkScene(scene(12)).map((i) => i.code), ['text-too-close']);
+  assert.deepEqual(v.checkScene(scene(40)), []);
+  assert.equal(v.checkLabel('건너뛴 화살표', '선')[0]?.code, 'drawing-word');
+  assert.deepEqual(v.checkLabel('화살표 함수', '상자'), []);
+});
+
 test('가운뎃점, 긴 줄표, 대문자 KNOT 은 쓰지 않는다', () => {
   const r = v.checkSketch({ kind: 'flow', caption: 'KNOT 소개 — 끝', steps: [{ label: '가·나' }, { label: '다' }] });
   const codes = r.issues.map((i) => i.code);
