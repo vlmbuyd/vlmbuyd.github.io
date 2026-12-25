@@ -366,7 +366,44 @@ AI 덕분에 작업은 빨라졌지만, 팀은 제가 결정하는 속도보다 
 
 ## 요청한 문장이 PR이 되기까지
 
-![](https://velog.velcdn.com/images/vlmbuyd/post/b31db701-cb0f-46b9-a65f-6f39fbe20829/image.png)
+```sketch
+{
+  "kind": "graph",
+  "caption": "요청 한 문장이 검토 문서와 이슈, 구현과 검증을 지나 PR이 돼요.",
+  "color": "blue",
+  "elbow": true,
+  "groups": [
+    { "id": "gt", "label": "팀원과 AI가 함께 진행", "nodes": ["r2", "r3", "r4"] }
+  ],
+  "nodes": [
+    { "id": "r1", "label": "1. 기능 요청", "sub": "자연어 한 문장", "col": 1, "row": 0 },
+    { "id": "r2", "label": "2. 기획 구체화", "sub": "기존 요구사항과 대조", "col": 1, "row": 1 },
+    { "id": "r3", "label": "3. 검토 문서", "sub": "기획 확정", "col": 1, "row": 2 },
+    { "id": "r4", "label": "4. 이슈 생성", "sub": "문서 링크 연결", "col": 1, "row": 3 },
+    { "id": "r5", "label": "5. 구현", "sub": "단위, 통합 테스트", "col": 1, "row": 4 },
+    { "id": "r6", "label": "6. E2E 검증", "sub": "QA 시나리오 실행", "col": 1, "row": 5 },
+    { "id": "r7", "label": "7. Pull Request", "sub": "자동 검사 결과, 변경 시 최종 확인", "col": 1, "row": 6 },
+    { "id": "n", "label": "Notion", "sub": "기능 요구사항, API 명세", "col": 0, "row": 1, "shape": "box" },
+    { "id": "f", "label": "Figma", "sub": "화면과 정책, 화면 변경 시 디자인", "col": 0, "row": 4 },
+    { "id": "q", "label": "QA 시트", "sub": "구현 전에 만든 검증 시나리오", "col": 2, "row": 4 }
+  ],
+  "edges": [
+    { "from": "r1", "to": "gt" },
+    { "from": "r2", "to": "r3" },
+    { "from": "r3", "to": "r4" },
+    { "from": "r4", "to": "r5" },
+    { "from": "r5", "to": "r6" },
+    { "from": "r6", "to": "r7" },
+    { "from": "n", "to": "r1" },
+    { "from": "n", "to": "r2" },
+    { "from": "n", "to": "r4" },
+    { "from": "f", "to": "r5" },
+    { "from": "r3", "to": "q", "label": "확정한 요구사항으로 작성" },
+    { "from": "q", "to": "r6", "label": "E2E 테스트로 실행" }
+  ],
+  "highlight": "r7"
+}
+```
 
 저희 팀의 워크플로우에서 요청 한 문장이 어떻게 PR이 되는지, 검색 기능을 예로 들어 순서대로 설명해 볼게요.
 
@@ -380,7 +417,31 @@ AI 덕분에 작업은 빨라졌지만, 팀은 제가 결정하는 속도보다 
 
 ### 1. 요청을 검토 문서로 정리해요
 
-![](https://velog.velcdn.com/images/vlmbuyd/post/b5ea6b0e-8ec1-4034-a5c9-195099604a4e/image.png)
+```sketch
+{
+  "kind": "graph",
+  "caption": "요청은 팀원과 AI가 검토 문서로 정리하고, 제가 확정한 문서만 다음 단계로 넘어가요.",
+  "color": "blue",
+  "elbow": true,
+  "groups": [
+    { "id": "gt", "label": "팀원과 AI가 함께 진행", "nodes": ["b", "c", "d"] }
+  ],
+  "nodes": [
+    { "id": "a", "label": "요청 한 문장", "sub": "팀원이 원하는 기능", "col": 0.5, "row": 0 },
+    { "id": "b", "label": "질문하며 구체화", "sub": "정하지 않은 조건도 확인", "col": 0, "row": 1 },
+    { "id": "c", "label": "기존 요구사항과 대조", "sub": "충돌과 영향을 설명", "col": 1, "row": 1 },
+    { "id": "d", "label": "검토 문서", "sub": "Notion에 정리한 제안서", "col": 0.5, "row": 2 },
+    { "id": "e", "label": "제가 확정", "sub": "서비스 전체의 방향과 맞는지 확인", "col": 0.5, "row": 3 }
+  ],
+  "edges": [
+    { "from": "a", "to": "gt" },
+    { "from": "b", "to": "c" },
+    { "from": "c", "to": "d" },
+    { "from": "d", "to": "e" }
+  ],
+  "highlight": "e"
+}
+```
 
 AI는 팀원과 질문을 주고받으며 요청을 구체화하고, 기존 기능 요구사항과 대조해 추가하거나 바꿀 내용을 노션의 검토 문서로 정리합니다. 검토 문서는 팀원이 ‘이런 기능을 추가하거나 수정하겠다’고 보내는 제안서예요. 
 원래 정한 동작과 충돌하거나 정하지 않은 조건이 있으면, 무엇이 달라지고 다른 기능에 어떤 영향을 주는지도 AI가 팀원에게 설명합니다.
@@ -392,7 +453,31 @@ AI는 팀원과 질문을 주고받으며 요청을 구체화하고, 기존 기�
 
 ### 2. 확정한 내용을 문서에 반영해요
 
-![](https://velog.velcdn.com/images/vlmbuyd/post/a24d9afb-b567-4da7-ad55-aedf969430e0/image.png)
+```sketch
+{
+  "kind": "graph",
+  "caption": "확정한 내용을 기능 요구사항에 반영하고, 그 요구사항으로 규칙과 명세, QA 시트를 만들어요.",
+  "color": "blue",
+  "elbow": true,
+  "groups": [
+    { "id": "gb", "label": "백엔드 작업일 때", "nodes": ["d", "p"] }
+  ],
+  "nodes": [
+    { "id": "a", "label": "확정한 검토 문서", "col": 0.5, "row": 0 },
+    { "id": "r", "label": "기능 요구사항", "sub": "Notion에 반영", "col": 0.5, "row": 1 },
+    { "id": "d", "label": "도메인 규칙", "sub": "서버가 지킬 규칙", "col": 0, "row": 2 },
+    { "id": "p", "label": "API 명세", "sub": "주고받을 데이터", "col": 0, "row": 3 },
+    { "id": "q", "label": "QA 시트", "sub": "구현 전에 요구사항만 읽고 작성", "col": 1, "row": 2 }
+  ],
+  "edges": [
+    { "from": "a", "to": "r" },
+    { "from": "r", "to": "gb" },
+    { "from": "d", "to": "p" },
+    { "from": "r", "to": "q" }
+  ],
+  "highlight": "r"
+}
+```
 
 
 확정한 내용은 노션의 기능 요구사항에 반영됩니다. 
@@ -405,7 +490,28 @@ QA 시트도 이때 함께 만들어요.
 
 ### 3. 문서를 묶어 이슈를 만들어요
 
-![](https://velog.velcdn.com/images/vlmbuyd/post/05ec4b1f-08a7-4467-a071-87b00e501467/image.png)
+```sketch
+{
+  "kind": "graph",
+  "caption": "근거 문서의 링크를 묶어 GitHub 이슈를 만들고, 화면이 바뀌면 Figma 링크를 더해요.",
+  "color": "blue",
+  "elbow": true,
+  "nodes": [
+    { "id": "r", "label": "기능 요구사항", "sub": "Notion", "col": 0, "row": 0 },
+    { "id": "q", "label": "QA 시트", "sub": "검증 시나리오", "col": 1, "row": 0 },
+    { "id": "p", "label": "API 명세", "sub": "백엔드 작업일 때", "col": 2, "row": 0, "dash": true },
+    { "id": "g", "label": "GitHub 이슈", "sub": "근거 문서 링크 포함", "col": 1, "row": 1 },
+    { "id": "f", "label": "Figma", "sub": "화면이 바뀌면 제가 디자인", "col": 1, "row": 2, "dash": true }
+  ],
+  "edges": [
+    { "from": "r", "to": "g" },
+    { "from": "q", "to": "g" },
+    { "from": "p", "to": "g" },
+    { "from": "f", "to": "g", "label": "이슈 댓글에 Figma 링크 추가" }
+  ],
+  "highlight": "g"
+}
+```
 
 
 
@@ -417,7 +523,41 @@ QA 시트도 이때 함께 만들어요.
 
 ### 4. 프론트엔드와 백엔드 하네스로 구현해요
 
-![](https://velog.velcdn.com/images/vlmbuyd/post/ce687bbf-636d-4ddf-a33e-910affc9cc7d/image.png)
+```sketch
+{
+  "kind": "graph",
+  "caption": "이슈를 이어받은 두 하네스가 각자 구현하고, 마지막에 E2E 테스트로 함께 확인해요.",
+  "color": "blue",
+  "elbow": true,
+  "groups": [
+    { "id": "gf", "label": "프론트엔드 하네스", "nodes": ["f1", "f2", "f3"] },
+    { "id": "gb", "label": "백엔드 하네스", "nodes": ["b1", "b2", "b3"] }
+  ],
+  "nodes": [
+    { "id": "g", "label": "GitHub 이슈", "sub": "근거 문서", "col": 0.5, "row": 0 },
+    { "id": "f1", "label": "요구사항 테스트", "sub": "테스트를 먼저 작성", "col": 0, "row": 1 },
+    { "id": "f2", "label": "화면 구현", "sub": "Figma 시안 참고", "col": 0, "row": 2 },
+    { "id": "f3", "label": "스토리북", "sub": "PR에서 화면 확인", "col": 0, "row": 3 },
+    { "id": "b1", "label": "문서 확인", "sub": "도메인 규칙, API 명세", "col": 1, "row": 1 },
+    { "id": "b2", "label": "서버 코드", "col": 1, "row": 2 },
+    { "id": "b3", "label": "단위, 통합 테스트", "sub": "요구사항대로 작성됐는지", "col": 1, "row": 3 },
+    { "id": "e", "label": "E2E 테스트", "sub": "주요 동작을 끝까지 확인", "col": 0.5, "row": 4 },
+    { "id": "q", "label": "QA 시트", "sub": "시나리오", "col": 0.5, "row": 5 }
+  ],
+  "edges": [
+    { "from": "g", "to": "gf" },
+    { "from": "g", "to": "gb" },
+    { "from": "f1", "to": "f2" },
+    { "from": "f2", "to": "f3" },
+    { "from": "b1", "to": "b2" },
+    { "from": "b2", "to": "b3" },
+    { "from": "gf", "to": "e" },
+    { "from": "gb", "to": "e" },
+    { "from": "q", "to": "e" }
+  ],
+  "highlight": "e"
+}
+```
 
 
 구현은 프론트엔드와 백엔드 하네스가 각각 이어받아요. 
@@ -431,7 +571,33 @@ QA 시트의 시나리오는 E2E 테스트가 돼요.
 
 ### 5. PR에서 결과를 확인해요
 
-![](https://velog.velcdn.com/images/vlmbuyd/post/cb34c903-5c60-4856-894d-63d1ca91a182/image.png)
+```sketch
+{
+  "kind": "graph",
+  "caption": "기획대로 만든 PR은 같은 영역 팀원이, 기획이나 디자인이 바뀐 PR은 제가 확인하고 머지해요.",
+  "color": "blue",
+  "elbow": true,
+  "nodes": [
+    { "id": "p", "label": "Pull Request", "sub": "문서 링크, 테스트 결과", "col": 0.5, "row": 0 },
+    { "id": "g", "label": "GitHub Actions", "sub": "PR마다 자동 실행", "col": 0.5, "row": 1, "note": "스토리북 주소를 PR 본문에, E2E 결과를 PR 댓글로" },
+    { "id": "a1", "label": "기획대로 개발, 버그 수정", "col": 0, "row": 2 },
+    { "id": "b1", "label": "기획, 디자인 변경", "col": 1, "row": 2 },
+    { "id": "a2", "label": "같은 영역 팀원이 승인", "col": 0, "row": 3 },
+    { "id": "b2", "label": "제가 마지막으로 확인", "sub": "제 판단", "col": 1, "row": 3 },
+    { "id": "m", "label": "머지", "col": 0.5, "row": 4, "shape": "pill" }
+  ],
+  "edges": [
+    { "from": "p", "to": "g" },
+    { "from": "g", "to": "a1" },
+    { "from": "g", "to": "b1" },
+    { "from": "a1", "to": "a2" },
+    { "from": "b1", "to": "b2" },
+    { "from": "a2", "to": "m" },
+    { "from": "b2", "to": "m" }
+  ],
+  "highlight": "b2"
+}
+```
 
 
 PR 본문에는 바뀐 문서 링크와 작업 내용이 들어가요. 

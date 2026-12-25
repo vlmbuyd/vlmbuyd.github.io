@@ -20,7 +20,17 @@ color: sky
 하지만 그렇게 서비스가 점점 커지다보니, 컴포넌트들이 계층적으로 잘 정리되지 않았고,
 이에 대한 해결책으로 `FSD` 구조를 도입해 보았다. `FSD`는 UI 관심사 분리, 추상화, 재사용성을 고려한 아키텍쳐다.
 
-![](https://velog.velcdn.com/images/prox_/post/ad26394d-ebf7-462a-a293-25169f96882a/image.png)
+```sketch
+{
+  "kind": "stacks",
+  "caption": "FSD는 Layers, Slices, Segments 세 층으로 폴더를 나눈다.",
+  "stacks": [
+    { "title": "Layers", "items": ["app", "processes", "pages", "widgets", "features", "entities", "shared"], "open": "entities", "gone": ["processes"] },
+    { "title": "Slices", "items": ["user", "post", "comment"], "open": "post" },
+    { "title": "Segments", "items": ["ui", "model", "api"] }
+  ]
+}
+```
 
 [Reference](https://emewjin.github.io/feature-sliced-design/)
 

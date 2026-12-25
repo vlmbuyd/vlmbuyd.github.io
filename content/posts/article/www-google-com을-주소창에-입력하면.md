@@ -44,7 +44,32 @@ color: sage
 
 **클라이언트가 서버에 요청을 보내면 서버는 해당 요청에 대해 응답한다.**
 
-![](https://img1.daumcdn.net/thumb/R1280x0/?scode=mtistory2&fname=https%3A%2F%2Fblog.kakaocdn.net%2Fdna%2FbB27VM%2FbtqInsHdO5P%2FAAAAAAAAAAAAAAAAAAAAAL_OU37Oa5yLrfnltZjeUc9FzVTtFIqJf3HGpToLKIPi%2Fimg.png%3Fcredential%3DyqXZFxpELC7KVnFOS48ylbz2pIh7yKj8%26expires%3D1756652399%26allow_ip%3D%26allow_referer%3D%26signature%3DUU9qkFRA%252FSN9xdd0QX174lKMwwc%253D)
+```sketch
+{
+  "kind": "sequence",
+  "caption": "주소를 입력하면 브라우저가 IP 주소를 찾아 웹 서버에 요청하고, 받은 응답을 화면에 그린다.",
+  "color": "sage",
+  "numbered": true,
+  "actors": [
+    { "id": "b", "label": "브라우저", "icon": "browser" },
+    { "id": "d", "label": "DNS 서버", "icon": "dns" },
+    { "id": "w", "label": "웹 서버", "icon": "server" },
+    { "id": "a", "label": "WAS와 DB", "icon": "db" }
+  ],
+  "steps": [
+    { "from": "b", "label": "주소 입력" },
+    { "from": "b", "label": "캐시 확인" },
+    { "from": "b", "to": "d", "label": "IP 주소 찾기" },
+    { "from": "b", "to": "w", "label": "TCP 연결" },
+    { "from": "b", "to": "w", "label": "HTTP 요청 (GET)" },
+    { "from": "w", "to": "a", "label": "페이지 작업" },
+    { "from": "a", "to": "w", "label": "처리 결과", "dash": true },
+    { "from": "w", "to": "b", "label": "HTTP 응답", "dash": true },
+    { "from": "b", "label": "화면 출력" }
+  ],
+  "highlight": 8
+}
+```
 
 위의 그림을 바탕으로 웹의 동작 순서를 정리하면 다음과 같다.
 
@@ -74,7 +99,29 @@ color: sage
 
 DNS recursor(DNS 서버)는 웹사이트의 **도메인 이름의 구조에 기반하여 검색을 수행**한다.
 
-![](https://devjin-blog.com/static/df40acaf929fb371a270155e2ef49a36/72aae/browser_work_dns_2.png)
+```sketch
+{
+  "kind": "sequence",
+  "caption": "DNS recursor가 도메인 이름의 구조를 따라 name server를 차례로 찾아간다.",
+  "color": "sage",
+  "numbered": true,
+  "actors": [
+    { "id": "c", "label": "DNS recursor", "icon": "dns" },
+    { "id": "r", "label": "root", "icon": "server" },
+    { "id": "k", "label": ".com", "icon": "server" },
+    { "id": "g", "label": "google.com", "icon": "server" }
+  ],
+  "steps": [
+    { "from": "c", "to": "r", "label": "IP 주소 묻기" },
+    { "from": "r", "to": "c", "label": ".com으로", "dash": true },
+    { "from": "c", "to": "k", "label": "IP 주소 묻기" },
+    { "from": "k", "to": "c", "label": "google.com으로", "dash": true },
+    { "from": "c", "to": "g", "label": "www.google.com의 IP 주소 묻기" },
+    { "from": "g", "to": "c", "label": "찾은 IP 주소 보내기", "dash": true }
+  ],
+  "highlight": 5
+}
+```
 
 **도메인 이름 구조 기반 검색**
 
@@ -90,7 +137,23 @@ DNS recursor(DNS 서버)는 웹사이트의 **도메인 이름의 구조에 기�
 
 ### 4. 받은 IP 주소를 기반으로 브라우저와 서버가 TCP connection을 수행한다.
 
-![](https://tcpschool.com/lectures/img_webbasic_10.png)
+```sketch
+{
+  "kind": "sequence",
+  "caption": "세 번 주고받으며 서로 받을 준비가 됐는지 확인하면 연결이 이루어진다.",
+  "color": "sage",
+  "numbered": true,
+  "actors": [
+    { "id": "c", "label": "클라이언트", "icon": "browser" },
+    { "id": "s", "label": "서버", "icon": "server" }
+  ],
+  "steps": [
+    { "from": "c", "to": "s", "label": "SYN, 연결 요청" },
+    { "from": "s", "to": "c", "label": "SYN + ACK, 수락과 확인 요청", "dash": true },
+    { "from": "c", "to": "s", "label": "ACK, 확인" }
+  ]
+}
+```
 
 클라이언트와 서버 간의 데이터 패킷들이 오가기 위해서는 **TCP connection**이 되어야 한다. `TCP/IP three-way handshake`라는 프로세스를 통해서 클라이언트와 서버간의 연결이 이루어지게 된다.
 

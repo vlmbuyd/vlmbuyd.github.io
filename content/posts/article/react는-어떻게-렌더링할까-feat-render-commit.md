@@ -17,7 +17,17 @@ color: sky
 렌더 단계는 변화된 상태나 props에 따라 **어떤 UI가 변경되어야 할지 결정**하는 단계이다. <br>
 커밋 단계는 **변화된 UI를 실제 DOM에 반영**하는 단계이다.
 
-![](https://www.moonkorea.dev/_next/image?url=%2Fassets%2Fmarkdown-image%2FReact-%25EB%25A0%258C%25EB%258D%2594%25EB%258B%25A8%25EA%25B3%2584-%25EC%25BB%25A4%25EB%25B0%258B%25EB%258B%25A8%25EA%25B3%2584%2F%25EB%25A0%258C%25EB%258D%2594-%25EC%25BB%25A4%25EB%25B0%258B.png&w=1920&q=100)
+```sketch
+{
+  "kind": "trees",
+  "caption": "렌더 단계에서 이전 가상 DOM과 견주어 바뀐 곳을 찾고, 커밋 단계에서 실제 DOM에 반영한다.",
+  "color": "sky",
+  "rows": [
+    { "label": "렌더 단계 (Render Phase)", "arrow": "커밋", "trees": [{ "title": "이전 가상 DOM", "tree": "o(o(o, o), o(o))" }, { "title": "업데이트된 가상 DOM", "tree": "o?(o*(o*), o?(o*(o*, o*)))", "arrow": "재조정" }, { "title": "새로운 가상 DOM", "tree": "o(o*(o*), o(o*(o*, o*)))" }] },
+    { "label": "커밋 단계 (Commit Phase)", "trees": [{ "title": "실제 DOM", "tree": "o(o*(o*), o(o*(o*, o*)))" }] }
+  ]
+}
+```
 
 React가 클라이언트(브라우저)의 요청을 받고 주문을 가져오는 웨이터라고 가정해보자. <br>
 그렇다면 UI를 요청하고 제공하는 세 가지 단계를 다음과 같이 간단히 비유할 수 있다.
@@ -115,7 +125,16 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
 
 위 코드에서 `render()` 메소드가 호출되면 리액트는 `createElement()`로 `<main>`, `<h1>`, `<div>` 태그명의 React element를 생성한다.
 
-![](https://www.moonkorea.dev/_next/image?url=%2Fassets%2Fmarkdown-image%2FReact-%25EB%25A0%258C%25EB%258D%2594%25EB%258B%25A8%25EA%25B3%2584-%25EC%25BB%25A4%25EB%25B0%258B%25EB%258B%25A8%25EA%25B3%2584%2F%25EC%25B4%2588%25EA%25B8%25B0-%25EB%25A0%258C%25EB%258D%2594.png&w=1200&q=100)
+```sketch
+{
+  "kind": "trees",
+  "caption": "첫 렌더에서 만들어지는 가상 DOM 트리.",
+  "color": "sky",
+  "rows": [
+    { "trees": [{ "tree": "root(main(h1, div, div))" }] }
+  ]
+}
+```
 
 첫 렌더에서는 가상 DOM과 실제 DOM이 동기화(일치)된다.
 
@@ -123,7 +142,16 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
 
 리렌더에서는 이전에 생성한 가상 DOM 트리와 새(WIP) 가상 DOM 트리를 비교(Diff)하여 실제 DOM에 반영할 변경 사항들을 파악한다.
 
-![](https://www.moonkorea.dev/_next/image?url=%2Fassets%2Fmarkdown-image%2FReact-%25EB%25A0%258C%25EB%258D%2594%25EB%258B%25A8%25EA%25B3%2584-%25EC%25BB%25A4%25EB%25B0%258B%25EB%258B%25A8%25EA%25B3%2584%2F%25EB%25A6%25AC%25EB%25A0%258C%25EB%258D%2594.png&w=1920&q=100)
+```sketch
+{
+  "kind": "trees",
+  "caption": "이전 가상 DOM과 새로운 가상 DOM을 견주어 바뀐 마디만 찾아낸다.",
+  "color": "sky",
+  "rows": [
+    { "trees": [{ "title": "이전 가상 DOM", "tree": "o(o(o, o, o))", "arrow": "재조정" }, { "title": "새로운 가상 DOM", "tree": "o(o*(o*, o*))" }] }
+  ]
+}
+```
 
 **최소한의 변경 사항만 파악**하기 위해 상태 업데이트가 발생한 컴포넌트를 호출하고 새로운 가상 DOM 트리를 만든다. 리액트가 이전 렌더와 다음 렌더의 변화를 비교하는 과정을 **재조정**이라고 한다.
 
