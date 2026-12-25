@@ -15,10 +15,19 @@ import { lockPage, openLayer, type Layer } from '@/lib/historyLayer';
 import { isGap, sentenceSpans } from '@/lib/sentences';
 import { sideWheel } from '@/lib/sideWheel';
 import { track } from '@/scripts/analytics';
+import { PENCILS } from '@ds/tokens';
+import { PENCIL_FILTERS } from '@ds/visuals/pencil';
 import s from './pages.module.css';
 
 type Note = { html: string; date?: string };
-type Leaf = { kind: 'quote' | 'mine'; html: string; text: string; section: string; page: string; date?: string; underline: string; note?: Note };
+type Leaf = { kind: 'quote' | 'mine'; html: string; text: string; section: string; page: string; date?: string; note?: Note };
+
+/** 굵게 표시해 둔 말 아래의 연필 밑줄. 글자가 크면 매끈한 선은 벡터처럼 보여, 늘리지 않고 연필 결을 입혀 이어 붙입니다. */
+const LINE = vars({
+  '--pencil-line': `url("data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="560" height="14" viewBox="0 0 560 14"><defs>${PENCIL_FILTERS}</defs><path d="M-20 7.4C60 5.2 150 9 250 6.8S430 5 580 7.4" fill="none" stroke="${PENCILS.blue}" stroke-width="3.4" filter="url(#pencil)"/></svg>`,
+  )}")`,
+}) as CSSProperties;
 
 const TURN = 820; // 한 장이 다 넘어가는 시간
 const AWAY = -97; // 화면 왼쪽 책등 뒤로 완전히 넘어간 각도
@@ -67,7 +76,6 @@ function collect(): Leaf[] {
       return;
     }
     const entry = el.closest<HTMLElement>('[data-entry]');
-    const underline = entry?.style.getPropertyValue('--underline') ?? '';
     const paras = [...el.querySelectorAll<HTMLElement>('p')];
     if (kind === 'mine' && entry && entry === quoted) {
       leaves[leaves.length - 1].note = { html: paras.map((p) => p.outerHTML).join(''), date: el.dataset.date };
@@ -81,7 +89,7 @@ function collect(): Leaf[] {
       }
       const { html, text } = gap ? { html: `${gap.html}<br>${piece.html}`, text: `${gap.text}\n${piece.text}` } : piece;
       gap = null;
-      leaves.push({ kind: kind === 'mine' ? 'mine' : 'quote', html, text, section, page, date: el.dataset.date, underline });
+      leaves.push({ kind: kind === 'mine' ? 'mine' : 'quote', html, text, section, page, date: el.dataset.date });
       if (kind === 'quote') quoted = entry;
     }
     const last = leaves[leaves.length - 1];
@@ -370,6 +378,7 @@ export default function PageTurner({ title }: { title: string }) {
       <dialog
         ref={dialog}
         className={s.book}
+        style={LINE}
         aria-label={`${title}, 한 장씩 넘겨 보기`}
         onCancel={(e) => {
           e.preventDefault();
@@ -382,7 +391,7 @@ export default function PageTurner({ title }: { title: string }) {
               {[index - 1, index, index + 1]
                 .filter((i) => leaves[i])
                 .map((i) => {
-                  const { kind, html, page, date, underline, note } = leaves[i];
+                  const { kind, html, page, date, note } = leaves[i];
                   return (
                     <article
                       key={i}
@@ -403,7 +412,7 @@ export default function PageTurner({ title }: { title: string }) {
                       </svg>
                       <div className={s.sheet} data-scroll="">
                         <div className={s.inner}>
-                          <div className={clsx(s.words, kind === 'mine' && s.own, 'pencil-emphasis')} style={vars({ '--underline': underline }) as CSSProperties}>
+                          <div className={clsx(s.words, kind === 'mine' && s.own)}>
                             {kind === 'mine' && <Pen date={date} />}
                             <p dangerouslySetInnerHTML={{ __html: html }} />
                             {page && <span className={s.folio}>p.{page}</span>}

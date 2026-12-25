@@ -216,9 +216,11 @@
 /* ── 한 장 ── */
 .sheet {
   position: absolute;
-  inset: 0;
-  display: grid;
+  /* 머리와 바닥 자리는 비워 둡니다. 긴 메모를 내려 읽어도 글이 단추와 겹치지 않고 끝에서 옅어집니다. */
+  inset: 60px 0 72px;
+  container-type: size;
   overflow: hidden auto;
+  mask-image: linear-gradient(transparent, #000 26px calc(100% - 26px), transparent);
   overscroll-behavior: contain;
   scrollbar-width: none;
 }
@@ -226,8 +228,8 @@
   display: grid;
   align-items: center;
   justify-items: center;
-  min-height: 100%;
-  padding: 88px calc(var(--gutter) + clamp(10px, 2vw, 36px)) 104px;
+  min-height: 100cqh;
+  padding: 28px calc(var(--gutter) + clamp(10px, 2vw, 36px));
 }
 .words {
   --size: clamp(30px, min(5vw, 9vh), 72px);
@@ -249,6 +251,13 @@
   letter-spacing: -0.02em;
   word-break: keep-all;
   text-wrap: balance;
+}
+:is(.words, .note) strong {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding-bottom: 0.14em;
+  background: var(--pencil-line) left bottom / auto max(9px, 0.24em) repeat-x;
+  font-weight: 550;
 }
 .own > p {
   font: 500 calc(var(--size) * 0.86) / 1.62 var(--font-sans);
@@ -310,17 +319,18 @@ svg.thread {
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
     gap: clamp(76px, 7.4vw, 120px);
   }
-  .page[data-note] .words {
-    justify-self: end;
-  }
   .page[data-note] .words > p {
     font-size: calc(var(--size) * 0.76);
   }
-  /* 메모가 화면보다 길면 문장은 그 자리에 머물고 메모만 흐릅니다. */
+  /* 메모가 화면보다 길면 문장은 화면 가운데에 머물고 메모만 흐릅니다. */
   .page[data-note] .words {
     position: sticky;
-    top: 96px;
-    bottom: 110px;
+    top: 28px;
+    align-self: start;
+    justify-self: end;
+    display: grid;
+    align-content: center;
+    min-height: calc(100cqh - 56px);
   }
   .thread {
     top: -4px;
@@ -499,7 +509,7 @@ svg.thread {
 }
 @media (max-width: 600px) {
   .inner {
-    padding: 80px 28px 100px 38px;
+    padding: 28px 28px 28px 38px;
   }
   /* 휴대폰은 글 폭이 먼저입니다. 화면 양쪽을 톡 누르거나 밀어서 넘깁니다. */
   .side {
