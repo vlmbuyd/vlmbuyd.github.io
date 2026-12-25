@@ -159,6 +159,17 @@ export class Cat {
     const [c, s] = [Math.cos(a * DEG), Math.sin(a * DEG)];
     return [this.x + x * c - y * s, this.y - mid + x * s + y * c, a + this.crown[2]];
   }
+  /** 가까운 앞발과 먼 앞발의 바닥이 화면에서 닿은 자리 */
+  get paws(): [Pt, Pt] {
+    const { ax, ay, bx, by } = this.s.v;
+    const at = (x: number, y: number): Pt => [this.x + (x + 1.3) * this.k * this.face, this.y + y * this.k];
+    return [at(ax, ay), at(bx, by)];
+  }
+  /** 머리 가운데의 자리와 턱까지의 거리 */
+  get chin(): [number, number, number] {
+    const [x, y] = this.skull;
+    return [x, y, 1.2 * this.k];
+  }
   greet() {
     this.slow = true;
     this.blink = 0;

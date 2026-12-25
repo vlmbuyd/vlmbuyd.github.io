@@ -18,7 +18,7 @@ const PLAN: [SceneName, View | undefined, ...string[]][] = [
   ['music', undefined, 'guitar'],
   ['window', 'rain', 'code', 'gaze', 'focus'],
   ['book', undefined, 'read'],
-  ['window', 'sunset', 'code', 'helper', 'stretch'],
+  ['window', 'sunset', 'code', 'helper', 'knead', 'stretch'],
   ['tree', undefined, 'code', 'carol'],
   ['film', undefined, 'film'],
   ['window', 'dawn', 'code', 'wand', 'cross'],
@@ -227,6 +227,7 @@ export class Home extends Cover {
       carol: () => this.carol(),
       hello: () => this.hello(),
       climb: () => this.climbing(),
+      knead: () => this.kneading(),
     };
     return ACTS[name] ? this.stage(name) : (all[name] ?? all.code)();
   }
@@ -818,7 +819,7 @@ export class Home extends Cover {
 
   // ── 고양이 ──
   private get free() {
-    return !this.petting && !this.onLap && !this.cat.flying && !this.above;
+    return !this.petting && !this.onLap && !this.cat.flying && !this.above && (!this.cushion || this.cushion.over);
   }
   /** 창턱이나 선반 위에 있는 동안 */
   private get above() {
@@ -881,6 +882,11 @@ export class Home extends Cover {
     if (this.free && PERCH[this.back.scene] && this.climbed !== this.step_) this.catRun(this.perch());
     yield* this.wearing === 'phones' ? this.focus(20) : this.typing(20);
   }
+  /** 고양이가 꾹꾹이하는 동안 나는 하던 일을 합니다. */
+  private *kneading(): Script {
+    if (this.free) this.catRun(this.knead());
+    yield* this.wearing === 'phones' ? this.focus(34) : this.typing(34);
+  }
   /** 창턱에 등을 보이고 앉아 창밖을 봅니다. */
   private *view(): Script {
     const { cat } = this;
@@ -922,7 +928,7 @@ export class Home extends Cover {
     cat.prey = null;
   }
   protected nextCat() {
-    const all: Record<string, () => Script> = { groom: () => this.groom(), nap: () => this.nap(), tumble: () => this.tumble(), pounce: () => this.pounce(), peek: () => this.peek(), stretch: () => this.catStretch() };
+    const all: Record<string, () => Script> = { knead: () => this.knead(), groom: () => this.groom(), nap: () => this.nap(), tumble: () => this.tumble(), pounce: () => this.pounce(), peek: () => this.peek(), stretch: () => this.catStretch() };
     if (!this.catQueue.length) this.catQueue = Object.keys(all).sort(() => Math.random() - 0.5);
     const self = this;
     if (this.canClimb && Math.random() < (this.climbed < 0 ? 0.6 : 0.8))
@@ -1019,7 +1025,7 @@ export class Home extends Cover {
     me.draw(p);
     if (this.aside) this.book(p);
     if (this.kernel && me.hand === 'hand-type') p.sprite('kernel', me.v.mx + 7, me.v.my - 7, 20, 0.8);
-    if (!this.onLap && !this.behind && !this.poured) cat.draw(p);
+    if (!this.onLap && !this.behind && !this.poured) this.puss(p);
     this.layer(p, 'front');
     if (toy.v.on > 0.02) this.feather(p);
     if (this.moth.v.on > 0.08) this.flutter(p);

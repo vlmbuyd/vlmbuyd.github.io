@@ -7,6 +7,7 @@
  */
 import { Bubbles, Plane, Snap, type Act } from './acts';
 import { Cat, type CatPoseName } from './cat';
+import { AT, HALF, Knead } from './knead';
 import type { Ledge, Letters } from './letters';
 import { Stuck } from './stuck';
 import { Player, Springs, clamp, during, ease, lerp, pick, rand, type Box, type Painter, type Pt, type Script, type Tint } from './painter';
@@ -32,7 +33,7 @@ export type Sway = (letter: number, deg: number, at: Pt, dx: number, dy: number)
 const LONG = ['lean', 'plane', 'bubbles', 'snap'];
 const SHORT = ['doze', 'stretch', 'cross', 'sip', 'aha', 'think', 'scratch', 'hum', 'pet'];
 const PLAY = ['climb', 'stuck', 'hunt', 'pounce'];
-const CALM = ['groom', 'nap', 'tumble', 'peek', 'stretch'];
+const CALM = ['knead', 'groom', 'nap', 'tumble', 'peek', 'stretch'];
 const mixed = (names: string[]) => names.map((n) => [Math.random(), n] as const).sort((a, b) => a[0] - b[0]).map(([, n]) => n);
 /** 섞되, 지난번 방문에 처음으로 본 것은 맨 앞에 오지 않게 합니다. */
 function opening(key: string, names: string[]) {
@@ -76,6 +77,8 @@ export class Cover {
   protected catQueue: string[] = [];
   /** 글자 'o' 에 끼는 장면. 고양이가 나온 뒤에도 글자가 멎을 때까지 남습니다. */
   private den: Stuck | null = null;
+  /** 꾹꾹 누르는 방석(knead.ts). 고양이가 일어난 뒤에도 솜이 꺼질 때까지 남습니다. */
+  protected cushion: Knead | null = null;
   protected moth = new Springs({ x: 0, y: 0, on: 0 });
   protected look = 0;
   protected edge = 400;
@@ -726,7 +729,7 @@ export class Cover {
   }
   protected get playing() {
     const { cat } = this;
-    return cat.flying || cat.y < -1 || !!cat.prey || this.moth.v.on > 0.1 || Math.abs(cat.x - HOME) > 12;
+    return cat.flying || cat.y < -1 || (!!this.cushion && !this.cushion.over) || !!cat.prey || this.moth.v.on > 0.1 || Math.abs(cat.x - HOME) > 12;
   }
   /** 화면 폭이 바뀌면 글자의 자리도 바뀝니다. 올라가 있던 고양이는 제자리로 돌아옵니다. */
   place(letters: Letters | null, wall: number, right = 999) {
@@ -741,6 +744,7 @@ export class Cover {
   }
   protected calm() {
     const { cat } = this;
+    this.cushion?.drop();
     this.den?.drop();
     this.den = null;
     cat.prey = cat.track = null;
@@ -751,6 +755,7 @@ export class Cover {
   /** 고양이에게 새 대본을 줍니다. 걷던 중에 바뀌어도 앉은 채 미끄러지지 않도록 걸음부터 멈춥니다. */
   catRun(script: Script) {
     this.cat.pace = 0;
+    this.cushion?.drop();
     this.its.run(script);
   }
   /** 고개부터 돌리고 몸이 따라 돕니다. */
@@ -1215,6 +1220,13 @@ export class Cover {
     cat.to({ ha: 0, yaw: 27, pitch: 0 }, 0.5);
     yield 1.6;
   }
+  /** 방석을 꾹꾹 누르다가 베고 좁니다. */
+  protected *knead(): Script {
+    yield* this.walk(Math.min(HOME, this.right - AT - HALF - 5), 26); // 좁은 화면에서는 방석이 잘리지 않을 만큼 물러섭니다
+    this.cushion = new Knead(this);
+    yield* this.cushion.play();
+    if (Math.abs(this.cat.x - HOME) > 4) yield* this.walk(HOME, 26);
+  }
   private lastCat = '';
   /** 글자 'o' 의 빈 속에 쏙 들어갔다가 끼어서 버둥거립니다(stuck.ts). */
   protected *stuck(): Script {
@@ -1225,7 +1237,7 @@ export class Cover {
     yield* this.home();
   }
   protected nextCat() {
-    const all: Record<string, () => Script> = { climb: () => this.climb(), stuck: () => this.stuck(), hunt: () => this.hunt(), groom: () => this.groom(), nap: () => this.nap(), tumble: () => this.tumble(), pounce: () => this.pounce(), peek: () => this.peek(), stretch: () => this.catStretch() };
+    const all: Record<string, () => Script> = { climb: () => this.climb(), stuck: () => this.stuck(), hunt: () => this.hunt(), knead: () => this.knead(), groom: () => this.groom(), nap: () => this.nap(), tumble: () => this.tumble(), pounce: () => this.pounce(), peek: () => this.peek(), stretch: () => this.catStretch() };
     if (!this.catQueue.length) {
       // 놀기와 쉬기를 번갈아 합니다. 들어올 때마다 순서가 다릅니다.
       const calm = mixed(CALM);
@@ -1415,6 +1427,8 @@ export class Cover {
       if (!this.its.busy) this.catRun(this.engaged ? this.rest(3) : this.nextCat());
     }
     this.den?.step(dt);
+    this.cushion?.step(dt);
+    if (this.cushion?.gone) this.cushion = null;
     this.scene?.step(dt);
     if (this.fading && this.scene && (this.left -= dt / (this.leaving ? 0.3 : 1.1)) <= 0) this.scene = null;
     this.darts = Math.max(0, this.darts - dt * 1.4);
@@ -1445,13 +1459,19 @@ export class Cover {
     me.draw(p);
     if (this.aside) this.book(p);
     if (this.bagAt === 'front') this.carry(p);
-    if (!this.onLap && !this.den?.inside) cat.draw(p);
+    if (!this.onLap && !this.den?.inside) this.puss(p);
     this.layer(p, 'front');
     if (this.moth.v.on > 0.08) this.flutter(p);
     if (this.sleepy > 0) zzz(p, 70, -132, t - this.sleepy);
     if (this.notes > 0) this.tune(p, t - this.notes);
     if (this.musing > 0) this.muse(p, t - this.musing);
     spark(p, this.flash.x, this.flash.y, (t - this.flash.at) / 0.6);
+  }
+  /** 고양이와 고양이가 누르는 방석. 발은 방석의 뒷자락과 앞자락 사이에 놓입니다. */
+  protected puss(p: Painter) {
+    this.cushion?.back(p);
+    this.cat.draw(p);
+    this.cushion?.front(p);
   }
   /** 기댄 자리에만 슥슥 그려지는 벽. 세로선 하나에 벽돌 몇 장과 빗금뿐입니다. */
   protected wall_(p: Painter) {
