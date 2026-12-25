@@ -83,6 +83,7 @@ function fit(page: HTMLElement) {
   if (room <= 0) return;
   page.dataset.measure = 'on';
   page.style.removeProperty('--lead');
+  body.style.width = '';
   const beside = !!notes && notes.offsetLeft > words.offsetLeft + words.offsetWidth;
   const both = () => notes!.offsetTop + notes!.offsetHeight - words.offsetTop;
   const shrink = (over: () => boolean) => {
@@ -108,6 +109,19 @@ function fit(page: HTMLElement) {
   // 메모가 아래에 놓이는 좁은 화면에서는 둘이 함께 들어오게, 안 되면 구절이 반쯤에서 끝나거나 적어도 접은 쪽지는 보이게 맞춥니다.
   const done = (notes && !beside && (shrink(() => both() > room) || shrink(() => words.offsetHeight > room * 0.45) || shrink(() => words.offsetHeight > room - 96))) || shrink(tall);
   if (!done) body.style.fontSize = 'min(var(--size), var(--read))';
+  // 줄을 고르게 나누면 오른쪽이 비어 글이 왼쪽으로 쏠려 보입니다. 줄 수가 그대로인 가장 좁은 너비로 맞춰 남는 자리를 양옆에 나눕니다.
+  if (page.dataset.size !== 'text' && (!notes || beside)) {
+    const height = body.offsetHeight;
+    let wide = body.offsetWidth;
+    let narrow = wide / 2;
+    while (wide - narrow > 1) {
+      const mid = (wide + narrow) / 2;
+      body.style.width = `${mid}px`;
+      if (body.offsetHeight > height) narrow = mid;
+      else wide = mid;
+    }
+    body.style.width = `${Math.ceil(wide)}px`;
+  }
   const above = Math.max(0, (room - words.offsetHeight) / 2);
   const spare = notes ? room - (beside ? notes.offsetHeight : both()) : 0;
   // 옆 메모는 구절 첫 줄과 나란히 시작하고, 다 펼쳐도 들어오는 메모는 화면 안에 남을 만큼만 내립니다.
