@@ -370,7 +370,8 @@
 }
 .flowSec,
 .flowHead,
-.entry {
+.entry,
+.entry [data-leaf] {
   scroll-margin-top: calc(var(--header-h) + 20px);
 }
 .entry {

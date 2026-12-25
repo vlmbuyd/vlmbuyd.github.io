@@ -4,9 +4,9 @@
  * - 글은 따로 받지 않습니다. 단추를 누르는 순간 아래에 펼쳐진 서평(ReadingFlow)에서 그대로 옮겨 옵니다.
  * - 한 장은 함께 적어 둔 구절과 거기에 단 메모입니다. 묶는 기준은 src/lib/memoGroups.ts 에 있습니다.
  * - 책 문장은 명조와 책 그림, 내가 적은 글은 손글씨와 접은 쪽지로 구분합니다. 내가 적은 글은 접어 두었다가 누르면 문장 곁에서 펼칩니다. 펼쳐도 책 문장과 단추는 제자리에 있습니다.
- * - 글자는 한 장에 다 들어오는 가장 큰 크기로 맞추고, 그래도 넘치면 읽기 편한 크기로 두고 그 장 안에서 위아래로 스크롤합니다.
+ * - 글이 짧다고 크게 키우지 않습니다. 정해 둔 크기에서 시작해 한 장에 다 들어올 때까지 줄이고, 그래도 넘치면 읽기 편한 크기로 두고 그 장 안에서 위아래로 스크롤합니다.
  * - 종이 양옆 여백이나 아래 단추를 누르거나, 옆으로 스크롤하거나, 방향키로 넘깁니다. 휴대폰에서는 화면 양쪽을 톡 누르거나 밉니다. 밀 때는 종이가 손가락을 따라오고, 놓으면 넘어가거나 제자리로 돌아옵니다.
- * - 닫으면 읽던 자리의 페이지로 돌아오고, 다시 열면 보던 장부터 이어집니다.
+ * - 닫으면 아래 서평도 보던 구절 자리로 옮겨 가 있고, 다시 열면 보던 장부터 이어집니다.
  */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
@@ -34,9 +34,18 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
+const PIECES = '[data-reading-flow] [data-part], [data-reading-flow] [data-leaf]';
+
+/** 줄바꿈까지 살린 글자만. */
+const plain = (p: HTMLElement) => {
+  const copy = p.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+  return copy.textContent;
+};
+
 function collect(): Group[] {
   return memoGroups(
-    [...document.querySelectorAll<HTMLElement>('[data-reading-flow] [data-part], [data-reading-flow] [data-leaf]')].flatMap((el): Piece[] => {
+    [...document.querySelectorAll<HTMLElement>(PIECES)].flatMap((el, from): Piece[] => {
       if (el.dataset.part !== undefined) return [{ kind: 'head', html: '', text: el.dataset.part }];
       const kind = el.dataset.leaf as 'quote' | 'mine';
       const paras = [...el.querySelectorAll('p')];
@@ -45,16 +54,17 @@ function collect(): Group[] {
         {
           kind,
           html: `<div>${paras.map((p) => p.outerHTML).join('')}</div>`,
-          text: paras.map((p) => p.textContent).join('\n'),
+          text: paras.map(plain).join('\n'),
           page: el.querySelector('[data-page-mark]')?.textContent?.trim(),
           date: el.dataset.date,
+          from,
         },
       ];
     }),
   );
 }
 
-/** 글이 짧을수록 크게 시작합니다. 여기서 정한 크기가 넘치면 fit 이 줄입니다. */
+/** 글이 짧을수록 조금 크게 시작합니다. 여기서 정한 크기가 넘치면 fit 이 줄입니다. */
 const sizeOf = ({ text }: Group) => {
   const n = text.replace(/\s/g, '').length;
   return n <= 22 ? 's' : n <= 52 ? 'm' : n <= 96 ? 'l' : n <= 200 ? 'xl' : 'text';
@@ -175,36 +185,50 @@ export default function PageTurner({ title }: { title: string }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const pages = useRef(new Map<number, HTMLElement>());
   const turn = useRef<Turn | null>(null);
-  const layer = useRef<{ layer: Layer; unlock: () => void } | null>(null);
+  const layer = useRef<{ layer: Layer; unlock: (to?: number) => void } | null>(null);
   const drag = useRef<{ id: number; x: number; y: number; t: number; dx: number; held: boolean } | null>(null);
   const dragged = useRef(false);
   const touched = useRef(false); // 마지막으로 닿은 것이 마우스가 아니었는지
   const peeked = useRef(false);
   const at = useRef(index);
+  const turned = useRef(false); // 한 장이라도 넘겼는지
   at.current = index;
+  const shown = useRef(leaves);
+  shown.current = leaves;
   const count = leaves?.length ?? 0;
 
   // ── 열고 닫기 ──
+  /** 창이 아직 덮고 있을 때 아래 서평을 보던 구절로 옮겨 둡니다. 한 장도 넘기지 않았으면 단추를 누른 자리에 그대로 둡니다. 옮긴 세로 위치를 돌려줍니다. */
   const hide = useCallback(() => {
     const d = dialog.current;
     if (!d?.open || d.dataset.out !== undefined) return;
-    if (turn.current) cancelAnimationFrame(turn.current.raf);
+    const t = turn.current;
+    if (t) cancelAnimationFrame(t.raf);
     turn.current = null;
+    // 넘어가던 중에 닫으면 넘기려던 장을 봅니다.
+    const from = turned.current || t?.moved ? shown.current?.[at.current + (t?.moved ? t.dir : 0)]?.from : undefined;
+    const passage = from === undefined ? undefined : document.querySelectorAll<HTMLElement>(PIECES)[from];
+    const settleOn = () => passage?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    settleOn();
+    const y = passage && window.scrollY;
+    requestAnimationFrame(settleOn); // 뒤로 가기로 닫으면 브라우저가 연 자리로 되돌려 놓아 한 번 더 맞춥니다.
     const done = () => {
       d.close();
       delete d.dataset.out;
       setLeaves(null);
-      layer.current?.unlock();
+      layer.current?.unlock(y);
       layer.current = null;
-      trigger.current?.focus({ preventScroll: true });
+      if (passage) passage.tabIndex = -1;
+      (passage ?? trigger.current)?.focus({ preventScroll: true });
     };
     d.dataset.out = '';
     if (calm()) done();
     else setTimeout(done, 240);
+    return y;
   }, []);
   const close = useCallback(() => {
-    layer.current?.layer.close();
-    hide();
+    const opened = layer.current?.layer;
+    opened?.close(hide());
   }, [hide]);
   const open = () => {
     const found = collect();
@@ -317,6 +341,7 @@ export default function PageTurner({ title }: { title: string }) {
 
   // 새로 펼친 장은 늘 첫 줄부터 보여 줍니다.
   useLayoutEffect(() => {
+    if (index > 0) turned.current = true;
     pages.current.get(index)?.querySelector('[data-scroll]')?.scrollTo(0, 0);
   }, [index]);
 

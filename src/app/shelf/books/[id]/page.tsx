@@ -33,6 +33,7 @@ type Section = { id?: string; title?: string; entries: Entry[] };
 const pageOf = (q: Rendered) => (q.block.type === 'quote' && q.block.page ? q.block.page.replace(/p$/, '') : '');
 const plain = (s: string) =>
   s
+    .replace(/<br[^>]*>/g, ' ')
     .replace(/<[^>]+>/g, '')
     .replace(/\s+/g, ' ')
     .trim();

@@ -228,29 +228,30 @@
   min-height: 100cqh;
   padding: 28px calc(var(--gutter) + clamp(10px, 2vw, 36px));
 }
-/* --size 는 처음 크기, --least 는 줄일 수 있는 끝, --read 는 다 들어오지 않아 스크롤할 때의 크기입니다(PageTurner 의 fit). */
+/* 글이 짧아도 책장에서 읽던 크기를 크게 벗어나지 않습니다. 가장 짧은 장과 긴 장의 차이는 한 배 반 안쪽이고, 남는 자리는 여백으로 둡니다.
+   --size 는 처음 크기, --least 는 줄일 수 있는 끝, --read 는 다 들어오지 않아 스크롤할 때의 크기입니다(PageTurner 의 fit). */
 .words {
-  --size: clamp(30px, min(5vw, 9vh), 72px);
+  --size: clamp(26px, min(2.5vw, 4.6vh), 38px);
   --least: 18px;
   --read: clamp(18px, 1.5vw, 21px);
   max-width: 100%;
   overflow-wrap: anywhere;
 }
 .page[data-size='m'] .words {
-  --size: clamp(26px, min(3.8vw, 7vh), 54px);
+  --size: clamp(24px, min(2.3vw, 4.2vh), 35px);
 }
 .page[data-size='l'] .words {
-  --size: clamp(22px, min(3vw, 5.6vh), 42px);
+  --size: clamp(22px, min(2.1vw, 3.8vh), 32px);
 }
 .page[data-size='xl'] .words {
-  --size: clamp(19px, min(2.3vw, 4.4vh), 32px);
+  --size: clamp(19px, min(1.9vw, 3.5vh), 29px);
 }
 .page[data-size='text'] .words {
-  --size: clamp(18px, min(1.8vw, 3.4vh), 26px);
+  --size: clamp(18px, min(1.75vw, 3.3vh), 25px);
 }
 .body {
-  max-width: 24em;
-  font: 500 var(--size) / 1.62 var(--font-serif);
+  max-width: 21em;
+  font: 500 var(--size) / 1.72 var(--font-serif);
   letter-spacing: -0.02em;
   word-break: keep-all;
   text-wrap: balance;
@@ -438,7 +439,7 @@ svg.thread {
     justify-self: end;
   }
   .page[data-note]:not([data-size='text']) .body {
-    font-size: calc(var(--size) * 0.76);
+    font-size: calc(var(--size) * 0.88);
   }
   /* 메모가 화면보다 길면 구절은 화면 가운데에 머물고 메모만 흐릅니다. */
   .page[data-note] :is(.words, .notes) {
@@ -476,7 +477,7 @@ svg.thread {
     padding-top: calc(28px + var(--lead, 0px));
   }
   .page[data-note]:not([data-size='text']) .body {
-    font-size: calc(var(--size) * 0.9);
+    font-size: calc(var(--size) * 0.95);
   }
   .page[data-note] .words,
   .notes {
@@ -486,19 +487,19 @@ svg.thread {
     display: none;
   }
   .words {
-    --size: clamp(30px, 6.6vw, 60px);
+    --size: clamp(26px, 4.2vw, 36px);
   }
   .page[data-size='m'] .words {
-    --size: clamp(26px, 5.2vw, 46px);
+    --size: clamp(24px, 3.8vw, 33px);
   }
   .page[data-size='l'] .words {
-    --size: clamp(22px, 4.2vw, 36px);
+    --size: clamp(22px, 3.4vw, 30px);
   }
   .page[data-size='xl'] .words {
-    --size: clamp(19px, 3.4vw, 29px);
+    --size: clamp(19px, 3vw, 27px);
   }
   .page[data-size='text'] .words {
-    --size: clamp(18px, 2.9vw, 24px);
+    --size: clamp(18px, 2.8vw, 23px);
   }
   .words {
     --least: 17px;

@@ -8,15 +8,16 @@
  * 연 쪽에서 직접 부르는 함수입니다. 리액트 effect 에서 부르면 개발 모드에서 두 번 돌아 기록이 꼬이니, 누르는 순간에 부릅니다.
  */
 export type Layer = {
-  /** 화면의 단추로 닫을 때. 더했던 기록 한 칸을 되돌립니다. */
-  close(): void;
+  /** 화면의 단추로 닫을 때. 더했던 기록 한 칸을 되돌립니다. 연 자리가 아닌 곳으로 돌려보낼 때는 그 세로 위치를 넘깁니다. */
+  close(to?: number): void;
   /** 다른 페이지로 옮겨 가는 등 창이 저절로 사라질 때. 기록은 건드리지 않습니다. */
   dispose(): void;
 };
 
 export function openLayer(name: string, onBack: () => void): Layer {
   const url = location.href;
-  const y = window.scrollY;
+  const start = window.scrollY;
+  let y = start;
   let state: 'open' | 'closing' | 'done' = 'open';
   const stop = () => {
     state = 'done';
@@ -27,14 +28,15 @@ export function openLayer(name: string, onBack: () => void): Layer {
     e.stopImmediatePropagation();
     stop();
     if (wasOpen) onBack();
-    // 닫기 직후 도착한 history.back()이 일기의 #날짜로 다시 스크롤할 수 있습니다.
-    else if (location.hash && location.href === url) restoreScroll(y);
+    // 닫기 직후 도착한 history.back()이 일기의 #날짜나 연 자리로 다시 스크롤할 수 있습니다.
+    else if ((location.hash || y !== start) && location.href === url) restoreScroll(y);
   }
   history.pushState({ ...history.state, layer: name }, '');
   window.addEventListener('popstate', onPop, true);
   return {
-    close() {
+    close(to = y) {
       if (state !== 'open') return;
+      y = to;
       state = 'closing';
       history.back();
     },
@@ -52,12 +54,12 @@ function restoreScroll(y: number) {
 
 /**
  * 창이 떠 있는 동안 뒤 페이지가 움직이지 않게 막고, 닫을 때 읽던 자리로 되돌립니다.
- * 창 뒤에서 높이가 바뀌어(바닥글을 숨기는 등) 스크롤이 밀렸더라도 연 순간의 자리로 돌아옵니다.
+ * 창 뒤에서 높이가 바뀌어(바닥글을 숨기는 등) 스크롤이 밀렸더라도 연 순간의 자리로 돌아옵니다. 다른 자리로 보내려면 풀 때 세로 위치를 넘깁니다.
  */
 export function lockPage(cls: string) {
   const y = window.scrollY;
   document.documentElement.classList.add(cls);
-  return () => {
+  return (to = y) => {
     document.documentElement.classList.remove(cls);
     restoreScroll(y);
   };
