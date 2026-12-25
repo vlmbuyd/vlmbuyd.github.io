@@ -6,250 +6,20 @@
  */
 import { MIX, STROKE } from '../tokens';
 import { hash, rng } from './hash';
+import { drawFigure } from './figures';
 import { FONTS, PENCILS, RAISED_PAPER, SKETCH, THEME, pencilFor } from './rules';
 import { PENCIL_FILTERS, cssMix, esc, hexMix } from './pencil';
+import { BOX_PX, BOX_PY, P, PAD, W, arrowPath, bentPath, blockH, boxContent, breaksWord, edgePoint, f, highlighted, lineH, placeContent, roughOval, roughRect, segHitsRect, textItem, textWidth, wrap, type BoxItem, type PathItem, type Rect, type Scene, type Seg, type TextItem } from './scene';
 import { parseSketch, type SketchSpec } from './spec';
 
-// ───────────────────────── 장면 ─────────────────────────
-
-export type Rect = { x: number; y: number; w: number; h: number };
-export type Seg = [number, number, number, number];
-
-export type TextItem = Rect & {
-  lines: string[];
-  size: number;
-  font: 'sans' | 'hand';
-  weight: number;
-  tone: 'ink' | 'muted' | 'accent';
-  anchor: 'start' | 'middle';
-  /** 이 글자를 담은 상자 id. 상자 밖 글자는 비워 둡니다. */
-  inside?: string;
-  /** 선 위에 얹는 글자. 뒤에 바탕색을 깔아 선을 가립니다. */
-  knockout?: boolean;
-  /** 이 글자가 붙어 있는 선. 그 선과는 겹쳐도 됩니다. */
-  on?: string;
-  /** 폭이 모자라 낱말이 글자 중간에서 잘렸는지 */
-  broken?: boolean;
-};
-
-export type BoxItem = Rect & { id: string; fill: 'paper' | 'tint' | 'none'; dash?: boolean; accent?: boolean; round: number; w0?: number };
-export type PathItem = { id: string; d: string; segs: Seg[]; accent?: boolean; dash?: boolean; weight?: number; fill?: 'tint' | 'paper' };
-
-export type Scene = { width: number; height: number; boxes: BoxItem[]; paths: PathItem[]; texts: TextItem[] };
-
-/** 선분이 사각형 안을 지나는지 봅니다. 배치와 검사(check.ts)가 함께 씁니다. */
-export function segHitsRect([x1, y1, x2, y2]: Seg, r: Rect) {
-  // 선분을 잘게 나눠 사각형 안에 들어오는 점이 있는지 봅니다. 그림이 작아 이 정도로 충분합니다.
-  const n = Math.max(2, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 3));
-  for (let i = 0; i <= n; i++) {
-    const x = x1 + ((x2 - x1) * i) / n;
-    const y = y1 + ((y2 - y1) * i) / n;
-    if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) return true;
-  }
-  return false;
-}
-
-// ───────────────────────── 글자 재기 ─────────────────────────
-
-const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/;
-
-/** 글자 폭을 어림합니다. 두 글꼴(Pretendard, 나눔펜)을 재어 본 값보다 조금 넓게 잡아 겹칠 일을 줄입니다. */
-function charWidth(c: string, hand: boolean) {
-  if (HANGUL.test(c)) return hand ? 0.66 : 0.96;
-  if (/[A-Z]/.test(c)) return hand ? 0.46 : 0.68;
-  if (/[a-z]/.test(c)) return hand ? 0.41 : 0.56;
-  if (/[0-9]/.test(c)) return hand ? 0.4 : 0.6;
-  if (c === ' ') return 0.28;
-  if (/[.,:;'"!|()[\]]/.test(c)) return hand ? 0.34 : 0.32;
-  if (c === '%') return 0.86;
-  return hand ? 0.52 : 0.64;
-}
-
-export function textWidth(s: string, size: number, font: 'sans' | 'hand' = 'sans', weight = 400) {
-  let w = 0;
-  for (const c of s) w += charWidth(c, font === 'hand');
-  return w * size * (weight >= 600 ? 1.04 : 1);
-}
-
-/** camelCase, 점, 빗금, 밑줄 자리. 긴 코드 이름은 여기서 먼저 나눕니다. */
-const WORD_JOINTS = /(?<=[a-z0-9])(?=[A-Z])|(?<=[./_-])/;
-
-/** 폭이 모자라 낱말이 글자 중간에서 잘리는지 봅니다. ([[Environme / nt]] 처럼) */
-export function breaksWord(s: string, size: number, maxW: number, font: 'sans' | 'hand' = 'sans', weight = 400) {
-  return s
-    .trim()
-    .split(/\s+/)
-    .some((word) => textWidth(word, size, font, weight) > maxW && word.split(WORD_JOINTS).some((part) => textWidth(part, size, font, weight) > maxW));
-}
-
-/** 폭에 맞춰 줄을 나눕니다. 띄어쓰기 단위로 나누고, 한 낱말이 너무 길면 글자 단위로 자릅니다. */
-export function wrap(s: string, size: number, maxW: number, font: 'sans' | 'hand' = 'sans', weight = 400): string[] {
-  const words = s.trim().split(/\s+/);
-  const lines: string[] = [];
-  let line = '';
-  const fits = (t: string) => textWidth(t, size, font, weight) <= maxW;
-  for (const word of words) {
-    const next = line ? `${line} ${word}` : word;
-    if (fits(next)) {
-      line = next;
-      continue;
-    }
-    if (line) lines.push(line);
-    if (fits(word)) {
-      line = word;
-      continue;
-    }
-    // 너무 긴 낱말은 camelCase, 점, 빗금, 밑줄 자리에서 먼저 나누고, 그래도 길면 글자 단위로 자릅니다.
-    const parts = word.split(WORD_JOINTS);
-    line = '';
-    for (const part of parts) {
-      if (fits(line + part)) {
-        line += part;
-        continue;
-      }
-      if (line) lines.push(line);
-      line = '';
-      for (const c of part) {
-        if (fits(line + c)) line += c;
-        else {
-          if (line) lines.push(line);
-          line = c;
-        }
-      }
-    }
-  }
-  if (line) lines.push(line);
-  // 마지막 줄에 한두 글자만 남으면 앞 줄의 마지막 낱말을 내려 보내 균형을 맞춥니다.
-  // 내려 보낸 뒤 앞 줄이 더 짧아지면("가격 / 정보를 안다") 뜻이 끊겨 보이므로 그대로 둡니다.
-  const n = lines.length;
-  if (n >= 2 && [...lines[n - 1]].length <= 2) {
-    const prev = lines[n - 2].split(' ');
-    if (prev.length >= 2) {
-      const moved = `${prev.pop()} ${lines[n - 1]}`;
-      const rest = prev.join(' ');
-      if (fits(moved) && textWidth(moved, size, font, weight) <= textWidth(rest, size, font, weight) * 2.2) {
-        lines[n - 2] = rest;
-        lines[n - 1] = moved;
-      }
-    }
-  }
-  return lines;
-}
-
-const lineH = (font: 'sans' | 'hand') => (font === 'hand' ? SKETCH.handLineHeight : SKETCH.lineHeight);
-const blockH = (n: number, size: number, font: 'sans' | 'hand' = 'sans') => (n <= 0 ? 0 : size + (n - 1) * size * lineH(font));
-
-function textItem(s: string, o: { size: number; font?: 'sans' | 'hand'; weight?: number; tone?: TextItem['tone']; maxW: number; anchor?: 'start' | 'middle'; x: number; y: number; inside?: string }): TextItem {
-  const font = o.font ?? 'sans';
-  const weight = o.weight ?? 400;
-  const lines = wrap(s, o.size, o.maxW, font, weight);
-  const w = Math.max(...lines.map((l) => textWidth(l, o.size, font, weight)));
-  const h = blockH(lines.length, o.size, font);
-  const anchor = o.anchor ?? 'middle';
-  return { lines, size: o.size, font, weight, tone: o.tone ?? 'ink', anchor, x: anchor === 'middle' ? o.x - w / 2 : o.x, y: o.y, w, h, inside: o.inside, broken: breaksWord(s, o.size, o.maxW, font, weight) };
-}
-
-/** 이름과 작은 설명을 담은 상자 내용 */
-function boxContent(label: string, sub: string | undefined, maxW: number) {
-  const L = wrap(label, SKETCH.label, maxW, 'sans', 600);
-  const S = sub ? wrap(sub, SKETCH.body, maxW) : [];
-  const w = Math.max(...L.map((l) => textWidth(l, SKETCH.label, 'sans', 600)), ...S.map((l) => textWidth(l, SKETCH.body)));
-  const h = blockH(L.length, SKETCH.label) + (S.length ? 6 + blockH(S.length, SKETCH.body) : 0);
-  return { L, S, w, h };
-}
-
-function placeContent(scene: Scene, box: BoxItem, label: string, sub: string | undefined, maxW: number) {
-  const c = boxContent(label, sub, maxW);
-  const top = box.y + (box.h - c.h) / 2;
-  const cx = box.x + box.w / 2;
-  scene.texts.push(textItem(label, { size: SKETCH.label, weight: 600, maxW, x: cx, y: top, inside: box.id }));
-  if (sub) scene.texts.push(textItem(sub, { size: SKETCH.body, tone: box.fill === 'tint' ? 'ink' : 'muted', maxW, x: cx, y: top + blockH(c.L.length, SKETCH.label) + 6, inside: box.id }));
-}
-
-// ───────────────────────── 손그림 모양 ─────────────────────────
-
-const f = (n: number) => Number(n.toFixed(1));
-const P = (x: number, y: number) => `${f(x)} ${f(y)}`;
-
-/** 모서리가 둥근 손그림 상자. 마지막 획은 시작점을 조금 지나쳐 손으로 닫은 것처럼 보이게 합니다. */
-function roughRect(b: Rect, round: number, r: () => number) {
-  const j = (a = 1.6) => (r() - 0.5) * a;
-  const rr = Math.min(round, b.w / 2, b.h / 2);
-  const x0 = b.x + j();
-  const y0 = b.y + j();
-  const x1 = b.x + b.w + j();
-  const y1 = b.y + b.h + j();
-  const over = Math.min(14, b.w * 0.12);
-  return (
-    `M${P(x0 + rr, y0 + j(0.8))} L${P(x1 - rr, y0 + j(1.2))} Q${P(x1, y0)} ${P(x1 + j(0.6), y0 + rr)} ` +
-    `L${P(x1 + j(1.2), y1 - rr)} Q${P(x1, y1)} ${P(x1 - rr, y1 + j(0.6))} ` +
-    `L${P(x0 + rr, y1 + j(1.2))} Q${P(x0, y1)} ${P(x0 + j(0.6), y1 - rr)} ` +
-    `L${P(x0 + j(1.2), y0 + rr)} Q${P(x0, y0)} ${P(x0 + rr, y0 + j(0.6))} L${P(x0 + rr + over, y0 + j(1.4))}`
-  );
-}
-
-/** 휘어진 선과 열린 화살촉. 선을 짧은 마디로 나눈 좌표도 함께 돌려줘 겹침 검사에 씁니다. */
-function arrowPath(x1: number, y1: number, x2: number, y2: number, bend: number, head = true) {
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const len = Math.hypot(dx, dy) || 1;
-  const cx = (x1 + x2) / 2 - (dy / len) * len * bend;
-  const cy = (y1 + y2) / 2 + (dx / len) * len * bend;
-  const segs: Seg[] = [];
-  let px = x1;
-  let py = y1;
-  for (let i = 1; i <= 8; i++) {
-    const t = i / 8;
-    const qx = (1 - t) ** 2 * x1 + 2 * (1 - t) * t * cx + t ** 2 * x2;
-    const qy = (1 - t) ** 2 * y1 + 2 * (1 - t) * t * cy + t ** 2 * y2;
-    segs.push([px, py, qx, qy]);
-    px = qx;
-    py = qy;
-  }
-  let d = `M${P(x1, y1)} Q${P(cx, cy)} ${P(x2, y2)}`;
-  if (head) {
-    const ang = Math.atan2(y2 - cy, x2 - cx);
-    const hl = Math.min(13, len * 0.4);
-    const a1 = ang + Math.PI * 0.8;
-    const a2 = ang - Math.PI * 0.8;
-    const h1: [number, number] = [x2 + Math.cos(a1) * hl, y2 + Math.sin(a1) * hl];
-    const h2: [number, number] = [x2 + Math.cos(a2) * hl, y2 + Math.sin(a2) * hl];
-    d += ` M${P(...h1)} L${P(x2, y2)} L${P(...h2)}`;
-    segs.push([h1[0], h1[1], x2, y2], [x2, y2, h2[0], h2[1]]);
-  }
-  return { d, segs };
-}
-
-/** 상자 가운데에서 다른 점을 향해 나갈 때 상자 테두리와 만나는 점 */
-function edgePoint(b: Rect, tx: number, ty: number, gap: number) {
-  const cx = b.x + b.w / 2;
-  const cy = b.y + b.h / 2;
-  const dx = tx - cx;
-  const dy = ty - cy;
-  const sx = dx === 0 ? Infinity : (b.w / 2 + gap) / Math.abs(dx);
-  const sy = dy === 0 ? Infinity : (b.h / 2 + gap) / Math.abs(dy);
-  const s = Math.min(sx, sy);
-  return [cx + dx * s, cy + dy * s] as const;
-}
-
-// ───────────────────────── 강조 ─────────────────────────
-
-function highlighted(spec: SketchSpec, i: number, id?: string) {
-  const h = spec.highlight;
-  if (h == null) return false;
-  const list = Array.isArray(h) ? h : [h];
-  return list.some((v) => v === i || (id != null && v === id));
-}
+export { breaksWord, segHitsRect, textWidth, wrap } from './scene';
+export type { BoxItem, PathItem, Rect, Scene, Seg, TextItem } from './scene';
 
 // ───────────────────────── 배치 ─────────────────────────
 
-const W = SKETCH.width;
-const PAD: number = SKETCH.pad;
-const BOX_PX = 14;
-const BOX_PY = 13;
-
 function layoutFlow(spec: Extract<SketchSpec, { kind: 'flow' }>, s: Scene) {
   const n = spec.steps.length;
+  if (spec.direction === 'wrap') return wrapFlow(spec, s);
   const gap = 38;
   const boxW = (W - 2 * PAD - (n - 1) * gap) / n;
   const inner = boxW - 2 * BOX_PX;
@@ -309,6 +79,36 @@ function layoutFlow(spec: Extract<SketchSpec, { kind: 'flow' }>, s: Scene) {
     y += h + vgap;
   });
   s.height = y - vgap + PAD;
+}
+
+/** 한 줄에 세 단계씩 놓고, 줄 끝에서 다음 줄 처음으로 이어 갑니다. */
+function wrapFlow(spec: Extract<SketchSpec, { kind: 'flow' }>, s: Scene) {
+  const n = spec.steps.length;
+  const per = 3;
+  const gap = 38;
+  const boxW = (W - 2 * PAD - (per - 1) * gap) / per;
+  const inner = boxW - 2 * BOX_PX;
+  const h = Math.max(...spec.steps.map((st) => boxContent(st.label, st.sub, inner).h)) + 2 * BOX_PY;
+  const vgap = 58;
+  spec.steps.forEach((st, i) => {
+    const row = Math.floor(i / per);
+    const inRow = Math.min(per, n - row * per);
+    // 덜 찬 줄은 가운데에 놓습니다.
+    const x = PAD + (i % per) * (boxW + gap) + ((per - inRow) * (boxW + gap)) / 2;
+    const y = PAD + row * (h + vgap);
+    const box: BoxItem = { id: `s${i}`, x, y, w: boxW, h, fill: highlighted(spec, i, st.id) ? 'tint' : 'paper', dash: st.dash, round: 10 };
+    s.boxes.push(box);
+    placeContent(s, box, st.label, st.sub, inner);
+    if (i === n - 1) return;
+    const accent = highlighted(spec, i + 1, spec.steps[i + 1].id);
+    if (i % per < per - 1) s.paths.push({ id: `a${i}`, ...arrowPath(x + boxW + 6, y + h / 2, x + boxW + gap - 6, y + h / 2, 0.12), accent });
+    else {
+      const nextRow = Math.min(per, n - (row + 1) * per);
+      const nx = PAD + ((per - nextRow) * (boxW + gap)) / 2 + boxW / 2;
+      s.paths.push({ id: `a${i}`, ...bentPath([[x + boxW / 2, y + h + 5], [x + boxW / 2, y + h + vgap / 2], [nx, y + h + vgap / 2], [nx, y + h + vgap - 7]]), accent });
+    }
+  });
+  s.height = PAD + (Math.floor((n - 1) / per) + 1) * (h + vgap) - vgap + PAD;
 }
 
 function layoutLayers(spec: Extract<SketchSpec, { kind: 'layers' }>, s: Scene) {
@@ -463,10 +263,46 @@ function layoutCycle(spec: Extract<SketchSpec, { kind: 'cycle' }>, s: Scene) {
   s.height = cy + ry + boxH / 2 + PAD;
 }
 
+type Pt = [number, number];
+
+/** 묶음 안쪽 여백. 이름은 위쪽에, band 면 왼쪽 칸에 적습니다. */
+const GROUP = { top: 18, bottom: 16, side: 13 };
+
+/** 꺾인 선: 옆으로 나가 위나 아래로 들어가는 길과, 위아래로 나가 옆으로 들어가는 길 가운데 다른 상자를 덜 지나는 쪽을 고릅니다. */
+function elbowPath(a: BoxItem, b: BoxItem, others: BoxItem[], taken: Seg[]) {
+  const ac: Pt = [a.x + a.w / 2, a.y + a.h / 2];
+  const bc: Pt = [b.x + b.w / 2, b.y + b.h / 2];
+  const right = bc[0] > ac[0];
+  const below = bc[1] > ac[1];
+  const sideOf = (r: BoxItem, toRight: boolean, gap: number): Pt => [toRight ? r.x + r.w + gap : r.x - gap, r.y + r.h / 2];
+  const edgeOf = (r: BoxItem, down: boolean, gap: number): Pt => [r.x + r.w / 2, down ? r.y + r.h + gap : r.y - gap];
+  if (Math.abs(ac[0] - bc[0]) < 6) return [edgeOf(a, below, 6), edgeOf(b, !below, 7)];
+  if (Math.abs(ac[1] - bc[1]) < 6) return [sideOf(a, right, 6), sideOf(b, !right, 7)];
+  const p1 = sideOf(a, right, 6);
+  const p2 = edgeOf(b, !below, 7);
+  const q1 = edgeOf(a, below, 6);
+  const q2 = sideOf(b, !right, 7);
+  const ways: Pt[][] = [];
+  if (right ? p2[0] > p1[0] + 12 : p2[0] < p1[0] - 12) ways.push([p1, [p2[0], p1[1]], p2]);
+  if (right ? q2[0] > q1[0] + 12 : q2[0] < q1[0] - 12) ways.push([q1, [q1[0], q2[1]], q2]);
+  const mid = (q1[1] + p2[1]) / 2;
+  ways.push([q1, [q1[0], mid], [p2[0], mid], p2]);
+  // 묶음에서 나가는 선은 아래로 먼저 빠져나옵니다.
+  if (a.id.startsWith('g:')) ways.reverse();
+  const hits = (way: Pt[], r: Rect, pad: number) => way.slice(1).some(([x, y], i) => Math.min(x, way[i][0]) < r.x + r.w + pad && Math.max(x, way[i][0]) > r.x - pad && Math.min(y, way[i][1]) < r.y + r.h + pad && Math.max(y, way[i][1]) > r.y - pad);
+  const cost = (way: Pt[]) => others.filter((o) => hits(way, o, 6)).length * 2 + taken.filter(([x1, y1, x2, y2]) => hits(way, { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) }, 4)).length + (way.length > 3 ? 0.5 : 0);
+  return ways.reduce((best, way) => (cost(way) < cost(best) ? way : best));
+}
+
 function layoutGraph(spec: Extract<SketchSpec, { kind: 'graph' }>, s: Scene) {
   const cols = Math.max(...spec.nodes.map((n) => n.col)) + 1;
   const rows = Math.max(...spec.nodes.map((n) => n.row)) + 1;
-  const colW = (W - 2 * PAD) / cols;
+  // 띠로 묶으면 첫 칸은 이름만 적는 좁은 칸이 됩니다.
+  const nameW = spec.groups?.some((g) => g.band) ? 130 : 0;
+  const colW = nameW ? (W - 2 * PAD - nameW) / (cols - 1) : (W - 2 * PAD) / cols;
+  const colX = (col: number) => PAD + (nameW ? nameW + colW * (col - 0.5) : colW * (col + 0.5));
+  const noteW = Math.min(colW - 16, 300);
+  const noteSize = SKETCH.hand - 4;
   // 양옆 칸이 비어 있으면 상자를 조금 넓혀 긴 코드 이름이 글자 중간에서 잘리지 않게 합니다.
   const taken = new Set(spec.nodes.map((n) => `${n.col},${n.row}`));
   const maxBoxW = (n: (typeof spec.nodes)[number]) => {
@@ -478,10 +314,24 @@ function layoutGraph(spec: Extract<SketchSpec, { kind: 'graph' }>, s: Scene) {
   const contents = new Map(spec.nodes.map((n) => [n.id, boxContent(n.label, n.sub, Math.min(maxBoxW(n), 220) - 2 * BOX_PX)]));
   const rowH = Array.from({ length: rows }, (_, r) => Math.max(0, ...spec.nodes.filter((n) => n.row === r).map((n) => contents.get(n.id)!.h + 2 * BOX_PY)));
   const vgap = spec.edges.some((e) => e.label) ? 74 : 56;
+  const groups = (spec.groups ?? []).map((g) => {
+    const at = spec.nodes.filter((n) => g.nodes.includes(n.id));
+    const cs = at.map((n) => n.col);
+    const span = Math.max(...cs) - Math.min(...cs) + 1;
+    const natural = (span - 1) * colW + Math.max(...at.map((n) => Math.min(colW - 24, Math.max(contents.get(n.id)!.w + 2 * BOX_PX + 8, 96))));
+    const label = textItem(g.label, { size: g.band ? SKETCH.hand - 6 : SKETCH.hand, font: 'hand', tone: 'accent', maxW: g.band ? nameW + 2 : Math.max(natural, span * colW - 46), anchor: 'start', x: 0, y: 0 });
+    const sub = g.sub ? textItem(g.sub, { size: SKETCH.hand - 8, font: 'hand', tone: 'muted', maxW: nameW - 8, anchor: 'start', x: 0, y: 0 }) : undefined;
+    return { ...g, label, sub, top: g.band ? GROUP.top : GROUP.top + label.h, first: Math.min(...at.map((n) => n.row)), last: Math.max(...at.map((n) => n.row)) };
+  });
+  // 띠의 이름과 설명이 상자보다 길면 그만큼 줄을 높입니다.
+  for (const g of groups) if (g.band && g.first === g.last) rowH[g.first] = Math.max(rowH[g.first], g.label.h + (g.sub ? g.sub.h + 10 : 0) - 8);
   const rowY: number[] = [];
   let y = PAD;
   for (let r = 0; r < rows; r++) {
+    y += Math.max(0, ...groups.filter((g) => g.first === r).map((g) => g.top));
     rowY.push(y);
+    if (groups.some((g) => g.last === r)) y += GROUP.bottom;
+    y += Math.max(0, ...spec.nodes.filter((n) => n.row === r && n.note).map((n) => 12 + blockH(wrap(n.note!, noteSize, noteW, 'hand').length, noteSize, 'hand') - 20));
     y += (rowH[r] || 0) + (rowH[r] ? vgap : 0);
   }
   const byId = new Map<string, BoxItem>();
@@ -491,7 +341,7 @@ function layoutGraph(spec: Extract<SketchSpec, { kind: 'graph' }>, s: Scene) {
     const h = rowH[n.row];
     const box: BoxItem = {
       id: `n:${n.id}`,
-      x: PAD + colW * (n.col + 0.5) - w / 2,
+      x: colX(n.col) - w / 2,
       y: rowY[n.row],
       w,
       h,
@@ -502,14 +352,80 @@ function layoutGraph(spec: Extract<SketchSpec, { kind: 'graph' }>, s: Scene) {
     s.boxes.push(box);
     byId.set(n.id, box);
     placeContent(s, box, n.label, n.sub, w - 2 * BOX_PX);
+    if (n.note) s.texts.push(textItem(n.note, { size: noteSize, font: 'hand', tone: 'accent', maxW: noteW, x: box.x + w / 2, y: box.y + h + 10 }));
   });
   const height = y - vgap + PAD;
+  const nodeBoxes = [...byId.values()];
+  for (const g of groups) {
+    const inside = g.nodes.map((id) => byId.get(id)).filter((b) => b != null);
+    if (!inside.length) continue;
+    const { label } = g;
+    let x0 = Math.min(...inside.map((b) => b.x)) - GROUP.side;
+    let x1 = Math.max(...inside.map((b) => b.x + b.w)) + GROUP.side;
+    const need = label.w + 2 * GROUP.side + 6 - (x1 - x0);
+    if (g.band) {
+      // 층처럼 가로로 길게 두르고, 이름은 비워 둔 첫 칸에 적습니다.
+      x0 = PAD - 6;
+      x1 = W - PAD + 6;
+    } else if (need > 0) {
+      x0 -= need / 2;
+      x1 += need / 2;
+    }
+    const y0 = Math.min(...inside.map((b) => b.y)) - g.top + 2;
+    const box: BoxItem = { id: `g:${g.id}`, x: x0, y: y0, w: x1 - x0, h: Math.max(...inside.map((b) => b.y + b.h)) + GROUP.bottom - y0, fill: 'none', dash: true, round: 14, w0: 0.7, accent: true };
+    s.boxes.push(box);
+    byId.set(g.id, box);
+    label.x = x0 + GROUP.side + 3;
+    label.y = y0 + 9;
+    s.texts.push(label);
+    if (g.band) {
+      const { sub } = g;
+      label.y = y0 + (box.h - label.h - (sub ? sub.h + 10 : 0)) / 2;
+      if (sub) s.texts.push(Object.assign(sub, { x: label.x, y: label.y + label.h + 10 }));
+    }
+  }
+  const routed: { from: string; to: string; segs: Seg[] }[] = [];
   const pairs = new Set(spec.edges.map((e) => `${e.from}>${e.to}`));
   const labels: EdgeLabel[] = [];
   spec.edges.forEach((e, i) => {
     const a = byId.get(e.from);
     const b = byId.get(e.to);
     if (!a || !b) return;
+    if (spec.elbow) {
+      // 같은 상자에서 나가거나 같은 상자로 모이는 선은 겹쳐도 한 갈래로 읽히고, 나머지는 피합니다.
+      const taken = routed.filter((p) => p.from !== e.from && p.to !== e.to).flatMap((p) => p.segs);
+      const way = elbowPath(a, b, nodeBoxes.filter((o) => o !== a && o !== b), taken);
+      const id = `e${i}`;
+      const bent = bentPath(way);
+      routed.push({ from: e.from, to: e.to, segs: bent.segs.slice(0, way.length - 1) });
+      s.paths.push({ id, ...bent, dash: e.dash, accent: highlighted(spec, -1, `${e.from}>${e.to}`) });
+      if (e.label) {
+        // 이름은 가장 긴 마디 옆에 붙입니다. 세로 마디면 오른쪽, 가로 마디면 위쪽
+        const legs = way.slice(1).map((p, k) => ({ p, q: way[k], len: Math.hypot(p[0] - way[k][0], p[1] - way[k][1]) }));
+        const leg = legs.reduce((m, l) => (l.len > m.len ? l : m));
+        const mx = (leg.p[0] + leg.q[0]) / 2;
+        const my = (leg.p[1] + leg.q[1]) / 2;
+        const upright = Math.abs(leg.p[0] - leg.q[0]) < Math.abs(leg.p[1] - leg.q[1]);
+        if (upright) {
+          // 양옆 가운데 빈자리가 넓은 쪽에 적고, 긴 낱말이 잘리면 조금 작게 씁니다.
+          const beside = [...nodeBoxes, ...groups.map((g) => byId.get(g.id)!)].filter((o) => o.y < my + 50 && o.y + o.h > my - 50);
+          const roomL = mx - Math.max(PAD - 8, ...beside.map((o) => o.x + o.w).filter((x) => x < mx)) - 24;
+          const roomR = Math.min(W + 8, ...beside.map((o) => o.x).filter((x) => x > mx)) - mx - 24;
+          const right = roomR >= Math.min(roomL, 150);
+          const room = Math.min(170, right ? roomR : roomL);
+          const size = [SKETCH.hand, SKETCH.hand - 3, SKETCH.hand - 7].find((z) => e.label!.split(' ').every((w) => textWidth(w, z, 'hand') <= room)) ?? SKETCH.hand - 7;
+          const t = textItem(e.label, { size, font: 'hand', tone: 'accent', maxW: room, anchor: 'start', x: 0, y: 0 });
+          t.x = right ? mx + 14 : mx - 14 - t.w;
+          t.y = my - t.h / 2;
+          s.texts.push(t);
+        } else {
+          const t = textItem(e.label, { size: SKETCH.hand, font: 'hand', tone: 'accent', maxW: Math.max(leg.len, 130), x: mx, y: 0 });
+          t.y = my - t.h - 8;
+          s.texts.push(t);
+        }
+      }
+      return;
+    }
     const [x1, y1] = edgePoint(a, b.x + b.w / 2, b.y + b.h / 2, 6);
     const [x2, y2] = edgePoint(b, a.x + a.w / 2, a.y + a.h / 2, 7);
     const back = pairs.has(`${e.to}>${e.from}`);
@@ -636,6 +552,8 @@ export function layout(spec: SketchSpec): Scene {
     case 'bars':
       layoutBars(spec, s);
       break;
+    default:
+      drawFigure(spec, s);
   }
   s.height = Math.ceil(s.height);
   return s;
@@ -683,30 +601,40 @@ export function renderScene(scene: Scene, spec: SketchSpec, o: RenderOptions = {
   const seed = o.seed ?? JSON.stringify(spec);
   const pencil = spec.color && spec.color in PENCILS ? PENCILS[spec.color as keyof typeof PENCILS] : pencilFor(o.category, seed, spec.color);
   const paint = paintFor(pencil, theme);
+  // 조각마다 다른 색연필을 골랐으면 그 색으로 칠합니다.
+  const paintOf = (x: { pencil?: keyof typeof PENCILS }) => (x.pencil ? paintFor(PENCILS[x.pencil], theme) : paint);
+  const fade = (x: { faded?: boolean }) => (x.faded ? ` opacity="${SKETCH.faded}"` : '');
   const r = rng(`sketch:${hash(JSON.stringify(spec))}`);
-  const fillOf = (v: string) => (v === 'tint' ? paint.tint : v === 'paper' ? paint.paper : 'none');
+  const fillOf = (v: string, by: Paint) => (v === 'tint' ? by.tint : v === 'paper' ? by.paper : 'none');
   const off = STROKE.offset.sketch;
 
-  const shapes = scene.boxes.map((b) => ({ b, d: roughRect(b, b.round, r) }));
-  const fills = shapes
+  const shapes = scene.boxes.map((b) => ({ b, d: b.oval ? roughOval(b, r) : roughRect(b, b.round, r) }));
+  const boxFills = shapes
     .filter(({ b }) => b.fill !== 'none')
-    .map(({ b, d }) => `<path d="${d}" style="fill:${fillOf(b.fill)};stroke:none"/>`)
+    .map(({ b, d }) => `<path d="${d}" style="fill:${fillOf(b.fill, paintOf(b))};stroke:none"${fade(b)}/>`)
     .join('');
+  const pathFills = scene.paths
+    .filter((p) => p.fill)
+    .map((p) => `<path d="${p.d}" style="fill:${fillOf(p.fill!, paintOf(p))};stroke:none"${fade(p)}/>`)
+    .join('');
+  const fills = boxFills + pathFills;
   const outlines = shapes
     .map(({ b, d }) => {
       const dash = b.dash ? ` stroke-dasharray="${f(WEIGHT * DASH_ON)} ${f(WEIGHT * DASH_OFF)}"` : '';
-      return `<path d="${d}" style="fill:none;stroke:${b.accent ? paint.accent : paint.ink}" stroke-width="${f(WEIGHT * (b.w0 ?? 1))}" stroke-linecap="round" stroke-linejoin="round"${dash}/>`;
+      return `<path d="${d}" style="fill:none;stroke:${b.accent ? paintOf(b).accent : paint.ink}" stroke-width="${f(WEIGHT * (b.w0 ?? 1))}" stroke-linecap="round" stroke-linejoin="round"${dash}${fade(b)}/>`;
     })
     .join('');
-  const lines = scene.paths
-    .map((p) => {
+  const drawLines = (paths: PathItem[]) =>
+    paths.map((p) => {
       const dash = p.dash ? ` stroke-dasharray="${f(WEIGHT * DASH_ON)} ${f(WEIGHT * DASH_OFF)}"` : '';
-      return `<path d="${p.d}" style="fill:none;stroke:${p.accent ? paint.accent : paint.ink}" stroke-width="${f(WEIGHT * (p.weight ?? 1))}" stroke-linecap="round" stroke-linejoin="round"${dash}/>`;
+      return `<path d="${p.d}" style="fill:none;stroke:${p.accent ? paintOf(p).accent : paint.ink}" stroke-width="${f(WEIGHT * (p.weight ?? 1))}" stroke-linecap="round" stroke-linejoin="round"${dash}${fade(p)}/>`;
     })
     .join('');
+  const lines = drawLines(scene.paths.filter((p) => !p.under && p.stroke !== false));
+  const under = drawLines(scene.paths.filter((p) => p.under));
 
   const family = (font: 'sans' | 'hand') => (theme === 'site' ? (font === 'hand' ? 'var(--font-hand)' : 'var(--font-sans)') : FONTS[font]);
-  const toneColor = { ink: paint.ink, muted: paint.muted, accent: paint.accent };
+  const toneColor = (t: TextItem) => (t.tone === 'accent' ? paintOf(t).accent : t.tone === 'muted' ? paint.muted : paint.ink);
   const knock = scene.texts
     .filter((t) => t.knockout)
     .map((t) => `<rect x="${f(t.x - 5)}" y="${f(t.y - 2)}" width="${f(t.w + 10)}" height="${f(t.h + 4)}" rx="6" style="fill:${paint.bg}"/>`)
@@ -717,7 +645,7 @@ export function renderScene(scene: Scene, spec: SketchSpec, o: RenderOptions = {
       const spans = t.lines
         .map((l, i) => `<tspan x="${f(ax)}" y="${f(t.y + t.size * 0.86 + i * t.size * lineH(t.font))}">${esc(l)}</tspan>`)
         .join('');
-      return `<text text-anchor="${t.anchor}" font-size="${t.size}" font-weight="${t.weight}" style="fill:${toneColor[t.tone]};font-family:${family(t.font)}">${spans}</text>`;
+      return `<text text-anchor="${t.anchor}" font-size="${t.size}" font-weight="${t.weight}" style="fill:${toneColor(t)};font-family:${family(t.font)}"${fade(t)}>${spans}</text>`;
     })
     .join('');
 
@@ -727,7 +655,7 @@ export function renderScene(scene: Scene, spec: SketchSpec, o: RenderOptions = {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" class="sketch-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${label}" style="width:100%;height:auto;max-width:${W}px;margin-inline:auto;overflow:visible">` +
     defs +
-    `<g filter="url(#pencil)"><g transform="translate(${off} ${f(off * 0.7)})">${fills}</g>${outlines}${lines}</g>` +
+    `<g filter="url(#pencil)">${under}<g transform="translate(${off} ${f(off * 0.7)})">${fills}</g>${outlines}${lines}</g>` +
     knock +
     texts +
     `</svg>`

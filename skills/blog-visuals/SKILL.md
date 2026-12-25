@@ -21,7 +21,7 @@ SVG나 이미지를 직접 그리지 않는다. 설계도(JSON)를 쓰고, 검�
 - 그림 파일이 꼭 필요할 때만 `prompts/image-model.md` 로 그림 생성 모델에 맡긴다.
 
 무엇을 그릴지, 구도, 하지 않는 것, 좋은 예와 나쁜 예는 [design-system/rules/illustration.md](../../design-system/rules/illustration.md) 에 있다. 처음 그릴 때 한 번 읽는다.
-틀은 `visual frame` 으로 본다. 썸네일, 활동 그림, 본문 그림 여섯 종류의 틀이 `design-system/templates/` 에 있다.
+틀은 `visual frame` 으로 본다. 썸네일, 활동 그림, 본문 그림 종류마다의 틀이 `design-system/templates/` 에 있다.
 
 ## 2. 썸네일 낙서
 
@@ -34,7 +34,7 @@ SVG나 이미지를 직접 그리지 않는다. 설계도(JSON)를 쓰고, 검�
 
 ## 3. 본문 그림
 
-1. 그림이 들어갈 자리의 앞뒤 문단을 읽고 그림 종류를 고른다: flow(단계), layers(층), compare(전과 후), cycle(순환), graph(관계), bars(수치).
+1. 그림이 들어갈 자리의 앞뒤 문단을 읽고 그림 종류를 고른다: flow(단계), layers(층), compare(전과 후), cycle(순환), graph(관계), bars(수치), funnel과 crowd(줄어드는 단계), decision(판단), sequence(주고받기), trees(트리), stacks(폴더 계층), range(범위).
 2. [prompts/sketch.md](prompts/sketch.md) 형식대로 설계도 JSON 을 쓴다. 글자는 짧게, 설명은 caption 한 문장으로.
 3. `visual check 그림.json` 으로 검사한다. 글자 겹침, 상자 밖으로 삐져나온 글자, 선에 걸린 글자, 휴대폰에서 너무 작은 글자를 잡아 준다.
 4. 글에는 이렇게 넣는다. 블로그와 글쓰기 편집기가 이 블록을 손그림 그림으로 바꾼다.

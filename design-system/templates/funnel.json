@@ -1,0 +1,26 @@
+{
+  "kind": "funnel",
+  "caption": "단계마다 얼마나 남았는지와 줄어든 만큼을 함께 보여 줍니다.",
+  "title": "퍼널 이름",
+  "sub": "처음 단계 = 100%",
+  "unit": "%",
+  "steps": [
+    {
+      "label": "첫 단계",
+      "value": 100
+    },
+    {
+      "label": "둘째 단계",
+      "value": 64
+    },
+    {
+      "label": "셋째 단계",
+      "value": 58,
+      "quiet": true
+    },
+    {
+      "label": "마지막 단계",
+      "value": 27
+    }
+  ]
+}

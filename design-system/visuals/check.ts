@@ -69,6 +69,11 @@ function specTexts(spec: SketchSpec): [string, string][] {
       spec.nodes.forEach((n) => {
         add(`상자 ${n.id} 이름`, n.label);
         add(`상자 ${n.id} 설명`, n.sub);
+        add(`상자 ${n.id} 메모`, n.note);
+      });
+      spec.groups?.forEach((g) => {
+        add(`묶음 ${g.id} 이름`, g.label);
+        add(`묶음 ${g.id} 설명`, g.sub);
       });
       spec.edges.forEach((e) => add(`선 ${e.from}→${e.to}`, e.label));
       break;
@@ -78,6 +83,54 @@ function specTexts(spec: SketchSpec): [string, string][] {
         add(`막대 ${i + 1} 메모`, b.note);
       });
       add('단위', spec.unit);
+      break;
+    case 'funnel':
+      add('제목', spec.title);
+      add('제목 설명', spec.sub);
+      spec.steps.forEach((st, i) => add(`단계 ${i + 1} 이름`, st.label));
+      for (const h of [spec.before, spec.after]) {
+        add('퍼널 이름', h?.title);
+        add('퍼널 설명', h?.sub);
+      }
+      break;
+    case 'crowd':
+      add('들어온 사람', spec.start);
+      add('끝까지 간 사람', spec.end);
+      add('떠난 사람', spec.left);
+      add('좁아지는 곳', spec.narrow?.label);
+      break;
+    case 'decision':
+      spec.steps.forEach((st, i) => {
+        add(`질문 ${i + 1}`, st.ask);
+        add(`질문 ${i + 1}의 결과`, st.then);
+      });
+      add('마지막 결과', spec.otherwise);
+      break;
+    case 'sequence':
+      spec.actors.forEach((a) => add(`세로줄 ${a.id} 이름`, a.label));
+      spec.steps.forEach((st, i) => add(`주고받기 ${i + 1}`, st.label));
+      break;
+    case 'trees':
+      spec.rows.forEach((r, i) => {
+        add(`줄 ${i + 1} 이름`, r.label);
+        add(`줄 ${i + 1} 화살표`, r.arrow);
+        r.trees.forEach((t) => {
+          add('트리 이름', t.title);
+          add('트리 화살표', t.arrow);
+        });
+      });
+      break;
+    case 'stacks':
+      spec.stacks.forEach((k) => {
+        add('묶음 이름', k.title);
+        k.items.forEach((it) => add(`${k.title} 칸`, it));
+      });
+      break;
+    case 'range':
+      spec.rows.forEach((r, i) => add(`줄 ${i + 1} 이름`, r.label));
+      add('만나는 자리', spec.mark?.label);
+      add('원하는 지점 이름', spec.bestLabel);
+      add('범위 이름', spec.rangeLabel);
       break;
   }
   return t;
@@ -120,7 +173,7 @@ export function checkScene(scene: Scene): Issue[] {
 
     // 글자와 상자
     const own = t.inside ? boxById.get(t.inside) : undefined;
-    if (own && !contains(own, t, SKETCH.inset - 2)) out.push(err('text-overflow', `글자 ${name} 가 자기 상자 밖으로 삐져나옵니다. 글을 줄여 주세요.`));
+    if (own && !contains(own, t, t.snug ? 0 : SKETCH.inset - 2)) out.push(err('text-overflow', `글자 ${name} 가 자기 상자 밖으로 삐져나옵니다. 글을 줄여 주세요.`));
     for (const b of boxes) {
       if (b === own) continue;
       // 자기 상자를 품은 큰 상자(층 안의 칩 같은 경우)는 괜찮습니다.
@@ -146,6 +199,8 @@ export function checkScene(scene: Scene): Issue[] {
       [last[2], last[3]],
     ];
     for (const b of boxes) {
+      // 묶음 테두리는 안팎으로 선이 드나드는 자리라 보지 않습니다.
+      if (b.id.startsWith('g')) continue;
       const near = ends.some(([x, y]) => x > b.x - 16 && x < b.x + b.w + 16 && y > b.y - 16 && y < b.y + b.h + 16);
       if (near) continue;
       const inside = p.segs.every(([x1, y1, x2, y2]) => contains(b, { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) }));
@@ -174,7 +229,9 @@ export function checkSketch(input: string | unknown): SketchCheck {
     if (text !== spec.caption) issues.push(...checkLabel(text, where));
   }
   if (spec.kind === 'graph') {
-    const ids = new Set(spec.nodes.map((n) => n.id));
+    const nodes = new Set(spec.nodes.map((n) => n.id));
+    const ids = new Set([...nodes, ...(spec.groups ?? []).map((g) => g.id)]);
+    for (const g of spec.groups ?? []) for (const id of g.nodes) if (!nodes.has(id)) issues.push(err('unknown-node', `묶음 ${g.id} 가 없는 상자 ${id} 를 담고 있습니다.`));
     const cells = new Set<string>();
     for (const n of spec.nodes) {
       const cell = `${n.col},${n.row}`;
@@ -182,6 +239,10 @@ export function checkSketch(input: string | unknown): SketchCheck {
       cells.add(cell);
     }
     for (const e of spec.edges) if (!ids.has(e.from) || !ids.has(e.to)) issues.push(err('unknown-node', `선 ${e.from}→${e.to} 가 없는 상자를 가리킵니다.`));
+  }
+  if (spec.kind === 'sequence') {
+    const ids = new Set(spec.actors.map((a) => a.id));
+    for (const st of spec.steps) for (const id of [st.from, st.to]) if (id && !ids.has(id)) issues.push(err('unknown-node', `"${st.label}" 이 없는 세로줄 ${id} 를 가리킵니다.`));
   }
   if (spec.highlight != null && Array.isArray(spec.highlight) && spec.highlight.length > SKETCH.maxHighlight)
     issues.push(warn('too-many-highlights', `강조(highlight)가 ${spec.highlight.length}곳입니다. 독자가 가장 먼저 봐야 할 ${SKETCH.maxHighlight}곳만 남겨 주세요.`));

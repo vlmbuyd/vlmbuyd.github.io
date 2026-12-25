@@ -1,0 +1,38 @@
+{
+  "kind": "range",
+  "caption": "사람마다 받아들일 수 있는 범위와 가장 원하는 지점을 견줍니다.",
+  "ticks": [
+    0,
+    25,
+    50,
+    75,
+    100
+  ],
+  "mark": {
+    "at": 50,
+    "label": "모두가 만나는 곳"
+  },
+  "bestLabel": "원하는 지점",
+  "rangeLabel": "괜찮은 범위",
+  "rows": [
+    {
+      "label": "첫째",
+      "from": 0,
+      "to": 50,
+      "best": 25
+    },
+    {
+      "label": "둘째",
+      "from": 25,
+      "to": 75,
+      "best": 50
+    },
+    {
+      "label": "셋째",
+      "from": 50,
+      "to": 100,
+      "best": 75,
+      "other": true
+    }
+  ]
+}

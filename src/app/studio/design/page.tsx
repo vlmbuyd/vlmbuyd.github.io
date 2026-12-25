@@ -341,7 +341,7 @@ export default async function DesignSystemPage() {
             ))}
         </div>
 
-        <h3>본문 그림 여섯 종류</h3>
+        <h3>본문 그림</h3>
         <p className={s.muted}>오른쪽은 같은 그림을 휴대폰 본문 폭(340px)에 놓은 모습입니다. 글자가 11px 아래로 작아지면 검사기가 잡습니다.</p>
         <div className={s.sketches}>
           {sketchFrames.map((t) => {

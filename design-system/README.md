@@ -17,7 +17,7 @@ design-system/
   rules/
     illustration.md      그림 규칙: 무엇을, 어떤 구도로, 하지 않는 것, 좋은 예와 나쁜 예
     ui.md                화면 규칙: 무드, 변수 쓰는 법, 하지 않는 것
-  templates/             틀: 썸네일, 활동 그림, 본문 그림 여섯 종류(flow, layers, compare, cycle, graph, bars)
+  templates/             틀: 썸네일, 활동 그림, 본문 그림(flow, layers, compare, cycle, graph, bars, funnel, crowd, decision, sequence, trees, stacks, range)
   examples/
     good/                좋은 예 설계도
     bad/                 나쁜 예 설계도. $expect 에 적은 검사 코드로 반드시 걸려야 함

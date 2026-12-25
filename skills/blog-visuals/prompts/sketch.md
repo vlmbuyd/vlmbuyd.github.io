@@ -17,7 +17,14 @@
 - compare: 나란히 놓고 견주기 (개선 전과 후, 두 방식의 차이)
 - cycle: 한 바퀴 돌아 다시 처음으로 (가설 검증 사이클, 이벤트 루프, 회고 주기)
 - graph: 상자와 화살표로 잇는 관계 (컴포넌트 트리, 상태 전이, 분기)
-- bars: 숫자를 막대로 견주기 (퍼널 단계별 인원, 개선 전후 수치)
+- bars: 숫자를 막대로 견주기 (개선 전후 수치, 두 집단의 비율)
+- funnel: 단계마다 줄어드는 퍼널 (단계별 전환율, 개선 전후 퍼널, 지금 이야기하는 단계만 밝히기)
+- crowd: 사람들이 깔때기를 지나며 줄어드는 장면 (퍼널이 무엇인지 처음 설명할 때)
+- decision: 질문에 답하며 내려가는 판단 흐름 (언제 무엇을 고를지 정리할 때)
+- sequence: 누가 누구에게 무엇을 보내는지 시간 순서로 (네트워크 요청과 응답, 핸드셰이크)
+- trees: 트리와 트리가 바뀌는 모습 (가상 DOM 비교, 컴포넌트 트리)
+- stacks: 한 칸을 열면 다음 묶음이 나오는 구조 (폴더 계층, 레이어와 슬라이스)
+- range: 사람마다 다른 범위와 원하는 지점 (의견 차이, 허용 범위)
 
 ## 구도
 - 그림 하나에 말하고 싶은 것 하나. 상자는 2~7개가 읽기 좋고, 넘으면 그림을 둘로 나눕니다.
@@ -47,7 +54,7 @@
 모든 그림에 공통: { "kind": "...", "caption": "한 문장", "highlight": 강조할 번호나 id(선택), "color": 색연필 이름(선택) }
 
 flow: { "kind": "flow", "steps": [ { "id": "a", "label": "이름", "sub": "설명", "note": "손글씨 메모", "dash": false } ], "direction": "row" 또는 "column"(선택) }
-  2~7단계. 4단계 이하이고 글이 짧으면 가로, 아니면 세로로 놓입니다.
+  2~7단계. 4단계 이하이고 글이 짧으면 가로, 아니면 세로로 놓입니다. direction 을 "wrap" 으로 두면 한 줄에 세 단계씩 놓고 다음 줄로 이어 갑니다(5~6단계).
 layers: { "kind": "layers", "layers": [ { "label": "층 이름", "items": ["칩", "칩"], "note": "메모" } ], "arrow": "down" | "up" | "none", "arrowNote": "흐름 메모" }
   위에서 아래로 쌓입니다. 2~6층, 층마다 칩 6개 이하.
 compare: { "kind": "compare", "columns": [ { "title": "제목", "items": ["항목", "항목"] } ], "arrow": true }
@@ -55,10 +62,25 @@ compare: { "kind": "compare", "columns": [ { "title": "제목", "items": ["항�
 cycle: { "kind": "cycle", "steps": [ { "label": "이름", "sub": "설명" } ], "center": "가운데 손글씨" }
   3~6단계가 원을 그리며 돕니다.
 graph: { "kind": "graph", "nodes": [ { "id": "a", "label": "이름", "col": 0, "row": 0, "shape": "box" | "pill", "dash": false } ], "edges": [ { "from": "a", "to": "b", "label": "손글씨", "dash": false } ] }
-  col 0~3, row 0~5 칸에 상자를 놓습니다. 같은 칸에 두 상자를 두지 않습니다. 선이 다른 상자를 가로지르지 않게 자리를 고릅니다.
-  dash 는 아직 없는 것, 상상한 것, 예전 것.
+  col 0~3(0.5 는 두 칸 사이), row 0~6 칸에 상자를 놓습니다. 같은 칸에 두 상자를 두지 않습니다. 선이 다른 상자를 가로지르지 않게 자리를 고릅니다.
+  dash 는 아직 없는 것, 상상한 것, 예전 것. 상자마다 "note" 로 손글씨 메모를 달 수 있습니다.
+  갈래가 많거나 묶음이 있으면 "elbow": true 로 꺾인 선을 쓰고, "groups": [ { "id": "g", "label": "묶음 이름", "nodes": ["a", "b"] } ] 로 둘러쌉니다. 선의 from, to 에 묶음 id 를 적으면 묶음 테두리로 이어집니다.
+  묶음에 "band": true 를 주면 층처럼 가로로 두르고 이름과 "sub" 를 왼쪽 칸에 적습니다. 이때 상자는 col 1 부터 놓습니다.
 bars: { "kind": "bars", "unit": "ms", "bars": [ { "label": "이름", "value": 120, "note": "메모" } ], "max": 200 }
   1~8개 막대. 강조할 막대는 highlight 로.
+funnel: { "kind": "funnel", "title": "퍼널 이름", "sub": "기준", "unit": "%", "steps": [ { "label": "단계", "value": 62, "before": 56, "quiet": false } ], "focus": [1, 2] }
+  2~8단계. 줄어든 만큼은 코드가 셉니다. focus 는 지금 이야기하는 단계만 밝힙니다. 모든 단계에 before 를 적고 "before": { "title": "개선 전" }, "after": { "title": "개선 후" } 를 두면 두 퍼널을 견줍니다.
+crowd: { "kind": "crowd", "counts": [12, 7, 5, 3, 2], "start": "들어온 사람", "left": "떠난 사람", "end": "끝까지 간 사람", "narrow": { "at": 0, "label": "손글씨" } }
+  3~5칸, 한 칸에 12명까지.
+decision: { "kind": "decision", "steps": [ { "ask": "질문?", "on": "YES" | "NO", "then": "옆으로 빠지는 결과", "loop": false } ], "otherwise": "마지막 결과" }
+  on 쪽 답이면 옆으로 빠지고, 아니면 다음 질문으로 내려갑니다. loop 는 고친 뒤 같은 질문으로 돌아갑니다.
+sequence: { "kind": "sequence", "numbered": true, "actors": [ { "id": "b", "label": "브라우저", "icon": "browser" | "server" | "dns" | "db" | "person" | "people" | "doc" } ], "steps": [ { "from": "b", "to": "s", "label": "요청", "dash": false } ] }
+  세로줄 2~4개, 주고받기 12개까지. to 를 비우면 그 자리에서 혼자 하는 일입니다. 돌아오는 응답은 dash 로.
+trees: { "kind": "trees", "rows": [ { "label": "단계 이름", "trees": [ { "title": "이전", "tree": "o(o(o, o), o)", "arrow": "다음으로 가는 말" }, { "title": "이후", "tree": "o(o*(o*), o)" } ] } ] }
+  트리는 괄호로 적습니다. 이름이 없으면 o, 바뀐 마디는 뒤에 *, 비워 둘 마디는 뒤에 ?. 한 줄에 셋, 두 줄까지.
+stacks: { "kind": "stacks", "stacks": [ { "title": "Layers", "items": ["app", "entities"], "open": "entities", "gone": [] } ] }
+  2~3묶음. open 은 다음 묶음으로 열리는 칸, gone 은 지금 쓰지 않는 칸.
+range: { "kind": "range", "ticks": [0, 50, 100], "rows": [ { "label": "이름", "from": 10, "to": 50, "best": 50 } ], "mark": { "at": 50, "label": "손글씨" }, "bestLabel": "가장 원하는 지점", "rangeLabel": "수용 가능 범위" }
 
 ## 예시
 {

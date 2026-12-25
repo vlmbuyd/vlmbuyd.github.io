@@ -1,0 +1,51 @@
+{
+  "kind": "sequence",
+  "caption": "보내는 쪽과 받는 쪽을 세로줄로 세우고, 오간 것을 위에서 아래로 적습니다.",
+  "numbered": true,
+  "actors": [
+    {
+      "id": "a",
+      "label": "브라우저",
+      "icon": "browser"
+    },
+    {
+      "id": "b",
+      "label": "서버",
+      "icon": "server"
+    },
+    {
+      "id": "c",
+      "label": "DB",
+      "icon": "db"
+    }
+  ],
+  "steps": [
+    {
+      "from": "a",
+      "to": "b",
+      "label": "요청"
+    },
+    {
+      "from": "b",
+      "to": "c",
+      "label": "조회"
+    },
+    {
+      "from": "c",
+      "to": "b",
+      "label": "결과",
+      "dash": true
+    },
+    {
+      "from": "b",
+      "to": "a",
+      "label": "응답",
+      "dash": true
+    },
+    {
+      "from": "a",
+      "label": "화면에 그리기"
+    }
+  ],
+  "highlight": 4
+}

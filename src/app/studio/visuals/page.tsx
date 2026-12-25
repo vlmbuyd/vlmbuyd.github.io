@@ -56,7 +56,7 @@ export default async function VisualsPage() {
       <Playground examples={list} />
 
       <section className={s.card}>
-        <h2>본문 그림 여섯 가지</h2>
+        <h2>본문 그림</h2>
         <p className={s.muted}>글에 ```sketch 코드 블록을 넣었을 때 실제로 보이는 모습입니다. 화면 테마를 바꾸면 그림 색도 따라 바뀝니다.</p>
         <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />
       </section>

@@ -27,7 +27,8 @@ export const flowSchema = z.object({
   ...common,
   steps: z.array(step).min(2, '단계는 둘 이상이어야 해요.').max(7, '단계가 일곱 개를 넘으면 그림을 둘로 나눠 주세요.'),
   /** 기본은 단계 수와 글자 길이로 고릅니다. */
-  direction: z.enum(['row', 'column']).optional(),
+  /** wrap 은 한 줄에 세 단계씩 놓고 다음 줄로 이어 갑니다. 다섯, 여섯 단계를 짧은 말로 보여 줄 때 */
+  direction: z.enum(['row', 'column', 'wrap']).optional(),
 });
 
 export const layersSchema = z.object({
@@ -69,8 +70,10 @@ export const graphSchema = z.object({
         id: z.string().min(1),
         label: text,
         sub,
-        col: z.number().int().min(0).max(3),
-        row: z.number().int().min(0).max(5),
+        /** 0.5 를 쓰면 두 칸 사이 가운데에 놓입니다. */
+        col: z.number().multipleOf(0.5).min(0).max(3),
+        row: z.number().int().min(0).max(6),
+        note,
         /** 점선 상자: 아직 없는 것, 머릿속 그림, 가상의 것 */
         dash: z.boolean().optional(),
         shape: z.enum(['box', 'pill']).optional(),
@@ -79,8 +82,12 @@ export const graphSchema = z.object({
     .min(2)
     .max(10, '상자가 열 개를 넘으면 그림을 둘로 나눠 주세요.'),
   edges: z
-    .array(z.object({ from: z.string(), to: z.string(), label: z.string().trim().max(16).optional(), dash: z.boolean().optional() }))
+    .array(z.object({ from: z.string(), to: z.string(), label: z.string().trim().max(24).optional(), dash: z.boolean().optional() }))
     .max(14),
+  /** 칸이 다른 상자끼리 직각으로 꺾인 선으로 잇습니다. 갈래가 많거나 묶음이 있는 흐름에 씁니다. */
+  elbow: z.boolean().optional(),
+  /** 함께 묶어 보여 줄 상자들. 선의 from, to 에 묶음 id 를 적으면 묶음 테두리로 이어집니다. elbow 와 함께 씁니다. band 는 층처럼 가로로 두르고 이름과 설명(sub)을 왼쪽 칸에 적습니다. 이때 상자는 col 1 부터 놓습니다. */
+  groups: z.array(z.object({ id: z.string().min(1), label: z.string().trim().min(1).max(40), nodes: z.array(z.string()).min(1), band: z.boolean().optional(), sub })).max(4).optional(),
 });
 
 export const barsSchema = z.object({
@@ -91,7 +98,124 @@ export const barsSchema = z.object({
   bars: z.array(z.object({ id: z.string().optional(), label: text, value: z.number().min(0), note })).min(1).max(8),
 });
 
-export const sketchSchema = z.discriminatedUnion('kind', [flowSchema, layersSchema, compareSchema, cycleSchema, graphSchema, barsSchema]);
+/** 단계마다 줄어드는 사람 수나 비율. before 를 적으면 개선 전후 두 퍼널을 나란히 놓고 차이를 적습니다. */
+export const funnelSchema = z.object({
+  kind: z.literal('funnel'),
+  ...common,
+  title: text.optional(),
+  sub,
+  unit: z.string().max(4).optional(),
+  /** 줄어든 양 뒤에 붙는 단위. 비율이면 %p */
+  dropUnit: z.string().max(4).optional(),
+  /** drop 은 줄어든 양을 다르게 적을 때 (예: 앞 단계의 몇 %가 떠났는지). 없으면 앞 단계와의 차이를 셉니다. quiet 는 눈여겨보지 않을 만큼 조금 줄어든 단계 */
+  steps: z
+    .array(z.object({ label: text, value: z.number().min(0), before: z.number().min(0).optional(), drop: z.string().trim().max(8).optional(), quiet: z.boolean().optional() }))
+    .min(2)
+    .max(8),
+  /** 두 퍼널을 견줄 때 위에 적는 이름과 기간 */
+  before: z.object({ title: text, sub }).optional(),
+  after: z.object({ title: text, sub }).optional(),
+  /** 지금 이야기하는 단계(0부터). 나머지는 흐리게 물립니다. */
+  focus: z.array(z.number().int().min(0)).min(1).optional(),
+});
+
+/** 사람들이 깔때기를 지나며 줄어드는 장면. 퍼널이 무엇인지 처음 설명할 때 */
+export const crowdSchema = z.object({
+  kind: z.literal('crowd'),
+  ...common,
+  counts: z.array(z.number().int().min(1).max(12)).min(3).max(5),
+  start: text,
+  end: text,
+  left: text,
+  /** 가장 좁아지는 자리(몇 번째 칸 다음인지, 0부터)와 손글씨 */
+  narrow: z.object({ at: z.number().int().min(0), label: z.string().trim().max(20) }).optional(),
+});
+
+/** 질문에 답하며 내려가는 판단 흐름. on 쪽 답이면 옆으로 빠지고, 아니면 다음 질문으로 내려갑니다. */
+export const decisionSchema = z.object({
+  kind: z.literal('decision'),
+  ...common,
+  steps: z
+    .array(z.object({ ask: text, on: z.enum(['YES', 'NO']), then: text, loop: z.boolean().optional() }))
+    .min(1)
+    .max(5, '질문이 다섯 개를 넘으면 그림을 둘로 나눠 주세요.'),
+  otherwise: text,
+});
+
+const ICONS = ['browser', 'server', 'dns', 'db', 'person', 'people', 'doc'] as const;
+export type IconName = (typeof ICONS)[number];
+
+/** 누가 누구에게 무엇을 보내는지 시간 순서로. 네트워크 요청과 응답 */
+export const sequenceSchema = z.object({
+  kind: z.literal('sequence'),
+  ...common,
+  actors: z.array(z.object({ id: z.string().min(1), label: text, icon: z.enum(ICONS).optional() })).min(2).max(4, '세로줄은 네 개까지만 세워요.'),
+  /** to 가 없으면 그 자리에서 혼자 하는 일입니다. */
+  steps: z.array(z.object({ from: z.string(), to: z.string().optional(), label: text, dash: z.boolean().optional() })).min(1).max(12),
+  /** 순서대로 번호를 붙입니다. */
+  numbered: z.boolean().optional(),
+});
+
+const treeText = z.string().trim().min(1).max(160).regex(/^[\p{L}\p{N}_*?(),\s-]+$/u, '트리는 main(h1, div) 처럼 괄호로 적어 주세요.');
+
+/**
+ * 트리가 바뀌는 모습. 트리는 글자로 적습니다: "root(main(h1, div))".
+ * 이름 없이 동그라미만 그릴 때는 o, 바뀐 마디는 뒤에 *, 그대로라 비워 둘 마디는 뒤에 ? 를 붙입니다. "o(o*(o*), o)"
+ */
+export const treesSchema = z.object({
+  kind: z.literal('trees'),
+  ...common,
+  rows: z
+    .array(
+      z.object({
+        label: text.optional(),
+        /** arrow 는 다음 트리로 가는 화살표에 적는 말 */
+        trees: z.array(z.object({ title: text.optional(), tree: treeText, arrow: z.string().trim().max(10).optional() })).min(1).max(3),
+        /** 다음 줄로 내려가는 화살표에 적는 말 */
+        arrow: z.string().trim().max(10).optional(),
+      }),
+    )
+    .min(1)
+    .max(2),
+});
+
+/** 한 칸을 열면 다음 묶음이 나오는 쌓기. 폴더 계층처럼 안으로 들어가는 구조 */
+export const stacksSchema = z.object({
+  kind: z.literal('stacks'),
+  ...common,
+  stacks: z
+    .array(z.object({ title: text, items: z.array(z.string().trim().min(1).max(16)).min(1).max(8), /** 다음 묶음으로 열리는 칸 */ open: z.string().optional(), /** 지금은 쓰지 않는 칸 */ gone: z.array(z.string()).optional() }))
+    .min(2)
+    .max(3),
+});
+
+/** 사람마다 받아들일 수 있는 범위와 가장 원하는 지점 */
+export const rangeSchema = z.object({
+  kind: z.literal('range'),
+  ...common,
+  ticks: z.array(z.number()).min(2).max(8),
+  rows: z.array(z.object({ label: text, from: z.number(), to: z.number(), best: z.number(), other: z.boolean().optional() })).min(1).max(7),
+  /** 모두가 만나는 자리 */
+  mark: z.object({ at: z.number(), label: z.string().trim().max(24) }).optional(),
+  bestLabel: text,
+  rangeLabel: text,
+});
+
+export const sketchSchema = z.discriminatedUnion('kind', [
+  flowSchema,
+  layersSchema,
+  compareSchema,
+  cycleSchema,
+  graphSchema,
+  barsSchema,
+  funnelSchema,
+  crowdSchema,
+  decisionSchema,
+  sequenceSchema,
+  treesSchema,
+  stacksSchema,
+  rangeSchema,
+]);
 
 export type SketchSpec = z.infer<typeof sketchSchema>;
 export type SketchKind = SketchSpec['kind'];
@@ -102,7 +226,14 @@ export const SKETCH_KINDS: Record<SketchKind, string> = {
   compare: '나란히 놓고 견주기 (개선 전과 후, 두 방식의 차이)',
   cycle: '한 바퀴 돌아 다시 처음으로 (가설 검증 사이클, 이벤트 루프, 회고 주기)',
   graph: '상자와 화살표로 잇는 관계 (컴포넌트 트리, 상태 전이, 분기)',
-  bars: '숫자를 막대로 견주기 (퍼널 단계별 인원, 개선 전후 수치)',
+  bars: '숫자를 막대로 견주기 (개선 전후 수치, 두 집단의 비율)',
+  funnel: '단계마다 줄어드는 퍼널 (단계별 전환율, 개선 전후 퍼널, 지금 이야기하는 단계만 밝히기)',
+  crowd: '사람들이 깔때기를 지나며 줄어드는 장면 (퍼널이 무엇인지 처음 설명할 때)',
+  decision: '질문에 답하며 내려가는 판단 흐름 (언제 무엇을 고를지 정리할 때)',
+  sequence: '누가 누구에게 무엇을 보내는지 시간 순서로 (네트워크 요청과 응답, 핸드셰이크)',
+  trees: '트리와 트리가 바뀌는 모습 (가상 DOM 비교, 컴포넌트 트리)',
+  stacks: '한 칸을 열면 다음 묶음이 나오는 구조 (폴더 계층, 레이어와 슬라이스)',
+  range: '사람마다 다른 범위와 원하는 지점 (의견 차이, 허용 범위)',
 };
 
 export type ParseResult = { spec?: SketchSpec; errors: string[] };

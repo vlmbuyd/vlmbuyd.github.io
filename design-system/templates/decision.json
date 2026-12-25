@@ -1,0 +1,19 @@
+{
+  "kind": "decision",
+  "caption": "차례로 물으며 내려가다가 답이 나오면 옆으로 빠집니다.",
+  "steps": [
+    {
+      "ask": "첫 번째 질문인가?",
+      "on": "NO",
+      "then": "고친 뒤 다시 묻기",
+      "loop": true
+    },
+    {
+      "ask": "두 번째 질문인가?",
+      "on": "YES",
+      "then": "그대로 쓰기"
+    }
+  ],
+  "otherwise": "다른 방법 찾기",
+  "highlight": 1
+}

@@ -1,0 +1,66 @@
+{
+  "kind": "graph",
+  "caption": "화면마다 다른 로직은 위층에 두고, 함께 쓰는 훅은 아래층에서 가져다 씁니다.",
+  "elbow": true,
+  "groups": [
+    {
+      "id": "top",
+      "label": "pages",
+      "sub": "화면마다 다른 로직",
+      "nodes": [
+        "list",
+        "detail"
+      ],
+      "band": true
+    },
+    {
+      "id": "low",
+      "label": "shared",
+      "sub": "어느 화면인지 몰라요",
+      "nodes": [
+        "fetch",
+        "toast"
+      ],
+      "band": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "list",
+      "label": "목록 화면",
+      "col": 1,
+      "row": 0
+    },
+    {
+      "id": "detail",
+      "label": "상세 화면",
+      "col": 2,
+      "row": 0
+    },
+    {
+      "id": "fetch",
+      "label": "useFetch",
+      "sub": "데이터 가져오기",
+      "col": 1,
+      "row": 1
+    },
+    {
+      "id": "toast",
+      "label": "useToast",
+      "sub": "알림 띄우기",
+      "col": 2,
+      "row": 1
+    }
+  ],
+  "edges": [
+    {
+      "from": "list",
+      "to": "fetch"
+    },
+    {
+      "from": "detail",
+      "to": "toast"
+    }
+  ],
+  "highlight": "fetch"
+}

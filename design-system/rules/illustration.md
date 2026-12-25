@@ -24,7 +24,7 @@ AI는 SVG나 이미지 파일을 직접 그리지 않습니다. 색 코드도 �
 | 그림 | 무엇을 | 틀 |
 | --- | --- | --- |
 | 썸네일 | 글의 핵심 생각 하나를 사물이나 장면 비유로. 글마다 새로 그립니다. | [templates/thumbnail.json](../templates/thumbnail.json) |
-| 본문 그림 | 글만으로 머릿속에 그리기 어려운 흐름, 층, 비교, 반복, 관계, 수치. 문단 하나에 그림 하나. | [flow](../templates/flow.json), [layers](../templates/layers.json), [compare](../templates/compare.json), [cycle](../templates/cycle.json), [graph](../templates/graph.json), [bars](../templates/bars.json) |
+| 본문 그림 | 글만으로 머릿속에 그리기 어려운 흐름, 층, 비교, 반복, 관계, 수치. 문단 하나에 그림 하나. | [flow](../templates/flow.json), [layers](../templates/layers.json), [compare](../templates/compare.json), [cycle](../templates/cycle.json), [graph](../templates/graph.json), [bars](../templates/bars.json), [funnel](../templates/funnel.json), [crowd](../templates/crowd.json), [decision](../templates/decision.json), [sequence](../templates/sequence.json), [trees](../templates/trees.json), [stacks](../templates/stacks.json), [range](../templates/range.json) |
 | 활동 그림 | 그 활동을 떠올리게 하는 장소나 사물 하나. 공식 로고가 있으면 로고를 연필 톤으로 다시 그린 것을 씁니다. | [templates/activity.json](../templates/activity.json) |
 
 틀은 구조를 보여 주는 뼈대입니다. 틀의 획이나 글자를 그대로 내지 않고, 글의 내용으로 새로 채웁니다.
@@ -90,8 +90,18 @@ AI는 SVG나 이미지 파일을 직접 그리지 않습니다. 색 코드도 �
   | compare | 나란히 놓고 견주기 (개선 전과 후, 두 방식의 차이) |
   | cycle | 한 바퀴 돌아 다시 처음으로 (가설 검증 사이클, 이벤트 루프) |
   | graph | 상자와 화살표로 잇는 관계 (컴포넌트 트리, 상태 전이, 분기) |
-  | bars | 숫자를 막대로 견주기 (퍼널 단계별 인원, 개선 전후 수치) |
+  | bars | 숫자를 막대로 견주기 (개선 전후 수치, 두 집단의 비율) |
+  | funnel | 단계마다 줄어드는 퍼널 (단계별 전환율, 개선 전후 퍼널, 지금 이야기하는 단계만 밝히기) |
+  | crowd | 사람들이 깔때기를 지나며 줄어드는 장면 (퍼널이 무엇인지 처음 설명할 때) |
+  | decision | 질문에 답하며 내려가는 판단 흐름 (언제 무엇을 고를지 정리할 때) |
+  | sequence | 누가 누구에게 무엇을 보내는지 시간 순서로 (네트워크 요청과 응답, 핸드셰이크) |
+  | trees | 트리와 트리가 바뀌는 모습 (가상 DOM 비교, 컴포넌트 트리) |
+  | stacks | 한 칸을 열면 다음 묶음이 나오는 구조 (폴더 계층, 레이어와 슬라이스) |
+  | range | 사람마다 다른 범위와 원하는 지점 (의견 차이, 허용 범위) |
 
+- 화면 캡처, 사진, 손그림 원본, 출처를 밝힌 대표 그림은 그대로 둡니다. 도형과 글자로만 된 그림(퍼널, 순서도, 구조도)을 이 틀로 다시 그리고, 숫자와 이름은 원본 그대로 옮깁니다.
+- 남의 사이트에 있는 그림 주소를 바로 걸지 않습니다. 주소가 바뀌면 그림이 깨지므로 글의 내용으로 새로 그립니다.
+- 사람은 얼굴 없이 머리와 어깨만 그립니다.
 - 강조(highlight)는 독자가 가장 먼저 봐야 할 한 곳에만 줍니다.
 - 상자 이름은 짧은 명사(한글 12자 안쪽), 작은 설명은 18자 안쪽, 손글씨 메모는 왜 그런지 무엇이 바뀌는지만 짧게.
 - 선 이름은 그 선에서 오가는 일(부르는 함수, 보내는 요청, 걸리는 시간)을 적습니다. 코드가 선 위에 얹지 않고 선 곁의 빈자리에 놓습니다.
@@ -138,6 +148,8 @@ AI는 SVG나 이미지 파일을 직접 그리지 않습니다. 색 코드도 �
 | [cycle-hypothesis](../examples/good/cycle-hypothesis.json) | 네 단계 순환과 가운데 손글씨 하나로 주기를 말합니다. |
 | [graph-fiber](../examples/good/graph-fiber.json) | 칸(col, row)을 나눠 선이 다른 상자를 가로지르지 않습니다. |
 | [bars-lcp](../examples/good/bars-lcp.json) | 같은 단위의 수치 몇 개와 강조 막대 하나입니다. |
+| [funnel-focus](../examples/good/funnel-focus.json) | 퍼널 전체를 두되 지금 이야기하는 두 단계만 밝힙니다. |
+| [graph-bands](../examples/good/graph-bands.json) | 층 이름을 왼쪽 칸에 적고, 꺾인 선으로 의존 방향만 잇습니다. |
 
 ### 나쁜 예
 

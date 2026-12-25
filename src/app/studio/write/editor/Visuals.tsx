@@ -20,7 +20,7 @@ import s from '../write.module.css';
 
 export type Phase<T> = { kind: 'idle' } | { kind: 'busy'; try: number } | { kind: 'done'; result: T; issues: Issue[] } | { kind: 'error'; message: string };
 
-const KIND_SHORT: Record<SketchKind, string> = { flow: '흐름', layers: '층', compare: '비교', cycle: '순환', graph: '관계', bars: '막대' };
+const KIND_SHORT: Record<SketchKind, string> = { flow: '흐름', layers: '층', compare: '비교', cycle: '순환', graph: '관계', bars: '막대', funnel: '퍼널', crowd: '사람 깔때기', decision: '판단', sequence: '주고받기', trees: '트리', stacks: '쌓기', range: '범위' };
 
 export function Issues({ issues }: { issues: Issue[] }) {
   if (!issues.length) return null;

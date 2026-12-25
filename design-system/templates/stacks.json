@@ -1,0 +1,32 @@
+{
+  "kind": "stacks",
+  "caption": "칸 하나를 열면 그 안의 묶음이 이어집니다.",
+  "stacks": [
+    {
+      "title": "바깥",
+      "items": [
+        "app",
+        "pages",
+        "features",
+        "shared"
+      ],
+      "open": "features"
+    },
+    {
+      "title": "가운데",
+      "items": [
+        "cart",
+        "order"
+      ],
+      "open": "order"
+    },
+    {
+      "title": "안쪽",
+      "items": [
+        "ui",
+        "model",
+        "api"
+      ]
+    }
+  ]
+}
