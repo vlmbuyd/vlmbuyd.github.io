@@ -187,11 +187,6 @@ export default function PageTurner({ title }: { title: string }) {
     [],
   );
 
-  // 실제 사이트에서 먼저 확인하는 동안에는 주소 끝에 ?pages 를 붙였을 때만 단추를 보여 줍니다.
-  useEffect(() => {
-    if (new URLSearchParams(location.search).has('pages')) trigger.current!.hidden = false;
-  }, []);
-
   // ── 넘기기 ── p 는 0 이면 펼쳐 놓은 종이, 1 이면 다 넘긴 종이입니다.
   const pose = (t: Turn, p: number) => {
     t.p = p;
@@ -367,7 +362,7 @@ export default function PageTurner({ title }: { title: string }) {
   const leaf = leaves?.[index];
   return (
     <>
-      <button ref={trigger} type="button" className={s.trigger} onClick={open} aria-haspopup="dialog" hidden data-pages-trigger="">
+      <button ref={trigger} type="button" className={s.trigger} onClick={open} aria-haspopup="dialog">
         <SketchFrame seed={`pages:${title}`} radius={16} fill className={s.triggerFrame} />
         <svg viewBox="0 0 34 28" aria-hidden="true">
           <path d="M17 7Q11 2.5 3 4.5L3.4 23Q11 21.4 17 25.4Q23 21.4 30.6 23L31 4.5Q23 2.5 17 7L17.1 25" />

@@ -15,9 +15,6 @@
   letter-spacing: -0.02em;
   transition: transform var(--t-base) var(--spring);
 }
-.trigger[hidden] {
-  display: none;
-}
 .trigger:active {
   transform: translateY(2px) rotate(-0.6deg);
 }
@@ -174,7 +171,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 100% 62% at var(--from) center, color-mix(in srgb, var(--accent) 15%, transparent), transparent);
+  background: radial-gradient(ellipse 100% 50% at var(--from) center, color-mix(in srgb, var(--accent) 15%, transparent), transparent);
   opacity: 0;
   transition: opacity var(--t-base) var(--ease);
 }
@@ -187,7 +184,7 @@
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.42;
+  opacity: 0.62;
   filter: url(#pencil);
   transition:
     opacity var(--t-base) var(--ease),
