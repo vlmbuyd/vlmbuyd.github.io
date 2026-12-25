@@ -20,6 +20,27 @@ keywords: ["자율적인 객체", "결합도"]
 
 첫 예제인 극장 코드는 동작은 하지만 나머지 두 가지를 놓친다. 관람객과 판매원이 스스로 일하지 않고 극장이 그들의 가방과 매표소를 직접 뒤지기 때문이다.
 
+```sketch
+{
+  "kind": "graph",
+  "caption": "고치기 전의 극장은 판매원과 관람객뿐 아니라 그들의 매표소와 가방까지 직접 들여다본다. 넷 가운데 하나만 바뀌어도 극장을 함께 고쳐야 한다.",
+  "nodes": [
+    { "id": "theater", "label": "Theater", "sub": "극장", "col": 1, "row": 1 },
+    { "id": "audience", "label": "Audience", "sub": "관람객", "col": 0, "row": 0 },
+    { "id": "bag", "label": "Bag", "sub": "가방", "col": 0, "row": 3 },
+    { "id": "seller", "label": "TicketSeller", "sub": "판매원", "col": 2, "row": 0 },
+    { "id": "office", "label": "TicketOffice", "sub": "매표소", "col": 2, "row": 3 }
+  ],
+  "edges": [
+    { "from": "theater", "to": "audience" },
+    { "from": "theater", "to": "bag" },
+    { "from": "theater", "to": "seller" },
+    { "from": "theater", "to": "office" }
+  ],
+  "highlight": "theater"
+}
+```
+
 ### 의존성
 
 - 의존성은 **변경**에 대한 영향을 암시한다.
@@ -229,6 +250,7 @@ export const useTicketOffice = (tickets: number, amount: number) => {
 
 책의 예제와 같이 **ticketOffice와 audience 사이의 의존성이 추가됐다.**
 
+> [!conclusion]
 > useTicketOffice의 자율성은 높였지만 전체 설계의 관점에서는 결합도가 상승했다.
 
 > [!question]
@@ -332,6 +354,24 @@ const handleEnter = (
 판매원이 매표소에서 티켓을 꺼내 관객에게 건네고, 받은 돈을 매표소에 넣는다. 이때 매표소는 누가 티켓을 사는지 몰라도 된다.
 
 판매원이 매표소에 티켓을 팔아 달라고 요청하면 어떨까? 이제 매표소가 티켓을 꺼내 관객에게 건네고 돈을 받는다. 판매원은 매표소 안에서 돈과 티켓을 어떻게 관리하는지 몰라도 된다. 대신 매표소에 ((관객))에 대한 의존성이 새로 생긴다.
+
+```sketch
+{
+  "kind": "graph",
+  "caption": "매표소가 티켓을 직접 팔면 매표소에서 관객으로 가는 화살표가 하나 더 생긴다.",
+  "nodes": [
+    { "id": "seller", "label": "판매원", "col": 0, "row": 0 },
+    { "id": "office", "label": "매표소", "col": 2, "row": 0 },
+    { "id": "audience", "label": "관객", "col": 1, "row": 2 }
+  ],
+  "edges": [
+    { "from": "seller", "to": "office", "label": "팔아 달라" },
+    { "from": "seller", "to": "audience" },
+    { "from": "office", "to": "audience", "label": "새 의존성" }
+  ],
+  "highlight": "office"
+}
+```
 
 그래서 결합도를 볼 때 질문을 두 가지로 나눠 봤다.
 
