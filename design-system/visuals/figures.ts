@@ -183,8 +183,8 @@ function layoutFunnel(spec: Of<'funnel'>, s: Scene) {
       }
       s.boxes.push(bar);
       const str = `${v}${unit}`;
-      // 숫자는 어림한 폭보다 좁게 그려집니다.
-      const tw = textWidth(str, LABEL, 'sans', 600) * 0.9;
+      // 막대에 들어가면 가운데에, 테두리에 닿을 만큼 막대가 짧으면 옆에 적습니다. 한글 단위는 어림한 폭보다 좁게 그려집니다.
+      const tw = textWidth(str, LABEL, 'sans', 600) * (unit === '%' ? 1 : 0.92);
       const fits = tw <= w;
       const value = textItem(str, {
         size: LABEL,
