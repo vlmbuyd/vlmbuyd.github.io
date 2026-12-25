@@ -154,7 +154,7 @@ export default function CaseStudy({ project, part, no, angle, angleField, group,
         <SketchFrame seed={`case-${project}-${part.slug}`} radius={18} className={s.frame} />
         <Questions project={project} part={part} no={no} group={group} />
         <div className={s.refs}>
-          <h4 className={s.small}>코드와 글로 확인하기</h4>
+          <h4 className={s.small}>{part.reads.length > 0 ? '글과 기록으로 확인하기' : '자세한 이야기'}</h4>
           <Reads reads={part.reads} />
           <Link href={`/projects/${project}/${part.slug}`} className={clsx('arrow-link', s.full)} data-ph="project_dive" data-ph-project={project} data-ph-part={part.slug}>
             처음부터 끝까지 읽기 <span className="arrow">→</span>
