@@ -3,7 +3,7 @@
  * 서평을 한 장에 한 문장씩, 화면 가득 책 넘기듯 보는 창.
  * - 글은 따로 받지 않습니다. 단추를 누르는 순간 아래에 펼쳐진 서평(ReadingFlow)에서 그대로 옮겨 오고, 나누는 기준은 src/lib/sentences.ts 에 있습니다.
  * - 구절에 달아 둔 메모는 그 구절의 마지막 문장 옆에 함께 펼칩니다. 구절 없이 쓴 서평은 그 글도 한 문장씩 넘깁니다.
- * - 누르기, 방향키, 밀기로 넘깁니다. 밀 때는 종이가 손가락을 따라오고, 놓으면 넘어가거나 제자리로 돌아옵니다.
+ * - 종이 양옆 여백이나 아래 단추를 누르거나, 옆으로 스크롤하거나, 방향키로 넘깁니다. 휴대폰에서는 화면 양쪽을 톡 누르거나 밉니다. 밀 때는 종이가 손가락을 따라오고, 놓으면 넘어가거나 제자리로 돌아옵니다.
  * - 닫으면 읽던 자리의 페이지로 돌아오고, 다시 열면 보던 장부터 이어집니다.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
@@ -13,6 +13,7 @@ import SketchFrame from '@/components/sketch/SketchFrame';
 import { vars } from '@/lib/css';
 import { lockPage, openLayer, type Layer } from '@/lib/historyLayer';
 import { isGap, sentenceSpans } from '@/lib/sentences';
+import { sideWheel } from '@/lib/sideWheel';
 import { track } from '@/scripts/analytics';
 import s from './pages.module.css';
 
@@ -105,6 +106,14 @@ const Pen = ({ date }: { date?: string }) => (
   </div>
 );
 
+/** 양옆 여백의 손잡이. 생각들의 옆 손잡이처럼 위아래로 짧은 선을 긋고 가운데에 화살표를 둡니다. */
+const SideArrow = () => (
+  <svg viewBox="0 0 40 190" aria-hidden="true">
+    <path d="M20.4 4Q18.8 26 20.6 52M19.8 138Q21.2 162 19.6 186" />
+    <path d="M4 96q14-5 32-1M27 84l9 11-10 9" />
+  </svg>
+);
+
 type Turn = { dir: 1 | -1; leaf: HTMLElement; under: HTMLElement; p: number; raf: number; moved: boolean };
 
 export default function PageTurner({ title }: { title: string }) {
@@ -117,6 +126,8 @@ export default function PageTurner({ title }: { title: string }) {
   const layer = useRef<{ layer: Layer; unlock: () => void } | null>(null);
   const drag = useRef<{ id: number; x: number; y: number; t: number; dx: number; held: boolean } | null>(null);
   const dragged = useRef(false);
+  const touched = useRef(false); // 마지막으로 닿은 것이 마우스가 아니었는지
+  const peeked = useRef(false);
   const at = useRef(index);
   at.current = index;
   const count = leaves?.length ?? 0;
@@ -267,9 +278,46 @@ export default function PageTurner({ title }: { title: string }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [count, go, jump, leaves]);
 
+  // 옆으로 스크롤하면 한 손짓에 한 장. 브라우저의 뒤로 가기 손짓이 함께 일어나지 않게 막습니다.
+  useEffect(() => {
+    const d = dialog.current;
+    if (!leaves || !d) return;
+    const wheel = sideWheel();
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      const dir = wheel(e.deltaX * (e.deltaMode === 1 ? 16 : 1), e.deltaY * (e.deltaMode === 1 ? 16 : 1), e.timeStamp);
+      if (dir) go(dir);
+    };
+    d.addEventListener('wheel', onWheel, { passive: false });
+    return () => d.removeEventListener('wheel', onWheel);
+  }, [go, leaves]);
+
+  // 손가락으로 여는 화면에는 옆 여백이 없으므로, 처음 열 때 종이 끝을 한 번 살짝 들어 넘길 수 있다는 것을 보여 줍니다.
+  useEffect(() => {
+    if (!leaves || peeked.current || calm() || !matchMedia('(pointer: coarse)').matches) return;
+    const id = setTimeout(() => {
+      peeked.current = true;
+      if (turn.current || drag.current) return;
+      const t = begin(1);
+      if (!t) return;
+      let start = 0;
+      const step = (now: number) => {
+        start ||= now;
+        const k = Math.min(1, (now - start) / 1100);
+        pose(t, Math.sin(Math.PI * easeInOut(k)) * 0.16);
+        if (k < 1) t.raf = requestAnimationFrame(step);
+        else land();
+      };
+      t.raf = requestAnimationFrame(step);
+    }, 900);
+    return () => clearTimeout(id);
+  }, [begin, land, leaves]);
+
   // ── 밀어서 넘기기 ── 마우스로는 글을 고를 수 있게 손가락과 펜만 받습니다.
   const onDown = (e: PointerEvent) => {
     dragged.current = false;
+    touched.current = e.pointerType !== 'mouse';
     if (e.pointerType === 'mouse' || !e.isPrimary) return;
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, dx: 0, held: false };
   };
@@ -300,9 +348,9 @@ export default function PageTurner({ title }: { title: string }) {
     if (t) settle(t, !cancelled && dir === t.dir && (Math.abs(g.dx) > e.currentTarget.clientWidth * 0.24 || (speed > 0.35 && Math.abs(g.dx) > 24)), easeOut);
     else if (calm() && !cancelled && Math.abs(g.dx) > 42) go(dir);
   };
-  /** 종이의 오른쪽을 누르면 다음 장, 왼쪽을 누르면 앞 장 */
+  /** 손가락으로는 화면 오른쪽을 톡 누르면 다음 장, 왼쪽을 누르면 앞 장. 마우스로는 글을 고를 수 있게 양옆 여백에서만 넘깁니다. */
   const onTap = (e: React.MouseEvent<HTMLElement>) => {
-    if (dragged.current || (e.target as HTMLElement).closest('a, button') || !getSelection()?.isCollapsed) return;
+    if (!touched.current || dragged.current || (e.target as HTMLElement).closest('a, button') || !getSelection()?.isCollapsed) return;
     const x = e.clientX / e.currentTarget.clientWidth;
     if (x > 0.6) go(1);
     else if (x < 0.3) go(-1);
@@ -375,6 +423,16 @@ export default function PageTurner({ title }: { title: string }) {
                     </article>
                   );
                 })}
+              {index > 0 && (
+                <button type="button" className={s.side} data-side="before" onClick={() => go(-1)} aria-label="앞 장으로 넘기기" tabIndex={-1}>
+                  <SideArrow />
+                </button>
+              )}
+              {index < count - 1 && (
+                <button type="button" className={s.side} data-side="after" onClick={() => go(1)} aria-label="다음 장으로 넘기기" tabIndex={-1}>
+                  <SideArrow />
+                </button>
+              )}
             </div>
             <header className={s.top}>
               <p>
