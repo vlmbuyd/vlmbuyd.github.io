@@ -37,6 +37,8 @@ function internalTarget(e: MouseEvent): string | null {
   const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
   if (!(a instanceof HTMLAnchorElement)) return null;
   if ((a.target && a.target !== '_self') || a.hasAttribute('download')) return null;
+  // 누르면 그 자리에서 창으로 펼쳐지는 링크(Viewer)는 페이지를 옮기지 않습니다.
+  if (a.dataset.viewOpen) return null;
   const url = new URL(a.href, location.href);
   if (url.origin !== location.origin) return null;
   // 같은 페이지 안의 이동(목차, 해시)은 기다릴 것이 없습니다.

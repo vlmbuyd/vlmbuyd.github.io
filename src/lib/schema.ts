@@ -103,6 +103,28 @@ export const notebookSchema = z.object({
   when: z.string().optional(),
 });
 
+/** 사례 옆에 놓는 화면이나 그래프. src 는 public 기준 경로이고, mp4면 같은 이름의 webp가 첫 장면이 됩니다. */
+const caseMedia = z.object({
+  src: z.string().optional(),
+  alt: z.string().optional(),
+  caption: z.string(),
+  /** 그림 대신 앞뒤 비율을 단계마다 견주는 막대. 숫자는 백분율입니다. */
+  compare: z
+    .object({ before: z.string(), after: z.string(), rows: z.array(z.object({ label: z.string(), before: z.number(), after: z.number() })) })
+    .optional(),
+}).refine((m) => (m.src ? !!m.alt && !m.compare : !!m.compare), '그림(src, alt)과 막대(compare) 가운데 하나만 적어 주세요.');
+
+/**
+ * 문제에서 결과까지 생각이 흘러간 순서 한 줄.
+ * step 은 문제, 원인, 판단, 가설, 감수한 것, 결과처럼 짧은 이름표입니다.
+ * 견준 것이 여럿이면 text 대신 options 에 적고, 고른 것은 mark: pick, 버린 것은 mark: drop 으로 표시합니다.
+ */
+const flowStep = z.object({
+  step: z.string(),
+  text: z.string().optional(),
+  options: z.array(z.object({ name: z.string(), mark: z.enum(['pick', 'drop']).optional(), why: z.string() })).default([]),
+}).refine((f) => !!f.text !== f.options.length > 0, 'text 와 options 가운데 하나만 적어 주세요.');
+
 export const projectSchema = z.object({
   title: z.string(),
   tagline: z.string(),
@@ -116,7 +138,7 @@ export const projectSchema = z.object({
   stack: z.array(z.string()).default([]),
   highlights: z.array(z.string()).default([]),
   /** 이 서비스로 할 수 있는 일. 상세 페이지 첫머리에 보여 줍니다. */
-  features: z.array(z.object({ title: z.string(), body: z.string() })).default([]),
+  features: z.array(z.object({ title: z.string(), body: z.string(), src: z.string().optional(), alt: z.string().optional() })).default([]),
   links: z.array(z.object({ label: z.string(), href: z.string() })).default([]),
   motif: z.string().optional(),
   color: z.string().optional(),
@@ -144,18 +166,69 @@ export const projectSchema = z.object({
    * 본문의 "## 01. 제목" 절마다 순서대로 붙이는 정보.
    * kind 는 어떤 종류의 일인지(제품 개선, 트러블슈팅, 설계 등), lead 는 목록과 첫머리에 보일 한두 문장,
    * reads 는 같은 이야기를 더 길게 쓴 블로그 글이나 발표입니다.
+   * flow 를 적으면 프로젝트 페이지, 회사별 지원 페이지, PDF 에 같은 틀의 사례로 나옵니다.
+   * 이때 본문에서 물음표로 끝나는 "### 질문?" 절은 누르면 펼쳐지는 질문이 됩니다.
    */
   parts: z
     .array(
       z.object({
         kind: z.string(),
         lead: z.string().optional(),
+        /** 사례를 오가는 막대에 쓰는 짧은 이름 */
+        short: z.string().optional(),
+        /** 대표 숫자 한두 개 */
+        numbers: z.array(z.object({ value: z.string(), label: z.string() })).max(2).default([]),
+        flow: z.array(flowStep).default([]),
+        media: caseMedia.optional(),
+        /** PDF 에 함께 실을 질문. 본문의 "### 질문?" 을 그대로 적습니다. 나머지 질문은 웹에서만 봅니다. */
+        deep: z.array(z.string()).default([]),
         reads: z
           .array(z.object({ label: z.string(), href: z.string(), type: z.enum(['blog', 'talk', 'code']).default('blog'), note: z.string().optional() }))
           .default([]),
       }),
     )
     .default([]),
+  /** 사례로 다루지 않았지만 함께 한 일 */
+  extras: z.array(z.object({ text: z.string(), links: z.array(z.object({ label: z.string(), href: z.string() })).default([]) })).default([]),
+});
+
+/** 다른 프로젝트나 사례를 가리키는 이름. knot 은 프로젝트, knot/03 은 그 프로젝트의 세 번째 사례입니다. */
+const caseRef = z.string().regex(/^[a-z0-9-]+\/\d{2}$/, '프로젝트/두 자리 번호로 적어 주세요. 예: knot/03');
+
+/**
+ * 회사에 지원할 때 건네는 포트폴리오. content/applications 의 파일 하나가 웹 페이지와 PDF 하나가 됩니다.
+ * 사례의 내용은 프로젝트 파일에만 있고, 여기에는 어떤 사례를 어떤 순서로 왜 보여 줄지만 적습니다.
+ */
+export const applicationSchema = z.object({
+  /** 쓰는 중이면 true. 개발 서버에서만 보이고 배포하지 않습니다. */
+  draft: z.boolean().default(false),
+  /** 비우면 회사를 정하지 않은 공통 포트폴리오입니다. */
+  company: z.string().optional(),
+  position: z.string().optional(),
+  /** 채용 공고 주소 */
+  jd: z.string().url().optional(),
+  headline: z.string(),
+  /** 이력서의 소개와 같은 말로 적습니다. */
+  intro: z.array(z.object({ title: z.string(), body: z.string() })).min(1),
+  /** 공고가 찾는 사람(want 는 공고 문장 그대로)과 그에 답하는 경험. cases 는 아래 사례의 ref 입니다. */
+  fit: z.array(z.object({ want: z.string(), answer: z.string(), cases: z.array(z.string()).default([]) })).default([]),
+  cases: z
+    .array(
+      z.object({
+        ref: caseRef,
+        /** 이 회사에 보여 줄 때 덧붙이는 한 문단. 사례의 요약(lead) 자리에 놓입니다. */
+        angle: z.string().optional(),
+        /** PDF 에 함께 실을 질문. 비우면 프로젝트 파일의 deep 을 따르고, [] 로 적으면 질문은 웹에서만 봅니다. */
+        deep: z.array(z.string()).optional(),
+      }),
+    )
+    .min(1),
+  /** 사례로 풀지 않고 짧게 소개할 프로젝트. ref 는 content/projects 의 파일 이름입니다. */
+  more: z
+    .array(z.object({ ref: z.string(), title: z.string(), points: z.array(z.string()).min(1), numbers: z.array(z.object({ value: z.string(), label: z.string() })).max(3).default([]) }))
+    .default([]),
+  /** 발표와 글처럼 바깥에 나눈 것 */
+  shares: z.array(z.object({ title: z.string(), body: z.string(), links: z.array(z.object({ label: z.string(), href: z.string() })).default([]) })).default([]),
 });
 
 const link = z.object({ label: z.string(), href: z.string() });

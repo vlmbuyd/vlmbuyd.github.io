@@ -1,0 +1,406 @@
+/*
+ * A4 종이. 쪽은 브라우저가 나누고, 여기서는 나누면 안 되는 덩어리만 정합니다.
+ * 글이 길어지거나 사례가 늘어도 쪽이 늘어날 뿐 넘치지 않습니다. 넘침은 scripts/portfolio-pdf.mjs 가 다시 검사합니다.
+ */
+@page {
+  size: A4;
+  margin: 15mm 16mm 17mm;
+  @bottom-right {
+    content: counter(page) ' / ' counter(pages);
+    font: 500 8.5pt 'Pretendard Variable';
+    color: gray;
+  }
+}
+@media print {
+  :global(body):has(.paper) {
+    margin: 0;
+    background: white;
+    print-color-adjust: exact;
+  }
+  :global(html):has(.paper) {
+    background: white;
+  }
+  :global(body):has(.paper)::before,
+  :global(body):has(.paper) > :is(header, footer, :global(.skip), dialog) {
+    display: none;
+  }
+  :global(main):has(.paper) {
+    padding: 0;
+    margin: 0;
+  }
+}
+
+.paper {
+  /* 종이에서는 옅은 글자도 또렷하게 읽히게 합니다. */
+  --text-3: var(--text-2);
+  max-width: 178mm;
+  margin: 0 auto;
+  font-size: 9.6pt;
+  line-height: 1.65;
+  letter-spacing: -0.015em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.paper :is(p, ul, ol, dl, dd, h1, h2, h3) {
+  margin: 0;
+}
+.paper :is(ul, ol) {
+  padding: 0;
+}
+.paper a {
+  color: var(--accent-strong);
+}
+.paper img {
+  max-width: 100%;
+}
+.sheet {
+  break-before: page;
+}
+.keep,
+.glance,
+.demos li,
+.list li,
+.fit > div,
+.more > li,
+.shares li,
+.paper :is(figure, table, pre, blockquote, tr) {
+  break-inside: avoid;
+}
+.paper :is(h1, h2, h3, h4) {
+  break-after: avoid;
+}
+.paper :is(p, li) {
+  orphans: 3;
+  widows: 3;
+}
+
+/* 표지 */
+.who {
+  color: var(--text-2);
+  font-size: 10.5pt;
+}
+.who strong {
+  margin-right: 0.4em;
+  color: var(--text);
+}
+.headline {
+  margin-top: 5mm !important;
+  max-width: 15em;
+  font-size: 24pt;
+  line-height: 1.32;
+  letter-spacing: -0.05em;
+}
+.projectName {
+  margin-top: 5mm !important;
+  font-size: 26pt;
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+}
+.sheet > .projectName {
+  margin-top: 0 !important;
+}
+.tagline {
+  color: var(--text-2);
+  font-size: 12pt;
+}
+.contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 5mm;
+  margin-top: 4mm !important;
+}
+.web {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4mm;
+  margin-top: 1.5mm !important;
+  color: var(--text-2);
+}
+.web a {
+  font-weight: 600;
+}
+.intro {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6mm;
+  margin-top: 8mm !important;
+  list-style: none;
+}
+.intro strong {
+  display: block;
+  margin-bottom: 1mm;
+  font-size: 10pt;
+  line-height: 1.5;
+}
+.intro p {
+  color: var(--text-2);
+}
+.h2 {
+  margin: 9mm 0 2.5mm !important;
+  font-size: 13.5pt;
+  line-height: 1.4;
+  letter-spacing: -0.035em;
+}
+.fit > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: 7mm;
+  padding: 3mm 0;
+  border-top: 1px solid var(--line-strong);
+}
+.fit dt {
+  color: var(--text-2);
+}
+.fitCases {
+  display: flex;
+  gap: 4mm;
+  margin-top: 0.8mm;
+  font-weight: 600;
+}
+.facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8mm;
+  margin-top: 6mm;
+}
+.facts dl {
+  display: grid;
+  gap: 1mm;
+  align-content: start;
+}
+.facts dl div {
+  display: grid;
+  grid-template-columns: 5.4em minmax(0, 1fr);
+}
+.facts dt {
+  color: var(--text-2);
+}
+.demos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5mm;
+  margin-top: 7mm !important;
+  list-style: none;
+}
+.demos img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 2mm;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+}
+.demos p {
+  color: var(--text-2);
+}
+.list {
+  list-style: none;
+}
+.list li {
+  display: grid;
+  grid-template-columns: 9mm minmax(0, 1fr) 66mm;
+  align-items: baseline;
+  padding: 2mm 0;
+  border-top: 1px solid var(--line-strong);
+}
+.paper .list a {
+  color: var(--text);
+  font-weight: 600;
+}
+.listNo {
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+.listNumber {
+  color: var(--text-2);
+}
+.listNumber strong {
+  margin-right: 0.3em;
+  color: var(--accent-strong);
+}
+
+/* 사례 */
+.meta {
+  color: var(--text-2);
+  font-weight: 600;
+}
+.meta strong {
+  margin-right: 0.4em;
+  color: var(--accent-strong);
+  font-size: 12pt;
+}
+.caseTitle {
+  margin-top: 1mm !important;
+  font-size: 18pt;
+  line-height: 1.35;
+  letter-spacing: -0.045em;
+}
+.lead {
+  max-width: 150mm;
+  margin-top: 2.5mm !important;
+  color: var(--text-2);
+  font-size: 10.4pt;
+}
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: 9mm;
+  margin-top: 4mm;
+}
+.flow {
+  align-content: start;
+  font-size: 9.5pt;
+}
+.wide {
+  margin-top: 5mm;
+}
+.side {
+  padding-top: 3mm;
+}
+.side img {
+  max-height: 78mm;
+  object-fit: contain;
+}
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3mm 7mm;
+  margin-top: 5mm !important;
+}
+.numbers > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  max-width: 36mm;
+}
+.numbers dt {
+  color: var(--text-2);
+  font-size: 8.6pt;
+  line-height: 1.5;
+}
+.numbers dd {
+  color: var(--accent-strong);
+  font-size: 15pt;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.qa {
+  margin-top: 7mm;
+}
+.qa h3 {
+  margin-bottom: 1.5mm;
+  font-size: 11.5pt;
+  line-height: 1.45;
+  letter-spacing: -0.03em;
+}
+.qa :global(.prose) {
+  max-width: none;
+  font-size: 9.6pt;
+  line-height: 1.68;
+}
+.qa :global(.prose) > * {
+  margin-block: 0 2.6mm;
+}
+.qa :global(.prose) :is(figure, pre, table, blockquote) {
+  margin-block: 3mm;
+}
+.paper .qa :global(.prose) :is(ul, ol) {
+  padding-left: 1.4em;
+}
+.qa :global(.prose) :is(td, th) {
+  padding: 1.2mm 3mm;
+  font-size: 9pt;
+}
+/* 화면에서 펜으로 그려지는 밑줄과 동그라미는 PDF 에 그려지지 않아, 종이에서는 글자 밑줄로 바꿉니다. */
+.paper :global(.hand-mark) {
+  margin: 0;
+}
+.paper :global(.hand-mark-line) {
+  display: none;
+}
+.paper :global(.hand-mark-text) {
+  text-decoration: underline 1.5px var(--accent);
+  text-underline-offset: 3px;
+}
+.qa :global(.prose) figure svg {
+  max-height: 62mm;
+}
+.qa :global(.prose) figure img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-height: 74mm;
+  margin-inline: auto;
+}
+.paper figcaption {
+  color: var(--text-2);
+  font-size: 8.4pt;
+}
+.qa :global(.prose) pre,
+.qa :global(.prose) pre * {
+  color: var(--text) !important;
+  /* 코드 글꼴에 없는 한글이 시스템 글꼴로 바뀌지 않게 본문 글꼴로 잇습니다. */
+  font-family: 'JetBrains Mono Variable', var(--font-sans);
+  font-size: 8.2pt;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.qa :global(.prose) code {
+  font-family: 'JetBrains Mono Variable', var(--font-sans);
+}
+.refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1mm 5mm;
+  margin-top: 6mm;
+  padding-top: 2.5mm;
+  border-top: 1px solid var(--line-strong);
+  break-inside: avoid;
+}
+.refs strong {
+  font-weight: 600;
+}
+.paper .plainList {
+  padding-left: 1.2em;
+  list-style: disc;
+}
+.more {
+  display: grid;
+  gap: 7mm;
+  list-style: none;
+}
+.more > li {
+  display: grid;
+  grid-template-columns: 34mm minmax(0, 1fr);
+  gap: 7mm;
+}
+.more img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+}
+.moreName {
+  font-weight: 600;
+}
+.more h3 {
+  margin-bottom: 1.5mm;
+  font-size: 12pt;
+  letter-spacing: -0.035em;
+}
+.shares {
+  list-style: none;
+}
+.shares li {
+  padding: 2.2mm 0;
+  border-top: 1px solid var(--line-strong);
+}
+.shares p {
+  color: var(--text-2);
+}
+.shares a,
+.inlineLink {
+  margin-right: 0.6em;
+}

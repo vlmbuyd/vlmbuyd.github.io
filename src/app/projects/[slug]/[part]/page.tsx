@@ -4,13 +4,13 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import clsx from 'clsx';
 import PluckLine from '@/components/PluckLine';
-import { getProjects, makePostFinder, projectParts } from '@/lib/content';
+import CaseFlow from '@/components/cases/CaseFlow';
+import { Reads } from '@/components/cases/CaseStudy';
+import { getProjects, projectParts } from '@/lib/content';
 import { renderMarkdown } from '@/lib/markdown';
 import s from '../../project.module.css';
 
 type Params = { params: Promise<{ slug: string; part: string }> };
-
-const READ_KIND = { blog: '블로그 글', talk: '발표 영상', code: '코드' } as const;
 
 export function generateStaticParams() {
   return getProjects().flatMap((p) => projectParts(p).parts.map((x) => ({ slug: p.id, part: x.slug })));
@@ -31,7 +31,6 @@ export default async function ProjectPartPage({ params }: Params) {
   const i = parts.findIndex((x) => x.slug === part);
   if (i < 0) notFound();
   const cur = parts[i];
-  const postOf = makePostFinder();
   const prev = parts[i - 1];
   const next = parts[i + 1];
   const { html } = await renderMarkdown(cur.body, { breaks: true });
@@ -56,49 +55,21 @@ export default async function ProjectPartPage({ params }: Params) {
             {lineBreaks(cur.teaser)}
           </p>
         )}
-        {cur.reads.length > 0 && (
-          <a href="#more" className={s.partJump} data-reveal="">
-            {cur.reads.some((r) => r.type === 'talk') ? '블로그 글과 발표로 더 길게 이야기했습니다' : '블로그 글로 더 길게 썼습니다'} ↓
-          </a>
-        )}
       </header>
       <div className="wrap">
         <div className={s.partBody}>
+          {cur.flow.length > 0 && (
+            <section className={s.partFlow} aria-label="한눈에 보기">
+              <CaseFlow steps={cur.flow} field={`parts.${i}`} />
+            </section>
+          )}
           <PluckLine tone="quiet" />
           <div className="prose" data-page-body="" dangerouslySetInnerHTML={{ __html: html }} />
         </div>
         {cur.reads.length > 0 && (
           <section id="more" className={s.partMore} aria-labelledby="more-title">
-            <h2 id="more-title">더 길게 읽고 보기</h2>
-            <ul>
-              {cur.reads.map((r) => {
-                const external = /^https?:/.test(r.href);
-                // 블로그 글이면 적어 둔 이름 대신 글의 지금 제목을 보여 줍니다.
-                const post = r.type === 'blog' ? postOf(r.href) : undefined;
-                const inner = (
-                  <>
-                    <small>{READ_KIND[r.type]}</small>
-                    <strong>{post?.data.title ?? r.label}</strong>
-                    {r.note && <span>{r.note}</span>}
-                  </>
-                );
-                return (
-                  <li key={r.href}>
-                    {external ? (
-                      <a href={r.href} target="_blank" rel="noopener" data-ph="project_read" data-ph-part={cur.slug}>
-                        {inner}
-                        <i aria-hidden="true">↗</i>
-                      </a>
-                    ) : (
-                      <Link href={r.href} data-ph="project_read" data-ph-part={cur.slug}>
-                        {inner}
-                        <i aria-hidden="true">→</i>
-                      </Link>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+            <h2 id="more-title">코드와 글로 확인하기</h2>
+            <Reads reads={cur.reads} notes />
           </section>
         )}
         <nav className={s.partNav} aria-label="다른 이야기">

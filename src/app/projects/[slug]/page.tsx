@@ -7,49 +7,21 @@ import Thumbnail from '@/components/Thumbnail';
 import TeamManagerArt from '@/components/TeamManagerArt';
 import PluckLine from '@/components/PluckLine';
 import ShotDeck from '@/components/ShotDeck';
-import { activityOf, artFor, decodeSlug, getProjects, getPublished, projectParts, toSummary, type PartRead } from '@/lib/content';
-import { BentoCard, kindOf, titleOf, type BentoArt, type BentoSize, type BentoTone } from '@/components/WritingBento';
+import Screen from '@/components/Screen';
 import SectionHead from '@/components/SectionHead';
-import { PENCILS } from '@ds/tokens';
+import CaseRail from '@/components/cases/CaseRail';
+import CaseStudy, { CaseIndex, caseId } from '@/components/cases/CaseStudy';
+import { activityOf, artFor, getProjects, projectParts } from '@/lib/content';
 import { renderMarkdown } from '@/lib/markdown';
+import { projectPdf } from '@/lib/pdf';
 import { vars } from '@/lib/css';
 import s from '../project.module.css';
 import LinkIcon, { linkKind } from '@/components/LinkIcon';
-import KnotPortfolio from '../../portfolio/KnotPortfolio';
-import PortfolioSoon from '../../portfolio/PortfolioSoon';
-import { PORTFOLIO_OPEN } from '@/data/site';
 
 type Params = { params: Promise<{ slug: string }> };
 
-const READ_LABEL = { blog: '블로그 글', talk: '발표 영상', code: '코드' } as const;
-
-type ReadCard = { key: string; href: string; external: boolean; title: string; desc?: string; kind: string; badge: string; date?: string; meta?: string; art: BentoArt };
-
-// 발표 카드에는 이젤 위 발표판 낙서를 둡니다.
-const TALK_ART: BentoArt = { motif: 'pitch', bg: PENCILS.ochre, tint: PENCILS.sage };
-
-/** 사례마다 붙은 글과 발표를 카드로 바꿉니다. PR 같은 코드 링크는 카드로 두지 않습니다. */
-function readCards(reads: PartRead[]): ReadCard[] {
-  const posts = new Map(getPublished().map((p) => [p.id, p]));
-  return reads.flatMap((r): ReadCard[] => {
-    if (r.type === 'talk') {
-      return [{ key: r.href, href: r.href, external: true, title: r.label, desc: r.note, kind: '테코톡', badge: '발표', meta: 'YouTube ↗', art: TALK_ART }];
-    }
-    if (r.type !== 'blog') return [];
-    const id = r.href.match(/^\/posts\/([^/]+)\/?$/)?.[1];
-    const post = id ? posts.get(decodeSlug(id)) : undefined;
-    if (!post) return [{ key: r.href, href: r.href, external: !r.href.startsWith('/'), title: r.label, desc: r.note, kind: '블로그 글', badge: '블로그 글', art: TALK_ART }];
-    const sum = toSummary(post);
-    return [{ key: r.href, href: `/posts/${sum.id}`, external: false, title: titleOf(sum), desc: sum.description ?? r.note, kind: kindOf(sum), badge: '블로그 글', date: sum.date, art: sum.art }];
-  });
-}
-
-// 카드가 한 장이면 옆으로 길게, 두 장이면 나란히 둡니다. 바탕은 사례마다 돌려 가며 고릅니다.
-const TONES: BentoTone[][] = [
-  ['glow', 'plain'],
-  ['tint', 'plain'],
-  ['plain', 'tint'],
-];
+/** 사례 수를 제목에 적는 말 */
+const COUNT = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'];
 
 export function generateStaticParams() {
   return getProjects().map((p) => ({ slug: p.id }));
@@ -76,6 +48,9 @@ export default async function ProjectPage({ params }: Params) {
   const shots = d.shots.length > 0 ? d.shots : d.cover ? [{ src: d.cover, alt: `${d.title} 화면`, caption: undefined }] : [];
   const body = parts.length === 0 && intro.trim() ? (await renderMarkdown(intro, { breaks: true })).html : '';
   const introHtml = parts.length > 0 && intro.trim() ? (await renderMarkdown(intro, { breaks: true })).html : '';
+  // 사례(parts 의 flow)를 정리해 둔 프로젝트는 문제 해결 과정을 가운데에 두고, 화면은 기능 설명 곁에 한 번만 보여 줍니다.
+  const cases = parts.filter((p) => p.flow.length > 0);
+  const demos = d.features.length > 0 && d.features.every((f) => f.src);
 
   return (
     <article>
@@ -104,6 +79,12 @@ export default async function ProjectPage({ params }: Params) {
                   </a>
                 );
               })}
+              {cases.length > 0 && (
+                <a href={projectPdf(project.id)} download={`김예안_${project.id}_포트폴리오.pdf`} className="btn" data-ph="portfolio_download" data-ph-project={project.id}>
+                  <LinkIcon kind="pdf" size={19} />
+                  PDF로 받기 ↓
+                </a>
+              )}
             </div>
           )}
         </div>
@@ -177,8 +158,8 @@ export default async function ProjectPage({ params }: Params) {
         <div className="wrap">
         <ul className={s.features}>
           {d.features.map((f, k) => (
-            <li key={f.title} className={s.feature} data-reveal="" style={vars({ '--d': k })}>
-              <span className={s.featureNo}>{k + 1}</span>
+            <li key={f.title} className={demos ? s.demo : s.feature} data-reveal="" style={vars({ '--d': k })}>
+              {f.src ? <Screen src={f.src} alt={f.alt ?? f.title} className={s.demoScreen} /> : <span className={s.featureNo}>{k + 1}</span>}
               <h3 data-page-field={`features.${k}.title`}>{f.title}</h3>
               <p data-page-field={`features.${k}.body`}>{lineBreaks(f.body)}</p>
             </li>
@@ -187,12 +168,12 @@ export default async function ProjectPage({ params }: Params) {
       </div>
       )}
 
-      {project.id !== 'knot' && (d.point || d.highlights.length > 0) && (
+      {cases.length === 0 && (d.point || d.highlights.length > 0) && (
         <div className="wrap">
           <section className={clsx(s.point, d.point?.photo && s.pointWithPhoto)} data-reveal="" aria-label="이 프로젝트의 핵심">
             {d.point && (
               <div className={s.pointText}>
-                <span className={s.label}>{project.id === 'knot' ? '이 프로젝트에서 가장 보여 드리고 싶은 것' : '한눈에 보기'}</span>
+                <span className={s.label}>한눈에 보기</span>
                 <h2 data-page-field="point.title" className={s.pointTitle}>{d.point.title}</h2>
                 <p data-page-field="point.body" className={s.pointBody}>{lineBreaks(d.point.body)}</p>
               </div>
@@ -215,86 +196,51 @@ export default async function ProjectPage({ params }: Params) {
       )}
 
 
-      {shots.length > 0 && (
+      {shots.length > 0 && !demos && (
         <section className={clsx('wrap', s.section)} aria-label="실제 화면">
           <SectionHead eyebrow="Screens" title="실제 화면" note="넘겨 보거나 목록에서 골라 볼 수 있습니다." className={s.blockHead} />
           <ShotDeck shots={shots} frame={d.frame} name={project.id} />
         </section>
       )}
 
-      {/* 포트폴리오를 다시 다듬는 동안 배포한 사이트에는 안내만 두고, 개발 서버에서는 아래 본문을 그대로 봅니다. */}
-      {project.id === 'knot' && !PORTFOLIO_OPEN && (
-        <section id="portfolio" className={s.portfolio} aria-label="포트폴리오">
-          <div className="wrap">
-            <span className={s.label}>포트폴리오</span>
-            <PortfolioSoon />
-          </div>
+      {cases.length > 0 && (
+        <section id="cases" className={clsx('wrap', s.cases)} aria-labelledby="cases-title">
+          <header className={s.casesHead}>
+            <span className={s.label}>문제 해결</span>
+            <h2 id="cases-title">{COUNT[cases.length] ?? cases.length} 가지 문제를 이렇게 풀었습니다</h2>
+            <p>문제에서 결과까지의 흐름만 훑어봐도 됩니다. 더 궁금한 점은 사례 아래의 질문을 누르면 그 자리에서 펼쳐집니다.</p>
+          </header>
+          <CaseIndex items={cases.map((p) => ({ no: p.slug, title: p.title, kind: p.kind, number: p.numbers[0] }))} />
+          <CaseRail label="사례 목차" items={cases.map((p) => ({ id: caseId(p.slug), no: p.slug, label: p.short }))} />
+          {cases.map((p) => (
+            <CaseStudy key={p.slug} project={project.id} part={p} no={p.slug} group={project.id} field={`parts.${p.n - 1}`} />
+          ))}
         </section>
       )}
 
-      {project.id === 'knot' && PORTFOLIO_OPEN && (
-        <section id="portfolio" className={s.portfolio} aria-labelledby="portfolio-title">
-          <div className={clsx('wrap', s.sectionHead, s.portfolioHead)} data-reveal="">
-            <span className={s.label}>포트폴리오</span>
-            <h2 id="portfolio-title">여섯 가지 문제를 이렇게 풀었습니다</h2>
-            <span className="muted">
-              문제, 해결, 결과만 훑어봐도 되고, 궁금한 사례는 ‘더 깊이’를 펼쳐 코드와 근거까지 읽을 수 있습니다.<br />
-              <a href="/portfolio/kim-yean-knot.pdf" className="arrow-link">
-                PDF로 받기 <span className="arrow">↓</span>
-              </a>
-            </span>
-          </div>
-          <KnotPortfolio embedded />
+      {d.extras.length > 0 && (
+        <section className={clsx('wrap', s.section)} aria-labelledby="extras-title">
+          <h2 id="extras-title" className={s.extrasTitle}>
+            그 밖에 다듬은 일
+          </h2>
+          <ul className={s.extras}>
+            {d.extras.map((x, k) => (
+              <li key={x.text}>
+                <span data-page-field={`extras.${k}.text`}>{lineBreaks(x.text)}</span>
+                <span className={s.extraLinks}>
+                  {x.links.map((l) => (
+                    <a key={l.href} href={l.href} target="_blank" rel="noopener" data-ph="project_read">
+                      {l.label} ↗
+                    </a>
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
-      {project.id === 'knot' && parts.length > 0 && (
-        <section className={clsx('wrap', s.section)} aria-labelledby="reads-title">
-          <SectionHead id="reads-title" eyebrow="Further reading" title="글과 발표로 더 읽기" note="사례마다 블로그에 쓴 글과 발표를 함께 모았습니다." className={s.blockHead} />
-          <ol className={s.reads}>
-            {parts.map((p, k) => {
-              const cards = readCards(p.reads);
-              if (cards.length === 0) return null;
-              const size: BentoSize = cards.length === 1 ? 'wide' : 'third';
-              return (
-                <li key={p.slug} className={s.readCase}>
-                  <div className={s.caseInfo} data-reveal="">
-                    <p className={s.caseMeta}>
-                      <span className={s.caseNo}>{p.slug}</span>
-                      {p.kind && <span className={s.caseKind}>{p.kind}</span>}
-                    </p>
-                    <Link href={`/projects/${project.id}/${p.slug}`} className={s.caseTitle} data-ph="project_dive" data-ph-project={project.id} data-ph-part={p.slug}>
-                      <span data-page-field={`part.${k}`}>{p.title}</span> <span aria-hidden="true">→</span>
-                    </Link>
-                  </div>
-                  <ul className={s.readCards} aria-label={`${p.title}: 글과 발표`}>
-                    {cards.map((c, j) => (
-                      <li key={c.key} className={clsx(s.readCell, size === 'wide' && s.readWide)} data-reveal="" style={vars({ '--d': j + 1 })}>
-                        <BentoCard
-                          href={c.href}
-                          external={c.external}
-                          title={c.title}
-                          desc={c.desc}
-                          kind={c.kind}
-                          badge={c.badge}
-                          date={c.date}
-                          meta={c.meta}
-                          art={c.art}
-                          size={size}
-                          tone={TONES[k % TONES.length][j % 2]}
-                          ph={{ event: 'project_read', project: project.id }}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-      )}
-
-      {project.id !== 'knot' && parts.length > 0 && (
+      {cases.length === 0 && parts.length > 0 && (
         <section className={clsx('wrap', s.section)} aria-labelledby="dives-title">
           <SectionHead id="dives-title" eyebrow="What I did" title="이 프로젝트에서 한 일" note="기획과 설계, 문제 해결, 팀 운영까지 한 편씩 따로 읽을 수 있습니다." className={s.blockHead} />
           {introHtml && <div className="prose" data-page-body="" dangerouslySetInnerHTML={{ __html: introHtml }} />}
@@ -307,13 +253,6 @@ export default async function ProjectPage({ params }: Params) {
                     {p.kind && <span className={s.diveKind}>{p.kind}</span>}
                     <span className={s.diveTitle} data-page-field={`part.${k}`}>{p.title}</span>
                     <p className={s.diveTeaser} data-page-field={d.parts[k]?.lead != null ? `parts.${k}.lead` : undefined}>{lineBreaks(p.teaser)}</p>
-                    {p.reads.length > 0 && (
-                      <span className={s.diveReads}>
-                        {Array.from(new Set(p.reads.map((r) => r.type))).map((t) => (
-                          <span key={t}>{READ_LABEL[t]}</span>
-                        ))}
-                      </span>
-                    )}
                   </span>
                   <span className={s.diveGo} aria-hidden="true">
                     →

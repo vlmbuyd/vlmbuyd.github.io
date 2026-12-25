@@ -1,0 +1,85 @@
+.intro {
+  padding-top: clamp(64px, 8vw, 104px);
+}
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: var(--space-5) clamp(32px, 5vw, 64px);
+}
+.name {
+  font-size: clamp(34px, 4.4vw, 54px);
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+}
+.tagline {
+  margin-top: var(--space-3);
+  color: var(--text-2);
+  font-size: 18px;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+}
+.summary {
+  font-size: 17px;
+  line-height: 1.75;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.facts {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-4) 0 0;
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+.facts div {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+}
+.facts dt {
+  color: var(--text-3);
+}
+.facts dd {
+  margin: 0;
+  color: var(--text-2);
+  word-break: keep-all;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-4);
+  font-size: 15px;
+}
+.links a:is(:hover, :focus-visible) {
+  color: var(--accent-strong);
+}
+.demos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.screen {
+  margin-bottom: var(--space-4);
+  box-shadow: none;
+}
+.demos h3 {
+  margin-bottom: var(--space-1);
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+.demos p {
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.7;
+  letter-spacing: -0.015em;
+  word-break: keep-all;
+}
+@media (max-width: 760px) {
+  .head,
+  .demos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

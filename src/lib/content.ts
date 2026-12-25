@@ -8,7 +8,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
 import type { z } from 'zod';
-import { activitySchema, notebookSchema, openSourceSchema, postSchema, projectSchema, seriesSchema } from './schema';
+import { activitySchema, applicationSchema, notebookSchema, openSourceSchema, postSchema, projectSchema, seriesSchema } from './schema';
+import GithubSlugger from 'github-slugger';
 import { artFor } from './art';
 
 export type Entry<T> = { id: string; data: T; body: string };
@@ -16,6 +17,7 @@ export type Post = Entry<z.infer<typeof postSchema>>;
 export type SeriesEntry = Entry<z.infer<typeof seriesSchema>>;
 export type Series = SeriesEntry & { posts: Post[] };
 export type Project = Entry<z.infer<typeof projectSchema>>;
+export type Application = Entry<z.infer<typeof applicationSchema>>;
 type ActivityData = z.infer<typeof activitySchema>;
 type ActivityRecord = ActivityData['records'][number];
 /** 블로그 글로 이어진 항목은 제목을 비워 두면 그 글의 제목을 씁니다. post 는 그 글의 저장소 경로입니다. */
@@ -284,7 +286,38 @@ export function crossListed(posts: Post[]): PostSummary[] {
 }
 
 export type PartRead = { label: string; href: string; type: 'blog' | 'talk' | 'code'; note?: string };
-export type ProjectPart = { n: number; slug: string; title: string; body: string; teaser: string; kind?: string; reads: PartRead[] };
+type PartMeta = Project['data']['parts'][number];
+/** 본문의 "### 질문?" 하나. slug 는 긴 글 페이지에서 그 제목의 주소입니다. */
+export type PartQuestion = { slug: string; title: string; body: string };
+export type ProjectPart = {
+  n: number;
+  slug: string;
+  title: string;
+  body: string;
+  teaser: string;
+  kind?: string;
+  short: string;
+  reads: PartRead[];
+  numbers: PartMeta['numbers'];
+  flow: PartMeta['flow'];
+  media?: PartMeta['media'];
+  deep: string[];
+  questions: PartQuestion[];
+};
+
+/** 물음표로 끝나는 소제목과 그 아래 글을 떼어 냅니다. 코드 블록 안의 ### 은 제목으로 보지 않습니다. */
+function partQuestions(body: string): PartQuestion[] {
+  const slugger = new GithubSlugger();
+  const sections: { title: string; slug: string; lines: string[] }[] = [];
+  let fence = false;
+  for (const line of body.split('\n')) {
+    if (/^```/.test(line)) fence = !fence;
+    const head = fence ? undefined : /^###\s+(.+)$/.exec(line)?.[1].trim();
+    if (head) sections.push({ title: head, slug: slugger.slug(head), lines: [] });
+    else sections.at(-1)?.lines.push(line);
+  }
+  return sections.filter((q) => q.title.endsWith('?')).map(({ title, slug, lines }) => ({ title, slug, body: lines.join('\n').trim() }));
+}
 
 /**
  * 프로젝트 본문에서 "## 01. 제목" 처럼 번호가 붙은 절을 떼어 내, 각각 따로 읽는 깊이 보기 페이지로 만듭니다.
@@ -309,8 +342,19 @@ export function projectParts(project: Project): { intro: string; parts: ProjectP
       body,
       teaser: meta?.lead ?? teaser,
       kind: meta?.kind,
+      short: meta?.short ?? title,
       reads: meta?.reads ?? [],
+      numbers: meta?.numbers ?? [],
+      flow: meta?.flow ?? [],
+      media: meta?.media,
+      deep: meta?.deep ?? [],
+      questions: partQuestions(body),
     };
   });
   return { intro, parts };
+}
+
+/** 회사별 지원 포트폴리오. base 는 회사를 정하지 않은 공통 포트폴리오입니다. */
+export function getApplications(): Application[] {
+  return load('applications', applicationSchema).filter((a) => !a.data.draft || process.env.NODE_ENV !== 'production');
 }

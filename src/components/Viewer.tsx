@@ -147,10 +147,13 @@ export default function Viewer() {
       body.current.scrollTop = 0;
       d.toggleAttribute('data-wide', tpl.hasAttribute('data-wide'));
       d.toggleAttribute('data-group', !!group);
+      d.toggleAttribute('data-sheet', tpl.hasAttribute('data-sheet'));
       d.removeAttribute('data-nav-open');
       if (group) mountGroup(d, body.current, id, group);
       else d.querySelector('.v-nav')?.remove();
       mountEmbeds(body.current);
+      // 페이지에서 복사해 온 화면 녹화는 창이 열린 뒤에 소리 없이 재생합니다.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) body.current.querySelectorAll('video').forEach((v) => v.play().catch(() => {}));
       lastTrigger = pageTrigger(id) ?? trigger;
       if (group) markSeen(id);
       track('viewer_open', { title: body.current.querySelector('.v-title')?.textContent?.trim().slice(0, 80), page: location.pathname, via: switching ? 'nav' : 'page' });
@@ -214,6 +217,8 @@ export default function Viewer() {
       const target = e.target as HTMLElement;
       const trigger = target.closest<HTMLElement>('[data-view-open]');
       if (trigger) {
+        // 링크로 된 질문은 새 탭으로도 열 수 있게, 보조 키를 누른 클릭은 브라우저에 맡깁니다.
+        if (trigger.closest('a[href]') && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
         e.preventDefault();
         open(trigger.dataset.viewOpen!, trigger);
         return;

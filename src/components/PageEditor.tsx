@@ -161,7 +161,6 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
     const post = el.closest<HTMLElement>('[data-page-post]');
     if (post) return postSource(post.dataset.pagePost);
     const entry = el.closest<HTMLElement>('[data-page-entry]')?.dataset.pageEntry;
-    if (here.replace(/\/$/, '') === '/projects/knot' && el.closest('[data-page-copy="/portfolio"]')) return pageSource('/portfolio');
     if (el.dataset.pageCopy === '/diary' && pageSource(here)?.year) return pageSource('/diary');
     return pageSource(here, entry);
   }

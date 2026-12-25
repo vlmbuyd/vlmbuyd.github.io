@@ -779,3 +779,92 @@ html.viewer-open {
 .qa-pane > :is(h1, h2, h3, h4) + * {
   margin-top: 0.6em;
 }
+
+/* ── 질문 시트 ──
+   사례 아래의 질문을 누르면 열립니다. 넓은 화면에서는 왼쪽에 질문 목록을 둔 창, 좁은 화면에서는 아래에서 올라오는 시트입니다. */
+.viewer[data-sheet] {
+  width: min(1120px, calc(100vw - 32px));
+  height: min(860px, calc(100dvh - 48px));
+  box-shadow: none;
+}
+.viewer[data-sheet] .viewer-body {
+  display: flex;
+  flex-direction: column;
+}
+.viewer[data-sheet] .v-side {
+  order: -1;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 16px;
+  padding: 18px 72px 10px 40px;
+  background: var(--bg-soft);
+}
+.viewer[data-sheet] .v-eyebrow {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.viewer[data-sheet] .v-links {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 13.5px;
+}
+.viewer[data-sheet] .v-main {
+  max-width: 800px;
+  padding: 14px 40px 48px;
+}
+.viewer[data-sheet] .v-sheet-title {
+  margin: 0 0 20px;
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.04em;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.viewer[data-sheet] .prose {
+  font-size: 16.5px;
+}
+.viewer[data-sheet] .prose > :first-child {
+  margin-top: 0;
+}
+@media (max-width: 860px) {
+  .viewer[data-sheet][data-group] {
+    width: 100vw;
+    height: calc(100dvh - 56px);
+    max-height: none;
+    margin: auto 0 0;
+    border-width: 1px 0 0;
+    border-radius: 20px 20px 0 0;
+    transform: translateY(100%);
+    transition: opacity 220ms var(--ease), transform 420ms var(--ease);
+  }
+  .viewer[data-sheet][data-group].is-open {
+    transform: none;
+  }
+  .viewer[data-sheet][data-group] .v-nav {
+    border-radius: 20px 0 0;
+  }
+  .viewer[data-sheet][data-group] .v-side {
+    padding: 14px 60px 8px 12px;
+  }
+  .viewer[data-sheet][data-group] .v-eyebrow {
+    flex-basis: 100%;
+  }
+  .viewer[data-sheet][data-group] .v-main {
+    padding: 10px 20px 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .viewer[data-sheet][data-group] {
+    transition: none;
+  }
+}
