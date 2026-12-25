@@ -3,6 +3,7 @@ title: 아몬드
 author: 손원평
 status: done
 when: '2021.07'
+stars: 4
 color: clay
 line: 감정을 느끼지 못하는 아이가 친해진다는 것과 사랑이라는 말의 뜻을 묻는 이야기
 categories: [소설]
