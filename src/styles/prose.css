@@ -180,6 +180,11 @@
   height: 25px;
   transform: rotate(-7deg);
 }
+/* 콜아웃 안의 표는 위아래 글과 조금 띄우고, undefined 같은 낱말을 칸 안에서 끊지 않습니다. */
+.prose .study-question table {
+  margin-block: 0.9em;
+  overflow-wrap: normal;
+}
 .prose .study-question > :last-child {
   margin-bottom: 0;
 }
