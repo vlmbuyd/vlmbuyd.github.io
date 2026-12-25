@@ -150,7 +150,7 @@ Movie titanic = new Movie("타이타닉",
   "nodes": [
     { "id": "movie", "label": "Movie", "col": 0, "row": 0 },
     { "id": "policy", "label": "DiscountPolicy", "sub": "할인 정책", "col": 2, "row": 0 },
-    { "id": "percent", "label": "PercentDiscountPolicy", "sub": "비율 할인 정책", "col": 2, "row": 2 }
+    { "id": "percent", "label": "PercentDiscountPolicy", "sub": "비율 할인", "col": 2, "row": 2 }
   ],
   "edges": [
     { "from": "movie", "to": "policy", "label": "코드에서" },
