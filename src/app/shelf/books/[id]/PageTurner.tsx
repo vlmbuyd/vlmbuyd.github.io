@@ -3,17 +3,18 @@
  * 서평을 한 장에 한 묶음씩, 화면 가득 책 넘기듯 보는 창.
  * - 글은 따로 받지 않습니다. 단추를 누르는 순간 아래에 펼쳐진 서평(ReadingFlow)에서 그대로 옮겨 옵니다.
  * - 한 장은 함께 적어 둔 구절과 거기에 단 메모입니다. 묶는 기준은 src/lib/memoGroups.ts 에 있습니다.
+ * - 책 문장은 명조와 책 그림, 내가 적은 글은 손글씨와 접은 쪽지로 구분합니다. 내가 적은 글은 접어 두었다가 누르면 문장 곁에서 펼칩니다. 펼쳐도 책 문장과 단추는 제자리에 있습니다.
  * - 글자는 한 장에 다 들어오는 가장 큰 크기로 맞추고, 그래도 넘치면 읽기 편한 크기로 두고 그 장 안에서 위아래로 스크롤합니다.
  * - 종이 양옆 여백이나 아래 단추를 누르거나, 옆으로 스크롤하거나, 방향키로 넘깁니다. 휴대폰에서는 화면 양쪽을 톡 누르거나 밉니다. 밀 때는 종이가 손가락을 따라오고, 놓으면 넘어가거나 제자리로 돌아옵니다.
  * - 닫으면 읽던 자리의 페이지로 돌아오고, 다시 열면 보던 장부터 이어집니다.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import clsx from 'clsx';
 import SketchFrame from '@/components/sketch/SketchFrame';
 import { vars } from '@/lib/css';
 import { lockPage, openLayer, type Layer } from '@/lib/historyLayer';
-import { memoGroups, type Group, type Piece } from '@/lib/memoGroups';
+import { memoGroups, type Group, type Note, type Piece } from '@/lib/memoGroups';
 import { sideWheel } from '@/lib/sideWheel';
 import { track } from '@/scripts/analytics';
 import { PENCILS } from '@ds/tokens';
@@ -59,7 +60,10 @@ const sizeOf = ({ text }: Group) => {
   return n <= 22 ? 's' : n <= 52 ? 'm' : n <= 96 ? 'l' : n <= 200 ? 'xl' : 'text';
 };
 
-/** 구절이 한 장에 다 들어오는 가장 큰 글자 크기를 찾습니다. 가장 작게 해도 넘치면 --read 크기로 두고 스크롤하게 합니다. */
+/**
+ * 한 장의 글자 크기와 메모 자리를 정합니다. 메모를 펼쳐도 아무것도 밀리지 않게, 늘 메모를 다 펼친 높이로 잽니다.
+ * 구절은 한 장에 다 들어오는 가장 큰 크기로 두고, 가장 작게 해도 넘치면 --read 크기로 두고 스크롤하게 합니다.
+ */
 function fit(page: HTMLElement) {
   const sheet = page.querySelector<HTMLElement>('[data-scroll]')!;
   const words = page.querySelector<HTMLElement>('[data-words]')!;
@@ -67,39 +71,92 @@ function fit(page: HTMLElement) {
   const body = words.querySelector<HTMLElement>('[data-body]')!;
   const room = sheet.clientHeight - 56;
   if (room <= 0) return;
-  const beside = notes && notes.offsetLeft > words.offsetLeft + words.offsetWidth; // 메모가 옆에 있으면 구절만, 아래에 있으면 둘을 합쳐 잽니다
-  for (const el of [words, notes]) if (el) el.dataset.tall = '';
-  const over = () => (notes && !beside ? notes.offsetTop + notes.offsetHeight - words.offsetTop : words.offsetHeight) > room;
-  body.style.fontSize = '';
-  if (over()) {
+  page.dataset.measure = 'on';
+  page.style.removeProperty('--lead');
+  const beside = !!notes && notes.offsetLeft > words.offsetLeft + words.offsetWidth;
+  const both = () => notes!.offsetTop + notes!.offsetHeight - words.offsetTop;
+  const shrink = (over: () => boolean) => {
+    body.style.fontSize = '';
+    if (!over()) return true;
     const px = (name: string) => {
       body.style.fontSize = `var(${name})`;
       return parseFloat(getComputedStyle(body).fontSize);
     };
     let high = px('--size');
     let low = px('--least');
-    if (over()) body.style.fontSize = `min(var(--size), var(--read))`;
-    else {
-      while (high - low > 0.5) {
-        const mid = (high + low) / 2;
-        body.style.fontSize = `${mid}px`;
-        if (over()) high = mid;
-        else low = mid;
-      }
-      body.style.fontSize = `${low}px`;
+    if (over()) return false;
+    while (high - low > 0.5) {
+      const mid = (high + low) / 2;
+      body.style.fontSize = `${mid}px`;
+      if (over()) high = mid;
+      else low = mid;
     }
-  }
-  for (const el of [words, notes]) if (el && el.offsetHeight <= room) delete el.dataset.tall;
+    body.style.fontSize = `${low}px`;
+    return true;
+  };
+  const tall = () => words.offsetHeight > room;
+  // 메모가 아래에 놓이는 좁은 화면에서는 둘이 함께 들어오게, 안 되면 구절이 반쯤에서 끝나 메모가 이어 보이게 맞춥니다.
+  const done = (notes && !beside && (shrink(() => both() > room) || shrink(() => words.offsetHeight > room * 0.45))) || shrink(tall);
+  if (!done) body.style.fontSize = 'min(var(--size), var(--read))';
+  const above = Math.max(0, (room - words.offsetHeight) / 2);
+  const spare = notes ? room - (beside ? notes.offsetHeight : both()) : 0;
+  // 옆 메모는 구절 첫 줄과 나란히 시작하고, 다 펼쳐도 들어오는 메모는 화면 안에 남을 만큼만 내립니다.
+  const lead = beside ? (spare >= 0 ? Math.min(above, spare) : above) : Math.max(0, spare / 2);
+  page.style.setProperty('--lead', `${lead}px`);
+  words.toggleAttribute('data-tall', tall());
+  notes?.toggleAttribute('data-tall', notes.offsetHeight > room);
+  // 잰 자리에서 접히는 움직임이 보이지 않게, 움직임을 끈 채로 접은 모양을 한 번 그린 뒤 풉니다.
+  page.dataset.measure = 'off';
+  void page.offsetHeight;
+  delete page.dataset.measure;
 }
 
-const Pen = ({ date }: { date?: string }) => (
-  <div className={s.pen}>
+/** 책 문장에는 펼친 책, 내가 적은 글에는 연필. 글이 누구 것인지 첫눈에 알립니다. */
+const Label = ({ mine, children }: { mine?: boolean; children: ReactNode }) => (
+  <p className={clsx(s.label, mine && s.mineLabel)}>
     <svg aria-hidden="true" viewBox="0 0 28 28">
-      <path d="m3 23 2-7L19 2q4-1 6 5L11 21l-8 2zm2-7 6 5m5-16 6 5M3 26q4-3 11-1t12-1" />
+      <path d={mine ? 'm3 23 2-7L19 2q4-1 6 5L11 21l-8 2zm2-7 6 5m5-16 6 5M3 26q4-3 11-1t12-1' : 'M14 8Q9 4.4 2.6 6L3 22.4Q9 21 14 24.4Q19 21 25.2 22.6L25.6 6Q19 4.6 14 8L14.2 24'} />
     </svg>
-    {date}
-  </div>
+    {children}
+  </p>
 );
+
+/** 접어 둔 쪽지. 누르면 덮은 자락이 위로 젖혀지고 적은 글이 펼쳐집니다. */
+function NoteSlip({ note, first, seed }: { note: Note; first: boolean; seed: string }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <section className={s.note} data-open={open || undefined}>
+      {first && (
+        <svg className={s.thread} viewBox="0 0 80 42" aria-hidden="true">
+          <path pathLength={1} d="M3 32Q20 37 36 17C47 2 29 5 34 18Q41 34 75 15M63 13L76 15 71 27" />
+        </svg>
+      )}
+      <button type="button" className={s.opener} onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={id}>
+        <svg viewBox="0 0 52 46" aria-hidden="true">
+          <path className={s.slip} d="M5 13.4Q26 11.6 46.4 13L47.4 41.4Q27 43.4 6 42.2Z" />
+          <path className={s.scrawl} d="M14 25.6q9-1.8 23-.6M14.4 33q7-1.4 15-.4" />
+          <path className={s.flap} d="M5 13.4Q15 23.4 26.4 30.4Q37 22.6 46.4 13Q26 11.6 5 13.4Z" />
+        </svg>
+        <span>
+          <strong>내가 적은 글</strong>
+          <small>
+            {note.date && <time>{note.date}</time>}
+            {open ? '다시 접기' : '눌러서 펼쳐 보기'}
+          </small>
+        </span>
+      </button>
+      <div id={id} className={s.fold}>
+        <div>
+          <div className={s.written}>
+            <SketchFrame seed={seed} kind="vline" className={s.noteLine} />
+            <div dangerouslySetInnerHTML={{ __html: note.html }} />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 /** 양옆 여백의 손잡이. 생각들의 옆 손잡이처럼 위아래로 짧은 선을 긋고 가운데에 화살표를 둡니다. */
 const SideArrow = () => (
@@ -416,28 +473,19 @@ export default function PageTurner({ title }: { title: string }) {
                         <div className={s.inner}>
                           <div className={clsx(s.words, kind === 'mine' && s.own)} data-words="">
                             <div>
-                              {kind === 'mine' && <Pen date={date} />}
+                              <Label mine={kind === 'mine'}>
+                                {kind === 'mine' ? '내가 적은 글' : '책 속 문장'}
+                                {(page || date) && <span>{page ? `p.${page}` : date}</span>}
+                              </Label>
                               <div className={s.body} data-body="" dangerouslySetInnerHTML={{ __html: html }} />
-                              {page && <span className={s.folio}>p.{page}</span>}
                             </div>
                           </div>
                           {notes.length > 0 && (
-                            <aside className={s.notes} aria-label="내가 적은 글" data-notes="">
-                              <div>
-                                {notes.map((note, k) => (
-                                  <div key={k} className={s.note}>
-                                    <SketchFrame seed={`note:${i}:${k}`} kind="vline" className={s.noteLine} />
-                                    {k === 0 && (
-                                      <svg className={s.thread} viewBox="0 0 80 42" aria-hidden="true">
-                                        <path pathLength={1} d="M3 32Q20 37 36 17C47 2 29 5 34 18Q41 34 75 15M63 13L76 15 71 27" />
-                                      </svg>
-                                    )}
-                                    <Pen date={note.date} />
-                                    <div dangerouslySetInnerHTML={{ __html: note.html }} />
-                                  </div>
-                                ))}
-                              </div>
-                            </aside>
+                            <div className={s.notes} data-notes="">
+                              {notes.map((note, k) => (
+                                <NoteSlip key={k} note={note} first={k === 0} seed={`note:${i}:${k}`} />
+                              ))}
+                            </div>
                           )}
                         </div>
                       </div>

@@ -270,35 +270,44 @@
 .body > div + div {
   margin-top: 1.3em;
 }
-:is(.words, .note) strong {
+:is(.words, .written) strong {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   padding-bottom: 0.14em;
   background: var(--pencil-line) left bottom / auto max(9px, 0.24em) repeat-x;
   font-weight: 550;
 }
-.own .body {
-  font-family: var(--font-sans);
-  letter-spacing: -0.03em;
+/* 구절 없이 내가 쓴 글만 있는 장도 손글씨로 둡니다. */
+.page[data-size] .own {
+  --size: clamp(24px, 2.2vw, 32px);
+  --least: 23px;
+  --read: clamp(23px, 1.8vw, 26px);
 }
-.folio {
-  display: block;
-  margin-top: clamp(20px, 3.4vh, 36px);
-  color: var(--text-2);
-  font: 13px/1.4 var(--font-mono);
+.page[data-size] .own .body {
+  max-width: 40em;
+  font-family: var(--font-hand);
+  line-height: 1.55;
+  letter-spacing: 0;
+  text-wrap: pretty;
 }
-.pen {
+.label {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-bottom: clamp(14px, 2.4vh, 24px);
+  color: var(--text-2);
+  font-size: 14px;
+}
+.label svg {
+  width: 24px;
+}
+.label span {
+  font: 13px/1.4 var(--font-mono);
+}
+.mineLabel {
   color: var(--accent);
-  font: 13px/1.2 var(--font-mono);
 }
-.pen svg {
-  width: 26px;
-}
-:is(.pen, .thread, .top, .foot button) svg,
+:is(.label, .top, .foot button, .opener) svg,
 svg.thread {
   overflow: visible;
   fill: none;
@@ -309,25 +318,108 @@ svg.thread {
   filter: url(#pencil);
 }
 
-/* ── 내가 달아 둔 메모 ── 종이가 다 넘어온 뒤, 실이 그어지고 메모가 나타납니다. */
-.note {
-  position: relative;
-  color: color-mix(in srgb, var(--text) 92%, var(--bg));
-}
-.note p {
-  font-size: clamp(16px, 1.3vw, 19px);
-  line-height: 1.95;
-  letter-spacing: -0.012em;
-}
-.note p + p {
-  margin-top: 1em;
-}
+/* ── 내가 적은 글 ── 접은 쪽지로 두었다가 누르면 문장 곁에서 펼칩니다. */
 .notes {
   width: 100%;
   max-width: 34em;
 }
+.note {
+  position: relative;
+}
 .note + .note {
-  margin-top: 40px;
+  margin-top: 26px;
+}
+.opener {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 2px 14px 2px 0;
+  color: var(--accent);
+  text-align: left;
+  transition: transform var(--t-base) var(--spring);
+}
+.opener:active {
+  transform: translateY(2px) rotate(-0.6deg);
+}
+.opener svg {
+  flex: none;
+  width: 52px;
+}
+.opener strong {
+  display: block;
+  font: 400 25px/1.15 var(--font-hand);
+}
+.opener small {
+  display: flex;
+  gap: 10px;
+  margin-top: 3px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.opener time {
+  font-family: var(--font-mono);
+}
+.opener .slip,
+.opener .flap {
+  fill: var(--surface-2);
+}
+.scrawl {
+  opacity: 0;
+  transition: opacity var(--t-base) var(--ease);
+}
+.flap {
+  transform-origin: 26px 13px;
+  transition: transform var(--t-slow) var(--ease);
+}
+.note[data-open] .flap {
+  transform: scaleY(-0.62);
+}
+.note[data-open] .scrawl {
+  opacity: 1;
+}
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    grid-template-rows 460ms var(--ease),
+    opacity 260ms var(--ease),
+    visibility 0s 460ms;
+}
+.fold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.note[data-open] .fold,
+.page[data-measure='on'] .fold {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+  transition:
+    grid-template-rows 520ms var(--ease),
+    opacity 420ms 120ms var(--ease);
+}
+.page[data-measure] .fold {
+  transition: none;
+}
+.written {
+  position: relative;
+  margin-left: 6px;
+  padding: 14px 0 6px 24px;
+}
+.written p {
+  color: color-mix(in srgb, var(--text) 94%, var(--bg));
+  font: 400 clamp(22px, 1.7vw, 26px) / 1.5 var(--font-hand);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.written p + p {
+  margin-top: 0.75em;
+}
+:is(.written, .own) strong {
+  font-weight: 400;
 }
 .thread {
   position: absolute;
@@ -348,27 +440,40 @@ svg.thread {
   .page[data-note]:not([data-size='text']) .body {
     font-size: calc(var(--size) * 0.76);
   }
-  /* 구절과 메모 가운데 한쪽이 화면보다 길면, 짧은 쪽은 화면 가운데에 머물고 긴 쪽만 흐릅니다. */
+  /* 메모가 화면보다 길면 구절은 화면 가운데에 머물고 메모만 흐릅니다. */
   .page[data-note] :is(.words, .notes) {
     align-self: start;
   }
-  .page[data-note] :is(.words, .notes):not([data-tall]) {
+  .page[data-note] .words:not([data-tall]) {
     position: sticky;
     top: 28px;
     display: grid;
     align-content: center;
     min-height: calc(100cqh - 56px);
   }
+  .page[data-measure='on'] .words {
+    position: static !important;
+    min-height: 0 !important;
+  }
+  /* 구절이 길고 메모가 짧으면, 구절을 내려 읽는 동안 메모가 곁에 머뭅니다. */
+  .page:has(.words[data-tall]) .notes:not([data-tall]) {
+    position: sticky;
+    top: 28px;
+  }
+  .notes {
+    padding-top: var(--lead, 0px);
+  }
   .thread {
-    top: -4px;
+    top: 4px;
     right: calc(100% + 10px);
     width: clamp(54px, 5.6vw, 88px);
   }
 }
 @media (max-width: 900px) {
   .page[data-note] .inner {
-    align-content: center;
-    gap: 34px;
+    align-content: start;
+    gap: 30px;
+    padding-top: calc(28px + var(--lead, 0px));
   }
   .page[data-note]:not([data-size='text']) .body {
     font-size: calc(var(--size) * 0.9);
@@ -376,9 +481,6 @@ svg.thread {
   .page[data-note] .words,
   .notes {
     justify-self: start;
-  }
-  .note {
-    padding-left: 20px;
   }
   .thread {
     display: none;
@@ -402,16 +504,13 @@ svg.thread {
     --least: 17px;
     --read: clamp(17px, 2.4vw, 20px);
   }
+  .page[data-size] .own {
+    --size: clamp(24px, 3.4vw, 30px);
+  }
 }
-/* 좁은 화면에서는 실 대신 메모 옆에 연필로 세로 선을 긋습니다. */
 .noteLine {
   --sketch-ink: color-mix(in srgb, var(--accent) 65%, transparent);
   --sketch-width: 2.2;
-}
-@media (min-width: 901px) {
-  .noteLine {
-    display: none;
-  }
 }
 
 /* ── 머리와 바닥 ── 종이가 넘어가도 제자리에 있습니다. */
@@ -554,6 +653,15 @@ svg.thread {
   }
 }
 @media (hover: hover) {
+  .opener:hover .flap {
+    transform: scaleY(0.72);
+  }
+  .note[data-open] .opener:hover .flap {
+    transform: scaleY(-0.4);
+  }
+  .opener:hover small {
+    color: var(--text);
+  }
   .top button:hover {
     color: var(--accent);
   }
@@ -589,6 +697,11 @@ svg.thread {
   }
   .trigger,
   .triggerLeaf,
+  .opener,
+  .flap,
+  .scrawl,
+  .fold,
+  .note[data-open] .fold,
   .track svg + svg,
   .foot button svg,
   .side svg,
