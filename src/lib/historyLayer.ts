@@ -61,6 +61,6 @@ export function lockPage(cls: string) {
   document.documentElement.classList.add(cls);
   return (to = y) => {
     document.documentElement.classList.remove(cls);
-    restoreScroll(y);
+    restoreScroll(to);
   };
 }
