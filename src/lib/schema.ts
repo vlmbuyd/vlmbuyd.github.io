@@ -172,6 +172,23 @@ export const viewSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('image'), src: z.string(), alt: z.string().optional() }),
 ]);
 
+/** 오픈소스에 기여하기 전에 분석하고, 기여한 뒤에 결과를 적는 글 */
+export const openSourceSchema = z.object({
+  /** 기여할 저장소 이름 */
+  project: z.string(),
+  title: z.string(),
+  description: z.string(),
+  /** 걸어온 길의 오픈소스 기여에서 제목 아래에 보이는 한 문장 */
+  detail: z.string(),
+  date: z.coerce.date(),
+  /** review: 올리기 전 검토 중(검색에 나오지 않음), open: PR을 올림, merged: 병합됨 */
+  status: z.enum(['review', 'open', 'merged']),
+  /** 올린 PR 주소 */
+  pr: z.string().optional(),
+  motif: z.string().optional(),
+  color: z.string().optional(),
+});
+
 export const activitySchema = z.object({
   title: z.string(),
   /** 짧은 이름. 프로젝트 페이지의 "어디서" 칸에 씁니다. */

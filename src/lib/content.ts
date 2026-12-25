@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
 import type { z } from 'zod';
-import { activitySchema, notebookSchema, postSchema, projectSchema, seriesSchema } from './schema';
+import { activitySchema, notebookSchema, openSourceSchema, postSchema, projectSchema, seriesSchema } from './schema';
 import { artFor } from './art';
 
 export type Entry<T> = { id: string; data: T; body: string };
@@ -21,6 +21,7 @@ type ActivityRecord = ActivityData['records'][number];
 /** 블로그 글로 이어진 항목은 제목을 비워 두면 그 글의 제목을 씁니다. post 는 그 글의 저장소 경로입니다. */
 export type ActivityItem = Omit<ActivityRecord['items'][number], 'title'> & { title: string; post?: string };
 export type Activity = Entry<Omit<ActivityData, 'records'> & { records: (Omit<ActivityRecord, 'items'> & { items: ActivityItem[] })[] }>;
+export type OpenSourceEntry = Entry<z.infer<typeof openSourceSchema>>;
 export type NotebookEntry = Entry<z.infer<typeof notebookSchema>>;
 
 const ROOT = path.join(process.cwd(), 'content');
@@ -130,6 +131,13 @@ export function getActivities(): Activity[] {
     }))
     .sort((a, b) => a.data.order - b.data.order || b.data.start.valueOf() - a.data.start.valueOf());
 }
+
+/** 오픈소스 기여 분석 글. 최근 것부터 보여 줍니다. */
+export function getOpenSource(): OpenSourceEntry[] {
+  return load('open-source', openSourceSchema).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+}
+
+export const OPEN_SOURCE_STATUS = { review: '검토 중', open: 'PR 올림', merged: '병합' } as const;
 
 /** 활동과 그 활동에서 만든 프로젝트를 함께 돌려줍니다. */
 export function getActivitiesWithProjects() {

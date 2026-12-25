@@ -6,6 +6,16 @@
   align-items: start;
   margin: 40px 0 0 40px;
 }
+/* 분석 글이 있는 기여는 저장소 이름을 왼쪽에 두고 아래 줄에 이어 놓습니다. */
+.open-source-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  margin-top: 24px;
+}
+.open-source-row a {
+  grid-column: 2 / -1;
+}
 .open-source h3 {
   font-size: 17px;
   letter-spacing: -0.03em;
@@ -39,5 +49,12 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
     margin-left: 30px;
+  }
+  .open-source-row {
+    gap: 8px;
+    margin-top: 0;
+  }
+  .open-source-row a {
+    grid-column: 1;
   }
 }

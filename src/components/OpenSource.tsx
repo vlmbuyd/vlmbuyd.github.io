@@ -1,3 +1,6 @@
+import Link from 'next/link';
+import { getOpenSource, OPEN_SOURCE_STATUS } from '@/lib/content';
+import { formatDate } from '@/lib/format';
 import './open-source.css';
 
 const edits = [
@@ -32,6 +35,23 @@ export default function OpenSource() {
           </strong>
           {detail}
         </a>
+      ))}
+      {getOpenSource().map(({ id, data }) => (
+        <div key={id} className="open-source-row">
+          <p className="hand">{data.project}</p>
+          <Link href={`/open-source/${id}`} data-ph="opensource_note_open" data-ph-note={id}>
+            <span>
+              <time dateTime={data.date.toISOString().slice(0, 10)}>{formatDate(data.date, 'short')}</time> / {OPEN_SOURCE_STATUS[data.status]}
+            </span>
+            <strong>
+              {data.title}{' '}
+              <span className="arrow" aria-hidden="true">
+                →
+              </span>
+            </strong>
+            {data.detail}
+          </Link>
+        </div>
       ))}
     </section>
   );
