@@ -2,26 +2,25 @@
 /**
  * 서평 전체 보기. 기록에서 읽어 낸 문장, 색연필로 칠한 구절, 그리고 책 표지를 한 화면에 놓습니다.
  * - 표지는 해마다 한 줄 띠로 나눕니다. 왼쪽에 큰 연도를 세우고 오른쪽에 그 해의 책을 꽂습니다. 연도는 그 해를 다 볼 때까지 따라옵니다.
- * - 상태 그림과 눈금자의 연도로 골라 보고, 고른 것을 한 번 더 누르면 풀립니다. 고른 것은 주소에 남습니다.
+ * - 상태 그림과 눈금자의 연도로 골라 보고, 전체를 누르면 모두 풀립니다. 연도는 한 번 더 눌러도 풀립니다. 고른 것은 주소에 남습니다.
  */
 import Link from 'next/link';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { vars } from '@/lib/css';
 import { circlePath } from '@/lib/handmark';
 import type { Book } from '@/lib/books';
-import { BOOK_STATUS, statusLabel, type BookStatus } from '@/lib/bookStatus';
+import { BOOK_STATUS, statusLabel } from '@/lib/bookStatus';
 import type { Piece } from '@/lib/reading';
 import IntroDrop from './IntroDrop';
 import Passages, { type Passage } from './Passages';
 import { TurnBack } from './ReadingBook';
-import StatusPicks, { StatusArt } from './StatusPicks';
+import StatusPicks, { StatusArt, type Pick as Status } from './StatusPicks';
 import lib from './library.module.css';
 import s from './reading.module.css';
 
 /** year 는 다 읽은 책이면 다 읽은 해, 아니면 펼친 해 */
 export type Volume = Pick<Book, 'id' | 'status' | 'title'> & { year: string; href: string; when: string; cover: ReactNode };
 
-type Status = 'all' | BookStatus;
 
 type Props = { volumes: Volume[]; insights: Piece[][]; passages: Passage[]; intro: ReactNode };
 
@@ -78,15 +77,14 @@ export default function AllBooks({ volumes, insights, passages, intro }: Props) 
         {/* 책을 세워 둔 선반이자 눈금자인 연필 줄 하나. 왼쪽에는 상태 그림이 서 있고, 오른쪽에는 해마다 눈금이 있습니다. */}
         <div className={s.filters}>
           <StatusPicks
-            items={BOOK_STATUS.map(({ id }) => ({ id, count: volumes.filter((v) => v.status === id).length })).filter((x) => x.count)}
-            picked={status === 'all' ? null : status}
-            onPick={(id) => choose(id === status ? 'all' : id, year)}
+            items={[
+              { id: 'all' as const, count: volumes.length },
+              ...BOOK_STATUS.map(({ id }) => ({ id, count: volumes.filter((v) => v.status === id).length })).filter((x) => x.count),
+            ]}
+            picked={status}
+            // 전체는 고른 해까지 풀고 모든 책을 보여 줍니다.
+            onPick={(id) => choose(id, id === 'all' ? '' : year)}
           />
-          {(status !== 'all' || year) && (
-            <button type="button" className={s.clear} onClick={() => choose('all', '')} data-ph="book_filter" data-ph-status="all">
-              모두 펼치기
-            </button>
-          )}
           <div role="group" aria-label="연도" className={s.ruler}>
             {years.map((y) => (
               <button type="button" key={y} aria-pressed={year === y} disabled={!has(y)} onClick={() => choose(status, year === y ? '' : y)} data-ph="book_year" data-ph-year={y}>

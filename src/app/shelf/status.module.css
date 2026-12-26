@@ -1,6 +1,5 @@
 /* 독서 상태 그림과 고르는 단추. 그림은 StatusPicks.tsx 에 있습니다. */
 .art {
-  --ink: var(--pencil-ochre);
   overflow: visible;
   fill: none;
   stroke: var(--text);
@@ -9,31 +8,34 @@
   stroke-linejoin: round;
   filter: url(#pencil-fine);
 }
-.part {
-  --ink: var(--pencil-blue);
-}
-.reading {
-  --ink: var(--pencil-sage);
-}
-.fill {
-  fill: color-mix(in oklab, var(--bg), var(--ink) 46%);
+.cover {
+  fill: color-mix(in oklab, var(--bg), var(--pencil-ochre) 78%);
   stroke: none;
-  transition: fill 240ms var(--ease);
 }
-.mark {
-  stroke-width: 2.8;
+.cheek {
+  stroke: var(--pencil-rose);
+  stroke-width: 2.6;
 }
-.ribbon {
-  fill: var(--pencil-rose);
-  stroke-width: 1.4;
+.confetti {
+  stroke-width: 2.2;
 }
-.leaf {
-  fill: color-mix(in oklab, var(--bg), var(--ink) 20%);
+.confetti path {
+  stroke: var(--pencil-ochre);
+  transform-origin: 21.6px 12px;
+}
+.confetti path:nth-child(1) {
+  stroke: var(--pencil-rose);
+}
+.confetti path:nth-child(3) {
+  stroke: var(--pencil-sky);
+}
+.confetti path:nth-child(5) {
+  stroke: var(--pencil-sage);
 }
 .picks {
   display: flex;
   align-items: flex-end;
-  gap: 10px 34px;
+  gap: 10px 36px;
 }
 .picks button {
   display: flex;
@@ -55,6 +57,9 @@
     transform var(--t-base) var(--spring),
     opacity 240ms var(--ease);
 }
+.picks button:first-child .art {
+  transform-origin: 0 100%;
+}
 .picks button > span {
   padding-bottom: 3px;
   line-height: 1.5;
@@ -64,20 +69,30 @@
   color: var(--text-3);
   font: 400 12px/1.4 var(--font-mono);
 }
-.picks[data-picked] button[aria-pressed='false'] {
+/* 전체를 볼 때는 모든 그림이 밝고, 하나를 고르면 나머지가 흐려집니다. 고른 그림은 살짝 커집니다. */
+.picks button[aria-pressed='false'] {
+  color: var(--text-2);
+}
+.picks:not([data-picked='all']) button[aria-pressed='false'] {
   color: var(--text-3);
 }
-.picks[data-picked] button[aria-pressed='false'] .art {
-  opacity: 0.5;
+.picks:not([data-picked='all']) button[aria-pressed='false'] .art {
+  opacity: 0.38;
 }
-.picks[data-picked] button[aria-pressed='false'] :is(.fill, .ribbon, .leaf) {
-  fill: transparent;
+.picks button[aria-pressed='true'] .art {
+  transform: scale(1.1);
+}
+.picks button[aria-pressed='true'] .confetti path {
+  animation: pop 620ms var(--ease) backwards;
 }
 .picks button:is(:hover, :focus-visible) {
   color: var(--text);
 }
+.picks:not([data-picked='all']) button[aria-pressed='false']:is(:hover, :focus-visible) .art {
+  opacity: 0.8;
+}
 .picks button:is(:hover, :focus-visible) .art {
-  transform: translateY(-3px) rotate(-3deg);
+  transform: translateY(-3px) rotate(-3deg) scale(1.06);
 }
 .picks button:active .art {
   transform: scale(1.04, 0.93);
@@ -100,13 +115,26 @@
 }
 @media (max-width: 530px) {
   .picks {
-    gap: 8px 24px;
+    gap: 8px 20px;
   }
   .picks:not(.small) .art {
     height: 40px;
   }
 }
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.22);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .picks button[aria-pressed='true'] .confetti path {
+    animation: none;
+  }
   .picks .art {
     transition: none;
   }
