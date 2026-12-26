@@ -12,9 +12,9 @@
   fill: color-mix(in oklab, var(--bg), var(--pencil-ochre) 78%);
   stroke: none;
 }
-.cheek {
-  stroke: var(--pencil-rose);
-  stroke-width: 2.6;
+.check {
+  fill: var(--text);
+  stroke-width: 0.7;
 }
 .confetti {
   stroke-width: 2.2;
