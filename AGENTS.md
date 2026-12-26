@@ -15,7 +15,7 @@
 
 ## 글을 올리기 전 마무리할 때
 
-어떤 글이든 블로그에 올리기 전에는 [skills/blog-writing/SKILL.md](skills/blog-writing/SKILL.md) 를 따릅니다. 라이팅 스킬(vlmbuyd/writing-skill)로 퇴고하고, 글 성격에 맞는 썸네일을 blog-visuals 규칙으로 그리고, 본문 그림과 개념 지도는 글쓴이가 부탁할 때만 그립니다. 초안은 `content/drafts/` 에 두고, 발행은 글쓴이가 편집기에서 합니다.
+어떤 글이든 블로그에 올리기 전에는 [skills/blog-writing/SKILL.md](skills/blog-writing/SKILL.md) 를 따릅니다. 라이팅 스킬(vlmbuyd/writing-skill)로 퇴고하고, 글 성격에 맞는 썸네일을 blog-visuals 규칙으로 그리고, 본문 그림과 개념 지도는 글쓴이가 부탁할 때만 그립니다. 초안은 `content/drafts/` 에 두고, 발행은 글쓴이가 편집기에서 합니다. 다만 공부 대화를 정리해 달라고 하면 노트 발행, 시리즈 지도, 노션 학습 정리까지 한 번에 마칩니다(같은 스킬의 "공부 대화를 노트로 정리할 때").
 
 ## 책을 읽으며 공부할 때
 
