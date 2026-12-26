@@ -100,7 +100,7 @@ export default function Deck({ id, title, back, slides }: Props) {
     return (
       <div className={s.memo}>
         <p className={s.memoTop}>
-          <span>{at + 1} / {slides.length}</span>
+          <span>{at + 1} / {slides.length}{slide.part && `, ${slide.part}`}</span>
           <span>{steps ? `${step} / ${steps} 단계` : ''}</span>
         </p>
         <h1 dangerouslySetInnerHTML={{ __html: heading(slide) }} />
@@ -135,6 +135,7 @@ export default function Deck({ id, title, back, slides }: Props) {
         }}
       >
         <section key={at} className={clsx(s.slide, s[slide.type])} aria-label={`${at + 1}번째 슬라이드`} aria-live="polite">
+          {slide.part && <p className={s.part}>{slide.part}</p>}
           <Body slide={slide} step={step} />
         </section>
       </div>

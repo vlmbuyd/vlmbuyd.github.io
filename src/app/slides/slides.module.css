@@ -48,6 +48,13 @@
   font-size: 0.86em;
   color: var(--accent);
 }
+/* 지금 어떤 이야기를 하는 중인지 알려 주는 이름표 */
+.slide .part {
+  margin-bottom: calc(var(--u) * 0.6);
+  font: 400 calc(var(--u) * 2.5)/1.2 var(--font-hand);
+  letter-spacing: 0;
+  color: var(--accent);
+}
 /* 짧은 코드는 줄 끝에서 쪼개지 않습니다. */
 .slide :is(p, td, li) code {
   display: inline-block;
@@ -137,7 +144,10 @@
   display: grid;
   grid-template-columns: calc(var(--u) * 18) 1fr calc(var(--u) * 18);
   gap: calc(var(--u) * 1.2) 0;
-  margin-top: calc(var(--u) * 2.6);
+  margin-top: calc(var(--u) * 1.8);
+}
+.flow .end {
+  margin-top: calc(var(--u) * 2);
 }
 .actor {
   grid-row: 1;

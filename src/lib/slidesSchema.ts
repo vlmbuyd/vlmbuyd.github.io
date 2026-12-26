@@ -5,9 +5,13 @@
 import { z } from 'zod';
 
 const short = (max: number) => z.string().min(1).max(max, `${max}자를 넘었습니다. 줄이고 나머지는 memo 에 적어 주세요.`);
+/** 발표 차례. 책 내용을 짧게 짚고, 내가 겪은 순서대로 이야기를 넓힙니다. */
+export const PARTS = ['책에서 읽은 것', '헷갈렸던 것', '인상적이었던 것', '더 파고든 것', '같이 이야기할 것'] as const;
 const base = {
   /** 말할 내용. 발표 화면에는 나오지 않고 메모 창에만 보입니다. */
   memo: z.string().min(1),
+  /** 발표에서 지금 어디쯤인지 알려 주는 이름표. 이 차례대로 이야기합니다. */
+  part: z.enum(PARTS).optional(),
 };
 const title = short(28);
 /** 마지막에 나타나는 한 줄 */
@@ -40,5 +44,10 @@ export const deckSchema = z.strictObject({
     .min(3)
     .max(12, '슬라이드는 12장까지 둡니다. 핵심만 남겨 주세요.')
     .refine((list) => list[0].type === 'cover', '첫 장은 cover 입니다.')
+    .refine((list) => list.slice(1).every((x) => x.part), '표지 다음 장부터는 part 를 적습니다.')
+    .refine((list) => {
+      const order = list.slice(1).map((x) => PARTS.indexOf(x.part!));
+      return order[0] === 0 && order.at(-1) === PARTS.length - 1 && order.every((n, i) => !i || n >= order[i - 1]);
+    }, `part 는 ${PARTS.join(', ')} 차례로 두고, 처음과 끝은 빼지 않습니다.`)
     .refine((list) => list.every((x) => x.type !== 'table' || x.rows.every((r) => r.length === x.head.length)), '표의 칸 수가 머리줄과 다릅니다.'),
 });

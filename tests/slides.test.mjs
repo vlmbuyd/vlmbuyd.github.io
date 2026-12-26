@@ -27,10 +27,13 @@ test('한 노트에는 슬라이드가 한 벌만 있다', () => {
 
 test('글이 길거나 표의 칸 수가 다르면 막는다', () => {
   const cover = { type: 'cover', title: '표지', memo: '말할 것' };
-  const deck = (slide) => ({ post: '/posts/x/', slides: [cover, slide, cover] });
+  const talk = { type: 'talk', part: '같이 이야기할 것', title: '질문', questions: ['왜 그럴까?'], memo: '말' };
+  const deck = (slide, last = talk) => ({ post: '/posts/x/', slides: [cover, { part: '책에서 읽은 것', ...slide }, last] });
   assert.ok(deckSchema.safeParse(deck({ type: 'point', text: '짧은 말', memo: '말' })).success);
   assert.ok(!deckSchema.safeParse(deck({ type: 'point', text: '가'.repeat(61), memo: '말' })).success);
   assert.ok(!deckSchema.safeParse(deck({ type: 'point', text: '짧은 말' })).success);
+  assert.ok(!deckSchema.safeParse(deck({ type: 'point', part: '더 파고든 것', text: '차례가 틀린 장', memo: '말' })).success);
+  assert.ok(!deckSchema.safeParse(deck({ type: 'point', text: '짧은 말', memo: '말' }, cover)).success);
   assert.ok(!deckSchema.safeParse(deck({ type: 'table', title: '표', head: ['가', '나'], rows: [['1']], memo: '말' })).success);
 });
 

@@ -28,7 +28,7 @@ export function getDecks(): Deck[] {
 export const deckOf = (post: Post) => getDecks().find((d) => d.post.id === post.id);
 
 /** 화면에 보이는 글만 블로그의 표시(==밑줄==, `코드`)를 입혀 HTML 로 바꿉니다. */
-const PLAIN = new Set(['type', 'by', 'lang', 'memo', 'lost']);
+const PLAIN = new Set(['type', 'by', 'lang', 'memo', 'part', 'lost']);
 export async function inkSlide(slide: Slide): Promise<Slide> {
   const ink = async (value: unknown): Promise<unknown> => {
     if (typeof value === 'string') return renderInline(value);
