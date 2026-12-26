@@ -17,6 +17,7 @@ function excerpt({ body, data }: Post) {
     const line = parser
       .parseInline(block.tokens, renderer)
       .replace(/<[^>]*>/g, '')
+      .replace(/\{\{([^{}]+)\}\}|==([^=]+)==/g, '$1$2')
       .replace(/\s+/g, ' ')
       .trim();
     if (line.length >= 18) return line.length > 90 ? line.slice(0, 90) + '…' : line;

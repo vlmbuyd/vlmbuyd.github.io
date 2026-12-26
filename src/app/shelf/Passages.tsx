@@ -1,0 +1,85 @@
+'use client';
+/**
+ * 서평에서 색연필로 칠해 둔 구절({{ }})을 순서를 섞어 한 구절씩 보여 줍니다.
+ * - 가만히 두면 저절로 다음 구절로 넘어가고, 손을 올리거나 초점을 두면 멈춥니다. 움직임을 줄인 화면에서는 누를 때만 바뀝니다.
+ * - 구절마다 길이가 달라도 아래 책장이 밀리지 않게, 모든 구절을 같은 자리에 겹쳐 가장 긴 구절만큼 자리를 잡습니다.
+ * - 칠한 구절이 아직 없으면 방문한 사람에게는 아무것도 보이지 않고, 글쓴이에게만 칠하는 방법을 알려 줍니다.
+ */
+import Link from 'next/link';
+import clsx from 'clsx';
+import { useEffect, useState } from 'react';
+import { useOwner } from '@/app/maps/github';
+import HandMark from '@/components/HandMark';
+import { lineBreaks } from '@/components/Lines';
+import s from './reading.module.css';
+
+export type Passage = { text: string; title: string; author?: string; href: string; page?: string };
+
+const STAY = 11000;
+
+const Pencil = () => (
+  <svg viewBox="0 0 34 30" aria-hidden="true">
+    <path className={s.scribble} pathLength={1} d="M2 27Q9 23 13 26T23 25T32 26" />
+    <g className={s.crayon}>
+      <path className={s.crayonBody} d="M9 22L11 15L24 2Q28 2 29 6L16 20Z" />
+      <path d="M9 22L11 15L24 2Q28 2 29 6L16 20ZM11 15Q15 16 16 20M21 5Q25 5.6 26 9" />
+    </g>
+  </svg>
+);
+
+export default function Passages({ passages }: { passages: Passage[] }) {
+  const owner = useOwner();
+  // 서버에서는 순서를 정하지 않고, 화면에 펼쳐진 뒤에 한 번 섞습니다.
+  const [order] = useState(() => {
+    const deck = passages.map((_, i) => i);
+    for (let i = deck.length - 1; i > 0; i--) {
+      const k = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[k]] = [deck[k], deck[i]];
+    }
+    return deck;
+  });
+  const [at, setAt] = useState(0);
+  const [held, setHeld] = useState(false);
+  const many = passages.length > 1;
+
+  useEffect(() => {
+    if (!many || held || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const id = setTimeout(() => !document.hidden && setAt((i) => (i + 1) % order.length), STAY);
+    return () => clearTimeout(id);
+  }, [at, held, many, order.length]);
+
+  if (!passages.length) {
+    if (owner.status !== 'owner') return null;
+    return (
+      <p className={s.noPassage}>
+        <Pencil />
+        서평을 고칠 때 마음에 드는 구절을 고르고 색연필로 칠하면, 이 자리에 한 구절씩 나옵니다. 이 안내는 나에게만 보입니다.
+      </p>
+    );
+  }
+  const now = order[at];
+  return (
+    <section className={s.passages} aria-label="마음에 드는 구절" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
+      <div className={s.deck}>
+        {passages.map((p, i) => (
+          <figure key={i === now ? `${i}-now` : i} className={clsx(s.passage, i === now && s.now)} inert={i !== now} aria-hidden={i !== now}>
+            <blockquote>
+              {i === now ? <HandMark kind="shade" seed={p.text}>{lineBreaks(p.text)}</HandMark> : lineBreaks(p.text)}
+            </blockquote>
+            <figcaption>
+              <Link href={p.href} data-ph="book_passage">
+                {[p.title, p.author, p.page && `${p.page}쪽`].filter(Boolean).join(', ')} <span aria-hidden="true">↗</span>
+              </Link>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      {many && (
+        <button type="button" className={s.another} onClick={() => setAt((i) => (i + 1) % order.length)}>
+          <Pencil />
+          다른 구절
+        </button>
+      )}
+    </section>
+  );
+}

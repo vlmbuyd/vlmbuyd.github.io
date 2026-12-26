@@ -3,6 +3,7 @@
 import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { underlinePath } from '@/lib/handmark';
 import type { Book } from '@/lib/books';
+import { TurnButton } from './ReadingBook';
 import s from './library.module.css';
 
 const filters = [
@@ -33,6 +34,7 @@ export default function BookList({ counts, ...books }: Props) {
     <>
       <div className={s.bookHeading}>
         <h2>독서 기록</h2>
+        <TurnButton />
         <div role="group" aria-label="독서 상태" className={s.tabs}>
           {filters.map(({ status, label }) => (
             <button type="button" key={status} data-ph="book_filter" data-ph-status={status} aria-pressed={selected === status} onClick={() => choose(status)}>

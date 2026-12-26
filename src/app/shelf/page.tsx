@@ -8,14 +8,19 @@ import FilmNight from '@/components/FilmNight';
 import BookCover from '@/components/BookCover';
 import { getBooks, type Book } from '@/lib/books';
 import { getPosts, getSeries } from '@/lib/content';
+import { shadedPassages } from '@/lib/passages';
+import { readingInsights } from '@/lib/reading';
 import { newestStudyFirst, personalSeries, recentFirst, seriesStatus, SHELF_PREVIEW, volumeNumber } from '@/lib/shelf';
 import { vars } from '@/lib/css';
 import Shelves from './Shelves';
+import AllBooks, { type Volume as ShelfVolume } from './AllBooks';
 import BookList from './BookList';
 import HangingSpider from './HangingSpider';
 import IntroNote from './IntroNote';
 import ShelfIntro from './ShelfIntro';
 import SisyphusArt from './SisyphusArt';
+import ReadingBook from './ReadingBook';
+import type { Passage } from './Passages';
 import JournalRail, { type RailEntry } from './JournalRail';
 import ReviewCards from './ReviewCards';
 import Volume from './Volume';
@@ -90,8 +95,9 @@ export default function ShelfPage() {
     </>
   );
 
+  const rails = new Map(books.map((b) => [b.id, bookEntry(b)]));
   const bookRail = (status: Book['status']) => [
-    <JournalRail key={status} kind="book" noun="책" track="book_open" entries={books.filter((b) => b.status === status).map(bookEntry)} />,
+    <JournalRail key={status} kind="book" noun="책" track="book_open" entries={books.filter((b) => b.status === status).map((b) => rails.get(b.id)!)} />,
   ];
 
   const introLines = (
@@ -110,6 +116,7 @@ export default function ShelfPage() {
       {introLines}
     </IntroNote>
   );
+  const introAgain = [1, 2, 3, 4].map((n) => <p key={n}>{lineBreaks(copy['/shelf'][`서평과 감상평 ${n}` as '서평과 감상평 1'])}</p>);
   const stickers = (
     <span className={s.artPair} aria-hidden="true">
       {/* 보내 준 문장 그림과 머리띠 사진의 윤곽을 따라 블로그 낙서 결(분필 같은 연필 선, 거친 칠)로 다시 그린 그림.
@@ -125,13 +132,40 @@ export default function ShelfPage() {
     </IntroNote>
   );
 
-  const records = (
+  // 전체 보기: 다 읽은 책은 다 읽은 때, 읽는 중인 책은 읽기 시작한 때로 늦은 것부터 꽂습니다. 책 감상 글도 한 권으로 함께 꽂습니다.
+  const at = (b: Book) => (b.status === 'reading' ? b.started : b.finished) ?? b.when.replace('.', '-');
+  const volumes: ShelfVolume[] = [
+    ...books.map((b) => {
+      const when = b.status === 'reading' && b.started ? b.started.slice(0, 7).replace('-', '.') + '부터' : b.when;
+      return { at: at(b), id: b.id, href: `/shelf/books/${b.id}`, title: b.title, status: b.status, year: at(b).slice(0, 4), when, cover: rails.get(b.id)!.picture };
+    }),
+    ...bookReviews.map((p) => {
+      const day = p.data.date.toISOString().slice(0, 10);
+      const title = p.data.review!.title;
+      const cover = <BookCover id={p.id} title={title} color={p.data.color ?? 'oat'} />;
+      return { at: day, id: p.id, href: `/posts/${p.id}`, title, status: 'finished' as const, year: day.slice(0, 4), when: day.slice(0, 7).replace('-', '.'), cover };
+    }),
+  ]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .map(({ at: _, ...v }) => v);
+  const passages: Passage[] = [
+    ...books.flatMap((b) =>
+      b.blocks.flatMap((block) =>
+        block.type === 'heading' ? [] : shadedPassages(block.paras.join('\n\n')).map((text) => ({ text, title: b.title, author: b.author, href: `/shelf/books/${b.id}`, page: block.type === 'quote' ? block.page.replace(/p/g, '') : undefined })),
+      ),
+    ),
+    ...bookReviews.flatMap((p) => shadedPassages(p.body).map((text) => ({ text, title: p.data.review!.title, href: `/posts/${p.id}` }))),
+  ];
+  const insights = readingInsights(books.map((b) => ({ id: b.id, title: b.coverTitle, author: b.author, status: b.status, year: at(b).slice(0, 4), stars: b.stars, categories: b.categories })));
+
+  const front = (
     <>
       {recordsIntro}
       <BookList finished={bookRail('finished')} reading={bookRail('reading')} counts={{ finished: books.filter((b) => b.status === 'finished').length, reading: books.filter((b) => b.status === 'reading').length }} />
       {bookReviews.length > 0 && <JournalRail noun="서평" entries={bookReviews.map(journalEntry)} />}
     </>
   );
+  const records = <ReadingBook front={front} all={<AllBooks volumes={volumes} insights={insights} passages={passages} intro={introAgain} />} />;
 
   const reviewsPanel = (
     <>

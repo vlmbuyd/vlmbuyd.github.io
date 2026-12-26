@@ -132,7 +132,7 @@ export function getBooks(): Book[] {
         blocks,
         quoteCount: quotes.length,
         lastMarkedPage: Math.max(0, ...quotes.flatMap((q) => q.page.match(/\d+/g) ?? []).map(Number)),
-        firstQuote: quotes.find((q) => q.paras.join('').length > 30)?.paras.join(' ').replace(/\*\*/g, ''),
+        firstQuote: quotes.find((q) => q.paras.join('').length > 30)?.paras.join(' ').replace(/\*\*|\{\{|\}\}|==/g, ''),
         buy: bookSearchUrl(title),
       } satisfies Book;
     })
