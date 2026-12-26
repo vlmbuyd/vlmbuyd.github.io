@@ -1,7 +1,7 @@
 ---
 title: "여행의 이유"
 author: 김영하
-status: reading
+status: part
 started: 2024-03-23
 color: sage
 format: 종이책

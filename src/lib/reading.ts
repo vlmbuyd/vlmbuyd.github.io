@@ -35,12 +35,9 @@ export function readingInsights(all: Reading[]): Piece[][] {
   if (done) lines.push(['최근에는 ', ...named(done, now ? '다 읽었고, 지금은 ' : '다 읽었습니다.'), ...(now ? named(now, '읽고 있습니다.') : [])]);
   else if (now) lines.push(['지금은 ', ...named(now, '읽고 있습니다.')]);
 
-  // 새 책의 절반 넘게 한 계절에 몰려 있을 때, 읽는 중인 책이 여러 권일 때만 버릇으로 적습니다.
+  // 새 책의 절반 넘게 한 계절에 몰려 있을 때만 버릇으로 적습니다. 끝까지 읽지 않은 책이 많다고 함께 읽는다고 적지 않습니다.
   const starts = all.flatMap((b) => (b.started ? [SEASONS[Math.floor((Number(b.started.slice(5, 7)) % 12) / 3)]] : []));
   const [season] = tally(starts);
-  const seasonal = season?.[1] >= 4 && season[1] * 2 > starts.length;
-  const many = all.filter((b) => b.status === 'reading').length >= 3;
-  if (seasonal) lines.push([{ text: season[0] }, `에 새 책을 가장 많이 펼치${many ? '고, 여러 권을 함께 읽는 편' : '는 편'}입니다.`]);
-  else if (many) lines.push(['여러 권을 함께 펼쳐 두고 읽는 편입니다.']);
+  if (season?.[1] >= 4 && season[1] * 2 > starts.length) lines.push([{ text: season[0] }, '에 새 책을 가장 많이 펼치는 편입니다.']);
   return lines;
 }

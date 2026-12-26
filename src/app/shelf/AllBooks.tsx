@@ -9,6 +9,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { vars } from '@/lib/css';
 import { underlinePath } from '@/lib/handmark';
 import type { Book } from '@/lib/books';
+import { BOOK_STATUS, statusLabel, type BookStatus } from '@/lib/bookStatus';
 import type { Piece } from '@/lib/reading';
 import IntroDrop from './IntroDrop';
 import Passages, { type Passage } from './Passages';
@@ -16,15 +17,11 @@ import { TurnBack } from './ReadingBook';
 import lib from './library.module.css';
 import s from './reading.module.css';
 
-/** year 는 다 읽은 책이면 다 읽은 해, 읽는 중인 책이면 읽기 시작한 해 */
+/** year 는 다 읽은 책이면 다 읽은 해, 아니면 펼친 해 */
 export type Volume = Pick<Book, 'id' | 'status' | 'title'> & { year: string; href: string; when: string; cover: ReactNode };
 
-const STATUS = [
-  { id: 'all', label: '전체' },
-  { id: 'reading', label: '읽는 중' },
-  { id: 'finished', label: '완독' },
-] as const;
-type Status = (typeof STATUS)[number]['id'];
+type Status = 'all' | BookStatus;
+const STATUS: { id: Status; label: string }[] = [{ id: 'all', label: '전체' }, ...BOOK_STATUS];
 
 type Props = { volumes: Volume[]; insights: Piece[][]; passages: Passage[]; intro: ReactNode };
 
@@ -85,7 +82,7 @@ export default function AllBooks({ volumes, insights, passages, intro }: Props) 
 
         <div className={s.filters}>
           <div role="group" aria-label="독서 상태" className={lib.tabs}>
-            {STATUS.map(({ id, label }) => (
+            {STATUS.filter(({ id }) => volumes.some((v) => inStatus(v, id))).map(({ id, label }) => (
               <button type="button" key={id} aria-pressed={status === id} onClick={() => choose(id, year)} data-ph="book_filter" data-ph-status={id}>
                 {label} <small>{volumes.filter((v) => inStatus(v, id)).length}권</small>
                 {stroke(id)}
@@ -122,7 +119,7 @@ export default function AllBooks({ volumes, insights, passages, intro }: Props) 
                       <Link className={lib.item} href={v.href} aria-label={v.title} data-ph="book_open" style={vars({ '--order': Math.min(shown.indexOf(v), 12) })}>
                         {v.cover}
                         <div className={lib.detail}>
-                          <strong>{v.status === 'reading' ? '읽는 중' : '완독'}</strong>
+                          <strong>{statusLabel(v.status)}</strong>
                           <span>{v.when}</span>
                         </div>
                       </Link>

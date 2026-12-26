@@ -7,6 +7,7 @@ import Doodle from '@/components/Doodle';
 import FilmNight from '@/components/FilmNight';
 import BookCover from '@/components/BookCover';
 import { getBooks, type Book } from '@/lib/books';
+import { BOOK_STATUS, readAt, readWhen } from '@/lib/bookStatus';
 import { getPosts, getSeries } from '@/lib/content';
 import { shadedPassages } from '@/lib/passages';
 import { readingInsights } from '@/lib/reading';
@@ -34,13 +35,12 @@ export const metadata: Metadata = {
 };
 
 function bookEntry(b: Book): RailEntry {
-  const period = b.status === 'reading' && b.started ? b.started.slice(0, 7).replace('-', '.') + '부터' : b.when;
   return {
     id: b.id,
     href: `/shelf/books/${b.id}`,
     title: b.title,
     excerpt: b.line,
-    meta: [b.author, period, b.quoteCount ? '밑줄 ' + b.quoteCount + '곳' : ''].filter(Boolean),
+    meta: [b.author, readWhen(b), b.quoteCount ? '밑줄 ' + b.quoteCount + '곳' : ''].filter(Boolean),
     picture: <BookCover id={b.id} title={b.coverTitle} author={b.author} color={b.color} />,
   };
 }
@@ -96,9 +96,10 @@ export default function ShelfPage() {
   );
 
   const rails = new Map(books.map((b) => [b.id, bookEntry(b)]));
-  const bookRail = (status: Book['status']) => [
-    <JournalRail key={status} kind="book" noun="책" track="book_open" entries={books.filter((b) => b.status === status).map((b) => rails.get(b.id)!)} />,
-  ];
+  const bookLists = BOOK_STATUS.flatMap(({ id, label }) => {
+    const entries = books.filter((b) => b.status === id).map((b) => rails.get(b.id)!);
+    return entries.length ? [{ id, label, count: entries.length, rail: <JournalRail kind="book" noun="책" track="book_open" entries={entries} /> }] : [];
+  });
 
   const introLines = (
     <>
@@ -132,13 +133,9 @@ export default function ShelfPage() {
     </IntroNote>
   );
 
-  // 전체 보기: 다 읽은 책은 다 읽은 때, 읽는 중인 책은 읽기 시작한 때로 늦은 것부터 꽂습니다. 책 감상 글도 한 권으로 함께 꽂습니다.
-  const at = (b: Book) => (b.status === 'reading' ? b.started : b.finished) ?? b.when.replace('.', '-');
+  // 전체 보기: 다 읽은 책은 다 읽은 때, 아닌 책은 펼친 때로 늦은 것부터 꽂습니다. 책 감상 글도 한 권으로 함께 꽂습니다.
   const volumes: ShelfVolume[] = [
-    ...books.map((b) => {
-      const when = b.status === 'reading' && b.started ? b.started.slice(0, 7).replace('-', '.') + '부터' : b.when;
-      return { at: at(b), id: b.id, href: `/shelf/books/${b.id}`, title: b.title, status: b.status, year: at(b).slice(0, 4), when, cover: rails.get(b.id)!.picture };
-    }),
+    ...books.map((b) => ({ at: readAt(b), id: b.id, href: `/shelf/books/${b.id}`, title: b.title, status: b.status, year: readAt(b).slice(0, 4), when: readWhen(b), cover: rails.get(b.id)!.picture })),
     ...bookReviews.map((p) => {
       const day = p.data.date.toISOString().slice(0, 10);
       const title = p.data.review!.title;
@@ -161,7 +158,7 @@ export default function ShelfPage() {
   const front = (
     <>
       {recordsIntro}
-      <BookList finished={bookRail('finished')} reading={bookRail('reading')} counts={{ finished: books.filter((b) => b.status === 'finished').length, reading: books.filter((b) => b.status === 'reading').length }} />
+      <BookList lists={bookLists} />
       {bookReviews.length > 0 && <JournalRail noun="서평" entries={bookReviews.map(journalEntry)} />}
     </>
   );

@@ -1,7 +1,7 @@
 ---
 title: "명상록"
 author: 마르쿠스 아우렐리우스
-status: reading
+status: part
 started: 2023-03-03
 color: lavender
 format: 전자책

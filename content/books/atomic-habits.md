@@ -1,7 +1,7 @@
 ---
 title: "아주 작은 습관의 힘"
 author: 제임스 클리어
-status: reading
+status: part
 started: 2023-09-03
 color: ochre
 format: 종이책

@@ -1,7 +1,7 @@
 ---
 title: "도둑맞은 집중력"
 author: 요한 하리
-status: reading
+status: part
 started: 2024-02-14
 color: blue
 format: 종이책

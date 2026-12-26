@@ -2,30 +2,32 @@
 
 import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { underlinePath } from '@/lib/handmark';
-import type { Book } from '@/lib/books';
+import type { BookStatus } from '@/lib/bookStatus';
 import { TurnButton } from './ReadingBook';
 import s from './library.module.css';
 
-const filters = [
-  { status: 'finished', label: '완독' },
-  { status: 'reading', label: '읽는 중' },
-] as const;
+type Props = { lists: { id: BookStatus; label: string; count: number; rail: ReactNode }[] };
 
-type Props = Record<Book['status'], ReactNode[]> & { counts?: Record<Book['status'], number> };
-
-export default function BookList({ counts, ...books }: Props) {
-  const [selected, setSelected] = useState<Book['status']>('finished');
+export default function BookList({ lists }: Props) {
+  const first = lists[0]?.id ?? 'finished';
+  const [selected, setSelected] = useState<BookStatus>(first);
   useLayoutEffect(() => {
-    const sync = () => setSelected(new URLSearchParams(location.search).get('books') === 'reading' ? 'reading' : 'finished');
+    const sync = () => {
+      const asked = new URLSearchParams(location.search).get('books');
+      // 예전에는 끝까지 읽지 않은 책을 books=reading 으로 열었습니다.
+      const id = asked === 'reading' && !lists.some((x) => x.id === 'reading') ? 'part' : asked;
+      setSelected(lists.find((x) => x.id === id)?.id ?? first);
+    };
     sync();
     window.addEventListener('popstate', sync);
     return () => window.removeEventListener('popstate', sync);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function choose(status: Book['status']) {
+  function choose(status: BookStatus) {
     const url = new URL(location.href);
-    if (status === 'reading') url.searchParams.set('books', status);
-    else url.searchParams.delete('books');
+    if (status === first) url.searchParams.delete('books');
+    else url.searchParams.set('books', status);
     history.replaceState(null, '', url);
     setSelected(status);
   }
@@ -36,9 +38,9 @@ export default function BookList({ counts, ...books }: Props) {
         <h2>독서 기록</h2>
         <TurnButton />
         <div role="group" aria-label="독서 상태" className={s.tabs}>
-          {filters.map(({ status, label }) => (
+          {lists.map(({ id: status, label, count }) => (
             <button type="button" key={status} data-ph="book_filter" data-ph-status={status} aria-pressed={selected === status} onClick={() => choose(status)}>
-              {label} <small>{counts?.[status] ?? books[status].length}권</small>
+              {label} <small>{count}권</small>
               <svg className={s.stroke} viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
                 <path d={underlinePath(status)} pathLength={1} />
               </svg>
@@ -46,9 +48,9 @@ export default function BookList({ counts, ...books }: Props) {
           ))}
         </div>
       </div>
-      {filters.map(({ status }) => (
-        <div className={counts ? s.bookRail : s.books} key={status} hidden={selected !== status}>
-          {books[status]}
+      {lists.map(({ id, rail }) => (
+        <div className={s.bookRail} key={id} hidden={selected !== id}>
+          {rail}
         </div>
       ))}
     </>

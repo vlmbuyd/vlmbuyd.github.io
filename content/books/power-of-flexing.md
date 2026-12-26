@@ -1,7 +1,7 @@
 ---
 title: "유연함의 힘"
 author: 수잔 애쉬포드
-status: reading
+status: part
 started: 2026-02-26
 color: sky
 format: 종이책

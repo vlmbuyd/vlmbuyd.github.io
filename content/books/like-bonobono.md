@@ -1,7 +1,7 @@
 ---
 title: 보노보노처럼 살다니 다행이야
 author: 김신회
-status: reading
+status: part
 when: '2022.08'
 color: sky
 categories: [에세이]

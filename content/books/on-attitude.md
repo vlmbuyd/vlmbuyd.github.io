@@ -1,7 +1,7 @@
 ---
 title: "태도에 관하여"
 author: 임경선
-status: reading
+status: part
 started: 2025-05-19
 color: rose
 format: 종이책

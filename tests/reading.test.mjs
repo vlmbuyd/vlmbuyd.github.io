@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readAt, readWhen, toStatus } from '../src/lib/bookStatus.ts';
 import { josa } from '../src/lib/josa.ts';
 import { shadedPassages } from '../src/lib/passages.ts';
 import { readingInsights } from '../src/lib/reading.ts';
@@ -33,11 +34,18 @@ test('기록에 있는 것만 짧은 문장으로 적는다', () => {
 });
 
 test('요즘 읽은 책과 읽는 버릇을 적는다', () => {
-  const read = (title, started, finished) => book('', [], { title, started, finished, status: finished ? 'finished' : 'reading' });
-  const list = [read('불안', '2023-03-07', '2023-03-20'), read('어린 왕자', '2026-12-23', '2026-12-24'), read('명상록', '2023-03-03'), read('유연함의 힘', '2026-04-26'), read('습관', '2023-05-01')];
-  assert.deepEqual(say(readingInsights(list)), ['최근에는 『어린 왕자』를 다 읽었고, 지금은 『유연함의 힘』을 읽고 있습니다.', '봄에 새 책을 가장 많이 펼치고, 여러 권을 함께 읽는 편입니다.']);
-  assert.deepEqual(say(readingInsights(list.slice(0, 2))), ['최근에는 『어린 왕자』를 다 읽었습니다.']);
-  assert.deepEqual(say(readingInsights(list.slice(2))), ['지금은 『유연함의 힘』을 읽고 있습니다.', '여러 권을 함께 펼쳐 두고 읽는 편입니다.']);
+  const read = (title, status, started, finished) => book('', [], { title, status, started, finished });
+  const list = [read('불안', 'finished', '2023-03-07', '2023-03-20'), read('어린 왕자', 'finished', '2026-12-23', '2026-12-24'), read('명상록', 'part', '2023-03-03'), read('유연함의 힘', 'part', '2026-04-26'), read('습관', 'part', '2023-05-01')];
+  // 끝까지 읽지 않은 책을 지금 읽고 있다고 적지 않는다.
+  assert.deepEqual(say(readingInsights(list)), ['최근에는 『어린 왕자』를 다 읽었습니다.', '봄에 새 책을 가장 많이 펼치는 편입니다.']);
+  assert.deepEqual(say(readingInsights([...list.slice(0, 2), read('명상록', 'reading', '2026-12-25')])), ['최근에는 『어린 왕자』를 다 읽었고, 지금은 『명상록』을 읽고 있습니다.']);
+  assert.deepEqual(say(readingInsights(list.slice(2))), []);
+});
+
+test('책의 상태와 때', () => {
+  assert.deepEqual(['done', 'part', 'reading', undefined].map(toStatus), ['finished', 'part', 'reading', 'finished']);
+  const b = { started: '2026-02-26', when: '' };
+  assert.deepEqual([readWhen({ ...b, status: 'part' }), readWhen({ ...b, status: 'reading' }), readAt({ ...b, status: 'part' })], ['2026.02', '2026.02부터', '2026-02-26']);
 });
 
 test('두드러지는 작가나 갈래가 없으면 적지 않는다', () => {

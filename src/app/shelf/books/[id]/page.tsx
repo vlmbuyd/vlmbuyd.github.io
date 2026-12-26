@@ -8,6 +8,7 @@ import PageTurner from './PageTurner';
 import ReadingFlow from './ReadingFlow';
 import TocRail from '@/components/TocRail';
 import { getBook, getBooks, paraHtml, type BookBlock } from '@/lib/books';
+import { statusLabel } from '@/lib/bookStatus';
 import { vars } from '@/lib/css';
 import { underlineImage } from '@/lib/handmark';
 import s from '../../shelf.module.css';
@@ -37,7 +38,7 @@ export default async function BookPage({ params }: Params) {
   const i = books.findIndex((b) => b.id === id);
   if (i < 0) notFound();
   const b = books[i];
-  const reading = b.status === 'reading';
+  const unfinished = b.status !== 'finished';
   const prev = books[i - 1];
   const next = books[i + 1];
 
@@ -64,8 +65,8 @@ export default async function BookPage({ params }: Params) {
       flush();
       sections.push({ id: `sec-${k}`, title: r.block.text, entries: [] });
     } else if (r.block.type === 'quote') {
-      // 읽는 중인 책은 이전에 발급한 구절 주소를 유지한다.
-      if (reading && rendered[k + 1]?.block.type === 'mine') flush();
+      // 끝까지 읽지 않은 책은 이전에 발급한 구절 주소를 유지한다.
+      if (unfinished && rendered[k + 1]?.block.type === 'mine') flush();
       pending.push(r);
     } else if (r.html.length > 0) flush(r);
   });
@@ -91,7 +92,7 @@ export default async function BookPage({ params }: Params) {
           <BookCover id={b.id} title={b.coverTitle} author={b.author} color={b.color} />
         </div>
         <div className={s.info} data-reveal="">
-          <Link href={reading ? '/shelf/?books=reading#records' : '/shelf/#records'} className={clsx('eyebrow', s.back)}>
+          <Link href={unfinished ? `/shelf/?books=${b.status}#records` : '/shelf/#records'} className={clsx('eyebrow', s.back)}>
             ← 서평
           </Link>
           <div className={s.bookTitle}>
@@ -122,7 +123,7 @@ export default async function BookPage({ params }: Params) {
             </a>
           </div>
           <p className={s.meta}>
-            {reading && <span className="accent">읽는 중</span>}
+            {unfinished && <span className="accent">{statusLabel(b.status)}</span>}
             <span data-page-field="author">{b.author}</span>
             <span>{[...b.categories, b.format].filter(Boolean).join(' / ')}</span>
             {b.stars > 0 && (
@@ -135,10 +136,10 @@ export default async function BookPage({ params }: Params) {
           {b.line && <p className={s.line} data-page-field="line">{lineBreaks(b.line)}</p>}
           <dl className={s.stats}>
             <div>
-              <dt>{!b.started && !b.finished ? '읽은 때' : reading ? '읽기 시작' : b.started && b.finished ? '읽은 기간' : '완독일'}</dt>
-              <dd data-page-field={!b.started && !b.finished && b.when ? 'when' : undefined}>{reading ? dateLabel(b.started) || b.when : period}</dd>
+              <dt>{!b.started && !b.finished ? '읽은 때' : unfinished ? '펼친 날' : b.started && b.finished ? '읽은 기간' : '완독일'}</dt>
+              <dd data-page-field={!b.started && !b.finished && b.when ? 'when' : undefined}>{unfinished ? dateLabel(b.started) || b.when : period}</dd>
             </div>
-            {reading && b.lastMarkedPage > 0 && (
+            {unfinished && b.lastMarkedPage > 0 && (
               <div>
                 <dt>마지막 밑줄</dt>
                 <dd>{b.lastMarkedPage}쪽</dd>
@@ -148,7 +149,7 @@ export default async function BookPage({ params }: Params) {
               <dt>밑줄</dt>
               <dd>{b.quoteCount}곳</dd>
             </div>
-            {(!reading || mineCount > 0) && (
+            {(!unfinished || mineCount > 0) && (
               <div>
                 <dt>메모</dt>
                 <dd>{mineCount}편</dd>

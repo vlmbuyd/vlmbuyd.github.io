@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
 import { renderInline } from './markdown';
+import { BOOK_STATUS, readAt, toStatus, type BookStatus } from './bookStatus';
 
 export type BookBlock =
   | { type: 'heading'; text: string }
@@ -21,7 +22,7 @@ export type Book = {
   title: string;
   coverTitle: string;
   author: string;
-  status: 'reading' | 'finished';
+  status: BookStatus;
   when: string;
   started?: string;
   finished?: string;
@@ -103,6 +104,8 @@ export function parseBody(body: string): BookBlock[] {
 
 let cache: Book[] | undefined;
 
+const order = (b: Book) => BOOK_STATUS.findIndex((x) => x.id === b.status);
+
 export function getBooks(): Book[] {
   if (cache) return cache;
   const files = fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.endsWith('.md')) : [];
@@ -117,7 +120,7 @@ export function getBooks(): Book[] {
         title,
         coverTitle: String(data.coverTitle ?? title),
         author: String(data.author ?? ''),
-        status: data.status === 'reading' ? 'reading' : 'finished',
+        status: toStatus(data.status),
         // 다 읽은 날만 적은 책도 서재에서 언제 읽었는지 보이게 연월을 채웁니다.
         when: String(data.when ?? (day(data.finished) ?? '').slice(0, 7).replace('-', '.')),
         started: day(data.started),
@@ -137,10 +140,8 @@ export function getBooks(): Book[] {
       } satisfies Book;
     })
     .sort((a, b) => {
-      if (a.status !== b.status) return a.status === 'reading' ? 1 : -1;
-      // 날짜까지 남지 않은 책은 `when` 의 연월로 차례를 정합니다.
-      const at = (x: Book) => (x.status === 'reading' ? x.started : x.finished) ?? x.when.replace('.', '-');
-      return at(b).localeCompare(at(a));
+      if (a.status !== b.status) return order(a) - order(b);
+      return readAt(b).localeCompare(readAt(a));
     });
   return cache;
 }

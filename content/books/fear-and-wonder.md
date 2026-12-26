@@ -1,7 +1,7 @@
 ---
 title: "모든 멋진 일에는 두려움이 따른다"
 author: 이연
-status: reading
+status: part
 started: 2024-06-27
 color: lavender
 format: 종이책

@@ -2,7 +2,7 @@
 title: "쇼펜하우어 아포리즘 : 당신은 인생이 왜 힘들지 않아야 한다고 생각 하십니까"
 coverTitle: 쇼펜하우어 아포리즘
 author: 아르투어 쇼펜하우어
-status: reading
+status: part
 started: 2024-02-06
 color: oat
 format: 종이책

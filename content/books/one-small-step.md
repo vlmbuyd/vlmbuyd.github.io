@@ -1,7 +1,7 @@
 ---
 title: "아주 작은 반복의 힘"
 author: 로버트 마우어
-status: reading
+status: part
 started: 2024-03-06
 color: clay
 format: 종이책
