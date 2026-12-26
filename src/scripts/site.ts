@@ -30,7 +30,7 @@ function initReveal() {
     const r = t.getBoundingClientRect();
     if (r.top < window.innerHeight && r.bottom > 0) requestAnimationFrame(() => t.classList.add('is-in'));
     else {
-      if (t.hasAttribute('data-reveal')) t.classList.add('is-below');
+      if (t.matches('[data-reveal], .hand-mark--shade')) t.classList.add('is-below');
       io!.observe(t);
     }
   });

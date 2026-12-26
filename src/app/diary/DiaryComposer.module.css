@@ -112,6 +112,7 @@
   gap: var(--space-1);
 }
 .under { background: var(--diary-underline) center bottom / 100% .4em no-repeat; }
+.shade { background: var(--shade-long) 100% 50% / auto 100% no-repeat; padding-inline: var(--space-1); }
 .circle { background: var(--diary-circle) center / 100% 100% no-repeat; padding: var(--space-1); }
 .tools :global(.hand) { font-size: 22px; line-height: 1; }
 .footer {

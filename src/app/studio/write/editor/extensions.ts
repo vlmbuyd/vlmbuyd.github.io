@@ -2,7 +2,7 @@
  * 글쓰기 편집기의 문서 구조.
  *
  * 블로그 마크다운에 있는 것은 모두 편집기 안에서도 하나의 블록이나 글자 모양으로 들고 다닙니다.
- * 손 밑줄(==), 손 동그라미((( ))), 궁금한 점 상자(> [!question])처럼 블로그에만 있는 것도 여기서 정합니다.
+ * 손 밑줄(==), 손 동그라미((( ))), 색연필 칠({{ }}), 궁금한 점 상자(> [!question])처럼 블로그에만 있는 것도 여기서 정합니다.
  * 편집기가 모르는 HTML은 rawBlock 과 inlineHtml 에 원문 그대로 담아 두었다가 그대로 내보냅니다.
  */
 import { Extension, InputRule, Mark, Node, mergeAttributes, markInputRule, textInputRule, wrappingInputRule, type CommandProps, type Editor } from '@tiptap/react';
@@ -31,6 +31,7 @@ declare module '@tiptap/core' {
       toggleHandUnder: () => ReturnType;
       toggleHandCircle: () => ReturnType;
       toggleHandBracket: () => ReturnType;
+      toggleHandShade: () => ReturnType;
       toggleQuestion: () => ReturnType;
       insertRawBlock: () => ReturnType;
       moveBlock: (dir: -1 | 1) => ReturnType;
@@ -90,6 +91,24 @@ const HandBracket = Mark.create({
   },
   addInputRules() {
     return [markInputRule({ find: /(?<![<\\])<<(?![\s<])([^<>\n]{1,40}?)(?<!\s)>>$/, type: this.type })];
+  },
+});
+
+/** {{이렇게}} 쓰면 글자 뒤를 색연필로 칠합니다. 서평에서 칠한 구절은 서재의 전체 보기에서 한 줄씩 꺼내 보여 줍니다. */
+const HandShade = Mark.create({
+  name: 'handShade',
+  priority: 1110,
+  inclusive: false,
+  parseHTML: () => [{ tag: 'span[data-hand="shade"]' }, { tag: 'span.hand-mark--shade', contentElement: '.hand-mark-text' }],
+  renderHTML: ({ HTMLAttributes }) => ['span', mergeAttributes(HTMLAttributes, { 'data-hand': 'shade', class: 'ed-hand ed-hand--shade' }), 0],
+  addCommands() {
+    return { toggleHandShade: () => ({ commands }) => commands.toggleMark(this.name) };
+  },
+  addKeyboardShortcuts() {
+    return { 'Mod-Shift-e': () => this.editor.commands.toggleHandShade() };
+  },
+  addInputRules() {
+    return [markInputRule({ find: /(?<![{\\])\{\{(?![\s{])([^{}\n]+?)(?<!\s)\}\}$/, type: this.type })];
   },
 });
 
@@ -586,6 +605,7 @@ export function blogExtensions(opts: { placeholder?: string } = {}) {
     HandUnder,
     HandCircle,
     HandBracket,
+    HandShade,
     QuestionCallout,
     Accordion,
     RawBlock,

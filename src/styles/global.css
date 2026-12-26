@@ -540,6 +540,49 @@ main {
   }
 }
 
+/* ── 색연필 칠 (글에서 {{이렇게}} 씁니다) ──
+   글자 뒤 전체를 칠하고, 줄이 바뀌면 줄마다 따로 칠합니다. 줄 앞(.5em)에는 삐죽삐죽한 시작 그림을,
+   그 뒤에는 긴 칠을 오른쪽 끝에 맞춰 깔아 양 끝이 모두 손으로 칠한 듯 끝납니다. 질감은 scripts/paint/shade.py 가 만듭니다.
+   글쓰기 편집기와 페이지 고치기에서 치는 동안에도 같은 칠이 보입니다. */
+:root {
+  --shade-long: url('/textures/shade.webp');
+  --shade-start: url('/textures/shade-start.webp');
+}
+.hand-mark.hand-mark--shade {
+  display: inline;
+  margin: 0;
+  padding: 0;
+}
+:is(.hand-mark--shade > .hand-mark-text, .ed-hand--shade, [contenteditable] [data-ink='shade']) {
+  margin-inline: -0.5em -0.3em;
+  padding: 0.04em 0.3em 0.04em 0;
+  border: 0 solid transparent;
+  border-left-width: 0.5em;
+  background:
+    var(--shade-long) 100% 50% / auto 100% no-repeat padding-box,
+    var(--shade-start) 0 50% / 0.52em 100% no-repeat border-box;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.hand-mark--shade > .hand-mark-text {
+  animation: shade-in 900ms var(--ease) 180ms backwards;
+}
+/* 아직 화면 아래에 있는 칠은 스크롤로 다가갔을 때 긋습니다(src/scripts/site.ts). */
+.hand-mark--shade.is-below:not(.is-in) > .hand-mark-text {
+  animation: none;
+  background-size: auto 100%, 0 100%;
+  background-position: -54em 50%, 0 50%;
+}
+@keyframes shade-in {
+  from {
+    background-size: auto 100%, 0 100%;
+    background-position: -54em 50%, 0 50%;
+  }
+  12% {
+    background-size: auto 100%, 0.52em 100%;
+  }
+}
+
 
 /* 글 카드 그림이 글 머리로 옮겨 가는 전환. 나머지 화면은 짧게 겹쳐 바뀝니다. */
 ::view-transition-group(.thumb-morph) {

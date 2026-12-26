@@ -1302,6 +1302,12 @@
   background: linear-gradient(transparent 78%, var(--accent) 78%, var(--accent) 92%, transparent 92%);
   font-size: 12.5px;
 }
+.bbShade {
+  padding: 1px 4px;
+  background: var(--shade-long) 100% 50% / auto 100% no-repeat;
+  color: var(--text);
+  font-size: 12.5px;
+}
 .bbBracket {
   display: inline-block;
   width: 20px;

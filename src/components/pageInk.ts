@@ -1,5 +1,5 @@
 /**
- * 클릭해서 고치는 칸 안에서 글자에 표시(굵게, 밑줄, 동그라미…)를 입히고 걷습니다.
+ * 클릭해서 고치는 칸 안에서 글자에 표시(굵게, 밑줄, 동그라미, 색연필…)를 입히고 걷습니다.
  * 칸 안의 글을 '글자 하나와 그 표시'의 줄로 풀었다가 다시 그리므로, 표시를 넘나들며 골라도 어긋나지 않습니다.
  */
 import { MARKS, bit, nestInk, readInk, writeInk, type Ink, type Mark } from '@/lib/inlineMarks';
@@ -19,7 +19,7 @@ function markOf(el: Element) {
   if (own) return bit(own);
   if (el.matches('strong')) return bit('bold');
   if (el.matches('del')) return bit('strike');
-  const kind = (['under', 'circle', 'bracket'] as const).find(k => el.classList.contains('hand-mark--' + k));
+  const kind = (['under', 'circle', 'bracket', 'shade'] as const).find(k => el.classList.contains('hand-mark--' + k));
   return kind ? bit(kind) : 0;
 }
 
@@ -124,6 +124,7 @@ const TYPED: [Mark, RegExp][] = [
   ['under', /(?<!=)==(?![\s=])([^=\n]+?)(?<!\s)==$/],
   ['circle', /\(\((?![\s(])([^()\n]{1,24}?)(?<!\s)\)\)$/],
   ['bracket', /<<(?![\s<])([^<>\n]{1,40}?)(?<!\s)>>$/],
+  ['shade', /\{\{(?![\s{])([^{}\n]+?)(?<!\s)\}\}$/],
 ];
 
 export function inkInput(input: HTMLElement, changed: () => void) {
@@ -282,7 +283,7 @@ export function inkInput(input: HTMLElement, changed: () => void) {
   input.addEventListener('input', e => {
     const { isComposing, inputType, data } = e as InputEvent;
     if (isComposing) return;
-    if (inputType === 'insertText' && data && /[=)>*]$/.test(data)) typed();
+    if (inputType === 'insertText' && data && /[=)>*}]$/.test(data)) typed();
     record(inputType === 'insertText' ? 'type' : inputType?.startsWith('delete') ? 'delete' : '');
   });
   input.addEventListener('compositionend', () => record('type'));

@@ -23,6 +23,7 @@ type Tools = { x: number; top: number; bottom: number; on: Mark[] };
 const TOOLS: { mark: Mark; label: string; key?: string; sign: string }[] = [
   { mark: 'bold', label: '굵게', key: 'B', sign: 'B' },
   { mark: 'strike', label: '취소선', key: '⇧S', sign: 'S' },
+  { mark: 'shade', label: '색연필로 칠하기', key: '⇧E', sign: '색연필' },
   { mark: 'under', label: '손 밑줄', key: '⇧H', sign: '밑줄' },
   { mark: 'circle', label: '동그라미', key: '⇧O', sign: '' },
   { mark: 'bracket', label: '낫표 (작품 이름)', sign: '' },
@@ -412,7 +413,7 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
   } };
 }
 
-const SHORTCUTS: Record<string, Mark> = { b: 'bold', 'shift+s': 'strike', 'shift+h': 'under', 'shift+o': 'circle' };
+const SHORTCUTS: Record<string, Mark> = { b: 'bold', 'shift+s': 'strike', 'shift+h': 'under', 'shift+o': 'circle', 'shift+e': 'shade' };
 
 /** 누른 칸 바로 옆에 링크나 표시가 이어지는지. 줄이 이미 나뉘어 있으면 이어진 것이 아닙니다. */
 function flows(el: HTMLElement, side: 'previousSibling' | 'nextSibling') {

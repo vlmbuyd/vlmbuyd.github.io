@@ -26,7 +26,7 @@ function locate(source: string, raw: string, cursor: number, end: number) {
   return { start, end: cursor };
 }
 
-const marks: Record<string, Mark> = { strong: 'bold', cjkStrong: 'bold', del: 'strike', handUnder: 'under', handCircle: 'circle', handBracket: 'bracket' };
+const marks: Record<string, Mark> = { strong: 'bold', cjkStrong: 'bold', del: 'strike', handUnder: 'under', handCircle: 'circle', handBracket: 'bracket', handShade: 'shade' };
 const isPage = (raw: string) => /^\*\*\d[\dp~\-,]*\*\*$/.test(raw); // 서평의 인용 쪽수
 
 /** 글자와 표시로만 된 문단이면 표시까지 함께 읽습니다. 링크, 코드, 사진이 섞였으면 null 입니다. */
@@ -152,7 +152,8 @@ export function markdownPieces(value: string, blocks = false): Piece[] {
         case 'del':
         case 'handUnder':
         case 'handCircle':
-        case 'handBracket': {
+        case 'handBracket':
+        case 'handShade': {
           if (ctx.quote && isPage(raw)) break;
           const length = raw[0] === raw[1] && token.type !== 'em' ? 2 : 1;
           inline(start + length, end - length);

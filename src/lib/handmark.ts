@@ -1,11 +1,12 @@
 /**
- * 손으로 그은 밑줄, 동그라미, 낫표.
+ * 손으로 그은 밑줄, 동그라미, 낫표와 색연필 칠.
  * 글에서 ==이렇게== 쓰면 삐뚤빼뚤한 밑줄이, ((이렇게)) 쓰면 연필로 두른 동그라미가, <<이렇게>> 쓰면 작품 이름을 감싸는 연필 낫표(「 」)가 회색으로 그려집니다.
+ * {{이렇게}} 쓰면 글자 뒤를 색연필로 칠합니다. 여러 줄에 걸쳐도 줄마다 칠해지도록 선이 아니라 질감 그림(public/textures/shade.webp)을 깝니다(global.css).
  * 같은 문장에는 늘 같은 선이 나오도록 글자로 씨앗을 정해, 새로 고쳐도 모양이 바뀌지 않습니다.
  */
 import { rng } from '@ds/visuals/hash';
 
-export type HandMarkKind = 'under' | 'circle' | 'bracket';
+export type HandMarkKind = 'under' | 'circle' | 'bracket' | 'shade';
 
 const f = (n: number) => Math.round(n * 10) / 10;
 
@@ -56,6 +57,7 @@ function bracketHtml(inner: string, seed: string) {
 /** 마크다운에서 쓰는 HTML 조각. inner 는 이미 HTML로 바뀐 글자입니다. */
 export function handMarkHtml(kind: HandMarkKind, inner: string, seed: string) {
   if (kind === 'bracket') return bracketHtml(inner, seed);
+  if (kind === 'shade') return `<span class="hand-mark hand-mark--shade" data-draw><span class="hand-mark-text">${inner}</span></span>`;
   const d = kind === 'under' ? underlinePath(seed) : circlePath(seed);
   const box = kind === 'under' ? '0 0 100 12' : '0 0 120 60';
   return `<span class="hand-mark hand-mark--${kind}" data-draw><span class="hand-mark-text">${inner}</span><svg class="hand-mark-line" viewBox="${box}" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="draw" pathLength="1" d="${d}"/></svg></span>`;

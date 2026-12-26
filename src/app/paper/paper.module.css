@@ -380,6 +380,12 @@
   text-decoration: underline 1.5px var(--accent);
   text-underline-offset: 3px;
 }
+/* 색연필 칠은 그림이라 종이에서도 그대로 깔립니다. */
+.paper :global(.hand-mark--shade .hand-mark-text) {
+  text-decoration: none;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
 .qa :global(.prose) figure svg {
   max-height: 62mm;
 }

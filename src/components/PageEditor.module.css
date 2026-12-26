@@ -85,6 +85,12 @@
   font-size: 13px;
   background: linear-gradient(transparent 82%, var(--accent) 82%, var(--accent) 94%, transparent 94%);
 }
+.tools [data-mark='shade'] span {
+  padding: 2px 4px;
+  color: var(--text);
+  font-size: 13px;
+  background: var(--shade-long) 100% 50% / auto 100% no-repeat;
+}
 .tools [data-mark='circle'] span {
   width: 22px;
   height: 16px;

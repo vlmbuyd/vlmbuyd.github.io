@@ -22,6 +22,7 @@ function useMarks(editor: Editor) {
       strike: e.isActive('strike'),
       code: e.isActive('code'),
       link: e.isActive('link'),
+      shade: e.isActive('handShade'),
       under: e.isActive('handUnder'),
       circle: e.isActive('handCircle'),
       bracket: e.isActive('handBracket'),
@@ -122,6 +123,9 @@ export function BubbleBar({
           <B on={m.link} label="링크" keys="⌘K" run={() => setLinkOpen(true)}>
             🔗
           </B>
+          <B on={m.shade} label="색연필로 칠하기" keys="⌘⇧E" run={() => editor.chain().focus().toggleHandShade().run()} className={s.bbHand}>
+            <span className={s.bbShade}>색연필</span>
+          </B>
           <B on={m.under} label="손 밑줄" keys="⌘⇧H" run={() => editor.chain().focus().toggleHandUnder().run()} className={s.bbHand}>
             <span className={s.bbUnder}>밑줄</span>
           </B>
@@ -190,6 +194,9 @@ export function MobileBar({ editor, onRevise, onImage }: Pick<Actions, 'onRevise
       </button>
       <button type="button" className={clsx(m.bold && s.on)} onClick={run(() => editor.chain().focus().toggleBold().run())} aria-label="굵게">
         <b>B</b>
+      </button>
+      <button type="button" className={clsx(m.shade && s.on)} onClick={run(() => editor.chain().focus().toggleHandShade().run())} aria-label="색연필로 칠하기">
+        <span className={s.bbShade}>색연필</span>
       </button>
       <button type="button" className={clsx(m.under && s.on)} onClick={run(() => editor.chain().focus().toggleHandUnder().run())} aria-label="손 밑줄">
         <span className={s.bbUnder}>밑줄</span>

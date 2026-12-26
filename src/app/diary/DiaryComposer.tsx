@@ -195,6 +195,7 @@ export default function DiaryComposer({ onClose }: { onClose: () => void }) {
           ) : (
             <div className={s.tools} role="group" aria-label="일기 꾸미기" onMouseDown={e => e.preventDefault()}>
               <button type="button" disabled={busy} onClick={() => mark('**')}><b>굵게</b></button>
+              <button type="button" disabled={busy} onClick={() => mark('{{', '}}')}><span className={s.shade}>색연필</span></button>
               <button type="button" disabled={busy} onClick={() => mark('==')}><span className={s.under}>밑줄</span></button>
               <button type="button" disabled={busy} onClick={() => mark('((', '))')}><span className={s.circle}>동그라미</span></button>
               <button type="button" disabled={busy} onClick={() => mark('P.S. ', '')} className="hand" aria-label="추신 추가">P.S.</button>
