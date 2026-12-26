@@ -4,11 +4,12 @@
  * 퇴고 패널. 넓은 화면에서는 오른쪽에, 휴대폰에서는 아래에서 올라옵니다.
  * 제안마다 지운 말과 더한 말을 보여 주고, 하나씩 받거나 둘 수 있습니다.
  */
+import { useState } from 'react';
 import { useEditorState, type Editor } from '@tiptap/react';
 import clsx from 'clsx';
 import { wordDiff } from '../lib/diff';
 import { MODE_LABEL, type Finding, type Mode } from '../lib/skill';
-import { accept, focusSuggestion, locate, revisionKey, setStatus, clearRevision } from './revision';
+import { accept, focusSuggestion, locate, revisionKey, setStatus, clearRevision, takeBack } from './revision';
 import { keyLabel } from './keys';
 import Choice from './Choice';
 import Workbench, { type WorkbenchResult } from './Workbench';
@@ -51,11 +52,12 @@ export function Suggestions({ editor }: { editor: Editor }) {
       if (!r) return { items: [], focus: undefined };
       return {
         focus: r.focus,
-        items: r.items.map((x) => ({ ...x, found: x.status !== 'pending' || !!locate(editor.state, x, r) })),
+        items: r.items.map(({ undo, ...x }) => ({ ...x, back: !!undo, found: x.status !== 'pending' || !!locate(editor.state, x, r) })),
       };
     },
     equalityFn: (a, b) => JSON.stringify(a) === JSON.stringify(b),
   });
+  const [stuck, setStuck] = useState('');
   const pending = state.items.filter((x) => x.status === 'pending' && x.found);
 
   const acceptAll = () => {
@@ -121,7 +123,17 @@ export function Suggestions({ editor }: { editor: Editor }) {
                 </button>
               </div>
             )}
-            {x.status === 'accepted' && <p className={s.tag}>받았어요</p>}
+            {x.status === 'accepted' && (
+              <div className={s.sugActions}>
+                <p className={s.tag}>받았어요</p>
+                {x.back && (
+                  <button type="button" onClick={() => setStuck(takeBack(view, x.id) ? '' : x.id)}>
+                    되돌리기
+                  </button>
+                )}
+              </div>
+            )}
+            {stuck === x.id && x.status === 'accepted' && <p className={s.hint}>그 뒤에 이 문장을 다시 고쳐서 되돌리지 않았어요.</p>}
             {x.status === 'rejected' && <p className={s.tag}>그대로 뒀어요. 다음 퇴고에서도 이 문장은 지켜요</p>}
             {x.status === 'pending' && !x.found && <p className={s.tag}>글이 바뀌어서 이 자리를 찾지 못했어요</p>}
           </li>

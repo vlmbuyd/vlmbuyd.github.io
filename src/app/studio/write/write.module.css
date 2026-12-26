@@ -2541,12 +2541,226 @@
 .piece dd {
   margin: 0;
 }
+.piece dl > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.piece dl > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.piece dt,
+.piece dl > div > dd {
+  grid-column: 1 / -1;
+}
+.piece dl > div > dd {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+.piece dl > div > dd small {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.piece dl > div > dd.newer {
+  color: var(--text);
+}
+.piece dl > div > :is(button, .hint) {
+  grid-column: 1 / -1;
+  justify-self: start;
+  font-size: 13px;
+}
+.piece[data-meta] {
+  justify-items: stretch;
+}
+.piece[data-meta] > .ghost {
+  justify-self: start;
+}
+.pieceText {
+  width: 100%;
+  max-height: 280px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.pieceActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pieceActions .linkBtn,
+.again,
+.command .linkBtn {
+  font-size: 13px;
+}
+.again {
+  justify-self: start;
+}
+.metaText {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+.metaText > div {
+  display: flex;
+  gap: 10px;
+}
+.metaText dt {
+  flex: none;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--text-3);
+}
+.metaText dd {
+  margin: 0;
+}
+.command {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.command code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12.5px;
+}
+.first {
+  margin-right: auto;
+}
+.dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--text);
+  vertical-align: 2px;
+}
+:global(html[data-desktop]) .onTop.assist {
+  z-index: 82;
+}
+.threads {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.threads li {
+  border-bottom: 1px solid var(--line);
+}
+.threads button {
+  width: 100%;
+  display: grid;
+  gap: 2px;
+  padding: 10px 2px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.threads button:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.threads b {
+  font-weight: 600;
+}
+.threads i {
+  margin-left: 8px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.threads span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+.threads small {
+  color: var(--text-3);
+}
+.threadHead {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.threadHead > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 .composer {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 8px;
   padding: 10px 12px 12px;
   border-top: 1px solid var(--line);
+}
+.context,
+.quickAsks {
+  flex: 1 0 100%;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.context > *,
+.quickAsks button {
+  max-width: 100%;
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface-2, var(--bg-soft));
+  color: var(--text-2);
+  font: 12.5px/1.5 var(--font-sans);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.context > button[aria-pressed='false'] {
+  border-style: dashed;
+  background: none;
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+.context > .pickedChip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 3px;
+}
+.pickedChip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pickedChip button {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-3);
+}
+.quickAsks button {
+  background: none;
+}
+.context button:hover,
+.quickAsks button:hover:not(:disabled) {
+  border-color: var(--text-3);
+  color: var(--text);
 }
 .composer textarea {
   flex: 1;

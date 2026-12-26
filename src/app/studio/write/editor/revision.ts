@@ -5,19 +5,23 @@
  */
 import { Plugin, PluginKey, type EditorState, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
+import { closeHistory } from '@tiptap/pm/history';
 import { Fragment, Node as PMNode } from '@tiptap/pm/model';
 import { Extension } from '@tiptap/react';
 import type { JSONContent } from '@tiptap/core';
+import { sentences } from '../lib/diff';
 import { inlineToMarkdown, markdownToDoc } from '../lib/markdown';
 
 export type Status = 'pending' | 'accepted' | 'rejected' | 'stale';
-export type Suggestion = { id: string; original: string; replacement: string; reason: string; status: Status };
+export type Suggestion = { id: string; original: string; replacement: string; reason: string; status: Status; undo?: Undo };
+/** 받기 전과 뒤의 문단. 그 자리에서 되돌리거나 ⌘Z 로 돌아온 것을 알아보는 데 씁니다. */
+type Undo = { pos: number; before: Fragment; after: Fragment };
 export type RevisionState = { from: number; to: number; items: Suggestion[]; focus?: string };
 
 export const revisionKey = new PluginKey<RevisionState>('revision');
 const EMPTY: RevisionState = { from: 0, to: 0, items: [] };
 
-type Meta = { set: RevisionState } | { status: { id: string; status: Status } } | { focus: string | undefined } | { clear: true };
+type Meta = { set: RevisionState } | { status: { id: string; status: Status; undo?: Undo } } | { focus: string | undefined } | { clear: true };
 
 /* ── 글자 위치 지도 ── */
 
@@ -34,6 +38,9 @@ export function plainOf(md: string) {
   walk(doc);
   return out.replace(/\s+/g, ' ').trim();
 }
+
+/** 문장으로 나눕니다. 마침표가 없는 제목이나 목록 한 줄이 다음 문장에 붙지 않게 줄마다 나눠 봅니다. */
+export const sentencesOf = (md: string) => md.split(/\n+/).flatMap((line) => sentences(plainOf(line)));
 
 type Spot = { pos: number; node: PMNode; text: string; at: number[] };
 
@@ -124,9 +131,30 @@ export function accept(view: EditorView, id: string) {
     setStatus(view, id, 'stale');
     return false;
   }
-  tr.setMeta(revisionKey, { status: { id, status: 'accepted' } } satisfies Meta);
+  const { spot } = locate(view.state, s)!;
+  const undo = { pos: spot.pos, before: spot.node.content, after: tr.doc.nodeAt(spot.pos)!.content };
+  tr.setMeta(revisionKey, { status: { id, status: 'accepted', undo } } satisfies Meta);
   tr.setMeta('revision:accept', s);
-  view.dispatch(tr);
+  // 바로 앞뒤에 쓴 글과 한 번에 되돌아가지 않게 나눕니다.
+  view.dispatch(closeHistory(tr));
+  return true;
+}
+
+/** 받은 제안을 그 자리에서 되돌립니다. 그 문장을 다시 고쳤으면 건드리지 않고 false */
+export function takeBack(view: EditorView, id: string) {
+  const { state } = view;
+  const s = revisionKey.getState(state)?.items.find((x) => x.id === id);
+  if (!s?.undo) return false;
+  const { pos, before, after } = s.undo;
+  const node = pos < state.doc.content.size ? state.doc.nodeAt(pos) : null;
+  // 문단이 받았을 때와 같으면 통째로, 다른 곳을 더 고쳤으면 그 말만 되돌립니다.
+  const tr = node?.content.eq(after)
+    ? state.tr.replaceWith(pos + 1, pos + 1 + after.size, before)
+    : plainOf(s.replacement) ? applySuggestion(state, { ...s, original: s.replacement, replacement: s.original }) : null;
+  if (!tr) return false;
+  tr.setMeta(revisionKey, { status: { id, status: 'pending' } } satisfies Meta);
+  tr.setMeta('revision:back', s);
+  view.dispatch(closeHistory(tr));
   return true;
 }
 
@@ -191,11 +219,21 @@ export const Revision = Extension.create({
             const meta = tr.getMeta(revisionKey) as Meta | undefined;
             let next = prev;
             if (tr.docChanged && prev.items.length) next = { ...prev, from: tr.mapping.map(prev.from, -1), to: tr.mapping.map(prev.to, 1) };
+            if (tr.docChanged && next.items.some((x) => x.undo)) {
+              const undone = !!tr.getMeta('history$');
+              next = { ...next, items: next.items.map((x) => {
+                if (!x.undo) return x;
+                const undo = { ...x.undo, pos: tr.mapping.map(x.undo.pos, -1) };
+                // ⌘Z 로 받기 전 글이 돌아왔으면 다시 고를 수 있게 합니다.
+                const back = undone && x.status === 'accepted' && tr.doc.nodeAt(Math.min(undo.pos, tr.doc.content.size))?.content.eq(undo.before);
+                return back ? { ...x, status: 'pending' as const, undo: undefined } : { ...x, undo };
+              }) };
+            }
             if (!meta) return next;
             if ('clear' in meta) return EMPTY;
             if ('set' in meta) return meta.set;
             if ('focus' in meta) return { ...next, focus: meta.focus };
-            if ('status' in meta) return { ...next, items: next.items.map((x) => (x.id === meta.status.id ? { ...x, status: meta.status.status } : x)) };
+            if ('status' in meta) return { ...next, items: next.items.map((x) => (x.id === meta.status.id ? { ...x, status: meta.status.status, undo: meta.status.undo } : x)) };
             return next;
           },
         },

@@ -17,7 +17,7 @@ const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
 const DOODLES_FILE = 'src/data/doodles.json';
 
 function explain(status: number) {
-  if (status === 401) return '토큰이 만료되었거나 잘못되었어요. 작업실에서 토큰을 다시 연결해 주세요.';
+  if (status === 401) return '토큰이 만료되었거나 잘못되었어요. 설정에서 토큰을 다시 연결해 주세요.';
   if (status === 403 || status === 404) return '이 토큰으로는 저장소에 쓸 수 없어요. Contents 권한이 Read and write인지 확인해 주세요.';
   if (status === 0) return 'GitHub에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.';
   return `GitHub가 요청을 받지 않았어요. (${status})`;

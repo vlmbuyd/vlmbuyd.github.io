@@ -45,9 +45,10 @@ export function BubbleBar({
   onKeep,
   onSketch,
   onMap,
+  onAsk,
   linkOpen,
   setLinkOpen,
-}: Omit<Actions, 'onImage'> & { onMap: () => void; editor: Editor; linkOpen: boolean; setLinkOpen: (v: boolean) => void }) {
+}: Omit<Actions, 'onImage'> & { onMap: () => void; onAsk?: () => void; editor: Editor; linkOpen: boolean; setLinkOpen: (v: boolean) => void }) {
   const m = useMarks(editor);
   const [href, setHref] = useState('');
   const input = useRef<HTMLInputElement>(null);
@@ -76,7 +77,7 @@ export function BubbleBar({
   return (
     <BubbleMenu
       editor={editor}
-      options={{ placement: 'top', offset: 8, flip: true, shift: { padding: 8 } }}
+      options={{ placement: 'top', offset: 8, flip: true, shift: { padding: 8, boundary: document.querySelector('[data-editor-area]') ?? undefined } }}
       shouldShow={({ editor: e, state }) => {
         if (!e.isEditable || state.selection.empty) return false;
         if (state.selection.$from.parent.type.spec.code) return false;
@@ -129,6 +130,9 @@ export function BubbleBar({
             <span className={s.bbBracket} aria-hidden="true" />
           </B>
           <span className={s.bbSep} />
+          {onAsk && <B on={false} label="고른 글을 붙여 Claude에게 묻기" run={onAsk} className={s.bbText}>
+            Claude에게 묻기
+          </B>}
           <B on={false} label="여기만 퇴고" keys="⌘J" run={onRevise} className={s.bbText}>
             퇴고
           </B>

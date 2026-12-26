@@ -41,7 +41,8 @@ import PublishCheck, { type Check } from './editor/PublishCheck';
 import { BubbleBar, MobileBar } from './editor/Toolbars';
 import RevisePanel, { type ReviseRun } from './editor/RevisePanel';
 import AssistPanel from './editor/AssistPanel';
-import { closeChat, useChat, useTalk } from './desktop/chat';
+import { askAbout, closeChat, moveTalk, onEdits, useChat, useTalk, type AssistTurn } from './desktop/chat';
+import { insertPiece, removePiece } from './editor/piece';
 import type { WorkbenchResult } from './editor/Workbench';
 import Settings from './editor/Settings';
 import Preview, { minutesOf } from './editor/Preview';
@@ -60,7 +61,7 @@ import { CANVAS_LANG, readConceptMap, starterMap, type ConceptMap } from '@/lib/
 import { mapSource } from '@/lib/conceptMapDraft';
 import { MapAISheet, type MapAITarget } from './editor/MapAI';
 import { lockPage, openLayer, type Layer } from '@/lib/historyLayer';
-import { Revision, revisionKey, startRevision, plainOf, type Suggestion } from './editor/revision';
+import { Revision, revisionKey, startRevision, plainOf, sentencesOf, type Suggestion } from './editor/revision';
 import { keyLabel, mod } from './editor/keys';
 import { docToMarkdown, looksLikeMarkdown, markdownToDoc, restoreEditorDoc } from './lib/markdown';
 import { checkFrontMatter, joinPost, nowISO, readMeta, reviewForPost, reviewLabel, splitPost, writeMeta, type Meta } from './lib/frontmatter';
@@ -75,9 +76,10 @@ import { DOODLES } from '@/lib/doodles';
 import { knownPosts } from './desktop/useIndex';
 import type { PostIndex } from './Writer';
 import { keptPages } from './desktop/tree';
+import { startersFor } from './lib/starters';
 import { cachedSkill, lint, modeFor, type Finding, type Mode, type Skill } from './lib/skill';
 import { revise, parseReviseReply, reviseRequestText, readSetting, API_KEY, MODEL_KEY, MODELS, ReviseError } from './lib/revise';
-import { likeness, sentences } from './lib/diff';
+import { likeness } from './lib/diff';
 import { PLACEHOLDER } from './lib/importNote';
 import s from './write.module.css';
 
@@ -595,7 +597,13 @@ export default function Edit({
         // 받은 제안과 둔 제안을 기억해, 다음 퇴고에서 내 손을 탄 문장을 지킵니다.
         const took = transaction.getMeta('revision:accept') as Suggestion | undefined;
         if (took) {
-          draft.current.ai = [...(draft.current.ai ?? []), ...sentences(plainOf(took.replacement))].slice(-200);
+          draft.current.ai = [...(draft.current.ai ?? []), ...sentencesOf(took.replacement)].slice(-200);
+          schedule();
+        }
+        const back = transaction.getMeta('revision:back') as Suggestion | undefined;
+        if (back) {
+          const out = sentencesOf(back.replacement);
+          draft.current.ai = (draft.current.ai ?? []).filter((x) => !out.includes(x));
           schedule();
         }
         const meta = transaction.getMeta(revisionKey) as { status?: { id: string; status: string } } | undefined;
@@ -715,7 +723,7 @@ export default function Edit({
   const keepList = (text: string) => {
     const keep = new Set(draft.current.keep ?? []);
     const ai = draft.current.ai ?? [];
-    for (const sen of sentences(plainOf(text))) {
+    for (const sen of sentencesOf(text)) {
       if (ai.includes(sen)) continue;
       if (ai.some((x) => likeness(x, sen) >= 0.55)) keep.add(sen);
     }
@@ -874,6 +882,7 @@ export default function Edit({
       draft.current = { ...draft.current, path: r.path, repoDraft: undefined, repoSha: undefined, unplaced: undefined, sha, frontMatter: parts.frontMatter, body: parts.body, doc: ed.getJSON(), publishedAt: Date.now(), dirty: false, published: { frontMatter: parts.frontMatter, body: parts.body }, updatedAt: Date.now() };
       baseRef.current = baseOf({ frontMatter: parts.frontMatter, body: parts.body });
       slugManual.current = true;
+      if (desktop) keepTalk(r.path);
       await putDraft(draft.current);
       if (!stillSame) await flush();
       await addSnapshot({ draftId: draft.current.id, at: Date.now(), label: '발행', frontMatter: parts.frontMatter, body: parts.body });
@@ -925,7 +934,15 @@ export default function Edit({
   /* ── Claude 와 이야기하기 (앱) ── */
 
   const chat = useChat();
-  const talk = useTalk(initial.id);
+  // 올라간 글은 파일 경로로, 아직 올리지 않은 글은 페이지 번호로 이야기를 이어 갑니다.
+  const [talkKey, setTalkKey] = useState(initial.path ?? initial.id);
+  const talkKeyRef = useRef(talkKey);
+  const keepTalk = (path: string) => {
+    moveTalk(talkKeyRef.current, path);
+    talkKeyRef.current = path;
+    setTalkKey(path);
+  };
+  const talk = useTalk(talkKey);
   // 퇴고 창과 같은 자리에 뜨므로 하나만 둡니다. 나중에 연 쪽이 남습니다.
   useEffect(() => {
     if (chat.open) setPanel((p) => (p === 'revise' ? null : p));
@@ -933,29 +950,64 @@ export default function Edit({
   useEffect(() => {
     if (panel === 'revise') closeChat();
   }, [panel]);
-  const askAssist = (text: string) => {
+
+  /* 고른 글: 묻기 단추로 붙여 둔 것이 먼저, 없으면 편집기나 미리보기에서 지금 골라 둔 것 */
+  const editorPick = useEditorState({
+    editor,
+    selector: ({ editor: ed }) => {
+      if (!desktop || !ed || ed.state.selection.empty) return '';
+      const { from, to } = ed.state.selection;
+      return ed.state.doc.textBetween(from, to, '\n').trim();
+    },
+  }) ?? '';
+  const [previewPick, setPreviewPick] = useState('');
+  useEffect(() => {
+    setPreviewPick('');
+    if (!desktop || panel !== 'preview') return;
+    const read = () => {
+      const sel = getSelection();
+      const at = sel?.anchorNode instanceof Element ? sel.anchorNode : sel?.anchorNode?.parentElement;
+      // 채팅 입력 칸을 눌러 커서가 옮겨 간 것은 고른 글을 푼 것이 아닙니다.
+      if (at?.closest('[aria-label="미리보기"]')) setPreviewPick(sel!.toString().trim());
+    };
+    document.addEventListener('selectionchange', read);
+    return () => document.removeEventListener('selectionchange', read);
+  }, [panel]);
+  const [unpicked, setUnpicked] = useState('');
+  const livePick = panel === 'preview' ? previewPick : editorPick;
+  const picked = talk.field.pin || (livePick !== unpicked ? livePick : '');
+  const askClaudeHere = () => {
+    if (editorPick) askAbout(talkKey, editorPick);
+  };
+
+  const showEdits = (t: AssistTurn) => {
+    const ed = editorRef.current;
+    if (ed && !ed.isDestroyed) startRevision(ed.view, 0, ed.state.doc.content.size, t.reply!.edits.map((e) => ({ id: newId(), ...e, status: 'pending' })));
+  };
+  const showEditsRef = useRef(showEdits);
+  showEditsRef.current = showEdits;
+  useEffect(() => (desktop && editor ? onEdits(talkKey, (t) => showEditsRef.current(t)) : undefined), [talkKey, editor]);
+
+  const askAssist = (text: string, again?: AssistTurn) => {
     const ed = editorRef.current;
     if (!ed) return;
-    const { from, to, empty } = ed.state.selection;
-    const picked = empty ? undefined : ed.state.doc.textBetween(from, to, '\n').trim() || undefined;
-    const body = docToMarkdown(ed.getJSON());
+    const noPost = talk.field.off.includes('post');
+    const body = noPost ? '' : docToMarkdown(ed.getJSON());
     const m = metaRef.current;
-    void talk.ask(
+    void talk.ask({
       text,
-      async () => ({ category: unplacedRef.current ? undefined : m.category, kind: m.review?.kind === 'book' ? 'book' : undefined, title: m.title, description: m.description, tags: m.tags, body, keep: keepList(body), skill: skill ?? (await cachedSkill()) }),
-      picked,
-      (reply) => {
-        if (reply.edits.length && !ed.isDestroyed) startRevision(ed.view, 0, ed.state.doc.content.size, reply.edits.map((e) => ({ id: newId(), ...e, status: 'pending' })));
-      },
-    );
+      again: again?.id,
+      picked: (again ? again.picked : picked) || undefined,
+      title: m.title,
+      input: async () => ({ category: unplacedRef.current ? undefined : m.category, kind: m.review?.kind === 'book' ? 'book' : undefined, title: m.title, description: m.description, tags: m.tags, body, noPost, keep: keepList(body), skill: skill ?? (await cachedSkill()) }),
+    });
+    if (again) return;
+    // 한 번 물은 글은 앞선 이야기에 남으므로 붙여 둔 것을 풉니다.
+    talk.set({ pin: '' });
+    setUnpicked(livePick);
   };
-  const starters = useMemo(() => {
-    if (unplaced) return ['이 메모를 읽기 좋게 정리해 줘', '이 내용으로 쓸 만한 글감을 골라 줘', '빠진 내용이나 더 찾아볼 것을 알려 줘'];
-    if (meta.category === 'review') return ['스포일러가 있는지 봐 줘', '제목과 한 줄 감상을 지어 줘', '흐름이 끊기는 곳을 찾아 줘'];
-    if (meta.category === 'journal') return ['오타와 끊긴 연결만 손봐 줘', '내 말투와 다른 문장을 찾아 줘', '손으로 밑줄 그을 문장을 골라 줘'];
-    if (meta.category === 'study') return ['핵심을 콜아웃으로 묶어 줘', '내가 헷갈릴 만한 곳을 질문해 줘', '틀린 설명이 있는지 봐 줘'];
-    return ['처음 읽는 사람이 막힐 곳을 찾아 줘', '제목과 한 줄 설명, 태그를 지어 줘', '목차가 되는 제목들을 다듬어 줘'];
-  }, [unplaced, meta.category]);
+  const letters = useEditorState({ editor, selector: ({ editor: ed }) => (desktop && ed ? Math.min(ed.state.doc.textContent.trim().length, 1500) : 0) }) ?? 0;
+  const starters = useMemo(() => startersFor({ kind: unplaced ? 'none' : meta.category, letters, titled: !!meta.title.trim() && !!meta.description.trim() }), [unplaced, meta.category, meta.title, meta.description, letters]);
 
   /* ── 지난 판과 원문 ── */
 
@@ -1272,7 +1324,7 @@ export default function Edit({
         <EditorContent editor={editor} />
         {editor && <TableBar editor={editor} />}
         {editor && !panel && <PhotoTools editor={editor} draftId={draft.current.id} flash={flash} />}
-        {editor && <BubbleBar editor={editor} onRevise={startRevise} onKeep={keepSelection} onSketch={openSketch} onMap={openMapAI} linkOpen={linkOpen} setLinkOpen={setLinkOpen} />}
+        {editor && <BubbleBar editor={editor} onRevise={startRevise} onKeep={keepSelection} onSketch={openSketch} onMap={openMapAI} onAsk={desktop ? askClaudeHere : undefined} linkOpen={linkOpen} setLinkOpen={setLinkOpen} />}
       </div>
     </>
   );
@@ -1533,19 +1585,23 @@ export default function Edit({
           editor={editor}
           talk={talk}
           starters={starters}
-          hint="지금 쓰는 글 전체를 보고 답해요. 글을 골라 두면 그 부분을 먼저 봐요. 받기 전에는 글이 바뀌지 않아요."
-          placeholder="이 글에 대해 부탁하기"
-          insertLabel="커서 자리에 넣기"
+          hint="지금 쓰는 글을 보고 답해요. 글을 골라 두면 그 부분을 먼저 봐요. 받기 전에는 글이 바뀌지 않아요."
+          placeholder={picked ? '고른 글에 대해 부탁하기' : '이 글에 대해 부탁하기'}
+          chips={[{ id: 'post', label: `${panel === 'preview' ? '보고 있는 글' : '이 글'}: ${meta.title.trim() || '제목 없음'}`, title: '제목, 설명, 태그와 본문을 함께 보여 줘요.' }]}
+          picked={picked}
+          onUnpick={() => (talk.set({ pin: '' }), setUnpicked(livePick))}
           onAsk={askAssist}
-          onInsert={(t) => {
-            editor.chain().focus().insertContent(markdownToDoc(t.reply!.insert!).content ?? []).run();
-            talk.use(t, { insert: true });
-          }}
-          onMeta={(t) => {
-            const { title, description, tags } = t.reply!;
-            setMeta({ ...(title ? { title } : {}), ...(description ? { description } : {}), ...(tags?.length ? { tags } : {}) });
-            talk.use(t, { meta: true });
-          }}
+          onEdits={showEdits}
+          insert={() => ({
+            label: '커서 자리에 넣기',
+            run: (t) => {
+              if (panel === 'preview') setPanel(null);
+              insertPiece(editor, t.reply!.insert!);
+            },
+            back: (t) => (removePiece(editor, t.reply!.insert!) ? undefined : '넣은 뒤에 고친 글이라 그대로 뒀어요. ⌘Z로 하나씩 되돌릴 수 있어요.'),
+          })}
+          now={{ title: meta.title, description: meta.description, tags: meta.tags }}
+          onMeta={(patch) => setMeta(patch)}
         />
       )}
       {panel === 'settings' && <Settings skill={skill} setSkill={setSkill} onClose={() => setPanel(skill ? 'revise' : null)} />}

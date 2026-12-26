@@ -135,7 +135,7 @@
 
 - 앱은 웹 편집기(`/studio/write`)와 같은 코드를 쓰고, 앱에만 있는 화면은 `src/app/studio/write/desktop` 에 둡니다. 편집기를 고치면 `npm --prefix desktop run prepare:ui` 다음에 `npm --prefix desktop run smoke` 로 앱에서도 확인합니다.
 - 글 종류의 화면 틀(`src/app/posts/[slug]`)을 바꾸면 앱의 편집 화면도 같은 틀인지 확인합니다(`Edit.tsx` 의 `layout`).
-- 앱의 단추와 선택 표시는 무채색으로 두고, 글 속에서만 블로그의 포인트 색을 씁니다. 채팅과 퇴고는 오른쪽 아래의 작은 창으로 두고 글을 밀어내지 않습니다.
+- 앱의 단추와 선택 표시는 무채색으로 두고, 글 속에서만 블로그의 포인트 색을 씁니다. 채팅과 퇴고는 오른쪽 아래의 작은 창으로 두고 글을 밀어내지 않습니다. 채팅의 이야기와 진행 중인 요청은 화면이 아니라 `desktop/chat.ts` 에 두어, 화면을 옮겨도 이어집니다.
 - 앱 파일 이름(`desktop/package.json` 의 `build.productName`)은 영문과 숫자로만 둡니다(지금은 `6log`). 한글이면 Mac에서 켜지자마자 꺼집니다. 맨 위의 `productName`(`블로그`)은 화면에 보이지 않지만 초안 폴더와 토큰의 키체인 열쇠가 이 이름에 묶여 있으니 바꾸지 않습니다.
 - 앱은 사이드바의 업데이트 단추로 새 릴리즈를 받아 스스로 바꿔 끼웁니다(`desktop/update.cjs`). 릴리즈 태그(`desktop-v버전`), 압축 파일 이름(`blog-editor-버전-arm64.zip`), 함께 올리는 `update.json`, zip 안의 폴더 이름(`Blog.app`), 앱 ID를 바꾸면 이미 설치한 앱이 업데이트를 받지 못합니다. 0.4.7까지의 앱이 `Blog.app` 만 찾으므로 zip 은 `desktop/relay.cjs` 가 그 이름으로 담고, 새 앱이 처음 켜질 때 `6log.app` 으로 이름을 바꿉니다(`update.cjs` 의 `settle`). 독에 고정한 자리는 `desktop/dock.cjs` 가 바꿉니다. 이 길을 고치면 GitHub Actions의 Mac에서 `desktop/tests/mac-update.mjs` 로 지난 릴리즈부터 업데이트해 봅니다.
 - 글 종류의 기본 틀과 흐린 안내(`src/app/studio/write/lib/templates.ts`)는 편집기에만 있습니다. 손대지 않은 칸은 저장할 때 빠지므로 글 파일의 형식은 그대로입니다. 틀을 고치면 `tests/editor-tools.test.mjs` 를 돌립니다.

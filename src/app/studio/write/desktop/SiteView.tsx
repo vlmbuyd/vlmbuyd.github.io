@@ -7,11 +7,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { SITE } from '@/data/site';
 import type { SiteState } from '@/lib/desktop';
-import { keyLabel } from '../editor/keys';
 import Icon from './icons';
 import s from './workspace.module.css';
 
-export default function SiteView({ path, covered, onChat, onBack }: { path: { to: string; at: number }; covered: boolean; onChat: () => void; onBack: () => void }) {
+export default function SiteView({ path, covered, onBack }: { path: { to: string; at: number }; covered: boolean; onBack: () => void }) {
   const slot = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<SiteState | null>(null);
 
@@ -20,10 +19,14 @@ export default function SiteView({ path, covered, onChat, onBack }: { path: { to
 
   useEffect(() => window.studio.site.onState(setState), []);
   useEffect(() => window.studio.site.open(path.to), [path]);
+  const shot = () => {
+    const r = slot.current!.getBoundingClientRect();
+    return window.studio.site.shot({ x: r.x, y: r.y, width: r.width, height: r.height });
+  };
   useEffect(() => {
     if (!covered) return setLive(true);
     let on = true;
-    void window.studio.site.shot().then((image) => {
+    void shot().then((image) => {
       if (!on) return;
       setStill(image);
       setLive(false);
@@ -32,6 +35,24 @@ export default function SiteView({ path, covered, onChat, onBack }: { path: { to
       on = false;
     };
   }, [covered]);
+  // 채팅을 열어 둔 채 다른 화면으로 옮기거나 일기를 바꾸면, 덮어 둔 사진도 새로 찍습니다.
+  useEffect(() => {
+    if (!covered || live) return;
+    let on = true;
+    let wait: ReturnType<typeof setTimeout>;
+    const again = () => {
+      clearTimeout(wait);
+      wait = setTimeout(() => void shot().then((image) => on && image && setStill(image)), 150);
+    };
+    const off = window.studio.site.onState((x) => !x.loading && again());
+    window.addEventListener('desktop:site-changed', again);
+    return () => {
+      on = false;
+      clearTimeout(wait);
+      off();
+      window.removeEventListener('desktop:site-changed', again);
+    };
+  }, [covered, live]);
   useEffect(() => {
     const el = slot.current;
     if (!el || !live) return;
@@ -65,10 +86,8 @@ export default function SiteView({ path, covered, onChat, onBack }: { path: { to
         <button type="button" className={`${s.icon} ${s.flip}`} aria-label="앞으로" disabled={!state?.forward} onClick={() => window.studio.site.go('forward')}><Icon name="back" /></button>
         <button type="button" className={s.icon} aria-label="새로 고침" onClick={() => window.studio.site.go('reload')}><Icon name="refresh" /></button>
         <span className={s.siteUrl} aria-live="polite">{state?.loading ? '불러오는 중' : `${SITE.url.replace('https://', '')}${here}`}</span>
-        <button type="button" className={s.icon} aria-label="Claude와 이야기하기" title={`Claude와 이야기하기 ${keyLabel('⌘⇧J')}`} onClick={onChat}><Icon name="chat" /></button>
         <button type="button" className={s.icon} aria-label="브라우저에서 열기" title="브라우저에서 열기" onClick={() => window.studio.site.go('browser')}><Icon name="out" /></button>
       </header>
-      {how && !state?.failed && <p className={s.siteHow}>{how}</p>}
       {state?.failed ? (
         <div className={s.siteFail}>
           <p>블로그를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>
@@ -76,6 +95,7 @@ export default function SiteView({ path, covered, onChat, onBack }: { path: { to
         </div>
       ) : null}
       <div ref={slot} className={s.siteSlot} style={still && !live ? { backgroundImage: `url(${still})` } : undefined} onClick={onBack} />
+      <p className={s.siteHow}>{state?.failed ? '' : how}</p>
     </section>
   );
 }

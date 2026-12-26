@@ -23,7 +23,7 @@ import QuickOpen, { type Entry } from './QuickOpen';
 import ImportSheet from './ImportSheet';
 import SiteView from './SiteView';
 import HomeChat from './HomeChat';
-import { closeChat, openChat, toggleChat, useChat } from './chat';
+import { closeChat, dropPage, HOME, loadTalks, openChat, toggleChat, useChat, useChatNews } from './chat';
 import Icon from './icons';
 import { useIndex } from './useIndex';
 import { watchVault } from './vault';
@@ -92,6 +92,7 @@ export default function Workspace({ built, places, current, busy, error, onDraft
   const [vaultError, setVaultError] = useState('');
 
   const chat = useChat();
+  const news = useChatNews();
 
   const loaded = useRef(false);
   const treeRef = useRef(tree);
@@ -116,6 +117,7 @@ export default function Workspace({ built, places, current, busy, error, onDraft
       setTreeState(t);
     });
     void cachedSkill().then((k) => k && setSkill(k));
+    void loadTalks();
     const stop = watchVault(setVaultError);
     return () => {
       watch.disconnect();
@@ -212,6 +214,7 @@ export default function Workspace({ built, places, current, busy, error, onDraft
     const inner = Object.values(treeRef.current.parent).includes(d.id);
     if (!confirm(`'${titleOf(d)}' 페이지를 지울까요? 보관함의 마크다운 사본은 휴지통으로 옮겨요.${inner ? ' 안에 있던 페이지는 맨 위로 옮겨져요.' : ''}`)) return;
     await deleteDraft(d.id);
+    dropPage(d.id);
     setTree(move({ ...treeRef.current, favorites: treeRef.current.favorites.filter((x) => x !== d.id) }, d.id));
     if (current?.id === d.id) onHome();
   };
@@ -262,6 +265,22 @@ export default function Workspace({ built, places, current, busy, error, onDraft
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
+  }, []);
+
+  // 채팅의 이야기 목록에서 그 이야기를 나눈 페이지를 엽니다.
+  const openTalk = (key: string) => {
+    if (key === HOME) return go(onHome)(undefined);
+    if (key.startsWith('content/posts/')) return go(onPost)(key);
+    const d = drafts.find((x) => x.id === key);
+    if (d) go(onDraft)(d);
+    else setNotice('지금은 없는 페이지예요. 이야기는 목록에서 계속 읽을 수 있어요.');
+  };
+  const openTalkRef = useRef(openTalk);
+  openTalkRef.current = openTalk;
+  useEffect(() => {
+    const open = (e: Event) => openTalkRef.current((e as CustomEvent<string>).detail);
+    window.addEventListener('desktop:open-page', open);
+    return () => window.removeEventListener('desktop:open-page', open);
   }, []);
 
   const entries = (): Entry[] => [
@@ -316,7 +335,7 @@ export default function Workspace({ built, places, current, busy, error, onDraft
         {error && <p className={clsx(w.callout, w.bad, s.error)} role="alert">{error}</p>}
         {vaultError && <p className={clsx(w.warn)} role="status">{vaultError}</p>}
         {site ? (
-          <SiteView path={site} covered={!!sheet || chat.open} onChat={toggleChat} onBack={closeChat} />
+          <SiteView path={site} covered={!!sheet || chat.open} onBack={closeChat} />
         ) : children ?? (
           <div className={s.homePage}>
             <div className={s.homeDrag} />
@@ -372,12 +391,15 @@ export default function Workspace({ built, places, current, busy, error, onDraft
         )}
       </div>
 
-      {!chat.open && !site && (
-        <button type="button" id="open-chat" className={s.chatOpen} aria-label="Claude와 이야기하기" title={`Claude와 이야기하기 ${keyLabel('⌘⇧J')}`} onClick={openChat}><Icon name="chat" size={20} /></button>
+      {!chat.open && (
+        <button type="button" id="open-chat" className={clsx(s.chatOpen, site && s.onSite)} data-news={news || undefined} aria-label={`Claude와 이야기하기${news === 'fresh' ? ', 새 답이 왔어요' : news ? ', 답을 쓰고 있어요' : ''}`} title={`Claude와 이야기하기 ${keyLabel('⌘⇧J')}`} onClick={openChat}><Icon name="chat" size={20} /></button>
       )}
       {chat.open && !current && (
         <HomeChat
           skill={skill}
+          site={!!site}
+          drafts={pages.concat(editing)}
+          posts={index.items}
           onCreate={async (page) => {
             setSite(null);
             return (await onNew(undefined, page)).id;

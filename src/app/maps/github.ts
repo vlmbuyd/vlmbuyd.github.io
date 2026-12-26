@@ -48,7 +48,7 @@ export class GitHubError extends Error {
 }
 
 function explain(status: number, write = false) {
-  if (status === 401) return '토큰이 만료되었거나 잘못되었어요. 작업실에서 토큰을 다시 연결해 주세요.';
+  if (status === 401) return '토큰이 만료되었거나 잘못되었어요. 토큰을 다시 연결해 주세요.';
   if (status === 403 || (write && status === 404)) return '이 토큰으로는 저장소에 쓸 수 없어요. Contents 권한이 Read and write인지 확인해 주세요.';
   if (status === 409 || status === 422) return '다른 곳에서 먼저 바뀌었어요. 내보내기로 지금 작업을 받아 두고 새로 고친 뒤 다시 저장해 주세요.';
   if (status === 0) return 'GitHub에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.';
@@ -74,11 +74,27 @@ async function call(path: string, init: RequestInit = {}, secret = token()) {
   return res;
 }
 
+/** 붙여 넣은 글에서 토큰만 꺼냅니다. 줄바꿈, 따옴표, 눈에 안 보이는 글자가 섞여 와도 됩니다. */
+export function tokenFrom(text: string) {
+  const whole = /\b(github_pat_\w{82}|gh[opusr]_\w{36})\b/.exec(text);
+  if (whole) return whole[0];
+  const joined = text.normalize('NFKC').replace(/[\s\p{Cf}'"`]/gu, '').replace(/^(authorization:)?(bearer|token)(?=g)/i, '');
+  return /(github_pat_|gh[opusr]_)[\w.-]+/.exec(joined)?.[0] ?? joined;
+}
+
+/** GitHub가 모르는 토큰이라고 답했을 때, 붙여 넣은 글자의 모양을 보고 짐작되는 까닭을 알려 줍니다. */
+export function whyRefused(secret: string) {
+  const usual = secret.startsWith('github_pat_') ? 93 : /^gh[opusr]_/.test(secret) ? 40 : 0;
+  if (!usual && !/^[\da-f]{40}$/.test(secret)) return '토큰이 아닌 글자가 복사된 것 같아요. GitHub 토큰은 github_pat_ 나 ghp_ 로 시작해요. 토큰 목록에 보이는 것은 이름이라 붙여 넣어도 연결되지 않아요.';
+  if (usual && secret.length < usual) return `복사가 잘린 것 같아요. 이 토큰은 보통 ${usual}자인데 ${secret.length}자만 붙여 넣었어요.`;
+  return 'GitHub가 이 토큰을 더는 쓸 수 없다고 답했어요. 기간이 끝났거나 지운 토큰, 또는 GitHub에서 다시 만들어(Regenerate) 값이 바뀐 토큰이에요.';
+}
+
 async function check(secret: string, save = false) {
   set({ status: 'checking' });
   const res = await call('/user', {}, secret).catch((e: GitHubError) => e);
   if (res instanceof GitHubError) return set({ status: 'error', message: res.message }), false;
-  if (!res.ok) return set({ status: 'error', message: explain(res.status) }), false;
+  if (!res.ok) return set({ status: 'error', message: save && res.status === 401 ? whyRefused(secret) : explain(res.status) }), false;
   const { login } = (await res.json()) as { login: string };
   if (login.toLowerCase() !== OWNER) {
     set({ status: 'error', message: `${login} 계정의 토큰이에요. 이 사이트는 ${OWNER} 계정만 편집할 수 있어요.` });
@@ -107,7 +123,7 @@ export function useOwner() {
         connected = hasToken;
         if (connected) void check(token());
         else set({ status: 'visitor' });
-      }).catch(() => set({ status: 'error', message: '저장된 토큰을 읽지 못했어요.' }));
+      }).catch(() => set({ status: 'error', message: '저장해 둔 토큰을 Mac의 키체인에서 읽지 못했어요. 앱을 다시 켜고 키체인 창에서 항상 허용을 누르거나, 토큰을 다시 붙여 넣어 주세요.' }));
       return;
     }
     const secret = token();
@@ -118,10 +134,10 @@ export function useOwner() {
 }
 
 export async function connect(secret: string) {
-  const trimmed = secret.trim();
+  const trimmed = tokenFrom(secret);
   if (!trimmed) return false;
-  if (desktop) return check(trimmed, true);
-  const ok = await check(trimmed);
+  const ok = await check(trimmed, true);
+  if (desktop) return ok;
   if (ok) {
     try {
       localStorage.setItem(KEY, trimmed);
@@ -132,6 +148,13 @@ export async function connect(secret: string) {
   }
   return ok;
 }
+
+/** 이 브라우저의 토큰을 6log 앱으로 옮길 때 씁니다. 누른 뒤 보여 줄 말을 돌려줍니다. */
+export const copyToken = () =>
+  navigator.clipboard.writeText(token()).then(
+    () => '토큰을 복사했어요. 6log 앱의 설정에 붙여 넣고 연결을 눌러 주세요. 비밀번호와 같으니 다른 곳에는 붙여 넣지 마세요.',
+    () => '브라우저가 복사를 막았어요. 이 페이지를 한 번 누른 뒤 다시 해 주세요.',
+  );
 
 export async function retryConnection() {
   if (desktop && connected && state.status === 'error') await check(token());

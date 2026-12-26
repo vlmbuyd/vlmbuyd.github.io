@@ -102,7 +102,8 @@ function start() {
       let raw = '';
       req.on('data', (c) => (raw += c)).on('end', () => {
         const data = api(req, raw ? JSON.parse(raw) : undefined);
-        res.writeHead(data ? 200 : 404, { ...cors, 'Content-Type': 'application/json' }).end(JSON.stringify(data ?? { message: 'Not Found' }));
+        // 모르는 토큰에는 진짜 GitHub처럼 401로 답합니다.
+        res.writeHead(data ? 200 : req.url === '/user' ? 401 : 404, { ...cors, 'Content-Type': 'application/json' }).end(JSON.stringify(data ?? { message: 'Not Found' }));
       });
       return;
     }

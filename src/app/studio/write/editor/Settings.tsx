@@ -79,6 +79,14 @@ export default function Settings({ skill, setSkill, onClose }: { skill: Skill | 
     }
   };
 
+  useEffect(() => {
+    const close = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !e.isComposing) onClose();
+    };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [onClose]);
+
   return (
     <div className={s.sheet} role="dialog" aria-modal="true" aria-label="설정">
       <div className={s.sheetCard}>

@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from 'react';
 import { desktop } from '@/lib/desktop';
 import Anthropic from '@anthropic-ai/sdk';
 import clsx from 'clsx';
-import { connect, disconnect, useOwner } from '@/app/maps/github';
+import { connect, copyToken, disconnect, useOwner } from '@/app/maps/github';
 import { API_KEY, readSetting } from '../lib/revise';
 import { cachedSkill, loadSkillFromGitHub, type Skill } from '../lib/skill';
 import s from '../write.module.css';
@@ -85,7 +85,7 @@ export default function Setup({
   useEffect(() => {
     cachedSkill().then((x) => setSkill(x ?? null));
     setHasKey(!!readSetting(API_KEY));
-    if (desktop) window.studio.token().then(setHasToken);
+    if (desktop) window.studio.token().then(setHasToken, () => setHasToken(true));
     else setHasToken(!!readSetting(TOKEN_KEY));
     try {
       setClosed(localStorage.getItem(NOTICE_KEY) === '1');
@@ -171,7 +171,8 @@ export default function Setup({
   const linkGitHub = async (v: string) => {
     setGh({ kind: 'busy' });
     if (!(await connect(v))) {
-      setGh({ kind: 'bad', text: 'GitHub 이 이 토큰을 받지 않았어요. 복사가 잘렸는지, vlmbuyd 계정에서 만든 토큰인지 확인해 주세요.' });
+      // 까닭은 주인 확인 상태(owner.message)로 보여 줍니다.
+      setGh({ kind: 'idle' });
       return;
     }
     await readSkill();
@@ -239,6 +240,9 @@ export default function Setup({
                 <button type="button" onClick={async () => { await disconnect(); setHasToken(false); setGh({ kind: 'idle' }); }}>
                   토큰 바꾸기
                 </button>
+                {!desktop && <button type="button" onClick={() => void copyToken().then((text) => setGh({ kind: 'ok', text }))}>
+                  앱에 붙여 넣을 토큰 복사
+                </button>}
               </div>
             </>
           ) : (
@@ -249,6 +253,7 @@ export default function Setup({
               <p className={s.hint}>
                 이름, 기간, 권한은 채워져 있어요. <b>Repository access</b> 에서 <b>Only select repositories</b> 를 누르고 <b>vlmbuyd.github.io</b> {desktop ? '만 선택해도 돼요. GitHub에서 스킬도 읽으려면 writing-skill을 함께 선택해 주세요.' : '와 writing-skill을 골라 주세요.'} 그런 다음 맨 아래 <b>Generate token</b> 을 누르고, 나온 토큰을 복사해 아래에 붙여 넣어 주세요.
               </p>
+              {desktop && <p className={s.hint}>브라우저에서 쓰는 토큰을 그대로 쓰려면, 그 브라우저로 블로그의 작업실(vlmbuyd.github.io/studio)을 열고 <b>앱에 붙여 넣을 토큰 복사</b>를 눌러 주세요. GitHub는 만든 토큰을 다시 보여 주지 않고, 다시 만들면 브라우저에 넣어 둔 토큰이 멈춰요.</p>}
               <Paste id="setup-github" label="GitHub 토큰" placeholder="github_pat_ 로 시작하는 토큰" onSubmit={linkGitHub} busy={gh.kind === 'busy'} />
               {owner.status === 'error' && gh.kind !== 'busy' && <p className={clsx(s.hint, s.badText)}>{owner.message}</p>}
             </>

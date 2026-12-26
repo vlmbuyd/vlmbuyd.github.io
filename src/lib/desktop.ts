@@ -3,13 +3,18 @@ export const desktop = process.env.NEXT_PUBLIC_DESKTOP === '1';
 
 export type SiteState = { url: string; title: string; loading: boolean; back: boolean; forward: boolean; failed?: boolean };
 export type SiteAction = 'back' | 'forward' | 'reload' | 'browser';
+/** 채팅이 참고하려고 읽은 블로그 화면. 일기를 쓰고 있으면 그 글도 함께 옵니다. */
+export type SitePage = { path: string; title: string; text: string; picked: string; diary: { title: string; body: string; date: string } | null };
+export type ClaudeTrouble = 'install' | 'login' | 'limit' | 'timeout' | 'busy' | 'network' | 'stop' | 'other';
 export type Release = { version: string; url: string };
 
 declare global {
   interface Window {
     studio: {
       status(): Promise<string>;
-      ask(id: string, text: string, model?: string): Promise<{ error: string } | { text: string }>;
+      ask(id: string, text: string, model?: string): Promise<{ error: string; code?: ClaudeTrouble } | { text: string }>;
+      /** 답이 오는 동안 지금까지 온 글 */
+      onPart(run: (id: string, text: string) => void): () => void;
       cancel(id: string): void;
       token(value?: string | null): Promise<boolean>;
       writing(): Promise<Record<string, string> | null>;
@@ -22,7 +27,10 @@ declare global {
         bounds(rect: { x: number; y: number; width: number; height: number } | null): void;
         go(action: SiteAction): void;
         /** 보던 화면을 사진으로 받습니다. */
-        shot(): Promise<string>;
+        shot(rect: { x: number; y: number; width: number; height: number }): Promise<string>;
+        read(): Promise<SitePage | null>;
+        /** 쓰고 있는 일기의 제목과 본문을 바꾸고 전에 있던 글을 돌려줍니다. 본문이 expect 와 다르면 바꾸지 않습니다. */
+        diary(patch: { title?: string; body?: string; expect?: string }): Promise<{ title: string; body: string } | { changed: true } | null>;
         onState(run: (state: SiteState) => void): () => void;
       };
       /** 쓰는 글의 마크다운 사본을 두는 폴더 */
@@ -79,17 +87,26 @@ export const setClaudeModel = (model: ClaudeModel) => write(MODEL, model);
 export const quickUpdate = () => read(QUICK) !== '1';
 export const setQuickUpdate = (on: boolean) => write(QUICK, on ? '0' : '1');
 
-export async function askClaude(text: string, signal?: AbortSignal) {
+export class ClaudeError extends Error {
+  constructor(message: string, readonly code: ClaudeTrouble) {
+    super(message);
+  }
+}
+
+/** onText 를 주면 답이 오는 동안 지금까지 온 글을 받습니다. */
+export async function askClaude(text: string, signal?: AbortSignal, onText?: (text: string) => void) {
   signal?.throwIfAborted();
   const id = crypto.randomUUID();
   const cancel = () => window.studio.cancel(id);
   signal?.addEventListener('abort', cancel, { once: true });
+  const quiet = onText && window.studio.onPart((from, part) => from === id && !signal?.aborted && onText(part));
   try {
     const answer = await window.studio.ask(id, text, claudeModel());
     signal?.throwIfAborted();
-    if ('error' in answer) throw new Error(answer.error);
+    if ('error' in answer) throw new ClaudeError(answer.error, answer.code ?? 'other');
     return answer.text;
   } finally {
+    quiet?.();
     signal?.removeEventListener('abort', cancel);
   }
 }

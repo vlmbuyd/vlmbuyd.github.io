@@ -19,8 +19,16 @@ shell.trashItem = async (file) => fs.rmSync(file);
 const claude = require('../claude.cjs');
 const asked = [];
 claude.status = async () => '연결됨';
-claude.ask = async (prompt, _signal, model) => {
+let hold = null;
+claude.ask = async (prompt, _signal, model, onText) => {
   asked.push({ prompt, model });
+  if (prompt.includes('<ask>\nHOLD-ANSWER')) {
+    onText?.('{"reply":"TEST-PARTIAL');
+    await new Promise((done) => { hold = done; });
+    return JSON.stringify({ reply: 'TEST-LATE-REPLY', edits: [{ original: 'TEST-CHANGED', replacement: 'TEST-LATER', reason: '예시' }] });
+  }
+  if (prompt.includes('<ask>\nHIT-LIMIT')) throw Object.assign(new Error('이번에 쓸 수 있는 만큼 다 썼어요.'), { code: 'limit' });
+  if (prompt.includes('<diary date=')) return JSON.stringify({ reply: 'TEST-DIARY-REPLY', insert: 'TEST-DIARY-BODY 다듬음', title: 'TEST-DIARY-TITLE' });
   if (prompt.includes('<ask>')) return JSON.stringify({ reply: 'TEST-REPLY', edits: [{ original: 'TEST-PARAGRAPH', replacement: 'TEST-CHANGED', reason: '예시' }], insert: 'TEST-INSERT', title: 'TEST-NEW-TITLE' });
   return JSON.stringify({ edits: [], note: 'TEST-REVISE' });
 };
@@ -28,7 +36,7 @@ claude.ask = async (prompt, _signal, model) => {
 // 붙여 넣은 링크의 제목은 가짜로 답합니다. 실제 사이트에는 묻지 않습니다.
 require('../link.cjs').info = async (url) => ({ url, title: 'TEST-LINK-TITLE', description: 'TEST-LINK-DESC', site: 'example.com', image: null });
 
-const timer = setTimeout(() => (console.error('시간이 다 됐습니다.'), app.exit(1)), 150_000);
+const timer = setTimeout(() => (console.error('시간이 다 됐습니다.'), app.exit(1)), 200_000);
 app.whenReady().then(() => {
   if (process.platform === 'linux') safeStorage.setUsePlainTextEncryption(true);
 });
@@ -78,6 +86,16 @@ app.once('browser-window-created', (_, win) => {
     await js(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); const at = { clientX: r.left + 8, clientY: r.top + 8, bubbles: true, pointerType: 'mouse' }; el.dispatchEvent(new PointerEvent('pointermove', at)); el.dispatchEvent(new PointerEvent('pointerover', at)); el.dispatchEvent(new MouseEvent('mousemove', at)); })()`);
     // 손잡이와 표 도구는 다음 그리기 때 따라옵니다.
     await delay(200);
+  };
+  /** 가리키면 나오는 단추를 누릅니다. 느린 기계에서는 다시 그리는 사이에 사라질 수 있어 나올 때까지 가리킵니다. */
+  const hoverClick = async (over, selector) => {
+    const there = () => js(`!!document.querySelector(${JSON.stringify(selector)})`);
+    await until(selector, async () => {
+      await hover(over);
+      for (const end = Date.now() + 900; Date.now() < end; await delay(60)) if (await there()) return true;
+      return false;
+    });
+    await click(selector);
   };
   const body = () => js(`document.querySelector('.ProseMirror').innerText`);
 
@@ -169,26 +187,21 @@ app.once('browser-window-created', (_, win) => {
     await js(`${ed}.chain().focus('end').splitBlock().insertContent('<pre><code class="language-ts">const a = 1;</code></pre><table><tbody><tr><th><p>가</p></th><th><p>나</p></th></tr><tr><td><p>1</p></td><td><p>2</p></td></tr></tbody></table><p></p>').run()`);
     await js(`(() => { const f = document.querySelector('.ProseMirror .ed-code select'); f.value = 'python'; f.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     await wait(`${ed}.getJSON().content.some(n => n.type === 'codeBlock' && n.attrs.language === 'python')`);
-    await hover('.ProseMirror table td');
-    await click('[aria-label="맨 아래에 줄 더하기"]');
+    await hoverClick('.ProseMirror table td', '[aria-label="맨 아래에 줄 더하기"]');
     await wait(`document.querySelectorAll('.ProseMirror table tr').length === 3`);
-    await hover('.ProseMirror table td');
-    await click('[aria-label="오른쪽 끝에 칸 더하기"]');
+    await hoverClick('.ProseMirror table td', '[aria-label="오른쪽 끝에 칸 더하기"]');
     await wait(`document.querySelectorAll('.ProseMirror table tr:first-child > *').length === 3`);
-    await hover('.ProseMirror table td');
-    await click('[data-table-bar] [aria-label$="칸 메뉴"]');
+    await hoverClick('.ProseMirror table td', '[data-table-bar] [aria-label$="칸 메뉴"]');
     await shot('code-table');
     await js(`document.querySelector('[data-table-bar] [role="menu"] [aria-pressed]:nth-child(2)').click()`);
     step('코드 언어와 표 도구');
 
-    await hover('.ProseMirror > h2');
-    await click('[aria-label^="블록 메뉴"]');
+    await hoverClick('.ProseMirror > h2', '[aria-label^="블록 메뉴"]');
     await sees('종류 바꾸기');
     await shot('block-menu');
     await menuItem('복제');
     await wait(`[...document.querySelectorAll('.ProseMirror > h2')].filter(h => h.innerText.includes('첫 제목')).length === 2`);
-    await hover('.ProseMirror > h2');
-    await click('[aria-label^="블록 메뉴"]');
+    await hoverClick('.ProseMirror > h2', '[aria-label^="블록 메뉴"]');
     await menuItem('삭제');
     await wait(`[...document.querySelectorAll('.ProseMirror > h2')].filter(h => h.innerText.includes('첫 제목')).length === 1`);
     await wait(`/자/.test(document.getElementById('editor-counts').innerText)`);
@@ -206,7 +219,12 @@ app.once('browser-window-created', (_, win) => {
       step('첫 화면과 사이드바');
 
       await click('#desktop-settings');
-      await fill('setup-github', TOKEN);
+      await fill('setup-github', 'github_pat_TEST-SHORT');
+      await click('#setup-github ~ button');
+      await sees('복사가 잘린 것 같아요');
+      await shot('token-refused');
+      // 따옴표나 보이지 않는 글자가 섞여 와도 토큰만 꺼내 씁니다.
+      await fill('setup-github', `"${TOKEN}\u200b" `);
       await click('#setup-github ~ button');
       await until('토큰 저장', () => js('window.studio.token()'));
       await sees('vlmbuyd 계정으로 연결');
@@ -247,21 +265,119 @@ app.once('browser-window-created', (_, win) => {
       await click('#open-chat');
       const box = await js(`(() => { const r = document.querySelector('[data-chat]').getBoundingClientRect(); return { w: r.width, h: r.height, right: innerWidth - r.right, bottom: innerHeight - r.bottom, full: innerHeight }; })()`);
       assert(box.w < 400 && box.h < box.full * 0.7 && box.right < 40 && box.bottom < 40, JSON.stringify(box));
-      await fill('assist-ask', '다듬어 줘');
-      await click('aside form button[type="submit"]');
+      await shot('chat-editor');
+      await click('[aria-label="Claude 닫기"]');
+
+      // 고른 글을 붙여 묻고, 받은 제안과 넣은 글, 제목을 하나씩 되돌려 봅니다.
+      await js(`(() => { const e = ${ed}; e.commands.focus(); e.commands.setTextSelection({ from: 1, to: e.state.doc.content.size - 1 }); })()`);
+      await click('[aria-label="고른 글을 붙여 Claude에게 묻기"]');
+      await wait(`document.querySelector('[data-chip="picked"]')?.innerText.includes('TEST-PARAGRAPH')`);
+      await shot('ask-picked');
+      await button('다듬기', '[data-chat]');
       await sees('TEST-REPLY');
       assert.equal(asked.at(-1).model, 'sonnet');
+      assert.match(asked.at(-1).prompt, /<picked>\nTEST-PARAGRAPH\n<\/picked>/);
+      assert.equal(await js(`!!document.querySelector('[data-chip="picked"]')`), false);
       await wait(`document.querySelector('.ProseMirror .rv-ins')`);
-      assert((await js(`document.querySelector('.ProseMirror').innerText`)).includes('TEST-PARAGRAPH'));
+      assert((await body()).includes('TEST-PARAGRAPH'));
       await shot('assist');
       await click('.ProseMirror .rv-yes');
-      await wait(`!document.querySelector('.ProseMirror .rv-ins') && document.querySelector('.ProseMirror').innerText.includes('TEST-CHANGED')`);
+      const changed = `!document.querySelector('.ProseMirror .rv-ins') && document.querySelector('.ProseMirror').innerText.includes('TEST-CHANGED')`;
+      await wait(changed);
+      await shot('accepted');
+      await click('[data-chat] ol button');
+      await wait(`document.querySelector('.ProseMirror .rv-ins') && document.querySelector('.ProseMirror').innerText.includes('TEST-PARAGRAPH')`);
+      await shot('taken-back');
+      await click('.ProseMirror .rv-yes');
+      await wait(changed);
+      await js(`${ed}.commands.undo()`);
+      await wait(`document.querySelector('.ProseMirror .rv-ins') && !document.querySelector('.ProseMirror').innerText.includes('TEST-CHANGED TEST')`);
+      await click('.ProseMirror .rv-yes');
+      await wait(changed);
       await button('커서 자리에 넣기', 'aside');
       await wait(`document.querySelector('.ProseMirror').innerText.includes('TEST-INSERT')`);
-      await button('이대로 바꾸기', 'aside');
+      await js(`document.querySelector('[data-piece] [class*="linkBtn"]').click()`);
+      await wait(`!document.querySelector('.ProseMirror').innerText.includes('TEST-INSERT') && document.querySelector('.ProseMirror').innerText.includes('TEST-CHANGED')`);
+      await button('커서 자리에 넣기', 'aside');
+      await wait(`document.querySelector('.ProseMirror').innerText.includes('TEST-INSERT')`);
+      await wait(`document.querySelector('[data-field="title"]').innerText.includes('TEST-TITLE') && document.querySelector('[data-field="title"]').innerText.includes('TEST-NEW-TITLE')`);
+      await js(`document.querySelector('[data-meta]').scrollIntoView({ block: 'center' })`);
+      await shot('meta-compare');
+      await click('[aria-label="제목 바꾸기"]');
       await wait(`document.getElementById('title-input').value === 'TEST-NEW-TITLE'`);
+      await click('[aria-label="제목 되돌리기"]');
+      await wait(`document.getElementById('title-input').value === 'TEST-TITLE'`);
+      await click('[aria-label="제목 바꾸기"]');
+      await wait(`document.getElementById('title-input').value === 'TEST-NEW-TITLE'`);
+      step('고른 글로 묻기, 받기, 넣기, 제목 바꾸기와 그 자리에서 되돌리기');
+
+      // 참고 칩을 빼면 글을 보내지 않습니다.
+      await click('[data-chip="post"]');
+      await fill('assist-ask', 'HIT-LIMIT');
+      await click('aside form button[type="submit"]');
+      await wait(`document.querySelector('[data-trouble="limit"]')`);
+      assert(!asked.at(-1).prompt.includes('TEST-CHANGED') && asked.at(-1).prompt.includes('붙이지 않았다'));
+      await shot('trouble');
+      await click('[data-chip="post"]');
+      step('참고 칩 빼기와 한도 안내');
+
+      // 미리보기에서도 같은 창을 쓰고, 거기서 고른 글을 붙입니다.
+      await click('#editor-preview');
+      await wait(`document.querySelector('[aria-label="미리보기"] .prose')?.innerText.includes('TEST-CHANGED')`);
+      await js(`(() => { const p = document.querySelector('[aria-label="미리보기"] .prose p'); getSelection().selectAllChildren(p); })()`);
+      await wait(`document.querySelector('[data-chip="picked"]')?.innerText.includes('TEST-CHANGED')`);
+      await js(`document.getElementById('assist-ask').focus()`);
+      await delay(150);
+      assert(await js(`!!document.querySelector('[data-chip="picked"]')`));
+      await shot('chat-preview');
+      await click('#editor-preview');
+      step('미리보기에서 고른 글 붙이기');
+
+      // 답을 기다리다 창을 닫고 홈으로 가도 요청이 이어집니다.
+      await fill('assist-ask', 'HOLD-ANSWER');
+      await click('aside form button[type="submit"]');
+      await sees('TEST-PARTIAL');
+      await shot('streaming');
+      command('home');
+      await sees('무엇을 쓸까요');
+      await wait(`document.querySelector('[data-chat]') && document.querySelector('[data-chip="list"]')`);
+      await shot('chat-home');
       await click('[aria-label="Claude 닫기"]');
-      step('Claude의 제안, 넣기, 제목 바꾸기');
+      await wait(`document.getElementById('open-chat')?.dataset.news === 'busy'`);
+      hold();
+      await wait(`document.getElementById('open-chat')?.dataset.news === 'fresh'`);
+      command('chat');
+      await click('#chat-list');
+      await wait(`document.querySelector('[data-chat] ul')?.innerText.includes('TEST-NEW-TITLE')`);
+      await shot('chat-list');
+      await js(`document.querySelector('[data-chat] ul button').click()`);
+      await button('페이지를 열고 이어 하기', '[data-chat]');
+      await wait(`document.getElementById('title-input')?.value === 'TEST-NEW-TITLE' && document.querySelector('[data-chat]').innerText.includes('HOLD-ANSWER')`);
+      assert.equal(await js(`document.getElementById('open-chat') && document.getElementById('open-chat').dataset.news || ''`), '');
+      await button('본문에 표시하기', '[data-chat]');
+      await wait(`document.querySelector('.ProseMirror .rv-ins')?.innerText.includes('TEST-LATER')`);
+      step('답을 기다리다 다른 화면으로 가도 이어지기, 이야기 목록');
+
+      // 검색이나 설정 창이 떠 있어도 같은 단축키로 그 위에 열고 닫습니다.
+      for (const sheet of ['search', 'settings']) {
+        await js(`document.activeElement?.blur()`);
+        await click('[aria-label="Claude 닫기"]').catch(() => {});
+        command(sheet);
+        await wait(`document.querySelector('[aria-modal="true"]')`);
+        command('chat');
+        await wait(`document.activeElement?.id === 'assist-ask'`);
+        await shot('chat-over-' + sheet);
+        const over = await js(`(() => { const r = document.getElementById('assist-ask').getBoundingClientRect(); const e = document.elementFromPoint(r.left + 9, r.top + 9); return e?.id || document.querySelector('[data-chat]').className + getComputedStyle(document.querySelector('[data-chat]')).zIndex; })()`);
+        assert.equal(over, 'assist-ask', sheet);
+        command('chat');
+        await wait(`!document.querySelector('[data-chat]')`);
+        await js(`document.querySelector('[aria-modal="true"] input, [aria-modal="true"] button').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`);
+        await wait(`!document.querySelector('[aria-modal="true"]')`);
+        command('chat');
+        await wait(`document.querySelector('[data-chat]')`);
+      }
+      await click('[aria-label="Claude 닫기"]');
+      step('검색과 설정 창 위에서도 같은 단축키');
 
       command('home');
       await sees('무엇을 쓸까요');
@@ -321,12 +437,61 @@ app.once('browser-window-created', (_, win) => {
       let site;
       await until('블로그 화면', () => (site = webContents.getAllWebContents().find((c) => c.getURL().startsWith('https://vlmbuyd.github.io/diary'))));
       await until('블로그 화면 그리기', () => site.executeJavaScript(`document.readyState === 'complete' && localStorage.getItem('site-editor:github-token') === 'desktop-session'`).catch(() => false));
+      const covered = `document.querySelector('[data-chat]') && document.querySelector('section[aria-label="블로그 화면"] > div').style.backgroundImage.startsWith('url("data:image/jpeg')`;
       command('chat');
-      await wait(`document.querySelector('[data-chat]') && document.querySelector('section[aria-label="블로그 화면"] > div').style.backgroundImage.startsWith('url("data:image/jpeg')`);
+      await wait(covered);
       assert.equal(win.contentView.children.some((v) => v.webContents === site), false);
-      await shot('site-chat');
+      await wait(`document.querySelector('[data-chip="screen"]')?.innerText.includes('생각들')`);
+      await shot('chat-diary');
       await click('[aria-label="Claude 닫기"]');
       await until('블로그 화면이 돌아오기', () => win.contentView.children.some((v) => v.webContents === site));
+      await delay(300);
+      await shot('site-bar');
+      step('블로그 화면에서 열고 닫기');
+
+      // 쓰던 일기를 다듬어 넣고 되돌립니다. 올리지는 않습니다.
+      const count = repo.commits.length;
+      // 가짜 블로그는 앱용 빌드라 일기 창이 없습니다. 블로그의 일기 창과 같은 이름표를 단 창을 띄워 씁니다.
+      await site.executeJavaScript(`(() => {
+        const box = document.createElement('dialog');
+        box.innerHTML = '<input type="date" aria-label="일기 날짜" value="2026-01-01"><input aria-label="일기 제목"><textarea aria-label="일기 내용" rows="6"></textarea>';
+        document.body.append(box);
+        box.showModal();
+        box.querySelector('textarea').focus();
+      })()`);
+      const field = (name) => site.executeJavaScript(`document.querySelector('dialog[open] [aria-label="${name}"]')?.value ?? null`).catch(() => null);
+      await site.insertText('TEST-DIARY-BODY 원래');
+      await until('일기 쓰기', async () => (await field('일기 내용')) === 'TEST-DIARY-BODY 원래');
+      await delay(400);
+      command('chat');
+      await wait(covered);
+      await wait(`document.querySelector('[data-chip="diary"]')`);
+      await shot('diary-ask');
+      await fill('assist-ask', '가볍게 정리해 줘');
+      await click('aside form button[type="submit"]');
+      await sees('TEST-DIARY-REPLY');
+      assert.match(asked.at(-1).prompt, /<diary date="[\d-]+">[^]*TEST-DIARY-BODY 원래/);
+      await button('일기에 넣기', '[data-chat]');
+      await until('일기에 넣기', async () => (await field('일기 내용')) === 'TEST-DIARY-BODY 다듬음');
+      await click('[aria-label="제목 바꾸기"]');
+      await until('일기 제목', async () => (await field('일기 제목')) === 'TEST-DIARY-TITLE' && (await field('일기 내용')) === 'TEST-DIARY-BODY 다듬음');
+      await delay(1200);
+      await shot('diary-put');
+      await js(`document.querySelector('[data-piece] [class*="linkBtn"]').click()`);
+      await until('일기 되돌리기', async () => (await field('일기 내용')) === 'TEST-DIARY-BODY 원래');
+      await click('[aria-label="제목 되돌리기"]');
+      await until('일기 제목 되돌리기', async () => (await field('일기 제목')) === '');
+      assert.equal(repo.commits.length, count);
+      step('쓰던 일기를 다듬어 넣고 되돌리기');
+
+      await click('nav [title="서재"]');
+      await wait(`document.querySelector('[data-chip="screen"]')?.innerText.includes('서재') && document.querySelector('[data-chat]').innerText.includes('TEST-DIARY-REPLY')`, 15_000);
+      await delay(1500);
+      await shot('chat-shelf');
+      assert.equal(win.contentView.children.some((v) => v.webContents === site), false);
+      await click('[aria-label="Claude 닫기"]');
+      await until('블로그 화면이 돌아오기', () => win.contentView.children.some((v) => v.webContents === site));
+      step('서재로 옮겨도 이어지는 이야기');
       await site.executeJavaScript(`location.assign('/studio/write/?new&category=journal')`, true);
       await wait(`document.getElementById('title-input')?.value === ''`);
       step('블로그 화면에서 앱의 편집기로');
@@ -340,7 +505,9 @@ app.once('browser-window-created', (_, win) => {
       wc.reload();
       await delay(800);
       await wait(`document.getElementById('title-input')?.value === 'TEST-NEW-TITLE' && document.querySelector('.ProseMirror').innerText.includes('TEST-CHANGED')`);
-      step('다시 켜면 쓰던 페이지에서 시작');
+      command('chat');
+      await wait(`document.querySelector('[data-chat]')?.innerText.includes('HOLD-ANSWER')`);
+      step('다시 켜면 쓰던 페이지와 이야기에서 시작');
       clearTimeout(timer);
       setTimeout(() => (console.error('창이 닫히지 않았습니다.'), app.exit(1)), 8000);
       win.close();

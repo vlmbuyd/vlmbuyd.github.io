@@ -6,7 +6,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import ConceptCanvas from '../maps/ConceptCanvas';
 import { fromFile } from '../maps/canvas';
 import type { Canvas } from '../maps/model';
-import { connect, disconnect, readFile, useOwner, writeFile, OWNER } from '../maps/github';
+import { connect, copyToken, disconnect, readFile, useOwner, writeFile, OWNER } from '../maps/github';
 import s from './studio.module.css';
 
 type Series = { id: string; title: string; maps: { id: string; title: string; note?: string }[] };
@@ -90,6 +90,7 @@ function Desk({ series, pending }: { series: Series[]; pending?: string }) {
   const owner = useOwner();
   const router = useRouter();
   const [secret, setSecret] = useState('');
+  const [copied, setCopied] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [made, setMade] = useState<{ id: string; title: string; series: string }>();
@@ -144,9 +145,13 @@ function Desk({ series, pending }: { series: Series[]; pending?: string }) {
             <p>
               <strong>{owner.login}</strong> 계정으로 연결했어요. 토큰은 이 브라우저에만 저장되어 있습니다.
             </p>
+            <button type="button" className={s.ghost} onClick={() => void copyToken().then(setCopied)}>
+              앱에 붙여 넣을 토큰 복사
+            </button>
             <button type="button" className={s.ghost} onClick={disconnect}>
               연결 끊기
             </button>
+            {copied && <p className={s.muted} role="status">{copied}</p>}
           </div>
         ) : owner.status === 'checking' || owner.status === 'unknown' ? (
           <p className={s.muted}>토큰을 확인하는 중이에요.</p>
