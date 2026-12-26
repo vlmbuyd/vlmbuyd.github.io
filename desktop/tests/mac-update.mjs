@@ -244,8 +244,9 @@ if (process.env.PROVE) {
   run('/usr/bin/hdiutil', 'detach', mount);
   open(start);
   app = await page();
-  await until('예전 앱의 첫 화면', () => app.js('!!window.studio'));
+  await until('예전 앱의 첫 화면', () => app.js(`document.querySelector('nav[aria-label="작업 공간"]') && !!document.body.innerText.trim()`));
   assert.equal(await app.js(`window.studio.token(${JSON.stringify(TOKEN)})`), true);
+  await delay(3000);
   await quit(start);
   restamp(start, next);
   open(start);
