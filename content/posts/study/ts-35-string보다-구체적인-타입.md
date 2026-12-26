@@ -200,7 +200,7 @@ function pluck<T>(records: T[], key: keyof T): T[keyof T][] {
 }
 ```
 
-앨범을 넣었다고 생각하고 `T[keyof T]`를 하나씩 풀어 보자.
+앨범을 넣었다고 생각하고 `T[keyof T]`를 하나씩 풀면 이렇게 된다.
 
 - `keyof Album`은 `'title' | 'year'`다.
 - `Album['title']`은 `string`이고, `Album['year']`는 `number`다.

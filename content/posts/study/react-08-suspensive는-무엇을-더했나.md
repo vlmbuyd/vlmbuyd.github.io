@@ -81,9 +81,7 @@ const { data: posts } = useSuspenseQuery({ queryKey: ['posts', user.id], ... });
 
 ## Suspensive가 더한 것
 
-Suspensive가 ErrorBoundary와 Suspense 위에 더한 것은 ((트리 구조를 통한 선언성))이다. 컴포넌트 사이의 데이터 의존성과 로딩, 에러의 경계를 트리 구조로 보여 줘서 더 명시적인 코드를 쓸 수 있게 됐다.
-
-`useSuspenseQuery`(hook)를 `<SuspenseQuery>`(컴포넌트)로 바꾸면, 데이터를 가져오는 일이 트리의 한 노드가 된다. 그 덕분에 데이터 의존과 로딩, 에러 경계를 트리 모양 그대로 읽을 수 있다.
+Suspensive가 ErrorBoundary와 Suspense 위에 더한 것은 ((트리 구조를 통한 선언성))이다. 컴포넌트 사이의 데이터 의존성과 로딩, 에러의 경계를 트리 구조로 보여 줘서 더 명시적인 코드를 쓸 수 있게 됐다. `useSuspenseQuery`(hook)를 `<SuspenseQuery>`(컴포넌트)로 바꾸면, 데이터를 가져오는 일까지 트리의 한 노드가 되기 때문이다.
 
 > [!note]
 > 빠짐없이 꼽자면 ErrorBoundaryGroup도 Suspensive가 더한 것이다. 여러 ErrorBoundary를 하나로 묶어 한 번에 reset할 수 있게 해 준다. 핵심 질문의 답에서는 부차적인 것이라 뺐다.

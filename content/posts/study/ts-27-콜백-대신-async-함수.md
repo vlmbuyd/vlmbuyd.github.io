@@ -37,10 +37,7 @@ keywords: ["async/await"]
 
 ## 콜백보다 Promise
 
-같은 `fetchUser`를 콜백과 `Promise`로 각각 작성해 보자.
-
-- 콜백을 쓰려면 에러가 났을 때와 사용자를 받아 왔을 때를 매개변수에 같이 표현해야 한다.
-- `Promise<User>`라고 적으면 성공했을 때 어떤 값이 오는지 바로 보인다. 코드도 짧고 ((타입 추론))도 쉽다.
+같은 `fetchUser`를 콜백과 `Promise`로 각각 써 봤다. 콜백을 쓰려면 에러가 났을 때와 사용자를 받아 왔을 때를 매개변수에 같이 표현해야 한다. `Promise<User>`라고 적으면 성공했을 때 어떤 값이 오는지 바로 보인다. 코드도 짧고 ((타입 추론))도 쉽다.
 
 ```ts
 // 콜백의 매개변수에 결과 타입을 적는다.
@@ -52,10 +49,7 @@ function fetchUser(id: string): Promise<User> {}
 
 ## Promise보다 async/await
 
-- `then`을 여러 번 이어 쓸 때보다 실행 순서를 따라가기 쉽다.
-- ==async 함수는 항상 Promise를 반환한다.==
-
-두 번째가 특히 중요하다. 캐시에서 값을 꺼내는 경우를 보자.
+`then`을 여러 번 이어 쓸 때보다 실행 순서를 따라가기 쉽다. 그리고 ==async 함수는 항상 Promise를 반환한다.== 이게 왜 중요한지는 캐시에서 값을 꺼내는 함수를 콜백으로 써 보면 보인다.
 
 ```ts
 const cache: Record<string, string> = {};
@@ -74,7 +68,7 @@ function getUrl(url: string, cb: (text: string) => void) {
 
 캐시에 값이 있으면 `getUrl`이 끝나기도 전에 `cb`가 불린다. 없으면 `fetch`로 응답을 받고 본문을 읽은 다음에야 불린다. 호출하는 쪽에서는 캐시에 뭐가 들어 있는지 알아야 실행 순서를 예측할 수 있다.
 
-같은 함수를 `async`로 바꿔 보자.
+같은 함수를 `async`로 바꾸면 이렇게 된다.
 
 ```ts
 async function getUrl(url: string) {

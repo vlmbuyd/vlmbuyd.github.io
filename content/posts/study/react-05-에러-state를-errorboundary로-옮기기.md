@@ -103,11 +103,9 @@ v2에서 이 구조를 떠받치는 줄은 두 개다. 40줄의 `BoundaryContext
 
 ErrorBoundaryV1에서 에러를 잡는 기본 메서드인 `getDerivedStateFromError`는 자식 컴포넌트가 에러를 throw할 때 React가 호출한다.
 
-문제는 비동기 상황이었다. 비동기 데이터는 `useEffect`에서 받아 `setState`로 업데이트하는 경우가 많은데, `useEffect`는 컴포넌트가 렌더링된 직후에 실행되므로 ErrorBoundary가 지키는 시점(렌더 도중)과 맞지 않는다.
+문제는 비동기 상황이었다. 비동기 데이터는 `useEffect`에서 받아 `setState`로 업데이트하는 경우가 많은데, `useEffect`는 컴포넌트가 렌더링된 직후에 실행돼서 ErrorBoundary가 지키는 시점(렌더 도중)과 맞지 않는다.
 
 그래서 v1에서는 에러가 나면 `setState`로 렌더링을 일으키고, 컴포넌트 본문이 동기적으로 실행될 때 if 분기로 다시 throw해서 ErrorBoundary가 잡게 했다. v2에서는 이 보일러플레이트를 줄이려고 ErrorBoundary가 직접 에러 상태를 단일 소스로 관리하게 바꿨다. 동기 에러는 throw로 던지고, 비동기 에러는 컨텍스트로 받은 `showBoundary`에 넘긴다.
-
-에러 state를 ErrorBoundary로 옮기고 Context로 다루면, `setState` 업데이트부터 throw까지 이어지던 보일러플레이트를 줄일 수 있다.
 
 ## 한눈에 복습
 

@@ -24,7 +24,7 @@ useEffect(() => {
 }, []);
 ```
 
-`useEffect`의 콜백은 렌더 직후에 실행되므로, 렌더 도중을 지키는 ErrorBoundary는 이 에러를 감지할 수 없다. 여기서 `.catch`로 잡더라도 에러는 Promise 체인 안에 갇힌다.
+`useEffect`의 콜백은 렌더 직후에 실행돼서, 렌더 도중을 지키는 ErrorBoundary는 이 에러를 감지할 수 없다. 여기서 `.catch`로 잡더라도 에러는 Promise 체인 안에 갇힌다.
 
 게다가 데이터를 제대로 받아온 상황에서도, `user` 객체에 접근하는 도중 에러가 날 수 있다.
 
@@ -63,7 +63,7 @@ if (!user) return <LoadingSkeleton />;   // 거부되면 user가 끝까지 null
 그럼 `.catch` 안에서 바로 throw하면 어떨까. 그 안에서 던지면 ErrorBoundary에 닿는 것이 아니라 Promise 체인 안에 갇혀 버린다.
 
 > [!note]
-> 타이밍으로 보면 더 분명하다. `.catch` 콜백은 렌더가 끝나 콜 스택에서 빠진 뒤, 마이크로태스크에서 실행된다. 그 안에서 throw해도 React의 렌더 콜 스택 위가 아니므로, 렌더 경로의 throw만 잡는 ErrorBoundary에는 닿지 않는다. v0에서 세운 "렌더 경로냐 아니냐" 기준을 그대로 적용한 결과다.
+> 타이밍으로 보면 더 분명하다. `.catch` 콜백은 렌더가 끝나 콜 스택에서 빠진 뒤, 마이크로태스크에서 실행된다. 그 안에서 throw해도 React의 렌더 콜 스택 위가 아니라서, 렌더 경로의 throw만 잡는 ErrorBoundary에는 닿지 않는다. v0에서 세운 "렌더 경로냐 아니냐" 기준을 그대로 적용한 결과다.
 
 ## setState가 다시 렌더를 부른다
 

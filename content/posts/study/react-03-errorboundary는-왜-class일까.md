@@ -47,7 +47,7 @@ render() {
 다음 날 복습하며 이 흐름을 이렇게 적었다. React의 메커니즘에 의해 리턴된 에러 값이 state를 업데이트시켜서, 다음 render 메서드 호출 때 이를 참조할 수 있다. 그래서 fallback으로 넘겨줄 수 있다.
 
 > [!note]
-> `getDerivedStateFromError`는 state를 직접 저장하지 않는다. 리턴한 객체를 React가 받아 `setState`와 같은 방식으로 state에 병합한다. 그리고 render는 첫 마운트 때 한 번만 불리는 것이 아니라 state나 props가 바뀔 때마다 다시 불리므로, 같은 인스턴스의 `render()`가 다시 실행되며 fallback을 그린다.
+> `getDerivedStateFromError`는 state를 직접 저장하지 않는다. 리턴한 객체를 React가 받아 `setState`와 같은 방식으로 state에 병합한다. 그리고 render는 첫 마운트 때 한 번만 불리는 것이 아니라 state나 props가 바뀔 때마다 다시 불려서, 같은 인스턴스의 `render()`가 다시 실행되며 fallback을 그린다.
 
 ## render는 자식을 실행하지 않는다
 
