@@ -118,9 +118,8 @@ ErrorBoundary 없이 이런 상황에 대응하려면 `if () return ...` 같은 
 - ErrorBoundary의 기준: "재렌더 중"이 아니라 "렌더 중". 초기 렌더든 재렌더든 상관없다.
 - static과 인스턴스 메서드: 렌더 단계는 순수(static), 커밋 단계는 로깅 같은 부수 효과(`componentDidCatch`).
 
-## 한 줄로 정리하면
-
-원래 감지할 수 없는 여러 에러, 예를 들어 비동기 에러를 렌더 파이프라인으로 끌고 와서 던짐으로써 ErrorBoundary가 감지하고 처리할 수 있게 한다.
+> [!conclusion]
+> 원래 감지할 수 없는 여러 에러, 예를 들어 비동기 에러를 렌더 파이프라인으로 끌고 와서 던짐으로써 ErrorBoundary가 감지하고 처리할 수 있게 한다.
 
 > [!note]
 > 컴포넌트마다 "state에 담고, 렌더 중에 다시 던지는" 두 줄을 반복해야 한다는 번거로움이 남는다. 다음 단계(v2)에서는 `react-error-boundary`의 `showBoundary`(`useErrorBoundary`) 방식으로 이 두 줄을 감춘다. `showBoundary`는 학습용 장치가 아니라 실무에서도 쓰는 표준 패턴이다.

@@ -87,8 +87,6 @@ const PARTS: Record<string, string> = {
   '책 내용 정리': 'From the book',
   '읽으며 생각한 것': 'Thoughts',
   '한눈에 복습': 'Review',
-  '한 줄로 정리하면': 'In my words',
-  '내 말로 정리하면': 'In my words',
   '스터디에서 나눈 이야기': 'Study talk',
   '남은 질문': 'Open questions',
   출처: 'Sources',

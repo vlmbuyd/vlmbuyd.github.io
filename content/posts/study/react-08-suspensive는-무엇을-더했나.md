@@ -120,6 +120,9 @@ Suspensive가 ErrorBoundary와 Suspense 위에 더한 것은 ((트리 구조를 
 
 그동안 지역적으로 처리하던 try/catch를 조금 더 확장해서, 컴포넌트 단위에서 관리하도록 바꾼 것이다.
 
+> [!conclusion]
+> Suspensive는 비동기를 선언적으로 처리하려고 트리 구조를 택했다. 전통적인 try/catch의 상향식 에러 처리 맥락을 유지하면서, 쓰는 곳과 호출하는 곳의 책임을 분명하게 나눠서 이를 이뤘다.
+
 ## 남은 질문
 
 발표를 준비하며 하나가 더 남았다. 핸들러 안의 try/catch는 어떻게 선언적으로 관리할 수 있을까. TanStack Query의 `mutate` 안에 캡슐화해서 관리하는 쪽으로 정리했다.
@@ -131,10 +134,6 @@ Suspensive가 ErrorBoundary와 Suspense 위에 더한 것은 ((트리 구조를 
 - 한 컴포넌트에서 여러 종류의 Promise를 던지면 Suspense는 그것들을 구분할까? 여러 데이터의 정체성은 queryKey 층이 책임지는 것일까?
 - queryKey를 `['user', Math.random()]`으로 바꿔 매번 캐시를 못 찾는 모습을 직접 확인하고, queryKey가 안정적이어야 하는 이유를 한 문장으로 적어 보기.
 - 맨 나중의 보너스로 `React.lazy`. 같은 throw와 Suspense 구조에 데이터 대신 컴포넌트 코드를 얹은 응용이다.
-
-## 한 줄로 정리하면
-
-Suspensive는 비동기를 선언적으로 처리하려고 트리 구조를 택했다. 전통적인 try/catch의 상향식 에러 처리 맥락을 유지하면서, 쓰는 곳과 호출하는 곳의 책임을 분명하게 나눠서 이를 이뤘다.
 
 ## 스터디에서 나눈 이야기
 

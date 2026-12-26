@@ -107,6 +107,8 @@ ErrorBoundaryV1에서 에러를 잡는 기본 메서드인 `getDerivedStateFromE
 
 그래서 v1에서는 에러가 나면 `setState`로 렌더링을 일으키고, 컴포넌트 본문이 동기적으로 실행될 때 if 분기로 다시 throw해서 ErrorBoundary가 잡게 했다. v2에서는 이 보일러플레이트를 줄이려고 ErrorBoundary가 직접 에러 상태를 단일 소스로 관리하게 바꿨다. 동기 에러는 throw로 던지고, 비동기 에러는 컨텍스트로 받은 `showBoundary`에 넘긴다.
 
+에러 state를 ErrorBoundary로 옮기고 Context로 다루면, `setState` 업데이트부터 throw까지 이어지던 보일러플레이트를 줄일 수 있다.
+
 ## 한눈에 복습
 
 - v1에서 v2로 오며 에러 state가 자식에서 ErrorBoundary로 옮겨갔다. 그래서 throw가 필요 없어졌다.
@@ -116,10 +118,6 @@ ErrorBoundaryV1에서 에러를 잡는 기본 메서드인 `getDerivedStateFromE
 
 > [!tip]
 > v2의 차이를 한 문장으로 적으면 이렇다. setState에서 throw로 이어지던 보일러플레이트를, ErrorBoundary가 에러 state를 단일 소스로 들고 Context로 `showBoundary`를 내려보냄으로써 없앴다.
-
-## 한 줄로 정리하면
-
-에러 state를 ErrorBoundary로 옮기고 Context로 다루면, `setState` 업데이트부터 throw까지 이어지던 보일러플레이트를 줄일 수 있다.
 
 > [!note]
 > 지금까지는 "에러"를 렌더 경로로 끌어올리는 이야기였다. 다음 단계(v3)에서는 "로딩"까지 같은 틀, 즉 무언가를 throw하는 방식으로 끌어들인다.

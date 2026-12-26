@@ -108,7 +108,7 @@ slides:
 
   - type: talk
     part: 같이 이야기할 것
-    see: 내 말로 정리하면
+    see: 스터디에서 나눈 이야기
     title: 같이 이야기해 보고 싶은 것
     questions:
       - 우리 서비스에서 두 번 처리되면 곤란한 요청은 무엇일까?
