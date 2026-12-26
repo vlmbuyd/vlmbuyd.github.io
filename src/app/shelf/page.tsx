@@ -7,7 +7,7 @@ import Doodle from '@/components/Doodle';
 import FilmNight from '@/components/FilmNight';
 import BookCover from '@/components/BookCover';
 import { getBooks, type Book } from '@/lib/books';
-import { BOOK_STATUS, readAt, readWhen } from '@/lib/bookStatus';
+import { readAt, readWhen } from '@/lib/bookStatus';
 import { getPosts, getSeries } from '@/lib/content';
 import { shadedPassages } from '@/lib/passages';
 import { readingInsights } from '@/lib/reading';
@@ -15,13 +15,13 @@ import { newestStudyFirst, personalSeries, recentFirst, seriesStatus, SHELF_PREV
 import { vars } from '@/lib/css';
 import Shelves from './Shelves';
 import AllBooks, { type Volume as ShelfVolume } from './AllBooks';
-import BookList from './BookList';
 import HangingSpider from './HangingSpider';
 import IntroNote from './IntroNote';
 import ShelfIntro from './ShelfIntro';
 import SisyphusArt from './SisyphusArt';
-import ReadingBook from './ReadingBook';
+import ReadingBook, { TurnButton } from './ReadingBook';
 import type { Passage } from './Passages';
+import { DoneKey, DoneMark } from './DoneMark';
 import JournalRail, { type RailEntry } from './JournalRail';
 import ReviewCards from './ReviewCards';
 import Volume from './Volume';
@@ -41,6 +41,7 @@ function bookEntry(b: Book): RailEntry {
     title: b.title,
     excerpt: b.line,
     meta: [b.author, readWhen(b), b.quoteCount ? '밑줄 ' + b.quoteCount + '곳' : ''].filter(Boolean),
+    mark: b.status === 'finished' ? <><DoneMark /><span className="sr-only">완독</span></> : undefined,
     picture: <BookCover id={b.id} title={b.coverTitle} author={b.author} color={b.color} />,
   };
 }
@@ -96,11 +97,7 @@ export default function ShelfPage() {
   );
 
   const rails = new Map(books.map((b) => [b.id, bookEntry(b)]));
-  const bookLists = BOOK_STATUS.flatMap(({ id }) => {
-    const entries = books.filter((b) => b.status === id).map((b) => rails.get(b.id)!);
-    return entries.length ? [{ id, count: entries.length, rail: <JournalRail kind="book" noun="책" track="book_open" entries={entries} /> }] : [];
-  });
-
+  const byTime = [...books].sort((a, b) => readAt(b).localeCompare(readAt(a)));
   const introLines = (
     <>
       <p data-page-field="서평과 감상평 1">{lineBreaks(copy['/shelf']['서평과 감상평 1'])}</p>
@@ -158,7 +155,12 @@ export default function ShelfPage() {
   const front = (
     <>
       {recordsIntro}
-      <BookList lists={bookLists} />
+      <div className={s.bookHeading}>
+        <h2>독서 기록</h2>
+        <TurnButton />
+        <DoneKey />
+      </div>
+      <JournalRail kind="book" noun="책" track="book_open" entries={byTime.map((b) => rails.get(b.id)!)} />
       {bookReviews.length > 0 && <JournalRail noun="서평" entries={bookReviews.map(journalEntry)} />}
     </>
   );

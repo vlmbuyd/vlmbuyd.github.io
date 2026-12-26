@@ -92,7 +92,7 @@ export default async function BookPage({ params }: Params) {
           <BookCover id={b.id} title={b.coverTitle} author={b.author} color={b.color} />
         </div>
         <div className={s.info} data-reveal="">
-          <Link href={unfinished ? `/shelf/?books=${b.status}#records` : '/shelf/#records'} className={clsx('eyebrow', s.back)}>
+          <Link href={'/shelf/#records'} className={clsx('eyebrow', s.back)}>
             ← 서평
           </Link>
           <div className={s.bookTitle}>

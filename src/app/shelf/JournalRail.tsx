@@ -18,6 +18,8 @@ export type RailEntry = {
   dateLabel?: string;
   /** 날짜 옆에 덧붙일 짧은 정보 (저자, 밑줄 수 등) */
   meta?: string[];
+  /** 정보 줄 끝에 붙이는 작은 그림 (완독 표시) */
+  mark?: ReactNode;
   /** 시리즈 안에서의 차례 번호 (예: 04). 주면 놓인 순서 대신 이 번호를 책등과 펼친 사진에 씁니다. */
   number?: string;
   picture: ReactNode;
@@ -198,6 +200,7 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
             {current.label && <span>{current.label}</span>}
             {current.date && <time dateTime={current.date}>{current.dateLabel}</time>}
             {current.meta?.map((m) => <span className={s.meta} key={m}>{m}</span>)}
+            {current.mark}
           </div>
           {current.excerpt && <p id={'intro-' + current.id}>{lineBreaks(current.excerpt)}</p>}
         </div>

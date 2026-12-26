@@ -9,12 +9,12 @@ import { vars } from '@/lib/css';
 import { rng } from '@ds/visuals/hash';
 import s from './PaintSwash.module.css';
 
-const W = 1200;
+const LONG = 1200;
 const H = 220;
 const PASSES = 4;
 const BRISTLES = 22;
 
-function paint(seed: string) {
+function paint(seed: string, W: number) {
   const r = rng('swash:' + seed);
   const j = (a: number) => (r() - 0.5) * 2 * a;
   const n = (v: number) => v.toFixed(1);
@@ -84,11 +84,12 @@ const HEAD = (() => {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 })();
 
-export default function PaintSwash({ seed, className }: { seed: string; className?: string }) {
+/** length 는 붓자국의 길이입니다. 낱말 밑처럼 짧게 칠할 때는 줄여야 붓끝이 눌리지 않고 제대로 갈라집니다. */
+export default function PaintSwash({ seed, length = LONG, className }: { seed: string; length?: number; className?: string }) {
   return (
     <span className={clsx(s.brush, className)} style={vars({ '--head': HEAD })} aria-hidden="true">
-      <svg className={s.swash} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-        {paint(seed).map((pass, i) => (
+      <svg className={s.swash} viewBox={`0 0 ${length} ${H}`} preserveAspectRatio="none">
+        {paint(seed, length).map((pass, i) => (
           <g key={i} className={s.pass}>
             <path d={pass.body} strokeWidth={4.6} />
             <path d={pass.dry} strokeWidth={2.4} />
