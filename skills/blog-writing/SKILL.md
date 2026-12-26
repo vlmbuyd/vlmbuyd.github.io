@@ -76,7 +76,7 @@ node skills/blog-visuals/scripts/visual.mjs check-post <글.md>
 - 나중에 대화를 잊고 다시 읽어도 노트만으로 이해되게 쓴다. 용어는 처음 나올 때 풀고, 헷갈리는 개념은 예시나 표로 견준다.
 
 **지도도 함께 넓힌다**
-- 시리즈에 `maps` 가 있으면 [concept-map](../concept-map/SKILL.md) 의 "시리즈 페이지의 지도" 순서대로 지도와 `content/maps/concepts` 를 같은 작업에서 고친다. 시리즈의 `chapters` 범위도 새 회차까지 늘린다.
+- 시리즈에 `maps` 가 있으면 [concept-map](../concept-map/SKILL.md) 의 "시리즈 페이지의 지도" 순서대로 지도와 `content/maps/concepts` 를 같은 작업에서 고친다. 새 가지의 선은 옆 가지와 같은 색과 모양으로 잇는다. 시리즈의 `chapters` 범위도 새 회차까지 늘린다.
 
 **배포한 뒤 노션에 적는다 (HTTP 스터디 노트)**
 - 노션 `HTTP/네트워크` 페이지의 "학습 정리" 표에 글쓴이(크루 `유월`)의 페이지를 주차마다 하나씩 만든다. 이미 있으면 새로 만들지 않고 그 페이지에 더한다. 다른 크루의 페이지는 건드리지 않는다.
