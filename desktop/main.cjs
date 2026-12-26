@@ -9,6 +9,7 @@ const link = require('./link.cjs');
 const dock = require('./dock.cjs');
 const menu = require('./menu.cjs');
 const { createSite } = require('./site.cjs');
+const token = require('./token.cjs');
 const update = require('./update.cjs');
 const vault = require('./vault.cjs');
 
@@ -22,7 +23,7 @@ let secret = '';
 let staged = null;
 let updating = false;
 const pending = new Map();
-// package.json 의 productName('블로그')은 사람 눈에 보이지 않는 이름입니다. 초안이 든 폴더와 토큰을 푸는 키체인 열쇠가
+// package.json 의 productName('블로그')은 사람 눈에 보이지 않는 이름입니다. 초안이 든 폴더와 0.6.0까지 쓰던 토큰 열쇠가
 // 이 이름으로 묶여 있어 그대로 둡니다. 보이는 이름은 build.productName(6log)이 정합니다.
 app.setAboutPanelOptions({ applicationName: '6log', applicationVersion: app.getVersion(), copyright: '' });
 // 이름을 바꾸기 전에 쓴 초안과 설정은 기존 프로필에서 계속 읽습니다.
@@ -31,16 +32,17 @@ if (app.isPackaged && fs.existsSync(previousProfile)) {
   app.setPath('userData', previousProfile);
   app.setPath('sessionData', previousProfile);
 }
-const tokenPath = path.join(app.getPath('userData'), 'github.bin');
+const before = token.file(path.join(app.getPath('userData'), 'github.bin'), safeStorage);
+const store = process.platform === 'darwin' && app.isPackaged ? token.moving(token.keychain(), before) : before;
 const windowPath = path.join(app.getPath('userData'), 'window.json');
 const vaultPath = () => path.join(app.getPath('documents'), '블로그 보관함');
 const send = (name, ...args) => { if (win && !win.isDestroyed()) win.webContents.send('studio:' + name, ...args); };
 
-/** 저장해 둔 토큰을 풉니다. 저장한 것이 없으면 참, 있는데 풀지 못하면 거짓입니다. */
+/** 저장해 둔 토큰을 읽습니다. 저장한 것이 없으면 거짓이고, 있는데 읽지 못하면 던집니다. 켜질 때와 화면이 함께 물어도 한 번만 읽습니다. */
+let reading;
 function unlock() {
-  if (!fs.existsSync(tokenPath)) return true;
-  try { secret = safeStorage.decryptString(fs.readFileSync(tokenPath)); } catch {}
-  return !!secret;
+  reading ??= store.read().then(value => { secret ||= value; }).finally(() => { reading = undefined; });
+  return reading.then(() => !!secret);
 }
 
 function trusted(event) {
@@ -100,20 +102,18 @@ function installBridge() {
     }
     return files['SKILL.md'] ? files : null;
   });
-  handle('token', value => {
-    if (value === undefined) {
-      // 키체인을 거절했거나 잠겨 있으면 연결한 적이 없는 것처럼 보이지 않게 알립니다.
-      if (!secret && !unlock()) throw new Error('저장해 둔 토큰을 읽지 못했어요.');
-      return !!secret;
-    }
+  handle('token', async value => {
+    // 키체인을 거절했거나 잠겨 있으면 연결한 적이 없는 것처럼 보이지 않게 던집니다.
+    if (value === undefined) return !!secret || unlock();
     if (value === null) {
-      fs.rmSync(tokenPath, { force: true });
+      await reading?.catch(() => {});
+      await store.remove();
       secret = '';
       return false;
     }
-    if (typeof value !== 'string' || !/^[\x21-\x7e]{10,1024}$/.test(value) || !safeStorage.isEncryptionAvailable()) throw new Error('토큰을 저장할 수 없어요.');
-    fs.writeFileSync(tokenPath + '.tmp', safeStorage.encryptString(value), { mode: 0o600 });
-    fs.renameSync(tokenPath + '.tmp', tokenPath);
+    if (typeof value !== 'string' || !/^[\x21-\x7e]{10,1024}$/.test(value)) throw new Error('토큰을 저장할 수 없어요.');
+    await reading?.catch(() => {});
+    await store.write(value);
     secret = value;
     return true;
   });
@@ -254,7 +254,7 @@ else {
         return app.exit(0);
       }
     }
-    unlock();
+    void unlock().catch(() => {});
     protocol.handle('yuwol', serve);
     session.defaultSession.setPermissionRequestHandler((_contents, permission, cb) => cb(permission === 'persistent-storage'));
     installBridge();

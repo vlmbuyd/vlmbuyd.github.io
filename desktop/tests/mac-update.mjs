@@ -50,10 +50,7 @@ async function page(port = 9333) {
   const send = (method, params = {}) => new Promise((ok) => { wait.set(++id, ok); ws.send(JSON.stringify({ id, method, params })); });
   const js = async (expression) => {
     const answer = await Promise.race([send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true }), delay(60_000)]);
-    if (!answer) {
-      shot('failed');
-      throw new Error(`앱이 답하지 않습니다: ${expression.slice(0, 120)}`);
-    }
+    if (!answer) throw new Error(`앱이 답하지 않습니다: ${expression.slice(0, 120)}`);
     const { result } = answer;
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? 'js');
     return result.result.value;
@@ -67,14 +64,17 @@ async function quit(app) {
 }
 
 /* 가짜 릴리즈 서버: 방금 만든 zip 을 최신 릴리즈로 내놓습니다. */
-const zip = fs.readFileSync(path.join(desktop, `dist/blog-editor-${version}-arm64.zip`));
-const manifest = JSON.stringify({ version, sha256: createHash('sha256').update(zip).digest('hex'), size: zip.length });
+const release = (version, file) => {
+  const zip = fs.readFileSync(file);
+  return { version, zip, manifest: JSON.stringify({ version, sha256: createHash('sha256').update(zip).digest('hex'), size: zip.length }) };
+};
+let latest = release(version, path.join(desktop, `dist/blog-editor-${version}-arm64.zip`));
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'mac-update-'));
 run('/usr/bin/openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=github.com', '-keyout', `${work}/key.pem`, '-out', `${work}/cert.pem`);
 const server = https.createServer({ key: fs.readFileSync(`${work}/key.pem`), cert: fs.readFileSync(`${work}/cert.pem`) }, (req, res) => {
   console.log('받은 요청', req.url);
-  if (req.url.endsWith('/latest/download/update.json')) return res.end(manifest);
-  if (req.url.endsWith(`/desktop-v${version}/blog-editor-${version}-arm64.zip`)) return res.writeHead(200, { 'Content-Length': zip.length }).end(zip);
+  if (req.url.endsWith('/latest/download/update.json')) return res.end(latest.manifest);
+  if (req.url.endsWith(`/desktop-v${latest.version}/blog-editor-${latest.version}-arm64.zip`)) return res.writeHead(200, { 'Content-Length': latest.zip.length }).end(latest.zip);
   res.writeHead(404).end();
 }).listen(8443);
 run('/bin/sh', '-c', 'echo "127.0.0.1 github.com" | sudo tee -a /etc/hosts');
@@ -89,7 +89,7 @@ run('/usr/bin/ditto', path.join(mount, from), start);
 run('/usr/bin/hdiutil', 'detach', mount);
 const was = plist(start, 'CFBundleShortVersionString');
 fs.mkdirSync(path.join(os.homedir(), 'Library/Application Support/Yuwol Studio'), { recursive: true });
-// 서명이 바뀐 앱은 키체인 창에서 허용을 눌러야 합니다. 여기서는 누를 사람이 없어 처음부터 모두 허용해 둡니다.
+// 0.6.0까지 쓰던 열쇠는 새 앱이 처음 읽을 때 한 번 허용을 눌러야 합니다. 여기서는 누를 사람이 없어 두 앱에 모두 허용해 둡니다.
 const chain = path.join(work, 'test.keychain-db');
 const cdhash = (app) => `cdhash:${/CDHash=(\w+)/.exec(run('/bin/sh', '-c', `/usr/bin/codesign -dvvv "${app}" 2>&1`))[1]}`;
 run('/usr/bin/security', 'create-keychain', '-p', 'test', chain);
@@ -119,7 +119,7 @@ shot('1-before');
 step(`${from} ${was} 설치, 토큰과 초안 저장`);
 
 /* 사이드바의 업데이트 단추와 같은 함수로 업데이트합니다. */
-void app.js(`window.studio.install()`).then((r) => console.log('업데이트 결과', JSON.stringify(r)));
+void app.js(`window.studio.install()`).then((r) => console.log('업데이트 결과', JSON.stringify(r)), () => {});
 await until('6log.app 으로 다시 켜짐', () => fs.existsSync(NEW) && !fs.existsSync(OLD) && alive(NEW).length > 0, 120_000);
 app.close();
 await delay(6000);
@@ -143,6 +143,47 @@ await until('쓰던 초안', () => app.js(`document.body.innerText.includes('업
 shot('3-reopen');
 step('토큰과 초안이 그대로 이어짐');
 
+/* 토큰은 security 가 맡습니다. 예전 열쇠를 없앤 뒤 파일이 다른 다음 버전으로 업데이트해도, 아무도 허용을 누르지 않고 토큰을 읽어야 합니다. */
+const SAFE = '블로그 Safe Storage';
+const has = (service) => !!quiet('/usr/bin/security', 'find-generic-password', '-s', service);
+/** 암호를 묻는 창은 SecurityAgent 가 띄웁니다. */
+const asking = () => quiet('/usr/bin/pgrep', '-x', 'SecurityAgent') !== '';
+/** 내용은 같고 파일만 다른 앱을 만듭니다. 서명이 없는 앱에는 이것만으로도 다른 앱이 됩니다. */
+const restamp = (app, next) => {
+  run('/usr/bin/plutil', '-replace', 'CFBundleShortVersionString', '-string', next, `${app}/Contents/Info.plist`);
+  run('/usr/bin/codesign', '--force', '--sign', '-', app);
+};
+assert.ok(has('6log GitHub'));
+assert.ok(!fs.existsSync(path.join(os.homedir(), 'Library/Application Support/Yuwol Studio/github.bin')));
+while (has(SAFE)) run('/usr/bin/security', 'delete-generic-password', '-s', SAFE);
+const next = version.replace(/\d+$/, (n) => Number(n) + 1);
+const twin = path.join(work, 'twin/6log.app');
+fs.mkdirSync(path.dirname(twin));
+run('/usr/bin/ditto', NEW, twin);
+restamp(twin, next);
+assert.notEqual(cdhash(twin), cdhash(NEW));
+run('/usr/bin/ditto', '-c', '-k', '--keepParent', twin, path.join(work, 'twin.zip'));
+latest = release(next, path.join(work, 'twin.zip'));
+void app.js(`window.studio.install()`).then((r) => console.log('업데이트 결과', JSON.stringify(r)), () => {});
+await until('다음 버전으로 다시 켜짐', () => plist(NEW, 'CFBundleShortVersionString') === next && alive(NEW).length > 0, 120_000);
+app.close();
+await delay(6000);
+await quit(NEW);
+open(NEW);
+app = await page();
+await until('첫 화면', () => app.js(`document.querySelector('nav[aria-label="작업 공간"]') && !!document.body.innerText.trim()`));
+assert.equal(await app.js('window.studio.token()'), true);
+await delay(3000);
+shot('4-next');
+assert.ok(!asking(), '암호를 묻는 창이 떴습니다');
+assert.ok(!has(SAFE), '예전 열쇠를 다시 만들었습니다');
+step(`${version}에서 ${next}으로 업데이트해도 묻지 않고 토큰을 읽음`);
+assert.equal(await app.js(`window.studio.token('TEST_ONLY_token_1111')`), true);
+assert.equal(run('/usr/bin/security', 'find-generic-password', '-s', '6log GitHub', '-w'), 'TEST_ONLY_token_1111');
+assert.equal(await app.js('window.studio.token(null)'), false);
+assert.ok(!has('6log GitHub'));
+step('토큰 바꾸기와 연결 끊기');
+
 /* 새 앱을 직접 받아 옮긴 경우: 옆에 남은 Blog.app 은 휴지통으로 갑니다. */
 if (from === 'Blog.app') {
   await quit(NEW);
@@ -158,21 +199,39 @@ if (from === 'Blog.app') {
 /* 독과 Finder, 메뉴 막대 화면 */
 quiet('/usr/bin/open', '-R', NEW);
 await delay(2500);
-shot('4-finder');
+shot('5-finder');
 quiet('/usr/bin/open', NEW);
 await app.js(`document.querySelector('nav [title="홈"]').click()`);
 await until('홈', () => app.js(`document.body.innerText.includes('무엇을 쓸까요')`));
 await delay(1500);
-shot('5-home');
+shot('6-home');
 await app.js(`[...document.querySelectorAll('button')].find(b => b.innerText.includes('개발 글')).click()`);
 await until('새 개발 글', () => app.js(`!!document.querySelector('.ProseMirror')`));
 await delay(2500);
-shot('6-write');
+shot('7-write');
 assert.match(pinned(), /6log\.app/);
 assert.doesNotMatch(pinned(), /Blog\.app/);
 step('독에 고정한 자리도 6log로 바뀜');
 assert.deepEqual(crashes(), []);
 step('멈춘 기록 없음');
 await quit(NEW);
+
+/* 이 검사가 암호 창을 알아보는지: safeStorage 를 쓰던 앱은 파일이 바뀌면 창을 띄우고 기다립니다. */
+if (process.env.PROVE) {
+  run('/bin/rm', '-rf', NEW);
+  run('/usr/bin/hdiutil', 'attach', '-nobrowse', '-mountpoint', mount, dmg);
+  run('/usr/bin/ditto', path.join(mount, from), start);
+  run('/usr/bin/hdiutil', 'detach', mount);
+  open(start);
+  app = await page();
+  assert.equal(await app.js(`window.studio.token(${JSON.stringify(TOKEN)})`), true);
+  await quit(start);
+  restamp(start, next);
+  open(start);
+  await until('암호를 묻는 창', asking, 40_000);
+  await delay(2500);
+  shot('8-asks');
+  step(`${was}은 파일이 바뀌면 암호를 물음`);
+}
 server.close();
 process.exit(0);
