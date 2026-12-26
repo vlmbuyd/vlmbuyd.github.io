@@ -1,4 +1,7 @@
 /* scripts/photo-previews.mjs 가 만드는 파일입니다. 직접 고치지 않습니다. */
+img[src="/archive/atlas/atlas-ai.webp"]{--preview:url(data:image/webp;base64,UklGRigAAABXRUJQVlA4IBwAAAAwAQCdASoQAAoAAwBWJaQAA3AA/vJ51LcFtSgA)}
+img[src="/archive/atlas/atlas-blog.webp"]{--preview:url(data:image/webp;base64,UklGRi4AAABXRUJQVlA4ICIAAABwAQCdASoQAAoAAwBWJaWR5AGIAAD+8zpCh20+GThsiAAA)}
+img[src="/archive/atlas/atlas-tour.webp"]{--preview:url(data:image/webp;base64,UklGRiYAAABXRUJQVlA4IBoAAAAwAQCdASoQAAoAAwBWJaQAA3AA/vKtmhAAAA==)}
 img[src="/archive/falling/falling-home.webp"]{--preview:url(data:image/webp;base64,UklGRpIAAABXRUJQVlA4IIYAAACQBACdASoQACMAPtVYo00oJSMiNUgBABqJYwC4MCzQZg5iuxyfxTyDgAY+m6AA/u9obyp1nRLaA5Jj42JTrTvzirh/TpBcwpZIS4JzWUI2X8/Vw/lSpFph6omeeZrOdwNEitQRzzr04BxygWaWvd+YiwgMSCBvj65Ntvq6sOILH7+UyCAAAA==)}
 img[src="/archive/falling/picket.webp"]{--preview:url(data:image/webp;base64,UklGRoQAAABXRUJQVlA4IHgAAABQBACdASoQABMAPuleqE0pJSOiMAgBIB0JbACdMoKP+AjDNqWBngDuGI8AAMiMYVhmMuvOEsO4o7oJ5+YCEec8gHx+l5a2qILPjYARrcd9ZwqvME2KezPE+GFkrDZ1yVDCJoaJ/pw/ybdAUfTaztAYLfIYrw4AAAA=)}
 img[src="/archive/falling/thumbnail.webp"]{--preview:url(data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAACwAQCdASoQAAgAAwBWJZwAAupsJQzAAP7xulrIV60+okYCxk91d4rx/d71Aq0nUcilwpjTDvlCMRcAAAA=)}
