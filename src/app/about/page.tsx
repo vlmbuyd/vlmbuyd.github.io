@@ -1,3 +1,5 @@
+import '@fontsource-variable/hahmlet';
+import '@fontsource-variable/chivo-mono';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { preload } from 'react-dom';
@@ -10,6 +12,7 @@ import { TRAITS } from '@/data/about';
 import copy from '@/data/page-copy.json';
 import { SKILLS } from '@/data/resume';
 import { SITE } from '@/data/site';
+import { getAlbum } from '@/lib/album';
 import { getArchive } from '@/lib/content';
 import { sheetUrl } from './puppet/sheets';
 import AlbumDoor from './AlbumDoor';
@@ -250,7 +253,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <AlbumDoor title={<T field="사진첩 제목" />} go={<T field="사진첩 단추" />} alt="몽골 고비사막의 노을 진 들판에서 풀을 뜯는 낙타 한 마리" />
+      <AlbumDoor title={<T field="사진첩 제목" />} go={<T field="사진첩 단추" />} {...getAlbum()} />
 
       <NightClosing />
     </div>

@@ -1,131 +1,44 @@
-/* 사진 한 픽셀이 화면에서 차지하는 크기(--u)로 사진과 그림을 함께 놓습니다. 사진 밖의 그림은 화면 끝까지 이어집니다. */
+/* 사진 두 장이 앞뒤로 겹쳐 서고, 글은 왼쪽 위의 빈자리에 앉습니다. */
 .door {
-  --u: min(100vw / 2160, 0.84px);
+  --gx: 0;
+  --gy: 0;
   position: relative;
-  max-width: 100%;
-  margin-top: clamp(20px, 4vw, 60px);
-  padding-block: calc(var(--u) * 130) calc(var(--u) * 150);
-  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  column-gap: clamp(28px, 4vw, 64px);
+  width: min(100% - 80px, 1280px);
+  margin: clamp(40px, 7vw, 110px) auto clamp(90px, 11vw, 170px);
 }
-.scene {
-  position: relative;
-  left: calc(50% + var(--u) * -330);
-  width: calc(var(--u) * 1182);
-  height: calc(var(--u) * 666);
-}
-.land {
+/* 사진에 손을 올리면 둘레의 불이 꺼집니다. */
+.door::before {
+  content: '';
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.land svg {
-  display: block;
-  width: calc(var(--u) * 1182);
-  height: calc(var(--u) * 666);
-}
-.pencil {
-  filter: url(#pencil);
-}
-.line {
-  stroke-width: calc(var(--w, 1) * var(--pen, 2.9px));
-  stroke-dasharray: 1.001;
-  stroke-dashoffset: 1.001;
-}
-.soft {
-  opacity: 0.5;
-}
-.tufts {
-  stroke-width: calc(var(--pen, 2.9px) * 0.62);
-  stroke-dasharray: none;
-}
-.oat {
-  stroke: none;
-  fill: color-mix(in oklab, var(--pencil-oat) 46%, var(--surface));
-}
-.coat {
-  stroke: none;
-  fill: var(--surface-2);
-}
-.fill,
-.tufts,
-.star,
-.glow {
+  inset: -140px -50vw;
+  z-index: -1;
+  background: radial-gradient(60% 62% at 58% 50%, #000 20%, transparent);
   opacity: 0;
+  pointer-events: none;
+  transition: opacity 900ms var(--ease);
 }
-/* 사진의 끝에서 바깥으로 그려져 나갑니다. */
-.door:global(.is-in) .line:not(.tufts) {
-  stroke-dashoffset: 0;
-  transition: stroke-dashoffset 1500ms var(--ease-in-out) calc(200ms + var(--i, 0) * 130ms);
-}
-.door:global(.is-in) :is(.fill, .glow) {
-  opacity: 1;
-  transition: opacity 900ms 900ms var(--ease);
-}
-.door:global(.is-in) .tufts {
-  opacity: 0.5;
-  transition: opacity 900ms 1100ms var(--ease);
-}
-.door:global(.is-in) .star {
-  opacity: 0.8;
-  transition: opacity 900ms calc(1100ms + var(--i) * 110ms) var(--ease);
-}
-.glow {
-  stroke-width: 7px;
-  filter: url(#pencil);
-}
-.glow [data-tone='clay'] {
-  stroke: var(--pencil-clay);
-  opacity: 0.62;
-}
-.glow [data-tone='rose'] {
-  stroke: var(--pencil-rose);
-  opacity: 0.42;
-}
-.glow [data-tone='lavender'] {
-  stroke: var(--pencil-lavender);
-  opacity: 0.32;
-}
-.glow [data-tone='blue'] {
-  stroke: var(--pencil-blue);
-  opacity: 0.2;
-}
-.photo {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-.photo img {
-  display: block;
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 1400ms var(--ease);
-}
-.photo:hover img {
-  transform: scale(1.025);
-}
-
-/* 이름은 사진첩과 같은 명조로 적습니다. */
 .words {
-  position: absolute;
-  left: max(28px, calc(50% + var(--u) * -1000));
-  top: calc(var(--u) * 122);
-  z-index: 2;
+  grid-area: 1 / 1;
+  padding-top: 6px;
 }
+/* 이름은 사진첩과 같은 글꼴로 적습니다. */
 .words h2 {
   margin: 0;
-  max-width: calc(var(--u) * 640);
-  font: 400 clamp(27px, calc(var(--u) * 57), 48px)/1.4 var(--font-serif);
-  letter-spacing: -0.04em;
+  max-width: 11.4em;
+  font: 250 clamp(28px, 3vw, 43px)/1.46 var(--font-title);
+  letter-spacing: -0.055em;
   word-break: keep-all;
 }
 .go {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   min-height: 44px;
-  margin-top: 12px;
+  margin-top: 18px;
   font-size: 15px;
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -133,10 +46,10 @@
   transition: background-size 620ms var(--ease);
 }
 .go svg {
-  width: 17px;
+  width: 18px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
   transition: transform 420ms var(--ease);
@@ -146,47 +59,220 @@
   background-position-x: 100%;
 }
 .go:hover svg {
-  transform: translate(2px, -2px);
+  transform: translateX(5px);
 }
 
-/* 좁은 화면에서는 글을 위에 두고, 사진은 낙타가 있는 쪽만 남깁니다. */
+.back,
+.front {
+  position: relative;
+  display: block;
+}
+.back {
+  grid-area: 1 / 2 / 3 / 3;
+  aspect-ratio: 1182 / 700;
+  transform: translate3d(calc(var(--gx) * 7px), calc(var(--gy) * 5px), 0);
+}
+.front {
+  grid-area: 2 / 1 / 4 / 2;
+  z-index: 1;
+  justify-self: end;
+  align-self: end;
+  width: min(66%, 270px);
+  aspect-ratio: 3 / 4.1;
+  margin: 40px calc(clamp(28px, 4vw, 64px) * -1 - 58px) -64px 0;
+  transform: translate3d(calc(var(--gx) * -15px), calc(var(--gy) * -11px), 0);
+}
+.pane {
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  /* 현상액에서 떠오르듯 아래에서부터 드러납니다. */
+  clip-path: inset(100% 0 0);
+}
+.front .pane {
+  outline: 10px solid var(--bg);
+}
+.pane img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  transform: scale(1.06) translate3d(calc(var(--gx) * -1.1%), calc(var(--gy) * -1.1%), 0);
+  opacity: 0.84;
+  transition: opacity 900ms var(--ease);
+}
+.front img {
+  object-position: 82% 100%;
+}
+.door:global(.is-in) .pane {
+  clip-path: inset(0 0 0);
+  transition: clip-path 1300ms var(--ease-in-out);
+}
+/* 앞 사진은 뒤 사진과 어두운 띠 하나로 떨어져 있습니다. */
+.door:global(.is-in) .front .pane {
+  clip-path: inset(-10px);
+  transition-delay: 220ms;
+}
+
+/* 앞 사진을 겨눈 뷰파인더 */
+.finder svg {
+  position: absolute;
+  width: 26px;
+  overflow: visible;
+}
+.finder svg:nth-child(-n + 2) {
+  top: 16px;
+}
+.finder svg:nth-child(n + 3) {
+  bottom: 16px;
+}
+.finder svg:nth-child(4n + 1),
+.finder svg:nth-child(4n) {
+  left: 16px;
+}
+.finder svg:nth-child(2),
+.finder svg:nth-child(3) {
+  right: 16px;
+}
+.finder svg:nth-child(2) {
+  rotate: 90deg;
+}
+.finder svg:nth-child(3) {
+  rotate: 180deg;
+}
+.finder svg:nth-child(4) {
+  rotate: 270deg;
+}
+.finder path {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-dasharray: 1.001;
+  stroke-dashoffset: 1.001;
+}
+.door:global(.is-in) .finder path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 700ms calc(1200ms + var(--i) * 90ms) var(--ease-in-out);
+}
+.finder {
+  position: absolute;
+  inset: 0;
+  opacity: 0.8;
+  transition: inset 620ms var(--ease), opacity 420ms var(--ease);
+}
+
+.caption {
+  grid-area: 3 / 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 16px 0 0 82px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+.figure {
+  font: 400 12px/1.6 var(--font-figure);
+  letter-spacing: -0.03em;
+  color: var(--text-3);
+}
+.count {
+  margin-left: auto;
+}
+.star {
+  position: absolute;
+  right: -34px;
+  top: -30px;
+  width: 15px;
+  fill: var(--text);
+  opacity: 0;
+}
+.door:global(.is-in) .star {
+  opacity: 0.8;
+  transition: opacity 900ms 1500ms var(--ease);
+}
+
+@media (hover: hover) {
+  .door:has(:is(.back, .front, .go):hover)::before {
+    opacity: 0.72;
+  }
+  .door:has(:is(.back, .go):hover) .back img,
+  .door:has(:is(.front, .go):hover) .front img {
+    opacity: 1;
+  }
+  .door:has(:is(.front, .go):hover) .finder {
+    inset: 9px;
+    opacity: 1;
+  }
+}
+
+/* 좁은 화면에서는 글을 위에 두고, 앞 사진이 뒤 사진의 왼쪽 아래 모서리에 걸칩니다. */
 @media (max-width: 899px) {
   .door {
-    --u: min(100vw / 900, 0.8px);
-    --pen: 3.8px;
-    padding-block: 8px calc(var(--u) * 120);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    width: min(100% - 40px, 720px);
   }
   .words {
-    position: relative;
-    left: auto;
-    top: auto;
-    margin: 0 20px calc(var(--u) * 110);
+    grid-area: auto;
   }
-  .words h2 {
-    max-width: 11.5em;
+  .back {
+    grid-area: auto;
+    aspect-ratio: 1.32;
+    margin: 34px -20px 0 26px;
   }
-  .scene {
-    left: calc(100% - var(--u) * 1080);
+  .back img {
+    object-position: 86% 50%;
   }
-  .photo {
-    left: calc(var(--u) * 420);
+  .front {
+    grid-area: auto;
+    justify-self: start;
+    width: 40%;
+    margin: -21% 0 0;
   }
-  .left {
-    transform: translateX(420px); /* 왼쪽 그림도 잘린 사진의 끝으로 따라옵니다 */
+  .front .pane {
+    outline-width: 7px;
   }
-  .photo img {
-    object-position: 100% 50%;
+  .finder {
+    inset: -5px;
+  }
+  .finder svg {
+    width: 19px;
+  }
+  .caption {
+    grid-area: auto;
+    align-content: start;
+    flex-direction: column;
+    gap: 2px;
+    margin-left: calc(40% + 22px);
+    padding: 0;
+    /* 앞 사진 옆, 뒤 사진 아래의 빈자리로 올라앉습니다. */
+    margin-top: calc(-0.34 * (min(100vw, 760px) - 40px) + 14px);
+    min-height: calc(0.34 * (min(100vw, 760px) - 40px) - 14px);
+  }
+  .count {
+    margin-left: 0;
+  }
+  .star {
+    right: 6px;
+    top: 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .door .line {
-    stroke-dashoffset: 0;
+  .door .pane,
+  .door .finder path,
+  .door .star {
     transition: none !important;
   }
 }
-:global(html.no-js) .door .line {
-  stroke-dashoffset: 0;
+:global(html.no-js) .door .pane {
+  clip-path: none;
 }
-:global(html.no-js) .door :is(.fill, .glow, .tufts, .star) {
-  opacity: 1;
+:global(html.no-js) .door .finder path {
+  stroke-dashoffset: 0;
 }
