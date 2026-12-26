@@ -5,12 +5,15 @@
  * 키와 토큰은 이 브라우저(localStorage)에만 두고 어디에도 올리지 않습니다.
  */
 import { useEffect, useRef, useState } from 'react';
-import { CLAUDE_MODELS, claudeModel, desktop, quickUpdate, setClaudeModel, setQuickUpdate } from '@/lib/desktop';
+import { desktop, quickUpdate, setQuickUpdate } from '@/lib/desktop';
 import { MODEL_KEY, MODELS, readSetting } from '../lib/revise';
 import { useLocalSkill, loadSkillFromFiles, loadSkillFromGitHub, type Skill } from '../lib/skill';
-import s from '../write.module.css';
+import { useLeave } from '../lib/leave';
+import AIPicker from './AIPicker';
+import Connect from './Connect';
 import Setup from './Setup';
 import Choice from './Choice';
+import s from '../write.module.css';
 
 function write(key: string, value: string) {
   try {
@@ -24,20 +27,17 @@ function write(key: string, value: string) {
 
 /** 앱에서만 보이는 설정 */
 function DesktopSettings() {
-  const [model, setModel] = useState(claudeModel);
   const [quick, setQuick] = useState(quickUpdate);
   const [version, setVersion] = useState('');
   useEffect(() => void window.studio.version().then(setVersion), []);
   return (
     <>
       <section className={s.group}>
-        <h3>Claude</h3>
-        <p className={s.hint}>이 Mac에 로그인한 Claude Code 계정으로 퇴고하고, 이야기하고, 썸네일과 본문 그림을 그려요. 쓰는 글과 글쓰기 지침을 함께 보내요.</p>
-        <div className={s.field}>
-          <span>모델</span>
-          <Choice id="model" label="모델" size="md" value={model} options={CLAUDE_MODELS.map((m) => ({ value: m.value, label: m.label }))} onChange={(v) => (setModel(v), setClaudeModel(v))} />
-        </div>
+        <h3>글을 맡길 AI</h3>
+        <p className={s.hint}>고른 AI가 채팅과 퇴고를 맡고, 썸네일과 본문 그림을 그려요. 부탁할 때 쓰는 글과 글쓰기 지침을 그 AI에 함께 보내요. 채팅창 위의 이름을 눌러도 바꿀 수 있어요.</p>
+        <AIPicker />
       </section>
+      <Connect />
       <section className={s.group}>
         <h3>발행</h3>
         <label className={s.check}>
@@ -61,6 +61,8 @@ export default function Settings({ skill, setSkill, onClose }: { skill: Skill | 
   const [skillMsg, setSkillMsg] = useState('');
   const [loading, setLoading] = useState(false);
   const folder = useRef<HTMLInputElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  useLeave(root);
   useEffect(() => setModel(readSetting(MODEL_KEY) || MODELS[0].id), []);
   useEffect(() => {
     // 폴더 고르기는 표준 속성이 아니라 직접 붙입니다.
@@ -88,7 +90,7 @@ export default function Settings({ skill, setSkill, onClose }: { skill: Skill | 
   }, [onClose]);
 
   return (
-    <div className={s.sheet} role="dialog" aria-modal="true" aria-label="설정">
+    <div ref={root} className={s.sheet} role="dialog" aria-modal="true" aria-label="설정">
       <div className={s.sheetCard}>
         <header className={s.panelHead}>
           <h2>설정</h2>

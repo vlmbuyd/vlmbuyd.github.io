@@ -10,6 +10,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
+import { josa, useAIName } from '../lib/ai';
 import { extractNote, noteFromConversation } from '../lib/importNote';
 import { desktop } from '@/lib/desktop';
 import { API_KEY, readSetting } from '../lib/revise';
@@ -51,6 +52,7 @@ function withStudyMeta(note: { frontMatter: string; body: string }) {
 type Phase = { kind: 'idle' } | { kind: 'raw' } | { kind: 'busy' } | { kind: 'error'; message: string };
 
 export default function ImportNote({ onNote }: { onNote: (note: { frontMatter: string; body: string }) => Promise<void> }) {
+  const name = useAIName();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
@@ -91,7 +93,7 @@ export default function ImportNote({ onNote }: { onNote: (note: { frontMatter: s
     setPhase({ kind: 'raw' });
   };
 
-  const viaClaude = async () => {
+  const viaAI = async () => {
     abort.current?.abort();
     const ctl = new AbortController();
     abort.current = ctl;
@@ -159,17 +161,17 @@ export default function ImportNote({ onNote }: { onNote: (note: { frontMatter: s
           />
           {phase.kind === 'raw' && (
             <div className={s.callout}>
-              <p>노트 형식이 아니라 대화로 보여요. {desktop ? '대화 전체를 Claude Code에 보내 노트로 정리할까요?' : hasKey ? 'Claude 에게 지침대로 정리해 달라고 할까요? 요금은 처음 설정에 넣은 API 키로 나가요.' : '대화하던 AI에게 지침을 붙여 넣어 정리를 받거나, 처음 설정에서 Anthropic API 키를 넣으면 여기서 바로 정리할 수 있어요.'}</p>
+              <p>노트 형식이 아니라 대화로 보여요. {desktop ? `대화 전체를 ${name}에 보내 노트로 정리할까요?` : hasKey ? 'Claude에게 지침대로 정리해 달라고 할까요? 요금은 처음 설정에 넣은 API 키로 나가요.' : '대화하던 AI에게 지침을 붙여 넣어 정리를 받거나, 처음 설정에서 Anthropic API 키를 넣으면 여기서 바로 정리할 수 있어요.'}</p>
               {hasKey && prompt && (
-                <button type="button" onClick={viaClaude}>
-                  Claude 로 정리하기
+                <button type="button" onClick={viaAI}>
+                  {josa(name, ['으로', '로'])} 정리하기
                 </button>
               )}
             </div>
           )}
           {phase.kind === 'busy' && (
             <div className={s.row}>
-              <p className={s.working}>Claude 가 대화를 노트로 정리하는 중</p>
+              <p className={s.working}>{josa(name, ['이', '가'])} 대화를 노트로 정리하는 중</p>
               <button type="button" onClick={() => (abort.current?.abort(), setPhase({ kind: 'idle' }))}>
                 멈추기
               </button>

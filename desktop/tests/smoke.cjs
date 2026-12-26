@@ -266,7 +266,7 @@ app.once('browser-window-created', (_, win) => {
       const box = await js(`(() => { const r = document.querySelector('[data-chat]').getBoundingClientRect(); return { w: r.width, h: r.height, right: innerWidth - r.right, bottom: innerHeight - r.bottom, full: innerHeight }; })()`);
       assert(box.w < 400 && box.h < box.full * 0.7 && box.right < 40 && box.bottom < 40, JSON.stringify(box));
       await shot('chat-editor');
-      await click('[aria-label="Claude 닫기"]');
+      await click('[aria-label="채팅창 닫기"]');
 
       // 고른 글을 붙여 묻고, 받은 제안과 넣은 글, 제목을 하나씩 되돌려 봅니다.
       await js(`(() => { const e = ${ed}; e.commands.focus(); e.commands.setTextSelection({ from: 1, to: e.state.doc.content.size - 1 }); })()`);
@@ -342,7 +342,7 @@ app.once('browser-window-created', (_, win) => {
       await sees('무엇을 쓸까요');
       await wait(`document.querySelector('[data-chat]') && document.querySelector('[data-chip="list"]')`);
       await shot('chat-home');
-      await click('[aria-label="Claude 닫기"]');
+      await click('[aria-label="채팅창 닫기"]');
       await wait(`document.getElementById('open-chat')?.dataset.news === 'busy'`);
       hold();
       await wait(`document.getElementById('open-chat')?.dataset.news === 'fresh'`);
@@ -361,7 +361,7 @@ app.once('browser-window-created', (_, win) => {
       // 검색이나 설정 창이 떠 있어도 같은 단축키로 그 위에 열고 닫습니다.
       for (const sheet of ['search', 'settings']) {
         await js(`document.activeElement?.blur()`);
-        await click('[aria-label="Claude 닫기"]').catch(() => {});
+        await click('[aria-label="채팅창 닫기"]').catch(() => {});
         command(sheet);
         await wait(`document.querySelector('[aria-modal="true"]')`);
         command('chat');
@@ -376,8 +376,77 @@ app.once('browser-window-created', (_, win) => {
         command('chat');
         await wait(`document.querySelector('[data-chat]')`);
       }
-      await click('[aria-label="Claude 닫기"]');
+      await click('[aria-label="채팅창 닫기"]');
       step('검색과 설정 창 위에서도 같은 단축키');
+
+      // 채팅창 위의 이름을 눌러 다른 AI를 잇고, 그 AI의 답을 받은 뒤 Claude로 돌아옵니다.
+      const heard = [];
+      const other = require('node:http').createServer((q, r) => {
+        let b = '';
+        q.on('data', c => { b += c; }).on('end', () => {
+          if (q.headers.authorization !== 'Bearer TEST-AI-KEY') return r.writeHead(401).end('{}');
+          if (q.url === '/v1/models') return r.end('{"data":[{"id":"test-small"},{"id":"test-large"}]}');
+          heard.push(JSON.parse(b));
+          r.writeHead(200, { 'content-type': 'text/event-stream' });
+          r.end(`data: ${JSON.stringify({ choices: [{ delta: { content: JSON.stringify({ reply: 'TEST-OTHER-REPLY' }) } }] })}\n\ndata: [DONE]\n\n`);
+        });
+      });
+      await new Promise(done => other.listen(0, '127.0.0.1', done));
+      command('chat');
+      await click('#chat-ai');
+      await wait(`document.querySelector('[data-ai="claude"]')?.innerText.includes('연결됨') && document.querySelector('[data-ai="gemini"]').innerText.includes('연결 전')`);
+      await shot('ai-list');
+      await click('[data-ai="custom"] > button');
+      await fill('ai-url', `http://127.0.0.1:${other.address().port}/v1`);
+      await fill('ai-key-custom', 'WRONG-KEY-0000');
+      await button('연결', '[data-ai="custom"]');
+      await wait(`document.querySelector('[data-ai="custom"] [role="alert"]')?.innerText.includes('키')`);
+      await fill('ai-key-custom', 'TEST-AI-KEY');
+      await button('연결', '[data-ai="custom"]');
+      await wait(`document.querySelector('#ai-model-custom')?.innerText.includes('test-')`);
+      await click('#ai-model-custom');
+      await js(`[...document.querySelectorAll('[data-ai="custom"] [role="option"]')].find(o => o.innerText.includes('test-large')).click()`);
+      await wait(`document.querySelector('#ai-model-custom').innerText.includes('test-large')`);
+      await shot('ai-linked');
+      await button('지금 이야기로', '[data-chat]');
+      await wait(`document.querySelector('#chat-ai')?.innerText.includes('test-large')`);
+      const claudeAsked = asked.length;
+      await fill('assist-ask', '다른 AI에게 묻기');
+      await click('aside form button[type="submit"]');
+      await wait(`document.querySelector('[data-chat]').innerText.includes('TEST-OTHER-REPLY')`);
+      assert.equal(heard.at(-1).model, 'test-large');
+      assert.equal(asked.length, claudeAsked);
+      assert.equal(await js(`JSON.stringify(localStorage).includes('TEST-AI-KEY')`), false);
+      await click('#chat-ai');
+      await click('[data-ai="claude"] > button');
+      await button('지금 이야기로', '[data-chat]');
+      await wait(`document.querySelector('#chat-ai').innerText.includes('Claude') && document.querySelector('[data-chat]').innerText.includes('연결한 AI가 쓴 답')`);
+      await click('[aria-label="채팅창 닫기"]');
+      other.closeAllConnections();
+      other.close();
+      step('다른 AI를 잇고 모델을 바꿔 묻고 Claude로 돌아오기');
+
+      // 다른 AI 프로그램이 하듯 앱을 MCP 서버로 켜서 글을 읽고 새 초안을 남깁니다.
+      const mcp = JSON.parse(await js(`window.studio.mcp.setup().then(x => x.json)`)).mcpServers['blog-6log'];
+      const child = require('node:child_process').spawn(mcp.command, mcp.args, { env: { ...process.env, ...mcp.env }, stdio: ['pipe', 'pipe', 'ignore'] });
+      const rows = [];
+      let half = '';
+      child.stdout.setEncoding('utf8').on('data', t => { const all = (half + t).split('\n'); half = all.pop(); rows.push(...all.map(x => JSON.parse(x))); });
+      const tell = (id, method, params) => child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+      tell(1, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
+      tell(2, 'tools/call', { name: 'list_pages', arguments: { query: 'test-new' } });
+      tell(3, 'tools/call', { name: 'add_page', arguments: { title: 'TEST-FROM-MCP', body: '## TEST-HEADING\n\nTEST-MCP-BODY' } });
+      await until('MCP의 답', async () => rows.length === 3);
+      child.kill();
+      assert.match(rows[1].result.content[0].text, /TEST-NEW-TITLE/);
+      await js(`window.dispatchEvent(new Event('focus'))`);
+      await wait(`document.querySelector('nav [title="TEST-FROM-MCP"]')`);
+      await shot('mcp-received');
+      await js(`window.dispatchEvent(new Event('focus'))`);
+      await click('nav [title="TEST-FROM-MCP"]');
+      await wait(`document.getElementById('title-input')?.value === 'TEST-FROM-MCP' && document.querySelector('.ProseMirror h2')?.innerText.includes('TEST-HEADING')`);
+      assert.equal(await js(`document.querySelectorAll('nav [title="TEST-FROM-MCP"]').length`), 1);
+      step('다른 AI 프로그램에서 글을 읽고 새 초안 보내기');
 
       command('home');
       await sees('무엇을 쓸까요');
@@ -395,7 +464,7 @@ app.once('browser-window-created', (_, win) => {
       step('어디서든 여는 채팅창에서 새 페이지 만들기');
 
       await click('#editor-thumbnail');
-      await sees('Claude Code로 그려요');
+      await sees('Claude로 그려요');
       wc.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
       wc.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
       await wait(`!document.querySelector('[role="dialog"]')`);
@@ -443,7 +512,7 @@ app.once('browser-window-created', (_, win) => {
       assert.equal(win.contentView.children.some((v) => v.webContents === site), false);
       await wait(`document.querySelector('[data-chip="screen"]')?.innerText.includes('생각들')`);
       await shot('chat-diary');
-      await click('[aria-label="Claude 닫기"]');
+      await click('[aria-label="채팅창 닫기"]');
       await until('블로그 화면이 돌아오기', () => win.contentView.children.some((v) => v.webContents === site));
       await delay(300);
       await shot('site-bar');
@@ -489,7 +558,7 @@ app.once('browser-window-created', (_, win) => {
       await delay(1500);
       await shot('chat-shelf');
       assert.equal(win.contentView.children.some((v) => v.webContents === site), false);
-      await click('[aria-label="Claude 닫기"]');
+      await click('[aria-label="채팅창 닫기"]');
       await until('블로그 화면이 돌아오기', () => win.contentView.children.some((v) => v.webContents === site));
       step('서재로 옮겨도 이어지는 이야기');
       await site.executeJavaScript(`location.assign('/studio/write/?new&category=journal')`, true);

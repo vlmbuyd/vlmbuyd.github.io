@@ -4,9 +4,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { page, site, SESSION, isEditor, localFile, githubRoute, siteRoute } = require('./access.cjs');
-const claude = require('./claude.cjs');
+const { create: createAI } = require('./ai.cjs');
 const link = require('./link.cjs');
 const dock = require('./dock.cjs');
+const mcp = require('./mcp.cjs');
 const menu = require('./menu.cjs');
 const { createSite } = require('./site.cjs');
 const token = require('./token.cjs');
@@ -33,9 +34,17 @@ if (app.isPackaged && fs.existsSync(previousProfile)) {
   app.setPath('sessionData', previousProfile);
 }
 const before = token.file(path.join(app.getPath('userData'), 'github.bin'), safeStorage);
-const store = process.platform === 'darwin' && app.isPackaged ? token.moving(token.keychain(), before) : before;
+const mac = process.platform === 'darwin' && app.isPackaged;
+const store = mac ? token.moving(token.keychain(), before) : before;
+const ai = createAI({
+  store: id => (mac ? token.keychain('6log AI', id) : token.file(path.join(app.getPath('userData'), `ai-${id}.bin`), safeStorage)),
+  config: path.join(app.getPath('userData'), 'ai.json'),
+  ways: [(url, init) => fetch(url, init), (url, init) => net.fetch(url, init)],
+});
 const windowPath = path.join(app.getPath('userData'), 'window.json');
 const vaultPath = () => path.join(app.getPath('documents'), '블로그 보관함');
+/** 다른 AI 프로그램이 남긴 새 초안이 잠시 머무는 자리. 앱의 폴더 안이라 Mac이 접근을 묻지 않습니다. */
+const inbox = path.join(app.getPath('userData'), 'inbox');
 const send = (name, ...args) => { if (win && !win.isDestroyed()) win.webContents.send('studio:' + name, ...args); };
 
 /** 저장해 둔 토큰을 읽습니다. 저장한 것이 없으면 거짓이고, 있는데 읽지 못하면 던집니다. 켜질 때와 화면이 함께 물어도 한 번만 읽습니다. */
@@ -74,8 +83,15 @@ function guard(target, contents, allowed) {
 }
 
 function installBridge() {
-  handle('status', () => claude.status());
-  handle('ask', async (id, prompt, model) => {
+  handle('ai-state', id => ai.state(id));
+  handle('ai-models', id => ai.models(id));
+  handle('ai-key', async (id, value, url) => {
+    try { return await ai.key(id, value, url); } catch (error) { return { error: error.friendly ? error.message : '키를 저장하지 못했어요. 다시 눌러 주세요.' }; }
+  });
+  handle('mcp-setup', () => mcp.setup(process.execPath, path.join(__dirname, 'mcp.cjs'), { vault: vaultPath(), inbox }));
+  handle('mcp-received', () => mcp.received(inbox));
+  handle('mcp-taken', name => mcp.taken(inbox, String(name)));
+  handle('ask', async (id, prompt, who, model) => {
     if (typeof id !== 'string' || pending.has(id) || pending.size >= 3) return { error: '먼저 부탁한 일이 끝난 뒤 다시 눌러 주세요.', code: 'busy' };
     const ctl = new AbortController();
     pending.set(id, ctl);
@@ -86,7 +102,7 @@ function installBridge() {
       last = Date.now();
       send('ask-part', id, text);
     };
-    try { return { text: await claude.ask(prompt, ctl.signal, model, part) }; }
+    try { return { text: await ai.ask(who, prompt, ctl.signal, model, part) }; }
     catch (error) { return { error: error.message, code: error.code }; }
     finally { pending.delete(id); }
   });
@@ -175,7 +191,7 @@ async function serve(request) {
 function external(url) {
   const target = new URL(url);
   if (target.protocol === 'yuwol:' && target.host === 'studio') return external(site + target.pathname + target.search + target.hash);
-  if (target.origin === site || target.origin === 'https://github.com') void shell.openExternal(target.href);
+  if ([site, 'https://github.com', 'https://aistudio.google.com', 'https://dev.meta.ai'].includes(target.origin)) void shell.openExternal(target.href);
 }
 
 function createWindow() {

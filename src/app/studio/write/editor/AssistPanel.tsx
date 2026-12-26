@@ -1,20 +1,24 @@
 'use client';
 
 /**
- * Claude 와 이야기하는 작은 창 (앱 전용). 화면 오른쪽 아래에 떠서 글을 밀어내지 않습니다.
+ * 고른 AI와 이야기하는 작은 창 (앱 전용). 화면 오른쪽 아래에 떠서 글을 밀어내지 않습니다.
  * 고칠 곳은 본문에 제안으로 표시하고, 새로 쓴 글과 제목은 여기서 먼저 견주어 보여 줍니다. 누르기 전에는 글이 바뀌지 않습니다.
  */
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import clsx from 'clsx';
-import { CLAUDE_MODELS, claudeModel } from '@/lib/desktop';
-import { closeChat, dropTalk, HOME, lookAt, resumeTalk, threadOf, useChat, useThreads, wantsFocus, type AssistTurn, type MetaPatch, type Talk, type Thread } from '../desktop/chat';
+import { CLAUDE_MODELS } from '@/lib/desktop';
+import { chatClosed, closeChat, dropTalk, HOME, justOpened, lookAt, resumeTalk, threadOf, useChat, useThreads, wantsFocus, type AssistTurn, type MetaPatch, type Talk, type Thread } from '../desktop/chat';
+import { josa, nameOfAI, useAI, useAIState, useModel } from '../lib/ai';
 import { wordDiff } from '../lib/diff';
+import { calm, useLeave } from '../lib/leave';
+import AIPicker from './AIPicker';
+import Icon from '../desktop/icons';
 import { Suggestions } from './RevisePanel';
 import Trouble, { Copy } from './Trouble';
 import s from '../write.module.css';
 
-/** Claude 에게 함께 보여 줄 것. 누르면 빼고, 다시 누르면 붙입니다. */
+/** AI에게 함께 보여 줄 것. 누르면 빼고, 다시 누르면 붙입니다. */
 export type Chip = { id: string; label: string; title: string };
 type Done = string | void;
 
@@ -143,9 +147,12 @@ function Piece({ t, p }: { t: AssistTurn; p?: Props }) {
 
 function TurnView({ t, p, last }: { t: AssistTurn; p?: Props; last?: boolean }) {
   const waiting = !t.reply && !t.error;
+  const ai = useAI();
+  // 방금 보낸 부탁만 떠오르고, 창을 열 때 있던 이야기는 가만히 둡니다.
+  const [fresh] = useState(() => Date.now() - t.id < 600);
   const again = p && last && !p.talk.busy ? () => p.onAsk(t.ask, t) : undefined;
   return (
-    <div className={s.talk} data-turn={t.id}>
+    <div className={clsx(s.talk, fresh && s.rising)} data-turn={t.id}>
       <p className={s.mine}>
         {t.picked && <small>{t.picked.replace(/\s+/g, ' ').slice(0, 60)}</small>}
         {t.ask}
@@ -157,9 +164,10 @@ function TurnView({ t, p, last }: { t: AssistTurn; p?: Props; last?: boolean }) 
         </div>
       )}
       {waiting && p && <Clock since={t.id} />}
-      {t.error && <Trouble {...t.error} onRetry={again} />}
+      {t.error && <Trouble {...t.error} ai={t.ai} onRetry={again} />}
       {t.reply && (
         <div className={s.reply}>
+          {t.ai && t.ai !== ai && <small className={s.hint}>{josa(nameOfAI(t.ai), ['이', '가'])} 쓴 답</small>}
           {t.reply.reply && <p>{t.reply.reply}</p>}
           {t.reply.edits.length > 0 && (
             <div className={s.hint}>
@@ -231,7 +239,14 @@ export default function AssistPanel(p: Props) {
   const { turns, busy, field, stop, clear, set, key } = p.talk;
   const { focus, top } = useChat();
   const [view, setView] = useState('');
-  const [claude, setClaude] = useState('');
+  const [fresh] = useState(justOpened);
+  const root = useRef<HTMLElement>(null);
+  // 화면을 옮기며 창을 다시 그릴 때는 접히는 모습을 남기지 않습니다.
+  useLeave(root, chatClosed);
+  const ai = useAI();
+  const name = nameOfAI(ai);
+  const model = useModel();
+  const [linked] = useAIState(ai);
   const others = useThreads().filter((t) => t.key !== key);
   const body = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -240,9 +255,6 @@ export default function AssistPanel(p: Props) {
     if (wantsFocus()) input.current?.focus();
   }, [focus]);
   useEffect(() => lookAt(key), [key]);
-  useEffect(() => {
-    void window.studio.status().then((v) => setClaude(v === '연결됨' ? '' : v)).catch(() => {});
-  }, [focus]);
   // 새 부탁을 보내면 맨 아래로, 답이 오는 동안에는 맨 아래를 보고 있을 때만 따라 내려갑니다.
   const latest = turns.at(-1);
   const marked = turns.findLast((t) => t.used?.edits);
@@ -258,47 +270,57 @@ export default function AssistPanel(p: Props) {
     if (mine) near.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turns, view]);
+  const seen = useRef(view);
+  useEffect(() => {
+    if (seen.current === view) return;
+    seen.current = view;
+    body.current?.animate([{ opacity: 0, translate: calm() ? '0' : '0 8px' }, { opacity: 1, translate: '0' }], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  }, [view]);
   const send = (text: string) => {
     if (busy || !text.trim()) return;
     p.onAsk(text.trim());
     set({ ask: '' });
   };
   const toggle = (id: string) => set({ off: field.off.includes(id) ? field.off.filter((x) => x !== id) : [...field.off, id] });
-  const model = CLAUDE_MODELS.find((m) => m.value === claudeModel())!.label.replace(/ \(.*/, '');
+  const shown = CLAUDE_MODELS.find((m) => ai === 'claude' && m.value === model)?.label.replace(/ \(.*/, '') ?? model.replace(/^.*\//, '');
 
   return (
     <aside
-      className={clsx(s.panel, s.assist, top && s.onTop)}
-      aria-label="Claude"
+      ref={root}
+      className={clsx(s.panel, s.assist, top && s.onTop, fresh && s.popping)}
+      aria-label={name}
       data-chat=""
       onKeyDown={(e) => {
         if (e.key !== 'Escape' || e.nativeEvent.isComposing) return;
         e.stopPropagation();
-        if (view) return setView(view === 'list' ? '' : 'list');
+        if (view) return setView(view === 'list' || view === 'ai' ? '' : 'list');
         closeChat();
       }}
     >
       <header className={s.panelHead}>
-        <h2>{view ? '이야기 목록' : 'Claude'}</h2>
-        {view ? <button type="button" className={clsx(s.linkBtn, s.first)} onClick={() => setView(view === 'list' ? '' : 'list')}>{view === 'list' ? '지금 이야기로' : '목록으로'}</button> : (
+        {view ? <h2>{view === 'ai' ? 'AI 고르기' : '이야기 목록'}</h2> : (
+          <h2 className={s.who}>
+            <button type="button" id="chat-ai" title="다른 AI나 모델로 바꿔요" onClick={() => setView('ai')}><span>{name}</span><small>{shown}</small><Icon name="chevron" size={14} /></button>
+          </h2>
+        )}
+        {view ? <button type="button" className={clsx(s.linkBtn, s.first)} onClick={() => setView(view === 'list' || view === 'ai' ? '' : 'list')}>{view === 'list' || view === 'ai' ? '지금 이야기로' : '목록으로'}</button> : (
           <>
-            <span className={s.hint}>{model}</span>
             {turns.length > 0 && !busy && <button type="button" className={s.linkBtn} onClick={clear}>새로 이야기하기</button>}
             {others.length > 0 && <button type="button" id="chat-list" className={s.linkBtn} onClick={() => setView('list')}>목록{others.some((t) => t.fresh) && <i className={s.dot} aria-label="새 답이 있어요" />}</button>}
           </>
         )}
-        <button type="button" className={s.close} onClick={closeChat} aria-label="Claude 닫기">✕</button>
+        <button type="button" className={s.close} onClick={closeChat} aria-label="채팅창 닫기">✕</button>
       </header>
 
       <div ref={body} className={s.panelBody} aria-live="polite" aria-busy={busy} onScroll={(e) => {
         const el = e.currentTarget;
         near.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
       }}>
-        {view ? <Threads current={key} view={view} setView={setView} /> : (
+        {view === 'ai' ? <AIPicker /> : view ? <Threads current={key} view={view} setView={setView} /> : (
           <>
             {!turns.length && (
               <>
-                {claude && <Trouble code={claude.includes('설치') ? 'install' : 'login'} message={claude.includes('설치') ? '이 Mac에서 Claude Code를 찾지 못했어요.' : 'Claude 계정에 로그인하면 바로 이야기할 수 있어요.'} />}
+                {linked && !linked.ok && <Trouble ai={ai} code={linked.code === 'store' ? 'other' : linked.code!} message={linked.code === 'install' ? `이 Mac에서 ${ai === 'claude' ? 'Claude Code를' : josa(name, ['을', '를'])} 찾지 못했어요.` : linked.code === 'store' ? '저장해 둔 키를 읽지 못했어요. 앱을 껐다 켜 주세요.' : `${josa(name, ['을', '를'])} 연결하면 바로 이야기할 수 있어요.`} />}
                 <p className={s.hint}>{p.hint}</p>
                 <ul className={s.starters}>
                   {p.starters.map((x) => <li key={x}><button type="button" onClick={() => send(x)}>{x}</button></li>)}
@@ -341,7 +363,7 @@ export default function AssistPanel(p: Props) {
             rows={1}
             value={field.ask}
             placeholder={p.placeholder}
-            aria-label="Claude에게 부탁하기"
+            aria-label={`${name}에게 부탁하기`}
             onChange={(e) => set({ ask: e.target.value })}
             onKeyDown={(e) => {
               if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return;

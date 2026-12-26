@@ -1,9 +1,9 @@
 /**
- * Claude 채팅창의 상태 (앱 전용). 글, 홈, 블로그 화면을 오가거나 창을 닫아도 이야기와 진행 중인 요청은 여기서 이어집니다.
+ * 채팅창의 상태 (앱 전용). 글, 홈, 블로그 화면을 오가거나 창을 닫아도 이야기와 진행 중인 요청은 여기서 이어집니다.
  * 이야기는 페이지마다 따로 있고, 홈과 블로그 화면은 자유로운 이야기 하나를 함께 씁니다.
  */
 import { useSyncExternalStore } from 'react';
-import { ClaudeError, type ClaudeTrouble } from '@/lib/desktop';
+import { AIError, currentAI, type AIId, type AITrouble } from '@/lib/desktop';
 import { assist, type AssistInput, type AssistReply, type Turn } from '../lib/assist';
 import { partialReply } from '../lib/partial';
 import { eraseThread, readThreads, writeThread } from './talks';
@@ -11,6 +11,8 @@ import { eraseThread, readThreads, writeThread } from './talks';
 export type MetaPatch = { title?: string; description?: string; tags?: string[] };
 export type AssistTurn = {
   id: number;
+  /** 답을 맡은 AI */
+  ai?: AIId;
   ask: string;
   picked?: string;
   /** 부탁할 때 쓰던 일기. 답과 견주어 보여 줍니다. */
@@ -18,7 +20,7 @@ export type AssistTurn = {
   /** 답이 오는 동안 먼저 읽을 수 있는 말 */
   partial?: { reply: string; insert: string };
   reply?: AssistReply;
-  error?: { code: ClaudeTrouble; message: string };
+  error?: { code: AITrouble; message: string };
   used?: { insert?: boolean; edits?: boolean; meta?: MetaPatch };
   /** 바꾸기 전의 제목, 설명, 태그. 되돌릴 때 씁니다. */
   was?: MetaPatch;
@@ -45,6 +47,7 @@ const NONE: AssistTurn[] = [];
 const EMPTY: Field = { ask: '', off: [], pin: '' };
 let shown = { open: false, focus: 0, top: false };
 let focused = 0;
+let openedAt = 0;
 /** 지금 화면에 보이는 이야기 */
 let seen = '';
 let list: Thread[] = [];
@@ -121,7 +124,11 @@ function change(id: number, patch: Partial<AssistTurn>) {
 
 /** focus 는 창을 부를 때마다 올라서, 이미 떠 있어도 입력 칸으로 커서를 옮깁니다. */
 export const useChat = () => useSyncExternalStore(watch, () => shown, () => shown);
+/** 창을 막 열었는지. 화면을 옮기며 다시 그릴 때는 움직임 없이 그 자리에 둡니다. */
+export const justOpened = () => performance.now() - openedAt < 300;
+export const chatClosed = () => !shown.open;
 export const openChat = () => {
+  if (!shown.open) openedAt = performance.now();
   // 검색이나 설정 창이 떠 있을 때 부르면 그 위에 보입니다.
   shown = { open: true, focus: shown.focus + 1, top: !!document.querySelector('[aria-modal="true"]') };
   tell();
@@ -218,7 +225,7 @@ export function lookAt(key: string) {
 
 const said = (t: AssistTurn): Turn[] => [
   { role: 'me', text: t.picked ? `(고른 글: ${t.picked.slice(0, 400)}) ${t.ask}` : t.ask },
-  ...(t.reply ? [{ role: 'claude' as const, text: [t.reply.reply, t.reply.insert && `(써 준 글)\n${t.reply.insert.slice(0, 3000)}`, t.reply.edits.length ? `(고칠 곳 ${t.reply.edits.length}개를 제안했다)` : ''].filter(Boolean).join('\n') }] : []),
+  ...(t.reply ? [{ role: 'ai' as const, text: [t.reply.reply, t.reply.insert && `(써 준 글)\n${t.reply.insert.slice(0, 3000)}`, t.reply.edits.length ? `(고칠 곳 ${t.reply.edits.length}개를 제안했다)` : ''].filter(Boolean).join('\n') }] : []),
 ];
 
 export type Ask = { text: string; picked?: string; title: string; input: () => Promise<Input>; diary?: string; /** 이 부탁의 답을 다시 받습니다. */ again?: number };
@@ -231,7 +238,7 @@ export async function ask(key: string, a: Ask) {
   const id = Math.max(Date.now(), (all.at(-1)?.id ?? 0) + 1);
   const ctl = new AbortController();
   running.set(id, ctl);
-  put(key, [...before, { id, ask: a.text, picked: a.picked, diary: a.diary }], { title: a.title });
+  put(key, [...before, { id, ai: currentAI().id, ask: a.text, picked: a.picked, diary: a.diary }], { title: a.title });
   try {
     const input = await a.input();
     const reply = await assist({ ...input, picked: a.picked, history: before.filter((t) => t.reply).flatMap(said), ask: a.text }, ctl.signal, (text) => change(id, { partial: partialReply(text) }));
@@ -243,7 +250,7 @@ export async function ask(key: string, a: Ask) {
       change(id, { used: { ...t!.turns.find((x) => x.id === id)!.used, edits: true } });
     }
   } catch (e) {
-    const error = ctl.signal.aborted ? { code: 'stop' as const, message: '멈췄어요.' } : { code: e instanceof ClaudeError ? e.code : ('other' as const), message: e instanceof Error ? e.message : String(e) };
+    const error = ctl.signal.aborted ? { code: 'stop' as const, message: '멈췄어요.' } : { code: e instanceof AIError ? e.code : ('other' as const), message: e instanceof Error ? e.message : String(e) };
     change(id, { error, partial: undefined });
   } finally {
     running.delete(id);

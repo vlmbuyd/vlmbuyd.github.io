@@ -24,16 +24,27 @@ export default function SiteView({ path, covered, onBack }: { path: { to: string
     return window.studio.site.shot({ x: r.x, y: r.y, width: r.width, height: r.height });
   };
   useEffect(() => {
-    if (!covered) return setLive(true);
+    if (live && !covered) return;
+    if (!covered) {
+      // 위에 뜬 창이 접히는 동안은 사진을 그대로 둡니다.
+      const t = setTimeout(() => setLive(true), 220);
+      return () => clearTimeout(t);
+    }
+    if (!live) return;
     let on = true;
+    // 사진으로 바뀌기 전에는 블로그 화면이 위를 덮고 있어서, 창이 떠오르는 움직임을 잠깐 세워 둡니다(write.module.css).
+    const root = document.documentElement;
+    root.dataset.covering = '';
     void shot().then((image) => {
       if (!on) return;
       setStill(image);
       setLive(false);
-    });
+    }).catch(() => {}).finally(() => delete root.dataset.covering);
     return () => {
       on = false;
+      delete root.dataset.covering;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [covered]);
   // 채팅을 열어 둔 채 다른 화면으로 옮기거나 일기를 바꾸면, 덮어 둔 사진도 새로 찍습니다.
   useEffect(() => {

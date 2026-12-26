@@ -139,6 +139,9 @@
 - 앱의 단추와 선택 표시는 무채색으로 두고, 글 속에서만 블로그의 포인트 색을 씁니다. 채팅과 퇴고는 오른쪽 아래의 작은 창으로 두고 글을 밀어내지 않습니다. 채팅의 이야기와 진행 중인 요청은 화면이 아니라 `desktop/chat.ts` 에 두어, 화면을 옮겨도 이어집니다.
 - 앱 파일 이름(`desktop/package.json` 의 `build.productName`)은 영문과 숫자로만 둡니다(지금은 `6log`). 한글이면 Mac에서 켜지자마자 꺼집니다. 맨 위의 `productName`(`블로그`)은 화면에 보이지 않지만 초안 폴더와 0.6.0까지 쓰던 토큰 열쇠가 이 이름에 묶여 있으니 바꾸지 않습니다.
 - 앱의 비밀 값은 `desktop/token.cjs`의 키체인에 둡니다. 배포하는 앱에서 `safeStorage`로 새 값을 저장하면 업데이트할 때마다 Mac이 암호를 묻습니다.
+- 앱의 AI 요청은 모두 `src/lib/desktop.ts`의 `askAI` 하나로 나가고, 어느 AI에 맡길지는 `desktop/ai.cjs`가 나눕니다. 새 AI는 여기와 `src/app/studio/write/lib/ai.ts`의 목록에 더합니다. 문구에 Claude를 못 박지 않고 `useAIName` 을 씁니다. 명령줄 프로그램은 도구를 모두 끄고 빈 폴더에서 부르고, 글은 표준 입력으로만 넘깁니다. 프로그램 옵션이 바뀌면 실제 프로그램으로 다시 확인합니다.
+- 바깥 AI가 켜는 MCP 서버(`desktop/mcp.cjs`)에는 읽기와 새 초안 만들기만 둡니다. 있는 글을 고치거나 지우거나 발행하는 도구는 넣지 않습니다.
+- 앱의 창, 메뉴, 알림은 열릴 때와 닫힐 때 모두 움직입니다. `write.module.css`의 `come`과 `away`를 쓰고, 닫힐 때는 `useLeave`(`lib/leave.ts`)나 `Pop`, 접히는 목록은 `Unfold`(`editor/Motion.tsx`)를 씁니다. 자리를 잡는 `transform` 과 겹치지 않게 `translate`와 `scale` 로 움직입니다.
 - 앱은 사이드바의 업데이트 단추로 새 릴리즈를 받아 스스로 바꿔 끼웁니다(`desktop/update.cjs`). 릴리즈 태그(`desktop-v버전`), 압축 파일 이름(`blog-editor-버전-arm64.zip`), 함께 올리는 `update.json`, zip 안의 폴더 이름(`Blog.app`), 앱 ID를 바꾸면 이미 설치한 앱이 업데이트를 받지 못합니다. 0.4.7까지의 앱이 `Blog.app` 만 찾으므로 zip 은 `desktop/relay.cjs` 가 그 이름으로 담고, 새 앱이 처음 켜질 때 `6log.app` 으로 이름을 바꿉니다(`update.cjs` 의 `settle`). 독에 고정한 자리는 `desktop/dock.cjs` 가 바꿉니다. 이 길을 고치면 GitHub Actions의 Mac에서 `desktop/tests/mac-update.mjs` 로 지난 릴리즈부터 업데이트해 봅니다.
 - 글 종류의 기본 틀과 흐린 안내(`src/app/studio/write/lib/templates.ts`)는 편집기에만 있습니다. 손대지 않은 칸은 저장할 때 빠지므로 글 파일의 형식은 그대로입니다. 틀을 고치면 `tests/editor-tools.test.mjs` 를 돌립니다.
 - 편집기에는 블로그 렌더러가 그릴 수 있는 형식만 넣습니다. 링크 카드는 인용 상자이고, 제목 아래 접어 두기는 쓰는 동안만 접히는 화면 기능이라 글에 남지 않습니다. 수식, 각주, 여러 단은 렌더러가 받쳐 주기 전에는 넣지 않습니다.

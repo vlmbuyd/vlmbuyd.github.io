@@ -3,6 +3,7 @@
 /**
  * 글자를 고르면 뜨는 작은 막대와, 휴대폰에서 키보드 위에 붙는 막대.
  */
+import { useAIName } from '../lib/ai';
 import { useEffect, useRef, useState } from 'react';
 import { useEditorState, type Editor } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
@@ -49,6 +50,7 @@ export function BubbleBar({
   linkOpen,
   setLinkOpen,
 }: Omit<Actions, 'onImage'> & { onMap: () => void; onAsk?: () => void; editor: Editor; linkOpen: boolean; setLinkOpen: (v: boolean) => void }) {
+  const name = useAIName();
   const m = useMarks(editor);
   const [href, setHref] = useState('');
   const input = useRef<HTMLInputElement>(null);
@@ -130,8 +132,8 @@ export function BubbleBar({
             <span className={s.bbBracket} aria-hidden="true" />
           </B>
           <span className={s.bbSep} />
-          {onAsk && <B on={false} label="고른 글을 붙여 Claude에게 묻기" run={onAsk} className={s.bbText}>
-            Claude에게 묻기
+          {onAsk && <B on={false} label={`고른 글을 붙여 ${name}에게 묻기`} run={onAsk} className={s.bbText}>
+            {name}에게 묻기
           </B>}
           <B on={false} label="여기만 퇴고" keys="⌘J" run={onRevise} className={s.bbText}>
             퇴고

@@ -1,15 +1,15 @@
 /**
- * 글 전체를 보면서 Claude 와 이야기합니다. 앱에서만 씁니다.
+ * 글 전체를 보면서 고른 AI와 이야기합니다. 앱에서만 씁니다.
  * 고칠 곳은 퇴고와 같은 제안으로, 새로 쓴 글은 넣기 전에 보여 줄 조각으로 받습니다. 사람이 누르기 전에는 글이 바뀌지 않습니다.
  */
 import { z } from 'zod/v4';
-import { askClaude, type SitePage } from '@/lib/desktop';
+import { askAI, type SitePage } from '@/lib/desktop';
 import { extractJson } from '@/lib/visuals';
 import type { Category } from '@/lib/schema';
 import { parseReviseReply, ReviseError, type Edit } from './revise';
 import { modeFor, skillPrompt, type Skill } from './skill';
 
-export type Turn = { role: 'me' | 'claude'; text: string };
+export type Turn = { role: 'me' | 'ai'; text: string };
 export type AssistInput = {
   category?: Category;
   kind?: 'book' | 'screen';
@@ -130,5 +130,5 @@ export function parseAssist(text: string, input: Pick<AssistInput, 'body' | 'kee
 }
 
 export async function assist(input: AssistInput, signal?: AbortSignal, onText?: (text: string) => void) {
-  return parseAssist(await askClaude(assistPrompt(input), signal, onText), input);
+  return parseAssist(await askAI(assistPrompt(input), signal, onText), input);
 }

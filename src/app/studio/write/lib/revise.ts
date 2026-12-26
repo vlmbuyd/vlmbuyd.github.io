@@ -3,7 +3,8 @@
  * 글 전체가 아니라 고칠 곳과 그 앞뒤 문단만 보내고, 라이팅 스킬 지침은 캐시해 두 번째부터는 싸게 읽힙니다.
  * API 키는 이 브라우저에만 있고, 요금은 키 주인의 API 계정으로 나갑니다.
  */
-import { desktop, askClaude } from '@/lib/desktop';
+import { desktop, askAI } from '@/lib/desktop';
+import { aiName } from './ai';
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod/v4';
@@ -144,8 +145,8 @@ export function parseReviseReply(text: string, input: Pick<ReviseInput, 'target'
 
 export async function revise(input: ReviseInput) {
   if (desktop) {
-    const answer = await askClaude(reviseRequestText(input), input.signal);
-    return { ...parseReviseReply(answer, input), model: 'Claude Code', usage: undefined };
+    const answer = await askAI(reviseRequestText(input), input.signal);
+    return { ...parseReviseReply(answer, input), model: aiName(), usage: undefined };
   }
   const apiKey = readSetting(API_KEY);
   if (!apiKey) throw new ReviseError('퇴고하려면 설정에서 Anthropic API 키를 넣어 주세요.');

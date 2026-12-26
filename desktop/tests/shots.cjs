@@ -89,7 +89,7 @@ app.once('browser-window-created', (_, win) => {
     await delay(2200);
     await click('.ProseMirror .rv-yes');
     await delay(1500);
-    await click('[aria-label="Claude 닫기"]');
+    await click('[aria-label="채팅창 닫기"]');
     await delay(400);
     command('search');
     await wait(`document.getElementById('quick-open')`);

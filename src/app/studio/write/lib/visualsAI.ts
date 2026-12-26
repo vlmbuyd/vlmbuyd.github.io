@@ -3,7 +3,8 @@
  * 퇴고와 같은 API 키를 쓰고, 검사에서 걸리면 걸린 점을 알려 주며 두 번까지 다시 부탁합니다.
  * 요금은 키 주인의 API 계정으로 나갑니다.
  */
-import { desktop, askClaude } from '@/lib/desktop';
+import { desktop, askAI } from '@/lib/desktop';
+import { aiName } from './ai';
 import Anthropic from '@anthropic-ai/sdk';
 import {
   extractJson,
@@ -42,9 +43,9 @@ export async function ask<T extends Parsed>(
     let next = request;
     for (let n = 1; ; n++) {
       opts.onTry?.(n);
-      const answer = await askClaude(next, opts.signal);
+      const answer = await askAI(next, opts.signal);
       const result = parse(answer);
-      if (!hasErrors(result.issues) || n === MAX_TRIES) return { ...result, tries: n, model: 'Claude Code' };
+      if (!hasErrors(result.issues) || n === MAX_TRIES) return { ...result, tries: n, model: aiName() };
       next = `${request}\n\n${opts.fix ? opts.fix(answer, result.issues) : fixPrompt(extractJson(answer) ?? answer, result.issues)}`;
     }
   }

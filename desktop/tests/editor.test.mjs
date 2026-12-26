@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { githubRoute, isEditor, localFile, page, siteRoute, siteTarget } from '../access.cjs';
 import { publish, listRemotePosts, ConflictError } from '../../src/app/studio/write/lib/publish.ts';
-import { askClaude } from '../../src/lib/desktop.ts';
+import { askAI } from '../../src/lib/desktop.ts';
 import { revise } from '../../src/app/studio/write/lib/revise.ts';
 import { drawThumbnail } from '../../src/app/studio/write/lib/visualsAI.ts';
 import { noteFromConversation } from '../../src/app/studio/write/lib/importNote.ts';
@@ -99,7 +99,7 @@ test('Claude Code 퇴고에서 지킬 문장과 원문에 없는 부분을 제�
   t.after(() => delete globalThis.window);
   const r = await revise({ mode: 'polish', before: '', after: '', target: 'one two', keep: ['two'], findings: [], skill: { files: { 'SKILL.md': 'LOCAL-RULE' } } });
   assert.deepEqual(r.edits.map(e => e.original), ['one']);
-  assert.equal(r.model, 'Claude Code');
+  assert.equal(r.model, 'Claude');
 });
 
 test('잘못된 썸네일은 세 번까지 검사하고 노트는 마크다운으로 받는다', async t => {
@@ -120,6 +120,6 @@ test('취소한 요청의 답은 적용하지 않는다', async t => {
     cancel: id => { cancelled = id; },
   } };
   t.after(() => delete globalThis.window);
-  await assert.rejects(askClaude('test', ctl.signal), { name: 'AbortError' });
+  await assert.rejects(askAI('test', ctl.signal), { name: 'AbortError' });
   assert(cancelled);
 });
