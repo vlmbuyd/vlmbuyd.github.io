@@ -32,7 +32,7 @@ export function readingInsights(all: Reading[]): Piece[][] {
   const named = (title: string, tail: string): Piece[] => ['『', { text: title }, `』${josa(title, '을')} ${tail}`];
   const done = last('finished', 'finished');
   const now = last('started', 'reading');
-  if (done) lines.push(['최근에는 ', ...named(done, now ? '다 읽었고, 지금은 ' : '다 읽었습니다.'), ...(now ? named(now, '읽고 있습니다.') : [])]);
+  if (done) lines.push(['최근에는 ', ...named(done, now ? '읽었고, 지금은 ' : '읽었습니다.'), ...(now ? named(now, '읽고 있습니다.') : [])]);
   else if (now) lines.push(['지금은 ', ...named(now, '읽고 있습니다.')]);
 
   // 새 책의 절반 넘게 한 계절에 몰려 있을 때만 버릇으로 적습니다. 끝까지 읽지 않은 책이 많다고 함께 읽는다고 적지 않습니다.

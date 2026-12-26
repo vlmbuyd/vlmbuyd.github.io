@@ -37,8 +37,8 @@ test('요즘 읽은 책과 읽는 버릇을 적는다', () => {
   const read = (title, status, started, finished) => book('', [], { title, status, started, finished });
   const list = [read('불안', 'finished', '2023-03-07', '2023-03-20'), read('어린 왕자', 'finished', '2026-12-23', '2026-12-24'), read('명상록', 'part', '2023-03-03'), read('유연함의 힘', 'part', '2026-04-26'), read('습관', 'part', '2023-05-01')];
   // 끝까지 읽지 않은 책을 지금 읽고 있다고 적지 않는다.
-  assert.deepEqual(say(readingInsights(list)), ['최근에는 『어린 왕자』를 다 읽었습니다.', '봄에 새 책을 가장 많이 펼치는 편입니다.']);
-  assert.deepEqual(say(readingInsights([...list.slice(0, 2), read('명상록', 'reading', '2026-12-25')])), ['최근에는 『어린 왕자』를 다 읽었고, 지금은 『명상록』을 읽고 있습니다.']);
+  assert.deepEqual(say(readingInsights(list)), ['최근에는 『어린 왕자』를 읽었습니다.', '봄에 새 책을 가장 많이 펼치는 편입니다.']);
+  assert.deepEqual(say(readingInsights([...list.slice(0, 2), read('명상록', 'reading', '2026-12-25')])), ['최근에는 『어린 왕자』를 읽었고, 지금은 『명상록』을 읽고 있습니다.']);
   assert.deepEqual(say(readingInsights(list.slice(2))), []);
 });
 
