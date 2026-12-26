@@ -5,9 +5,11 @@ on:
 permissions:
   contents: read
 jobs:
-  live:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+  update:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,7 +20,16 @@ jobs:
             package-lock.json
             desktop/package-lock.json
       - run: npm ci && npm ci --prefix desktop
-      - run: npm --prefix desktop run prepare:ui
-      - run: cd desktop && xvfb-run -a npx electron tests/live.cjs --no-sandbox
-        env:
-          LIVE_TOKEN: ${{ github.token }}
+      - run: npm --prefix desktop run package
+      - run: gh release download desktop-v0.6.0 -p '*.dmg' -D old
+      - run: PROVE=1 node desktop/tests/mac-update.mjs "$PWD"/old/*.dmg "$PWD/shots"
+      - if: always()
+        run: |
+          for db in "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "/Library/Application Support/com.apple.TCC/TCC.db"; do
+            sudo sqlite3 "$db" "select service, client, auth_value, auth_reason, length(csreq) from access where client like '%vlmbuyd%' or client like '%6log%'" || true
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots

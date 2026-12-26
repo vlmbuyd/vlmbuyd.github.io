@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { parse } from 'yaml';
+import { LANDS } from '../src/app/album/lands.ts';
 import { calendarPages, contact, facing, flight, grouped, monthShape, onBall, project, rolled, scatter, spread, wrap } from '../src/app/album/formation.ts';
 
 const album = parse(fs.readFileSync('content/album.yaml', 'utf8'));
@@ -24,6 +25,14 @@ test('사진첩에 적은 사진과 장소, 이어진 글이 모두 있습니다
 test('다녀온 나라가 모두 지도에 있습니다', () => {
   const drawn = new Set(map.been.map((b) => b.name));
   for (const p of album.places) assert.ok(drawn.has(p.country), `${p.country} 가 지도에 없습니다. node scripts/album-map.mjs 를 돌려 주세요.`);
+});
+
+test('지도에 놓는 나라 그림이 모두 있습니다', () => {
+  const drawn = new Set(map.been.map((b) => b.name));
+  for (const [name, file] of Object.entries(LANDS)) {
+    assert.ok(fs.existsSync(`public/album/land-${file}.webp`), `${name} 의 그림이 없습니다. scripts/album-lands.mjs 를 돌려 주세요.`);
+    assert.ok(drawn.has(name), `${name} 은 지도에 없는 이름입니다.`);
+  }
 });
 
 test('장소는 그 나라의 땅 위에 놓입니다', () => {

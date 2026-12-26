@@ -6,8 +6,8 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import type { AlbumPhoto, AlbumPlace } from '@/app/album/types';
 import { dateMark } from '@/app/album/types';
-import { sparkle } from '@/components/sketch/PencilStroke';
 import Gaze from './Gaze';
+import Horizon, { Ground } from './Horizon';
 import s from './album-door.module.css';
 
 const [BACK, FRONT] = ['/photos/review/mongolia-camel.webp', '/photos/review/mongolia-hill.webp'];
@@ -27,6 +27,7 @@ export default function AlbumDoor({ title, go, photos, places }: { title: ReactN
         </Link>
       </div>
       <Link href="/album" className={s.back} aria-label={back.alt} data-ph="about_album">
+        <Horizon />
         <span className={s.pane}><img src={back.src} width={back.w} height={back.h} alt="" loading="lazy" decoding="async" /></span>
       </Link>
       <Link href="/album" className={s.front} aria-label={front.alt} data-ph="about_album">
@@ -41,7 +42,7 @@ export default function AlbumDoor({ title, go, photos, places }: { title: ReactN
         {back.date && <span className={s.figure}>{dateMark(back.date)}</span>}
         <span className={s.count}>{`사진 ${photos.filter((p) => !p.sketch).length}장이 있습니다.`}</span>
       </p>
-      <svg className={s.star} viewBox="0 0 24 24" aria-hidden="true"><path d={sparkle(12, 12, 10)} /></svg>
+      <Ground />
     </Gaze>
   );
 }

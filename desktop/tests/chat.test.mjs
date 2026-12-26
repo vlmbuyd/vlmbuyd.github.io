@@ -40,7 +40,7 @@ test('붙이기로 한 것만 Claude에게 보낸다', () => {
 test('빈 글, 쓰는 중, 발행이 가까운 글에 맞는 부탁을 먼저 권한다', () => {
   assert.match(startersFor({ kind: 'article', letters: 0, titled: false })[0], /뼈대/);
   assert.match(startersFor({ kind: 'article', letters: 300, titled: false })[0], /흐름/);
-  assert.match(startersFor({ kind: 'journal', letters: 300, titled: true })[0], /제목 후보/);
+  assert.match(startersFor({ kind: 'journal', letters: 500, titled: true })[0], /제목 후보/);
   assert(startersFor({ kind: 'study', letters: 300, titled: false }).some((x) => x.includes('콜아웃')));
 });
 

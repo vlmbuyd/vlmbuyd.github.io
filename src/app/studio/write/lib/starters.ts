@@ -14,7 +14,7 @@ const READY = ['제목 후보를 몇 개 지어 줘', '한 줄 설명과 태그�
 /** 빈 글, 쓰는 중, 발행이 가까운 글에 맞춰 먼저 권하고, 글 종류에 맞는 부탁을 이어 붙입니다. */
 export function startersFor(p: { kind: Category | 'none'; letters: number; titled: boolean }) {
   if (p.letters < 40) return [...EMPTY, ...(p.kind === 'none' ? ['이 자리에 무엇을 쓰면 좋을지 같이 골라 줘'] : p.kind === 'study' ? ['내가 이해한 것을 말할 테니 노트로 정리해 줘'] : p.kind === 'review' ? ['무엇이 좋았는지 물어봐 줘'] : ['있었던 일을 말할 테니 순서를 잡아 줘'])];
-  const near = p.kind !== 'none' && (p.letters >= 1200 || p.titled);
+  const near = p.kind !== 'none' && (p.letters >= 1200 || (p.titled && p.letters >= 400));
   return [...new Set([...(near ? READY : WRITING), ...KIND[p.kind]])].slice(0, 5);
 }
 

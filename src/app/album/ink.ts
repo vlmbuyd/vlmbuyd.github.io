@@ -44,7 +44,7 @@ export function channels(color: string): number[] {
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 type Point = readonly [number, number];
-export type Stop = { /** 땅 위의 자리 */ at: Point; /** 사진 묶음의 가운데와 크기 */ card: Point; size: number; label: string; count: number; /** 손을 올린 정도 0~1 */ hot: number; alpha: number };
+export type Stop = { /** 땅 위의 자리 */ at: Point; /** 사진 묶음의 가운데와 크기 */ card: Point; size: number; label: string; count: number; /** 이름이 드러난 정도 */ said: number; /** 손을 올린 정도 0~1 */ hot: number; alpha: number; /** 나라 그림과, 종이 위로 떠오른 정도 0~1 */ art?: ImageBitmap; come: number };
 
 export function createInk(ground: HTMLCanvasElement, canvas: HTMLCanvasElement) {
   const m = ground.getContext('2d')!;
@@ -161,8 +161,8 @@ export function createInk(ground: HTMLCanvasElement, canvas: HTMLCanvasElement) 
       c.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * t);
       c.stroke();
     },
-    /** 땅 위의 점에서 사진 묶음까지 가는 줄을 잇고, 묶음 아래에 이름을 적습니다. */
-    stop({ at: [x, y], card: [cx, cy], size, label, count, hot, alpha }: Stop) {
+    /** 땅 위의 점에서 묶음까지 가는 줄을 잇고, 아래에 이름을 적습니다. 멀리서는 나라 그림(art)도 여기서 그립니다. */
+    stop({ at: [x, y], card: [cx, cy], size, label, count, said, hot, alpha, art, come }: Stop) {
       if (alpha <= 0.01) return;
       screen();
       const under = cy + size / 2 + 30;
@@ -187,8 +187,17 @@ export function createInk(ground: HTMLCanvasElement, canvas: HTMLCanvasElement) 
         c.arc(x, y, 4 + hot * 8, 0, 7);
         c.stroke();
       }
+      if (art) {
+        // 그림의 바닥을 발판 삼아 살짝 커집니다. 처음에는 아래에서부터 드러납니다.
+        const s = size * (1 + hot * 0.12);
+        const top = cy + size / 2 - s;
+        const cut = 1 - come;
+        c.globalAlpha = alpha * come;
+        c.imageSmoothingQuality = 'high';
+        c.drawImage(art, 0, art.height * cut, art.width, art.height * come, cx - s / 2, top + s * cut, s, s * come);
+      }
       // 손을 올리면 이름은 그 자리에 뜨는 안내판(Album.tsx 의 board)에 넘겨줍니다.
-      if (hot > 0.98) { c.globalAlpha = 1; return; }
+      if (hot > 0.98 || said < 0.01) { c.globalAlpha = 1; return; }
       const big = w < 640 ? 12.5 : 14;
       const [f1, f2] = [`500 ${big}px ${sans}`, `400 ${big - 2.5}px ${mono}`];
       c.font = f2;
@@ -197,7 +206,7 @@ export function createInk(ground: HTMLCanvasElement, canvas: HTMLCanvasElement) 
       const name = c.measureText(label).width;
       const left = cx - (name + 6 + num) / 2;
       const base = cy + size / 2 + 20;
-      c.globalAlpha = alpha * (1 - hot);
+      c.globalAlpha = alpha * said * (1 - hot);
       c.lineWidth = 4;
       c.lineJoin = 'round';
       c.strokeStyle = tone.bg;

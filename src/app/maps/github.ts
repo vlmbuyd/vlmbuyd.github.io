@@ -149,6 +149,13 @@ export async function connect(secret: string) {
   return ok;
 }
 
+/** 이 브라우저의 토큰을 6log 앱으로 옮길 때 씁니다. 누른 뒤 보여 줄 말을 돌려줍니다. */
+export const copyToken = () =>
+  navigator.clipboard.writeText(token()).then(
+    () => '토큰을 복사했어요. 6log 앱의 설정에 붙여 넣고 연결을 눌러 주세요. 비밀번호와 같으니 다른 곳에는 붙여 넣지 마세요.',
+    () => '브라우저가 복사를 막았어요. 이 페이지를 한 번 누른 뒤 다시 해 주세요.',
+  );
+
 export async function retryConnection() {
   if (desktop && connected && state.status === 'error') await check(token());
 }

@@ -1,7 +1,7 @@
 /**
  * 사진첩의 무대. 사진 한 장은 어느 보기에서든 같은 종이 한 장이고, 보기마다 놓일 자리만 다릅니다.
  *
- * - map : 지도에 꽂힌 묶음. 멀리 물러나면 지도가 말려 지구본이 됩니다.
+ * - map : 멀리서는 나라마다 연필 그림(lands.ts) 하나가 서고, 다가가면 그림이 흩어지며 장소마다 사진 묶음이 꽂힙니다. 더 물러나면 지도가 말려 지구본이 됩니다.
  * - time: 흐르는 갤러리. 가만히 두면 시간이 저절로 흐르고, 앞뒤 세 층의 사진이 조금씩 다른 빠르기로 지나갑니다.
  * - flip: 한 달에 한 장씩 말려 올라가는 달력.
  * - grid: 묶음마다 한 단락씩 이어지는 벽. 시기, 나라, 지역으로 묶고, 크게 보거나 모아 봅니다.
@@ -15,6 +15,7 @@ import { calendarFonts, dayAt, drawPage, PAGE, slotOf } from './calendar';
 import { corners, createBrush, EYE, inside, pointOn, type Sheet, type Texture } from './gl';
 import { channels, createInk, inkTone, readMap, type AlbumMap } from './ink';
 import { calendarPages, contact, facing, flight, grouped, onBall, PACE, project, rolled, scatter, spread, wrap, type Camera, type Drift, type Rect } from './formation';
+import { LANDS } from './lands';
 import { bitmap, createTextures } from './textures';
 import type { AlbumData, Density, GroupBy, Room, View } from './types';
 
@@ -85,7 +86,7 @@ const nightOf = ([r, g, b]: readonly number[]) => {
   return `hsl(${hue.toFixed(0)} ${clamp((d / Math.max(1, hi)) * 62, 7, 40).toFixed(0)}% 15%)`;
 };
 
-type Cluster = { places: number[]; x: number; y: number; face: number; label: string; count: number; top: number[]; card: [number, number] };
+type Cluster = { places: number[]; x: number; y: number; face: number; label: string; count: number; top: number[]; card: [number, number]; /** 놓인 자리와 크기, 드러난 정도 */ now: [number, number]; size: number; alpha: number; /** 이름이 드러난 정도. 그림의 이름이 먼저 지고 사진의 이름이 뒤에 떠, 바뀌는 동안 글자가 겹치지 않습니다. */ said: number; /** 나라 그림으로 서는 묶음인지 */ art: boolean };
 
 export function createStage(parts: Parts, { photos, places }: AlbumData, on: StageEvents, still: boolean) {
   const { root, sheets, labels, heads, cursor } = parts;
@@ -184,9 +185,22 @@ export function createStage(parts: Parts, { photos, places }: AlbumData, on: Sta
   let globe = false;
   let ballT = 0;
   let moved = 0;
-  const float = places.map(() => [0, 0]);
+  /** 묶음이 땅에서 떨어진 거리. 나라 그림과 사진 묶음을 따로 기억합니다. */
+  const floats = [places.map(() => [0, 0]), places.map(() => [0, 0])];
   const heat = places.map(() => 0);
+  /** 지금 화면에 놓인 묶음과, 그 가운데 손으로 고를 수 있는 것 */
+  let stops: Cluster[] = [];
   let clusters: Cluster[] = [];
+  /** 0 이면 세계, 1 이면 한 나라. 단추로 가든 휠이나 손가락으로 가든 카메라가 다가간 만큼만 보고 정합니다. */
+  let level = 0;
+  /** 온 세상이 다 보일 때의 배율 */
+  let farK = 1;
+  /** 나라 그림과, 종이 위로 떠오른 정도 */
+  const arts = new Map<string, { image?: ImageBitmap; t: number }>();
+  for (const name of new Set(places.flatMap((p, i) => (photosOf[i].length && LANDS[p.country] ? [p.country] : [])))) {
+    arts.set(name, { t: still ? 1 : 0 });
+    void bitmap(`/album/land-${LANDS[name]}.webp`).then((image) => { if (alive) { arts.get(name)!.image = image; wake(); } else image.close(); }).catch(() => { arts.delete(name); if (alive) wake(); });
+  }
   const topOf = new Map<number, [Cluster, number]>();
   let hotPlace = -1;
   let seas = { sea: [0, 0, 0], land: [0, 0, 0], line: [1, 1, 1], glow: [1, 1, 1] };
@@ -222,13 +236,13 @@ export function createStage(parts: Parts, { photos, places }: AlbumData, on: Sta
     on.globe(v);
     wake(1600);
   };
-  const fit = (list: number[], pad = 1): Camera => {
+  const fit = (list: number[], pad = 1, most = 1.25): Camera => {
     const xs = list.map((i) => spots[i][0]);
     const ys = list.map((i) => spots[i][1]);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const wide = W >= 900;
     const [aw, ah] = [W * (wide ? 0.54 : 0.64), (H - top - bottom) * (wide ? 0.62 : 0.5)];
-    const k = Math.min(1.25, Math.min(aw / Math.max(1, x1 - x0), ah / Math.max(1, y1 - y0)) * pad);
+    const k = Math.min(most, Math.min(aw / Math.max(1, x1 - x0), ah / Math.max(1, y1 - y0)) * pad);
     return { x: (x0 + x1) / 2 - (wide ? W * 0.1 : 0) / k, y: (y0 + y1) / 2 - (midY() + 50) / k, k };
   };
   /** 한 나라가 화면을 채울 만큼 다가갔으면 그 나라. 화면 가운데에서 가장 가까운 곳으로 정합니다. */
@@ -264,6 +278,11 @@ export function createStage(parts: Parts, { photos, places }: AlbumData, on: Sta
     const k = Math.min((W * 0.96) / (x1 - x0), ((H - top - bottom) * 1.2) / (y1 - y0));
     return { x: (x0 + x1) / 2, y: (y0 + y1) / 2 - midY() / k, k };
   };
+  /** 한 나라로 다가간 자리. 한 곳만 다녀온 나라도 그림이 사진 묶음으로 바뀔 만큼은 다가갑니다. */
+  const landCam = (name: string) => {
+    const list = inCountry(name);
+    return list.length > 1 ? fit(list, 0.92) : fit(list, 1, Math.max(camOf(list[0]).k, farK * 2.7));
+  };
   const pan = (dx: number, dy: number) => {
     if (globe) {
       const r = radiusOf(cam);
@@ -297,22 +316,23 @@ export function createStage(parts: Parts, { photos, places }: AlbumData, on: Sta
   };
   const bend = () => smooth((ballT - 0.16) / 0.84);
   const cardSize = () => (small() ? 58 : 84);
-  const gather = () => {
+  const artSize = () => (small() ? 76 : 108);
+  /** 가까운 곳을 한 묶음으로 모읍니다. near 가 끝이 없으면 나라마다 한 묶음이 됩니다. */
+  const gather = (near: number, long: number) => {
     const list: Cluster[] = [];
     places.forEach((p, i) => {
       if (!photosOf[i].length) return;
       const [x, y, face] = screenOf(i);
-      const near = list.find((c) => places[c.places[0]].country === p.country && Math.hypot(c.x / c.places.length - x, c.y / c.places.length - y) < NEAR);
-      if (near) { near.places.push(i); near.x += x; near.y += y; near.face = Math.min(near.face, face); near.count += photosOf[i].length; }
-      else list.push({ places: [i], x, y, face, label: '', count: photosOf[i].length, top: [], card: [0, 0] });
+      const beside = list.find((c) => places[c.places[0]].country === p.country && Math.hypot(c.x / c.places.length - x, c.y / c.places.length - y) < near);
+      if (beside) { beside.places.push(i); beside.x += x; beside.y += y; beside.face = Math.min(beside.face, face); beside.count += photosOf[i].length; }
+      else list.push({ places: [i], x, y, face, label: '', count: photosOf[i].length, top: [], card: [0, 0], now: [0, 0], size: long, alpha: 1, said: 1, art: false });
     });
-    const long = cardSize();
     for (const c of list) {
       c.x /= c.places.length;
       c.y /= c.places.length;
       const { country, name } = places[c.places[0]];
       const all = places.filter((p, i) => p.country === country && photosOf[i].length).length;
-      c.label = c.places.length === 1 ? name : c.places.length === all ? country : `${name} 근처`;
+      c.label = near === Infinity ? country : c.places.length === 1 ? name : c.places.length === all ? country : `${name} 근처`;
       // 묶음 맨 위에는 대표 사진을 놓습니다. 곳마다 첫 사진을 번갈아 고릅니다.
       const firsts = [0, 1, 2, 3, 4].flatMap((k) => c.places.flatMap((q) => photosOf[q].slice(k, k + 1)));
       c.top = firsts.sort((a, b) => Number(!!photos[b].cover) - Number(!!photos[a].cover)).slice(0, 5);
@@ -343,6 +363,42 @@ export function createStage(parts: Parts, { photos, places }: AlbumData, on: Sta
       for (const { x, card } of seen) card[0] = clamp(card[0], -Math.max(W / 2 - long * 0.7, Math.abs(x)), Math.max(W / 2 - long * 0.7, Math.abs(x)));
     }
     return list;
+  };
+  /** 세계에서는 나라 그림을, 다가가면 사진 묶음을 놓습니다. 바뀌는 동안에는 사진이 그림이 있던 자리에서 나와 제 땅으로 갑니다. */
+  const settle = (dt: number) => {
+    const [lands, spots_] = [level < 1 ? gather(Infinity, artSize()) : [], level > 0 ? gather(NEAR, cardSize()) : []];
+    const hasArt = (c: Cluster) => arts.has(places[c.places[0]].country);
+    let busy = false;
+    for (const [list, float] of [[lands, floats[0]], [spots_, floats[1]]] as const) for (const c of list) {
+      const f = float[c.places[0]];
+      for (const [a, g] of [[0, c.card[0] - c.x], [1, c.card[1] - c.y]] as const) {
+        const there = Math.abs(g - f[a]) < 0.4;
+        if (!there) busy = true;
+        f[a] = there || still || (!f[0] && !f[1]) ? g : mix(f[a], g, 1 - Math.exp(-dt * 9));
+      }
+      c.now = [c.x + f[0], c.y + f[1]];
+    }
+    const u = smooth((level - 0.12) / 0.72);
+    for (const c of lands) {
+      c.art = hasArt(c);
+      c.alpha = c.art ? 1 - smooth((level - 0.16) / 0.6) : Number(level < 0.5);
+      c.said = c.art ? 1 - smooth((level - 0.1) / 0.35) : 1;
+      c.size *= c.art ? 1 + level * 0.16 : cardSize() / artSize();
+    }
+    for (const c of spots_) {
+      if (!hasArt(c)) { c.alpha = Number(level >= 0.5); continue; }
+      const land_ = lands.find((l) => places[l.places[0]].country === places[c.places[0]].country);
+      if (!land_) continue;
+      c.alpha = u;
+      c.size *= mix(0.6, 1, u);
+      c.said = smooth((level - 0.5) / 0.4);
+      c.now = [mix(land_.now[0], c.now[0], u), mix(land_.now[1] + (land_.size - c.size) / 2, c.now[1], u)];
+    }
+    stops = [...lands, ...spots_].filter((c) => c.alpha > 0.004);
+    clusters = stops.filter((c) => c.alpha > 0.5);
+    topOf.clear();
+    for (const c of stops) if (!c.art) c.top.forEach((i, rank) => topOf.set(i, [c, rank]));
+    return busy;
   };
 
   // ── 시간의 흐름 ──
@@ -439,12 +495,16 @@ export function createStage(parts: Parts, { photos, places }: AlbumData, on: Sta
   const spot: Record<View, (i: number) => Sheet> = {
     map(i) {
       const hit = topOf.get(i);
-      if (!hit) return nowhere(i);
+      if (!hit) {
+        // 다른 보기에서 세계 지도로 돌아올 때, 사진은 그 나라의 그림 속으로 작아지며 들어갑니다.
+        const home = stops.find((c) => c.art && c.top.includes(i));
+        return home ? sheet({ x: home.now[0], y: home.now[1], z: -30, w: 44 * Math.min(1, ratio[i]), h: 44 / Math.max(1, ratio[i]), alpha: 0 }) : nowhere(i);
+      }
       const [c, rank] = hit;
       const p = placeIndex.get(photos[i].place!)!;
       const lead = c.places[0];
       const hot = heat[lead];
-      const long = cardSize() * (1 + hot * 0.24);
+      const long = c.size * (1 + hot * 0.24);
       const shape = mix(ratio[c.top[0]], ratio[i], rank ? hot : 1);
       const [w, h] = shape > 1 ? [long, long / shape] : [long * shape, long];
       // 뒤에 겹친 사진은 모서리만 보이다가, 손을 올리면 아래를 축으로 부채처럼 벌어집니다.
@@ -452,12 +512,12 @@ export function createStage(parts: Parts, { photos, places }: AlbumData, on: Sta
       const turn_ = side * 0.15 * hot;
       const tuck = Math.min(rank, 2) * 5 * (1 - hot);
       const reach = long * (c.top.length > 3 ? 2.5 : 3.1);
-      const [ax, ay] = [c.x + float[lead][0], c.y + float[lead][1]];
+      const [ax, ay] = c.now;
       return sheet({
         x: ax + tuck + Math.sin(turn_) * reach,
         y: ay - tuck + (1 - Math.cos(turn_)) * reach - long * 0.1 * hot,
         z: 20 - rank * 1.5 + hot * 24,
-        w, h, rz: turn_, alpha: c.face * (rank > 2 ? hot : 1), border: small() ? 1.5 : 2, dim: Math.min(rank, 3) * 0.24 * (1 - hot * 0.8),
+        w, h, rz: turn_, alpha: c.face * c.alpha * (rank > 2 ? hot : 1), border: small() ? 1.5 : 2, dim: Math.min(rank, 3) * 0.24 * (1 - hot * 0.8),
       });
     },
     time(i) {
@@ -588,8 +648,11 @@ export function createStage(parts: Parts, { photos, places }: AlbumData, on: Sta
   const clusterAt = (x: number, y: number) => {
     const i = pick(x, y);
     if (i >= 0) return topOf.get(i)?.[0];
-    const half = cardSize() / 2;
-    return clusters.find((c) => c.face > 0.5 && (Math.hypot(c.x - x, c.y - y) < 14 || (Math.abs(c.x + float[c.places[0]][0] - x) < half + 8 && Math.abs(c.y + float[c.places[0]][1] + half + 14 - y) < 16)));
+    return clusters.find((c) => {
+      const half = c.size / 2;
+      const [dx, dy] = [Math.abs(c.now[0] - x), y - c.now[1]];
+      return c.face > 0.5 && (Math.hypot(c.x - x, c.y - y) < 14 || (dx < half + 8 && dy > (c.art ? -half : half - 2) && dy < half + 30));
+    });
   };
   /** 넘기는 중이 아닐 때, 달력에서 손이 놓인 날 */
   const dayUnder = (x: number, y: number) => {
@@ -607,7 +670,8 @@ export function createStage(parts: Parts, { photos, places }: AlbumData, on: Sta
     if (view === 'map') {
       const c = clusterAt(x, y);
       if (!c) return;
-      if (c.places.length === 1) api.openPlace(places[c.places[0]].id);
+      if (c.art) flyTo(landCam(places[c.places[0]].country));
+      else if (c.places.length === 1) api.openPlace(places[c.places[0]].id);
       else flyTo(fit(c.places, 0.92));
       hotPlace = -1;
       return;
@@ -739,7 +803,7 @@ export function createStage(parts: Parts, { photos, places }: AlbumData, on: Sta
     if (d?.photo !== day?.photo) wake(500);
     if (d) day = d;
     dayOn = !!d;
-    say(opened >= 0 ? (i === opened ? '' : '닫기') : c ? (c.places.length > 1 ? '가까이' : '들어가기') : d ? '그날의 사진 보기' : page ? '이 달 펼치기' : i >= 0 ? '보기' : '');
+    say(opened >= 0 ? (i === opened ? '' : '닫기') : c ? (c.art || c.places.length > 1 ? '가까이' : '들어가기') : d ? '그날의 사진 보기' : page ? '이 달 펼치기' : i >= 0 ? '보기' : '');
     root.style.cursor = opened >= 0 ? (i === opened ? 'default' : 'zoom-out') : i >= 0 || c || page ? 'pointer' : (view === 'map' || view === 'time') && !room ? 'grab' : '';
   };
   const leave = () => { mouse.in = false; dayOn = false; hover = hotPlace = -1; tilt.fill(0); say(''); wake(400); };
@@ -846,25 +910,20 @@ export function createStage(parts: Parts, { photos, places }: AlbumData, on: Sta
       }
       const goal = globe && world ? 1 : 0;
       if (ballT !== goal) { ballT = still ? goal : clamp(ballT + (goal ? dt / 1.25 : -dt / 0.95)); busy = true; }
-      clusters = gather();
-      topOf.clear();
-      for (const c of clusters) {
-        c.top.forEach((i, rank) => topOf.set(i, [c, rank]));
-        const f = float[c.places[0]];
-        for (const [a, g] of [[0, c.card[0] - c.x], [1, c.card[1] - c.y]] as const) {
-          const still_ = Math.abs(g - f[a]) < 0.4;
-          if (!still_) busy = true;
-          f[a] = still_ || (!f[0] && !f[1]) ? g : mix(f[a], g, follow(9));
-        }
-      }
+      // 배율의 로그로 재어, 어느 자리에서든 같은 만큼 다가가면 같은 만큼 바뀝니다. 어중간한 자리에서 멈추면 가까운 쪽으로 마저 넘어갑니다.
+      const close = smooth((Math.log2(cam.k / farK) - 0.42) / 0.86);
+      const resting = !fly && !coast && !pinch && !drag && now - moved > 260;
+      if (!resting && close > 0 && close < 1) busy = true;
+      level = ease(level, resting ? Math.round(close) : close, 5.5);
+      if (settle(dt)) busy = true;
+      if (begun && lit > 0.3) for (const a of arts.values()) if (a.image && a.t < 1) { a.t = Math.min(1, a.t + dt / 0.9); busy = true; }
       for (let i = 0; i < places.length; i++) heat[i] = ease(heat[i], i === hotPlace ? 1 : 0, 11);
       if (view === 'map' && !room) nameLand(landOf(fly?.to ?? cam));
       const board = view === 'map' && !room && opened < 0 && hotPlace >= 0 ? clusters.find((c) => c.places.includes(hotPlace)) : undefined;
       if ((board?.places[0] ?? -1) !== boarded) { boarded = board?.places[0] ?? -1; on.board(board?.places ?? []); }
       if (board) {
-        const f = float[board.places[0]];
         const edge = W / 2 - (small() ? 110 : 130);
-        put(parts.board.current, `translate(${(clamp(board.x + f[0], -edge, edge) + W / 2).toFixed(1)}px, ${(board.y + f[1] + cardSize() * 0.62 + H / 2 + 8).toFixed(1)}px) translateX(-50%)`);
+        put(parts.board.current, `translate(${(clamp(board.now[0], -edge, edge) + W / 2).toFixed(1)}px, ${(board.now[1] + board.size * (board.art ? 0.54 : 0.62) + H / 2 + 8).toFixed(1)}px) translateX(-50%)`);
       }
       if (map && begun && lit < 1) { lit = Math.min(1, lit + dt / 1.9); busy = true; }
       if (map && lit > 0.35 && routeT < 1) { routeT = Math.min(1, routeT + dt / 1.7); busy = true; }
@@ -956,9 +1015,9 @@ export function createStage(parts: Parts, { photos, places }: AlbumData, on: Sta
         for (const c of clusters) if (places[c.places[0]].country !== HOME) ink.route([home.x, home.y], [c.x, c.y], glide(routeT), near * vis * Math.min(home.face, c.face), still ? 2 : beat / 1.6);
         if (near > 0 && !still && !busy) { clearTimeout(beatWait); beatWait = window.setTimeout(() => wake(100), (9 - beat) * 1000); }
       }
-      for (const c of clusters) {
-        const f = float[c.places[0]];
-        ink.stop({ at: [c.x, c.y], card: [c.x + f[0], c.y + f[1]], size: cardSize(), label: c.label, count: c.count, hot: heat[c.places[0]], alpha: smooth((quiet - 0.4) / 0.6) * vis * clamp(lit * 2) * c.face * Number(!room) });
+      for (const c of stops) {
+        const art = c.art ? arts.get(places[c.places[0]].country) : undefined;
+        ink.stop({ at: [c.x, c.y], card: c.now, size: c.size, label: c.label, count: c.count, said: c.said, hot: heat[c.places[0]], alpha: smooth((quiet - 0.4) / 0.6) * vis * clamp(lit * 2) * c.face * c.alpha * Number(!room), art: art?.image, come: art ? out(art.t) : 1 });
       }
     }
 
@@ -1064,6 +1123,7 @@ export function createStage(parts: Parts, { photos, places }: AlbumData, on: Sta
     roll.time.to = roll.time.pos = om ? (roll.time.pos / om) * roll.time.max : W * 0.18;
     roll.grid.to = clamp(roll.grid.to, 0, roll.grid.max);
     roll.room.to = clamp(roll.room.to, 0, roll.room.max);
+    farK = overview().k;
     if (ow !== W) { fly = null; cam = globe ? ballHome() : room?.kind === 'place' ? camOf(placeIndex.get(room.key)!) : overview(); }
     placeCard();
     wake(900);
@@ -1220,7 +1280,7 @@ export function createStage(parts: Parts, { photos, places }: AlbumData, on: Sta
       if (!room) return;
       const kind = room.kind;
       enter(null);
-      if (view === 'map' && kind === 'place') { const list = back ? inCountry(back) : []; flyTo(list.length > 1 ? fit(list, 0.92) : overview()); }
+      if (view === 'map' && kind === 'place') flyTo(back ? landCam(back) : overview());
     },
     group(next: GroupBy) {
       by = next;
@@ -1257,8 +1317,7 @@ export function createStage(parts: Parts, { photos, places }: AlbumData, on: Sta
     glow(k: number) { if (k !== hotGroup) { hotGroup = k; wake(500); } },
     country(name: string) {
       const list = inCountry(name);
-      if (list.length === 1) return api.openPlace(places[list[0]].id);
-      flyTo(fit(list, 0.92));
+      if (list.length) flyTo(landCam(name));
     },
     /** 나라 이름에 손을 올리면 지도 위의 그 묶음이 함께 벌어집니다. */
     point(name: string) { hotPlace = name ? (clusters.find((c) => places[c.places[0]].country === name && c.face > 0.3)?.places[0] ?? -1) : -1; wake(500); },
@@ -1294,6 +1353,7 @@ export function createStage(parts: Parts, { photos, places }: AlbumData, on: Sta
       for (const [name, fn] of listeners) root.removeEventListener(name, fn as EventListener);
       tex.destroy();
       for (const c of covers.values()) c?.close();
+      for (const a of arts.values()) a.image?.close();
       brush.destroy();
     },
   };
