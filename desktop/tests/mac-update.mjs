@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import https from 'node:https';
 import os from 'node:os';
 import path from 'node:path';
@@ -184,6 +185,25 @@ assert.equal(await app.js('window.studio.token(null)'), false);
 assert.ok(!has('6log GitHub'));
 step('토큰 바꾸기와 연결 끊기');
 
+/* API 키는 확인된 뒤 키체인에만 들어가고, 연결을 끊으면 지워집니다. */
+const models = http.createServer((_, res) => res.end('{"data":[{"id":"test-model"}]}'));
+await new Promise((ok) => models.listen(0, '127.0.0.1', ok));
+assert.equal(await app.js(`window.studio.ai.key('custom', 'TEST_ONLY_ai_key', 'http://127.0.0.1:${models.address().port}/v1').then((r) => r.first ?? r.error)`), 'test-model');
+assert.equal(run('/usr/bin/security', 'find-generic-password', '-s', '6log AI', '-a', 'custom', '-w'), 'TEST_ONLY_ai_key');
+await app.js(`window.studio.ai.key('custom', null)`);
+assert.ok(!has('6log AI'));
+models.close();
+assert.ok(!asking(), '암호를 묻는 창이 떴습니다');
+step('AI의 API 키를 키체인에 넣고 지우기');
+
+/* 설치한 앱을 다른 AI 프로그램이 하듯 MCP 서버로 켭니다. */
+const mcp = JSON.parse(await app.js(`window.studio.mcp.setup().then((x) => x.json)`)).mcpServers['blog-6log'];
+const tool = (id, name, args) => JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } });
+const answers = execFileSync(mcp.command, mcp.args, { encoding: 'utf8', timeout: 30_000, env: { ...process.env, ...mcp.env }, input: `${tool(1, 'add_page', { title: 'TEST-FROM-MCP', body: 'TEST-BODY' })}\n` }).trim().split('\n').map((x) => JSON.parse(x));
+assert.ok(!answers[0].result.isError, JSON.stringify(answers));
+await until('MCP로 보낸 초안', () => app.js(`!!document.querySelector('nav [title="TEST-FROM-MCP"]')`));
+step('다른 AI 프로그램이 보낸 초안 받기');
+
 /* 새 앱을 직접 받아 옮긴 경우: 옆에 남은 Blog.app 은 휴지통으로 갑니다. */
 if (from === 'Blog.app') {
   await quit(NEW);
@@ -224,7 +244,9 @@ if (process.env.PROVE) {
   run('/usr/bin/hdiutil', 'detach', mount);
   open(start);
   app = await page();
+  await until('예전 앱의 첫 화면', () => app.js(`document.querySelector('nav[aria-label="작업 공간"]') && !!document.body.innerText.trim()`));
   assert.equal(await app.js(`window.studio.token(${JSON.stringify(TOKEN)})`), true);
+  await delay(3000);
   await quit(start);
   restamp(start, next);
   open(start);

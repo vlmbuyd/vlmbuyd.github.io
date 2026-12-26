@@ -2455,9 +2455,6 @@
 .assist .panelHead .linkBtn {
   font-size: 13px;
 }
-.assist .panelHead h2 + .hint {
-  margin-right: auto;
-}
 .assist .panelHead h2 {
   margin-right: 0;
 }
@@ -3042,4 +3039,227 @@
 .previewTabs button[aria-pressed='true'] {
   border-color: var(--line-strong);
   color: var(--text);
+}
+
+/* ── AI 고르기 (앱) ── */
+
+.assist .panelHead .who {
+  flex: 1;
+  min-width: 0;
+}
+.who button {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  max-width: 100%;
+  margin: -4px -8px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease);
+}
+.who button:hover {
+  background: var(--surface-2);
+}
+.who button:focus-visible,
+.ais > li > button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.who span {
+  flex: none;
+}
+.who small {
+  overflow: hidden;
+  color: var(--text-3);
+  font: 13px/1.4 var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.who svg {
+  flex: none;
+  align-self: center;
+  color: var(--text-3);
+  transform: rotate(90deg);
+}
+.ais {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.ais > li {
+  border-bottom: 1px solid var(--line);
+}
+.ais > li > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 2px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ais > li > button i {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--text-3);
+  border-radius: 50%;
+  transition: border-width var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+.ais > li > button:hover i {
+  border-color: var(--text);
+}
+.ais > [data-on] > button i {
+  border-width: 5px;
+  border-color: var(--text);
+}
+.ais > li > button > span {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.ais > li > button b {
+  font-size: 14.5px;
+}
+.ais > li > button small {
+  color: var(--text-3);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.ais > li > button em {
+  flex: none;
+  color: var(--text-3);
+  font-size: 12.5px;
+  font-style: normal;
+}
+.aiMore {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 2px 2px 14px 30px;
+}
+.aiMore > :not(.linkBtn) {
+  width: 100%;
+}
+.aiForm {
+  display: grid;
+  gap: 8px;
+}
+.aiForm input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: 13.5px/1.4 var(--font-mono);
+}
+.reply > small.hint {
+  font-size: 12px;
+}
+
+/* ── 창과 메뉴의 움직임 ── */
+/* 블로그의 메뉴, 사진 창과 같은 결입니다. 누른 자리 쪽에서 빠르게 다가와 길게 가라앉고, 닫힐 때는 더 짧게 물러납니다.
+   닫힌 창은 lib/leave.ts 가 모습만 베껴 [data-leaving] 으로 잠깐 남깁니다. translate, scale 은 자리를 잡는 transform 과 겹치지 않게 따로 씁니다. */
+@keyframes dim {
+  from {
+    background-color: transparent;
+  }
+}
+@keyframes undim {
+  to {
+    background-color: transparent;
+  }
+}
+@keyframes come {
+  from {
+    opacity: 0;
+    translate: var(--from, 0 14px);
+    scale: var(--small, 0.97);
+  }
+}
+@keyframes away {
+  to {
+    opacity: 0;
+    translate: var(--from, 0 10px);
+    scale: var(--small, 0.98);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet {
+    animation: dim 260ms var(--ease) backwards;
+  }
+  .sheetCard {
+    animation: come 380ms var(--ease-unfold) backwards;
+  }
+  .sheet[data-leaving] {
+    animation: undim 180ms var(--ease-in-out) forwards;
+  }
+  [data-leaving] > .sheetCard {
+    animation: away 180ms var(--ease-in-out) forwards;
+  }
+  .panel {
+    --from: 28px 0;
+    --small: 1;
+  }
+  .panel:not(.assist),
+  .panel.popping {
+    animation: come 360ms var(--ease-unfold) backwards;
+  }
+  .panel[data-leaving] {
+    animation: away 180ms var(--ease-in-out) forwards;
+  }
+  /* 앱의 작은 창은 오른쪽 아래 단추에서 펼쳐지고 그리로 돌아갑니다. */
+  :global(html[data-desktop]) .panel {
+    --from: 0 18px;
+    --small: 0.9;
+    transform-origin: calc(100% - 22px) calc(100% - 22px);
+  }
+  .toast {
+    animation: come 320ms var(--ease-unfold) backwards;
+  }
+  .toast[data-leaving] {
+    animation: away 200ms var(--ease-in-out) forwards;
+  }
+  .slash,
+  .bubble {
+    --from: 0 5px;
+    --small: 0.98;
+    animation: come 200ms var(--ease) backwards;
+  }
+  .rising,
+  .rising .reply,
+  .aiMore {
+    --from: 0 8px;
+    --small: 1;
+    animation: come 320ms var(--ease) backwards;
+  }
+  :global(html[data-desktop]) :is(.head, .bodyWrap, .preview) {
+    --from: 0 10px;
+    --small: 1;
+    animation: come 340ms var(--ease) backwards;
+  }
+  :global(html[data-desktop]) .bar {
+    transition: top 420ms var(--ease), padding-left 340ms var(--ease-unfold);
+  }
+  :global(html[data-covering]) :is(.sheet, .sheetCard, .panel) {
+    animation-play-state: paused;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 760px) {
+  :global(html:not([data-desktop])) .panel {
+    --from: 0 40px;
+  }
 }

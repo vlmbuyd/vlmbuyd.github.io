@@ -120,7 +120,8 @@ function start() {
 
   for (const [name, value] of [['host-resolver-rules', `MAP * 127.0.0.1:${server.address().port}`], ['ignore-certificate-errors'], ['no-proxy-server'], ['password-store', 'basic']]) app.commandLine.appendSwitch(name, value);
   // Node의 fetch 는 위 설정을 따르지 않으므로, 진짜 GitHub에 묻지 않게 같은 길로 보냅니다.
-  globalThis.fetch = (url, init) => net.fetch(url, init);
+  const real = globalThis.fetch;
+  globalThis.fetch = (url, init) => (String(url).startsWith('http://127.0.0.1:') ? real(url, init) : net.fetch(url, init));
   app.on('quit', () => {
     server.close();
     fs.rmSync(profile, { recursive: true, force: true });

@@ -6,8 +6,17 @@ if (process.isMainFrame && location.protocol === 'yuwol:' && location.host === '
     return () => ipcRenderer.removeListener('studio:' + name, listener);
   };
   contextBridge.exposeInMainWorld('studio', {
-    status: () => ipcRenderer.invoke('studio:status'),
-    ask: (id, text, model) => ipcRenderer.invoke('studio:ask', id, text, model),
+    ai: {
+      state: ai => ipcRenderer.invoke('studio:ai-state', ai),
+      models: ai => ipcRenderer.invoke('studio:ai-models', ai),
+      key: (ai, value, url) => ipcRenderer.invoke('studio:ai-key', ai, value, url),
+    },
+    mcp: {
+      setup: () => ipcRenderer.invoke('studio:mcp-setup'),
+      received: () => ipcRenderer.invoke('studio:mcp-received'),
+      taken: name => ipcRenderer.invoke('studio:mcp-taken', name),
+    },
+    ask: (id, text, ai, model) => ipcRenderer.invoke('studio:ask', id, text, ai, model),
     onPart: run => on('ask-part', run),
     cancel: id => ipcRenderer.send('studio:cancel', id),
     token: value => ipcRenderer.invoke('studio:token', value),

@@ -2,11 +2,14 @@
 
 import { useEffect, useRef } from 'react';
 import clsx from 'clsx';
+import { useLeave } from '../lib/leave';
 import s from '../write.module.css';
 
 /** 가운데(휴대폰에서는 아래)에서 올라오는 창 */
 export default function Sheet({ title, onClose, children, wide, fit }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean; fit?: boolean }) {
+  const root = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
+  useLeave(root);
   // 커서가 본문에 남아 있으면 창 뒤에서 글이 써지고 Esc 도 듣지 않습니다. 닫으면 쓰던 자리로 돌려놓습니다.
   useEffect(() => {
     const before = document.activeElement;
@@ -17,6 +20,7 @@ export default function Sheet({ title, onClose, children, wide, fit }: { title: 
   }, []);
   return (
     <div
+      ref={root}
       className={s.sheet}
       role="dialog"
       aria-modal="true"

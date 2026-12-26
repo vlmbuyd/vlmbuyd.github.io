@@ -14,7 +14,8 @@
  *   button#workbench-{id}-apply    적용
  *   p#workbench-{id}-result        적용 결과 한 줄
  */
-import { desktop, askClaude } from '@/lib/desktop';
+import { josa, useAIName } from '../lib/ai';
+import { desktop, askAI } from '@/lib/desktop';
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import s from '../write.module.css';
@@ -45,6 +46,7 @@ export default function Workbench({
   /** 요청문 위에 붙일 한 줄 (예: 보낼 문단 범위) */
   note?: string;
 }) {
+  const name = useAIName();
   const [reply, setReply] = useState('');
   const [fix, setFix] = useState<string | null>(null);
   const [result, setResult] = useState<WorkbenchResult | null>(null);
@@ -69,7 +71,7 @@ export default function Workbench({
     task.current = ctl;
     setBusy(true);
     try {
-      const answer = await askClaude(request, ctl.signal);
+      const answer = await askAI(request, ctl.signal);
       if (!ctl.signal.aborted) setResult(await onApply(answer));
     } catch (error) {
       if (!ctl.signal.aborted) setResult({ ok: false, message: error instanceof Error ? error.message : '제안을 받지 못했어요.' });
@@ -102,7 +104,7 @@ export default function Workbench({
       {desktop && id === 'place' && (
         <div className={s.row}>
           <button type="button" className={s.primary} onClick={busy ? () => task.current?.abort() : suggest}>
-            {busy ? '멈추기' : 'Claude Code로 제안 받기'}
+            {busy ? '멈추기' : `${josa(name, ['으로', '로'])} 제안 받기`}
           </button>
           <span className={s.hint}>본문 전체를 보내요. 적용하기 전에 바뀐 내용을 확인할 수 있어요.</span>
         </div>

@@ -3,6 +3,7 @@
 /** ⌘K 로 여는 찾기 창. 내 페이지는 본문까지, 블로그 글은 제목으로 찾고, 자주 하는 일도 여기서 고릅니다. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
+import { useLeave } from '../lib/leave';
 import Icon from './icons';
 import { search, type Entry } from './search';
 import s from './workspace.module.css';
@@ -13,6 +14,8 @@ export default function QuickOpen({ entries, onClose }: { entries: Entry[]; onCl
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
   const list = useRef<HTMLUListElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  useLeave(root);
   const found = useMemo(() => search(entries, query), [entries, query]);
   useEffect(() => setAt(0), [query]);
   useEffect(() => {
@@ -24,7 +27,7 @@ export default function QuickOpen({ entries, onClose }: { entries: Entry[]; onCl
     entry.run();
   };
   return (
-    <div className={s.quick} role="dialog" aria-modal="true" aria-label="찾아서 열기" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div ref={root} className={s.quick} role="dialog" aria-modal="true" aria-label="찾아서 열기" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className={s.quickCard}>
         <label className={s.quickInput}>
           <Icon name="search" />

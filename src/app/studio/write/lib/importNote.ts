@@ -6,7 +6,8 @@
  *
  * 지침은 http-study 저장소의 공부 짝 스킬에 있고(https://vlmbuyd.github.io/http-study/study/guide.md), 편집기가 읽어 와 넘겨줍니다.
  */
-import { desktop, askClaude } from '@/lib/desktop';
+import { desktop, askAI } from '@/lib/desktop';
+import { aiName, josa } from './ai';
 import Anthropic from '@anthropic-ai/sdk';
 import { API_KEY, MODEL_KEY, MODELS, ReviseError, explainApiError, readSetting } from './revise';
 import { splitPost } from './frontmatter';
@@ -49,7 +50,7 @@ export function extractNote(pasted: string): { frontMatter: string; body: string
 /** 대화를 Claude 에게 보내 노트로 바꿉니다. 요금은 키 주인의 API 계정으로 나갑니다. */
 export async function noteFromConversation(conversation: string, prompt: string, signal?: AbortSignal) {
   if (desktop) {
-    const reply = await askClaude(`<guide>${prompt}</guide>\n<conversation>${conversation}</conversation>\n이미 끝난 대화입니다. 지침의 '4. 노트로 정리'에 따라 노트 전체만 마크다운 코드 블록 하나로 보내 주세요.`, signal);
+    const reply = await askAI(`<guide>${prompt}</guide>\n<conversation>${conversation}</conversation>\n이미 끝난 대화입니다. 지침의 '4. 노트로 정리'에 따라 노트 전체만 마크다운 코드 블록 하나로 보내 주세요.`, signal);
     const result = extractNote(reply);
     if (!result) throw new ReviseError('노트 형식을 확인하지 못했어요. 다시 요청해 주세요.');
     return result;
@@ -76,6 +77,6 @@ export async function noteFromConversation(conversation: string, prompt: string,
     explainApiError(e, '노트 정리');
   }
   const note = extractNote(text);
-  if (!note) throw new ReviseError('Claude 가 노트 형식으로 답하지 않았어요. 한 번 더 눌러 보세요.');
+  if (!note) throw new ReviseError(josa(aiName(), ['이', '가']) + ' 노트 형식으로 답하지 않았어요. 한 번 더 눌러 보세요.');
   return note;
 }

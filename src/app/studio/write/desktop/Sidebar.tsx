@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type DragEvent, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { CATEGORY_META } from '@/data/site';
 import { CATEGORIES } from '@/lib/schema';
@@ -8,6 +8,8 @@ import ThemeToggle from '@/components/ThemeToggle';
 import type { Release } from '@/lib/desktop';
 import type { Draft } from '../lib/store';
 import { readMeta } from '../lib/frontmatter';
+import { Pop, Unfold } from '../editor/Motion';
+import { useLeave } from '../lib/leave';
 import type { PostIndex } from '../Writer';
 import type { Place } from '../lib/place';
 import { grow, type Branch, type Tree } from './tree';
@@ -38,7 +40,7 @@ type Props = {
   tree: Tree;
   current: { id?: string; path?: string; site?: string; home?: boolean };
   busy: string;
-  status: { github: string; claude: string; ok: boolean; list: string; loading: boolean };
+  status: { github: string; ai: string; name: string; ok: boolean; list: string; loading: boolean };
   release: Release | null;
   update: UpdateState;
   on: {
@@ -84,6 +86,8 @@ function Fold({ open, label, onClick }: { open: boolean; label: string; onClick:
 
 export default function Sidebar({ pages, editing, index, places, tree, current, busy, status, release, update, on }: Props) {
   const [menu, setMenu] = useState('');
+  const root = useRef<HTMLElement>(null);
+  useLeave(root);
   const [over, setOver] = useState('');
   const roots = useMemo(() => grow(pages, tree), [pages, tree]);
   const posts = useMemo(() => index.filter((p) => p.path.startsWith('content/posts/')), [index]);
@@ -138,16 +142,16 @@ export default function Sidebar({ pages, editing, index, places, tree, current, 
           {menu === d.id && (
             <>
               <div className={s.scrim} onClick={() => setMenu('')} />
-              <div className={s.menu} role="menu" onClick={() => setMenu('')}>
+              <Pop className={s.menu} role="menu" onClick={() => setMenu('')}>
                 <button type="button" role="menuitem" onClick={() => on.favorite(d.id)}>{tree.favorites.includes(d.id) ? '즐겨찾기에서 빼기' : '즐겨찾기'}</button>
                 <button type="button" role="menuitem" onClick={() => on.create(undefined, d.id)}>안에 새 페이지</button>
                 {tree.parent[d.id] && <button type="button" role="menuitem" onClick={() => on.move(d.id)}>맨 위로 옮기기</button>}
                 <button type="button" role="menuitem" className={s.danger} onClick={() => on.remove(d)}>지우기</button>
-              </div>
+              </Pop>
             </>
           )}
         </div>
-        {open && d.children.length > 0 && <ul>{d.children.map((c) => page(c, depth + 1))}</ul>}
+        {d.children.length > 0 && <Unfold open={open}>{() => <ul>{d.children.map((c) => page(c, depth + 1))}</ul>}</Unfold>}
       </li>
     );
   };
@@ -188,7 +192,7 @@ export default function Sidebar({ pages, editing, index, places, tree, current, 
           </>
         }
       />
-      {opened(key) && <ul>{body()}</ul>}
+      <Unfold open={opened(key)}>{() => <ul>{body()}</ul>}</Unfold>
     </li>
   );
 
@@ -198,12 +202,12 @@ export default function Sidebar({ pages, editing, index, places, tree, current, 
         <button type="button" className={s.sectionName} aria-expanded={!closed(`s:${key}`)} onClick={() => on.fold(`s:${key}`)}>{title}</button>
         {tool}
       </header>
-      {!closed(`s:${key}`) && body}
+      <Unfold open={!closed(`s:${key}`)}>{() => body}</Unfold>
     </section>
   );
 
   return (
-    <nav className={s.side} aria-label="작업 공간">
+    <nav ref={root} className={s.side} aria-label="작업 공간">
       <div className={s.drag}>
         <button type="button" className={s.icon} aria-label="사이드바 숨기기" title="사이드바 숨기기 ⌘\" onClick={on.hide}><Icon name="sidebar" /></button>
       </div>
@@ -290,11 +294,11 @@ export default function Sidebar({ pages, editing, index, places, tree, current, 
         {update.phase === 'error' && (
           <p className={s.updateError} role="alert">{update.message} <a href={release?.url ?? RELEASES} target="_blank" rel="noopener noreferrer">릴리즈 페이지</a></p>
         )}
-        <button type="button" id="desktop-settings" className={s.account} onClick={on.settings} title={`${status.github}\n${status.claude}`}>
+        <button type="button" id="desktop-settings" className={s.account} onClick={on.settings} title={`${status.github}\n${status.ai}`}>
           <Icon name="gear" />
           <span>
             <b>설정</b>
-            <small className={clsx(!status.ok && s.warn)}>{status.ok ? 'GitHub, Claude 연결됨' : status.github !== 'GitHub 연결됨' ? status.github : status.claude}</small>
+            <small className={clsx(!status.ok && s.warn)}>{status.ok ? `GitHub, ${status.name} 연결됨` : status.github !== 'GitHub 연결됨' ? status.github : status.ai}</small>
           </span>
         </button>
         <ThemeToggle />

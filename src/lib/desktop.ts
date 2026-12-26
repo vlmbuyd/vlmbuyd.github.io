@@ -5,14 +5,29 @@ export type SiteState = { url: string; title: string; loading: boolean; back: bo
 export type SiteAction = 'back' | 'forward' | 'reload' | 'browser';
 /** 채팅이 참고하려고 읽은 블로그 화면. 일기를 쓰고 있으면 그 글도 함께 옵니다. */
 export type SitePage = { path: string; title: string; text: string; picked: string; diary: { title: string; body: string; date: string } | null };
-export type ClaudeTrouble = 'install' | 'login' | 'limit' | 'timeout' | 'busy' | 'network' | 'stop' | 'other';
+export type AITrouble = 'install' | 'login' | 'key' | 'model' | 'old' | 'limit' | 'timeout' | 'busy' | 'network' | 'stop' | 'other';
+export type AIId = 'claude' | 'codex' | 'grok' | 'gemini' | 'muse' | 'custom';
+export type AIModel = { value: string; label: string };
+export type AIState = { ok: boolean; code?: 'install' | 'login' | 'key' | 'store'; url?: string };
 export type Release = { version: string; url: string };
 
 declare global {
   interface Window {
     studio: {
-      status(): Promise<string>;
-      ask(id: string, text: string, model?: string): Promise<{ error: string; code?: ClaudeTrouble } | { text: string }>;
+      ai: {
+        state(ai: AIId): Promise<AIState>;
+        /** first 는 처음 쓸 만한 모델 */
+        models(ai: AIId): Promise<{ models: AIModel[]; first: string }>;
+        /** 키를 확인하고 키체인에 넣습니다. null 이면 지웁니다. */
+        key(ai: AIId, value: string | null, url?: string): Promise<{ error: string } | { models: AIModel[]; first: string }>;
+      };
+      /** 다른 AI 프로그램이 MCP 로 6log에 이어지는 방법과, 그 프로그램이 남긴 새 초안 */
+      mcp: {
+        setup(): Promise<Record<'claude' | 'codex' | 'grok' | 'json', string>>;
+        received(): Promise<{ name: string; id: string; title: string; body: string }[]>;
+        taken(name: string): Promise<void>;
+      };
+      ask(id: string, text: string, ai: AIId, model: string): Promise<{ error: string; code?: AITrouble } | { text: string }>;
       /** 답이 오는 동안 지금까지 온 글 */
       onPart(run: (id: string, text: string) => void): () => void;
       cancel(id: string): void;
@@ -59,9 +74,10 @@ export const CLAUDE_MODELS = [
   { value: 'haiku', label: 'Haiku (가장 빠르게)' },
   { value: 'fable', label: 'Fable (가장 꼼꼼하게)' },
 ] as const;
-export type ClaudeModel = (typeof CLAUDE_MODELS)[number]['value'];
+const AI_IDS: AIId[] = ['claude', 'codex', 'grok', 'gemini', 'muse', 'custom'];
 
-const MODEL = 'desktop:claude-model';
+const AI = 'desktop:ai';
+const modelKey = (ai: AIId) => `desktop:${ai}-model`;
 const QUICK = 'desktop:ask-before-update';
 
 function read(key: string) {
@@ -77,33 +93,41 @@ function write(key: string, value: string) {
   } catch {}
 }
 
-export function claudeModel(): ClaudeModel {
-  const saved = read(MODEL);
-  return CLAUDE_MODELS.find((m) => m.value === saved)?.value ?? 'sonnet';
+/** 지금 글을 맡기는 AI와 모델. 모델은 AI마다 따로 기억합니다. */
+export function currentAI(): { id: AIId; model: string } {
+  const id = AI_IDS.find((x) => x === read(AI)) ?? 'claude';
+  const model = read(modelKey(id)) ?? '';
+  return { id, model: id === 'claude' && !CLAUDE_MODELS.some((m) => m.value === model) ? 'sonnet' : model };
 }
-export const setClaudeModel = (model: ClaudeModel) => write(MODEL, model);
+export function setAI(id: AIId, model?: string) {
+  write(AI, id);
+  if (model !== undefined) write(modelKey(id), model);
+}
 
 /** 이미 올라간 글을 고쳤을 때 확인 창 없이 바로 올릴지. 새 글은 늘 확인 창을 거칩니다. */
 export const quickUpdate = () => read(QUICK) !== '1';
 export const setQuickUpdate = (on: boolean) => write(QUICK, on ? '0' : '1');
 
-export class ClaudeError extends Error {
-  constructor(message: string, readonly code: ClaudeTrouble) {
+export class AIError extends Error {
+  readonly code: AITrouble;
+  constructor(message: string, code: AITrouble) {
     super(message);
+    this.code = code;
   }
 }
 
 /** onText 를 주면 답이 오는 동안 지금까지 온 글을 받습니다. */
-export async function askClaude(text: string, signal?: AbortSignal, onText?: (text: string) => void) {
+export async function askAI(text: string, signal?: AbortSignal, onText?: (text: string) => void) {
   signal?.throwIfAborted();
   const id = crypto.randomUUID();
+  const { id: ai, model } = currentAI();
   const cancel = () => window.studio.cancel(id);
   signal?.addEventListener('abort', cancel, { once: true });
   const quiet = onText && window.studio.onPart((from, part) => from === id && !signal?.aborted && onText(part));
   try {
-    const answer = await window.studio.ask(id, text, claudeModel());
+    const answer = await window.studio.ask(id, text, ai, model);
     signal?.throwIfAborted();
-    if ('error' in answer) throw new ClaudeError(answer.error, answer.code ?? 'other');
+    if ('error' in answer) throw new AIError(answer.error, answer.code ?? 'other');
     return answer.text;
   } finally {
     quiet?.();

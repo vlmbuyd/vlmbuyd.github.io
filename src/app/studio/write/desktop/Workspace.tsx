@@ -15,6 +15,8 @@ import { excerptOf, isSaved } from '../lib/drafts';
 import { cachedSkill, type Skill } from '../lib/skill';
 import type { Place } from '../lib/place';
 import Settings from '../editor/Settings';
+import { aiOf, AIS, josa, nameOfAI, useAI, useAIState } from '../lib/ai';
+import { Toast } from '../editor/Motion';
 import Sheet from '../editor/Sheet';
 import ShortcutHelp from '../editor/ShortcutHelp';
 import type { PostIndex } from '../Writer';
@@ -25,6 +27,7 @@ import SiteView from './SiteView';
 import HomeChat from './HomeChat';
 import { closeChat, dropPage, HOME, loadTalks, openChat, toggleChat, useChat, useChatNews } from './chat';
 import Icon from './icons';
+import { takeReceived } from './received';
 import { useIndex } from './useIndex';
 import { watchVault } from './vault';
 import { EMPTY_TREE, move, readTree, saveTree, toggleClosed, toggleFavorite, type Tree } from './tree';
@@ -84,7 +87,9 @@ export default function Workspace({ built, places, current, busy, error, onDraft
   const [hidden, setHidden] = useState(() => read('desktop:sidebar') === 'hidden');
   const [sheet, setSheet] = useState<'' | 'search' | 'settings' | 'import' | 'help'>('');
   const [site, setSite] = useState<{ to: string; at: number } | null>(null);
-  const [claude, setClaude] = useState('확인 중');
+  const ai = useAI();
+  const name = nameOfAI(ai);
+  const [linked, checkAI] = useAIState(ai);
   const [skill, setSkill] = useState<Skill | null>(null);
   const [release, setRelease] = useState<Release | null>(null);
   const [update, setUpdate] = useState<UpdateState>({ phase: 'idle', percent: 0, message: '', version: '' });
@@ -130,20 +135,6 @@ export default function Workspace({ built, places, current, busy, error, onDraft
     document.documentElement.dataset.desktop = hidden ? 'wide' : '';
   }, [hidden]);
 
-  const checkClaude = useCallback(() => void window.studio.status().then((v) => setClaude(v === '연결됨' ? 'Claude 연결됨' : v)).catch(() => setClaude('Claude 연결을 확인해 주세요.')), []);
-  useEffect(() => {
-    checkClaude();
-    // 터미널에서 로그인하고 돌아오면 바로 알아차립니다.
-    let last = Date.now();
-    const back = () => {
-      if (Date.now() - last < 30_000) return;
-      last = Date.now();
-      checkClaude();
-    };
-    window.addEventListener('focus', back);
-    return () => window.removeEventListener('focus', back);
-  }, [checkClaude]);
-
   // 켜 둔 채로 있어도 새 릴리즈가 올라오면 사이드바에 보입니다.
   useEffect(() => {
     let last = 0;
@@ -184,6 +175,18 @@ export default function Workspace({ built, places, current, busy, error, onDraft
     };
   }, []);
 
+  // 다른 AI 프로그램이 보낸 초안을 받습니다. 켤 때, 앱으로 돌아올 때, 켜 둔 동안에는 잠깐씩 살핍니다.
+  useEffect(() => {
+    const take = () => void takeReceived().then((titles) => titles.length && setNotice(titles.length > 1 ? `다른 AI가 보낸 초안 ${titles.length}개를 내 페이지에 넣었어요.` : `다른 AI가 보낸 '${titles[0]}' 초안을 내 페이지에 넣었어요.`)).catch(() => {});
+    take();
+    const timer = setInterval(take, 15_000);
+    window.addEventListener('focus', take);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', take);
+    };
+  }, []);
+
   useEffect(() => {
     if (!notice) return;
     const t = setTimeout(() => setNotice(''), 4000);
@@ -196,7 +199,11 @@ export default function Workspace({ built, places, current, busy, error, onDraft
 
   /* ── 하는 일 ── */
 
+  const [slid, setSlid] = useState(false);
   const toggleSide = useCallback(() => setHidden((v) => (store('desktop:sidebar', v ? 'shown' : 'hidden'), !v)), []);
+  useEffect(() => {
+    if (hidden) setSlid(true);
+  }, [hidden]);
   const openSite = useCallback((to: string) => {
     onHome();
     setSite({ to, at: Date.now() });
@@ -289,19 +296,21 @@ export default function Workspace({ built, places, current, busy, error, onDraft
     ...index.items.filter((p) => p.path.startsWith('content/posts/')).map((p): Entry => ({ id: p.path, icon: 'page', title: p.title || p.slug, hint: '블로그 글', text: p.slug, run: () => go(onPost)(p.path) })),
     { id: 'diary:write', icon: 'plus', title: '일기 쓰기', hint: '생각들', run: () => openSite('/diary/?write') },
     ...SCREENS.map((x): Entry => ({ id: x.to, icon: 'globe', title: x.label, hint: '블로그 화면', run: () => openSite(x.to) })),
-    { id: 'chat', icon: 'chat', title: 'Claude와 이야기하기', run: openChat },
+    { id: 'chat', icon: 'chat', title: 'AI와 이야기하기', text: AIS.map((x) => x.name).join(' '), run: openChat },
     { id: 'settings', icon: 'gear', title: '설정', run: () => setSheet('settings') },
     { id: 'import', icon: 'inbox', title: '노션이나 마크다운에서 가져오기', run: () => setSheet('import') },
     { id: 'vault', icon: 'folder', title: '보관함 폴더 열기', run: () => void window.studio.vault.open() },
   ];
 
   const github = owner.status === 'owner' ? 'GitHub 연결됨' : owner.status === 'error' ? 'GitHub 연결을 확인해 주세요.' : owner.status === 'visitor' ? 'GitHub를 연결하면 발행할 수 있어요.' : '연결을 확인하는 중';
-  const ready = owner.status === 'owner' && claude === 'Claude 연결됨';
+  const label = aiOf(ai).name;
+  const helper = !linked ? `${label} 연결을 확인하는 중` : linked.ok ? `${label} 연결됨` : `${josa(label, ['을', '를'])} 연결해 주세요.`;
+  const ready = owner.status === 'owner' && !!linked?.ok;
   const recent = pages.concat(editing).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 6);
   const home = !children && !site;
 
   return (
-    <div className={clsx(s.space, hidden && s.wideOpen)}>
+    <div className={clsx(s.space, hidden && s.wideOpen, slid && s.sliding)}>
       {hidden ? (
         <button type="button" className={clsx(s.icon, s.show)} aria-label="사이드바 보이기" title="사이드바 보이기 ⌘\" onClick={toggleSide}><Icon name="sidebar" /></button>
       ) : (
@@ -309,7 +318,7 @@ export default function Workspace({ built, places, current, busy, error, onDraft
           pages={pages} editing={editing} index={index.items} places={places} tree={tree} busy={busy} release={release}
           current={{ id: current?.id, path: current?.path, site: site?.to, home }}
           update={update}
-          status={{ github, claude, ok: ready, list: index.message, loading: index.busy }}
+          status={{ github, ai: helper, name: label, ok: ready, list: index.message, loading: index.busy }}
           on={{
             hide: toggleSide,
             update: () => void install(),
@@ -325,7 +334,7 @@ export default function Workspace({ built, places, current, busy, error, onDraft
             move: (id, to) => setTree(move(treeRef.current, id, to)),
             remove: (d) => void remove(d),
             settings: () => setSheet('settings'),
-            reload: () => (index.reload(), checkClaude()),
+            reload: () => (index.reload(), checkAI()),
             bring: () => setSheet('import'),
           }}
         />
@@ -378,12 +387,12 @@ export default function Workspace({ built, places, current, busy, error, onDraft
               </ul>
               {owner.status !== 'owner' && owner.status !== 'checking' && owner.status !== 'unknown' && <p className={s.blank}>GitHub를 연결해야 블로그 화면에 연필 단추가 나와요.</p>}
             </section>
-            {!ready && owner.status !== 'checking' && owner.status !== 'unknown' && claude !== '확인 중' && (
+            {!ready && owner.status !== 'checking' && owner.status !== 'unknown' && linked && (
               <section>
                 <h2>연결하기</h2>
                 <ul className={s.links}>
                   {owner.status !== 'owner' && <li><b>GitHub</b><span>{owner.status === 'error' ? owner.message : '토큰을 연결하면 글과 고친 내용을 앱에서 바로 올릴 수 있어요.'}</span><button type="button" className={w.ghost} onClick={() => setSheet('settings')}>연결하기</button></li>}
-                  {claude !== 'Claude 연결됨' && <li><b>Claude</b><span>{claude}</span><button type="button" className={w.ghost} onClick={checkClaude}>다시 확인</button></li>}
+                  {!linked.ok && <li><b>{label}</b><span>{josa(label, ['을', '를'])} 연결하거나 다른 AI를 고르면 글을 함께 다듬을 수 있어요.</span><button type="button" className={w.ghost} onClick={() => setSheet('settings')}>연결하기</button></li>}
                 </ul>
               </section>
             )}
@@ -392,7 +401,7 @@ export default function Workspace({ built, places, current, busy, error, onDraft
       </div>
 
       {!chat.open && (
-        <button type="button" id="open-chat" className={clsx(s.chatOpen, site && s.onSite)} data-news={news || undefined} aria-label={`Claude와 이야기하기${news === 'fresh' ? ', 새 답이 왔어요' : news ? ', 답을 쓰고 있어요' : ''}`} title={`Claude와 이야기하기 ${keyLabel('⌘⇧J')}`} onClick={openChat}><Icon name="chat" size={20} /></button>
+        <button type="button" id="open-chat" className={clsx(s.chatOpen, site && s.onSite)} data-news={news || undefined} aria-label={`${josa(name, ['과', '와'])} 이야기하기${news === 'fresh' ? ', 새 답이 왔어요' : news ? ', 답을 쓰고 있어요' : ''}`} title={`${josa(name, ['과', '와'])} 이야기하기 ${keyLabel('⌘⇧J')}`} onClick={openChat}><Icon name="chat" size={20} /></button>
       )}
       {chat.open && !current && (
         <HomeChat
@@ -418,7 +427,7 @@ export default function Workspace({ built, places, current, busy, error, onDraft
           }}
         />
       )}
-      {notice && <p className={w.toast} role="status">{notice}</p>}
+      {notice && <Toast>{notice}</Toast>}
     </div>
   );
 }

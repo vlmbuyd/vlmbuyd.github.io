@@ -48,7 +48,7 @@ function template(send, releases) {
       submenu: [
         command('사이드바', 'sidebar', 'CommandOrControl+\\'),
         command('홈', 'home', 'CommandOrControl+Shift+H'),
-        command('Claude와 이야기하기', 'chat', 'CommandOrControl+Shift+J'),
+        command('AI와 이야기하기', 'chat', 'CommandOrControl+Shift+J'),
         { type: 'separator' },
         { role: 'resetZoom', label: '원래 크기' }, { role: 'zoomIn', label: '크게' }, { role: 'zoomOut', label: '작게' },
         { type: 'separator' },

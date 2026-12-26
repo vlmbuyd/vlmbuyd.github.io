@@ -1,11 +1,9 @@
-// GitHub 토큰을 Mac의 로그인 키체인에 맡깁니다.
+// GitHub 토큰과 AI의 API 키를 Mac의 로그인 키체인에 맡깁니다.
 // Electron의 safeStorage 는 쓰지 않습니다. 그 열쇠는 '이 앱 파일'에만 허용되는데, 6log는 Apple 개발자 서명이 없어 업데이트할 때마다
 // 다른 앱이 되고 Mac이 매번 암호를 묻습니다. 대신 Mac에 든 security 가 맡고 꺼내게 합니다. 이 프로그램은 앱이 바뀌어도 그대로라 다시 묻지 않습니다.
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 
-const SERVICE = '6log GitHub';
-const ACCOUNT = 'vlmbuyd.github.io';
 const MISSING = 44;
 
 /** 토큰은 명령줄에 적으면 다른 프로그램이 볼 수 있어 표준 입력으로만 넘깁니다. */
@@ -19,10 +17,9 @@ const security = (args, input = '') => new Promise((resolve, reject) => {
   child.stdin.end(input);
 });
 
-const item = `-s "${SERVICE}" -a "${ACCOUNT}"`;
-function keychain(run = security) {
+function keychain(service = '6log GitHub', account = 'vlmbuyd.github.io', run = security) {
   const read = async () => {
-    const { code, out } = await run(['find-generic-password', '-s', SERVICE, '-a', ACCOUNT, '-w']);
+    const { code, out } = await run(['find-generic-password', '-s', service, '-a', account, '-w']);
     if (code === MISSING) return '';
     if (code !== 0 || !out) throw new Error(`keychain ${code}`);
     return out;
@@ -30,11 +27,11 @@ function keychain(run = security) {
   return {
     read,
     async write(value) {
-      await run(['-i'], `add-generic-password -U ${item} -X ${Buffer.from(value).toString('hex')}\n`);
+      await run(['-i'], `add-generic-password -U -s "${service}" -a "${account}" -X ${Buffer.from(value).toString('hex')}\n`);
       if (await read() !== value) throw new Error('keychain write');
     },
     async remove() {
-      const { code } = await run(['delete-generic-password', '-s', SERVICE, '-a', ACCOUNT]);
+      const { code } = await run(['delete-generic-password', '-s', service, '-a', account]);
       if (code !== 0 && code !== MISSING) throw new Error(`keychain ${code}`);
     },
   };

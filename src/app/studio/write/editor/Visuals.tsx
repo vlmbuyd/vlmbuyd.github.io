@@ -10,6 +10,7 @@ import { SKETCH_KINDS, hasErrors, sketchBlockHtml, thumbnailSvg, toEntry, type D
 import { DOODLES } from '@/lib/doodles';
 import { artFor } from '@/lib/art';
 import { desktop } from '@/lib/desktop';
+import { josa, useAIName } from '../lib/ai';
 import { ReviseError, API_KEY, readSetting } from '../lib/revise';
 import Setup from './Setup';
 import { checkSketchReply, checkThumbnailReply, drawSketch, drawThumbnail, fixRequest, sketchRequest, thumbnailRequest } from '../lib/visualsAI';
@@ -94,6 +95,7 @@ export function ThumbSheet({
   onPick: (draft: DoodleDraft, entry: DoodleEntry) => void;
   onClose: () => void;
 }) {
+  const name = useAIName();
   const [hint, setHint] = useState('');
   const [phase, setPhase] = useState<Phase<DoodleDraft & { strokes: DoodleEntry['strokes'] }>>({ kind: 'idle' });
   const abort = useRef<AbortController | null>(null);
@@ -193,7 +195,7 @@ export function ThumbSheet({
                 </button>
               </div>
             )}
-            <p className={s.hint}>제목, 설명, 본문 앞부분을 보내 낙서 하나를 받아요. {desktop ? 'Claude Code로 그려요.' : '그릴 때마다 API 요금이 조금 나가요.'} 정한 낙서는 발행할 때 글과 함께 올라가요.</p>
+            <p className={s.hint}>제목, 설명, 본문 앞부분을 보내 낙서 하나를 받아요. {desktop ? `${josa(name, ['으로', '로'])} 그려요.` : '그릴 때마다 API 요금이 조금 나가요.'} 정한 낙서는 발행할 때 글과 함께 올라가요.</p>
             <details className={s.contextBox}>
               <summary>{desktop ? '요청문과 답 직접 입력하기' : '키 없이 작업대로 하기'}</summary>
               <Workbench id="thumbnail" request={request} onApply={applyReply} />
@@ -216,6 +218,7 @@ export type SketchTarget = {
 };
 
 export function SketchSheet({ target, title, onInsert, onClose }: { target: SketchTarget; title: string; onInsert: (spec: SketchSpec) => void; onClose: () => void }) {
+  const name = useAIName();
   const [kind, setKind] = useState<SketchKind | ''>('');
   const [hint, setHint] = useState('');
   const [phase, setPhase] = useState<Phase<SketchSpec>>({ kind: 'idle' });
@@ -313,7 +316,7 @@ export function SketchSheet({ target, title, onInsert, onClose }: { target: Sket
                 </button>
               </div>
             )}
-            <p className={s.hint}>앞뒤 문단만 보내 그림 설계도를 받아요. {desktop ? 'Claude Code로 그려요.' : '그릴 때마다 API 요금이 조금 나가요.'} 넣은 뒤에도 그림을 누르면 설계도를 바로 고칠 수 있어요.</p>
+            <p className={s.hint}>앞뒤 문단만 보내 그림 설계도를 받아요. {desktop ? `${josa(name, ['으로', '로'])} 그려요.` : '그릴 때마다 API 요금이 조금 나가요.'} 넣은 뒤에도 그림을 누르면 설계도를 바로 고칠 수 있어요.</p>
             <details className={s.contextBox}>
               <summary>{desktop ? '요청문과 답 직접 입력하기' : '키 없이 작업대로 하기'}</summary>
               <Workbench id="sketch" request={request} onApply={applyReply} />

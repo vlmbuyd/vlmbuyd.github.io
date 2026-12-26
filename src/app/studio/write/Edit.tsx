@@ -39,6 +39,7 @@ import InfoSheet, { orderPatch } from './editor/InfoSheet';
 import CardPreview from './editor/CardPreview';
 import PublishCheck, { type Check } from './editor/PublishCheck';
 import { BubbleBar, MobileBar } from './editor/Toolbars';
+import { Toast } from './editor/Motion';
 import RevisePanel, { type ReviseRun } from './editor/RevisePanel';
 import AssistPanel from './editor/AssistPanel';
 import { askAbout, closeChat, moveTalk, onEdits, useChat, useTalk, type AssistTurn } from './desktop/chat';
@@ -976,7 +977,7 @@ export default function Edit({
   const [unpicked, setUnpicked] = useState('');
   const livePick = panel === 'preview' ? previewPick : editorPick;
   const picked = talk.field.pin || (livePick !== unpicked ? livePick : '');
-  const askClaudeHere = () => {
+  const askHere = () => {
     if (editorPick) askAbout(talkKey, editorPick);
   };
 
@@ -1324,7 +1325,7 @@ export default function Edit({
         <EditorContent editor={editor} />
         {editor && <TableBar editor={editor} />}
         {editor && !panel && <PhotoTools editor={editor} draftId={draft.current.id} flash={flash} />}
-        {editor && <BubbleBar editor={editor} onRevise={startRevise} onKeep={keepSelection} onSketch={openSketch} onMap={openMapAI} onAsk={desktop ? askClaudeHere : undefined} linkOpen={linkOpen} setLinkOpen={setLinkOpen} />}
+        {editor && <BubbleBar editor={editor} onRevise={startRevise} onKeep={keepSelection} onSketch={openSketch} onMap={openMapAI} onAsk={desktop ? askHere : undefined} linkOpen={linkOpen} setLinkOpen={setLinkOpen} />}
       </div>
     </>
   );
@@ -1769,9 +1770,7 @@ export default function Edit({
       )}
 
       {toast && (
-        <p className={s.toast} role="status">
-          {toast}
-        </p>
+        <Toast>{toast}</Toast>
       )}
     </div>
   );

@@ -22,7 +22,7 @@ const shelf = (value = '') => ({ value, async read() { return this.value; }, asy
 
 test('넣고, 꺼내고, 지운다. 토큰은 명령줄에 드러나지 않는다', async () => {
   const box = fake();
-  const chain = token.keychain(box.run);
+  const chain = token.keychain('test', 'test', box.run);
   assert.equal(await chain.read(), '');
   const odd = `ghp_"'\\$\`x y`.replace(' ', '');
   await chain.write(odd);
@@ -35,9 +35,9 @@ test('넣고, 꺼내고, 지운다. 토큰은 명령줄에 드러나지 않는�
 test('읽지 못한 것과 저장한 것이 없는 것을 나눈다', async () => {
   const box = fake();
   box.broken = 36;
-  await assert.rejects(token.keychain(box.run).read());
-  await assert.rejects(token.keychain(box.run).write('ghp_0000000000'));
-  await assert.rejects(token.keychain(box.run).remove());
+  await assert.rejects(token.keychain('test', 'test', box.run).read());
+  await assert.rejects(token.keychain('test', 'test', box.run).write('ghp_0000000000'));
+  await assert.rejects(token.keychain('test', 'test', box.run).remove());
 });
 test('예전 자리의 토큰을 한 번만 옮기고, 옮기지 못하면 예전 것을 남긴다', async () => {
   const [now, before] = [shelf(), shelf('ghp_before')];

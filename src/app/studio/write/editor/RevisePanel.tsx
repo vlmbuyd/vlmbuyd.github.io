@@ -4,12 +4,14 @@
  * 퇴고 패널. 넓은 화면에서는 오른쪽에, 휴대폰에서는 아래에서 올라옵니다.
  * 제안마다 지운 말과 더한 말을 보여 주고, 하나씩 받거나 둘 수 있습니다.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useEditorState, type Editor } from '@tiptap/react';
 import clsx from 'clsx';
 import { wordDiff } from '../lib/diff';
 import { MODE_LABEL, type Finding, type Mode } from '../lib/skill';
 import { accept, focusSuggestion, locate, revisionKey, setStatus, clearRevision, takeBack } from './revision';
+import { josa, useAIName } from '../lib/ai';
+import { useLeave } from '../lib/leave';
 import { keyLabel } from './keys';
 import Choice from './Choice';
 import Workbench, { type WorkbenchResult } from './Workbench';
@@ -144,10 +146,13 @@ export function Suggestions({ editor }: { editor: Editor }) {
 }
 
 export default function RevisePanel(p: Props) {
+  const name = useAIName();
+  const root = useRef<HTMLElement>(null);
+  useLeave(root);
   const busy = p.run.phase === 'asking' || p.run.phase === 'linting';
 
   return (
-    <aside className={s.panel} aria-label="퇴고">
+    <aside ref={root} className={s.panel} aria-label="퇴고">
       <header className={s.panelHead}>
         <h2>퇴고</h2>
         <Choice label="글 종류" value={p.mode} align="end" options={(Object.keys(MODE_LABEL) as Mode[]).map((m) => ({ value: m, label: MODE_LABEL[m] }))} onChange={(m) => p.setMode(m)} />
@@ -192,7 +197,7 @@ export default function RevisePanel(p: Props) {
         {p.run.phase === 'manual' && <Workbench id="revise" request={p.run.request} onApply={p.run.apply} />}
 
         {p.run.phase === 'linting' && <p className={s.working}>금지 표현을 살피는 중</p>}
-        {p.run.phase === 'asking' && <p className={s.working}>Claude 가 읽고 있어요</p>}
+        {p.run.phase === 'asking' && <p className={s.working}>{josa(name, ['이', '가'])} 읽고 있어요</p>}
         {p.run.phase === 'error' && (
           <div className={clsx(s.callout, s.bad)}>
             <p>{p.run.message}</p>
@@ -206,7 +211,7 @@ export default function RevisePanel(p: Props) {
         {p.run.phase === 'done' && p.run.empty && <p className={s.good}>고칠 곳을 찾지 못했어요. 이대로 좋아요.</p>}
         {p.run.phase === 'done' && p.run.note && (
           <div className={s.note}>
-            <b>Claude 의 메모</b>
+            <b>{name}의 메모</b>
             <p>{p.run.note}</p>
           </div>
         )}
