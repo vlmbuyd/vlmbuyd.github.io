@@ -2,6 +2,9 @@
 .door {
   --gx: 0;
   --gy: 0;
+  /* 노을빛을 머금은 바탕과, 그 위에 종이 결이 얹혀 보이는 색(--here). 앞 사진의 띠는 --here 로 둘러 바탕과 이어집니다. */
+  --dusk: color-mix(in oklab, color-mix(in oklab, var(--pencil-clay), var(--pencil-rose)) 12%, var(--bg));
+  --here: color-mix(in oklab, var(--text) 1.8%, var(--dusk));
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
@@ -10,13 +13,26 @@
   width: min(100% - 80px, 1280px);
   margin: clamp(40px, 7vw, 110px) auto clamp(90px, 11vw, 170px);
 }
+/*
+ * 개발 이야기에서 여행 사진첩으로 넘어오는 자리. 위 구역의 바탕에서 노을빛이 옅게 번져 나와 사진 둘레에서 가장 따뜻하고,
+ * 아래로는 밤 언덕의 하늘(night.module.css 의 --melt)이 스며드는 동안 함께 걷힙니다. 경계선은 두지 않습니다.
+ */
+.door::after {
+  content: '';
+  position: absolute;
+  inset: -190px -50vw calc(-1 * (clamp(90px, 11vw, 170px) + clamp(120px, 14vw, 220px)));
+  z-index: -2;
+  pointer-events: none;
+  background: linear-gradient(color-mix(in oklab, var(--pencil-lavender) 7%, var(--bg)) 18%, var(--dusk) 52%, var(--dusk) 66%, color-mix(in oklab, var(--pencil-lavender) 11%, var(--bg)) 92%);
+  mask-image: linear-gradient(transparent, rgb(0 0 0 / 22%) 110px, rgb(0 0 0 / 74%) 230px, #000 340px, #000 calc(100% - 330px), rgb(0 0 0 / 62%) calc(100% - 190px), transparent);
+}
 /* 사진에 손을 올리면 둘레의 불이 꺼집니다. */
 .door::before {
   content: '';
   position: absolute;
-  inset: -140px -50vw;
+  inset: -210px -50vw;
   z-index: -1;
-  background: radial-gradient(60% 62% at 58% 50%, #000 20%, transparent);
+  background: radial-gradient(60% 50% at 58% 50%, #000 22%, transparent);
   opacity: 0;
   pointer-events: none;
   transition: opacity 900ms var(--ease);
@@ -91,7 +107,8 @@
   clip-path: inset(100% 0 0);
 }
 .front .pane {
-  outline: 10px solid var(--bg);
+  outline: 10px solid var(--here);
+  transition: outline-color 900ms var(--ease);
 }
 .pane img {
   display: block;
@@ -108,12 +125,12 @@
 }
 .door:global(.is-in) .pane {
   clip-path: inset(0 0 0);
-  transition: clip-path 1300ms var(--ease-in-out);
+  transition: clip-path 1300ms var(--ease-in-out), outline-color 900ms var(--ease);
 }
 /* 앞 사진은 뒤 사진과 어두운 띠 하나로 떨어져 있습니다. */
 .door:global(.is-in) .front .pane {
   clip-path: inset(-10px);
-  transition-delay: 220ms;
+  transition-delay: 220ms, 0ms;
 }
 
 /* 앞 사진을 겨눈 뷰파인더 */
@@ -184,22 +201,13 @@
 .count {
   margin-left: auto;
 }
-.star {
-  position: absolute;
-  right: -34px;
-  top: -30px;
-  width: 15px;
-  fill: var(--text);
-  opacity: 0;
-}
-.door:global(.is-in) .star {
-  opacity: 0.8;
-  transition: opacity 900ms 1500ms var(--ease);
-}
 
 @media (hover: hover) {
   .door:has(:is(.back, .front, .go):hover)::before {
     opacity: 0.72;
+  }
+  .door:has(:is(.back, .front, .go):hover) .front .pane {
+    outline-color: color-mix(in oklab, var(--here) 34%, #000);
   }
   .door:has(:is(.back, .go):hover) .back img,
   .door:has(:is(.front, .go):hover) .front img {
@@ -258,15 +266,10 @@
   .count {
     margin-left: 0;
   }
-  .star {
-    right: 6px;
-    top: 10px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .door .pane,
-  .door .finder path,
-  .door .star {
+  .door .finder path {
     transition: none !important;
   }
 }

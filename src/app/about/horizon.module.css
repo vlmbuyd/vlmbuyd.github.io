@@ -1,0 +1,120 @@
+/* 사진의 높이를 666 으로 보고 그린 그림. 사진의 왼쪽 끝과 오른쪽 끝에 붙습니다. */
+.land {
+  position: absolute;
+  inset-block: 0;
+  aspect-ratio: 1;
+  pointer-events: none;
+  will-change: transform;
+  /* 사진 속 그림이 손을 따라 움직이는 만큼 함께 움직여야 지평선이 어긋나지 않습니다. */
+  transform: translate3d(0, calc(var(--gy) * -1.17%), 0);
+}
+.land svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.west {
+  left: 0;
+}
+.east {
+  left: 100%;
+}
+.pencil,
+.glow {
+  filter: url(#pencil);
+}
+.fine {
+  filter: url(#pencil-fine);
+}
+.low {
+  display: none;
+}
+.line {
+  stroke-width: calc(var(--w, 1) * var(--pen, 3.3px));
+  stroke-dasharray: 1.001;
+  stroke-dashoffset: 1.001;
+}
+.soft {
+  opacity: 0.5;
+}
+.tufts {
+  stroke-width: calc(var(--pen, 3.3px) * 0.6);
+}
+.fill {
+  stroke: none;
+  fill: color-mix(in oklab, var(--pencil-clay) 32%, var(--here));
+}
+.fill,
+.tufts,
+.star,
+.glow {
+  opacity: 0;
+}
+/* 사진이 다 드러난 뒤, 사진의 끝에서 바깥으로 조용히 그려져 나갑니다. */
+:global(.is-in) .line {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1700ms var(--ease-in-out) calc(900ms + var(--i, 0) * 130ms);
+}
+:global(.is-in) :is(.fill, .glow) {
+  opacity: 1;
+  transition: opacity 1200ms 1700ms var(--ease);
+}
+:global(.is-in) .tufts {
+  opacity: 0.45;
+  transition: opacity 1200ms 2100ms var(--ease);
+}
+:global(.is-in) .star {
+  opacity: 0.8;
+  transition: opacity 900ms calc(1900ms + var(--i) * 160ms) var(--ease);
+}
+.glow {
+  stroke-width: 6.5px;
+}
+.glow [data-tone='ochre'] {
+  stroke: var(--pencil-ochre);
+  opacity: 0.5;
+}
+.glow [data-tone='clay'] {
+  stroke: var(--pencil-clay);
+  opacity: 0.52;
+}
+.glow [data-tone='rose'] {
+  stroke: var(--pencil-rose);
+  opacity: 0.36;
+}
+.glow [data-tone='lavender'] {
+  stroke: var(--pencil-lavender);
+  opacity: 0.26;
+}
+.glow [data-tone='blue'] {
+  stroke: var(--pencil-blue);
+  opacity: 0.18;
+}
+@media (max-width: 899px) {
+  .land {
+    --pen: 4.8px;
+  }
+  /* 사진이 화면 끝까지 차므로 별은 글 옆의 빈자리로 옮깁니다. */
+  .star {
+    transform: translate(-150px, -110px);
+  }
+  .low {
+    --pen: 1.9px;
+    display: block;
+    inset: auto auto -82px 50%;
+    width: 390px;
+    aspect-ratio: 390 / 140;
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .land :is(.line, .fill, .glow, .tufts, .star) {
+    transition: none !important;
+  }
+}
+:global(html.no-js) .line {
+  stroke-dashoffset: 0;
+}
+:global(html.no-js) :is(.fill, .glow, .tufts, .star) {
+  opacity: 1;
+}
