@@ -41,3 +41,15 @@ test('풀이를 닫는 핵심 콜아웃은 정리 자리에 놓고, 풀이 속 �
   assert.match(out, /class="qa-end"><aside[^>]*callout-tip/);
   assert.match(out, /qa-answer">[\s\S]*target="_blank"[\s\S]*<pre class="shiki/);
 });
+
+test('공부 노트의 큰 부분에만 머리를 달고, 책 내용 다음에 내 정리의 시작을 알린다', async () => {
+  const md = '## 책 내용 정리\n\n책\n\n<!-- /책 내용 정리 -->\n\n들어가는 말\n\n## 작은 제목\n\n글\n\n## 출처\n\n- 책';
+  const note = (await renderMarkdown(md, { parts: true })).html;
+  assert.match(note, /<details class="book-summary" data-part="From the book"/);
+  assert.match(note, /<\/details>\s*<div class="part-head" data-part="My notes"/);
+  assert.match(note, /<h2 id="[^"]*">작은 제목/);
+  assert.match(note, /<h2 id="[^"]*" data-part="Sources">출처/);
+  assert.doesNotMatch(await html(md), /data-part|part-head/);
+  const thought = (await renderMarkdown('## 책 내용 정리\n\n책\n\n<!-- /책 내용 정리 -->\n\n## 읽으며 생각한 것\n\n글', { parts: true })).html;
+  assert.doesNotMatch(thought, /part-head/);
+});

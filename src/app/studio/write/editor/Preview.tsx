@@ -38,13 +38,14 @@ export default function Preview({ meta, body, slug }: { meta: Meta; body: string
   const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState('');
   const box = useRef<HTMLDivElement>(null);
+  const parts = meta.category === 'study';
 
   useEffect(() => {
     let alive = true;
     const t = setTimeout(async () => {
       try {
         const { renderMarkdown } = await import('@/lib/markdown-shared');
-        const out = await renderMarkdown(body, { breaks: true });
+        const out = await renderMarkdown(body, { breaks: true, parts });
         if (!alive) return;
         setHtml(
           DOMPurify.sanitize(out.html, {
@@ -62,7 +63,7 @@ export default function Preview({ meta, body, slug }: { meta: Meta; body: string
       alive = false;
       clearTimeout(t);
     };
-  }, [body]);
+  }, [parts, body]);
 
   useEffect(() => {
     const el = box.current;
@@ -144,7 +145,7 @@ export default function Preview({ meta, body, slug }: { meta: Meta; body: string
           {meta.spoiler ? (
             <div ref={box}>{html != null && <SpoilerGate html={html} />}</div>
           ) : (
-            <div className="prose" ref={box} />
+            <div className={clsx('prose', parts && 'study-parts')} ref={box} />
           )}
         </div>
       </div>

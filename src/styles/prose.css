@@ -768,3 +768,138 @@
   background: transparent;
   cursor: auto;
 }
+
+/*
+ * 공부 노트의 큰 부분(책 내용, 내 정리, 스터디 이야기, 내 말로 정리하면, 출처).
+ * 작은 영문 꼬리표, 큰 세리프 제목, 연필 선으로 열어서 본문 속 고딕 제목(##)과 한눈에 구분합니다. 묶음 머리말(SectionHead)과 같은 모양입니다.
+ */
+.study-parts > :is(h2, .part-head, .book-summary)[data-part] {
+  margin-block: 108px 0;
+}
+.study-parts > [data-part]:first-child,
+.study-parts > .book-summary[data-part] + .book-summary[data-part] {
+  margin-top: 0;
+}
+.study-parts > .book-summary[data-part] + .book-summary[data-part] {
+  margin-top: 64px;
+}
+.study-parts > :is(h2, .part-head)[data-part],
+.study-parts > .book-summary[data-part] .book-summary-title {
+  font-family: var(--font-serif);
+  font-size: clamp(30px, 3.6vw, 42px);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.study-parts > :is(h2, .part-head)[data-part]::before,
+.study-parts > .book-summary[data-part] > summary::before {
+  content: attr(data-part);
+  display: block;
+  margin-bottom: 14px;
+  padding-left: 28px;
+  font: 400 12px/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  background: linear-gradient(currentColor, currentColor) left center / 18px 1px no-repeat;
+}
+.study-parts > :is(h2, .part-head)[data-part]::after,
+.study-parts > .book-summary[data-part] > summary::after {
+  content: '';
+  display: block;
+  height: 2px;
+  margin-top: 20px;
+  border-radius: 2px;
+  background: var(--line-strong);
+  filter: url(#pencil);
+}
+.study-parts > :is(h2, .part-head)[data-part] + * {
+  margin-top: 1.7em;
+}
+.study-parts > h2:not([data-part]) {
+  margin-top: 3em;
+  font-size: 1.42em;
+}
+.study-parts > .part-head + h2:not([data-part]) {
+  margin-top: 1.4em;
+}
+/* 접힌 부분은 상자를 벗고 머리만 남깁니다. 머리 전체를 눌러 펼칩니다. */
+.study-parts > .book-summary[data-part] {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.study-parts > .book-summary[data-part] > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0 16px;
+  padding: 0;
+}
+.study-parts > .book-summary[data-part] > summary::before,
+.study-parts > .book-summary[data-part] > summary::after {
+  grid-column: 1 / -1;
+  width: auto;
+  border: 0;
+  rotate: none;
+  transform: none;
+}
+.study-parts > .book-summary[data-part] > summary::before {
+  align-self: auto;
+  height: auto;
+}
+.study-parts > .book-summary[data-part] .book-summary-tag {
+  display: none;
+}
+.study-parts > .book-summary[data-part] > summary > .book-summary-hint {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  visibility: visible;
+  margin: 0 2px 5px;
+  font-size: 0;
+}
+.study-parts > .book-summary[data-part] > summary > .book-summary-hint::before {
+  content: '펼치기';
+  font-size: 21px;
+}
+.study-parts > .book-summary[data-part][open]:not([data-closing]) > summary > .book-summary-hint::before {
+  content: '접기';
+}
+.study-parts > .book-summary[data-part] > summary > .book-summary-hint::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  rotate: 45deg;
+  transition: rotate var(--t-base) var(--ease-unfold), margin var(--t-base) var(--ease-unfold);
+}
+.study-parts > .book-summary[data-part][open]:not([data-closing]) > summary > .book-summary-hint::after {
+  margin-top: 5px;
+  rotate: 225deg;
+}
+.study-parts > .book-summary[data-part] > summary::after {
+  transition: background var(--t-fast) var(--ease);
+}
+.study-parts > .book-summary[data-part] > summary:is(:hover, :focus-visible)::after {
+  background: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.study-parts > .book-summary[data-part] > .book-summary-body {
+  padding: 0.7em 0 0;
+  border: 0;
+}
+/* 출처는 읽는 글이 아니라 찾아보는 목록이라 작게 둡니다. */
+.study-parts > h2[data-part='Sources'] {
+  font-size: 26px;
+}
+.study-parts > h2[data-part='Sources'] ~ * {
+  font-size: 15px;
+  color: var(--text-2);
+}
+@media (max-width: 640px) {
+  .study-parts > :is(h2, .part-head, .book-summary)[data-part] {
+    margin-top: 88px;
+  }
+}

@@ -58,6 +58,8 @@ type MarkdownOptions = {
   resolveLink?: (href: string) => string;
   headingIds?: boolean;
   breaks?: boolean;
+  /** 공부 노트의 큰 부분(책 내용, 내 정리, 스터디 이야기, 출처)마다 머리를 달아 본문의 작은 제목과 구분합니다. */
+  parts?: boolean;
   renderer?: RendererObject;
 };
 
@@ -80,6 +82,28 @@ function boxTint(color: Fold['color']) {
   return color ? ` data-box-color="${color}"` : '';
 }
 
+/** 공부 노트의 큰 부분과 그 위에 다는 작은 영문 꼬리표. 여기 없는 제목은 본문의 작은 제목으로 봅니다. */
+const PARTS: Record<string, string> = {
+  '책 내용 정리': 'From the book',
+  '읽으며 생각한 것': 'Thoughts',
+  '한눈에 복습': 'Review',
+  '한 줄로 정리하면': 'In my words',
+  '내 말로 정리하면': 'In my words',
+  '스터디에서 나눈 이야기': 'Study talk',
+  '남은 질문': 'Open questions',
+  출처: 'Sources',
+};
+const partAttr = (title: string) => (Object.hasOwn(PARTS, title) ? ` data-part="${PARTS[title]}"` : '');
+
+/** 책 내용이 끝나고 내 정리가 시작되는 자리에 머리를 답니다. 원문에는 없는 표시라 화면 낭독과 편집에서는 뺍니다. */
+function openMine(tokens: Token[], parts?: boolean) {
+  const book = parts ? tokens.findIndex((t) => t.type === 'accordion' && (t.attrs as Fold).title === '책 내용 정리') : -1;
+  const next = book < 0 ? undefined : tokens.slice(book + 1).find((t) => t.type !== 'space' && t.type !== 'html');
+  if (!next || next.type === 'accordion' || (next.type === 'heading' && partAttr(next.text))) return tokens;
+  const text = '<div class="part-head" data-part="My notes" aria-hidden="true">공부하며 정리한 것</div>\n';
+  return tokens.toSpliced(book + 1, 0, { type: 'html', raw: text, text, block: true, pre: false } as Tokens.HTML);
+}
+
 function calloutLabel(kind: CalloutKind, label: string | null) {
   return `<div class="question-label hand"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" filter="url(#pencil)"><path d="${CALLOUTS[kind].icon}"/></svg>${escapePhotoText(label ?? CALLOUTS[kind].label)}</div>`;
 }
@@ -94,7 +118,7 @@ export async function renderMarkdown(md: string, opts: MarkdownOptions = {}) {
 
   marked.use({
     async: true,
-    hooks: { processAllTokens: (tokens) => groupQuestions(foldTokens(tokens, true)) },
+    hooks: { processAllTokens: (tokens) => openMine(groupQuestions(foldTokens(tokens, true)), opts.parts) },
     extensions: [{
       name: 'accordion',
       renderer(token) {
@@ -102,10 +126,11 @@ export async function renderMarkdown(md: string, opts: MarkdownOptions = {}) {
         const title = escapePhotoText(attrs.title.trim() ? attrs.title : '펼쳐 보기');
         const tag = attrs.tag ? `<span class="book-summary-tag hand">${escapePhotoText(attrs.tag)}</span>` : '';
         const cls = attrs.title === '스터디에서 나눈 이야기' ? 'book-summary study-talk' : 'book-summary';
+        const part = opts.parts && foldDepth === 0 ? partAttr(attrs.title) : '';
         foldDepth++;
         const inner = this.parser.parse(token.tokens ?? []);
         foldDepth--;
-        return `<details class="${cls}"${boxTint(attrs.color)} data-box-title="${escapePhotoText(attrs.title)}" data-box-tag="${escapePhotoText(attrs.tag)}"><summary><span class="book-summary-title">${title}</span>${tag}` +
+        return `<details class="${cls}"${part}${boxTint(attrs.color)} data-box-title="${escapePhotoText(attrs.title)}" data-box-tag="${escapePhotoText(attrs.tag)}"><summary${part}><span class="book-summary-title">${title}</span>${tag}` +
           '<span class="book-summary-hint hand" aria-hidden="true">눌러서 펼치기</span></summary>' +
           `<div class="book-summary-body">${inner}</div></details>\n`;
       },
@@ -148,7 +173,7 @@ export async function renderMarkdown(md: string, opts: MarkdownOptions = {}) {
         const text = stripTags(inner).trim();
         const slug = slugger.slug(text);
         if (foldDepth === 0) headings.push({ depth, slug, text });
-        return `<h${depth} id="${slug}">${inner}</h${depth}>\n`;
+        return `<h${depth} id="${slug}"${opts.parts && depth === 2 && foldDepth === 0 ? partAttr(text) : ''}>${inner}</h${depth}>\n`;
       },
       link({ href, title, tokens }) {
         const text = this.parser.parseInline(tokens);
