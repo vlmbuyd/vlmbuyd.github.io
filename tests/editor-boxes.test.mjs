@@ -41,7 +41,7 @@ test('기존 학습 노트의 종료 주석과 다음 제목으로 나뉘는 토
     assert.equal(docToMarkdown(markdownToDoc(saved)), saved);
     const rendered = await renderMarkdown(body);
     assert.deepEqual(await renderMarkdown(saved), rendered);
-    assert.equal(rendered.html.match(/<details /g).length, 2);
+    assert.equal(rendered.html.match(/<details class="book-summary/g).length, 2);
     assert.ok(!rendered.headings.some(h => folds.some(f => f.attrs.title === h.text)));
   }
 });

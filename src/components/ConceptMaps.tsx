@@ -13,6 +13,7 @@ import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { leave } from '@/scripts/unfold';
 import { track } from '@/scripts/analytics';
 import { mapFromElement, mapTitle, type ConceptMap } from '@/lib/conceptMap';
 import { lockPage, openLayer, type Layer } from '@/lib/historyLayer';
@@ -44,15 +45,18 @@ export default function ConceptMaps() {
   const [open, setOpen] = useState<Open | null>(null);
   const openRef = useRef<Open | null>(null);
   openRef.current = open;
+  const layerRef = useRef<HTMLDivElement | null>(null);
 
   /** 창을 닫고 누른 자리로 손을 돌려놓습니다. fromHistory 면 이미 뒤로 가기로 기록이 돌아간 뒤입니다. */
   const close = useCallback((fromHistory = false) => {
     const o = openRef.current;
     if (!o) return;
     if (!fromHistory) o.layer.close();
-    o.unlock();
-    setOpen(null);
-    requestAnimationFrame(() => o.trigger.isConnected && o.trigger.focus({ preventScroll: true }));
+    leave(layerRef.current, () => {
+      o.unlock();
+      setOpen(null);
+      requestAnimationFrame(() => o.trigger.isConnected && o.trigger.focus({ preventScroll: true }));
+    });
   }, []);
 
   useEffect(() => {
@@ -144,6 +148,7 @@ export default function ConceptMaps() {
       aria-label={mapTitle(open.map) + ' 크게 보기'}
       tabIndex={-1}
       ref={(el) => {
+        layerRef.current = el;
         // 창이 열리면 손을 창 안으로 옮겨, 키보드로도 바로 지도를 다룰 수 있게 합니다.
         if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
       }}

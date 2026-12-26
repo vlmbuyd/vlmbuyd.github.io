@@ -1,5 +1,6 @@
 'use client';
 
+import { leave } from '@/scripts/unfold';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { vars } from '@/lib/css';
 import { circleImage, underlineImage } from '@/lib/handmark';
@@ -97,7 +98,7 @@ export default function DiaryComposer({ onClose }: { onClose: () => void }) {
 
   function close() {
     if (busy || (problem && !result && !confirm('임시 저장하지 못했어요. 그래도 닫을까요?'))) return;
-    onClose();
+    leave(dialog.current, onClose);
   }
 
   function mark(open: string, end = open) {

@@ -3,6 +3,7 @@
 import { lineBreaks } from '@/components/Lines';
 import { useRef, useState, type ReactNode } from 'react';
 import { track } from '@/scripts/analytics';
+import { leave } from '@/scripts/unfold';
 import s from './Presentation.module.css';
 
 const chapters = {
@@ -97,9 +98,11 @@ export default function Presentation({ deck, title, note, field, children }: Pro
 
   function close() {
     dialog.current?.querySelector('video')?.pause();
-    dialog.current?.close();
-    setMode(undefined);
-    setFull(false);
+    leave(dialog.current, () => {
+      dialog.current?.close();
+      setMode(undefined);
+      setFull(false);
+    });
   }
 
   function go(to: number) {
@@ -139,7 +142,10 @@ export default function Presentation({ deck, title, note, field, children }: Pro
         onClick={(e) => {
           if (e.target === e.currentTarget) close();
         }}
-        onCancel={close}
+        onCancel={(e) => {
+          e.preventDefault();
+          close();
+        }}
         onKeyDown={(e) => {
           if (mode !== 'slides' || e.target instanceof HTMLSelectElement || e.metaKey || e.ctrlKey || e.altKey) return;
           const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: pages.length - 1 }[e.key];

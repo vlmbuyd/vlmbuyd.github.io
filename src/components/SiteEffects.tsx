@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 import { bootPage } from '@/scripts/site';
 import { initAnalytics, watchReadEnd } from '@/scripts/analytics';
 import { watchImages } from '@/scripts/images';
+import { watchDetails } from '@/scripts/unfold';
 import { attachPhotoReader } from '@/scripts/photoReader';
 
 export default function SiteEffects() {
@@ -15,6 +16,7 @@ export default function SiteEffects() {
   useEffect(() => {
     initAnalytics();
     watchImages();
+    return watchDetails();
   }, []);
   useEffect(() => {
     bootPage();

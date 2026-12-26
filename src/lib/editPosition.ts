@@ -14,7 +14,7 @@ function slideOffset(track: HTMLElement, photo: HTMLElement) {
 function anchors(root: HTMLElement) {
   const blocks = new Map<string, HTMLElement>();
   const counts = new Map<string, number>();
-  for (const el of root.querySelectorAll<HTMLElement>('p,h1,h2,h3,h4,h5,h6,li,pre,img,summary,figure.sketch,figure.concept-map')) {
+  for (const el of root.querySelectorAll<HTMLElement>('p,h1,h2,h3,h4,h5,h6,li,pre,img,summary:not(.qa-question),figure.sketch,figure.concept-map')) {
     if (el.matches('p,li') && el.querySelector('img,p,ul,ol')) continue;
     const text = el instanceof HTMLImageElement ? el.src
       : el.querySelector('.book-summary-title,figcaption')?.textContent ?? el.textContent;

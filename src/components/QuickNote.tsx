@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { useDropdown } from '@/app/studio/write/editor/useDropdown';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -32,6 +33,7 @@ function FloatingActions({ here, edit, write, from = here }: PageActions & { her
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  const dropdown = useDropdown(open);
   const [editing, setEditing] = useState(false);
   const [composing, setComposing] = useState(false);
   const diary = /^\/diary(?:\/\d{4})?\/?$/.test(here);
@@ -114,8 +116,8 @@ function FloatingActions({ here, edit, write, from = here }: PageActions & { her
           >
             {open ? <span aria-hidden="true">×</span> : <Pencil />}
           </button>
-          {open && (
-            <nav id="owner-actions" className={s.menu} aria-label="글쓰기 및 편집" data-owner-edit>
+          {dropdown.shown && (
+            <nav ref={dropdown.ref} inert={!open} id="owner-actions" className={s.menu} aria-label="글쓰기 및 편집" data-owner-edit>
               {diary && (
                 <button type="button" aria-haspopup="dialog" onClick={() => { setOpen(false); setComposing(true); }}>
                   <span aria-hidden="true">+</span> 일기 쓰기

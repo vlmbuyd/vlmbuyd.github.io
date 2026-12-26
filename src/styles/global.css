@@ -702,3 +702,27 @@ html[data-focus] [data-quick-dock] {
   pointer-events: none;
   transition: opacity 480ms var(--ease), visibility 0s 480ms;
 }
+
+/*
+ * 접힌 칸(<details>)이 열리고 닫히는 움직임. 높이는 src/scripts/unfold.ts 가 잇고, 속은 여기서 뒤따라 나타납니다.
+ * 접는 칸을 새로 만들 때는 <details> 를 쓰기만 하면 같은 움직임이 붙습니다.
+ */
+details[data-moving] {
+  overflow: clip;
+  overflow-clip-margin: 0;
+}
+details > :not(summary) {
+  transition: opacity 220ms var(--ease-in-out);
+}
+details[data-moving]:not([data-closing]) > :not(summary) {
+  animation: settle 460ms var(--ease-unfold) both;
+}
+details[data-closing] > :not(summary) {
+  opacity: 0;
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}

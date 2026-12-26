@@ -8,7 +8,8 @@ import { Marked, type RendererObject, type Token, type Tokens } from 'marked';
 import { escapePhotoText, photoFrameHtml, readPhotoComment } from './photoLayout';
 import GithubSlugger from 'github-slugger';
 import { codeToHtml } from 'shiki';
-import { CALLOUTS, foldBlocks, readCallout, readQuote, type Fold } from './writingBoxes';
+import { CALLOUTS, foldBlocks, readCallout, readQuote, type CalloutKind, type Fold } from './writingBoxes';
+import { groupQuestions, type QuestionBlock } from './questionBlocks';
 import { blogInlineExtensions } from './markdown-inline';
 import { sketchBlockHtml } from '@ds/visuals/sketch';
 import { CANVAS_LANG, conceptMapHtml } from './conceptMap';
@@ -79,6 +80,10 @@ function boxTint(color: Fold['color']) {
   return color ? ` data-box-color="${color}"` : '';
 }
 
+function calloutLabel(kind: CalloutKind, label: string | null) {
+  return `<div class="question-label hand"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" filter="url(#pencil)"><path d="${CALLOUTS[kind].icon}"/></svg>${escapePhotoText(label ?? CALLOUTS[kind].label)}</div>`;
+}
+
 export async function renderMarkdown(md: string, opts: MarkdownOptions = {}) {
   const slugger = new GithubSlugger();
   const headings: Heading[] = [];
@@ -89,7 +94,7 @@ export async function renderMarkdown(md: string, opts: MarkdownOptions = {}) {
 
   marked.use({
     async: true,
-    hooks: { processAllTokens: (tokens) => foldTokens(tokens, true) },
+    hooks: { processAllTokens: (tokens) => groupQuestions(foldTokens(tokens, true)) },
     extensions: [{
       name: 'accordion',
       renderer(token) {
@@ -103,6 +108,16 @@ export async function renderMarkdown(md: string, opts: MarkdownOptions = {}) {
         return `<details class="${cls}"${boxTint(attrs.color)} data-box-title="${escapePhotoText(attrs.title)}" data-box-tag="${escapePhotoText(attrs.tag)}"><summary><span class="book-summary-title">${title}</span>${tag}` +
           '<span class="book-summary-hint hand" aria-hidden="true">눌러서 펼치기</span></summary>' +
           `<div class="book-summary-body">${inner}</div></details>\n`;
+      },
+    }, {
+      name: 'qa',
+      childTokens: ['question', 'answer', 'end'],
+      renderer(token) {
+        const { attrs, question, answer, end } = token as unknown as QuestionBlock;
+        return `<details class="qa"${boxTint(attrs.color)} open><summary class="qa-question">${calloutLabel(attrs.kind, attrs.label)}` +
+          `<div class="qa-ask">${this.parser.parse(question)}</div></summary>` +
+          `<div class="qa-body"><div class="qa-answer">${this.parser.parse(answer)}</div>` +
+          (end.length ? `<div class="qa-end">${this.parser.parse(end)}</div>` : '') + '</div></details>\n';
       },
     }],
     async walkTokens(token) {
@@ -121,7 +136,7 @@ export async function renderMarkdown(md: string, opts: MarkdownOptions = {}) {
           const { kind, label, color } = callout.attrs;
           const title = escapePhotoText(label ?? CALLOUTS[kind].label);
           return `<aside class="study-question callout callout-${kind}"${boxTint(color)} aria-label="${title}" data-callout="${kind}" data-box-label="${escapePhotoText(label ?? '')}">` +
-            `<div class="question-label hand"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" filter="url(#pencil)"><path d="${CALLOUTS[kind].icon}"/></svg>${title}</div>` +
+            calloutLabel(kind, label) +
             `<div data-callout-body="">${this.parser.parse(callout.blocks)}</div></aside>\n`;
         }
         const quote = readQuote(tokens);

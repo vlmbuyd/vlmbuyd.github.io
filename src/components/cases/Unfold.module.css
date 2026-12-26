@@ -23,12 +23,3 @@
   stroke: var(--accent);
   transform: rotate(135deg);
 }
-.item[data-moving] .box {
-  overflow: clip;
-}
-.inner {
-  transition: opacity var(--t-fast) var(--ease);
-}
-.item[data-closing] .inner {
-  opacity: 0;
-}

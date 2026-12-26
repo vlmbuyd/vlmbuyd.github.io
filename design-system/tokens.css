@@ -93,6 +93,7 @@
   /* 움직임 */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-unfold: cubic-bezier(0.32, 0.72, 0, 1);
   --t-fast: 180ms;
   --t-base: 420ms;
   --t-slow: 800ms;

@@ -74,6 +74,7 @@ const shared = [
   ['/* 움직임 */'],
   ['--ease', M.ease],
   ['--ease-in-out', M.easeInOut],
+  ['--ease-unfold', M.easeUnfold],
   ['--t-fast', M.fast],
   ['--t-base', M.base],
   ['--t-slow', M.slow],
@@ -139,6 +140,7 @@ const json = {
   motion: {
     ease: typed(M.ease, 'cubicBezier'),
     easeInOut: typed(M.easeInOut, 'cubicBezier'),
+    easeUnfold: typed(M.easeUnfold, 'cubicBezier'),
     spring: typed(M.spring, 'cubicBezier'),
     fast: typed(M.fast, 'duration'),
     base: typed(M.base, 'duration'),

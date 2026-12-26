@@ -122,7 +122,7 @@
  */
 .prose .study-question {
   --c: var(--writing-blue);
-  margin-block: 1.8em;
+  margin-block: 2.2em;
   padding: 1em clamp(18px, 3vw, 28px) 1.15em;
   border-radius: 4px 12px 5px 10px;
   background: color-mix(in srgb, var(--c) 8%, var(--bg));
@@ -131,7 +131,7 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-.study-question .question-label {
+:is(.study-question, .qa-question) .question-label {
   display: flex;
   gap: 8px;
   align-items: center;
@@ -193,6 +193,137 @@
 }
 .prose .study-question p + p {
   margin-top: 0.85em;
+}
+/*
+ * 궁금한 점과 답 한 묶음(src/lib/questionBlocks.ts). 질문 상자에서 연필 선이 내려와 풀이를 지나 정리에 닿습니다.
+ * 처음에는 펼쳐 두고, 질문을 누르면 접혀서 답을 가리고 다시 떠올려 볼 수 있습니다.
+ */
+.prose .qa {
+  --c: var(--writing-blue);
+  margin-block: 2.6em 3.6em;
+}
+.prose :is(h2, h3, h4) + .qa {
+  margin-top: 1.1em;
+}
+.prose .qa > .qa-question {
+  position: relative;
+  display: block;
+  padding: 1em clamp(18px, 3vw, 28px) 1.1em;
+  border: 1px solid color-mix(in srgb, var(--c) 26%, transparent);
+  border-radius: 4px 12px 5px 10px;
+  background: color-mix(in srgb, var(--c) 9%, var(--bg));
+  cursor: pointer;
+  list-style: none;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+.prose .qa > .qa-question::-webkit-details-marker {
+  display: none;
+}
+.prose .qa > .qa-question:is(:hover, :focus-visible) {
+  border-color: color-mix(in srgb, var(--c) 48%, transparent);
+  background: color-mix(in srgb, var(--c) 12%, var(--bg));
+}
+.prose .qa > .qa-question .question-label {
+  color: color-mix(in srgb, var(--c) var(--writing-callout-label), var(--text));
+}
+.prose .qa > .qa-question .question-label::after {
+  content: '답 접기';
+  margin-left: auto;
+  font-size: 19px;
+  color: var(--text-3);
+  opacity: 0;
+  transition: opacity var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.prose .qa:is([data-closing], :not([open])) > .qa-question .question-label::after {
+  content: '답 보기';
+  opacity: 1;
+}
+.prose .qa > .qa-question:is(:hover, :focus-visible) .question-label::after {
+  color: var(--accent);
+  opacity: 1;
+}
+@media (hover: none) {
+  .prose .qa > .qa-question .question-label::after {
+    opacity: 1;
+  }
+}
+/* 답이 아직 없는 질문도 같은 글자로 둡니다. */
+.callout-question > [data-callout-body]:has(> p:only-child),
+.qa-ask {
+  font-size: 1.1em;
+  font-weight: 650;
+  line-height: 1.65;
+  letter-spacing: -0.02em;
+}
+.qa-ask > * + * {
+  margin-top: 0.5em;
+}
+.qa-body {
+  position: relative;
+  padding-bottom: 1px;
+}
+.prose .qa-answer {
+  position: relative;
+  margin-left: clamp(12px, 2.6vw, 26px);
+  padding: 1.7em 0 1.9em clamp(16px, 3vw, 30px);
+}
+.prose .qa-answer::before {
+  content: '';
+  position: absolute;
+  inset: 2px auto 2px 0;
+  width: 3px;
+  border-radius: 45% 30% 50% 35%;
+  background: color-mix(in srgb, var(--c) 52%, var(--bg));
+  filter: url(#pencil);
+  pointer-events: none;
+}
+/* 정리가 따로 없으면 선은 답이 끝나는 자리에서 옅어집니다. */
+.prose .qa-answer:last-child {
+  padding-bottom: 0.4em;
+}
+.prose .qa-answer:last-child::before {
+  -webkit-mask: linear-gradient(#000 calc(100% - 90px), transparent);
+  mask: linear-gradient(#000 calc(100% - 90px), transparent);
+}
+:is(.qa-answer, .qa-end) > * + * {
+  margin-top: 1.25em;
+}
+.prose .qa :is(.qa-answer, .qa-end) > :first-child {
+  margin-top: 0;
+}
+.prose .qa :is(.qa-answer, .qa-end) > :last-child {
+  margin-bottom: 0;
+}
+.prose .qa-end:not(:has(> .callout:first-child)) {
+  padding: 1.1em clamp(18px, 3vw, 28px) 1.2em;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px 4px 12px 5px;
+  background: var(--surface);
+}
+/* 정리의 이름표. 원문의 굵은 글씨(**내 정리**, **결론**)를 그대로 손글씨로 올립니다. */
+.prose .qa-end:not(:has(> .callout:first-child)) > p:first-child > strong:first-child {
+  display: block;
+  margin-bottom: 0.3em;
+  padding: 0;
+  font: 400 23px/1.2 var(--font-hand);
+  letter-spacing: 0;
+  color: color-mix(in srgb, var(--c) var(--writing-callout-label), var(--text));
+  background: none;
+}
+.qa-end > p:first-child > strong:first-child .hand-mark-line,
+.qa-end > p:first-child > strong:first-child svg {
+  display: none;
+}
+.qa[data-moving]:not([data-closing]) .qa-answer::before {
+  transform-origin: top;
+  animation: line-down 620ms var(--ease-unfold) both;
+}
+@keyframes line-down {
+  from {
+    transform: scaleY(0);
+  }
 }
 /* 학습 노트의 책 내용 정리. 처음에는 접어 두고, 펼치면 종이 한 장이 더 끼워진 것처럼 보입니다. */
 .prose .book-summary {
@@ -273,8 +404,23 @@
   line-height: 1;
   color: color-mix(in srgb, var(--c) var(--writing-fold-tag), var(--text));
 }
+/* 앞의 본문이 끝나고 스터디 이야기로 넘어가는 자리라 큰 제목만큼 띄웁니다. */
+.prose > .study-talk {
+  margin-block: 5em 3.4em;
+}
 .prose .book-summary + .study-talk {
   margin-top: 0;
+}
+/* 접은 칸 안에서는 상자를 또 두르지 않고, 논의마다 점선으로만 나눕니다. */
+.prose .study-talk .callout-talk {
+  margin-block: 0;
+  padding: 1.5em 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.prose .study-talk .callout-talk + .callout-talk {
+  border-top: 1px dashed var(--line-strong);
 }
 .prose .book-summary-body > * + :not(h2, h3, h4) {
   margin-top: 1.25em;
@@ -297,8 +443,12 @@
   .prose .book-summary-hint {
     display: none;
   }
-  .prose :is(.book-summary-body, .study-question) {
+  .prose :is(.book-summary-body, .study-question, .qa > .qa-question) {
     padding-inline: 14px;
+  }
+  .prose .qa-answer {
+    margin-left: 6px;
+    padding-left: 15px;
   }
 }
 /*

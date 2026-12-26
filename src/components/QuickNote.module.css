@@ -101,13 +101,18 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .menu {
-    animation: open var(--t-fast) var(--ease);
     transform-origin: bottom right;
+    transition: opacity 210ms var(--ease-unfold), transform 260ms var(--ease-unfold);
   }
-  @keyframes open {
-    from {
+  .menu[inert] {
+    opacity: 0;
+    transform: translateY(var(--space-1)) scale(0.97);
+    transition: opacity 140ms var(--ease-in-out), transform 140ms var(--ease-in-out);
+  }
+  @starting-style {
+    .menu {
       opacity: 0;
-      transform: translateY(var(--space-1)) scale(0.97);
+      transform: translateY(var(--space-2)) scale(0.96);
     }
   }
 }

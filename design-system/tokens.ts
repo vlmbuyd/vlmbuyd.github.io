@@ -423,6 +423,8 @@ export const VIEWPORTS = { phone: 390, tablet: 820, desktop: 1280 } as const;
 export const MOTION = {
   ease: 'cubic-bezier(0.22, 1, 0.36, 1)',
   easeInOut: 'cubic-bezier(0.65, 0, 0.35, 1)',
+  /** 접힌 칸이 펼쳐질 때. 바로 반응하되 끝에서 길게 가라앉습니다 */
+  easeUnfold: 'cubic-bezier(0.32, 0.72, 0, 1)',
   /** 카드에 손을 올리면 살짝 지나쳤다가 제자리로 돌아오는 탄성 */
   spring: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
   fast: '180ms',
