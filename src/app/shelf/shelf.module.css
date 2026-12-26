@@ -166,6 +166,16 @@
 .chapter:hover {
   padding-left: 12px;
 }
+.noteGroup .chMain {
+  transition: translate 420ms var(--spring);
+}
+/* 장 번호는 묶음 선과 함께 제자리에 두고, 손을 올리면 제목만 살짝 밀립니다. */
+.chapter:has(.chLabel):hover {
+  padding-left: 0;
+}
+.chapter:has(.chLabel):hover .chMain {
+  translate: 10px 0;
+}
 .chNum {
   font-size: 13px;
   color: var(--accent);
@@ -187,8 +197,8 @@
   left: 6px;
   width: 12px;
   pointer-events: none;
-  --sketch-ink: #d9b26a;
-  --sketch-width: 2.2;
+  --sketch-ink: color-mix(in srgb, #d9b26a 38%, transparent);
+  --sketch-width: 1.4;
 }
 .sameChapter + .sameChapter .chTie {
   top: 82px;
