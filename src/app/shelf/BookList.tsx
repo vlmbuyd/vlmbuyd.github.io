@@ -1,12 +1,12 @@
 'use client';
 
 import { useLayoutEffect, useState, type ReactNode } from 'react';
-import { underlinePath } from '@/lib/handmark';
 import type { BookStatus } from '@/lib/bookStatus';
 import { TurnButton } from './ReadingBook';
+import StatusPicks from './StatusPicks';
 import s from './library.module.css';
 
-type Props = { lists: { id: BookStatus; label: string; count: number; rail: ReactNode }[] };
+type Props = { lists: { id: BookStatus; count: number; rail: ReactNode }[] };
 
 export default function BookList({ lists }: Props) {
   const first = lists[0]?.id ?? 'finished';
@@ -37,16 +37,7 @@ export default function BookList({ lists }: Props) {
       <div className={s.bookHeading}>
         <h2>독서 기록</h2>
         <TurnButton />
-        <div role="group" aria-label="독서 상태" className={s.tabs}>
-          {lists.map(({ id: status, label, count }) => (
-            <button type="button" key={status} data-ph="book_filter" data-ph-status={status} aria-pressed={selected === status} onClick={() => choose(status)}>
-              {label} <small>{count}권</small>
-              <svg className={s.stroke} viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
-                <path d={underlinePath(status)} pathLength={1} />
-              </svg>
-            </button>
-          ))}
-        </div>
+        <StatusPicks small items={lists} picked={selected} onPick={choose} />
       </div>
       {lists.map(({ id, rail }) => (
         <div className={s.bookRail} key={id} hidden={selected !== id}>

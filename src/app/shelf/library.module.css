@@ -121,16 +121,6 @@
 .panel .bookHeading h2:first-child {
   margin: 0;
 }
-.bookHeading .tabs {
-  gap: 18px;
-}
-.bookHeading .tabs button {
-  font-size: 16px;
-}
-.bookHeading .tabs small {
-  font-size: 12px;
-  color: inherit;
-}
 .item {
   display: block;
   perspective: 950px;

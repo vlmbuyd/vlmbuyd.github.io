@@ -180,35 +180,106 @@
 
 /* ── 고르기와 책장 ── */
 .filters {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px 30px;
-  margin: 52px 0 30px;
+  align-items: flex-end;
+  gap: 22px 34px;
+  margin-top: 56px;
+  padding-bottom: 5px;
 }
-.filters > div {
-  flex-wrap: wrap;
-  gap: 4px 20px;
+.board {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 6px;
 }
-.filters button {
-  font-size: 16px;
-  white-space: nowrap;
+.board,
+.year > svg {
+  overflow: visible;
+  fill: none;
+  stroke: color-mix(in srgb, var(--text-2) 55%, transparent);
+  stroke-width: 1.6;
+  filter: url(#pencil);
 }
-.filters button small {
-  color: inherit;
-  font-size: 12px;
+.board {
+  stroke: var(--text-2);
 }
-.filters button:disabled {
+.clear {
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 550;
+}
+.clear:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* 줄 위에 새긴 눈금. 해마다 긴 눈금 하나, 사이에 짧은 눈금 셋. */
+.ruler {
+  display: flex;
+  margin-left: auto;
+}
+.ruler button {
+  --tick: color-mix(in srgb, var(--text-2) 70%, transparent);
+  position: relative;
+  width: 72px;
+  padding: 10px 0 20px;
+  color: var(--text-2);
+  font: 500 14px/1.6 var(--font-mono);
+  text-align: center;
+  transition: color 200ms;
+}
+.ruler button::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 14px;
+  filter: url(#pencil);
+  background:
+    linear-gradient(var(--tick) 0 0) 50% 100% / 1.6px 13px no-repeat,
+    linear-gradient(var(--tick) 0 0) 0 100% / 1.2px 6px no-repeat,
+    linear-gradient(var(--tick) 0 0) 25% 100% / 1.2px 6px no-repeat,
+    linear-gradient(var(--tick) 0 0) 75% 100% / 1.2px 6px no-repeat;
+}
+.ruler svg {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  width: 60px;
+  height: 32px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--pencil-ochre);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 1 1.2;
+  stroke-dashoffset: 1.1;
+  filter: url(#pencil);
+  transition: stroke-dashoffset 520ms var(--ease);
+}
+.ruler path {
+  vector-effect: non-scaling-stroke;
+}
+.ruler button[aria-pressed='true'] svg {
+  stroke-dashoffset: 0;
+}
+.ruler button:is([aria-pressed='true'], :hover, :focus-visible) {
+  color: var(--text);
+}
+.ruler button:disabled {
   color: var(--text-3);
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: default;
 }
-.filters > div + div button {
-  font: 500 14px/1.6 var(--font-mono);
+.when {
+  display: flex;
+  align-items: center;
+  gap: 9px;
 }
-.filters > div + div button:first-child {
-  font-family: var(--font-sans);
+.when svg {
+  height: 24px;
 }
 /* 해마다 연필 줄로 나눈 띠 하나. 왼쪽에는 큰 연도, 오른쪽에는 그 해의 책을 둡니다. */
 .year {
@@ -224,11 +295,10 @@
   left: 0;
   width: 100%;
   height: 6px;
-  overflow: visible;
-  fill: none;
-  stroke: color-mix(in srgb, var(--text-2) 55%, transparent);
-  stroke-width: 1.6;
-  filter: url(#pencil);
+}
+/* 첫 해의 윗줄은 고르는 줄의 선반이 대신합니다. */
+.year:first-child > svg {
+  display: none;
 }
 .year header {
   position: sticky;
@@ -400,6 +470,7 @@
 @media (prefers-reduced-motion: reduce) {
   .leaf,
   .scribble,
+  .ruler svg,
   .turn {
     transition: none;
   }
@@ -456,13 +527,20 @@
     margin-top: 36px;
   }
   .filters {
-    margin: 40px 0 18px;
+    margin-top: 40px;
   }
-  .filters > div {
-    gap: 0 16px;
+  .ruler {
+    width: 100%;
   }
-  .filters button {
-    font-size: 15px;
+  .ruler button {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    font-size: 13px;
+  }
+  .ruler svg {
+    left: calc(50% - 25px);
+    width: 50px;
   }
   .turn {
     margin-left: 0;

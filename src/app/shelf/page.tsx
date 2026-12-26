@@ -96,9 +96,9 @@ export default function ShelfPage() {
   );
 
   const rails = new Map(books.map((b) => [b.id, bookEntry(b)]));
-  const bookLists = BOOK_STATUS.flatMap(({ id, label }) => {
+  const bookLists = BOOK_STATUS.flatMap(({ id }) => {
     const entries = books.filter((b) => b.status === id).map((b) => rails.get(b.id)!);
-    return entries.length ? [{ id, label, count: entries.length, rail: <JournalRail kind="book" noun="책" track="book_open" entries={entries} /> }] : [];
+    return entries.length ? [{ id, count: entries.length, rail: <JournalRail kind="book" noun="책" track="book_open" entries={entries} /> }] : [];
   });
 
   const introLines = (

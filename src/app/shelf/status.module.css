@@ -1,0 +1,113 @@
+/* 독서 상태 그림과 고르는 단추. 그림은 StatusPicks.tsx 에 있습니다. */
+.art {
+  --ink: var(--pencil-ochre);
+  overflow: visible;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil-fine);
+}
+.part {
+  --ink: var(--pencil-blue);
+}
+.reading {
+  --ink: var(--pencil-sage);
+}
+.fill {
+  fill: color-mix(in oklab, var(--bg), var(--ink) 46%);
+  stroke: none;
+  transition: fill 240ms var(--ease);
+}
+.mark {
+  stroke-width: 2.8;
+}
+.ribbon {
+  fill: var(--pencil-rose);
+  stroke-width: 1.4;
+}
+.leaf {
+  fill: color-mix(in oklab, var(--bg), var(--ink) 20%);
+}
+.picks {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px 34px;
+}
+.picks button {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--text);
+  text-align: left;
+  font-size: 15px;
+  font-weight: 550;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  transition: color 200ms;
+}
+.picks .art {
+  height: 48px;
+  transform-origin: 50% 100%;
+  transition:
+    transform var(--t-base) var(--spring),
+    opacity 240ms var(--ease);
+}
+.picks button > span {
+  padding-bottom: 3px;
+  line-height: 1.5;
+}
+.picks small {
+  display: block;
+  color: var(--text-3);
+  font: 400 12px/1.4 var(--font-mono);
+}
+.picks[data-picked] button[aria-pressed='false'] {
+  color: var(--text-3);
+}
+.picks[data-picked] button[aria-pressed='false'] .art {
+  opacity: 0.5;
+}
+.picks[data-picked] button[aria-pressed='false'] :is(.fill, .ribbon, .leaf) {
+  fill: transparent;
+}
+.picks button:is(:hover, :focus-visible) {
+  color: var(--text);
+}
+.picks button:is(:hover, :focus-visible) .art {
+  transform: translateY(-3px) rotate(-3deg);
+}
+.picks button:active .art {
+  transform: scale(1.04, 0.93);
+}
+.small {
+  gap: 8px 22px;
+}
+.small button {
+  align-items: center;
+  gap: 8px;
+}
+.small button > span {
+  padding: 0;
+}
+.small .art {
+  height: 31px;
+}
+.small small {
+  display: inline;
+}
+@media (max-width: 530px) {
+  .picks {
+    gap: 8px 24px;
+  }
+  .picks:not(.small) .art {
+    height: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .picks .art {
+    transition: none;
+  }
+}
