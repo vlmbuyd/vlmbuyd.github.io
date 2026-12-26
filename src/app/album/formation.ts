@@ -9,41 +9,46 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 export const wrap = (v: number, n: number) => ((((v + n / 2) % n) + n) % n) - n / 2;
 
 export type Drift = { x: number; y: number; w: number; h: number; /** 0 이 가장 먼 뒤, 2 가 맨 앞 */ layer: number };
-/** 층마다 흐르는 빠르기. 앞에 있는 사진이 조금 더 빨리 지나갑니다. */
-export const PACE = [0.78, 0.92, 1.1] as const;
+/** 층마다 흐르는 빠르기. 앞에 있는 사진이 먼저 지나가고, 먼 사진은 느리게 따라옵니다. */
+export const PACE = [0.72, 0.9, 1.12] as const;
 /**
- * 흐르는 갤러리. 크기가 다른 사진을 오래된 것부터 오른쪽으로 흩어 놓습니다.
- * 가까운 사진끼리 조금 겹칠 수는 있어도 서로 가리지는 않게 자리를 고릅니다.
+ * 흐르는 갤러리. 오래된 것부터 오른쪽으로, 먼 층은 작게 위아래 끝에, 가까운 층은 크게 가운데에 놓습니다.
+ * 같은 층끼리는 빠르기가 같으므로 언제나 떨어져 있고, 겹침은 가까운 사진이 먼 사진 앞을 지나갈 때만 생깁니다.
  */
 export function scatter(items: readonly { ratio: number; layer: number; gap?: boolean; luck: readonly number[] }[], room: { w: number; h: number }): { spots: Drift[]; length: number } {
-  const spots: Drift[] = [];
   const small = room.w < 640;
-  const share = small ? [0.24, 0.32, 0.5] : [0.24, 0.34, 0.56];
+  const share = small ? [0.22, 0.34, 0.6] : [0.24, 0.4, 0.66];
+  const most = (small ? [0.34, 0.5, 0.78] : [0.17, 0.27, 0.42]).map((v) => v * room.w);
+  const air = small ? [40, 28, 34] : [120, 90, 110];
+  const spots: Drift[] = [];
+  /** 층마다 마지막 사진의 오른쪽 끝 */
+  const edge = [-1e9, -1e9, -1e9];
+  const turns = [0, 0, 0];
   let x = 0;
   items.forEach(({ ratio, layer, luck, gap }, i) => {
-    const area = (share[layer] * (0.9 + luck[0] * 0.2) * room.h) ** 2;
     // 넓이를 비슷하게 맞춰, 세로 사진만 커 보이지 않게 합니다.
-    let h = Math.min(Math.sqrt(area / ratio) * 1.06, room.h * 0.84);
+    const area = (share[layer] * (0.94 + luck[0] * 0.12) * room.h) ** 2;
+    let h = Math.min(Math.sqrt(area / ratio) * 1.06, room.h * 0.86);
     let w = h * ratio;
-    const most = room.w * (small ? [0.4, 0.5, 0.74][layer] : [0.2, 0.26, 0.4][layer]);
-    if (w > most) [w, h] = [most, most / ratio];
+    if (w > most[layer]) [w, h] = [most[layer], most[layer] / ratio];
     const span = Math.max(0, (room.h - h) / 2);
-    // 위와 아래를 번갈아 쓰고, 앞에 크게 놓는 사진은 가운데에 가깝게 둡니다.
-    const lean = (i % 2 ? 1 : -1) * mix(0.35, 1, luck[1]) * (layer === 2 ? 0.45 : 1);
-    if (gap && i) x += room.w * 0.16;
-    let at = x + (i ? room.w * (small ? 0.2 : 0.07) : 0);
-    const cover = (cx: number, cy: number) => Math.max(0, ...spots.slice(-9).map((o) => {
-      const ox = Math.min(cx + w / 2, o.x + o.w / 2) - Math.max(cx - w / 2, o.x - o.w / 2);
-      const oy = Math.min(cy + h / 2, o.y + o.h / 2) - Math.max(cy - h / 2, o.y - o.h / 2);
-      return ox > 0 && oy > 0 ? (ox * oy) / Math.min(w * h, o.w * o.h) : 0;
-    }));
-    let best = { x: at, y: lean * span };
-    for (let k = 0; k < 90; k++, at += room.w * 0.012) {
-      const found = [lean, -lean, lean * 0.3, -lean * 0.6].map((y) => ({ x: at, y: y * span })).find((c) => cover(c.x, c.y) < 0.05);
-      if (found) { best = found; break; }
+    // 먼 사진은 위아래 끝을, 가운데 층은 그 반대쪽을 번갈아 쓰고, 앞에 선 사진은 가운데에서 조금만 비킵니다.
+    const side = (turns[layer]++ % 2 ? 1 : -1) * (layer === 1 ? -1 : 1);
+    const y = side * span * [mix(0.82, 1, luck[1]), mix(0.5, 0.86, luck[1]), mix(0.1, 0.5, luck[1])][layer];
+    if (gap && i) x += room.w * 0.14;
+    let at = Math.max(i ? x + room.w * (small ? 0.16 : 0.06) : 0, edge[layer] + air[layer] + w / 2);
+    // 앞뒤 층도 시작할 때는 넉넉히 비켜 세웁니다. 조금 걸치는 것은 깊이로 읽히므로 둡니다.
+    for (let k = 0; k < 60; k++, at += room.w * 0.012) {
+      const cover = Math.max(0, ...spots.slice(-8).map((o) => {
+        const ox = Math.min(at + w / 2, o.x + o.w / 2) - Math.max(at - w / 2, o.x - o.w / 2);
+        const oy = Math.min(y + h / 2, o.y + o.h / 2) - Math.max(y - h / 2, o.y - o.h / 2);
+        return ox > 0 && oy > 0 ? (ox * oy) / Math.min(w * h, o.w * o.h) : 0;
+      }));
+      if (cover < 0.1) break;
     }
-    spots.push({ ...best, w, h, layer });
-    x = best.x;
+    spots.push({ x: at, y, w, h, layer });
+    edge[layer] = at + w / 2;
+    x = at;
   });
   return { spots, length: x };
 }
@@ -111,44 +116,39 @@ export function spread(ratios: readonly number[], width: number, tall: number, r
 }
 
 /**
- * 모든 사진을 한 화면에. 묶음의 이름도 사진처럼 한 칸을 차지하며 줄지어 흐르고, 다 들어가는 가장 큰 칸을 찾습니다.
- * labels 는 이름이 차지하는 너비입니다. 마지막 줄을 뺀 모든 줄은 양 끝을 맞춥니다.
+ * 모두 보기의 벽. 묶음마다 한 단락을 이루고, 이름은 사진과 섞이지 않게 왼쪽 칸(index)이나 사진 위(head)에 따로 둡니다.
+ * 줄마다 높이를 맞춰 양 끝을 채우고, goal 이 작을수록 한 줄에 많이 모입니다. bands 는 단락의 자리와 높이입니다.
  */
-export function contact(groups: readonly (readonly number[])[], ratios: readonly number[], labels: readonly number[], room: { w: number; h: number }): { cells: Map<number, Rect>; heads: { x: number; y: number }[]; size: number; height: number } {
-  const small = room.w < 640;
-  const lay = (size: number) => {
-    const gap = Math.max(3, Math.min(8, size * 0.06));
-    type Item = { head?: number; photo?: number; w: number };
-    const items: Item[] = groups.flatMap((list, g) => [{ head: g, w: labels[g] }, ...list.map((i) => ({ photo: i, w: size * Math.min(1.5, Math.max(0.7, ratios[i])) }))]);
-    const rows: Item[][] = [[]];
-    let x = 0;
-    items.forEach((it, k) => {
-      // 이름만 줄 끝에 남지 않게, 첫 사진과 함께 다음 줄로 보냅니다.
-      const need = it.w + (it.head !== undefined && items[k + 1] ? gap + items[k + 1].w : 0);
-      if (x + need > room.w && rows.at(-1)!.length) { rows.push([]); x = 0; }
-      rows.at(-1)!.push(it);
-      x += it.w + gap;
-    });
-    const cells = new Map<number, Rect>();
-    const heads: { x: number; y: number }[] = [];
-    rows.forEach((row, r) => {
-      const y = r * (size + gap);
-      const free = row.filter((it) => it.photo !== undefined).reduce((s, it) => s + it.w, 0);
-      const rest = room.w - row.reduce((s, it) => s + it.w, 0) - gap * (row.length - 1);
-      const k = r < rows.length - 1 && free ? 1 + Math.min(rest / free, 0.6) : 1;
-      let x = 0;
-      for (const it of row) {
-        if (it.head !== undefined) { heads[it.head] = { x, y }; x += it.w + gap; continue; }
-        cells.set(it.photo!, { x, y, w: it.w * k, h: size });
-        x += it.w * k + gap;
-      }
-    });
-    return { cells, heads, size, height: rows.length * (size + gap) - gap };
-  };
-  let [lo, hi] = [small ? 46 : 44, 190];
-  if (lay(lo).height > room.h) return lay(lo);
-  for (let k = 0; k < 14; k++) { const mid = (lo + hi) / 2; if (lay(mid).height <= room.h) lo = mid; else hi = mid; }
-  return lay(lo);
+export function contact(groups: readonly (readonly number[])[], ratios: readonly number[], { w, goal, index = 0, head = 0, gap = 6, between = 64 }: { w: number; goal: number; index?: number; head?: number; gap?: number; between?: number }): { cells: Map<number, Rect>; bands: { y: number; h: number }[]; height: number } {
+  const cells = new Map<number, Rect>();
+  const bands: { y: number; h: number }[] = [];
+  const room = w - index;
+  let y = 0;
+  groups.forEach((list, g) => {
+    if (g) y += between;
+    const start = y;
+    y += head;
+    let row: number[] = [];
+    // 아주 길쭉한 사진은 조금 잘라 줄의 높이가 튀지 않게 합니다.
+    const shape = (i: number) => Math.min(2.1, Math.max(0.66, ratios[i]));
+    const lay = (last: boolean) => {
+      const sum = row.reduce((s, i) => s + shape(i), 0);
+      const full = (room - gap * (row.length - 1)) / sum;
+      const h = last ? Math.min(goal * 1.12, full) : full;
+      let x = index;
+      for (const i of row) { cells.set(i, { x, y, w: h * shape(i), h }); x += h * shape(i) + gap; }
+      y += h + gap;
+      row = [];
+    };
+    for (const i of list) {
+      row.push(i);
+      if ((room - gap * (row.length - 1)) / row.reduce((s, q) => s + shape(q), 0) <= goal) lay(false);
+    }
+    if (row.length) lay(true);
+    y = Math.max(y - gap, start + head);
+    bands.push({ y: start, h: y - start });
+  });
+  return { cells, bands, height: y };
 }
 
 export type Group = { key: string; name: string; sub: string; photos: number[] };
@@ -184,6 +184,16 @@ export function onBall([lat, lon]: readonly [number, number], spin: readonly [nu
   const [x, y, z] = [Math.cos(f) * Math.sin(a), Math.sin(f), Math.cos(f) * Math.cos(a)];
   const [c, s] = [Math.cos(spin[1]), Math.sin(spin[1])];
   return [x, y * c - z * s, y * s + z * c];
+}
+/**
+ * 평평한 지도가 지구본으로 말리는 동안의 자리. g 가 0 이면 지도, 1 이면 지구본이고, 그 사이에는 종이처럼 양옆이 뒤로 감깁니다.
+ * away 는 화면 가운데에서 떨어진 경도, lat 은 그곳의 위도, mid 는 가운데의 위도, flat 은 지도에서의 세로 거리(px), r 은 반지름입니다. gl.ts 의 셈과 같아야 합니다.
+ */
+export function rolled(away: number, lat: number, mid: number, flat: number, r: number, g: number): [x: number, y: number, z: number] {
+  const e = Math.max(g, 1e-3);
+  const wide = r * mix(Math.cos(mid), Math.cos(lat), g);
+  const back = ((Math.cos(away * e) - 1) / e) * wide;
+  return [(Math.sin(away * e) / e) * wide, mix(flat, -r * Math.sin(lat - mid), g) + back * Math.sin(mid * g), g * r * (Math.cos(lat - mid) - 1) + back * Math.cos(mid * g)];
 }
 /** 메르카토르 지도의 자리(0~1)를 경도와 위도(라디안)로 */
 export const facing = (x: number, y: number): [number, number] => [(x - 0.5) * TAU, Math.atan(Math.sinh((0.5 - y) * TAU))];

@@ -1,4 +1,4 @@
-// 진짜 사진이 오기 전에 사진첩에서 자리를 맡아 두는 선 그림을 그립니다. 사진 사이에서 튀지 않도록 어두운 바탕에 가는 선만 씁니다. (content/album.yaml 의 sketch: true)
+// 진짜 사진이 오기 전에 사진첩에서 자리를 맡아 두는 선 그림을 그립니다. 사진 사이에서 튀지 않도록, 해가 막 진 하늘 앞에 어두운 실루엣을 겹치고 윤곽만 가늘게 긋습니다. (content/album.yaml 의 sketch: true)
 //   node --import ./skills/blog-visuals/scripts/register.mjs scripts/album-sketches.mjs
 // 사진으로 모두 바꾸고 나면 이 파일과 public/photos/album/sketch-*.webp 는 지워도 됩니다.
 import { chromium } from 'playwright-core';
@@ -6,12 +6,23 @@ import sharp from 'sharp';
 import { LOOKS, PENCILS, THEMES } from '../design-system/tokens.ts';
 
 const INK = LOOKS.night.ink;
-const GROUND = THEMES.dark.paperRaised;
+const NIGHT = THEMES.dark.bg;
+const blend = (a, b, t) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('')}`;
+/** 그림마다 다른 저녁 하늘: 위쪽 색, 지평선 색, 해가 넘어간 자리(0~1) */
+const DUSK = {
+  'sketch-taipei-1': ['blue', 'ochre', [0.5, 0.7]],
+  'sketch-taipei-2': ['lavender', 'clay', [0.32, 0.6]],
+  'sketch-osaka-1': ['sky', 'rose', [0.5, 0.62]],
+  'sketch-osaka-2': ['blue', 'rose', [0.63, 0.7]],
+  'sketch-kyoto-1': ['sage', 'clay', [0.5, 0.56]],
+  'sketch-kyoto-2': ['lavender', 'ochre', [0.5, 0.66]],
+};
 import { pencilDefs } from '../design-system/visuals/pencil.ts';
 import { rng } from '../design-system/visuals/hash.ts';
 
 /** 손으로 그은 선. 두 번 겹쳐 그어 연필 자국을 냅니다. */
 const pen = (seed) => {
+  const tone = PENCILS[DUSK[seed][0]];
   const r = rng(seed);
   const j = (a) => (r() - 0.5) * a;
   const line = (pts, w = 4, color = INK, o = 0.6) =>
@@ -23,11 +34,12 @@ const pen = (seed) => {
         return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${Math.min(w, 3) * 0.7}" stroke-linecap="round" stroke-linejoin="round" opacity="${k ? o * 0.5 : o}"/>`;
       })
       .join('');
-  /** 뒤의 선을 가리는 면. 바탕보다 아주 조금만 밝습니다. */
-  const rub = (pts) => `<path d="M${pts.map((p) => p.join(' ')).join('L')}Z" fill="${GROUND}"/>`;
-  const shape = (pts, color, w = 4, o) => (color ? rub(pts, color, o) : '') + line([...pts, pts[0]], Math.min(w, 5) * 0.52, INK, 0.7);
+  /** 하늘을 가리는 실루엣. 늦게 그릴수록 앞에 있으므로 조금씩 더 어두워집니다. */
+  let near = 0;
+  const rub = (pts) => { near = Math.min(1, near + 0.05); return `<path d="M${pts.map((p) => p.join(' ')).join('L')}Z" fill="${blend(NIGHT, tone, 0.2 - near * 0.12)}" opacity="${(0.72 + near * 0.24).toFixed(2)}"/>`; };
+  const shape = (pts, color, w = 4, o) => (color ? rub(pts, color, o) : '') + line([...pts, pts[0]], Math.min(w, 5) * 0.52, INK, color ? 0.44 : 0.3);
   const ring = (cx, cy, rad, n = 28) => Array.from({ length: n }, (_, i) => [cx + Math.cos((i / n) * 6.283) * rad, cy + Math.sin((i / n) * 6.283) * rad]);
-  return { r, j, line, rub, shape, ring };
+  return { r, j, line, rub, shape, ring, near: (v) => { near = v; return ''; } };
 };
 
 const CARDS = {
@@ -84,12 +96,12 @@ const CARDS = {
     return s;
   }],
   'sketch-kyoto-1': [900, 1200, (p) => {
-    let s = p.rub([[-20, -20], [920, -20], [920, 1220], [-20, 1220]], PENCILS.sage, 0.38, 22);
+    let s = '';
     for (let i = 0; i < 7; i++) {
       const k = 0.26 * 1.32 ** i;
       const q = (a, b) => [450 + a * k, 640 + (b - 40) * k];
       const post = (x) => p.shape([q(x - 26, 420), q(x - 22, -300), q(x + 22, -300), q(x + 26, 420)], PENCILS.clay, 2 + k * 2.4, 0.95);
-      s += post(-240) + post(240) + p.shape([q(-250, -170), q(-250, -206), q(250, -206), q(250, -170)], PENCILS.clay, 2 + k * 2, 0.95) + p.shape([q(-350, -310), q(-360, -372), q(0, -346), q(360, -372), q(350, -310), q(0, -292)], PENCILS.clay, 2 + k * 2.4, 0.95);
+      s += p.near(i / 7) + post(-240) + post(240) + p.shape([q(-250, -170), q(-250, -206), q(250, -206), q(250, -170)], PENCILS.clay, 2 + k * 2, 0.95) + p.shape([q(-350, -310), q(-360, -372), q(0, -346), q(360, -372), q(350, -310), q(0, -292)], PENCILS.clay, 2 + k * 2.4, 0.95);
     }
     return s + p.line([[380, 720], [210, 1200]], 4) + p.line([[520, 720], [690, 1200]], 4);
   }],
@@ -108,11 +120,16 @@ const CARDS = {
   }],
 };
 
+const sky = (name, w, h) => {
+  const [high, low, [x, y]] = DUSK[name];
+  return `<linearGradient id="sky" x2="0" y2="1"><stop offset="0" stop-color="${blend(NIGHT, PENCILS[high], 0.16)}"/><stop offset="${y}" stop-color="${blend(NIGHT, PENCILS[high], 0.4)}"/><stop offset="1" stop-color="${blend(NIGHT, PENCILS[low], 0.2)}"/></linearGradient><radialGradient id="glow" cx="${x}" cy="${y}" r="0.62"><stop offset="0" stop-color="${PENCILS[low]}" stop-opacity="0.72"/><stop offset="0.5" stop-color="${PENCILS[low]}" stop-opacity="0.2"/><stop offset="1" stop-color="${PENCILS[low]}" stop-opacity="0"/></radialGradient><rect width="${w}" height="${h}" fill="url(#sky)"/><rect width="${w}" height="${h}" fill="url(#glow)"/>`;
+};
+
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium' });
 for (const [name, [w, h, draw]] of Object.entries(CARDS)) {
   const page = await browser.newPage({ viewport: { width: w, height: h } });
-  await page.setContent(`<style>body{margin:0}</style><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${pencilDefs()}</defs><rect width="${w}" height="${h}" fill="${GROUND}"/><g filter="url(#pencil-fine)">${draw(pen(name))}</g></svg>`);
-  await sharp(await page.screenshot()).webp({ quality: 84 }).toFile(new URL(`../public/photos/album/${name}.webp`, import.meta.url).pathname);
+  await page.setContent(`<style>body{margin:0}</style><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${pencilDefs()}</defs>${sky(name, w, h)}<g filter="url(#pencil-fine)">${draw(pen(name))}</g></svg>`);
+  await sharp(await page.screenshot()).modulate({ saturation: 1.6, brightness: 1.14 }).webp({ quality: 84 }).toFile(new URL(`../public/photos/album/${name}.webp`, import.meta.url).pathname);
   await page.close();
 }
 await browser.close();

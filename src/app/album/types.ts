@@ -29,8 +29,14 @@ export type View = (typeof VIEWS)[number];
 export const GROUPS = ['time', 'country', 'place'] as const;
 export type GroupBy = (typeof GROUPS)[number];
 
+/** 모두 보기에서 사진을 놓는 크기 */
+export type Density = 'big' | 'small';
+
 /** 펼쳐 놓은 한 묶음: 어느 달, 어느 곳, 어느 해, 어느 나라 */
 export type Room = { kind: 'month' | 'place' | 'time' | 'country'; key: string; name: string; sub: string; photos: number[]; /** 이어서 볼 다음 묶음의 이름 */ next?: string };
+
+/** 숫자만으로 짧게 적는 날. 고정폭 글꼴로 적습니다. */
+export const dateMark = (date: string) => date.replaceAll('-', '.');
 
 export function dateLabel(date?: string) {
   if (!date) return '';

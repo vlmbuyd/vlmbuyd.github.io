@@ -8,7 +8,6 @@
   width: min(100%, 850px);
   height: var(--tall);
   translate: -50% 0;
-  transition: height 720ms var(--ease);
 }
 .seat[data-photo] {
   --tall: 124px;
@@ -30,16 +29,63 @@
   width: 100%;
   height: 100%;
 }
-/* 지금 고른 자리를 가리키는 점 */
+/* 지금 고른 이름 위에 뜬 점. 원의 중심을 축으로 활을 따라 움직입니다. */
 .point {
   position: absolute;
   left: 50%;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 var(--r);
+}
+.point i {
+  position: absolute;
+  left: -3px;
   top: -13px;
   width: 6px;
   height: 6px;
-  margin-left: -3px;
   border-radius: 50%;
   background: var(--accent);
+}
+/* 접힌 링. 활의 꼭대기만 남기고 지금 보는 방식의 이름만 작게 보입니다. */
+.seat,
+.dial,
+.point {
+  transition: height 720ms var(--ease), translate 720ms var(--ease), opacity 420ms var(--ease);
+}
+.seat[data-low]:not(:has(.keys :focus-visible)) {
+  translate: -50% calc(var(--tall) - 38px);
+}
+.slim {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  translate: -50% 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--text-2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms var(--ease), translate 620ms var(--ease);
+}
+.slim .mark {
+  scale: 0.78;
+}
+.seat[data-low]:not(:has(.keys :focus-visible)) :is(.views, .plain) {
+  opacity: 0;
+  pointer-events: none;
+}
+.seat[data-low]:not(:has(.keys :focus-visible)) .point {
+  opacity: 0;
+}
+.seat[data-low]:not(:has(.keys :focus-visible)) .slim {
+  opacity: 1;
+  translate: -50% 0;
 }
 .views,
 .film {
@@ -94,7 +140,8 @@
   font-size: 11.5px;
   color: var(--text-3);
   pointer-events: none;
-  animation: soft 600ms 200ms var(--ease) both;
+  transition: opacity 320ms var(--ease);
+  animation: soft 600ms 200ms var(--ease) backwards;
 }
 .dial[data-turn] .plain {
   visibility: hidden; /* 돌리는 동안에는 이름과 설명이 어긋나 보이지 않게 숨깁니다 */
@@ -220,7 +267,7 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.seat:has(.keys :focus-visible) .point {
+.seat:has(.keys :focus-visible) .point i {
   outline: 1.5px dashed var(--accent);
   outline-offset: 5px;
 }

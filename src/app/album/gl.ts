@@ -40,43 +40,50 @@ vec3 turn(vec3 p) {
   return p + uPos;
 }`;
 
-/** 펴진 사진. 화면에 가장 많이 그리는 것이라 한 점에 드는 일을 가장 적게 둡니다. */
+/** 펴진 사진. 화면에 가장 많이 그리는 것이라 한 점에 드는 일을 가장 적게 둡니다. 테두리와 끝을 다듬는 셈은 가장자리의 점에서만 합니다. */
 const PHOTO_VERT = `#version 300 es
 in vec2 q;
 uniform vec2 uSize;
-out vec2 vUv;
+uniform float uBorder, uRatio;
+out vec2 vPx, vFit;
 ${PLACE}${TURN}
 void main() {
-  vUv = q;
+  vPx = q * uSize;
+  vec2 inner = uSize - 2. * uBorder;
+  vec2 uv = (vPx - uBorder) / inner;
+  // 자리의 비율이 사진과 다르면 가운데를 채워 자릅니다.
+  float k = inner.x / inner.y / uRatio;
+  vFit = k > 1. ? vec2(uv.x, (uv.y - .5) / k + .5) : vec2((uv.x - .5) * k + .5, uv.y);
   gl_Position = lens(turn(vec3((q - .5) * uSize, 0.)));
 }`;
 const PHOTO_FRAG = `#version 300 es
 precision highp float;
-in vec2 vUv;
+in vec2 vPx, vFit;
 uniform sampler2D uTex, uMini;
-uniform vec2 uSize;
+uniform vec2 uSize, uSoft;
 uniform vec4 uCell;
 uniform vec3 uTone, uPaper;
-uniform float uAlpha, uBorder, uRatio, uReady, uSeen, uShade;
+uniform float uAlpha, uBorder, uReady, uSeen, uShade;
 out vec4 o;
 void main() {
-  vec2 px = vUv * uSize;
-  vec2 inner = uSize - 2. * uBorder;
-  vec2 uv = clamp((px - uBorder) / inner, 0., 1.);
-  // 자리의 비율이 사진과 다르면 가운데를 채워 자릅니다.
-  float k = inner.x / inner.y / uRatio;
-  vec2 fit = k > 1. ? vec2(uv.x, (uv.y - .5) / k + .5) : vec2((uv.x - .5) * k + .5, uv.y);
   // 큰 사진을 받기 전에는 밀착 인화지에 있는 작은 사진을 먼저 보여 줍니다.
-  vec3 col = uReady < 1. ? mix(uTone, texture(uMini, uCell.xy + fit * uCell.zw).rgb, uSeen) : vec3(0.);
-  if (uReady > 0.) col = mix(col, texture(uTex, fit).rgb, uReady);
-  vec2 rim = min(px, uSize - px);
-  vec2 soft = max(fwidth(px), vec2(1e-4));
+  vec3 col = uReady > 0. ? texture(uTex, vFit).rgb : vec3(0.);
+  if (uReady < 1.) col = mix(mix(uTone, texture(uMini, uCell.xy + clamp(vFit, 0., 1.) * uCell.zw).rgb, uSeen), col, uReady);
+  vec2 rim = min(vPx, uSize - vPx);
+  vec2 lip = (rim - uBorder) / uSoft;
+  float near = min(lip.x, lip.y);
+  if (near > 1.5) {
+    o = vec4(col * uShade, 1.) * uAlpha;
+    return;
+  }
   if (uBorder > .01) {
-    vec2 e = clamp((rim - uBorder) / soft + .5, 0., 1.);
+    vec2 e = clamp(lip + .5, 0., 1.);
     col = mix(uPaper, col, e.x * e.y);
   }
+  // 어두운 사진도 바탕에 묻히지 않게, 사진 끝 한 점에만 빛을 얹습니다.
+  col += .11 * step(0., near) * (1. - clamp(near - .5, 0., 1.));
   // 가장자리 한 점만 옅게 해서 계단이 보이지 않게 합니다.
-  vec2 edge = clamp(rim / soft, 0., 1.);
+  vec2 edge = clamp(rim / uSoft, 0., 1.);
   o = vec4(col * uShade, 1.) * (uAlpha * edge.x * edge.y);
 }`;
 
@@ -119,6 +126,7 @@ uniform sampler2D uTex;
 uniform vec2 uSize;
 uniform vec3 uPaper;
 uniform float uAlpha, uReady, uShade, uCurl;
+uniform vec2 uTilt;
 out vec4 o;
 void main() {
   vec3 col = mix(uPaper, texture(uTex, vUv).rgb, uReady);
@@ -131,12 +139,14 @@ void main() {
     float under = smoothstep(-vRadius * 1.3, 0., vRoll) * (1. - smoothstep(0., vRadius * .5, vRoll)) * smoothstep(0., .1, uCurl);
     col *= mix(bow, .95, laid) * (1. - under * .16);
   }
+  // 기울어진 쪽은 그늘지고, 들린 쪽은 빛을 받습니다.
+  col *= 1. + dot(vUv - .5, uTilt);
   vec2 px = vUv * uSize;
   vec2 edge = clamp(min(px, uSize - px) / max(fwidth(px), vec2(1e-4)), 0., 1.);
   o = vec4(col * uShade, 1.) * (uAlpha * edge.x * edge.y);
 }`;
 
-/** 평평한 지도가 말려 지구본이 되는 땅. 해안선까지의 거리를 적은 그림 한 장(world.png)으로 그립니다. */
+/** 평평한 지도가 말려 지구본이 되는 땅. 해안선까지의 거리를 적은 그림 한 장(world.png)으로 그립니다. 휘는 셈은 formation.ts 의 rolled 와 같습니다. */
 const WORLD_VERT = `#version 300 es
 in vec2 q;
 uniform vec4 uPlane;
@@ -144,49 +154,94 @@ uniform vec4 uBall;
 uniform vec2 uSpin;
 uniform float uGlobe;
 out vec2 vMap;
-out float vFace;
+out vec3 vN;
 ${PLACE}
 void main() {
   // q.y 는 메르카토르 지도의 세로 자리이고, 양 끝은 극점까지 잇습니다.
   float lat = q.y <= 0. ? 1.5707963 : q.y >= 1. ? -1.5707963 : atan(sinh((.5 - q.y) * 6.2831853));
-  float lon = (q.x - .5) * 6.2831853;
+  float a = (q.x - uPlane.x) * 6.2831853;
   vMap = vec2(q.x, .5 - lat / 3.14159265);
-  float a = lon - uSpin.x;
-  vec3 n = vec3(cos(lat) * sin(a), sin(lat), cos(lat) * cos(a));
   float c = cos(uSpin.y), s = sin(uSpin.y);
-  n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c);
-  vFace = n.z;
-  vec3 ball = vec3(uBall.x + n.x * uBall.z, uBall.y - n.y * uBall.z, (n.z - 1.) * uBall.z);
-  vec3 flat_ = vec3((q - uPlane.xy) * uPlane.z, 0.);
-  gl_Position = lens(mix(flat_, ball, uGlobe));
+  vec3 n = vec3(cos(lat) * sin(a), sin(lat), cos(lat) * cos(a));
+  vN = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c);
+  float r = uBall.z, e = max(uGlobe, 1e-3), t = uSpin.y * uGlobe;
+  float wide = r * mix(c, cos(lat), uGlobe);
+  float back = (cos(a * e) - 1.) / e * wide;
+  vec3 p = vec3(sin(a * e) / e * wide, mix((q.y - uPlane.y) * uPlane.z, -r * sin(lat - uSpin.y), uGlobe) + back * sin(t), uGlobe * r * (cos(lat - uSpin.y) - 1.) + back * cos(t));
+  gl_Position = lens(p + vec3(uBall.xy * uGlobe, 0.));
 }`;
 const WORLD_FRAG = `#version 300 es
 precision highp float;
 in vec2 vMap;
-in float vFace;
+in vec3 vN;
 uniform sampler2D uTex;
-uniform vec3 uSea, uLand, uLine;
+uniform vec3 uSea, uLand, uLine, uGlow;
 uniform float uGlobe, uAlpha, uLit;
 out vec4 o;
 void main() {
   vec2 d = texture(uTex, vMap).rg - .502;
   vec2 w = max(fwidth(d), vec2(1e-4));
+  vec2 far = abs(d) / w;
   float land = clamp(d.r / w.r + .5, 0., 1.);
+  float coast = clamp((1.5 - far.r) * .9, 0., 1.);
   float been = clamp(d.g / w.g + .5, 0., 1.) * land * uLit;
-  float coast = 1. - smoothstep(.4, 1.5, abs(d.r) / w.r);
-  float edge = (1. - smoothstep(.4, 1.6, abs(d.g) / w.g)) * uLit;
+  float edge = clamp((1.6 - far.g) * .85, 0., 1.) * uLit;
   vec3 col = mix(uSea, uLand, land);
-  col = mix(col, uLine, been * .2 + coast * .16 + edge * .5);
-  // 위도와 경도의 가는 선은 바다에만, 지구본일 때만 둡니다.
-  vec2 g = abs(fract(vMap * vec2(24., 12.) + .5) - .5) / max(fwidth(vMap * vec2(24., 12.)), vec2(1e-5));
-  col = mix(col, uLine, (1. - smoothstep(0., 1.1, min(g.x, g.y))) * .07 * uGlobe * (1. - land));
-  float rim = mix(1., smoothstep(0., .5, vFace), uGlobe);
-  col *= mix(.5, 1., rim);
-  col += uLine * .16 * uGlobe * (1. - smoothstep(0., .3, vFace));
-  float a = uAlpha * mix(1., clamp(vFace / max(fwidth(vFace), 1e-4), 0., 1.), smoothstep(.75, 1., uGlobe));
-  // 평평할 때 바다는 비워 두고, 말리면서 채웁니다.
-  a *= mix(max(land, coast), 1., uGlobe);
-  o = vec4(col, 1.) * a;
+  col = mix(col, uLine, been * .26 + coast * .15 + edge * .5);
+  // 평평할 때는 땅만 그리고, 바다는 비워 둡니다.
+  float a = max(land, coast);
+  if (uGlobe > 0.) {
+    // 위도와 경도의 가는 선. 15도마다 긋습니다.
+    vec2 cell = vMap * vec2(24., 12.);
+    vec2 g = abs(fract(cell + .5) - .5) / max(fwidth(cell), vec2(1e-5));
+    float net = clamp(1.1 - min(g.x, g.y), 0., 1.) * min(uGlobe * 4., 1.);
+    col = mix(col, uLine, net * mix(.12, .05, land));
+    // 왼쪽 위에서 드는 빛과, 가장자리를 감싸는 얇은 대기
+    float face = 1. - clamp(vN.z, 0., 1.);
+    float sun = clamp(dot(vN, vec3(-.46, .56, .69)) * .8 + .2, 0., 1.);
+    col *= mix(1., .42 + .74 * sun, uGlobe);
+    col += uGlow * (uGlobe * uGlobe * uGlobe * face * face * face * (.2 + .6 * sun));
+    // 바다는 말리면서 옅게 찹니다. 가장자리로 갈수록 짙어집니다.
+    a = mix(max(a, net * .13), mix(.8, 1., max(land, face)), uGlobe);
+    if (uGlobe > .75) a *= mix(1., clamp(vN.z / max(fwidth(vN.z), 1e-4), 0., 1.), (uGlobe - .75) * 4.);
+  }
+  o = vec4(col, 1.) * (a * uAlpha);
+}`;
+/** 유리알 너머로 비치는 반대편 땅. 멀수록 어둠에 잠깁니다. 어렴풋하면 되므로 선 없이 땅만 그립니다. */
+const BACK_FRAG = `#version 300 es
+precision mediump float;
+in vec2 vMap;
+in vec3 vN;
+uniform sampler2D uTex;
+uniform vec3 uLine;
+uniform float uAlpha;
+out vec4 o;
+void main() {
+  float land = clamp((texture(uTex, vMap).r - .502) * 40. + .5, 0., 1.);
+  o = vec4(uLine, 1.) * (land * (.3 + .14 * vN.z) * uAlpha);
+}`;
+/** 지구본 둘레로 번지는 옅은 빛. 지구본 바로 바깥에만 그립니다. */
+const HALO_VERT = `#version 300 es
+in vec2 q;
+uniform vec4 uBall;
+out vec2 vP;
+${PLACE}
+void main() {
+  // 네모 대신 고리만 그려, 지구본에 가려질 가운데를 칠하지 않습니다.
+  vP = vec2(cos(q.x * 6.2831853), sin(q.x * 6.2831853)) * mix(.9, 1.36, q.y);
+  gl_Position = lens(vec3(uBall.xy + vP * uBall.z, 0.));
+}`;
+const HALO_FRAG = `#version 300 es
+precision highp float;
+in vec2 vP;
+uniform vec3 uGlow;
+uniform float uAlpha;
+out vec4 o;
+void main() {
+  float d = length(vP);
+  float side = .22 + .78 * smoothstep(-.7, .9, dot(vP / d, vec2(-.63, -.77)));
+  float a = (exp(-abs(d - .995) * 22.) * .34 + exp(-abs(d - .995) * 7.) * .12) * smoothstep(1.35, 1.15, d) * side * uAlpha;
+  o = vec4(uGlow, 1.) * a;
 }`;
 
 export type Texture = { tex: WebGLTexture; ratio: number; ready: number };
@@ -222,7 +277,9 @@ export function createBrush(canvas: HTMLCanvasElement) {
   const photo = build(PHOTO_VERT, PHOTO_FRAG);
   const paper = build(PAGE_VERT, PAGE_FRAG);
   const world = build(WORLD_VERT, WORLD_FRAG);
-  if (!photo || !paper || !world) return null;
+  const back = build(WORLD_VERT, BACK_FRAG);
+  const halo = build(HALO_VERT, HALO_FRAG);
+  if (!photo || !paper || !world || !back || !halo) return null;
 
   // 펴진 종이는 네 모서리면 충분하고, 말리는 종이와 지구본만 잘게 나눕니다.
   const mesh = (nx: number, ny = nx) => {
@@ -245,7 +302,9 @@ export function createBrush(canvas: HTMLCanvasElement) {
   };
   const quad = mesh(1);
   const fine = mesh(24, 56);
-  const ball = mesh(144, 96);
+  const ball = mesh(120, 80);
+  const rough = mesh(48, 36);
+  const ring = mesh(96, 1);
 
   const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
   gl.enable(gl.BLEND);
@@ -258,6 +317,8 @@ export function createBrush(canvas: HTMLCanvasElement) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
 
   let view = [1, 1];
+  /** 화면의 한 점이 몇 px 인지 */
+  let dot = 1;
   let using: typeof photo | null = null;
   const use = (p: NonNullable<typeof photo>, m: { vao: WebGLVertexArrayObject }) => {
     if (using !== p) {
@@ -271,8 +332,8 @@ export function createBrush(canvas: HTMLCanvasElement) {
   const kept = new Set<WebGLTexture>([blank]);
   return {
     gl,
-    /** smooth 를 끄면 작게 볼 때 쓰는 단계(mipmap)를 만들지 않습니다. */
-    texture(source: TexImageSource, old?: WebGLTexture, smooth = true): WebGLTexture {
+    /** smooth 를 끄면 작게 볼 때 쓰는 단계(mipmap)를 만들지 않습니다. lean 은 비스듬히 눕는 그림(지구본, 달력)에만 켭니다. */
+    texture(source: TexImageSource, old?: WebGLTexture, smooth = true, lean = false): WebGLTexture {
       const tex = old ?? gl.createTexture();
       kept.add(tex);
       gl.activeTexture(gl.TEXTURE0);
@@ -282,7 +343,7 @@ export function createBrush(canvas: HTMLCanvasElement) {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, smooth ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      if (aniso && smooth) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 2);
+      if (aniso && smooth && lean) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 2);
       return tex;
     },
     drop(tex: WebGLTexture) {
@@ -291,6 +352,7 @@ export function createBrush(canvas: HTMLCanvasElement) {
     },
     size(w: number, h: number, dpr: number) {
       view = [w, h];
+      dot = 1 / dpr;
       const [pw, ph] = [Math.round(w * dpr), Math.round(h * dpr)];
       if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
       gl.viewport(0, 0, pw, ph);
@@ -320,12 +382,14 @@ export function createBrush(canvas: HTMLCanvasElement) {
       gl.uniform1f(u.uAlpha, s.alpha);
       gl.uniform1f(u.uBorder, s.border);
       gl.uniform1f(u.uRatio, ratio);
+      const fine = (dot * (EYE - s.z)) / EYE;
+      gl.uniform2f(u.uSoft, fine / Math.max(0.2, Math.abs(Math.cos(s.ry))), fine / Math.max(0.2, Math.abs(Math.cos(s.rx))));
       gl.uniform1f(u.uReady, ready);
       gl.uniform1f(u.uSeen, mini?.ready ?? 0);
       gl.uniform1f(u.uShade, (1 - s.dim) * (1 - 0.16 * Math.abs(Math.sin(s.ry)) - 0.1 * Math.abs(Math.sin(s.rx))));
       gl.drawElements(gl.TRIANGLES, quad.count, gl.UNSIGNED_SHORT, 0);
     },
-    page(s: Sheet, t: Texture | undefined, tone: readonly number[]) {
+    page(s: Sheet, t: Texture | undefined, tone: readonly number[], light: readonly number[]) {
       const curled = s.curl > 0;
       use(paper, curled ? fine : quad);
       const { u } = paper;
@@ -339,49 +403,74 @@ export function createBrush(canvas: HTMLCanvasElement) {
       gl.uniform1f(u.uReady, t?.ready ?? 0);
       gl.uniform1f(u.uShade, 1 - s.dim);
       gl.uniform1f(u.uCurl, s.curl);
+      gl.uniform2f(u.uTilt, light[0], light[1]);
       if (curled) { gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); }
       gl.drawElements(gl.TRIANGLES, (curled ? fine : quad).count, gl.UNSIGNED_SHORT, 0);
       if (curled) gl.disable(gl.DEPTH_TEST);
     },
-    world(w: World, tex: WebGLTexture, tones: { sea: readonly number[]; land: readonly number[]; line: readonly number[] }) {
-      use(world, ball);
-      const { u } = world;
+    world(w: World, tex: WebGLTexture, tones: { sea: readonly number[]; land: readonly number[]; line: readonly number[]; glow: readonly number[] }) {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.uniform4f(u.uPlane, w.plane[0], w.plane[1], w.plane[2], 0);
-      gl.uniform4f(u.uBall, w.ball[0], w.ball[1], w.ball[2], 0);
-      gl.uniform2f(u.uSpin, w.spin[0], w.spin[1]);
-      gl.uniform1f(u.uGlobe, w.globe);
+      const lay = ({ u }: typeof world) => {
+        gl.uniform4f(u.uPlane, w.plane[0], w.plane[1], w.plane[2], 0);
+        gl.uniform4f(u.uBall, w.ball[0], w.ball[1], w.ball[2], 0);
+        gl.uniform2f(u.uSpin, w.spin[0], w.spin[1]);
+        gl.uniform1f(u.uGlobe, w.globe);
+      };
+      const { u } = world;
+      if (w.globe > 0.02) {
+        use(halo, ring);
+        // 공은 화면 뒤에 놓여 조금 작아 보이므로, 눈에 보이는 테두리에 맞춥니다.
+        const [x, y, r] = w.ball;
+        const far = EYE / (EYE + r);
+        gl.uniform4f(halo.u.uBall, x * far, y * far, (EYE * r) / Math.sqrt(EYE * EYE + 2 * EYE * r), 0);
+        gl.uniform3f(halo.u.uGlow, tones.glow[0], tones.glow[1], tones.glow[2]);
+        gl.uniform1f(halo.u.uAlpha, w.alpha * w.globe ** 3);
+        gl.drawElements(gl.TRIANGLES, ring.count, gl.UNSIGNED_SHORT, 0);
+      }
+      gl.enable(gl.CULL_FACE);
+      // 반대편은 말리는 동안에만 비칩니다. 다 말린 뒤에는 바다에 가려 거의 보이지 않으므로 그리지 않습니다.
+      const seen = Math.min(1, w.globe * 4) * Math.min(1, (1 - w.globe) * 4);
+      if (seen > 0.02) {
+        use(back, rough);
+        lay(back);
+        gl.uniform3f(back.u.uLine, tones.line[0], tones.line[1], tones.line[2]);
+        gl.uniform1f(back.u.uAlpha, w.alpha * seen);
+        gl.cullFace(gl.FRONT);
+        gl.drawElements(gl.TRIANGLES, rough.count, gl.UNSIGNED_SHORT, 0);
+        gl.cullFace(gl.BACK);
+      }
+      use(world, ball);
+      lay(world);
       gl.uniform1f(u.uAlpha, w.alpha);
       gl.uniform1f(u.uLit, w.lit);
-      for (const k of ['sea', 'land', 'line'] as const) gl.uniform3f(u[`u${k[0].toUpperCase()}${k.slice(1)}`], tones[k][0], tones[k][1], tones[k][2]);
-      gl.enable(gl.CULL_FACE);
+      for (const k of ['sea', 'land', 'line', 'glow'] as const) gl.uniform3f(u[`u${k[0].toUpperCase()}${k.slice(1)}`], tones[k][0], tones[k][1], tones[k][2]);
       gl.drawElements(gl.TRIANGLES, ball.count, gl.UNSIGNED_SHORT, 0);
       gl.disable(gl.CULL_FACE);
     },
     /** 같은 캔버스로 다시 켤 수 있도록 그림 재료만 치웁니다. */
     destroy() {
       for (const tex of kept) gl.deleteTexture(tex);
-      for (const p of [photo, paper, world]) gl.deleteProgram(p.program);
+      for (const p of [photo, paper, world, back, halo]) gl.deleteProgram(p.program);
     },
   };
 }
 export type Brush = NonNullable<ReturnType<typeof createBrush>>;
 
-/** 화면에 보이는 네 모서리. 누른 자리가 어느 사진인지, 글씨를 어디에 붙일지 셈할 때 씁니다. */
-export function corners(s: Sheet): [number, number][] {
+/** 종이 위의 한 점(가운데가 0, 끝이 0.5)이 화면 어디에 보이는지 */
+export function pointOn(s: Sheet, u: number, v: number): [number, number] {
   const [sx, cx, sy, cy, sz, cz] = [Math.sin(s.rx), Math.cos(s.rx), Math.sin(s.ry), Math.cos(s.ry), Math.sin(s.rz), Math.cos(s.rz)];
-  return ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([a, b]) => {
-    let x = (a * s.w) / 2;
-    let y = (b * s.h) / 2;
-    let z = y * sx;
-    y *= cx;
-    [x, z] = [x * cy + z * sy, z * cy - x * sy];
-    [x, y] = [x * cz - y * sz, x * sz + y * cz];
-    const k = EYE / (EYE - (z + s.z));
-    return [(x + s.x) * k, (y + s.y) * k];
-  });
+  let x = u * s.w;
+  let y = v * s.h;
+  let z = y * sx;
+  y *= cx;
+  [x, z] = [x * cy + z * sy, z * cy - x * sy];
+  [x, y] = [x * cz - y * sz, x * sz + y * cz];
+  const k = EYE / (EYE - (z + s.z));
+  return [(x + s.x) * k, (y + s.y) * k];
 }
+/** 화면에 보이는 네 모서리. 누른 자리가 어느 사진인지, 글씨를 어디에 붙일지 셈할 때 씁니다. */
+export const corners = (s: Sheet) => [pointOn(s, -0.5, -0.5), pointOn(s, 0.5, -0.5), pointOn(s, 0.5, 0.5), pointOn(s, -0.5, 0.5)];
 export function inside(px: number, py: number, quad: readonly [number, number][]) {
   let sign = 0;
   for (let i = 0; i < 4; i++) {

@@ -59,6 +59,8 @@ const shared = [
   ['/* 글꼴 */'],
   ['--font-sans', t.FONTS.sans],
   ['--font-serif', t.FONTS.serif],
+  ['--font-title', t.FONTS.title],
+  ['--font-figure', t.FONTS.figure],
   ['--font-hand', t.FONTS.hand],
   ['--font-sign', t.FONTS.sign],
   ['--font-mono', t.FONTS.mono],

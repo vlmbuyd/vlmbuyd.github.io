@@ -2,6 +2,7 @@
   display: inline-flex;
 }
 .cells {
+  font-family: var(--font-figure);
   display: inline-flex;
   gap: 0.09em;
 }
@@ -56,6 +57,7 @@
   inset: 0 0 auto;
   height: 1px;
   background: var(--bg);
+  opacity: 0.6;
 }
 .fall {
   transform-origin: 50% 100%;

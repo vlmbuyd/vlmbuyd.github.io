@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { parse } from 'yaml';
-import { calendarPages, contact, facing, flight, grouped, monthShape, onBall, project, scatter, spread, wrap } from '../src/app/album/formation.ts';
+import { calendarPages, contact, facing, flight, grouped, monthShape, onBall, project, rolled, scatter, spread, wrap } from '../src/app/album/formation.ts';
 
 const album = parse(fs.readFileSync('content/album.yaml', 'utf8'));
 const map = JSON.parse(fs.readFileSync('public/album/map.json', 'utf8'));
@@ -50,6 +50,9 @@ test('흘러가는 사진은 왼쪽이 옛날이고, 화면 위아래를 벗어�
     for (const [i, p] of spots.entries()) {
       if (i) assert.ok(p.x > spots[i - 1].x, `${i} 번째 사진이 앞 사진보다 왼쪽에 있습니다`);
       assert.ok(Math.abs(p.y) + p.h / 2 <= room.h / 2 + 1, `${i} 번째 사진이 위아래로 넘칩니다`);
+      // 같은 층은 빠르기가 같아 언제까지나 떨어져 있습니다.
+      const before = spots.slice(0, i).findLast((o) => o.layer === p.layer);
+      if (before) assert.ok(p.x - p.w / 2 > before.x + before.w / 2, `${i} 번째 사진이 같은 층의 앞 사진과 겹칩니다`);
     }
     assert.equal(length, spots.at(-1).x);
   }
@@ -68,18 +71,35 @@ test('펼친 묶음은 몇 장이든 겹치지 않고 판 안에 놓입니다', 
   }
 });
 
-test('모두 보기는 사진이 늘어도 겹치지 않고, 묶음마다 이름 자리가 있습니다', () => {
-  for (const [w, h] of [[350, 540], [1350, 640]]) for (const n of [12, 37, 300, 900]) {
+test('모두 보기는 사진이 늘어도 겹치지 않고, 묶음의 이름 자리를 비워 둡니다', () => {
+  for (const shape of [{ w: 1350, goal: 250, index: 208 }, { w: 1350, goal: 92, index: 208 }, { w: 350, goal: 150, head: 58 }, { w: 350, goal: 62, head: 58 }]) for (const n of [4, 12, 37, 300, 900]) {
     const groups = [0, 1, 2, 3].map((g) => Array.from({ length: n }, (_, i) => i).filter((i) => i % 4 === g));
-    const { cells, heads, height, size } = contact(groups, shapes(n), [90, 90, 120, 90], { w, h });
+    const { cells, bands, height } = contact(groups, shapes(n), shape);
     assert.equal(cells.size, n);
-    assert.equal(heads.filter(Boolean).length, 4);
-    assert.ok(height <= h + 1 || size <= 46, '다 들어가지 않으면 가장 작은 칸으로 줄이고 굴려 봅니다');
-    const list = [...cells.values()];
-    for (const [i, r] of list.entries()) {
-      assert.ok(r.x + r.w <= w + 1);
-      for (const o of list.slice(i + 1, i + 40)) assert.ok(!over(r, o));
+    assert.equal(bands.length, 4);
+    assert.equal(height, bands[3].y + bands[3].h);
+    for (const [g, list] of groups.entries()) {
+      if (g) assert.ok(bands[g].y >= bands[g - 1].y + bands[g - 1].h + 60, '묶음 사이가 비어 있습니다');
+      for (const i of list) {
+        const r = cells.get(i);
+        assert.ok(r.x >= (shape.index ?? 0) - 0.5 && r.x + r.w <= shape.w + 1);
+        assert.ok(r.y >= bands[g].y + (shape.head ?? 0) - 0.5 && r.y + r.h <= bands[g].y + bands[g].h + 0.5);
+      }
     }
+    const list = [...cells.values()];
+    for (const [i, r] of list.entries()) for (const o of list.slice(i + 1, i + 40)) assert.ok(!over(r, o));
+  }
+});
+
+test('지도는 평평한 자리에서 시작해 지구본의 자리로 말립니다', () => {
+  for (const p of album.places) {
+    const [lat, lon] = p.at.map((v) => (v * Math.PI) / 180);
+    const spin = [2.1, 0.5];
+    const [x, y, z] = onBall(p.at, spin);
+    const end = rolled(lon - spin[0], lat, spin[1], 40, 300, 1);
+    for (const [k, v] of [x * 300, -y * 300, (z - 1) * 300].entries()) assert.ok(Math.abs(end[k] - v) < 1e-6, p.name);
+    const flat = rolled(lon - spin[0], lat, spin[1], 40, 300, 0);
+    assert.ok(Math.abs(flat[1] - 40) < 0.5 && Math.abs(flat[2]) < 0.5, p.name);
   }
 });
 

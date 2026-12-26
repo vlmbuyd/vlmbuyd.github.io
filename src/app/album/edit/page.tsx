@@ -1,3 +1,5 @@
+import '@fontsource-variable/hahmlet';
+import '@fontsource-variable/chivo-mono';
 import type { Metadata } from 'next';
 import { getAlbum } from '@/lib/album';
 import Editor from './Editor';

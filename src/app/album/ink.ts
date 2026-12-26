@@ -54,6 +54,7 @@ export function createInk(ground: HTMLCanvasElement, canvas: HTMLCanvasElement) 
   let [w, h, dpr, near] = [1, 1, 1, 1];
   let tone: InkTone;
   let sans = '';
+  let mono = '';
   const screen = () => { dirty = true; c.setTransform(dpr, 0, 0, dpr, (w / 2) * dpr, (h / 2) * dpr); };
   return {
     size(nw: number, nh: number, nd: number) {
@@ -64,9 +65,10 @@ export function createInk(ground: HTMLCanvasElement, canvas: HTMLCanvasElement) 
       }
       drawn = '';
     },
-    tone(t: InkTone, font: string) {
+    tone(t: InkTone, font: string, digits: string) {
       tone = t;
       sans = font;
+      mono = digits;
       drawn = '';
     },
     clear() {
@@ -148,6 +150,17 @@ export function createInk(ground: HTMLCanvasElement, canvas: HTMLCanvasElement) 
       }
       c.globalAlpha = 1;
     },
+    /** 달력에서 손을 올린 날에 두르는 고리 */
+    ring(x: number, y: number, r: number, t: number) {
+      if (t <= 0.01) return;
+      screen();
+      c.strokeStyle = tone.accent;
+      c.lineWidth = 1.6;
+      c.globalAlpha = 1;
+      c.beginPath();
+      c.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * t);
+      c.stroke();
+    },
     /** 땅 위의 점에서 사진 묶음까지 가는 줄을 잇고, 묶음 아래에 이름을 적습니다. */
     stop({ at: [x, y], card: [cx, cy], size, label, count, hot, alpha }: Stop) {
       if (alpha <= 0.01) return;
@@ -174,15 +187,17 @@ export function createInk(ground: HTMLCanvasElement, canvas: HTMLCanvasElement) 
         c.arc(x, y, 4 + hot * 8, 0, 7);
         c.stroke();
       }
+      // 손을 올리면 이름은 그 자리에 뜨는 안내판(Album.tsx 의 board)에 넘겨줍니다.
+      if (hot > 0.98) { c.globalAlpha = 1; return; }
       const big = w < 640 ? 12.5 : 14;
-      const [f1, f2] = [`500 ${big}px ${sans}`, `400 ${big - 1}px ${sans}`];
+      const [f1, f2] = [`500 ${big}px ${sans}`, `400 ${big - 2.5}px ${mono}`];
       c.font = f2;
       const num = c.measureText(String(count)).width;
       c.font = f1;
       const name = c.measureText(label).width;
       const left = cx - (name + 6 + num) / 2;
       const base = cy + size / 2 + 20;
-      c.globalAlpha = alpha;
+      c.globalAlpha = alpha * (1 - hot);
       c.lineWidth = 4;
       c.lineJoin = 'round';
       c.strokeStyle = tone.bg;

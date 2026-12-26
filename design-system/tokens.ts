@@ -389,11 +389,14 @@ const SANS = "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFo
 
 /**
  * 글꼴. 본문과 상자 이름은 Pretendard, 손글씨 메모와 제목 장식은 나눔펜, 영문 장식 제목은 Instrument Serif.
+ * 사진첩의 이름과 코멘트는 한글, 숫자, 영문이 한 벌로 그려진 함렛(Hahmlet, OFL 1.1)이고, 날짜와 좌표처럼 세는 숫자는 0 과 8 이 헷갈리지 않는 Chivo Mono(OFL 1.1)입니다. 둘 다 사진첩과 소개 페이지에서만 받습니다.
  * 해시태그와 키워드처럼 사인하듯 적는 낙서 글씨는 개구(Gaegu, SIL Open Font License 1.1, @fontsource/gaegu 로 직접 올림).
  */
 export const FONTS = {
   sans: SANS,
   serif: "'Instrument Serif', 'Gowun Batang', 'Times New Roman', serif",
+  title: "'Hahmlet Variable', 'Gowun Batang', serif",
+  figure: "'Chivo Mono Variable', 'JetBrains Mono Variable', ui-monospace, Menlo, monospace",
   hand: `'Nanum Pen Script', ${SANS}`,
   sign: `'Gaegu', 'Nanum Pen Script', ${SANS}`,
   mono: "'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace",

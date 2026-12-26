@@ -30,10 +30,10 @@
   "/photos/review/mongolia-stars.webp": {"mini":[0,514,258,124,93],"w":1024,"h":768,"color":[14,22,15],"thumb":"/album/thumb/review-mongolia-stars-5d05cb0e.webp"},
   "/photos/yean-with-camera.webp": {"mini":[0,642,258,93,124],"w":768,"h":1024,"color":[126,126,126],"thumb":"/album/thumb/yean-with-camera-395ef3e6.webp"},
   "/photos/yean-and-cat.webp": {"mini":[0,770,258,99,124],"w":960,"h":1200,"color":[133,132,128],"thumb":"/album/thumb/yean-and-cat-86fc3be2.webp"},
-  "/photos/album/sketch-taipei-1.webp": {"mini":[0,898,258,93,124],"w":900,"h":1200,"color":[60,57,51],"thumb":"/album/thumb/album-sketch-taipei-1-71d59152.webp"},
-  "/photos/album/sketch-taipei-2.webp": {"mini":[0,1026,258,124,93],"w":1200,"h":900,"color":[60,57,51],"thumb":"/album/thumb/album-sketch-taipei-2-7c6e119d.webp"},
-  "/photos/album/sketch-osaka-1.webp": {"mini":[0,1154,258,93,124],"w":900,"h":1200,"color":[61,58,52],"thumb":"/album/thumb/album-sketch-osaka-1-bffbc920.webp"},
-  "/photos/album/sketch-osaka-2.webp": {"mini":[0,1282,258,124,93],"w":1200,"h":900,"color":[61,58,52],"thumb":"/album/thumb/album-sketch-osaka-2-ad130521.webp"},
-  "/photos/album/sketch-kyoto-1.webp": {"mini":[0,1410,258,93,124],"w":900,"h":1200,"color":[63,59,53],"thumb":"/album/thumb/album-sketch-kyoto-1-db8176b4.webp"},
-  "/photos/album/sketch-kyoto-2.webp": {"mini":[0,2,386,93,124],"w":900,"h":1200,"color":[61,58,52],"thumb":"/album/thumb/album-sketch-kyoto-2-6771fa2f.webp"}
+  "/photos/album/sketch-taipei-1.webp": {"mini":[0,898,258,93,124],"w":900,"h":1200,"color":[80,80,84],"thumb":"/album/thumb/album-sketch-taipei-1-721c34f1.webp"},
+  "/photos/album/sketch-taipei-2.webp": {"mini":[0,1026,258,124,93],"w":1200,"h":900,"color":[90,73,83],"thumb":"/album/thumb/album-sketch-taipei-2-9f3e98f9.webp"},
+  "/photos/album/sketch-osaka-1.webp": {"mini":[0,1154,258,93,124],"w":900,"h":1200,"color":[81,82,91],"thumb":"/album/thumb/album-sketch-osaka-1-8945240b.webp"},
+  "/photos/album/sketch-osaka-2.webp": {"mini":[0,1282,258,124,93],"w":1200,"h":900,"color":[71,68,87],"thumb":"/album/thumb/album-sketch-osaka-2-a76b18da.webp"},
+  "/photos/album/sketch-kyoto-1.webp": {"mini":[0,1410,258,93,124],"w":900,"h":1200,"color":[79,72,56],"thumb":"/album/thumb/album-sketch-kyoto-1-624965ca.webp"},
+  "/photos/album/sketch-kyoto-2.webp": {"mini":[0,2,386,93,124],"w":900,"h":1200,"color":[90,76,76],"thumb":"/album/thumb/album-sketch-kyoto-2-b71660c7.webp"}
 }
