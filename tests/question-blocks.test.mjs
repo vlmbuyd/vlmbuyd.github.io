@@ -6,12 +6,12 @@ import { renderMarkdown } from '../src/lib/markdown-shared.ts';
 const html = async (md) => (await renderMarkdown(md)).html;
 const count = (text, part) => text.split(part).length - 1;
 
-test('질문, 풀이, 내 정리를 한 묶음으로 잇고 다음 제목에서 끝낸다', async () => {
-  const out = await html('> [!question]\n> 왜 그럴까?\n\n답이다.\n\n**내 정리** 내 말이다.\n\n## 다음\n\n다른 글');
+test('질문, 풀이, 정리를 한 묶음으로 잇고 다음 제목에서 끝낸다', async () => {
+  const out = await html('> [!question]\n> 왜 그럴까?\n\n답이다.\n\n**정리하면** 이렇다.\n\n## 다음\n\n다른 글');
   assert.equal(count(out, 'class="qa"'), 1);
   assert.match(out, /<summary class="qa-question">[\s\S]*왜 그럴까\?[\s\S]*<\/summary>/);
   assert.match(out, /class="qa-answer"><p>답이다\.<\/p>/);
-  assert.match(out, /class="qa-end"><p><strong>내 정리<\/strong> 내 말이다\./);
+  assert.match(out, /class="qa-end"><p><strong>정리하면<\/strong> 이렇다\./);
   assert.ok(out.indexOf('</details>') < out.indexOf('다음'));
 });
 

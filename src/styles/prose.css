@@ -118,7 +118,7 @@
   margin-bottom: 0;
 }
 /*
- * 콜아웃. 궁금한 점, 책 속 문장, 핵심, 헷갈리기 쉬운 점, 덧붙임, 정리된 결론, 남은 질문이 같은 꼴에 색연필 색만 다릅니다.
+ * 콜아웃. 궁금한 점, 책 속 문장, 핵심, 헷갈리기 쉬운 점, 덧붙임, 정리하면, 남은 질문이 같은 꼴에 색연필 색만 다릅니다.
  */
 .prose .study-question {
   --c: var(--writing-blue);
@@ -195,12 +195,14 @@
   margin-top: 0.85em;
 }
 /*
- * 궁금한 점과 답 한 묶음(src/lib/questionBlocks.ts). 질문 상자에서 연필 선이 내려와 풀이를 지나 정리에 닿습니다.
+ * 궁금한 점과 답 한 묶음(src/lib/questionBlocks.ts). 질문, 풀이, 정리를 옅은 테두리 한 장에 담아 어디까지가 답인지 보여 줍니다.
  * 처음에는 펼쳐 두고, 질문을 누르면 접혀서 답을 가리고 다시 떠올려 볼 수 있습니다.
  */
 .prose .qa {
   --c: var(--writing-blue);
-  margin-block: 2.6em 3.6em;
+  margin-block: 2.6em 3.4em;
+  border: 1px solid color-mix(in srgb, var(--c) 17%, transparent);
+  border-radius: 4px 12px 5px 10px;
 }
 .prose :is(h2, h3, h4) + .qa {
   margin-top: 1.1em;
@@ -209,21 +211,22 @@
   position: relative;
   display: block;
   padding: 1em clamp(18px, 3vw, 28px) 1.1em;
-  border: 1px solid color-mix(in srgb, var(--c) 26%, transparent);
-  border-radius: 4px 12px 5px 10px;
-  background: color-mix(in srgb, var(--c) 9%, var(--bg));
+  border-radius: 3px 11px 4px 9px;
+  background: color-mix(in srgb, var(--c) 8%, var(--bg));
   cursor: pointer;
   list-style: none;
   word-break: keep-all;
   overflow-wrap: anywhere;
-  transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+  transition: background var(--t-fast) var(--ease);
 }
 .prose .qa > .qa-question::-webkit-details-marker {
   display: none;
 }
 .prose .qa > .qa-question:is(:hover, :focus-visible) {
-  border-color: color-mix(in srgb, var(--c) 48%, transparent);
   background: color-mix(in srgb, var(--c) 12%, var(--bg));
+}
+.prose .qa[open] > .qa-question {
+  border-radius: 3px 11px 0 0;
 }
 .prose .qa > .qa-question .question-label {
   color: color-mix(in srgb, var(--c) var(--writing-callout-label), var(--text));
@@ -260,32 +263,8 @@
 .qa-ask > * + * {
   margin-top: 0.5em;
 }
-.qa-body {
-  position: relative;
-  padding-bottom: 1px;
-}
 .prose .qa-answer {
-  position: relative;
-  margin-left: clamp(12px, 2.6vw, 26px);
-  padding: 1.7em 0 1.9em clamp(16px, 3vw, 30px);
-}
-.prose .qa-answer::before {
-  content: '';
-  position: absolute;
-  inset: 2px auto 2px 0;
-  width: 3px;
-  border-radius: 45% 30% 50% 35%;
-  background: color-mix(in srgb, var(--c) 52%, var(--bg));
-  filter: url(#pencil);
-  pointer-events: none;
-}
-/* 정리가 따로 없으면 선은 답이 끝나는 자리에서 옅어집니다. */
-.prose .qa-answer:last-child {
-  padding-bottom: 0.4em;
-}
-.prose .qa-answer:last-child::before {
-  -webkit-mask: linear-gradient(#000 calc(100% - 90px), transparent);
-  mask: linear-gradient(#000 calc(100% - 90px), transparent);
+  padding: 1.5em clamp(18px, 3vw, 28px) 1.6em;
 }
 :is(.qa-answer, .qa-end) > * + * {
   margin-top: 1.25em;
@@ -296,13 +275,19 @@
 .prose .qa :is(.qa-answer, .qa-end) > :last-child {
   margin-bottom: 0;
 }
-.prose .qa-end:not(:has(> .callout:first-child)) {
-  padding: 1.1em clamp(18px, 3vw, 28px) 1.2em;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px 4px 12px 5px;
-  background: var(--surface);
+/* 정리는 같은 종이 안에서 점선으로만 나눕니다. 콜아웃으로 적은 정리도 상자를 벗어 같은 모양이 됩니다. */
+.prose .qa-end {
+  margin-inline: clamp(18px, 3vw, 28px);
+  padding: 1.1em 0 1.4em;
+  border-top: 1px dashed var(--line-strong);
 }
-/* 정리의 이름표. 원문의 굵은 글씨(**내 정리**, **결론**)를 그대로 손글씨로 올립니다. */
+.prose .qa-end > .callout:is(.callout-tip, .callout-conclusion):first-child {
+  margin-block: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+/* 정리의 이름표. 원문의 굵은 글씨(**정리하면**)를 그대로 손글씨로 올립니다. */
 .prose .qa-end:not(:has(> .callout:first-child)) > p:first-child > strong:first-child {
   display: block;
   margin-bottom: 0.3em;
@@ -315,15 +300,6 @@
 .qa-end > p:first-child > strong:first-child .hand-mark-line,
 .qa-end > p:first-child > strong:first-child svg {
   display: none;
-}
-.qa[data-moving]:not([data-closing]) .qa-answer::before {
-  transform-origin: top;
-  animation: line-down 620ms var(--ease-unfold) both;
-}
-@keyframes line-down {
-  from {
-    transform: scaleY(0);
-  }
 }
 /* 학습 노트의 책 내용 정리. 처음에는 접어 두고, 펼치면 종이 한 장이 더 끼워진 것처럼 보입니다. */
 .prose .book-summary {
@@ -447,8 +423,10 @@
     padding-inline: 14px;
   }
   .prose .qa-answer {
-    margin-left: 6px;
-    padding-left: 15px;
+    padding-inline: 14px;
+  }
+  .prose .qa-end {
+    margin-inline: 14px;
   }
 }
 /*
@@ -770,7 +748,7 @@
 }
 
 /*
- * 공부 노트의 큰 부분(책 내용, 내 정리, 스터디 이야기, 내 말로 정리하면, 출처).
+ * 공부 노트의 큰 부분(책 내용, 내 정리, 스터디 이야기, 출처).
  * 작은 영문 꼬리표, 큰 세리프 제목, 연필 선으로 열어서 본문 속 고딕 제목(##)과 한눈에 구분합니다. 묶음 머리말(SectionHead)과 같은 모양입니다.
  */
 .study-parts > :is(h2, .part-head, .book-summary)[data-part] {

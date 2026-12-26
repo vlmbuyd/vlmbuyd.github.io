@@ -2,7 +2,7 @@
  * 공부 노트의 궁금한 점과 그 답을 한 묶음으로 잇습니다. 원문은 그대로 두고, 화면에 그릴 때만 묶습니다.
  * - 질문: `> [!question]` 의 첫 문단. 같은 상자에 답까지 적어 둔 옛 노트는 물음표로 끝나는 문단까지만 질문으로 봅니다.
  * - 풀이: 다음 제목이나 다음 질문이 나오기 전까지의 글
- * - 정리: 풀이 안에서 **내 정리** 나 **결론** 으로 시작하는 문단부터 끝까지. 없으면 풀이를 닫는 핵심이나 정리된 결론 콜아웃
+ * - 정리: 풀이 안에서 **정리하면** 으로 시작하는 문단부터 끝까지(**내 정리** 와 **결론** 도 알아봅니다). 없으면 풀이를 닫는 핵심이나 정리하면 콜아웃
  * 답이 아직 없거나 질문 안에 접는 칸이나 제목까지 든 것은 묶지 않고 콜아웃 그대로 둡니다.
  */
 import type { Token, Tokens } from 'marked';
@@ -12,7 +12,7 @@ type Box = { kind: CalloutKind; label: string | null; color: Fold['color'] };
 export type QuestionBlock = { type: 'qa'; raw: string; attrs: Box; question: Token[]; answer: Token[]; end: Token[] };
 
 const ASKS = /[?？]["'”’)\]=*\s]*$/;
-const isEnd = (t: Token) => t.type === 'paragraph' && /^\*\*(?:내 정리|결론)\*\*/.test(t.raw);
+const isEnd = (t: Token) => t.type === 'paragraph' && /^\*\*(?:정리하면|내 정리|결론)\*\*/.test(t.raw);
 /** 굵은 글씨만 있는 문단. 작은 제목처럼 쓰므로 답이 끝난 뒤에 나오면 새 이야기로 봅니다. */
 const isSmallTitle = (t: Token) => t.type === 'paragraph' && /^\*\*(?:(?!\*\*)[^\n])+\*\*$/.test(t.raw.trim());
 
