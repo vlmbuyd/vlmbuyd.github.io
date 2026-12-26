@@ -33,8 +33,8 @@ async function repin(old, now, exec = run) {
       else {
         await buddy(`Set ${tile}:tile-data:file-data:_CFURLString ${tileUrl(now)}`);
         await buddy(`Set ${tile}:tile-data:file-label ${path.basename(now, '.app')}`).catch(() => {});
-        // 예전 파일을 기억하는 책갈피입니다. 남겨 두면 독이 예전 자리로 돌아갑니다.
-        await buddy(`Delete ${tile}:tile-data:book`).catch(() => {});
+        // 예전 파일을 기억하는 책갈피와, 예전 아이콘을 기억하는 번호와 날짜입니다. 남겨 두면 독이 예전 자리로 돌아가거나 예전 그림을 보여 줍니다.
+        for (const key of ['tile-data:book', 'GUID', 'tile-data:file-mod-date', 'tile-data:parent-mod-date']) await buddy(`Delete ${tile}:${key}`).catch(() => {});
         pinned = true;
       }
       changed = true;
