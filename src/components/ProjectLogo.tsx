@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import clsx from 'clsx';
 
-export const PROJECT_LOGOS = ['knot', 'knotword', 'plop', 'hanjari', 'falling', 'ouch', 'recipick', 'likelion', 'teammanager'] as const;
+export const PROJECT_LOGOS = ['knot', 'knotword', 'plop', 'atlas', 'hanjari', 'falling', 'ouch', 'recipick', 'likelion', 'teammanager'] as const;
 export type LogoId = (typeof PROJECT_LOGOS)[number];
 
 const INK = '#1C1B19';
@@ -83,6 +83,26 @@ function Logo({ id }: { id: LogoId }) {
           />
           <path d="M86 92 L86 104 M114 92 L114 104" stroke="#19392B" strokeWidth="8" strokeLinecap="round" />
         </>
+      );
+    // atlas: 세 번 접힌 지도 위, 카드에서 카드로 이어지는 길
+    case 'atlas':
+      return (
+        <g transform="translate(-4 -6)">
+          <g transform="translate(4 2.8)">
+            <path d="M38 63 C52 58.5 66 53 80.5 48 C80 81 81 115 80 149 C66 153 52 157.5 38.5 162 C39 129 37.5 96 38 63 Z" fill="#3B3833" />
+            <path d="M80.5 48 C94 52 107 56.5 120.5 61 C121 94 120 127 120.5 161 C107 156.5 93.5 153 80 149 C81 115 80 81 80.5 48 Z" fill="#2E2C28" />
+            <path d="M120.5 61 C134 56 148 51.5 162 47 C161 80.5 162.5 114 161.5 148 C148 152 134 156.5 120.5 161 C120 127 121 94 120.5 61 Z" fill="#3B3833" />
+          </g>
+          <g fill="none" stroke="#EDE7DA" strokeLinecap="round" strokeLinejoin="round">
+            <path
+              d="M38 63 C52 58.5 66 53 80.5 48 C80 81 81 115 80 149 C66 153 52 157.5 38.5 162 C39 129 37.5 96 38 63 Z M80.5 48 C94 52 107 56.5 120.5 61 C121 94 120 127 120.5 161 C107 156.5 93.5 153 80 149 M120.5 61 C134 56 148 51.5 162 47 C161 80.5 162.5 114 161.5 148 C148 152 134 156.5 120.5 161 M35.5 64 L44 61 M157 148.5 L164.5 146.5"
+              strokeWidth="4.6"
+            />
+            <path d="M60 128 C68 118 79 110 94 104 M106 98 C118 90 124 80 133 74.5 M100 107 C102 118 104 125 104 133" strokeWidth="3.6" />
+          </g>
+          <path d="M60 119.5 a8.5 8.5 0 1 0 0.1 0 Z M100 92.5 a8.5 8.5 0 1 0 0.1 0 Z M104 132 a6 6 0 1 0 0.1 0 Z" fill="#EDE7DA" />
+          <Shape d="M142 57 C151 57 156 63.5 156 71 C156 78.5 150 84.5 142 84.5 C134 84.5 128 78.5 128 70.5 C128 63 133.5 57 142 57 Z" fill="#8FA6EC" w={4.6} />
+        </g>
       );
     // FAll:ing: 분홍 기울어진 글자
     case 'falling':
