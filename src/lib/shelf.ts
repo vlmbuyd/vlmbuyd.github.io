@@ -19,6 +19,24 @@ export function chapterNumber(post: Post, index: number) {
   return String(number).padStart(2, '0');
 }
 
+type Chapter = Series['data']['chapters'][number];
+
+/** 노트가 그 장에 드는지. 시리즈 머리말의 chapters 에 적은 번호(seriesOrder)로 봅니다. */
+export function inChapter(c: Pick<Chapter, 'from' | 'to' | 'orders'>, p: Post) {
+  const o = p.data.seriesOrder ?? -1;
+  if (c.orders) return c.orders.includes(o);
+  return o >= (c.from ?? Infinity) && o <= (c.to ?? -Infinity);
+}
+
+/** 장 제목에서 번호만 꺼냅니다("3장 HTTP 메시지" → "3장"). 번호가 없는 제목이면 undefined 입니다. */
+export const chapterName = (title: string) => /^\d+\s*장/.exec(title)?.[0].replace(/\s+/g, '');
+
+/** 두 노트가 책의 같은 장을 정리했으면 그 장의 번호("3장") */
+export function sharedChapter(series: Series, a: Post, b: Post) {
+  const c = series.data.chapters.find((x) => inChapter(x, a) && inChapter(x, b));
+  return c && chapterName(c.title);
+}
+
 /** 가장 최근에 손댄 때. 마지막 글의 날짜나 공부한 기간의 끝, 그것도 없으면 시작을 봅니다. 아직 아무것도 없으면 맨 뒤로 갑니다. */
 export function lastActive({ data, posts }: Series) {
   const month = (m?: string) => (m ? new Date(m + '-01').valueOf() : 0);

@@ -175,6 +175,33 @@
   font-size: 24px;
   white-space: nowrap;
 }
+/* 같은 장을 정리한 노트끼리 잇는 연필 선. 앞 노트의 장 번호 아래에서 다음 장 번호 위까지 내려옵니다. */
+.sameChapter {
+  position: relative;
+}
+.chTie {
+  position: absolute;
+  z-index: 1;
+  top: 60px;
+  bottom: -20px;
+  left: 6px;
+  width: 12px;
+  pointer-events: none;
+  --sketch-ink: #d9b26a;
+  --sketch-width: 2.2;
+}
+.sameChapter .chapter {
+  border-bottom-color: transparent;
+}
+.sameChapter::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 74px;
+  height: 1px;
+  background: var(--line);
+}
 .chTitle {
   font-size: 19px;
   font-weight: 600;
@@ -213,6 +240,9 @@
   }
   .chapter {
     grid-template-columns: 40px minmax(0, 1fr);
+  }
+  .sameChapter::after {
+    left: 58px;
   }
   .chMeta {
     display: none;

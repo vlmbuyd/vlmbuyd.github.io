@@ -23,7 +23,7 @@ import { CATEGORY_META, DEFAULT_OPEN_GRAPH, REVIEW_KIND_LABEL } from '@/data/sit
 import { getPost, getPosts, getSeries, isNote, makeLinkResolver, postArt, readingMinutes, toSummary } from '@/lib/content';
 import { photoSize, renderMarkdown } from '@/lib/markdown';
 import { underlineImage } from '@/lib/handmark';
-import { chapterNumber } from '@/lib/shelf';
+import { chapterNumber, sharedChapter } from '@/lib/shelf';
 import { vars } from '@/lib/css';
 import { formatDate } from '@/lib/format';
 import { journalPhotoStyle } from '@/lib/journalPhoto';
@@ -96,6 +96,11 @@ export default async function PostPage({ params }: Params) {
     newer = idx > 0 ? same[idx - 1] : undefined;
     older = idx < same.length - 1 ? same[idx + 1] : undefined;
   }
+  // 책의 한 장을 노트 여럿으로 나눴으면 "앞 장" 대신 같은 장의 노트라고 적습니다.
+  const beside = (p: typeof post, side: string) => {
+    const same = series && sharedChapter(series, post, p);
+    return same ? `같은 ${same}의 ${side} 노트` : `${side} 장`;
+  };
   // 끝까지 읽으면 왼쪽 아래에 뜨는 추천: 이어서 읽으면 정말 좋은 글을 골라 둔 글에만 있습니다(src/data/related.ts).
   const next = nextReads(post, all, shelf);
   // 추천이 뜨지 않는 글에만 예전처럼 글 끝에 이어서 읽기 카드를 둡니다. 같은 추천을 두 번 보여 주지 않습니다.
@@ -257,7 +262,7 @@ export default async function PostPage({ params }: Params) {
             <nav className={s.pager} aria-label="이전 글과 다음 글">
               {older ? (
                 <Link href={`/posts/${older.id}`} className={s.pagerLink}>
-                  <span className="faint">{note ? '← 앞 장' : '← 이전 글'}</span>
+                  <span className="faint">{note ? `← ${beside(older, '앞')}` : '← 이전 글'}</span>
                   <span className={s.pagerTitle}>{older.data.title}</span>
                 </Link>
               ) : (
@@ -265,7 +270,7 @@ export default async function PostPage({ params }: Params) {
               )}
               {newer && (
                 <Link href={`/posts/${newer.id}`} className={clsx(s.pagerLink, s.next)}>
-                  <span className="faint">{note ? '다음 장 →' : '다음 글 →'}</span>
+                  <span className="faint">{note ? `${beside(newer, '다음')} →` : '다음 글 →'}</span>
                   <span className={s.pagerTitle}>{newer.data.title}</span>
                 </Link>
               )}

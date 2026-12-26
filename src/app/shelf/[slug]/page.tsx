@@ -9,10 +9,11 @@ import { STROKE } from '@ds/tokens';
 import Volume from '../Volume';
 import JournalRail from '../JournalRail';
 import { journalEntry, newestFirst } from '../entries';
-import { chapterNumber, personalSeries, seriesStatus, volumeNumber } from '@/lib/shelf';
+import { chapterName, chapterNumber, inChapter, personalSeries, seriesStatus, volumeNumber } from '@/lib/shelf';
 import PluckLine from '@/components/PluckLine';
 import MapPreview from '@/app/maps/MapPreview';
 import PostCard from '@/components/PostCard';
+import SketchFrame from '@/components/sketch/SketchFrame';
 import ChapterArt from '@/components/ChapterArt';
 import QABoard, { QACards, QACount, byBookOrder, loadThread, type QAItem } from '@/components/QABoard';
 import { decodeSlug, getSeries, isNote, readingMinutes, toSummary, type Post } from '@/lib/content';
@@ -251,11 +252,10 @@ type Part = { title: string; note?: string; art?: string };
 /** 부 안의 장 하나. 부로 묶을 때만 씁니다. */
 type Section = { title: string; items: Post[]; qa: QAItem[] };
 
-/** 부로 묶으면 노트 번호 대신 그 노트가 정리한 장("1장")을 적습니다. 한 장에 노트가 여럿이면 첫 노트에만 적습니다. */
+/** 부로 묶으면 노트 번호 대신 그 노트가 정리한 장("1장")을 적습니다. 한 장에 노트가 여럿이면 노트마다 적습니다. */
 function chapterLabel(sections: Section[], p: Post) {
   const sec = sections.find((x) => x.items.includes(p));
-  if (!sec || sec.items[0] !== p) return '';
-  return /^\d+\s*장/.exec(sec.title)?.[0].replace(/\s+/g, '') ?? sec.title;
+  return sec ? (chapterName(sec.title) ?? sec.title) : '';
 }
 
 const month = (d: Date) => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -265,14 +265,9 @@ const month = (d: Date) => `${d.getFullYear()}.${String(d.getMonth() + 1).padSta
  * parts 가 있으면 카드는 부가 되고, 오른쪽에 그 부의 노트를 장 번호("1장")와 함께 차례로 놓습니다.
  */
 function NoteChapters({ posts, chapters, parts: books = [], color, talk, group = 'qa' }: { posts: Post[]; chapters: Chapter[]; parts?: Part[]; color?: string; talk?: QAItem[]; group?: string }) {
-  const inChapter = (c: Chapter) => (p: Post) => {
-    const o = p.data.seriesOrder ?? -1;
-    if (c.orders) return c.orders.includes(o);
-    return o >= (c.from ?? Infinity) && o <= (c.to ?? -Infinity);
-  };
-  const rest = posts.filter((p) => !chapters.some((c) => inChapter(c)(p)));
+  const rest = posts.filter((p) => !chapters.some((c) => inChapter(c, p)));
   const talkOf = (i: number) => (talk ?? []).filter((e) => e.chapter === i).sort(byBookOrder);
-  const byChapter = chapters.map((c, i) => ({ ...c, field: 'chapters.' + i, items: posts.filter(inChapter(c)), qa: talkOf(i) }));
+  const byChapter = chapters.map((c, i) => ({ ...c, field: 'chapters.' + i, items: posts.filter((p) => inChapter(c, p)), qa: talkOf(i) }));
   const inBook = (c: Chapter) => c.part !== undefined && c.part >= 1 && c.part <= books.length;
   const parts: { field?: string; title: string; note?: string; art?: string; items: Post[]; qa: QAItem[]; sections?: Section[] }[] = [
     ...books.map((b, bi) => {
@@ -359,11 +354,17 @@ function NoteChapters({ posts, chapters, parts: books = [], color, talk, group =
 /** 새 형식(keywords)을 먼저 보고, 예전 글은 keyword 하나를 씁니다. */
 const keywordsOf = (p: Post) => (p.data.keywords.length ? p.data.keywords : p.data.keyword ? [p.data.keyword] : []);
 
+/** 같은 장을 정리한 노트가 이어지면 장 번호 사이를 연필 선으로 잇고, 가름선은 제목 아래에만 긋습니다. */
 function ChapterList({ posts, label }: { posts: Post[]; label?: (p: Post) => string }) {
   return (
     <ol>
       {posts.map((p, i) => (
-        <li key={p.id} data-reveal="" style={vars({ '--d': i % 6 })}>
+        <li key={p.id} className={clsx(label && posts[i + 1] && label(p) === label(posts[i + 1]) && s.sameChapter)} data-reveal="" style={vars({ '--d': i % 6 })}>
+          {label && posts[i + 1] && label(p) === label(posts[i + 1]) && (
+            <span className={s.chTie} aria-hidden="true">
+              <SketchFrame kind="vline" seed={`chapter:${p.id}`} />
+            </span>
+          )}
           <Link href={`/posts/${p.id}`} className={s.chapter}>
             <span className={clsx(s.chNum, label && s.chLabel, 'mono')}>{label ? label(p) : chapterNumber(p, i)}</span>
             <span className={s.chMain}>
