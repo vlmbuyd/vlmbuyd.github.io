@@ -156,7 +156,7 @@ export default function ShelfPage() {
     ),
     ...bookReviews.flatMap((p) => shadedPassages(p.body).map((text) => ({ text, title: p.data.review!.title, href: `/posts/${p.id}` }))),
   ];
-  const insights = readingInsights(books.map((b) => ({ id: b.id, title: b.coverTitle, author: b.author, status: b.status, year: at(b).slice(0, 4), stars: b.stars, categories: b.categories })));
+  const insights = readingInsights(books);
 
   const front = (
     <>

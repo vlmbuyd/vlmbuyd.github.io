@@ -1,70 +1,7 @@
-/* 서평 탭의 두 쪽: 첫 쪽에서 넘기는 단추, 넘어가는 종이, 전체 보기 */
+/* 서평 탭의 두 쪽: 첫 쪽에서 넘기는 단추와 전체 보기. 넘어가는 종이는 pageTurn.module.css 에 있습니다. */
 .book {
   position: relative;
 }
-:global(html[data-turn]) .book {
-  view-transition-name: reading-page;
-  background: color-mix(in oklab, var(--bg), var(--text) 4%);
-}
-:global(html[data-turn])::view-transition-group(reading-page) {
-  animation: none;
-}
-:global(html[data-turn])::view-transition-image-pair(reading-page) {
-  isolation: isolate;
-}
-:global(html[data-turn])::view-transition-old(reading-page),
-:global(html[data-turn])::view-transition-new(reading-page) {
-  height: auto;
-  mix-blend-mode: normal;
-  transform-origin: 0 40vh;
-  animation-duration: 900ms;
-  animation-timing-function: var(--ease-in-out);
-  animation-fill-mode: both;
-}
-:global(html[data-turn='next'])::view-transition-old(reading-page) {
-  z-index: 1;
-  top: var(--turn-from, 0);
-  animation-name: leaf-away;
-}
-:global(html[data-turn='next'])::view-transition-new(reading-page) {
-  animation-name: leaf-under;
-}
-:global(html[data-turn='back'])::view-transition-old(reading-page) {
-  top: var(--turn-from, 0);
-  animation-name: leaf-under;
-  animation-direction: reverse;
-}
-:global(html[data-turn='back'])::view-transition-new(reading-page) {
-  z-index: 1;
-  animation-name: leaf-away;
-  animation-direction: reverse;
-}
-@keyframes leaf-away {
-  from {
-    transform: perspective(2400px) rotateY(0) rotateZ(0);
-    filter: brightness(1);
-  }
-  50% {
-    transform: perspective(2400px) rotateY(-46deg) rotateZ(-1.4deg);
-  }
-  90% {
-    opacity: 1;
-  }
-  to {
-    transform: perspective(2400px) rotateY(-96deg) rotateZ(0);
-    filter: brightness(0.45);
-    opacity: 0;
-  }
-}
-@keyframes leaf-under {
-  from {
-    filter: brightness(0.4);
-  }
-  to {
-    filter: brightness(1);
-  }
-}
-
 /* ── 넘기는 단추 ── */
 .turn {
   --sketch-fill: var(--surface);
@@ -97,8 +34,7 @@
   transform: translateY(2px) rotate(-0.6deg);
 }
 .turn > svg:last-child,
-.back svg,
-.close svg {
+.back svg {
   overflow: visible;
   fill: none;
   stroke: currentColor;
@@ -147,31 +83,16 @@
 .all .title.title {
   margin: 18px 0 16px;
 }
-.insights {
-  max-width: 44em;
-  padding-right: 120px;
-}
 .insights p {
   margin: 0;
   color: var(--text-2);
-  font-size: 17px;
-  line-height: 2;
+  font-size: 18px;
+  line-height: 1.9;
   letter-spacing: -0.02em;
-  word-break: keep-all;
-  text-wrap: pretty;
 }
-.insights :is(strong, a) {
+.insights strong {
   color: var(--text);
   font-weight: 600;
-}
-.bookName {
-  white-space: nowrap;
-}
-.insights a {
-  transition: color 200ms;
-}
-.insights a:is(:hover, :focus-visible) {
-  color: var(--accent);
 }
 
 /* ── 칠한 구절 ── */
@@ -289,64 +210,149 @@
 .filters > div + div button:first-child {
   font-family: var(--font-sans);
 }
-.grid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 34px 0;
-  margin: 0 calc(var(--gap) / -2);
-  padding: 0;
-  list-style: none;
-  --gap: clamp(16px, 2vw, 30px);
-}
-.grid li > a {
-  margin-inline: calc(var(--gap) / 2);
-}
-/* 책 위로 이어지는 연필 줄. 해가 바뀌는 책에서 연도가 시작됩니다. */
-.mark {
+/* 해마다 연필 줄로 나눈 띠 하나. 왼쪽에는 큰 연도, 오른쪽에는 그 해의 책을 둡니다. */
+.year {
   position: relative;
-  height: 48px;
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 0 clamp(20px, 3vw, 44px);
+  padding: 40px 0 58px;
 }
-.mark span {
+.year > svg {
   position: absolute;
-  left: calc(var(--gap) / 2);
-  bottom: 24px;
-  color: color-mix(in srgb, var(--pencil-ochre) 78%, var(--text));
-  font: 600 17px/1 var(--font-mono);
-  letter-spacing: -0.02em;
-}
-.mark svg {
-  position: absolute;
+  top: 0;
   left: 0;
-  bottom: 14px;
   width: 100%;
   height: 6px;
   overflow: visible;
   fill: none;
-  stroke: var(--line-strong);
-  stroke-width: 1.3;
+  stroke: color-mix(in srgb, var(--text-2) 55%, transparent);
+  stroke-width: 1.6;
   filter: url(#pencil);
 }
+.year header {
+  position: sticky;
+  top: 104px;
+  align-self: start;
+}
+.year h3 {
+  margin: 0;
+  font: 400 clamp(44px, 4.6vw, 62px) / 1 var(--font-serif);
+  letter-spacing: -0.02em;
+}
+.year header span {
+  display: block;
+  margin-top: 12px;
+  color: var(--text-3);
+  font: 400 13px/1 var(--font-mono);
+}
+.year ul {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 36px clamp(16px, 2vw, 28px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 
-/* ── 머리말 끈 ── */
-.cord {
+/* ── 끈에 끌려 내려오는 머리말 ── */
+.blind {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  width: min(660px, 100%);
+  height: 0;
+  /* 탭 아래 연필 줄 위로는 보이지 않게 잘라, 종이가 줄 뒤에서 나오는 것처럼 보입니다. */
+  clip-path: inset(0 -60px -3000px);
+}
+.roll {
+  position: relative;
+  height: 0;
+}
+.sheet {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+.sheetFrame {
+  --sketch-fill: var(--surface);
+  --sketch-ink: var(--text-3);
+  --sketch-width: 1.6;
+  /* 제자리를 지나쳐 내려와도 위가 비지 않게 종이를 더 길게 둡니다. */
+  top: -80px;
+  height: calc(100% + 80px);
+}
+.sheetBody {
+  position: relative;
+  padding: 34px 112px 40px 36px;
+  word-break: keep-all;
+}
+.sheetBody p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 15.5px;
+  line-height: 1.85;
+}
+.sheetBody p + p {
+  margin-top: 10px;
+}
+.sheetBody p:first-child {
+  color: var(--text);
+  font-size: 17.5px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.reader {
+  position: absolute;
+  right: 26px;
+  bottom: 7px;
+}
+/* 종이 끝에 댄 나무 살 */
+.slat {
+  position: absolute;
+  right: -5px;
+  bottom: -7px;
+  left: -5px;
+  width: calc(100% + 10px);
+  height: 14px;
+  overflow: visible;
+  fill: color-mix(in oklab, var(--surface), var(--pencil-ochre) 34%);
+  stroke: var(--text-2);
+  stroke-width: 1.5;
+  filter: url(#pencil);
+}
+.cord {
+  --cord: 84;
+  position: absolute;
   top: 0;
   right: 14px;
+  height: 152px;
   color: var(--text-2);
   font-size: 13px;
   letter-spacing: -0.01em;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.swing {
+.cord:active {
+  cursor: grabbing;
+}
+.swing,
+.hang {
   display: grid;
   justify-items: center;
-  gap: 6px;
+}
+.swing {
   transform-origin: 50% 0;
-  transition: transform var(--t-base) var(--spring);
+}
+.hang {
+  gap: 8px;
 }
 .cord svg {
   width: 40px;
-  height: 120px;
   overflow: visible;
   fill: none;
   stroke: var(--text-2);
@@ -354,135 +360,16 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   filter: url(#pencil);
-  clip-path: inset(0 -20px -20px);
 }
-.ring {
+.cord .string {
+  height: calc(var(--cord) * 1px);
+}
+.cord .ring {
   stroke: var(--pencil-ochre);
   stroke-width: 4.4;
 }
 .cord:is(:hover, :focus-visible) {
   color: var(--text);
-}
-.cord:is(:hover, :focus-visible) .swing {
-  transform: translateY(7px);
-}
-.cord[data-pulled] .swing {
-  transform: translateY(26px);
-  transition: transform 170ms var(--ease);
-}
-
-/* ── 떨어지는 쪽지 ── */
-.drop {
-  --fall: 470ms;
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  max-width: none;
-  height: 100dvh;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  overflow: hidden auto;
-  border: 0;
-  background: none;
-  color: var(--text);
-}
-.drop::backdrop {
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-}
-.stage {
-  position: relative;
-  display: grid;
-  place-content: end center;
-  min-height: 100%;
-  padding: 120px 20px clamp(40px, 13vh, 130px);
-}
-.fall {
-  position: relative;
-  width: min(46em, 100vw - 40px);
-  transform-origin: 50% 100%;
-}
-.note {
-  --sketch-fill: var(--surface);
-  --sketch-ink: var(--text-3);
-  --sketch-width: 1.8;
-  position: relative;
-  padding: 34px clamp(20px, 4vw, 40px) 30px;
-  word-break: keep-all;
-}
-.noteBody {
-  position: relative;
-}
-.noteBody p {
-  margin: 0;
-  color: var(--text-2);
-  font-size: 16.5px;
-  line-height: 1.9;
-}
-.noteBody p + p {
-  margin-top: 12px;
-}
-.noteBody p:first-child {
-  padding-right: 34px;
-  color: var(--text);
-  font-size: 18.5px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-.close {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  color: var(--text-2);
-}
-.close:is(:hover, :focus-visible) {
-  color: var(--accent);
-}
-.close svg {
-  width: 22px;
-}
-/* 쪽지 윗변에 걸터앉은 사람 */
-.rider {
-  position: absolute;
-  z-index: 1;
-  right: 12%;
-  bottom: calc(100% - 9px);
-}
-.floor {
-  position: absolute;
-  left: 50%;
-  bottom: calc(clamp(40px, 13vh, 130px) - 12px);
-  width: min(1000px, 100vw);
-  height: 16px;
-  translate: -50% 0;
-  overflow: visible;
-  fill: none;
-  stroke: var(--text-3);
-  stroke-width: 1.8;
-  filter: url(#pencil);
-}
-.dustLeft,
-.dustRight {
-  position: absolute;
-  bottom: calc(clamp(40px, 13vh, 130px) - 6px);
-  left: max(0px, 50% - 25em);
-  width: 90px;
-  overflow: visible;
-  fill: color-mix(in oklab, var(--surface), var(--text) 12%);
-  stroke: var(--text-2);
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: url(#pencil);
-  opacity: 0;
-}
-.dustRight {
-  left: auto;
-  right: max(0px, 50% - 25em);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -496,116 +383,6 @@
     to {
       rotate: 1.8deg;
     }
-  }
-  .drop[open]::backdrop {
-    animation: drop-dim 260ms var(--ease) both;
-  }
-  .drop[data-out]::backdrop {
-    animation: drop-dim 300ms var(--ease) reverse both;
-  }
-  @keyframes drop-dim {
-    from {
-      opacity: 0;
-    }
-  }
-  /* 점점 빨라지며 떨어지고(ease-in), 닿는 순간 눌렸다가 두 번 작게 튑니다. */
-  .drop[open] .fall {
-    animation:
-      note-fall var(--fall) cubic-bezier(0.55, 0, 0.9, 0.5) backwards,
-      note-land 620ms var(--fall) linear;
-  }
-  @keyframes note-fall {
-    from {
-      transform: translateY(-115dvh) rotate(-2.4deg);
-    }
-  }
-  @keyframes note-land {
-    0% {
-      transform: scale(1.035, 0.93);
-      animation-timing-function: ease-out;
-    }
-    28% {
-      transform: translateY(-22px) rotate(0.7deg);
-      animation-timing-function: ease-in;
-    }
-    56% {
-      transform: scale(1.012, 0.98);
-      animation-timing-function: ease-out;
-    }
-    76% {
-      transform: translateY(-5px) rotate(-0.2deg);
-      animation-timing-function: ease-in;
-    }
-    100% {
-      transform: none;
-    }
-  }
-  .drop[open] .rider {
-    animation: rider-hop 900ms var(--fall) linear;
-  }
-  @keyframes rider-hop {
-    0% {
-      transform: none;
-      animation-timing-function: ease-out;
-    }
-    42% {
-      transform: translateY(-64px) rotate(9deg);
-      animation-timing-function: ease-in;
-    }
-    78% {
-      transform: scale(1.08, 0.86);
-      transform-origin: 40% 100%;
-      animation-timing-function: ease-out;
-    }
-    100% {
-      transform: none;
-    }
-  }
-  .drop[open] .floor {
-    animation: floor-shake 380ms var(--fall) linear;
-  }
-  @keyframes floor-shake {
-    12% {
-      transform: translateY(9px);
-    }
-    34% {
-      transform: translateY(-5px);
-    }
-    60% {
-      transform: translateY(3px);
-    }
-  }
-  .drop[open] :is(.dustLeft, .dustRight) {
-    --away: -46px;
-    animation: dust 900ms calc(var(--fall) - 20ms) var(--ease) both;
-  }
-  .drop[open] .dustRight {
-    --away: 46px;
-  }
-  @keyframes dust {
-    from {
-      opacity: 0;
-      transform: scale(0.3);
-    }
-    22% {
-      opacity: 1;
-    }
-    to {
-      opacity: 0;
-      transform: translate(var(--away), -16px) scale(1.15);
-    }
-  }
-  .drop[data-out] .fall {
-    animation: note-up 320ms cubic-bezier(0.6, -0.2, 0.9, 0.5) both;
-  }
-  @keyframes note-up {
-    to {
-      transform: translateY(-115dvh) rotate(1.6deg);
-    }
-  }
-  .drop[data-out] .floor {
-    opacity: 0;
-    transition: opacity 200ms;
   }
   .now blockquote,
   .now figcaption {
@@ -623,41 +400,49 @@
 @media (prefers-reduced-motion: reduce) {
   .leaf,
   .scribble,
-  .swing,
   .turn {
     transition: none;
   }
 }
 
-@media (max-width: 960px) {
-  .grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+@media (max-width: 1023px) {
+  .blind {
+    width: 100%;
+  }
+  .year {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    padding: 28px 0 46px;
+  }
+  .year header {
+    position: static;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
   }
 }
 @media (max-width: 720px) {
   .all {
     padding-top: 18px;
   }
-  .insights {
-    padding-right: 0;
-  }
   .insights p {
     font-size: 16px;
     line-height: 1.9;
-  }
-  .insights p + p {
-    margin-top: 6px;
   }
   .all .title.title {
     margin-top: 26px;
   }
   .cord {
+    --cord: 48;
     right: 0;
+    height: 112px;
     font-size: 12px;
   }
-  .cord svg {
-    height: 84px;
-    width: 28px;
+  .sheetBody {
+    padding: 24px 20px 30px;
+  }
+  .reader {
+    display: none;
   }
   .passages {
     margin-top: 36px;
@@ -674,21 +459,14 @@
   .turn {
     margin-left: 0;
   }
-  .grid {
+  .year ul {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px 0;
-  }
-  .noteBody p {
-    font-size: 15.5px;
-    line-height: 1.8;
-  }
-  .noteBody p:first-child {
-    font-size: 17px;
+    gap: 30px 16px;
   }
 }
 @media (max-width: 530px) {
-  .grid {
+  .year ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    --gap: 22px;
+    column-gap: 22px;
   }
 }

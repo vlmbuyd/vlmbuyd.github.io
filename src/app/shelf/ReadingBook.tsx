@@ -3,11 +3,13 @@
  * 서평 탭을 책처럼 두 쪽으로 나눕니다. 첫 쪽은 머리말과 옆으로 넘기는 책장, 다음 쪽은 모든 책의 표지를 펼쳐 놓은 전체 보기입니다.
  * - 첫 쪽의 "전체 보기"를 누르면 종이 한 장이 왼쪽으로 넘어가고, "앞 장으로"나 브라우저의 뒤로 단추로 되돌아옵니다.
  * - 주소(?books=all)에 남으므로 책을 보고 돌아와도 보던 쪽이 그대로 열립니다.
- * - 넘어가는 종이는 화면을 찍어 돌리는 View Transitions 로 만듭니다. 지원하지 않거나 움직임을 줄인 화면에서는 바로 바뀝니다.
+ * - 말려 넘어가는 종이는 pageTurn.ts 가 그립니다. 움직임을 줄인 화면에서는 바로 바뀝니다.
+ * - 전체 보기는 서평 탭이 보이고 잠시 뒤에 미리 만들어 두어, 단추를 누른 순간 기다리지 않습니다.
  */
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, startTransition, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import SketchFrame from '@/components/sketch/SketchFrame';
+import { turnPage } from './pageTurn';
 import s from './reading.module.css';
 
 const Turn = createContext<() => void>(() => {});
@@ -16,6 +18,8 @@ const isOpen = () => new URLSearchParams(location.search).get('books') === 'all'
 
 export default function ReadingBook({ front, all }: { front: ReactNode; all: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [visit, setVisit] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const shown = useRef(open);
   const place = useRef(0); // 넘기기 전에 보던 세로 위치
@@ -24,23 +28,18 @@ export default function ReadingBook({ front, all }: { front: ReactNode; all: Rea
     const el = root.current;
     if (!el || shown.current === to) return;
     shown.current = to;
-    const page = document.documentElement;
-    const before = el.getBoundingClientRect().top;
     const apply = () => {
       if (to) place.current = window.scrollY;
       flushSync(() => setOpen(to));
       // 탭이 보이는 자리에서 새 장을 펼치고, 되돌아오면 보던 자리로 갑니다.
       const top = window.scrollY + el.getBoundingClientRect().top - 150;
       window.scrollTo({ top: to ? Math.min(window.scrollY, top) : place.current, behavior: 'instant' });
-      page.style.setProperty('--turn-from', `${before - el.getBoundingClientRect().top}px`);
     };
     // 다른 탭을 보고 있으면 넘기는 모습을 보여 줄 것이 없습니다.
-    if (!document.startViewTransition || calm() || !el.offsetParent) return apply();
-    page.dataset.turn = to ? 'next' : 'back';
-    document.startViewTransition(apply).finished.finally(() => {
-      delete page.dataset.turn;
-      page.style.removeProperty('--turn-from');
-    });
+    if (calm() || !el.offsetParent) apply();
+    else turnPage(to ? 1 : -1, el, apply);
+    // 닫은 전체 보기는 다음에 처음 모습으로 열립니다.
+    if (!to) setVisit((n) => n + 1);
   };
   const latest = useRef(flip);
   latest.current = flip;
@@ -53,6 +52,19 @@ export default function ReadingBook({ front, all }: { front: ReactNode; all: Rea
     const sync = () => latest.current(isOpen());
     window.addEventListener('popstate', sync);
     return () => window.removeEventListener('popstate', sync);
+  }, []);
+
+  useEffect(() => {
+    let wait: number | undefined;
+    const watch = new IntersectionObserver(([e]) => {
+      window.clearTimeout(wait);
+      if (e.isIntersecting) wait = window.setTimeout(() => startTransition(() => setReady(true)), 900);
+    });
+    watch.observe(root.current!);
+    return () => {
+      watch.disconnect();
+      window.clearTimeout(wait);
+    };
   }, []);
 
   const turn = () => {
@@ -72,7 +84,11 @@ export default function ReadingBook({ front, all }: { front: ReactNode; all: Rea
     <Turn.Provider value={turn}>
       <div className={s.book} ref={root} data-reading-book={open ? 'all' : 'front'}>
         <div hidden={open}>{front}</div>
-        {open && all}
+        {(open || ready) && (
+          <div key={visit} hidden={!open}>
+            {all}
+          </div>
+        )}
       </div>
     </Turn.Provider>
   );

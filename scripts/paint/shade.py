@@ -30,8 +30,8 @@ def shade(w, name, begin=False, end=False):
     press = np.zeros((H, w))
     # 위에서 아래로 조금씩 겹쳐 가며 오간 다섯 획. 시작과 끝은 획마다 들쭉날쭉합니다.
     for i in range(5):
-        mid = 12 + i * (H - 24) / 4 + drift(300) * 2 + drift(60) * 0.9
-        half = 8.2 + drift(160) * 0.9
+        mid = 12 + i * (H - 24) / 4 + (drift(300) * 2 + drift(60) * 0.9 if w > 200 else 0)
+        half = 8.2 + (drift(160) * 0.9 if w > 200 else 0)
         edge = np.clip((half - np.abs(y - mid)) / 4 + 0.5, 0, 1)
         if begin:
             edge = edge * np.clip((x - rng.uniform(3, 15)) / 7, 0, 1)
@@ -40,9 +40,13 @@ def shade(w, name, begin=False, end=False):
         stroke = edge * (0.72 + (0.08 * drift(140) if w > 200 else 0))
         press = np.maximum(press, stroke) + 0.34 * np.minimum(press, stroke)
     # 종이 결: 고운 알갱이가 먼저고, 획 방향으로 끌린 자국은 아주 조금만 섞습니다.
-    tooth = unit(noise(1.0, 0.9) + noise(3.2, 0.8) * 0.6 + (noise(7, 5) * 0.3 if w > 200 else 0))
+    tooth = unit(noise(0.9, 0.8) + noise(5, 0.8) * 0.9)
     cover = 1 / (1 + np.exp(-(press * 3.1 - 1.62 - tooth * 1.05) * 2.2))
-    alpha = np.where(press < 0.04, 0, cover * np.clip(press, 0, 1.1) * 0.58)
+    # 글자가 놓이는 가운데는 고르고 옅게 깔고, 글자를 비켜난 위아래 가장자리에만 거친 결을 진하게 남깁니다.
+    # 알갱이가 글자와 섞이면 획이 끊겨 보이므로, 가운데의 결은 명암 차이를 아주 작게 둡니다.
+    rim = np.clip((np.abs(y - H / 2) - H * 0.27) / (H * 0.2), 0, 1)
+    wash = np.clip(press * 2.2, 0, 1) * 0.94 * (0.265 + 0.075 * np.tanh(-tooth))
+    alpha = np.where(press < 0.04, 0, wash * (1 - rim) + cover * np.clip(press, 0, 1.1) * 0.5 * rim)
     out = np.zeros((H, w, 4), np.uint8)
     out[..., :3] = rgb
     out[..., 3] = np.clip(alpha * 255, 0, 255)
