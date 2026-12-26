@@ -24,7 +24,7 @@ export type Road = {
   spine: Set<string>;
 };
 
-const boxOf = (nodes: Node[]): Box => {
+export const boxOf = (nodes: Node[]): Box => {
   const x = Math.min(...nodes.map((n) => n.x));
   const y = Math.min(...nodes.map((n) => n.y));
   return { x, y, width: Math.max(...nodes.map((n) => n.x + n.width)) - x, height: Math.max(...nodes.map((n) => n.y + n.height)) - y };
@@ -64,7 +64,7 @@ export function readRoad({ nodes, edges }: Canvas): Road | undefined {
   return { stops, regions, at, depth, spine };
 }
 
-const NARROW = 880;
+export const NARROW = 880;
 
 /** 길 전체가 보이는 자리. 큰 개념만 맞춰 담습니다. 좁은 화면에서는 길의 처음 두세 개념부터 크게 보여 줍니다. */
 export function roadCamera(view: View, { stops }: Road): Camera {
@@ -79,7 +79,7 @@ export function roadCamera(view: View, { stops }: Road): Camera {
 }
 
 /** 한 구역이 화면에 차는 자리. 좁은 화면에서는 길목과 바로 이어진 카드가 잘리지 않는 자리입니다. */
-export function regionCamera(view: View, { box, near }: Region): Camera {
+export function regionCamera(view: View, { box, near }: Pick<Region, 'box' | 'near'>): Camera {
   const narrow = view.width <= NARROW;
   const [side, top, bottom] = narrow ? [20, 64, 96] : [72, 64, 108];
   const whole = Math.min((view.width - side * 2) / box.width, (view.height - top - bottom) / box.height);

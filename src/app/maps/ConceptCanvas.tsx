@@ -15,7 +15,8 @@ import ExecutionExample from './ExecutionExample';
 import ConceptCard from './ConceptCard';
 import type { Concept } from './concepts';
 import { innerLabels } from './sections';
-import { readRoad, regionAt, regionCamera, roadCamera, roadStyle, stopScale } from './road';
+import { NARROW, readRoad, regionAt, regionCamera, roadCamera, roadStyle, stopScale } from './road';
+import { studiedCards, studiedPlace, studiedStyle } from './studied';
 import s from './map.module.css';
 
 // 편집기는 주인이 편집을 누를 때만 받습니다. 방문자는 뷰어만 받습니다.
@@ -92,6 +93,9 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
   // ?practice 로 열면 저장하지 않는 연습 편집기를 띄웁니다. 초안도 따로 둡니다.
   const [practice, setPractice] = useState(false);
   useEffect(() => setPractice(new URLSearchParams(location.search).has('practice')), []);
+  // ?note 로 열면 그 노트에서 공부한 자리로 들어가고, 공부한 카드에 표시를 남깁니다.
+  const [studied, setStudied] = useState<Set<string>>(() => new Set());
+  useEffect(() => setStudied(studiedCards(concepts, location.search)), [concepts]);
   const draftKey = 'concept-map:v1:' + (practice ? id + ':practice' : id);
   const [hasDraft, setHasDraft] = useState(false);
   useEffect(() => {
@@ -153,6 +157,7 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
   const region = road && cam ? regionAt(cam.view, cam.camera, road) : undefined;
   const paint = useMemo(() => road && roadStyle(id, base, road, region), [road, id, base, region]);
   const inner = useMemo(() => innerLabels(id, base), [id, base]);
+  const marks = useMemo(() => studiedStyle(id, studied), [id, studied]);
   const opened = place >= 0 && !editing ? concepts![trail[place].id] : undefined;
   // 지도가 이미 다 보이면 작은 지도는 카드만 가리므로 숨깁니다.
   const whole =
@@ -305,7 +310,9 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
     if (!visited.current) {
       visited.current = true;
       const card = trail.find((n) => n.id === location.hash.slice(1));
+      const place = !card && studiedPlace(base, road, studiedCards(concepts, location.search), size.width <= NARROW);
       if (card) requestAnimationFrame(() => focusCard(card));
+      else if (place) requestAnimationFrame(() => glide(regionCamera(size, place), true));
     }
   }
 
@@ -468,7 +475,7 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
         data-road={editing ? undefined : road && (region === undefined ? 'far' : 'near')}
         style={road && cam ? ({ '--stop-scale': stopScale(cam.camera.k, road) } as CSSProperties) : undefined}
         onPointerDownCapture={() => cancelAnimationFrame(gliding.current)} onWheelCapture={() => cancelAnimationFrame(gliding.current)}>
-        {!editing && (paint || inner) && <style>{paint || inner}</style>}
+        {!editing && (paint || inner || marks) && <style>{(paint || inner) + marks}</style>}
         {editing ? (
           <MapEditor
             key={draftKey}
@@ -530,7 +537,7 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
           />
         )}
         {!editing && !opened && hint && trail.length > 0 && (!road || region !== undefined) && (
-          <p className={s.hint}>카드를 누르면 설명이 펼쳐져요</p>
+          <p className={s.hint}>{studied.size ? '파란 테두리가 이 노트에서 공부한 개념이에요' : '카드를 누르면 설명이 펼쳐져요'}</p>
         )}
         {opened && cam && (
           <ConceptCard

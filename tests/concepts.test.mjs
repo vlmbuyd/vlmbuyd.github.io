@@ -53,3 +53,22 @@ for (const file of files) {
     assert.deepEqual([...ids].filter((id) => !used.has(id)), [], '어느 지도에도 없는 설명');
   });
 }
+
+test('노트 번호가 붙은 지도 주소는 그 노트에서 공부한 구역을 연다', async () => {
+  const { studiedCards, studiedPlace } = await import('../src/app/maps/studied.ts');
+  const { readRoad } = await import('../src/app/maps/road.ts');
+  const concepts = Object.fromEntries(parseConcepts(fs.readFileSync(path.join(DIR, 'network.md'), 'utf8')).map((c) => [c.id, c]));
+  const read = (id) => JSON.parse(fs.readFileSync(`content/maps/${id}.canvas`, 'utf8'));
+  const [walk, words] = [read('http'), read('http-keywords')];
+  const at = (search) => studiedPlace(walk, readRoad(walk), studiedCards(concepts, search))?.region;
+  assert.equal(at('?note=http-05'), 'message');
+  assert.equal(at('?note=http-03,http-04'), 'url');
+  for (const none of ['', '?note=', '?note=http-0', '?note=http-99']) assert.equal(at(none), undefined, none);
+
+  const cards = studiedCards(concepts, '?note=http-05');
+  assert.ok(cards.has('method') && cards.has('status') && !cards.has('url'));
+  assert.equal(readRoad(words), undefined);
+  const { box } = studiedPlace(words, undefined, cards);
+  const inBox = (id) => { const n = words.nodes.find((n) => n.id === id); return n.x >= box.x && n.x + n.width <= box.x + box.width && n.y >= box.y && n.y + n.height <= box.y + box.height; };
+  assert.ok([...cards].every(inBox) && !inBox('dns'));
+});
