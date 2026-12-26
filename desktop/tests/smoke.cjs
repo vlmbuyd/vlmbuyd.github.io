@@ -163,6 +163,16 @@ app.once('browser-window-created', (_, win) => {
     await click('[aria-label="찾기 닫기"]');
     step('제목 아래 접어 두기');
 
+    await js(`${ed}.chain().focus('end').splitBlock().insertContent('칠할 말').run()`);
+    await js(`(() => { const e = ${ed}; const to = e.state.selection.to; e.commands.setTextSelection({ from: to - 4, to }); })()`);
+    await click('button[aria-label^="색연필로 칠하기"]');
+    await wait(`document.querySelector('.ProseMirror [data-hand="shade"]')?.innerText === '칠할 말'`);
+    // 질감 그림이 앱 안에 들어 있어 인터넷 없이도 보이는지 함께 봅니다.
+    await wait(`fetch(getComputedStyle(document.querySelector('.ProseMirror [data-hand="shade"]')).backgroundImage.match(/url\\("([^"]+shade\\.webp)"/)[1]).then(r => r.ok)`);
+    await js(`${ed}.commands.setTextSelection(1)`);
+    await shot('shade');
+    step('색연필로 칠하기');
+
     await js(`${ed}.chain().focus('end').splitBlock().run()`);
     await paste('https://example.com/a');
     await wait(`document.querySelector('#link-paste [data-choice="card"]')`);
