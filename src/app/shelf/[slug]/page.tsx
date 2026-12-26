@@ -252,7 +252,7 @@ type Part = { title: string; note?: string; art?: string };
 /** 부 안의 장 하나. 부로 묶을 때만 씁니다. */
 type Section = { title: string; items: Post[]; qa: QAItem[] };
 
-/** 부로 묶으면 노트 번호 대신 그 노트가 정리한 장("1장")을 적습니다. 한 장에 노트가 여럿이면 노트마다 적습니다. */
+/** 부로 묶으면 노트 번호 대신 그 노트가 정리한 장("1장")을 적습니다. */
 function chapterLabel(sections: Section[], p: Post) {
   const sec = sections.find((x) => x.items.includes(p));
   return sec ? (chapterName(sec.title) ?? sec.title) : '';
@@ -354,7 +354,7 @@ function NoteChapters({ posts, chapters, parts: books = [], color, talk, group =
 /** 새 형식(keywords)을 먼저 보고, 예전 글은 keyword 하나를 씁니다. */
 const keywordsOf = (p: Post) => (p.data.keywords.length ? p.data.keywords : p.data.keyword ? [p.data.keyword] : []);
 
-/** 같은 장을 정리한 노트가 이어지면 장 번호 사이를 연필 선으로 잇고, 가름선은 제목 아래에만 긋습니다. */
+/** 같은 장을 정리한 노트가 이어지면 장 번호는 첫 노트에만 적고, 그 아래로 연필 선을 내려 한 묶음으로 보여 줍니다. */
 function ChapterList({ posts, label }: { posts: Post[]; label?: (p: Post) => string }) {
   return (
     <ol>
@@ -366,7 +366,7 @@ function ChapterList({ posts, label }: { posts: Post[]; label?: (p: Post) => str
             </span>
           )}
           <Link href={`/posts/${p.id}`} className={s.chapter}>
-            <span className={clsx(s.chNum, label && s.chLabel, 'mono')}>{label ? label(p) : chapterNumber(p, i)}</span>
+            <span className={clsx(s.chNum, label && s.chLabel, 'mono')}>{!label ? chapterNumber(p, i) : i > 0 && label(p) === label(posts[i - 1]) ? <span className="sr-only">{label(p)}</span> : label(p)}</span>
             <span className={s.chMain}>
               <span className={s.chTitle}>{p.data.title}</span>
               <HashTags tags={keywordsOf(p)} label="키워드" size="sm" className={s.chKeywords} />

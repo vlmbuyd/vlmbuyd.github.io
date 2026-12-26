@@ -175,7 +175,7 @@
   font-size: 24px;
   white-space: nowrap;
 }
-/* 같은 장을 정리한 노트끼리 잇는 연필 선. 앞 노트의 장 번호 아래에서 다음 장 번호 위까지 내려옵니다. */
+/* 같은 장을 정리한 노트끼리 잇는 연필 선. 장 번호 아래에서 마지막 노트의 키워드 옆까지 내려옵니다. */
 .sameChapter {
   position: relative;
 }
@@ -183,12 +183,15 @@
   position: absolute;
   z-index: 1;
   top: 60px;
-  bottom: -20px;
+  bottom: -82px;
   left: 6px;
   width: 12px;
   pointer-events: none;
   --sketch-ink: #d9b26a;
   --sketch-width: 2.2;
+}
+.sameChapter + .sameChapter .chTie {
+  top: 82px;
 }
 .sameChapter .chapter {
   border-bottom-color: transparent;
