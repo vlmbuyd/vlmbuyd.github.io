@@ -70,7 +70,7 @@ export default function AllBooks({ volumes, insights, passages, intro }: Props) 
   return (
     <div className={s.all}>
       {/* 좁은 화면에서는 종이가 전체 폭이라 머리부터, 넓은 화면에서는 고르는 줄부터 비켜 줍니다. */}
-      <IntroDrop push={() => (matchMedia('(max-width: 1023px)').matches ? [head.current, rest.current] : [rest.current])}>{intro}</IntroDrop>
+      <IntroDrop push={() => (matchMedia('(max-width: 1199px)').matches ? [head.current, rest.current] : [rest.current])}>{intro}</IntroDrop>
       <div ref={head}>
         <TurnBack />
         <h2 className={s.title}>독서 기록</h2>

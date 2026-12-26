@@ -261,7 +261,7 @@
   z-index: 2;
   top: 0;
   right: 0;
-  width: min(660px, 100%);
+  width: 590px;
   height: 0;
   /* 탭 아래 연필 줄 위로는 보이지 않게 잘라, 종이가 줄 뒤에서 나오는 것처럼 보입니다. */
   clip-path: inset(0 -60px -3000px);
@@ -286,13 +286,13 @@
 }
 .sheetBody {
   position: relative;
-  padding: 34px 112px 40px 36px;
+  padding: 32px 44px 50px 32px;
   word-break: keep-all;
 }
 .sheetBody p {
   margin: 0;
   color: var(--text-2);
-  font-size: 15.5px;
+  font-size: 15px;
   line-height: 1.85;
 }
 .sheetBody p + p {
@@ -306,7 +306,7 @@
 }
 .reader {
   position: absolute;
-  right: 26px;
+  right: 6px;
   bottom: 7px;
 }
 /* 종이 끝에 댄 나무 살 */
@@ -405,10 +405,18 @@
   }
 }
 
-@media (max-width: 1023px) {
+/* 종이가 문장 옆에 나란히 내려올 만큼 넓은 화면. 책 이름이 길어도 종이에 가려지지 않게 폭을 남깁니다. */
+@media (min-width: 1200px) {
+  .insights {
+    max-width: calc(100% - 606px);
+  }
+}
+@media (max-width: 1199px) {
   .blind {
     width: 100%;
   }
+}
+@media (max-width: 1023px) {
   .year {
     grid-template-columns: minmax(0, 1fr);
     gap: 22px;
