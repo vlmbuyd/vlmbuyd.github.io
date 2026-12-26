@@ -275,9 +275,43 @@ Set-Cookie: sessionId=abc; HttpOnly; Secure; SameSite=Lax
 
 프리플라이트는 브라우저가 본 요청을 보내기 전에 OPTIONS로 보내는 확인 요청이다.
 
+## 스터디에서 나눈 논의
+
+> [!talk]
+> **PATCH의 1 올리기는 정해진 문법일까?**
+>
+> 나는 값을 1만큼 올리라고 보내는 명령형 문법이 따로 있다고 이해했다. 스터디원은 문법이 있다기보다 API를 그렇게 설계한 경우라고 설명했다. 몇을 늘릴지 보내는 API라면 두 번 보냈을 때 두 번 늘어나고, 최종 값을 보내는 API라면 몇 번을 보내도 같다.
+>
+> 그래서 `PATCH`의 멱등은 메서드가 아니라 설계에 달려 있다고 정리했다.
+
+> [!talk]
+> **서버가 삭제 요청을 받고 지우지 않아도 될까?**
+>
+> 책에는 서버가 클라이언트에게 알리지 않고 요청을 무시할 수 있다는 문장이 있다. 스터디원은 이 문장을 소프트 삭제와 연결해 설명했다. 하드 삭제는 DB에서 데이터를 지우고, 소프트 삭제는 데이터를 남긴 채 삭제됐다고 표시만 한다. 나중에 복구하거나 기록을 남겨야 할 때 쓴다.
+>
+> 표준도 `DELETE`를 URL과 리소스의 연결을 없애 달라는 요청으로 정의한다. 저장된 데이터까지 반드시 지우라는 뜻은 아니다.
+
+> [!talk]
+> **`TRACE`는 왜 막혀 있을까?**
+>
+> `HttpOnly` 쿠키는 자바스크립트로 읽을 수 없다. 그런데 `TRACE`는 서버가 받은 요청을 그대로 돌려주므로, 응답 본문에 쿠키나 인증 헤더가 담길 수 있다. 악성 스크립트가 이 응답을 읽으면 `HttpOnly`로 막아 둔 값까지 가져갈 수 있어서 브라우저와 서버가 막는다.
+
+> [!talk]
+> **조회 조건이 너무 길면 POST로 보내도 될까?**
+>
+> 검색 조건이 많아 URL이 길어지면 `POST` 본문에 조건을 담기도 한다. 하지만 `POST`만 봐서는 조회인지 변경인지 알 수 없다. `QUERY`는 본문에 조건을 담으면서도 안전하고 멱등한 조회라는 뜻을 분명히 하려고 만든 메서드다. 표준이 된 지 얼마 되지 않아서, 쓰기 전에 서버와 프록시가 지원하는지 확인해야 한다.
+
+> [!open]
+> **배포할 때 `502`가 잠깐 뜨는 까닭은 무엇일까?**
+>
+> 스터디에서는 배포하는 동안 뒤의 서버가 내려가 요청을 받지 못하기 때문이라고 추측했다. 끝나고 Nginx 코드를 확인해 보니 맞았다. Nginx는 뒤의 서버에 연결하지 못하거나 잘못된 응답을 받으면 `502`, 정해진 시간 안에 답을 받지 못하면 `504`를 돌려준다.
+>
+> 새 서버가 준비된 뒤에 요청을 넘기고 이전 서버를 내리면 줄일 수 있다. 우리 서비스는 어떤 순서로 배포하는지 확인해 볼 만하다.
+
 ## 출처
 
 - 책: 『HTTP 완벽 가이드』 3장 [3.3절](https://vlmbuyd.github.io/http-study/#u4)과 [3.4절부터 3.5절까지](https://vlmbuyd.github.io/http-study/#u5), 60~84쪽
-- 대화: Claude와 묻고 답한 내용을 정리
-- 참고: RFC 9110의 [안전한 메서드](https://httpwg.org/specs/rfc9110.html#safe.methods), [멱등한 메서드](https://httpwg.org/specs/rfc9110.html#idempotent.methods), [상태 코드](https://httpwg.org/specs/rfc9110.html#status.codes)
-- 참고: MDN의 [PATCH](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods/PATCH), [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS), [리다이렉션](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Redirections), [Cache-Control](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control)
+- 대화: Claude와 묻고 답한 내용과 스터디에서 나눈 논의를 정리
+- 참고: RFC 9110의 [안전한 메서드](https://httpwg.org/specs/rfc9110.html#safe.methods), [멱등한 메서드](https://httpwg.org/specs/rfc9110.html#idempotent.methods), [상태 코드](https://httpwg.org/specs/rfc9110.html#status.codes), [DELETE](https://httpwg.org/specs/rfc9110.html#DELETE)
+- 참고: MDN의 [QUERY](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods/QUERY), [PATCH](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods/PATCH), [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS), [리다이렉션](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Redirections), [Cache-Control](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control)
+- 참고: Nginx의 [ngx_http_upstream.c](https://github.com/nginx/nginx/blob/master/src/http/ngx_http_upstream.c)

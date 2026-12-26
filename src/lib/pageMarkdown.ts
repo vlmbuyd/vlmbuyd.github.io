@@ -90,7 +90,7 @@ export function markdownPieces(value: string, blocks = false): Piece[] {
 
       if ((token.type === 'text' && !token.tokens) || token.type === 'escape') {
         if (('escaped' in token && token.escaped) || /^@\d{4}\.\d{2}\.\d{2}$/.test(raw)) continue;
-        const marker = ctx.quote && raw.match(/^\[!(?:question|quote|tip|warning|note|conclusion|open)\]/i);
+        const marker = ctx.quote && raw.match(/^\[!(?:question|quote|tip|warning|note|conclusion|talk|open)\]/i);
         if (marker) start += marker[0].length;
         if (start >= end) continue;
         const text = token.type === 'escape' ? token.text : decodeEntities(value.slice(start, end));

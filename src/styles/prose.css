@@ -162,6 +162,9 @@
 .prose .callout-conclusion {
   --c: var(--writing-blue);
 }
+.prose .callout-talk {
+  --c: var(--writing-sage);
+}
 .prose .callout-open {
   --c: var(--writing-lavender);
   border-style: dashed;
