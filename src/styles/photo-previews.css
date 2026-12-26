@@ -1,7 +1,11 @@
 /* scripts/photo-previews.mjs 가 만드는 파일입니다. 직접 고치지 않습니다. */
-img[src="/archive/atlas/atlas-ai.webp"]{--preview:url(data:image/webp;base64,UklGRigAAABXRUJQVlA4IBwAAAAwAQCdASoQAAoAAwBWJaQAA3AA/vJ51LcFtSgA)}
-img[src="/archive/atlas/atlas-blog.webp"]{--preview:url(data:image/webp;base64,UklGRi4AAABXRUJQVlA4ICIAAABwAQCdASoQAAoAAwBWJaWR5AGIAAD+8zpCh20+GThsiAAA)}
-img[src="/archive/atlas/atlas-tour.webp"]{--preview:url(data:image/webp;base64,UklGRiYAAABXRUJQVlA4IBoAAAAwAQCdASoQAAoAAwBWJaQAA3AA/vKtmhAAAA==)}
+img[src="/archive/atlas/atlas-ai.webp"]{--preview:url(data:image/webp;base64,UklGRigAAABXRUJQVlA4IBwAAAAwAQCdASoQAAoAAwBWJaQAA3AA/vI1rtG9v0gA)}
+img[src="/archive/atlas/atlas-blog.webp"]{--preview:url(data:image/webp;base64,UklGRjAAAABXRUJQVlA4ICQAAABwAQCdASoQAAoAAwBWJaV2AAGIAAD+8zsn97ardrypD0wAAAA=)}
+img[src="/archive/atlas/atlas-export.webp"]{--preview:url(data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAADQAQCdASoQAAoAAwBWJZQAAujPr0OKAAD+7S4fWOpNuWWAnGF/K1NMMbhuKA4gSDQXx9vqGRWQrMLPTARba0AA)}
+img[src="/archive/atlas/atlas-line.webp"]{--preview:url(data:image/webp;base64,UklGRiwAAABXRUJQVlA4ICAAAABwAQCdASoQAAoAAwBWJaWR5AGIAAD+8rOmHjhrW4cAAA==)}
+img[src="/archive/atlas/atlas-section.webp"]{--preview:url(data:image/webp;base64,UklGRiwAAABXRUJQVlA4ICAAAAAwAQCdASoQAAoAAwBWJaQAA3AA/vIrIU2hrUHyTEQAAA==)}
+img[src="/archive/atlas/atlas-tidy.webp"]{--preview:url(data:image/webp;base64,UklGRiwAAABXRUJQVlA4ICAAAAAwAQCdASoQAAoAAwBWJaQAA3AA/vJvR8RGS/D0+nhgAA==)}
+img[src="/archive/atlas/atlas-write.webp"]{--preview:url(data:image/webp;base64,UklGRigAAABXRUJQVlA4IBwAAAAwAQCdASoQAAoAAwBWJaQAA3AA/vK5AecWuQAA)}
 img[src="/archive/falling/falling-home.webp"]{--preview:url(data:image/webp;base64,UklGRpIAAABXRUJQVlA4IIYAAACQBACdASoQACMAPtVYo00oJSMiNUgBABqJYwC4MCzQZg5iuxyfxTyDgAY+m6AA/u9obyp1nRLaA5Jj42JTrTvzirh/TpBcwpZIS4JzWUI2X8/Vw/lSpFph6omeeZrOdwNEitQRzzr04BxygWaWvd+YiwgMSCBvj65Ntvq6sOILH7+UyCAAAA==)}
 img[src="/archive/falling/picket.webp"]{--preview:url(data:image/webp;base64,UklGRoQAAABXRUJQVlA4IHgAAABQBACdASoQABMAPuleqE0pJSOiMAgBIB0JbACdMoKP+AjDNqWBngDuGI8AAMiMYVhmMuvOEsO4o7oJ5+YCEec8gHx+l5a2qILPjYARrcd9ZwqvME2KezPE+GFkrDZ1yVDCJoaJ/pw/ybdAUfTaztAYLfIYrw4AAAA=)}
 img[src="/archive/falling/thumbnail.webp"]{--preview:url(data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAACwAQCdASoQAAgAAwBWJZwAAupsJQzAAP7xulrIV60+okYCxk91d4rx/d71Aq0nUcilwpjTDvlCMRcAAAA=)}
@@ -37,12 +41,14 @@ img[src="/archive/ouch/ouch-home.webp"]{--preview:url(data:image/webp;base64,Ukl
 img[src="/archive/ouch/ouch-hospital.webp"]{--preview:url(data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAACQAwCdASoQACQAPulmq1CpJSOiqqgBIB0JQAAkiV4y9p8htdCAAP74k0uvyHrDRWU7RPoEHgeM9v3rYOCi5HtcvZ55YA9813vlM8iajEtSbnu/62Py4TigOsTmGxAzZSZU3mcNtSEAAA==)}
 img[src="/archive/ouch/ouch-interpret.webp"]{--preview:url(data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAABQBACdASoQACMAPulmq1ApJSOiqqgBIB0JZwDNwFzZvAZgdiLWGegdH6xgAP77Xk/S9kWx6tx37fsUM2AK1SfItVQrzaEDAz1oqilIFQsR6TEv3p7vFuIvfaqQAAAA)}
 img[src="/archive/ouch/ouch-login.webp"]{--preview:url(data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAABwBACdASoQACMAPtVWo00oJKMiNUgBABqJQBhqlW9AASyFMfJjmvduTZwDAAD+9MueTpvnZvLU6OvpWbpwdo05TjJDdvaCDms5o+d+V+Rm69KFkBkouWSv/C6JvsZ1mDtdrAAA)}
-img[src="/archive/plop/plop-dictation.webp"]{--preview:url(data:image/webp;base64,UklGRioAAABXRUJQVlA4IB4AAABQAQCdASoQAAkAAwBWJZwABAAAAP7y+izZt+HkAAA=)}
-img[src="/archive/plop/plop-mcp.webp"]{--preview:url(data:image/webp;base64,UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoQAA8AAwBWJZwAAucYSm60AAD+9CzfhBE0Ps3ftHh5PyrcBOeQGCbahAA=)}
-img[src="/archive/plop/plop-persona.webp"]{--preview:url(data:image/webp;base64,UklGRp4AAABXRUJQVlA4IJIAAAAwBACdASoQABsAPulgq00pJaQiMAgBIB0JYwC7AGmKE6GZnbLvfBnrtIAA/vxKycoCBJxipUBoLC8alw5f8QnYdCcRj4uQC7UFSQL9WnIBMc0e3w6zSnXkga26R5/NdAGdDfAWUoEZRZWTdUmUMyKVlgF+14c60ylwe+mZPBiRB6xmu2az2um/uhFlk2vGyLAAAA==)}
-img[src="/archive/plop/plop-schedule.webp"]{--preview:url(data:image/webp;base64,UklGRjAAAABXRUJQVlA4ICQAAACwAQCdASoQAAoAAwBWJZwAApz7riQAAP70RSxKJ1Xa3xLwAAA=)}
-img[src="/archive/plop/plop-tour.webp"]{--preview:url(data:image/webp;base64,UklGRj4AAABXRUJQVlA4IDIAAACwAQCdASoQAAoAAwBWJZwAAudl/u9AAP724WIGvMc9OKO7BMhKCcIHXJKLuK5DOBAAAA==)}
-img[src="/archive/plop/plop-views.webp"]{--preview:url(data:image/webp;base64,UklGRjAAAABXRUJQVlA4ICQAAABQAQCdASoQAAoAAwBWJZwABAAAAP7x8jJJhvyoArFYkS8AAAA=)}
+img[src="/archive/plop/plop-brief.webp"]{--preview:url(data:image/webp;base64,UklGRjgAAABXRUJQVlA4ICwAAACwAQCdASoQAAoAAwBWJZwAAp1OekQAAP71jCjdVxdB5iaXAb0RaOneedCgAA==)}
+img[src="/archive/plop/plop-dictation.webp"]{--preview:url(data:image/webp;base64,UklGRjAAAABXRUJQVlA4ICQAAABQAQCdASoQAAoAAwBWJZwABAAAAP7xYnxVZGvPSVSARKUkMAA=)}
+img[src="/archive/plop/plop-mcp.webp"]{--preview:url(data:image/webp;base64,UklGRjIAAABXRUJQVlA4ICYAAACwAQCdASoQAAoAAwBWJaQAAueIHntIAP70akm3o7QP7zrtBQAAAA==)}
+img[src="/archive/plop/plop-persona.webp"]{--preview:url(data:image/webp;base64,UklGRjwAAABXRUJQVlA4IDAAAACQAQCdASoQAAoAAwBWJZV2AU0A7KAA/vFnUsCbP/8TeutIL2LT6uVQ1IdWRarXgAA=)}
+img[src="/archive/plop/plop-plan.webp"]{--preview:url(data:image/webp;base64,UklGRjgAAABXRUJQVlA4ICwAAADQAQCdASoQAAoAAwBWJZQAAudLhu10AAD+9c3UZdaOct3Yl2xrxGUvsoAAAA==)}
+img[src="/archive/plop/plop-span.webp"]{--preview:url(data:image/webp;base64,UklGRjYAAABXRUJQVlA4ICoAAADwAQCdASoQAAoAAwBWJZwAAqH3qla4OAAA/vRFLFEGzC6U47l//o4AAAA=)}
+img[src="/archive/plop/plop-suggest.webp"]{--preview:url(data:image/webp;base64,UklGRjYAAABXRUJQVlA4ICoAAADQAQCdASoQAAoAAwBWJZwAAudh5GyTAAD+9p8wUWDVxaVT6LXodi/uAAA=)}
+img[src="/archive/plop/plop-talk.webp"]{--preview:url(data:image/webp;base64,UklGRjYAAABXRUJQVlA4ICoAAADQAQCdASoQAAoAAwBWJZwAAudmNNAEAAD+9EDpcjA0dgtjK8W218+FYAA=)}
 img[src="/archive/recipick/recipick-cook.webp"]{--preview:url(data:image/webp;base64,UklGRoIAAABXRUJQVlA4IHYAAADwAwCdASoQABsAPulkqU2pJaQiMAgBIB0JZgC3uGt/2DH5XAfnnHDgAP77cEFsfrOcf/Pgx6QbePRq83FtUiNxAj/KLcW32VQSjBqVgfqMVV11LYPSoFoYAPbtrxyT7dgBGp/DNN4+RhAp/u4kBI9IMuxDiAAA)}
 img[src="/archive/recipick/recipick-cover.webp"]{--preview:url(data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAAAQBACdASoQACIAPuFepk0opSOiNVgIARAcCWUAwNwX09WuAW5aXiyVAAD+8BE6OFx/zNQxoHysTqBE8TkM9IGwrN5RcG5b8BwkW5+O+D6jcXlOw+R/y3AEVgAh4AAA)}
 img[src="/archive/recipick/recipick-home.webp"]{--preview:url(data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAACQAwCdASoQABsAPulep00pJSOiMAgBIB0JYwC7AB5AfEvGbbLAAP7tpt8BbOwq02eAdP+j6T12hckmIRWNFI5pYwTBIaXl25bZR2ecwpS+3yjvniInYAAA)}
