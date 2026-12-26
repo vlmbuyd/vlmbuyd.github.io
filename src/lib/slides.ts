@@ -28,7 +28,7 @@ export function getDecks(): Deck[] {
 export const deckOf = (post: Post) => getDecks().find((d) => d.post.id === post.id);
 
 /** 화면에 보이는 글만 블로그의 표시(==밑줄==, `코드`)를 입혀 HTML 로 바꿉니다. */
-const PLAIN = new Set(['type', 'by', 'lang', 'memo', 'part', 'lost']);
+const PLAIN = new Set(['type', 'by', 'lang', 'memo', 'part', 'see', 'lost']);
 export async function inkSlide(slide: Slide): Promise<Slide> {
   const ink = async (value: unknown): Promise<unknown> => {
     if (typeof value === 'string') return renderInline(value);
@@ -41,3 +41,6 @@ export async function inkSlide(slide: Slide): Promise<Slide> {
   const { html } = await renderMarkdown('```' + slide.lang + '\n' + code.trimEnd() + '\n```');
   return { ...((await ink(rest)) as typeof slide), code: html };
 }
+
+/** 글 옆 카드에 띄울 슬라이드. 발표하며 볼 메모는 싣지 않습니다. */
+export const previewSlide = async (slide: Slide): Promise<Slide> => ({ ...(await inkSlide(slide)), memo: '' });

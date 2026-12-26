@@ -12,6 +12,8 @@ const base = {
   memo: z.string().min(1),
   /** 발표에서 지금 어디쯤인지 알려 주는 이름표. 이 차례대로 이야기합니다. */
   part: z.enum(PARTS).optional(),
+  /** 이 장과 이어지는 노트의 제목(## 이나 ###). 글과 나란히 볼 때 이 자리로 따라갑니다. */
+  see: z.string().optional(),
 };
 const title = short(28);
 /** 마지막에 나타나는 한 줄 */

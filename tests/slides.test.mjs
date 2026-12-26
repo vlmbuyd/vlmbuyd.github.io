@@ -16,6 +16,9 @@ test('슬라이드는 형식을 지키고 있는 공부 노트를 가리킨다',
     assert.ok(parsed.success, `${file}\n${parsed.error?.message}`);
     assert.ok(notes.has(data.post.split('/')[2].normalize('NFC')), `${file} 가 없는 노트를 가리킵니다: ${data.post}`);
     assert.doesNotMatch(JSON.stringify(data), /[·—]/, `${file} 에 쓰지 않기로 한 부호가 있습니다.`);
+    const source = fs.readdirSync('content/posts/study').find((f) => path.basename(f, '.md').normalize('NFC') === data.post.split('/')[2].normalize('NFC'));
+    const note = fs.readFileSync(path.join('content/posts/study', source), 'utf8');
+    for (const x of data.slides) if (x.see) assert.ok(new RegExp(`^#{2,3} ${x.see.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm').test(note), `${file} 의 see 가 노트에 없는 제목입니다: ${x.see}`);
     for (const x of data.slides) assert.ok((JSON.stringify(x).match(/==[^=]+==/g) ?? []).length <= 1, `${file}: 밑줄은 한 장에 한 곳까지만 긋습니다.`);
   }
 });

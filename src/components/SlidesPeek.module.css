@@ -1,0 +1,131 @@
+/* 발표 슬라이드 카드. 자리와 여닫는 움직임은 시리즈 카드(SeriesPeek.module.css)를 그대로 씁니다. */
+.sheets {
+  display: inline-block;
+  width: 24px;
+  margin-left: 5px;
+  vertical-align: -4px;
+  overflow: visible;
+  fill: var(--bg);
+  stroke: var(--text-3);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: url(#pencil-fine);
+}
+.sheets :is(.first, .second, .third) {
+  transform-box: fill-box;
+  transform-origin: 50% 130%;
+  transition: transform 460ms var(--spring), stroke var(--t-fast) var(--ease);
+}
+.second {
+  transform: translate(2.4px, -2.2px);
+}
+.third {
+  transform: translate(4.8px, -4.4px);
+}
+.ink {
+  fill: none;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  stroke-opacity: 0;
+  transition: stroke-dashoffset 200ms var(--ease), stroke-opacity 120ms;
+}
+.trigger:is(:hover, :focus-visible, [aria-expanded='true']) .first {
+  stroke: var(--accent);
+  transform: rotate(-9deg);
+}
+.trigger:is(:hover, :focus-visible, [aria-expanded='true']) .second {
+  transform: translate(2px, -1px) rotate(6deg);
+}
+.trigger:is(:hover, :focus-visible, [aria-expanded='true']) .third {
+  transform: translate(4px, -1px) rotate(21deg);
+}
+.trigger:is(:hover, :focus-visible, [aria-expanded='true']) .ink {
+  stroke-dashoffset: 0;
+  stroke-opacity: 1;
+  transition: stroke-dashoffset 620ms var(--ease) 160ms, stroke-opacity 100ms 160ms;
+}
+
+.sheet {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  filter: drop-shadow(0 18px 28px rgb(0 0 0 / 0.28));
+}
+.screen {
+  position: relative;
+  container-type: size;
+  aspect-ratio: 16 / 9;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--bg);
+  cursor: pointer;
+  user-select: none;
+}
+.pager {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: -4px;
+  font-size: 13px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.pager b {
+  color: var(--text);
+}
+.pager button {
+  min-width: 40px;
+  min-height: 34px;
+  color: var(--text-2);
+}
+.pager button:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+.way {
+  --sketch-fill: var(--surface);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  transition: color var(--t-fast) var(--ease);
+}
+.way > :is(svg:last-of-type, span:last-child) {
+  position: relative;
+}
+.way > svg:not([class]) {
+  flex: none;
+  width: 24px;
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil-fine);
+  transition: stroke var(--t-fast) var(--ease), scale 380ms var(--spring);
+}
+.way span {
+  display: grid;
+  line-height: 1.4;
+}
+.way b {
+  font-size: 14.5px;
+  font-weight: 650;
+}
+.way small {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.way:is(:hover, :focus-visible) {
+  --sketch-ink: var(--accent);
+  color: var(--accent);
+}
+.way:is(:hover, :focus-visible) > svg:not([class]) {
+  stroke: var(--accent);
+  scale: 1.12;
+}

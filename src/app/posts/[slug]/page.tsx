@@ -23,7 +23,8 @@ import { CATEGORY_META, DEFAULT_OPEN_GRAPH, REVIEW_KIND_LABEL } from '@/data/sit
 import { getPost, getPosts, getSeries, isNote, makeLinkResolver, postArt, readingMinutes, toSummary } from '@/lib/content';
 import { photoSize, renderMarkdown } from '@/lib/markdown';
 import { underlineImage } from '@/lib/handmark';
-import { deckOf } from '@/lib/slides';
+import { deckOf, previewSlide } from '@/lib/slides';
+import SlidesPeek from '@/components/SlidesPeek';
 import { chapterNumber, sharedChapter } from '@/lib/shelf';
 import { vars } from '@/lib/css';
 import { formatDate } from '@/lib/format';
@@ -63,7 +64,7 @@ export default async function PostPage({ params }: Params) {
   const { title, description, date, category, tags, review, spoiler, source, photo, velogThumbnail, logo } = post.data;
   const resolve = makeLinkResolver();
   // 벨로그처럼 문단 안의 한 줄 개행도 줄바꿈으로 보여 줍니다. 글쓴이가 엔터 한 번으로 나눈 줄이 한 줄로 붙지 않게 하려는 것입니다.
-  const { html, headings } = await renderMarkdown(post.body, { breaks: true, resolveLink: (href) => resolve(href).href ?? href });
+  const { html, headings } = await renderMarkdown(post.body, { breaks: true, parts: isNote(post), resolveLink: (href) => resolve(href).href ?? href });
   const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
   const minutes = readingMinutes(post.body);
   // 머리 그림은 바깥 카드와 같은 그림으로 두고, velog 썸네일은 본문 첫머리로 옮깁니다.
@@ -217,9 +218,7 @@ export default async function PostPage({ params }: Params) {
                   <div>
                     <dt>발표</dt>
                     <dd>
-                      <Link href={`/slides/${deck.id}`} data-ph="slides_link">
-                        <PencilUnderline seed={`slides:${deck.id}`}>슬라이드 {deck.slides.length}장</PencilUnderline>
-                      </Link>
+                      <SlidesPeek id={deck.id} slides={await Promise.all(deck.slides.map(previewSlide))} />
                     </dd>
                   </div>
                 )}
@@ -238,7 +237,7 @@ export default async function PostPage({ params }: Params) {
                 <img src={cover} {...photoSize(cover)} alt={title + ' 대표 이미지'} loading="lazy" decoding="async" />
               </figure>
             )}
-            {spoiler ? <SpoilerGate html={html} /> : <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />}
+            {spoiler ? <SpoilerGate html={html} /> : <div className={clsx('prose', note && 'study-parts')} dangerouslySetInnerHTML={{ __html: html }} />}
 
             <span data-read-end={post.id} aria-hidden="true" />
             {isReview && <span hidden data-visitors="post" />}

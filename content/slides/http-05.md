@@ -9,6 +9,7 @@ slides:
 
   - type: table
     part: 책에서 읽은 것
+    see: 책 내용 정리
     title: 요청하고 결과를 받는 말
     by: row
     head: [책에서, 하는 일]
@@ -20,6 +21,7 @@ slides:
 
   - type: compare
     part: 헷갈렸던 것
+    see: 안전한 메서드와 멱등한 메서드
     title: 안전과 멱등은 다르다
     left: { name: 안전, lines: [서버의 상태를 바꾸려 하지 않는다, '`GET` `HEAD` `OPTIONS`'] }
     right: { name: 멱등, lines: [여러 번 보내도 서버에 미치는 효과가 같다, '안전한 메서드와 `PUT` `DELETE`'] }
@@ -28,6 +30,7 @@ slides:
 
   - type: compare
     part: 헷갈렸던 것
+    see: PUT은 갈아 끼우고 PATCH는 고친다
     title: 나이만 보냈을 때
     note: '`{ name: "June", age: 25 }` 에 `{ age: 26 }` 을 보내면'
     left: { name: PUT, lines: [전체를 갈아 끼운다, '`{ age: 26 }`', 이름이 없어진다] }
@@ -36,6 +39,7 @@ slides:
 
   - type: table
     part: 헷갈렸던 것
+    see: PUT은 갈아 끼우고 PATCH는 고친다
     title: PATCH는 왜 멱등을 보장하지 않을까
     by: column
     head: [보낸 요청, 1번, 2번, 3번]
@@ -48,6 +52,7 @@ slides:
 
   - type: flow
     part: 인상적이었던 것
+    see: 응답이 안 오면 다시 보내도 될까
     title: 결제 버튼을 눌렀는데 응답이 없다
     from: 브라우저
     to: 서버
@@ -60,6 +65,7 @@ slides:
 
   - type: flow
     part: 인상적이었던 것
+    see: 응답이 안 오면 다시 보내도 될까
     title: 결제는 멱등 키로 구분한다
     from: 브라우저
     to: 서버
@@ -74,6 +80,7 @@ slides:
 
   - type: flow
     part: 더 파고든 것
+    see: POST를 보냈는데 OPTIONS가 먼저 나갈 때
     title: POST보다 먼저 나가는 OPTIONS
     from: my.com 화면
     to: api.com 서버
@@ -87,6 +94,7 @@ slides:
 
   - type: table
     part: 더 파고든 것
+    see: 상태 코드는 다음에 할 일을 알려 준다
     title: 헷갈리는 상태 코드
     by: row
     head: [코드, 뜻, 할 일]
@@ -100,6 +108,7 @@ slides:
 
   - type: talk
     part: 같이 이야기할 것
+    see: 내 말로 정리하면
     title: 같이 이야기해 보고 싶은 것
     questions:
       - 우리 서비스에서 두 번 처리되면 곤란한 요청은 무엇일까?
