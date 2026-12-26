@@ -2686,3 +2686,146 @@
 @media (pointer: coarse) {
   .editor :global(.photo-frame:not(.ProseMirror-selectednode)) [data-photo-grip] { pointer-events: none; }
 }
+
+/* ───────── 찾기, 제목 접어 두기, 기본 틀의 안내, 코드 블록 도구 ───────── */
+.editor :global(.ed-found) {
+  background: color-mix(in srgb, #ddb877 38%, transparent);
+  border-radius: 2px;
+}
+.editor :global(.ed-found.is-now) {
+  background: #ddb877;
+  color: #121110;
+}
+.editor :global(.ed-folded) {
+  display: none !important;
+}
+.editor :global(.ed-fold) {
+  margin-left: 10px;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text-3);
+  font: 500 12.5px/1.4 var(--font-sans);
+  letter-spacing: 0;
+  vertical-align: middle;
+  opacity: 0;
+  user-select: none;
+  transition: opacity var(--t-fast) var(--ease);
+}
+.editor :global(:is(h1, h2, h3, h4):hover .ed-fold),
+.editor :global(.ed-fold:is(.is-folded, :focus-visible)) {
+  opacity: 1;
+}
+.editor :global(.ed-fold:is(.is-folded, :hover)) {
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+@media (hover: none) {
+  .editor :global(.ed-fold) {
+    opacity: 1;
+  }
+}
+/* 앞의 것은 커서 뒤에 흐리게 깔리는 안내, 뒤의 것은 안내가 여러 줄일 때 그만큼 자리를 비워 두는 보이지 않는 사본입니다. */
+.editor :global(p.ed-guide)::before,
+.editor :global(p.ed-guide)::after,
+.editor :global(.ed-guide code)::before,
+.editor :global(.ed-guide code)::after {
+  content: var(--guide);
+  white-space: pre-wrap;
+}
+.editor :global(p.ed-guide)::after,
+.editor :global(.ed-guide code)::after {
+  display: block;
+  margin-top: -1lh;
+  visibility: hidden;
+}
+.editor :global(p.ed-guide)::before,
+.editor :global(.ed-guide code)::before {
+  float: left;
+  height: 0;
+  color: var(--text-3);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.fresh {
+  margin: 0 0 18px;
+  font-size: 13.5px;
+  color: var(--text-3);
+}
+.editor :global(.ed-code) {
+  position: relative;
+}
+.editor :global(.ed-code-bar) {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+  user-select: none;
+}
+.editor :global(.ed-code-bar :is(select, button)) {
+  height: 27px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--bg-soft);
+  color: var(--text-3);
+  font: 500 12.5px/1 var(--font-sans);
+  cursor: pointer;
+}
+.editor :global(.ed-code-bar select) {
+  max-width: 130px;
+}
+.editor :global(.ed-code-bar :is(select, button):is(:hover, :focus-visible)) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.editor :global(.ed-code pre) {
+  margin: 0;
+  padding-top: 38px;
+}
+.blockMenu {
+  width: 288px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-x: hidden;
+  max-height: calc(100dvh - 76px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.blockMenu hr {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.blockMenu :is(.menuRow, .turnGrid) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.blockMenu button {
+  white-space: nowrap;
+}
+.blockMenu small {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.previewTabs {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 14px 0 0;
+}
+.previewTabs button {
+  padding: 7px 16px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: none;
+  color: var(--text-3);
+  font-size: 14px;
+}
+.previewTabs button[aria-pressed='true'] {
+  border-color: var(--line-strong);
+  color: var(--text);
+}

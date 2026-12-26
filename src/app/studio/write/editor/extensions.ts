@@ -20,6 +20,10 @@ import type { Node as PMNode } from '@tiptap/pm/model';
 import { currentUnit, indentUnit, itemOfFirstParagraph, outdentUnit, turnItemTo, type TurnId } from './blocks';
 import { isMac } from './keys';
 import { boxColor, boxKind, boxSpec, boxView } from './boxView';
+import { FindInBody } from './find';
+import { Guides } from './guides';
+import { HeadingFold } from './fold';
+import { TableAlign } from './tableTools';
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -572,6 +576,7 @@ export function blogExtensions(opts: { placeholder?: string } = {}) {
     Placeholder.configure({
       includeChildren: false,
       placeholder: ({ node, pos }) => {
+        if (node.attrs.guide) return '';
         if (node.type.name === 'heading') return `제목 ${node.attrs.level}`;
         if (node.type.name === 'paragraph') return pos === 0 ? (opts.placeholder ?? "글을 쓰거나 '/' 를 눌러 블록 고르기") : "'/' 를 눌러 블록 고르기";
         return '';
@@ -595,6 +600,10 @@ export function blogExtensions(opts: { placeholder?: string } = {}) {
     TableRow,
     TableHeader,
     TableCell,
+    TableAlign,
+    Guides,
+    FindInBody,
+    HeadingFold,
     BlockCommands,
     IndentKeys,
     NotionKeys,

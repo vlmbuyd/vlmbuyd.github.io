@@ -9,6 +9,10 @@ import { seriesOf } from '../lib/place';
 import { kvGet, kvSet } from '../lib/store';
 import type { PostIndex } from '../Writer';
 
+/** 지금까지 읽은 글 목록. 편집기의 글 링크가 씁니다. */
+let known: PostIndex[] | null = null;
+export const knownPosts = () => known;
+
 const CACHE = 'desktop-post-index-v2';
 
 async function sync(previous: PostIndex[]) {
@@ -39,6 +43,7 @@ export type IndexState = { items: PostIndex[]; busy: boolean; message: string; f
 export function useIndex(built: PostIndex[]): IndexState {
   const owner = useOwner();
   const [items, setItems] = useState(built);
+  useEffect(() => { known = items; }, [items]);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState({ message: '', failed: false });
   const [version, bump] = useState(0);

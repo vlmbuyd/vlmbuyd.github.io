@@ -5,6 +5,7 @@
  * 쓸 때는 다시 읽었을 때 같은 HTML이 나오도록 필요한 곳만 \ 로 막습니다.
  * 편집기가 모르는 HTML 덩어리는 손대지 않고 원문 그대로 들고 다닙니다.
  */
+import { withoutGuides } from './templates';
 import { Marked, type Token, type Tokens } from 'marked';
 import type { JSONContent } from '@tiptap/core';
 import { blogInlineExtensions } from '@/lib/markdown-inline';
@@ -647,6 +648,6 @@ function children(nodes: JSONContent[] = [], topLevel = false) {
 }
 
 export function docToMarkdown(doc: JSONContent) {
-  const body = children(doc.content, true);
+  const body = children(withoutGuides(doc.content), true);
   return body ? body + '\n' : '';
 }

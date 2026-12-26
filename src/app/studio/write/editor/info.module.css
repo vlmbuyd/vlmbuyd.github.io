@@ -1,0 +1,194 @@
+/* 글 정보, 발행 전 확인, 카드 미리보기 */
+
+.info {
+  display: grid;
+}
+.row {
+  display: grid;
+  gap: 6px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.row h3 {
+  font: 600 14.5px/1.4 var(--font-sans);
+}
+.row > p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-3);
+  word-break: keep-all;
+}
+.value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+}
+.value > input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.4 var(--font-sans);
+}
+.value > .short {
+  flex: none;
+  width: 72px;
+}
+.value > .date {
+  flex: none;
+  width: 170px;
+  color-scheme: dark;
+}
+:global([data-theme='light']) .value > .date {
+  color-scheme: light;
+}
+.value > button,
+.photo button {
+  padding: 7px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: none;
+  color: var(--text);
+  font-size: 14px;
+}
+.value > button:hover,
+.photo button:hover:enabled {
+  background: var(--surface-2);
+}
+.photo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.photo img {
+  width: 64px;
+  height: 46px;
+  object-fit: cover;
+  border-radius: 7px;
+}
+.thumb {
+  width: 92px;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.colors {
+  display: flex;
+  gap: 7px;
+}
+.colors button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+}
+.colors button[aria-pressed='true'] {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.checks {
+  display: grid;
+  gap: 8px;
+}
+.checks > p {
+  font-size: 15px;
+  font-weight: 600;
+}
+.checks ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.checks li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.checks i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  font: 700 11px/1 var(--font-sans);
+  color: var(--text-2);
+}
+.checks [data-state='need'] i {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
+}
+.checks li > span {
+  flex: 1;
+  min-width: 0;
+}
+.checks b {
+  font-size: 14.5px;
+}
+.checks em {
+  margin-left: 8px;
+  font: 12.5px var(--font-sans);
+  color: var(--text-3);
+}
+.checks .need {
+  color: var(--text);
+  font-weight: 600;
+}
+.checks small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.checks li > button {
+  flex: none;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: none;
+  color: var(--text);
+  font-size: 13.5px;
+}
+.checks li > button:hover {
+  background: var(--surface-2);
+}
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 28px;
+  padding: 20px 20px 80px;
+}
+.cards figure {
+  width: min(330px, 100%);
+  margin: 0;
+}
+.cards figcaption {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+.cards > p {
+  flex-basis: 100%;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--text-3);
+}
+.card {
+  display: grid;
+  width: min(330px, 100%);
+}

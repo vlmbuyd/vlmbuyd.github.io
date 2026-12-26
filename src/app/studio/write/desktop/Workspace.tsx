@@ -33,12 +33,19 @@ import s from './workspace.module.css';
 
 /** 글 종류마다 화면의 틀이 달라서, 처음부터 그 틀로 열어 줍니다. */
 const KINDS: { label: string; hint: string; motif: string; preset?: Record<string, string> }[] = [
-  { label: '빈 페이지', hint: '올릴 자리는 나중에', motif: 'pencil' },
-  { label: '개발 글', hint: '목차와 코드', motif: 'braces', preset: { category: 'article' } },
-  { label: '회고', hint: '사진과 흐르는 글', motif: 'mug', preset: { category: 'journal' } },
-  { label: '학습 노트', hint: '콜아웃과 접기', motif: 'openbook', preset: { category: 'study' } },
-  { label: '감상평', hint: '포스터와 별점', motif: 'ticket', preset: { category: 'review', reviewKind: 'screen' } },
-  { label: '서평', hint: '표지와 밑줄', motif: 'books', preset: { category: 'review', reviewKind: 'book' } },
+  { label: '빈 페이지', hint: '자리는 나중에 정해요', motif: 'pencil' },
+  { label: '개발 글', hint: '문제와 해결, 코드', motif: 'braces', preset: { category: 'article' } },
+  { label: '회고', hint: '사진과 그날의 이야기', motif: 'mug', preset: { category: 'journal' } },
+  { label: '학습 노트', hint: '핵심 정리와 질문', motif: 'openbook', preset: { category: 'study' } },
+  { label: '감상평', hint: '영화, 애니, 드라마', motif: 'ticket', preset: { category: 'review', reviewKind: 'screen' } },
+  { label: '서평', hint: '책과 밑줄 그은 문장', motif: 'books', preset: { category: 'review', reviewKind: 'book' } },
+];
+
+/** 글 편집기가 아니라 블로그 화면에서 고치는 것들. 어디서 어떻게 쓰는지 한 줄로 알려 줍니다. */
+const ELSEWHERE: { label: string; how: string; to: string; button: string }[] = [
+  { label: '일기', how: '생각들 화면에서 날짜를 고르고 바로 써요. 제목은 비워 두어도 돼요.', to: '/diary/?write', button: '일기 쓰기' },
+  { label: '서재의 책', how: '서재에서 책을 열고, 오른쪽 아래 연필에서 이 페이지 고치기를 눌러요. 새 책은 저장소의 content/books 에 파일로 더해요.', to: '/shelf/', button: '서재 열기' },
+  { label: '프로젝트', how: '프로젝트를 열고, 오른쪽 아래 연필에서 이 페이지 고치기를 눌러요. 새 프로젝트는 저장소의 content/projects 에 파일로 더해요.', to: '/projects/', button: '프로젝트 열기' },
 ];
 
 type Props = {
@@ -261,6 +268,7 @@ export default function Workspace({ built, places, current, busy, error, onDraft
     ...pages.concat(editing).sort((a, b) => b.updatedAt - a.updatedAt).map((d): Entry => ({ id: d.id, icon: 'page', title: titleOf(d), hint: d.path ? '고치는 중' : '내 페이지', text: excerptOf(d), run: () => go(onDraft)(d) })),
     ...KINDS.map((k): Entry => ({ id: `new:${k.label}`, icon: 'plus', title: `새 ${k.label}`, hint: '만들기', run: () => void create(k.preset) })),
     ...index.items.filter((p) => p.path.startsWith('content/posts/')).map((p): Entry => ({ id: p.path, icon: 'page', title: p.title || p.slug, hint: '블로그 글', text: p.slug, run: () => go(onPost)(p.path) })),
+    { id: 'diary:write', icon: 'plus', title: '일기 쓰기', hint: '생각들', run: () => openSite('/diary/?write') },
     ...SCREENS.map((x): Entry => ({ id: x.to, icon: 'globe', title: x.label, hint: '블로그 화면', run: () => openSite(x.to) })),
     { id: 'chat', icon: 'chat', title: 'Claude와 이야기하기', run: openChat },
     { id: 'settings', icon: 'gear', title: '설정', run: () => setSheet('settings') },
@@ -341,6 +349,15 @@ export default function Workspace({ built, places, current, busy, error, onDraft
               ) : (
                 <p className={s.blank}>쓰던 페이지가 없어요. 노션에 있던 글은 <button type="button" className={w.linkBtn} onClick={() => setSheet('import')}>가져오기</button>로 옮길 수 있어요.</p>
               )}
+            </section>
+            <section>
+              <h2>글 말고 다른 것</h2>
+              <ul className={s.links} id="elsewhere">
+                {ELSEWHERE.map((x) => (
+                  <li key={x.label}><b>{x.label}</b><span>{x.how}</span><button type="button" className={w.ghost} onClick={() => openSite(x.to)}>{x.button}</button></li>
+                ))}
+              </ul>
+              {owner.status !== 'owner' && owner.status !== 'checking' && owner.status !== 'unknown' && <p className={s.blank}>GitHub를 연결해야 블로그 화면에 연필 단추가 나와요.</p>}
             </section>
             {!ready && owner.status !== 'checking' && owner.status !== 'unknown' && claude !== '확인 중' && (
               <section>

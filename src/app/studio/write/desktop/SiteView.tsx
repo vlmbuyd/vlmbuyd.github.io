@@ -54,6 +54,10 @@ export default function SiteView({ path, covered, onChat, onBack }: { path: { to
   try {
     here = state?.url ? decodeURI(new URL(state.url).pathname) : '';
   } catch {}
+  // 이 화면에서 무엇을 어떻게 고치는지. 연필 단추는 블로그 화면 오른쪽 아래에 있습니다.
+  const how = here.startsWith('/diary') ? '새 일기는 오른쪽 아래 연필에서 일기 쓰기를 눌러요.'
+    : here.startsWith('/posts/') && here.length > 8 && !here.startsWith('/posts/all') ? '글은 오른쪽 아래 연필에서 이 글 고치기를 누르면 편집기에서 열려요.'
+    : /^\/(shelf\/books|projects)\/./.test(here) || ['/', '/about/', '/shelf/', '/projects/', '/posts/', '/album/'].includes(here) ? '문구는 오른쪽 아래 연필에서 이 페이지 고치기를 눌러요.' : '';
   return (
     <section className={s.site} aria-label="블로그 화면">
       <header className={s.siteBar}>
@@ -64,6 +68,7 @@ export default function SiteView({ path, covered, onChat, onBack }: { path: { to
         <button type="button" className={s.icon} aria-label="Claude와 이야기하기" title={`Claude와 이야기하기 ${keyLabel('⌘⇧J')}`} onClick={onChat}><Icon name="chat" /></button>
         <button type="button" className={s.icon} aria-label="브라우저에서 열기" title="브라우저에서 열기" onClick={() => window.studio.site.go('browser')}><Icon name="out" /></button>
       </header>
+      {how && !state?.failed && <p className={s.siteHow}>{how}</p>}
       {state?.failed ? (
         <div className={s.siteFail}>
           <p>블로그를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>

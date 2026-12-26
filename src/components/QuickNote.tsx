@@ -37,6 +37,14 @@ function FloatingActions({ here, edit, write, from = here }: PageActions & { her
   const [editing, setEditing] = useState(false);
   const [composing, setComposing] = useState(false);
   const diary = /^\/diary(?:\/\d{4})?\/?$/.test(here);
+  // 앱의 '일기 쓰기' 는 /diary/?write 로 열어, 메뉴를 거치지 않고 일기 창부터 띄웁니다.
+  useEffect(() => {
+    const url = new URL(location.href);
+    if (!diary || !url.searchParams.has('write')) return;
+    url.searchParams.delete('write');
+    history.replaceState(history.state, '', url);
+    setComposing(true);
+  }, [diary]);
   const blank = writeHref({}, from);
   const canEdit = !edit && isPageEditable(here);
 

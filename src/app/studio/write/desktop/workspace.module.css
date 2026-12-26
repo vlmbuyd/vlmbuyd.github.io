@@ -397,9 +397,11 @@
   width: 100%;
   height: 100%;
   display: grid;
+  align-content: start;
   justify-items: start;
   gap: 2px;
   padding: var(--space-3);
+  word-break: keep-all;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: none;
@@ -463,10 +465,11 @@
 }
 .links li {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr) auto;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
   padding: 10px 8px;
+  word-break: keep-all;
   font-size: 14px;
 }
 .links li + li {
@@ -569,6 +572,13 @@
 }
 .wideOpen .siteBar {
   padding-left: 122px;
+}
+.siteHow {
+  flex: none;
+  padding: 7px 18px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--text-3);
 }
 .siteUrl {
   flex: 1;

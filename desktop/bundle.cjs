@@ -10,5 +10,6 @@ for (const file of ['_next/static', 'studio/write/index.html', 'favicon.ico', 'f
   fs.cpSync(path.join(root, file), path.join(ui, file), { recursive: true });
 }
 fs.mkdirSync(build, { recursive: true });
-sharp(path.join(root, 'apple-touch-icon.png')).resize(1024, 1024).toFile(path.join(build, 'icon.png'))
+// 앱 아이콘은 블로그 사이트의 아이콘과 따로 둡니다. icon.svg 를 고치면 icon.png 도 다시 만들어집니다.
+sharp(path.join(__dirname, 'icon/icon.svg')).resize(1024, 1024).png().toFile(path.join(build, 'icon.png'))
   .catch(error => { console.error(error); process.exitCode = 1; });

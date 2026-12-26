@@ -2,7 +2,7 @@
  * 코드 블록을 그리는 방법.
  * 언어가 sketch 인 블록은 블로그와 똑같은 손그림 도표를 위에 보여 주고, JSON 설계도는 접어 둡니다.
  * 커서가 블록 안으로 들어오거나 '설계도' 를 누르면 설계도가 펼쳐지고, 고치는 대로 그림이 다시 그려집니다.
- * 다른 언어는 원래 코드 블록(<pre><code>)과 똑같이 그립니다.
+ * 다른 언어는 원래 코드 블록 위에 언어 고르기와 복사 단추만 얹습니다(codeTools.ts).
  */
 import CodeBlock from '@tiptap/extension-code-block';
 import type { Editor } from '@tiptap/core';
@@ -10,32 +10,13 @@ import type { Node as PMNode } from '@tiptap/pm/model';
 import type { NodeView, ViewMutationRecord } from '@tiptap/pm/view';
 import { sketchBlockHtml } from '@/lib/visuals';
 import { MapCode, isMapBlock } from './mapView';
+import { PlainCode } from './codeTools';
 
 /** 편집기 밖(Edit.tsx)에서 본문 그림 창을 열 때 쓰는 이벤트 */
 export const SKETCH_EVENT = 'blog-writer:sketch';
 export type SketchEventDetail = { pos: number; source: string };
 
 const isSketch = (n: PMNode) => n.attrs.language === 'sketch';
-
-class PlainCode implements NodeView {
-  dom: HTMLElement;
-  contentDOM: HTMLElement;
-  constructor(private node: PMNode) {
-    this.dom = document.createElement('pre');
-    this.contentDOM = document.createElement('code');
-    this.setLang(node);
-    this.dom.append(this.contentDOM);
-  }
-  private setLang(node: PMNode) {
-    this.contentDOM.className = node.attrs.language ? `language-${node.attrs.language}` : '';
-  }
-  update(node: PMNode) {
-    if (node.type !== this.node.type || isSketch(node) || isMapBlock(node)) return false;
-    this.node = node;
-    this.setLang(node);
-    return true;
-  }
-}
 
 class SketchCode implements NodeView {
   dom: HTMLElement;
@@ -167,7 +148,7 @@ export const BlogCodeBlock = CodeBlock.extend({
         ? new SketchCode(node, editor, getPos as () => number | undefined)
         : isMapBlock(node)
           ? new MapCode(node, editor, getPos as () => number | undefined)
-          : new PlainCode(node);
+          : new PlainCode(node, editor, getPos as () => number | undefined, (n) => !isSketch(n) && !isMapBlock(n));
   },
 });
 

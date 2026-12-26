@@ -1,0 +1,233 @@
+/* 글 가까이에 붙는 도구들: 찾기 막대, 링크 붙여 넣기 메뉴, 표 도구, 글자 수. 색은 무채색으로 둡니다. */
+
+.find {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 32;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  width: min(460px, calc(100vw - 24px));
+  padding: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.2);
+  -webkit-app-region: no-drag;
+}
+.findRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.findRow input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: 14.5px/1.4 var(--font-sans);
+}
+.findRow output {
+  min-width: 52px;
+  font: 12.5px var(--font-mono);
+  text-align: center;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.findRow output:empty {
+  display: none;
+}
+.findRow button {
+  min-width: 30px;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text-2);
+  font: 600 13px/1 var(--font-sans);
+  white-space: nowrap;
+}
+.findRow button:hover:enabled,
+.findRow button:is([aria-pressed='true'], [aria-expanded='true']) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.findRow button:disabled {
+  opacity: 0.4;
+}
+
+.counts {
+  display: inline-flex;
+  gap: 9px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.linkPaste {
+  position: fixed;
+  z-index: 60;
+  width: min(290px, calc(100vw - 16px));
+  padding: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.2);
+}
+.linkPaste p {
+  padding: 8px 10px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.linkPaste button {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+}
+.linkPaste button[aria-selected='true'] {
+  background: var(--surface-2);
+}
+.linkPaste b {
+  font-size: 14px;
+  color: var(--text);
+}
+.linkPaste small {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+/* 표 도구는 글 칸을 기준으로 자리를 잡고, 단추만 눌립니다. */
+.tableHost {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+.tableHost button {
+  pointer-events: auto;
+}
+.colGrip,
+.rowGrip,
+.addCol,
+.addRow {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-2);
+  font: 600 12px/1 var(--font-sans);
+}
+.colGrip {
+  width: 34px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  letter-spacing: 1px;
+}
+.rowGrip {
+  width: 18px;
+  height: 30px;
+  transform: translate(-50%, -50%);
+}
+.addCol {
+  width: 20px;
+  margin-left: 5px;
+}
+.addRow {
+  height: 20px;
+  margin-top: 5px;
+}
+.addCol,
+.addRow {
+  opacity: 0.55;
+}
+.tableHost button:is(:hover, [aria-expanded='true'], :focus-visible) {
+  background: var(--surface-2);
+  color: var(--text);
+  opacity: 1;
+}
+.pop {
+  position: absolute;
+  z-index: 8;
+  display: grid;
+  width: 200px;
+  padding: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.2);
+  pointer-events: auto;
+}
+.pop button {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font-size: 14px;
+  text-align: left;
+}
+.pop button:disabled {
+  opacity: 0.35;
+  background: none;
+}
+.pop p {
+  padding: 6px 10px;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.pop .danger {
+  color: color-mix(in srgb, #e5484d 80%, var(--text));
+}
+.seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  margin-bottom: 4px;
+}
+.seg button {
+  text-align: center;
+  padding-inline: 4px;
+}
+.seg button[aria-pressed='true'] {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+@media (max-width: 1080px) {
+  .counts {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .findRow [aria-label='대소문자 맞추기'] {
+    display: none;
+  }
+}
+@media (hover: none) {
+  .findRow input {
+    font-size: 16px;
+  }
+  .colGrip {
+    width: 40px;
+    height: 24px;
+  }
+  .rowGrip {
+    width: 24px;
+    height: 36px;
+  }
+}

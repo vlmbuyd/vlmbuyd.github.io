@@ -5,11 +5,12 @@
  *   - 마우스가 올라간 줄에서 가장 안쪽 블록을 잡습니다. 줄 왼쪽 빈자리에 있어도 그 줄의 블록입니다.
  *   - 손잡이는 그 블록의 첫 줄 가운데, 목록 항목이면 글머리표 바로 앞에 붙습니다. 그래서 들여 쓴 만큼 함께 들어갑니다.
  *   - 끌면 놓일 자리에 파란 선이 그려집니다. 목록 항목 아래에서 오른쪽으로 끌면 선이 안으로 들어가고, 놓으면 하위로 들어갑니다.
- *   - 누르면 옮기기, 복제, 삭제, 바꾸기 메뉴. 목록 항목을 글이나 코드로 바꾸면 같은 들여쓰기에 남습니다.
+ *   - 누르면 종류 바꾸기, 위아래에 넣기, 복제, 옮기기, 삭제를 모은 메뉴. 목록 항목을 글이나 코드로 바꾸면 같은 들여쓰기에 남습니다.
  * 휴대폰에서는 손잡이를 누르면 메뉴가 열리고, 끌면 블록을 옮깁니다.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
+import type { Node as PMNode } from '@tiptap/pm/model';
 import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import clsx from 'clsx';
 import { BLOCKS } from './slash';
@@ -19,6 +20,7 @@ import { useDropdown } from './useDropdown';
 import { EDIT_BOX, isBox } from './boxView';
 import { bindBlockDrag } from './blockDrag';
 import { firstLineBox, isTurnId, turnItemTo, unitAtPoint, unitLeft } from './blocks';
+import { foldedAt, sectionOf, toggleFold, wrapSection } from './fold';
 import { keyLabel } from './keys';
 import s from '../write.module.css';
 
@@ -156,11 +158,13 @@ function Handle({ editor, onRevise }: Props) {
     });
   };
 
-  const addBelow = () => {
+  /** 위나 아래에 빈 블록을 넣고 바로 블록 고르기 메뉴를 엽니다. */
+  const add = (where: 'above' | 'below') => {
+    setMenuOpen(false);
     if (!target) return;
     const node = editor.state.doc.nodeAt(target.pos);
     if (!node) return;
-    const at = target.pos + node.nodeSize;
+    const at = where === 'above' ? target.pos : target.pos + node.nodeSize;
     const para = node.type.name === 'listItem' ? editor.schema.nodes.listItem.create(null, editor.schema.nodes.paragraph.create()) : editor.schema.nodes.paragraph.create();
     const tr = editor.state.tr.insert(at, para);
     tr.setSelection(TextSelection.near(tr.doc.resolve(at + (node.type.name === 'listItem' ? 2 : 1))));
@@ -168,10 +172,34 @@ function Handle({ editor, onRevise }: Props) {
     editor.chain().focus().insertContent('/').run();
   };
 
+  /** 상자를 벗기고 안의 글만 남깁니다. 접기 블록의 제목은 제목 블록으로 살립니다. */
+  const unwrap = (pos: number, box: PMNode) => {
+    const { schema, doc } = editor.state;
+    const title = String(box.attrs.title ?? box.attrs.label ?? '').trim();
+    const text = title ? schema.text(title) : null;
+    const head = text && (box.type.name === 'accordion' ? schema.nodes.heading.create({ level: 3 }, text) : schema.nodes.paragraph.create(null, text));
+    const content = head ? box.content.addToStart(head) : box.content;
+    const $pos = doc.resolve(pos);
+    if (!$pos.parent.canReplace($pos.index(), $pos.index() + 1, content)) return;
+    const tr = editor.state.tr.replaceWith(pos, pos + box.nodeSize, content);
+    editor.view.dispatch(tr.setSelection(TextSelection.near(tr.doc.resolve(pos + 1))).scrollIntoView());
+    editor.view.focus();
+  };
+
+  // 화면 아래에서 열면 메뉴가 잘리지 않게 그만큼 올립니다.
+  useLayoutEffect(() => {
+    const el = dropdown.ref.current;
+    if (!dropdown.shown || !el) return;
+    el.style.marginTop = '';
+    const over = el.getBoundingClientRect().top + el.offsetHeight - innerHeight + 16;
+    if (over > 0) el.style.marginTop = `${-Math.min(over, el.getBoundingClientRect().top - 64)}px`;
+  }, [dropdown.shown, dropdown.ref, target]);
+
   if (!target) return <div ref={wrap} className={s.handleHost} />;
   const menuNode = dropdown.shown && target.pos < editor.state.doc.content.size ? editor.state.doc.nodeAt(target.pos) : null;
   const box = isBox(menuNode);
   const canTurn = menuNode && !box && menuNode.type.name !== 'table';
+  const section = menuNode?.type.name === 'heading' ? sectionOf(editor.state.doc, target.pos) : null;
   return (
     <div ref={wrap} className={s.handleHost}>
       <div
@@ -180,7 +208,7 @@ function Handle({ editor, onRevise }: Props) {
         onMouseDown={(e) => e.preventDefault()}
         data-block-handle=""
       >
-        <button type="button" className={s.handleBtn} aria-label="아래에 블록 더하기" title="아래에 블록 더하기" onClick={addBelow}>
+        <button type="button" className={s.handleBtn} aria-label="아래에 블록 더하기" title="아래에 블록 더하기" onClick={() => add('below')}>
           +
         </button>
         <button
@@ -199,33 +227,9 @@ function Handle({ editor, onRevise }: Props) {
         <>
           {menuOpen && <div className={s.scrim} onClick={() => setMenuOpen(false)} />}
           <div ref={dropdown.ref} inert={!menuOpen} className={s.blockMenu} style={{ top: target.top + 16, left: Math.max(0, target.left) }} role="menu" onMouseDown={(e) => e.preventDefault()}>
-            <div className={s.menuRow}>
-              <button type="button" role="menuitem" onClick={() => run(() => editor.commands.moveBlock(-1))}>
-                ↑ 위로 <kbd>{keyLabel('⌘⇧↑')}</kbd>
-              </button>
-              <button type="button" role="menuitem" onClick={() => run(() => editor.commands.moveBlock(1))}>
-                ↓ 아래로 <kbd>{keyLabel('⌘⇧↓')}</kbd>
-              </button>
-            </div>
-            <button type="button" role="menuitem" onClick={() => run(() => editor.commands.duplicateBlock())}>
-              복제 <kbd>{keyLabel('⌘D')}</kbd>
-            </button>
-            {box ? (
-              <button type="button" role="menuitem" onClick={() => {
-                setMenuOpen(false);
-                editor.view.dom.dispatchEvent(new CustomEvent(EDIT_BOX, { detail: target.pos }));
-              }}>{menuNode?.type.name === 'blockquote' ? '인용문 색상 바꾸기' : '제목과 색상 바꾸기'}</button>
-            ) : (
-              <button type="button" role="menuitem" onClick={() => run(onRevise)}>
-                이 블록 퇴고 <kbd>{keyLabel('⌘J')}</kbd>
-              </button>
-            )}
-            <button type="button" role="menuitem" className={s.danger} onClick={() => run(() => editor.commands.deleteBlock())}>
-              삭제
-            </button>
             {canTurn && (
               <>
-                <p className={s.menuLabel}>바꾸기</p>
+                <p className={s.menuLabel}>종류 바꾸기</p>
                 <div className={s.turnGrid}>
                   {BLOCKS.filter((b) => TURN_INTO.includes(b.id)).map((b) => (
                     <button key={b.id} type="button" role="menuitem" className={clsx(s.turn)} title={b.label} onClick={() => turn(b)}>
@@ -234,8 +238,57 @@ function Handle({ editor, onRevise }: Props) {
                     </button>
                   ))}
                 </div>
+                <hr />
               </>
             )}
+            {box && menuNode && (
+              <>
+                <button type="button" role="menuitem" onClick={() => {
+                  setMenuOpen(false);
+                  editor.view.dom.dispatchEvent(new CustomEvent(EDIT_BOX, { detail: target.pos }));
+                }}>{menuNode.type.name === 'blockquote' ? '색 바꾸기' : '제목과 색 바꾸기'}</button>
+                <button type="button" role="menuitem" onClick={() => (setMenuOpen(false), unwrap(target.pos, menuNode))}>상자 풀고 글만 남기기</button>
+                <hr />
+              </>
+            )}
+            {!!section?.count && (
+              <>
+                <button type="button" role="menuitem" title="편집 화면에서만 접혀요. 발행된 글에는 펼쳐져 보여요" onClick={() => (setMenuOpen(false), toggleFold(editor.view, target.pos))}>
+                  {foldedAt(editor.state, target.pos) ? '아래 내용 펼치기' : '아래 내용 접어 두기'} <small>쓰는 동안만</small>
+                </button>
+                <button type="button" role="menuitem" title="발행된 글에서도 눌러서 펼치는 상자가 돼요" onClick={() => run(() => {
+                  const tr = wrapSection(editor.state, target.pos);
+                  if (tr) editor.view.dispatch(tr);
+                  editor.view.focus();
+                })}>
+                  접기 블록으로 묶기 <small>글에서도 접혀요</small>
+                </button>
+                <hr />
+              </>
+            )}
+            <div className={s.menuRow}>
+              <button type="button" role="menuitem" onClick={() => add('above')}>위에 넣기</button>
+              <button type="button" role="menuitem" onClick={() => add('below')}>아래에 넣기</button>
+            </div>
+            <div className={s.menuRow}>
+              <button type="button" role="menuitem" title={keyLabel('⌘⇧↑')} onClick={() => run(() => editor.commands.moveBlock(-1))}>
+                위로 옮기기
+              </button>
+              <button type="button" role="menuitem" title={keyLabel('⌘⇧↓')} onClick={() => run(() => editor.commands.moveBlock(1))}>
+                아래로 옮기기
+              </button>
+            </div>
+            <button type="button" role="menuitem" onClick={() => run(() => editor.commands.duplicateBlock())}>
+              복제 <kbd>{keyLabel('⌘D')}</kbd>
+            </button>
+            {!box && (
+              <button type="button" role="menuitem" onClick={() => run(onRevise)}>
+                이 블록 퇴고 <kbd>{keyLabel('⌘J')}</kbd>
+              </button>
+            )}
+            <button type="button" role="menuitem" className={s.danger} onClick={() => run(() => editor.commands.deleteBlock())}>
+              삭제
+            </button>
           </div>
         </>
       )}

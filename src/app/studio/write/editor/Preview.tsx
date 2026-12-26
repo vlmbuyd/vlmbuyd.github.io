@@ -8,11 +8,15 @@
 import HashTags from '@/components/HashTags';
 import SpoilerGate from '@/components/SpoilerGate';
 import { useEffect, useRef, useState } from 'react';
+import Thumbnail from '@/components/Thumbnail';
+import type { Art } from '@/lib/art';
+import { journalPhotoStyle } from '@/lib/journalPhoto';
+import { readFields } from '../lib/fields';
+import CardPreview from './CardPreview';
 import clsx from 'clsx';
 import DOMPurify from 'dompurify';
 import PluckLine from '@/components/PluckLine';
 import { CATEGORY_META } from '@/data/site';
-import { artFor } from '@/lib/art';
 import { underlineImage } from '@/lib/handmark';
 import { formatDate } from '@/lib/format';
 import { vars } from '@/lib/css';
@@ -34,7 +38,11 @@ export function minutesOf(body: string) {
   return Math.max(1, Math.round(text.replace(/\s+/g, '').length / 500));
 }
 
-export default function Preview({ meta, body, slug }: { meta: Meta; body: string; slug: string }) {
+/** 창을 닫았다 열어도 마지막에 보던 쪽에서 시작합니다. */
+let lastTab: 'post' | 'card' = 'post';
+
+export default function Preview({ meta, body, slug, art, series }: { meta: Meta; body: string; slug: string; art: Art; series?: string }) {
+  const [tab, setTab] = useState(lastTab);
   const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState('');
   const box = useRef<HTMLDivElement>(null);
@@ -87,17 +95,24 @@ export default function Preview({ meta, body, slug }: { meta: Meta; body: string
       else if (img.dataset.draftImage || src.startsWith(DRAFT_IMAGE)) img.classList.add(s.missing);
     });
     return attachPhotoReader(el);
-  }, [html, slug, meta.spoiler]);
+  }, [html, slug, meta.spoiler, tab]);
 
   const date = meta.date ? new Date(meta.date) : new Date();
   const isReview = meta.category === 'review';
-  const photo = useReviewPhoto(isReview ? meta.photo : undefined);
+  const photo = useReviewPhoto(isReview || meta.category === 'journal' ? meta.photo : undefined);
+  const { keywords } = readFields(meta.extra);
   return (
     <article className={s.preview} aria-label="미리보기">
+      <div className={s.previewTabs} role="group" aria-label="미리 볼 화면">
+        {([['post', '글 화면'], ['card', '목록 카드']] as const).map(([id, label]) => (
+          <button key={id} type="button" id={`preview-${id}`} aria-pressed={tab === id} onClick={() => setTab((lastTab = id))}>{label}</button>
+        ))}
+      </div>
+      {tab === 'card' ? <CardPreview meta={meta} slug={slug} art={art} /> : <>
       {isReview ? (
         <ReviewHero
           id={slug || 'draft'}
-          art={artFor({ seed: slug || 'draft', kind: meta.category, look: 'night', motif: meta.motif, color: meta.color, tags: [...meta.tags, meta.title] })}
+          art={art}
           title={meta.title || '제목 없음'}
           description={meta.description}
           date={date}
@@ -113,6 +128,16 @@ export default function Preview({ meta, body, slug }: { meta: Meta; body: string
             </div>
             <h1 className={post.title}>{meta.title || '제목 없음'}</h1>
             {meta.description && <p className={clsx(post.desc, 'muted')}>{meta.description}</p>}
+            {parts && <p className={clsx(post.noteTag, 'hand')}>공부하다 끄적인 것들</p>}
+            {keywords.length > 0 && <div className={post.keyword}><HashTags tags={keywords} label="키워드" /></div>}
+          </div>
+          <div className={clsx(post.art, !photo && post.bareArt, 'boil-on-hover')}>
+            {photo ? (
+              <figure className={post.photo} style={journalPhotoStyle(photo)}>
+                <span className={post.tape} aria-hidden="true" />
+                <img src={photo} alt="" />
+              </figure>
+            ) : <Thumbnail art={art} shape="wide" bare />}
           </div>
         </header>
       )}
@@ -133,6 +158,7 @@ export default function Preview({ meta, body, slug }: { meta: Meta; body: string
                 <dt>읽는 시간</dt>
                 <dd>{minutesOf(body)}분</dd>
               </div>
+              {series && <div><dt>시리즈</dt><dd>{series}</dd></div>}
             </dl>
             {meta.tags.length > 0 && (
               <HashTags tags={meta.tags} size="sm" className={post.tags} />
@@ -149,6 +175,7 @@ export default function Preview({ meta, body, slug }: { meta: Meta; body: string
           )}
         </div>
       </div>
+      </>}
     </article>
   );
 }

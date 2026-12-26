@@ -29,6 +29,7 @@ if (process.isMainFrame && location.protocol === 'yuwol:' && location.host === '
       remove: id => ipcRenderer.invoke('studio:vault-remove', id),
       open: () => ipcRenderer.invoke('studio:vault-open'),
     },
+    link: (url, withImage) => ipcRenderer.invoke('studio:link', url, withImage),
     version: () => ipcRenderer.invoke('studio:version'),
     update: () => ipcRenderer.invoke('studio:update'),
     install: () => ipcRenderer.invoke('studio:update-install'),

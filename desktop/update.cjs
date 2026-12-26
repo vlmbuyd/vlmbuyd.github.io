@@ -13,6 +13,9 @@ const MANIFEST = `${RELEASES}/latest/download/update.json`;
 const APP_ID = 'io.github.vlmbuyd.studio';
 /** 앱 바로 옆에 둡니다. 같은 디스크라서 이름만 바꿔 한 번에 갈아 끼울 수 있습니다. */
 const WORK = '.blog-update';
+/** 앱 파일의 지금 이름과 예전 이름. 0.4.7까지는 Blog.app 이었습니다. */
+const NAME = '6log.app';
+const OLD = 'Blog.app';
 const STALLED = 20_000;
 
 const parts = version => version.split('.').map(Number);
@@ -57,7 +60,7 @@ function bundleOf(exec, platform = process.platform) {
   const bundle = platform === 'darwin' && /^(.+\.app)\/Contents\/MacOS\/[^/]+$/.exec(exec)?.[1];
   if (!bundle) throw new Error('설치한 Mac 앱에서만 업데이트할 수 있어요.');
   // 내려받은 자리에서 바로 열면 Mac이 앱을 읽기만 되는 임시 자리로 옮겨 엽니다.
-  if (bundle.includes('/AppTranslocation/') || bundle.startsWith('/Volumes/')) throw new Error('Blog를 응용 프로그램 폴더로 옮긴 뒤 다시 눌러 주세요.');
+  if (bundle.includes('/AppTranslocation/') || bundle.startsWith('/Volumes/')) throw new Error('6log를 응용 프로그램 폴더로 옮긴 뒤 다시 눌러 주세요.');
   return bundle;
 }
 
@@ -94,13 +97,18 @@ async function download(file, to, get, progress) {
   }
 }
 
+const plist = async (app, key) => (await run('/usr/bin/plutil', ['-extract', key, 'raw', '-o', '-', path.join(app, 'Contents/Info.plist')])).stdout.trim();
+const inspect = async app => ({ id: await plist(app, 'CFBundleIdentifier'), version: await plist(app, 'CFBundleShortVersionString') });
+
 /** 압축을 풀고, 서명이 온전한 그 버전의 우리 앱인지 봅니다. */
 async function unpack(zip, dir, version) {
   await run('/usr/bin/ditto', ['-x', '-k', zip, dir]);
-  const app = path.join(dir, 'Blog.app');
-  const plist = async key => (await run('/usr/bin/plutil', ['-extract', key, 'raw', '-o', '-', path.join(app, 'Contents/Info.plist')])).stdout.trim();
+  // 0.4.7까지의 앱이 Blog.app 만 찾아서, 업데이트용 zip 안에서는 계속 그 이름을 씁니다(relay.cjs).
+  const app = [NAME, OLD].map(name => path.join(dir, name)).find(file => fs.existsSync(file));
+  if (!app) throw new Error('missing');
   await run('/usr/bin/codesign', ['--verify', '--deep', '--strict', app]);
-  if ((await plist('CFBundleIdentifier')) !== APP_ID || (await plist('CFBundleShortVersionString')) !== version) throw new Error('mismatch');
+  const info = await inspect(app);
+  if (info.id !== APP_ID || info.version !== version) throw new Error('mismatch');
   return app;
 }
 
@@ -139,9 +147,44 @@ function swap({ bundle, next, previous }) {
   }
 }
 
-/** 지금 앱이 완전히 꺼진 뒤 새 앱을 엽니다. */
-function reopen(bundle, pid = process.pid) {
-  spawn('/bin/sh', ['-c', 'n=0; while /bin/kill -0 "$1" 2>/dev/null && [ $n -lt 150 ]; do /bin/sleep 0.2; n=$((n+1)); done; /usr/bin/open "$2"', 'sh', String(pid), bundle], { detached: true, stdio: 'ignore' }).unref();
+/** 이름을 바꾸지 못해 예전 이름 그대로 다시 켤 때 붙입니다. 켜질 때마다 다시 바꾸려 들지 않게 합니다. */
+const KEEP = '--keep-name';
+/** 지금 앱이 완전히 꺼진 뒤 새 앱을 엽니다. from 이 있으면 그 앱의 이름을 먼저 바꿉니다. 켜져 있는 앱의 이름을 바꾸면 앱이 딸린 프로세스를 찾지 못해 멈출 수 있습니다. */
+const REOPEN = `n=0; while /bin/kill -0 "$1" 2>/dev/null && [ $n -lt 150 ]; do /bin/sleep 0.2; n=$((n+1)); done
+[ -z "$3" ] || { [ ! -e "$2" ] && /bin/mv "$3" "$2"; } || exec /usr/bin/open "$3" --args ${KEEP}
+exec /usr/bin/open "$2"`;
+function reopen(bundle, { from = '', pid = process.pid } = {}) {
+  spawn('/bin/sh', ['-c', REOPEN, 'sh', String(pid), bundle, from], { detached: true, stdio: 'ignore' }).unref();
 }
 
-Object.assign(exports, { check, pick, bundleOf, prepare, unpack, swap, reopen, clear });
+/**
+ * 앱 파일 이름을 6log.app 하나로 맞춥니다. 다시 켜야 하면 새 자리(now)와, 이름을 바꿀 지금 앱(from)을 돌려줍니다.
+ * - Blog.app 으로 켜졌으면 이름을 바꿉니다. 0.4.7이 업데이트한 새 앱은 예전 이름 자리에 놓이기 때문입니다.
+ * - 6log.app 옆에 예전 Blog.app 이 남아 있으면 휴지통으로 보냅니다.
+ * 예전 이름으로 독에 고정해 둔 자리도 새 이름으로 바꿉니다(dock.cjs).
+ * 우리 앱(앱 ID가 같은 것)만 건드리고, 하지 못하면 쓰던 이름 그대로 계속 씁니다.
+ */
+async function settle(exec, { version, trash, repin, look = inspect, platform = process.platform, args = process.argv }) {
+  let bundle;
+  try { bundle = bundleOf(exec, platform); } catch { return null; }
+  const here = path.basename(bundle);
+  const [now, old] = [NAME, OLD].map(name => path.join(path.dirname(bundle), name));
+  const other = here === OLD ? now : here === NAME ? old : '';
+  if (!other || (here === OLD && args.includes(KEEP))) return null;
+  const twin = fs.existsSync(other) ? await look(other) : null;
+  if (twin && twin.id !== APP_ID) return null;
+  if (here === NAME) {
+    if (twin) await trash(old);
+    await repin?.(old, now);
+    return null;
+  }
+  if (twin && !newer(version, twin.version)) {
+    await trash(bundle);
+    return { now };
+  }
+  fs.accessSync(path.dirname(bundle), fs.constants.W_OK);
+  if (twin) await trash(now);
+  return { now, from: bundle };
+}
+
+Object.assign(exports, { REOPEN, KEEP, settle, check, pick, bundleOf, prepare, unpack, swap, reopen, clear });

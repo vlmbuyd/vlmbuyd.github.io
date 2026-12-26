@@ -5,6 +5,8 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { page, site, SESSION, isEditor, localFile, githubRoute, siteRoute } = require('./access.cjs');
 const claude = require('./claude.cjs');
+const link = require('./link.cjs');
+const dock = require('./dock.cjs');
 const menu = require('./menu.cjs');
 const { createSite } = require('./site.cjs');
 const update = require('./update.cjs');
@@ -20,6 +22,9 @@ let secret = '';
 let staged = null;
 let updating = false;
 const pending = new Map();
+// package.json 의 productName('블로그')은 사람 눈에 보이지 않는 이름입니다. 초안이 든 폴더와 토큰을 푸는 키체인 열쇠가
+// 이 이름으로 묶여 있어 그대로 둡니다. 보이는 이름은 build.productName(6log)이 정합니다.
+app.setAboutPanelOptions({ applicationName: '6log', applicationVersion: app.getVersion(), copyright: '' });
 // 이름을 바꾸기 전에 쓴 초안과 설정은 기존 프로필에서 계속 읽습니다.
 const previousProfile = path.join(app.getPath('appData'), 'Yuwol Studio');
 if (app.isPackaged && fs.existsSync(previousProfile)) {
@@ -106,6 +111,7 @@ function installBridge() {
     fs.mkdirSync(vaultPath(), { recursive: true });
     return shell.openPath(vaultPath());
   });
+  handle('link', (url, withImage) => link.info(String(url), withImage === true));
   handle('version', () => app.getVersion());
   const ways = [fetch, net.fetch, fetch];
   handle('update', () => update.check(app.getVersion(), ways));
@@ -158,7 +164,7 @@ function createWindow() {
   const seen = Number.isFinite(last.x) && screen.getAllDisplays().some(({ workArea: a }) => last.x < a.x + a.width - 80 && last.x + last.width > a.x + 80 && last.y >= a.y - 10 && last.y < a.y + a.height - 80);
   win = new BrowserWindow({
     width: 1360, height: 900, ...(seen ? { x: last.x, y: last.y, width: last.width, height: last.height } : {}),
-    minWidth: 860, minHeight: 580, show: false, title: '블로그', backgroundColor: '#121110',
+    minWidth: 860, minHeight: 580, show: false, title: '6log', backgroundColor: '#121110',
     titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 16, y: 18 },
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
@@ -219,7 +225,15 @@ else {
     if (win?.isMinimized()) win.restore();
     win?.show();
   });
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
+    // 예전 이름(Blog.app)으로 켜졌으면 6log.app 으로 바꾸고 다시 켭니다.
+    if (app.isPackaged) {
+      const moved = await update.settle(process.execPath, { version: app.getVersion(), trash: file => shell.trashItem(file), repin: dock.repin }).catch(error => console.error('앱 이름을 바꾸지 못했습니다.', error));
+      if (moved) {
+        update.reopen(moved.now, { from: moved.from });
+        return app.exit(0);
+      }
+    }
     if (fs.existsSync(tokenPath)) {
       try { secret = safeStorage.decryptString(fs.readFileSync(tokenPath)); } catch {}
     }
@@ -240,7 +254,7 @@ else {
         update.reopen(bundle);
       } catch {
         void update.clear(bundle).catch(() => {});
-        dialog.showMessageBoxSync({ message: '새 버전으로 바꾸지 못했어요.', detail: '쓰던 앱은 그대로예요. 시스템 설정의 개인정보 보호 및 보안에서 앱 관리를 열어 Blog를 허용한 뒤 다시 눌러 주세요.', buttons: ['확인'] });
+        dialog.showMessageBoxSync({ message: '새 버전으로 바꾸지 못했어요.', detail: '쓰던 앱은 그대로예요. 시스템 설정의 개인정보 보호 및 보안에서 앱 관리를 열어 6log를 허용한 뒤 다시 눌러 주세요.', buttons: ['확인'] });
         staged = null;
         return createWindow();
       }

@@ -32,6 +32,8 @@ declare global {
         remove(id: string): Promise<void>;
         open(): Promise<string>;
       };
+      /** 붙여 넣은 주소의 제목, 설명, 미리보기 그림 */
+      link(url: string, withImage: boolean): Promise<{ error: string } | { title: string; description: string; site: string; image?: { type: string; bytes: Uint8Array } }>;
       version(): Promise<string>;
       update(): Promise<Release | null>;
       /** 새 버전을 확인해 받고, 저장한 뒤 바꿔 끼워 다시 켭니다. */

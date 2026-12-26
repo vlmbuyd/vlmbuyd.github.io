@@ -50,7 +50,7 @@ function DesktopSettings() {
         <h3>보관함</h3>
         <p className={s.hint}>쓰는 글의 마크다운 사본을 문서 폴더의 블로그 보관함에 남겨요. 앱이 없어도 열어 볼 수 있어요.</p>
         <div className={s.row}><button type="button" onClick={() => void window.studio.vault.open()}>폴더 열기</button></div>
-        {version && <p className={s.hint}>블로그 앱 {version} 버전</p>}
+        {version && <p className={s.hint}>6log {version} 버전</p>}
       </section>
     </>
   );

@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import vault from '../vault.cjs';
 import update from '../update.cjs';
+import dock from '../dock.cjs';
 import { EMPTY_TREE, grow, inside, move, toggleFavorite } from '../../src/app/studio/write/desktop/tree.ts';
 import { planImport } from '../../src/app/studio/write/desktop/importPages.ts';
 import { search } from '../../src/app/studio/write/desktop/search.ts';
@@ -111,7 +113,7 @@ test('지금 판보다 새 앱만 알리고, 받을 곳은 이 저장소로 정�
 });
 
 test('업데이트는 설치한 앱에서만 한다', () => {
-  assert.equal(update.bundleOf('/Applications/Blog.app/Contents/MacOS/Blog', 'darwin'), '/Applications/Blog.app');
+  assert.equal(update.bundleOf('/Applications/6log.app/Contents/MacOS/6log', 'darwin'), '/Applications/6log.app');
   for (const exec of ['/Volumes/Blog/Blog.app/Contents/MacOS/Blog', '/private/var/folders/x/AppTranslocation/y/d/Blog.app/Contents/MacOS/Blog']) assert.throws(() => update.bundleOf(exec, 'darwin'), /응용 프로그램 폴더/);
   assert.throws(() => update.bundleOf('/usr/bin/electron', 'linux'), /설치한 Mac 앱/);
 });
@@ -155,6 +157,81 @@ test('받은 앱이 다르면 지금 앱을 그대로 두고, 맞으면 바꿔 �
   assert.deepEqual(fs.readdirSync(dir), ['Blog.app']);
 });
 
+test('예전 이름의 앱은 6log 하나로 합치고, 다른 앱은 건드리지 않는다', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'settle-'));
+  t.after(() => fs.rmSync(root, { recursive: true }));
+  /** 폴더에 앱을 놓고 켠 뒤, 남은 앱과 휴지통에 간 앱을 돌려줍니다. */
+  // 이름은 앱이 꺼진 뒤 셸이 바꾸므로, 그 셸도 함께 돌려 봅니다. open 만 열 자리를 적는 가짜로 바꿉니다.
+  const opened = path.join(root, 'opened');
+  const opener = path.join(root, 'open');
+  fs.writeFileSync(opener, `#!/bin/sh\necho "$@" > "${opened}"\n`, { mode: 0o755 });
+  const reopen = ({ now, from = '' }) => {
+    execFileSync('/bin/sh', ['-c', update.REOPEN.replaceAll('/usr/bin/open', opener), 'sh', '999999', now, from]);
+    return fs.readFileSync(opened, 'utf8').trim();
+  };
+  const play = async (apps, open, { version = '0.5.0', id = 'io.github.vlmbuyd.studio' } = {}) => {
+    const dir = fs.mkdtempSync(path.join(root, 'apps-'));
+    for (const [name, v] of Object.entries(apps)) (fs.mkdirSync(path.join(dir, name)), fs.writeFileSync(path.join(dir, name, 'v'), v));
+    const trashed = [];
+    const read = (file) => fs.readFileSync(path.join(file, 'v'), 'utf8');
+    const moved = await update.settle(path.join(dir, open, 'Contents/MacOS/6log'), {
+      version, platform: 'darwin',
+      look: async (file) => ({ id, version: read(file) }),
+      trash: async (file) => (trashed.push(read(file)), fs.rmSync(file, { recursive: true })),
+    });
+    if (moved) assert.equal(reopen(moved), moved.now);
+    return { left: Object.fromEntries(fs.readdirSync(dir).map((name) => [name, read(path.join(dir, name))])), trashed, moved: moved && path.basename(moved.now) };
+  };
+  assert.deepEqual(await play({ 'Blog.app': '0.5.0' }, 'Blog.app'), { left: { '6log.app': '0.5.0' }, trashed: [], moved: '6log.app' });
+  assert.deepEqual(await play({ 'Blog.app': '0.4.7', '6log.app': '0.5.0' }, '6log.app'), { left: { '6log.app': '0.5.0' }, trashed: ['0.4.7'], moved: null });
+  assert.deepEqual(await play({ 'Blog.app': '0.5.0', '6log.app': '0.4.9' }, 'Blog.app'), { left: { '6log.app': '0.5.0' }, trashed: ['0.4.9'], moved: '6log.app' });
+  assert.deepEqual(await play({ 'Blog.app': '0.5.0', '6log.app': '0.5.1' }, 'Blog.app'), { left: { '6log.app': '0.5.1' }, trashed: ['0.5.0'], moved: '6log.app' });
+  assert.deepEqual(await play({ '6log.app': '0.5.0' }, '6log.app'), { left: { '6log.app': '0.5.0' }, trashed: [], moved: null });
+  assert.deepEqual(await play({ '내 앱.app': '0.5.0', 'Blog.app': '0.4.7' }, '내 앱.app'), { left: { '내 앱.app': '0.5.0', 'Blog.app': '0.4.7' }, trashed: [], moved: null });
+  assert.deepEqual(await play({ 'Blog.app': '3', '6log.app': '0.5.0' }, '6log.app', { id: 'com.other' }), { left: { 'Blog.app': '3', '6log.app': '0.5.0' }, trashed: [], moved: null });
+
+  // 이름을 바꾸지 못하면 예전 이름으로 다시 켜고, 그때는 다시 바꾸려 들지 않습니다.
+  const dir = fs.mkdtempSync(path.join(root, 'stuck-'));
+  const [now, from] = ['6log.app', 'Blog.app'].map((name) => path.join(dir, name));
+  for (const app of [now, from]) fs.mkdirSync(app);
+  assert.equal(reopen({ now, from }), `${from} --args ${update.KEEP}`);
+  assert.deepEqual(fs.readdirSync(dir).sort(), ['6log.app', 'Blog.app']);
+  assert.equal(await update.settle(path.join(from, 'Contents/MacOS/6log'), { version: '0.5.0', platform: 'darwin', args: ['6log', update.KEEP] }), null);
+});
+
+test('독에 고정한 예전 자리만 새 이름으로 바꾼다', async () => {
+  const { repin } = dock;
+  const play = async (urls) => {
+    const list = urls.map((url) => ({ url }));
+    const calls = [];
+    const exec = async (cmd, args) => {
+      calls.push(path.basename(cmd) + ' ' + args[0]);
+      if (args[0] === 'read') return { stdout: list.map((x) => x.url).join('\n') };
+      if (args[0] !== '-c') return { stdout: '' };
+      const [, verb, i, rest = '', value] = /^(\w+) :persistent-apps:(\d+)(\S*) ?(.*)$/.exec(args[1]);
+      if (!list[i]) throw new Error('none');
+      if (verb === 'Print' && rest.endsWith('_CFURLString') && !list[i].url) throw new Error('none');
+      if (verb === 'Delete' && !rest) list.splice(i, 1);
+      if (verb === 'Set' && rest.endsWith('_CFURLString')) list[i].url = value;
+      return { stdout: verb === 'Print' ? list[i].url || 'spacer-tile' : '' };
+    };
+    const done = await repin('/Applications/Blog.app', '/Applications/6log.app', exec);
+    return { done, urls: list.map((x) => x.url), restarted: calls.includes('killall -KILL') };
+  };
+  const [old, now, other] = ['Blog', '6log', 'Notes'].map((n) => `file:///Applications/${n}.app/`);
+  assert.deepEqual(await play([other, '', old, other]), { done: true, urls: [other, '', now, other], restarted: true });
+  assert.deepEqual(await play([old, now]), { done: true, urls: [now], restarted: true });
+  assert.deepEqual(await play([other, now]), { done: false, urls: [other, now], restarted: false });
+});
+
+test('업데이트용 zip 에는 0.4.7까지의 앱이 찾는 이름으로 담는다', () => {
+  const read = (name) => fs.readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
+  assert.match(read('relay.cjs'), /path\.join\(work, 'Blog\.app'\)/);
+  const { productName, build, scripts } = JSON.parse(read('package.json'));
+  assert.deepEqual([productName, build.productName, build.appId], ['블로그', '6log', 'io.github.vlmbuyd.studio']);
+  assert.match(scripts.bundle, /relay\.cjs/);
+});
+
 test('앱의 버전마다 바뀐 점이 적혀 있다', () => {
   const read = (name) => fs.readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
   const { version } = JSON.parse(read('package.json'));
@@ -162,7 +239,7 @@ test('앱의 버전마다 바뀐 점이 적혀 있다', () => {
   assert.match(read('CHANGELOG.md'), new RegExp(`^## ${version.replaceAll('.', '\\.')}$`, 'm'));
 });
 
-test('Mac 앱의 파일 이름은 영어다. 한글이면 켜지자마자 꺼진다', () => {
+test('Mac 앱의 파일 이름은 영문과 숫자다. 한글이면 켜지자마자 꺼진다', () => {
   const { build } = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  assert.match(build.productName, /^[A-Za-z ]+$/);
+  assert.match(build.productName, /^[A-Za-z0-9 ]+$/);
 });

@@ -9,7 +9,7 @@ import { desktop, quickUpdate } from '@/lib/desktop';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import clsx from 'clsx';
-import { EditorContent, useEditor } from '@tiptap/react';
+import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import type { EditorView } from '@tiptap/pm/view';
 import type { Slice } from '@tiptap/pm/model';
 import { TextSelection } from '@tiptap/pm/state';
@@ -27,10 +27,17 @@ import { journalPhotoStyle } from '@/lib/journalPhoto';
 import ReviewHero from '../../posts/[slug]/ReviewHero';
 import post from '../../posts/[slug]/post.module.css';
 import { blogExtensions } from './editor/extensions';
-import { isSlashOpen, SlashCommand, SlashMenu } from './editor/slash';
+import { isSlashOpen, PostLink, SlashCommand, SlashMenu } from './editor/slash';
 import BlockHandle from './editor/BlockHandle';
 import { useDropdown } from './editor/useDropdown';
 import PhotoTools from './editor/PhotoTools';
+import TableBar from './editor/TableBar';
+import FindBar, { type FindOpen } from './editor/FindBar';
+import LinkPaste, { type Pasted } from './editor/LinkPaste';
+import Counts from './editor/Counts';
+import InfoSheet, { orderPatch } from './editor/InfoSheet';
+import CardPreview from './editor/CardPreview';
+import PublishCheck, { type Check } from './editor/PublishCheck';
 import { BubbleBar, MobileBar } from './editor/Toolbars';
 import RevisePanel, { type ReviseRun } from './editor/RevisePanel';
 import AssistPanel from './editor/AssistPanel';
@@ -62,6 +69,11 @@ import { draftImageIds, storeImage } from './lib/images';
 import { ConflictError, fetchPost, publish, saveRepoDraft } from './lib/publish';
 import { liveAfterEdit, waitForLive } from '@/lib/waitForLive';
 import { slugify } from './lib/slug';
+import { oneUrl } from './lib/linkInfo';
+import { emptyDoc, hasGuides, templateFor } from './lib/templates';
+import { DOODLES } from '@/lib/doodles';
+import { knownPosts } from './desktop/useIndex';
+import type { PostIndex } from './Writer';
 import { keptPages } from './desktop/tree';
 import { cachedSkill, lint, modeFor, type Finding, type Mode, type Skill } from './lib/skill';
 import { revise, parseReviseReply, reviseRequestText, readSetting, API_KEY, MODEL_KEY, MODELS, ReviseError } from './lib/revise';
@@ -100,8 +112,11 @@ function costOf(model: string, u: Usage) {
   return usd < 0.01 ? '$0.01 미만' : `$${usd.toFixed(2)}`;
 }
 
+/** 기본 틀이 달라지는 갈래. 서평과 감상평은 분류가 같아도 틀이 다릅니다. */
+const templateId = (m: Meta) => (m.category === 'review' ? reviewLabel(m.review) : m.category);
+
 type SaveState = { kind: 'saved'; at: number } | { kind: 'saving' } | { kind: 'error'; message: string };
-type Panel = null | 'revise' | 'settings' | 'preview' | 'history' | 'source' | 'publish' | 'help' | 'thumb' | 'sketch' | 'place' | 'saved';
+type Panel = null | 'info' | 'revise' | 'settings' | 'preview' | 'history' | 'source' | 'publish' | 'help' | 'thumb' | 'sketch' | 'place' | 'saved';
 type PublishState =
   | { phase: 'idle' }
   | { phase: 'running'; step: string }
@@ -120,6 +135,7 @@ export default function Edit({
   onOpen,
   backLabel = '← 글 목록',
   places = [],
+  posts = [],
 }: {
   initial: Draft;
   onBack: () => void;
@@ -127,6 +143,8 @@ export default function Edit({
   onOpen?: (d: Draft) => void;
   backLabel?: string;
   places?: Place[];
+  /** 글 링크에서 고를 글 목록 */
+  posts?: PostIndex[];
 }) {
   const draft = useRef<Draft>(initial);
   const [meta, setMetaState] = useState<Meta>(() => readMeta(initial.frontMatter));
@@ -146,6 +164,9 @@ export default function Edit({
   const [run, setRun] = useState<ReviseRun>({ phase: 'idle' });
   const [findings, setFindings] = useState<Finding[] | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
+  const [find, setFind] = useState<FindOpen | null>(null);
+  const [pasted, setPasted] = useState<Pasted | null>(null);
+  const closePasted = useCallback(() => setPasted(null), []);
   const [toast, setToast] = useState('');
   const [twoTabs, setTwoTabs] = useState(false);
   const abort = useRef<AbortController | null>(null);
@@ -158,6 +179,26 @@ export default function Edit({
   useEffect(() => {
     cachedSkill().then((k) => k && setSkill(k));
   }, []);
+
+  // 앱은 방금 발행한 글까지 든 새 목록을 쓰고, 웹은 빌드할 때의 목록을 씁니다.
+  const postsRef = useRef(posts);
+  postsRef.current = posts;
+  const allPosts = useCallback(() => ((desktop && knownPosts()) || postsRef.current).filter((p) => p.path !== draft.current.path), []);
+
+  // 새로 그린 낙서는 발행 전이라 블로그의 모음에 아직 없습니다. 이 화면에서만 먼저 보이게 합니다.
+  const doodle = draft.current.doodle;
+  if (doodle) DOODLES[doodle.name] ??= doodle.entry.strokes;
+
+  // 채울 칸으로 옮겨 갔다가, 끝나면 오던 창으로 돌아갑니다.
+  const returnTo = useRef<Panel>(null);
+  const goPanel = (to: Panel, back: Panel = null) => {
+    returnTo.current = back;
+    setPanel(to);
+  };
+  const leavePanel = () => {
+    setPanel(returnTo.current);
+    returnTo.current = null;
+  };
 
   const flash = (msg: string) => {
     setToast(msg);
@@ -229,7 +270,20 @@ export default function Edit({
       setSlugState(slugRef.current);
     }
     if (patch.category) setMode(modeFor(patch.category));
+    if (patch.category || patch.review) layTemplate();
     schedule();
+  };
+
+  /** 아직 아무것도 쓰지 않은 새 글이면 고른 종류의 기본 틀로 바꿉니다. 한 글자라도 썼으면 건드리지 않습니다. */
+  const laidFor = useRef(initial.unplaced ? '' : templateId(meta));
+  const layTemplate = () => {
+    const ed = editorRef.current;
+    const id = templateId(metaRef.current);
+    if (!ed || draft.current.path || draft.current.repoDraft || id === laidFor.current) return;
+    const doc = ed.getJSON();
+    if (docToMarkdown(doc) || (laidFor.current && !hasGuides(doc.content))) return;
+    laidFor.current = id;
+    ed.commands.setContent(templateFor(metaRef.current));
   };
 
   /* ── 어디에 올릴까 ── */
@@ -454,7 +508,7 @@ export default function Edit({
   const editor = useEditor(
     {
       immediatelyRender: false,
-      extensions: [...blogExtensions(), SlashCommand.configure({ onImage: () => fileInput.current?.click(), onSketch: () => openSketchRef.current(), onMap: () => insertMapRef.current(), onMapAI: () => openMapAIRef.current(), onHelp: () => setPanel('help') }), Revision],
+      extensions: [...blogExtensions(), SlashCommand.configure({ onImage: () => fileInput.current?.click(), onSketch: () => openSketchRef.current(), onMap: () => insertMapRef.current(), onMapAI: () => openMapAIRef.current(), onHelp: () => setPanel('help') }), PostLink.configure({ posts: allPosts }), Revision],
       content: initialDoc,
       editorProps: {
         attributes: { class: clsx('prose', s.editor), role: 'textbox', 'aria-label': '본문', 'aria-multiline': 'true', 'aria-describedby': 'editor-body-hint', spellcheck: 'false', autocapitalize: 'off' },
@@ -468,6 +522,21 @@ export default function Edit({
           }
           if (view.state.selection.$from.parent.type.spec.code) return false;
           const text = event.clipboardData?.getData('text/plain') ?? '';
+          const url = oneUrl(text);
+          if (url && editorRef.current) {
+            const { selection } = view.state;
+            // 고른 글자가 있으면 그 글자에 링크를 겁니다. 없으면 주소를 넣고 어떻게 보일지 고르게 합니다.
+            if (!selection.empty && selection instanceof TextSelection && selection.$from.sameParent(selection.$to)) {
+              editorRef.current.chain().focus().setLink({ href: url }).run();
+              return true;
+            }
+            const { from } = selection;
+            const link = view.state.schema.marks.link.create({ href: url });
+            view.dispatch(view.state.tr.replaceSelectionWith(view.state.schema.text(url, [link]), false).removeStoredMark(link.type).scrollIntoView());
+            const { to } = view.state.selection;
+            setPasted({ from: Math.max(from, to - url.length), to, url });
+            return true;
+          }
           const html = event.clipboardData?.getData('text/html') ?? '';
           const rich = /<(h[1-6]|ul|ol|table|pre|blockquote|strong|b|em)\b/i.test(html);
           if (text && looksLikeMarkdown(text) && !rich) {
@@ -736,19 +805,35 @@ export default function Edit({
 
   const [pub, setPub] = useState<PublishState>({ phase: 'idle' });
   const liveAbort = useRef<AbortController | null>(null);
-  const problems = useMemo(() => {
-    const list: string[] = [];
-    if (unplaced) list.push('어디에 올릴지 정해 주세요. 위의 어디에 올릴까 를 누르면 돼요.');
-    if (!meta.title.trim()) list.push('제목을 써 주세요.');
-    if (meta.title.trim() && !slug) list.push('제목에서 주소를 만들지 못했어요. 제목에 글자나 숫자를 넣어 주세요.');
+  const checks = useMemo(() => {
+    const list: Check[] = [];
+    const isNew = !draft.current.path;
+    const { category } = meta;
+    const review = category === 'review';
+    const to = (id: string) => () => {
+      setPanel(null);
+      setTimeout(() => (id === 'body' ? editorRef.current?.commands.focus('start') : focusField(id, 'end')), 80);
+    };
+    const body = panel === 'publish' && editorRef.current ? docToMarkdown(editorRef.current.getJSON()) : null;
+    if (owner.status !== 'owner') list.push({ id: 'github', label: 'GitHub 연결', tip: desktop ? '설정에서 토큰을 연결하면 발행할 수 있어요.' : '작업실에서 GitHub 를 연결해야 발행할 수 있어요.', ok: false, need: true, fix: desktop ? { label: '연결하기', run: () => setPanel('settings') } : undefined });
+    if (isNew) list.push({ id: 'place', label: '올릴 자리', tip: unplaced ? '블로그의 어느 목록에 놓을지 정해 주세요.' : `${currentPlace?.label ?? here.series ?? CATEGORY_META[category].label}에 올라가요.`, ok: !unplaced, need: true, fix: { label: unplaced ? '정하기' : '바꾸기', run: openPlace } });
+    list.push({ id: 'title', label: '제목', tip: !meta.title.trim() ? '글 제목을 써 주세요. 제목으로 글 주소도 만들어요.' : slug ? meta.title : '제목에서 주소를 만들지 못했어요. 글자나 숫자를 넣어 주세요.', ok: !!meta.title.trim() && !!slug, need: true, fix: { label: '쓰기', run: to('title-input') } });
     const fm = checkFrontMatter(writeMeta({ ...meta, date: meta.date || nowISO() }, draft.current.frontMatter));
-    if (fm) list.push(fm);
-    if (owner.status !== 'owner') list.push(desktop ? '설정에서 GitHub를 연결하면 발행할 수 있어요.' : '작업실에서 GitHub 를 연결해야 발행할 수 있어요.');
+    if (fm) list.push({ id: 'format', label: '글 정보 형식', tip: fm, ok: false, need: true, fix: { label: '원문 보기', run: () => setPanel('source') } });
+    if (body !== null && isNew) list.push({ id: 'body', label: '본문', tip: body.trim() ? '채우지 않은 안내 칸은 글에 들어가지 않아요.' : '아직 본문이 비어 있어요.', ok: !!body.trim(), need: true, fix: { label: '쓰기', run: to('body') } });
     // 공부 노트를 AI 가 정리해 준 경우, 내 말로 채울 자리가 남아 있으면 그대로 올라가지 않게 막습니다.
-    if (panel === 'publish' && editorRef.current?.getText().includes(PLACEHOLDER)) list.push(`'${PLACEHOLDER} 한두 줄)' 자리를 내 정리로 채워 주세요.`);
+    if (body?.includes(PLACEHOLDER)) list.push({ id: 'mine', label: '내 정리', tip: `'${PLACEHOLDER} 한두 줄)' 자리를 내 말로 채워 주세요.`, ok: false, need: true, fix: { label: '쓰기', run: to('body') } });
+    if (unplaced) return list;
+    const info = (label = '채우기') => ({ label, run: () => goPanel('info', 'publish') });
+    if (review) list.push({ id: 'work', label: '작품 정보', tip: meta.review?.title.trim() ? `${meta.review.title}${meta.review.rating != null ? `, ${meta.review.rating}점` : ''}` : meta.review ? '작품 제목을 비워 두면 글 제목이 대신 보여요.' : '작품의 종류와 제목을 정해 주세요.', ok: !!meta.review?.title.trim(), need: isNew && !meta.review, fix: info() });
+    list.push({ id: 'desc', label: review ? '한 줄 감상' : '한 줄 설명', tip: meta.description.trim() || '목록 카드와 검색 결과에서 제목 아래에 보여요.', ok: !!meta.description.trim(), fix: { label: '쓰기', run: to('desc-input') } });
+    list.push({ id: 'tags', label: '태그 두 개', tip: meta.tags.length ? `${meta.tags.map((t) => '#' + t).join(' ')}. 앞의 두 개가 카드에 보여요.` : '앞의 두 개가 카드에 보여요. 무엇에 관한 글인지 알 수 있는 말로 적어요.', ok: meta.tags.length >= 2, fix: { label: '쓰기', run: () => (setPanel(null), setTimeout(() => document.getElementById('tag-input')?.focus(), 80)) } });
+    if (review || category === 'journal') list.push({ id: 'photo', label: '대표 사진', tip: meta.photo ? '카드와 글 머리에 보여요.' : '없으면 카드와 글 머리에 낙서가 보여요.', ok: !!meta.photo, fix: info('고르기') });
+    list.push({ id: 'thumb', label: '썸네일 낙서', tip: meta.motif ? '아래 카드에서 확인해 보세요.' : '고르지 않으면 태그에 맞춰 저절로 정해져요.', ok: !!meta.motif, fix: { label: meta.motif ? '바꾸기' : '고르기', run: () => goPanel('thumb', 'publish') } });
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meta, slug, owner.status, panel, unplaced]);
+  const problems = checks.filter((c) => c.need && !c.ok);
 
   const publishing = useRef(false);
   const doPublish = async (force = false) => {
@@ -830,6 +915,7 @@ export default function Edit({
       const name = (e as CustomEvent<string>).detail;
       if (name === 'publish') void publishRef.current();
       if (name === 'help') setPanel('help');
+      if (name === 'find' || name === 'replace') openFindRef.current(name === 'replace');
     };
     window.addEventListener('desktop:command', run);
     return () => window.removeEventListener('desktop:command', run);
@@ -994,9 +1080,23 @@ export default function Edit({
 
   /* ── 단축키 ── */
 
+  const openFind = (replace: boolean) => {
+    if (mapRef.current) return;
+    setPanel((p) => (p === 'revise' ? p : null));
+    setFind({ replace, at: Date.now() });
+  };
+  const openFindRef = useRef(openFind);
+  openFindRef.current = openFind;
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.altKey) return;
+      if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+      // Mac에서 Option을 누르면 글자가 달라져서 자판의 자리로 봅니다. 미리보기에서는 브라우저의 찾기를 씁니다.
+      if (mod(e) && e.code === 'KeyF' && !e.shiftKey && !mapRef.current && (desktop || panel !== 'preview')) {
+        e.preventDefault();
+        return openFindRef.current(e.altKey);
+      }
+      if (e.altKey) return;
       // 컨셉 맵 창이 떠 있으면 지도 편집기의 단축키에 맡깁니다. 저장(⌘S)만 그대로 받습니다.
       if (mapRef.current && !(mod(e) && e.key.toLowerCase() === 's' && !e.shiftKey)) return;
       if (e.key === 'Escape' && panel && panel !== 'revise') return setPanel(null);
@@ -1052,6 +1152,23 @@ export default function Edit({
 
   /* ── 화면 조각. 웹은 한 단으로, 앱은 글 종류마다 발행된 화면과 같은 틀로 놓습니다. ── */
 
+  // 기본 틀을 깔아 두고 아직 한 글자도 쓰지 않은 동안에만 틀을 설명합니다.
+  const fresh = useEditorState({
+    editor,
+    selector: ({ editor: e }) => {
+      if (!e || e.isDestroyed) return false;
+      let guided = false;
+      let wrote = false;
+      e.state.doc.descendants((node) => {
+        if (wrote) return false;
+        if (!node.isTextblock) return true;
+        if (node.attrs.guide) guided = true;
+        if (node.content.size && node.textContent !== node.attrs.guide) wrote = true;
+        return false;
+      });
+      return guided && !wrote;
+    },
+  });
   const laid = desktop && !unplaced;
   const isReview = meta.category === 'review';
   // 발행된 화면처럼 회고와 감상평만 머리에 사진을 놓습니다.
@@ -1086,6 +1203,7 @@ export default function Edit({
             } else if (e.key === 'Backspace' && !tagInput && meta.tags.length) setMeta({ tags: meta.tags.slice(0, -1) });
           }}
           onBlur={() => addTag(tagInput)}
+          id="tag-input"
           placeholder="#태그"
           aria-label="태그 더하기"
         />
@@ -1143,9 +1261,16 @@ export default function Edit({
         <span><kbd>Shift + Enter</kbd> 줄바꿈</span>
         <span><kbd>/</kbd> 블록</span>
       </button>
+      {fresh && (
+        <p className={s.fresh}>
+          흐린 글은 무엇을 적는 칸인지 알려 주는 안내예요. 채우지 않은 칸은 글에 들어가지 않아요.{' '}
+          <button type="button" id="template-clear" className={s.linkBtn} onClick={() => editor?.chain().setContent(emptyDoc(), { emitUpdate: true }).focus().run()}>빈 글로 시작</button>
+        </p>
+      )}
       <div className={clsx(post.main, s.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(slug || 'draft') })} data-editor-area="">
         {editor && <BlockHandle editor={editor} onRevise={startRevise} />}
         <EditorContent editor={editor} />
+        {editor && <TableBar editor={editor} />}
         {editor && !panel && <PhotoTools editor={editor} draftId={draft.current.id} flash={flash} />}
         {editor && <BubbleBar editor={editor} onRevise={startRevise} onKeep={keepSelection} onSketch={openSketch} onMap={openMapAI} linkOpen={linkOpen} setLinkOpen={setLinkOpen} />}
       </div>
@@ -1174,7 +1299,7 @@ export default function Edit({
             <div className={post.title}>{titleField}</div>
             <div className={clsx(post.desc, 'muted')}>{descField}</div>
           </div>
-          <button type="button" className={s.laidArt} onClick={() => setPanel('thumb')} title="썸네일 고치기" aria-label="썸네일 고치기">
+          <button type="button" className={s.laidArt} onClick={() => goPanel('thumb')} title="썸네일 고치기" aria-label="썸네일 고치기">
             {photo ? (
               <span className={post.photo} style={journalPhotoStyle(photo)}>
                 <span className={post.tape} aria-hidden="true" />
@@ -1235,6 +1360,7 @@ export default function Edit({
         <span className={clsx(s.saveState, save.kind === 'error' && s.bad)} title={save.kind === 'error' ? save.message : undefined} aria-live="polite">
           {saveText}
         </span>
+        {editor && !fresh && panel !== 'preview' && <Counts editor={editor} minutes={minutesOf(draft.current.body)} />}
         <div className={s.barRight}>
           {desktop && panel !== 'publish' && (pub.phase === 'running' || pub.phase === 'waiting' || pub.phase === 'live' || pub.phase === 'slow') && (
             <span className={clsx(s.deploy, pub.phase === 'live' && s.good)} role="status">
@@ -1249,8 +1375,8 @@ export default function Edit({
           </button>
           {desktop && (
             <>
-              <button type="button" id="editor-sketch" className={s.ghost} onClick={openSketch}>본문 그림</button>
-              <button type="button" id="editor-thumbnail" className={s.ghost} onClick={menu('thumb')}>썸네일</button>
+              <button type="button" id="editor-info" className={clsx(s.ghost, panel === 'info' && s.on)} title="시리즈, 키워드, 대표 사진, 날짜 같은 칸을 채워요" onClick={() => goPanel('info')}>글 정보</button>
+              <button type="button" id="editor-thumbnail" className={s.ghost} onClick={() => goPanel('thumb')}>썸네일</button>
             </>
           )}
           <button type="button" id="editor-publish" className={s.primary} onClick={() => void publishNow()} disabled={pub.phase === 'running'} title={`발행 ${keyLabel('⌘⇧↵')}`} aria-label={draft.current.path ? '다시 발행' : '발행'}>
@@ -1279,7 +1405,14 @@ export default function Edit({
                       어디에 올릴까
                     </button>
                   )}
+                  <button type="button" role="menuitem" onClick={() => (setMenuOpen(false), openFind(false))}>
+                    본문에서 찾기 <kbd>{keyLabel('⌘F')}</kbd>
+                  </button>
+                  {desktop && <button type="button" id="editor-sketch" role="menuitem" onClick={() => (setMenuOpen(false), openSketch())}>본문 그림 넣기</button>}
                   {!desktop && <>
+                  <button type="button" id="editor-info" role="menuitem" onClick={menu('info')}>
+                    글 정보
+                  </button>
                   <button type="button" id="editor-menu-thumbnail" role="menuitem" onClick={menu('thumb')}>
                     썸네일
                   </button>
@@ -1310,7 +1443,9 @@ export default function Edit({
             )}
           </div>
         </div>
+        {editor && find && panel !== 'preview' && <FindBar editor={editor} open={find} onReplace={(replace) => setFind({ ...find, replace })} onClose={() => setFind(null)} flash={flash} />}
       </header>
+      {editor && pasted && <LinkPaste key={pasted.from + pasted.url} editor={editor} pasted={pasted} posts={allPosts} draftId={draft.current.id} onClose={closePasted} flash={flash} />}
 
       {newer && (
         <p className={s.info}>
@@ -1324,7 +1459,7 @@ export default function Edit({
       {draft.current.path && draft.current.dirty && pub.phase === 'idle' && <p className={s.info}>발행한 뒤로 고친 내용이 있어요. 다시 발행하면 사이트에 반영돼요.</p>}
 
       {panel === 'preview' ? (
-        <Preview meta={meta} body={editor ? docToMarkdown(editor.getJSON()) : initial.body} slug={slug} />
+        <Preview meta={meta} body={editor ? docToMarkdown(editor.getJSON()) : initial.body} slug={slug} art={art} series={here.series && `${currentPlace?.label ?? here.series}${here.seriesOrder ? ` ${here.seriesOrder}` : ''}`} />
       ) : (
         <article className={clsx(s.page, laid && s.laid)}>
           {layout || (
@@ -1415,6 +1550,22 @@ export default function Edit({
       )}
       {panel === 'settings' && <Settings skill={skill} setSkill={setSkill} onClose={() => setPanel(skill ? 'revise' : null)} />}
 
+      {panel === 'info' && (
+        <InfoSheet
+          meta={meta} draftId={draft.current.id} art={art} published={!!draft.current.path} unplaced={unplaced}
+          place={currentPlace?.label ?? here.series}
+          onChange={setMeta}
+          onOrder={(order) => {
+            // 회차가 바뀌면 아직 올리지 않은 글의 파일 이름 앞 번호도 맞춥니다.
+            if (currentPlace && !slugManual.current) prefixRef.current = prefixFor(currentPlace, order);
+            setMeta({ ...orderPatch(metaRef.current.extra, order), title: metaRef.current.title });
+          }}
+          onPlace={() => (openPlace(), (returnTo.current = 'info'))}
+          onThumb={() => goPanel('thumb', 'info')}
+          onError={flash}
+          onClose={leavePanel}
+        />
+      )}
       {panel === 'publish' && (
         <Sheet title={draft.current.path ? '다시 발행' : '발행'} onClose={() => {
           setPanel(null);
@@ -1423,13 +1574,13 @@ export default function Edit({
           liveAbort.current?.abort();
           setPub({ phase: 'idle' });
         }}>
+          {(pub.phase === 'idle' || pub.phase === 'error') && (
+            <>
+              <PublishCheck items={checks} />
+              {!unplaced && <CardPreview meta={meta} slug={slug} art={art} compact />}
+            </>
+          )}
           <dl className={s.pubFacts}>
-            {meta.category === 'review' && (
-              <div>
-                <dt>{reviewLabel(meta.review)}</dt>
-                <dd>{reviewForPost(meta)?.title || meta.title}{meta.review?.rating != null && ` (${meta.review.rating}점)`}</dd>
-              </div>
-            )}
             <div>
               <dt>파일</dt>
               <dd className="mono">content/posts/{meta.category}/{slug || '…'}.md</dd>
@@ -1439,23 +1590,8 @@ export default function Edit({
               <dd className="mono">/posts/{slug || '…'}/</dd>
             </div>
           </dl>
-          <p className={s.hint}>저장소 main 에 커밋 하나로 올라가고, 사이트는 몇 분 안에 다시 만들어져요. 사진도 함께 올라가요.</p>
+          <p className={s.hint}>올리면 몇 분 안에 블로그에서 볼 수 있어요. 사진도 함께 올라가요.</p>
           {draft.current.repoDraft && <p className={s.hint}>저장소의 초안 <span className="mono">{draft.current.repoDraft}</span> 는 같은 커밋에서 지워져요.</p>}
-          {desktop && owner.status !== 'owner' && (
-            <button type="button" className={s.ghost} onClick={() => setPanel('settings')}>GitHub 연결하기</button>
-          )}
-          {unplaced && (
-            <button type="button" id="publish-place" className={s.placeChip} onClick={openPlace}>
-              어디에 올릴까 정하기
-            </button>
-          )}
-          {problems.length > 0 && (
-            <ul className={s.problems}>
-              {problems.map((p) => (
-                <li key={p}>{p}</li>
-              ))}
-            </ul>
-          )}
           {pub.phase === 'running' && <p className={s.working}>{pub.step}</p>}
           {pub.phase === 'error' && <p className={clsx(s.callout, s.bad)}>{pub.message}</p>}
           {pub.phase === 'conflict' && (
@@ -1508,11 +1644,11 @@ export default function Edit({
           input={placeInput}
           onPick={(p) => {
             placeAt(p);
-            setPanel(null);
+            leavePanel();
             flash(p.kind === 'series' ? `${p.label} ${p.seriesOrder ?? ''}번째로 놓았어요.`.replace(' 번째', '번째') : `${p.label}에 놓았어요.`);
           }}
           onApply={applyProposal}
-          onClose={() => setPanel(null)}
+          onClose={leavePanel}
         />
       )}
 
@@ -1522,11 +1658,11 @@ export default function Edit({
           slug={slug}
           body={() => (editorRef.current ? docToMarkdown(editorRef.current.getJSON()) : initial.body)}
           own={draft.current.doodle}
-          onClose={() => setPanel(null)}
+          onClose={leavePanel}
           onPick={(d, entry) => {
             draft.current = { ...draft.current, doodle: { name: d.name, entry } };
             setMeta({ motif: d.name, color: d.color ?? metaRef.current.color });
-            setPanel(null);
+            leavePanel();
             flash('썸네일을 정했어요. 발행할 때 글과 함께 올라가요');
           }}
         />

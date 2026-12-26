@@ -24,6 +24,7 @@ import Setup from './editor/Setup';
 import ImportNote from './editor/ImportNote';
 import n from './editor/import.module.css';
 import type { Place } from './lib/place';
+import { templateFor } from './lib/templates';
 import { excerptOf, isSaved, savedDrafts } from './lib/drafts';
 
 const Workspace = dynamic(() => import('./desktop/Workspace'), { ssr: false });
@@ -66,19 +67,23 @@ function blank(p?: URLSearchParams, next: Record<string, SeriesNext> = {}): Draf
   const auto = series && !(Number(p?.get('seriesOrder')) > 0) ? next[series] : undefined;
   const order = auto ? auto.seriesOrder : Number(p?.get('seriesOrder'));
   const extra = series ? [`series: ${series}`, Number.isFinite(order) && order > 0 && `seriesOrder: ${order}`].filter(Boolean).join('\n') : '';
+  const unplaced = !(CATEGORIES as readonly string[]).includes(cat) && !series;
+  const review = reviewPreset(category, p?.get('reviewKind'));
   return {
     id: newId(),
     // 분류도 시리즈도 없이 연 빈 페이지는 다 쓴 뒤에 '어디에 올릴까' 로 자리를 정합니다.
-    unplaced: !(CATEGORIES as readonly string[]).includes(cat) && !series ? true : undefined,
+    unplaced: unplaced || undefined,
     slug: '',
     slugPrefix: clean(p?.get('slugPrefix')) ?? auto?.slugPrefix,
     frontMatter: writeMeta({
       title: '', description: '', category, tags: [], extra,
-      review: reviewPreset(category, p?.get('reviewKind')),
+      review,
       motif: clean(p?.get('motif')) ?? auto?.motif,
       color: clean(p?.get('color')) ?? auto?.color,
     }),
     body: '',
+    // 종류를 고른 글은 그 종류의 기본 틀에서 시작합니다. 채우지 않은 칸은 글에 남지 않습니다.
+    doc: unplaced ? undefined : templateFor({ category, review }),
     title: '',
     createdAt: now,
     updatedAt: now,
@@ -319,7 +324,7 @@ export default function Writer({
     if (!open && !ready && !resume) return <div className={s.opening} aria-busy="true" />;
     return (
       <Workspace built={built} places={places} current={open} busy={busy} error={error} onDraft={openLatest} onPost={openPost} onRepo={openRepoDraft} onNew={create} onHome={home}>
-        {open ? <Edit key={open.id} initial={open} places={places} onOpen={openDraft} onBack={home} /> : resume ? resumeCard() : null}
+        {open ? <Edit key={open.id} initial={open} places={places} posts={posts} onOpen={openDraft} onBack={home} /> : resume ? resumeCard() : null}
       </Workspace>
     );
   }
@@ -330,6 +335,7 @@ export default function Writer({
         key={open.id}
         initial={open}
         places={places}
+        posts={posts}
         onOpen={openDraft}
         backLabel={back ? '← 보던 곳으로' : undefined}
         onBack={() => {

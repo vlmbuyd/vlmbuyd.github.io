@@ -3,7 +3,7 @@
   "productName": "블로그",
   "description": "Mac에서 쓰는 블로그 글쓰기 앱",
   "author": "vlmbuyd",
-  "version": "0.4.7",
+  "version": "0.5.0",
   "private": true,
   "main": "main.cjs",
   "scripts": {
@@ -11,7 +11,7 @@
     "start": "npm run prepare:ui && electron .",
     "test": "NEXT_PUBLIC_DESKTOP=1 node --experimental-transform-types --import ../skills/blog-visuals/scripts/register.mjs --test tests/*.test.mjs",
     "package": "npm run prepare:ui && npm run bundle",
-    "bundle": "node -e \"require('electron')\" && electron-builder --mac dmg zip --arm64 --publish never",
+    "bundle": "node -e \"require('electron')\" && electron-builder --mac dmg --arm64 --publish never && node relay.cjs",
     "smoke": "electron tests/smoke.cjs",
     "shots": "electron tests/shots.cjs"
   },
@@ -21,10 +21,11 @@
   },
   "build": {
     "appId": "io.github.vlmbuyd.studio",
-    "productName": "Blog",
+    "productName": "6log",
     "files": [
       "*.cjs",
       "!bundle.cjs",
+      "!relay.cjs",
       "ui/**/*"
     ],
     "electronDist": "node_modules/electron/dist",

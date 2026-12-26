@@ -1,17 +1,20 @@
 'use client';
 
 /**
- * '/' 를 누르면 뜨는 블록 고르기 메뉴.
+ * '/' 를 누르면 뜨는 블록 고르기 메뉴와, '[[' 를 누르면 뜨는 내 글 고르기 메뉴.
  * 메뉴 상태는 편집기 플러그인이 바꾸고, 화면은 React 가 그립니다.
  */
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { Extension, type Editor, type Range } from '@tiptap/react';
-import Suggestion, { type SuggestionProps } from '@tiptap/suggestion';
+import Suggestion, { type SuggestionKeyDownProps, type SuggestionProps } from '@tiptap/suggestion';
 import { PluginKey } from '@tiptap/pm/state';
 import clsx from 'clsx';
 import s from '../write.module.css';
 import { keyLabel } from './keys';
 import { isTurnId, itemOfFirstParagraph, turnItemTo } from './blocks';
+import { CATEGORY_META } from '@/data/site';
+import { oneUrl } from '../lib/linkInfo';
+import type { PostIndex } from '../Writer';
 
 export type BlockItem = {
   id: string;
@@ -42,6 +45,7 @@ export const BLOCKS: BlockItem[] = [
   { id: 'sketch', label: '본문 그림', hint: '앞뒤 문단을 읽고 손그림 도표를 그려요', icon: '✎', keys: 'sketch diagram figure 그림 도표 다이어그램 도식 시각화', run: () => {} },
   { id: 'map', label: '컨셉 맵', hint: '카드와 선으로 개념을 잇는 지도', icon: '◎', keys: 'map concept canvas mindmap 컨셉맵 개념 지도 캔버스 마인드맵 관계도', run: () => {} },
   { id: 'map-ai', label: 'AI 컨셉 맵', hint: '앞뒤 문단을 읽고 AI 가 지도를 만들어요', icon: '◉', keys: 'ai map concept canvas mindmap 컨셉맵 개념 지도 캔버스 마인드맵 관계도 에이아이 자동', run: () => {} },
+  { id: 'link', label: '글 링크', hint: '내 글 목록에서 골라 넣어요. [[ 를 쳐도 돼요', icon: '↗', keys: 'link post 링크 내글 글링크 다른글 연결 주소', run: (e) => e.chain().focus().insertContent('[[').run() },
   { id: 'image', label: '사진', hint: '사진을 골라 넣어요. 붙여 넣기와 끌어 놓기도 돼요', icon: '▣', keys: 'image photo picture 사진 그림 이미지', run: () => {} },
   { id: 'html', label: 'HTML 원문', hint: '마크다운으로 쓸 수 없는 것을 그대로', icon: '</>', keys: 'html raw 원문 태그', run: (e) => e.chain().focus().insertRawBlock().run() },
   { id: 'help', label: '단축키와 쓰는 법', hint: '줄바꿈과 마크다운 입력 예시', icon: '?', keys: 'help shortcut keyboard 단축키 도움말 사용법 마크다운', shortcut: '⌘/', run: () => {} },
@@ -59,8 +63,9 @@ export function findBlocks(query: string, items = BLOCKS) {
 /* ── 메뉴 상태 ── */
 
 type MenuProps = SuggestionProps<BlockItem, BlockItem>;
-type MenuState = { props: MenuProps | null; items: BlockItem[]; index: number };
-const closed: MenuState = { props: null, items: [], index: 0 };
+type MenuState = { props: MenuProps | null; items: BlockItem[]; index: number; empty: string };
+const NO_BLOCK = '맞는 블록이 없어요. Esc로 닫을 수 있어요.';
+const closed: MenuState = { props: null, items: [], index: 0, empty: NO_BLOCK };
 let menu = closed;
 export const isSlashOpen = () => menu.props !== null;
 const listeners = new Set<() => void>();
@@ -69,12 +74,82 @@ function setMenu(next: Partial<MenuState>) {
   listeners.forEach((l) => l());
 }
 const subscribe = (l: () => void) => (listeners.add(l), () => listeners.delete(l));
-function updateMenu(props: MenuProps) {
-  if (props.query === menu.props?.query && menu.props.range.from === props.range.from) return;
-  // 마크다운의 표 안에는 여러 문단을 품은 상자를 넣을 수 없습니다.
-  const choices = props.editor.isActive('table') ? BLOCKS.filter(b => b.id !== 'question' && b.id !== 'accordion') : BLOCKS;
-  setMenu({ props, items: findBlocks(props.query, choices), index: 0 });
+/** 목록을 띄우고 방향키, Enter, Tab 으로 고르는 일은 두 메뉴가 같습니다. */
+function menuOf(find: (props: MenuProps) => BlockItem[], empty = NO_BLOCK) {
+  const update = (props: MenuProps) => {
+    if (props.query === menu.props?.query && menu.props.range.from === props.range.from) return;
+    setMenu({ props, items: find(props), index: 0, empty });
+  };
+  return {
+    onStart: update,
+    onUpdate: update,
+    onExit: () => setMenu(closed),
+    onKeyDown: ({ event, view }: SuggestionKeyDownProps) => {
+      if (!menu.props || event.isComposing || view.composing || event.keyCode === 229 || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return false;
+      const n = menu.items.length;
+      if (!n) return false;
+      if (event.key === 'ArrowDown') return setMenu({ index: (menu.index + 1) % n }), true;
+      if (event.key === 'ArrowUp') return setMenu({ index: (menu.index - 1 + n) % n }), true;
+      if (event.key === 'Enter' || event.key === 'Tab') {
+        const item = menu.items[menu.index];
+        if (!item) return false;
+        menu.props.command(item);
+        return true;
+      }
+      return false;
+    },
+  };
 }
+// 마크다운의 표 안에는 여러 문단을 품은 상자를 넣을 수 없습니다.
+const slashItems = (props: MenuProps) => findBlocks(props.query, props.editor.isActive('table') ? BLOCKS.filter((b) => b.id !== 'question' && b.id !== 'accordion') : BLOCKS);
+
+/* ── 내 글로 가는 링크 ── */
+
+const bare = (text: string) => text.toLowerCase().replace(/\s+/g, '');
+export function findPosts(query: string, posts: PostIndex[], limit = 30) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return posts
+    .filter((p) => p.path.startsWith('content/posts/') && p.title && words.every((w) => bare(p.title + p.slug).includes(w)))
+    .slice(0, limit);
+}
+const linkTo = (href: string, text: string) => (e: Editor) => e.chain().focus().insertContent([{ type: 'text', text, marks: [{ type: 'link', attrs: { href } }] }]).unsetMark('link').run();
+const postItem = (p: PostIndex): BlockItem => ({
+  id: `post-${p.slug}`,
+  label: p.title,
+  hint: [CATEGORY_META[p.category as keyof typeof CATEGORY_META]?.label, p.date.slice(0, 10)].filter(Boolean).join(', '),
+  icon: '↗',
+  keys: '',
+  run: linkTo(`/posts/${p.slug}/`, p.title),
+});
+
+export const PostLink = Extension.create<{ posts: () => PostIndex[] }>({
+  name: 'postLink',
+  priority: 1190,
+  addOptions: () => ({ posts: () => [] }),
+  addProseMirrorPlugins() {
+    const items = ({ query }: MenuProps) => {
+      const q = query.replace(/]+$/, '');
+      const url = oneUrl(q);
+      return url ? [{ id: 'url', label: url, hint: '이 주소로 링크를 걸어요', icon: '↗', keys: '', run: linkTo(url, url) }] : findPosts(q, this.options.posts()).map(postItem);
+    };
+    return [
+      Suggestion<BlockItem, BlockItem>({
+        editor: this.editor,
+        pluginKey: new PluginKey('postLink'),
+        char: '[[',
+        allowSpaces: true,
+        allowedPrefixes: null,
+        floatingUi: { strategy: 'fixed' },
+        allow: ({ state, range }) => !state.doc.resolve(range.from).parent.type.spec.code,
+        command: ({ editor, range, props }: { editor: Editor; range: Range; props: BlockItem }) => {
+          editor.commands.deleteRange(range);
+          props.run(editor);
+        },
+        render: () => menuOf(items, '맞는 글이 없어요. 제목의 다른 낱말로 찾아보거나 Esc로 닫아 주세요.'),
+      }),
+    ];
+  },
+});
 
 export const SlashCommand = Extension.create<{ onImage: () => void; onSketch: () => void; onMap: () => void; onMapAI: () => void; onHelp: () => void }>({
   name: 'slashCommand',
@@ -113,25 +188,7 @@ export const SlashCommand = Extension.create<{ onImage: () => void; onSketch: ()
             editor.view.focus();
           } else props.run(editor);
         },
-        render: () => ({
-          onStart: updateMenu,
-          onUpdate: updateMenu,
-          onExit: () => setMenu(closed),
-          onKeyDown: ({ event, view }) => {
-            if (!menu.props || event.isComposing || view.composing || event.keyCode === 229 || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return false;
-            const n = menu.items.length;
-            if (!n) return false;
-            if (event.key === 'ArrowDown') return setMenu({ index: (menu.index + 1) % n }), true;
-            if (event.key === 'ArrowUp') return setMenu({ index: (menu.index - 1 + n) % n }), true;
-            if (event.key === 'Enter' || event.key === 'Tab') {
-              const item = menu.items[menu.index];
-              if (!item) return false;
-              menu.props.command(item);
-              return true;
-            }
-            return false;
-          },
-        }),
+        render: () => menuOf(slashItems),
       }),
     ];
   },
@@ -140,7 +197,7 @@ export const SlashCommand = Extension.create<{ onImage: () => void; onSketch: ()
 export function SlashMenu() {
   const state = useSyncExternalStore(subscribe, () => menu, () => closed);
   const list = useRef<HTMLDivElement>(null);
-  const { props, items, index } = state;
+  const { props, items, index, empty } = state;
   useLayoutEffect(() => {
     const el = list.current;
     if (!props || !el) return;
@@ -173,7 +230,7 @@ export function SlashMenu() {
   return (
     <div id="editor-block-options" className={s.slash} role="listbox" aria-label="블록 고르기" ref={list} onMouseDown={(e) => e.preventDefault()}>
       {items.length === 0 ? (
-        <p className={s.slashEmpty} role="option" aria-disabled="true">맞는 블록이 없어요. Esc로 닫을 수 있어요.</p>
+        <p className={s.slashEmpty} role="option" aria-disabled="true">{empty}</p>
       ) : (
         items.map((item, i) => (
           <button

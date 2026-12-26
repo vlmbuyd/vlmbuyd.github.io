@@ -11,7 +11,7 @@ import { CATEGORY_META } from '@/data/site';
 import { CATEGORIES } from '@/lib/schema';
 import type { Place } from './lib/place';
 
-export const metadata: Metadata = { title: desktop ? { absolute: '블로그' } : '글쓰기', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: desktop ? { absolute: '6log' } : '글쓰기', robots: { index: false, follow: false } };
 
 /** 고칠 글을 고를 수 있도록 빌드할 때 글 목록을 만들어 둡니다. 본문은 열 때 저장소에서 새로 읽습니다. */
 function postIndex(folder = 'posts'): PostIndex[] {

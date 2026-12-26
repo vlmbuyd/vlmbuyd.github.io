@@ -6,16 +6,16 @@ function template(send, releases) {
   const mac = process.platform === 'darwin';
   return [
     ...(mac ? [{
-      label: '블로그',
+      label: '6log',
       submenu: [
-        { role: 'about', label: '블로그에 관하여' },
+        { role: 'about', label: '6log에 관하여' },
         { label: '업데이트 확인하고 설치', click: () => send('update') },
         { type: 'separator' },
         command('설정', 'settings', 'Command+,'),
         { type: 'separator' },
-        { role: 'hide', label: '블로그 가리기' }, { role: 'hideOthers', label: '다른 앱 가리기' }, { role: 'unhide', label: '모두 보기' },
+        { role: 'hide', label: '6log 가리기' }, { role: 'hideOthers', label: '다른 앱 가리기' }, { role: 'unhide', label: '모두 보기' },
         { type: 'separator' },
-        { role: 'quit', label: '블로그 끝내기' },
+        { role: 'quit', label: '6log 끝내기' },
       ],
     }] : []),
     {
@@ -38,6 +38,9 @@ function template(send, releases) {
         { role: 'undo', label: '되돌리기' }, { role: 'redo', label: '다시 하기' }, { type: 'separator' },
         { role: 'cut', label: '오려두기' }, { role: 'copy', label: '복사' }, { role: 'paste', label: '붙여넣기' },
         { role: 'pasteAndMatchStyle', label: '서식 없이 붙여넣기' }, { role: 'selectAll', label: '모두 고르기' },
+        { type: 'separator' },
+        command('본문에서 찾기', 'find', 'CommandOrControl+F', true),
+        command('찾아 바꾸기', 'replace', 'CommandOrControl+Alt+F', true),
       ],
     },
     {

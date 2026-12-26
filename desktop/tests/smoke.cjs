@@ -25,7 +25,10 @@ claude.ask = async (prompt, _signal, model) => {
   return JSON.stringify({ edits: [], note: 'TEST-REVISE' });
 };
 
-const timer = setTimeout(() => (console.error('시간이 다 됐습니다.'), app.exit(1)), 100_000);
+// 붙여 넣은 링크의 제목은 가짜로 답합니다. 실제 사이트에는 묻지 않습니다.
+require('../link.cjs').info = async (url) => ({ url, title: 'TEST-LINK-TITLE', description: 'TEST-LINK-DESC', site: 'example.com', image: null });
+
+const timer = setTimeout(() => (console.error('시간이 다 됐습니다.'), app.exit(1)), 150_000);
 app.whenReady().then(() => {
   if (process.platform === 'linux') safeStorage.setUsePlainTextEncryption(true);
 });
@@ -62,11 +65,142 @@ app.once('browser-window-created', (_, win) => {
   };
   const step = (text) => console.log('통과', text);
 
+  /* 노션처럼 쓰는 도구들과 종류별 틀. 편집기 안쪽 상태는 화면의 단추로 바꾸고 마크다운과 화면으로 확인합니다. */
+  const ed = `document.querySelector('.ProseMirror').editor`;
+  const press = (key) => js(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(key)}, bubbles: true, cancelable: true }))`);
+  const paste = (text) => js(`(() => { const d = new DataTransfer(); d.setData('text/plain', ${JSON.stringify(text)}); document.querySelector('.ProseMirror').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); })()`);
+  const menuItem = async (text) => {
+    const find = `[...document.querySelectorAll('[role="menu"] button')].find(b => b.innerText.trim().startsWith(${JSON.stringify(text)}) && !b.disabled)`;
+    await wait(find);
+    await js(`${find}.click()`);
+  };
+  const hover = async (selector) => {
+    await js(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); const at = { clientX: r.left + 8, clientY: r.top + 8, bubbles: true, pointerType: 'mouse' }; el.dispatchEvent(new PointerEvent('pointermove', at)); el.dispatchEvent(new PointerEvent('pointerover', at)); el.dispatchEvent(new MouseEvent('mousemove', at)); })()`);
+    // 손잡이와 표 도구는 다음 그리기 때 따라옵니다.
+    await delay(200);
+  };
+  const body = () => js(`document.querySelector('.ProseMirror').innerText`);
+
+  const kind = async (name) => {
+    command('home');
+    const find = `[...document.querySelectorAll('button')].find(b => b.querySelector('b')?.innerText === ${JSON.stringify(name)})`;
+    await wait(find);
+    await js(`${find}.click()`);
+  };
+
+  async function tools() {
+    await kind('학습 노트');
+    await wait(`document.querySelectorAll('.ProseMirror .ed-guide').length >= 3`);
+    await sees('흐린 글은 무엇을 적는 칸인지');
+    await shot('template-study');
+    await kind('서평');
+    await wait(`document.querySelector('.ProseMirror .ed-guide')`);
+    await shot('template-book');
+    await click('#editor-publish');
+    await wait(`document.querySelector('[data-check="work"]') && document.querySelector('[data-check="title"][data-state="need"]') && document.querySelector('[data-check="body"][data-state="need"]')`);
+    await shot('publish-check');
+    await js(`document.querySelector('[data-check="title"] button').click()`);
+    await wait(`document.activeElement?.id === 'title-input'`);
+    step('종류별 기본 틀과 발행 전 확인');
+
+    await kind('개발 글');
+    await wait(`document.querySelector('.ProseMirror .ed-guide')`);
+    await shot('template-article');
+    await click('#template-clear');
+    await wait(`!document.querySelector('.ProseMirror .ed-guide')`);
+    await fill('title-input', 'TEST-TOOLS');
+    await click('#editor-info');
+    await wait(`document.getElementById('info-keywords')`);
+    await fill('info-keywords', 'TEST-KEYWORD, 두 번째');
+    await shot('info');
+    await click('[role="dialog"] button[aria-label*="닫기"]');
+    await click('#editor-preview');
+    await wait(`document.querySelector('[aria-label="미리보기"]')?.innerText.includes('TEST-KEYWORD')`);
+    await click('#preview-card');
+    await wait(`document.querySelector('[data-card-preview]')?.innerText.includes('TEST-TOOLS')`);
+    await shot('preview-card');
+    await click('#preview-post');
+    await click('#editor-preview');
+    step('글 정보와 목록 카드 미리보기');
+
+    await js(`${ed}.commands.setContent('<h2>첫 제목</h2><p>사과와 배, 그리고 사과</p><h2>둘째 제목</h2><p>TEST-UNFOLD</p>', { emitUpdate: true })`);
+    command('replace');
+    await wait(`document.getElementById('replace-text')`);
+    await fill('find-text', '사과');
+    await wait(`document.querySelectorAll('.ProseMirror .ed-found').length === 2`);
+    await fill('replace-text', '포도');
+    await shot('find');
+    await click('#replace-all');
+    await wait(`document.querySelector('.ProseMirror').innerText.includes('포도와 배, 그리고 포도')`);
+    await click('[aria-label="찾기 닫기"]');
+    await wait(`!document.getElementById('find-text')`);
+    step('찾기와 바꾸기');
+
+    await js(`[...document.querySelectorAll('.ProseMirror .ed-fold')].at(-1).click()`);
+    await wait(`!document.querySelector('.ProseMirror').innerText.includes('TEST-UNFOLD')`);
+    command('find');
+    await wait(`document.getElementById('find-text')`);
+    await fill('find-text', 'TEST-UNFOLD');
+    await wait(`document.querySelector('.ProseMirror').innerText.includes('TEST-UNFOLD')`);
+    await click('[aria-label="찾기 닫기"]');
+    step('제목 아래 접어 두기');
+
+    await js(`${ed}.chain().focus('end').splitBlock().run()`);
+    await paste('https://example.com/a');
+    await wait(`document.querySelector('#link-paste [data-choice="card"]')`);
+    await shot('link-paste');
+    await click('#link-paste [data-choice="card"]');
+    await wait(`document.querySelector('.ProseMirror blockquote a[href="https://example.com/a"]')?.innerText.includes('TEST-LINK-TITLE')`);
+    await shot('link-card');
+    await js(`${ed}.chain().focus('end').splitBlock().insertContent('고른 말').run()`);
+    await js(`(() => { const e = ${ed}; const to = e.state.selection.to; e.commands.setTextSelection({ from: to - 4, to }); })()`);
+    await paste('https://example.com/b');
+    await wait(`document.querySelector('.ProseMirror a[href="https://example.com/b"]')?.innerText === '고른 말'`);
+    step('링크 붙여 넣기와 링크 카드');
+
+    await js(`${ed}.chain().focus('end').splitBlock().run()`);
+    await wc.insertText('[[Debounce');
+    await wait(`[...document.querySelectorAll('[role="option"]')].some(o => o.innerText.includes('Debounce'))`);
+    await shot('post-link');
+    await press('Enter');
+    await wait(`[...document.querySelectorAll('.ProseMirror a')].some(a => a.getAttribute('href').startsWith('/posts/') && a.innerText.includes('Debounce'))`);
+    step('내 글로 가는 링크');
+
+    await js(`${ed}.chain().focus('end').splitBlock().insertContent('<pre><code class="language-ts">const a = 1;</code></pre><table><tbody><tr><th><p>가</p></th><th><p>나</p></th></tr><tr><td><p>1</p></td><td><p>2</p></td></tr></tbody></table><p></p>').run()`);
+    await js(`(() => { const f = document.querySelector('.ProseMirror .ed-code select'); f.value = 'python'; f.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await wait(`${ed}.getJSON().content.some(n => n.type === 'codeBlock' && n.attrs.language === 'python')`);
+    await hover('.ProseMirror table td');
+    await click('[aria-label="맨 아래에 줄 더하기"]');
+    await wait(`document.querySelectorAll('.ProseMirror table tr').length === 3`);
+    await hover('.ProseMirror table td');
+    await click('[aria-label="오른쪽 끝에 칸 더하기"]');
+    await wait(`document.querySelectorAll('.ProseMirror table tr:first-child > *').length === 3`);
+    await hover('.ProseMirror table td');
+    await click('[data-table-bar] [aria-label$="칸 메뉴"]');
+    await shot('code-table');
+    await js(`document.querySelector('[data-table-bar] [role="menu"] [aria-pressed]:nth-child(2)').click()`);
+    step('코드 언어와 표 도구');
+
+    await hover('.ProseMirror > h2');
+    await click('[aria-label^="블록 메뉴"]');
+    await sees('종류 바꾸기');
+    await shot('block-menu');
+    await menuItem('복제');
+    await wait(`[...document.querySelectorAll('.ProseMirror > h2')].filter(h => h.innerText.includes('첫 제목')).length === 2`);
+    await hover('.ProseMirror > h2');
+    await click('[aria-label^="블록 메뉴"]');
+    await menuItem('삭제');
+    await wait(`[...document.querySelectorAll('.ProseMirror > h2')].filter(h => h.innerText.includes('첫 제목')).length === 1`);
+    await wait(`/자/.test(document.getElementById('editor-counts').innerText)`);
+    assert((await body()).includes('포도'));
+    step('블록 메뉴와 글자 수');
+  }
+
   wc.once('did-finish-load', async () => {
     try {
       await sees('무엇을 쓸까요');
       await wait(`document.querySelector('nav[aria-label="작업 공간"]')`);
-      assert.deepEqual([win.getTitle(), await js('typeof require'), await js('window.isSecureContext')], ['블로그', 'undefined', true]);
+      assert.deepEqual([win.getTitle(), await js('typeof require'), await js('window.isSecureContext')], ['6log', 'undefined', true]);
       await sees('GitHub를 연결하면');
       await shot('home');
       step('첫 화면과 사이드바');
@@ -157,6 +291,8 @@ app.once('browser-window-created', (_, win) => {
       await js(`document.getElementById('quick-open').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))`);
       await wait(`document.getElementById('title-input')?.value === 'TEST-CHILD'`);
       step('찾아서 열기');
+
+      await tools();
 
       // 올라간 글을 고쳐 확인 창 없이 바로 올립니다.
       const target = [...repo.files.keys()].find((n) => /^content\/posts\/article\/.+\.md$/.test(n) && !path.basename(n).startsWith('_'));

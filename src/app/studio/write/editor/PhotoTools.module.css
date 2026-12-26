@@ -1,7 +1,7 @@
 .tools {
   position: fixed;
   z-index: 27;
-  width: min(304px, calc(100vw - 16px));
+  width: min(380px, calc(100vw - 16px));
   border: 1px solid var(--line-strong);
   border-radius: 12px;
   background: var(--surface);
@@ -40,8 +40,43 @@
   cursor: default;
 }
 .tools button:enabled:hover, .tools button:is([aria-expanded="true"], [aria-pressed="true"]) {
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--text);
+  background: var(--surface-2);
+}
+.quick {
+  display: grid;
+  gap: 6px;
+  padding: 8px 8px 4px;
+}
+.quick > input {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.5 var(--font-sans);
+}
+.seg {
+  display: flex;
+  flex: none;
+}
+.tools .seg button {
+  min-height: 30px;
+  padding: 3px 9px;
+  font-size: 13px;
+}
+.quick input[type="range"] {
+  flex: 1;
+  min-width: 60px;
+  margin-left: 8px;
+  accent-color: var(--text-2);
+  cursor: ew-resize;
+}
+.quick output {
+  width: 44px;
+  font: 13px var(--font-mono);
+  text-align: right;
 }
 .columns, .crop {
   display: inline-block;
@@ -104,29 +139,16 @@
   border: 1px solid var(--line-strong);
   font: 14px/1.5 var(--font-sans);
 }
-.panel input[type="range"] {
-  flex: 1;
-  min-width: 0;
-  margin-left: 8px;
-  accent-color: var(--accent);
-  height: 32px;
-  cursor: ew-resize;
-}
-.panel output {
-  width: 52px;
-  font: 13px var(--font-mono);
-  text-align: center;
-}
 .panel .apply {
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--text);
+  background: var(--surface-2);
 }
 .panel .remove {
   color: var(--danger, var(--text-2));
 }
 @media (pointer: coarse) {
   .tools button { min-height: 38px; }
-  .panel label input { font-size: 16px; }
+  .panel label input, .quick > input { font-size: 16px; }
 }
 @media (max-width: 345px) {
   .tools button { padding-inline: 5px; }

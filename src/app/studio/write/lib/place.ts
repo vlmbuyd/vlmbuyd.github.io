@@ -36,7 +36,7 @@ export type Place = {
 /** 머리말의 extra(아는 칸 밖의 줄)에서 시리즈와 회차를 읽습니다. */
 export function seriesOf(extra: string) {
   const series = /^series:\s*["']?([^"'\n]+?)["']?\s*$/m.exec(extra)?.[1];
-  const order = Number(/^seriesOrder:\s*(\d+)\s*$/m.exec(extra)?.[1]);
+  const order = Number(/^seriesOrder:\s*(\d+(?:\.\d+)?)\s*$/m.exec(extra)?.[1]);
   return { series, seriesOrder: order > 0 ? order : undefined };
 }
 
@@ -55,7 +55,7 @@ export function withSeries(extra: string, series?: string, order?: number) {
 /** 회차에 맞춰 파일 이름 앞머리의 번호를 바꿉니다. (ts-39- 에서 41 이면 ts-41-) */
 export function prefixFor(place: Place, order?: number) {
   if (!place.slugPrefix) return undefined;
-  if (!order) return place.slugPrefix;
+  if (!order || !Number.isInteger(order)) return place.slugPrefix;
   return place.slugPrefix.replace(/-(\d+)-$/, (_, n: string) => `-${String(order).padStart(n.length, '0')}-`);
 }
 

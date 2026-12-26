@@ -1,4 +1,4 @@
-# 블로그 앱
+# 6log
 
 블로그에 글을 쓰고 발행하는 Mac 앱입니다. 웹 편집기와 같은 코드로 만들었고, 페이지 정리와 Claude, 바로 배포하기를 더했습니다.
 
@@ -9,16 +9,18 @@
 Apple Silicon Mac에서 씁니다.
 
 1. [최신 릴리즈](https://github.com/vlmbuyd/vlmbuyd.github.io/releases/latest)에서 `.dmg` 파일을 받아 엽니다.
-2. `Blog`를 응용 프로그램 폴더로 옮깁니다.
+2. `6log`를 응용 프로그램 폴더로 옮깁니다.
 3. 터미널에 아래 줄을 한 번 입력합니다. Apple 공증을 받지 않은 앱이라, 이 줄이 없으면 Mac이 여는 것을 막습니다.
 
 ```sh
-xattr -dr com.apple.quarantine /Applications/Blog.app
+xattr -dr com.apple.quarantine /Applications/6log.app
 ```
 
 ## 업데이트하기
 
 사이드바 아래의 `업데이트 확인`을 누릅니다. 새 버전이 있으면 받아서 설치하고 앱을 다시 켭니다. 쓰던 글과 설정은 그대로 남고, 터미널 명령을 다시 입력하지 않아도 됩니다. 새 버전이 올라오면 단추에 그 버전이 먼저 보입니다.
+
+0.4.7까지 이 앱의 이름은 `Blog`였습니다. 업데이트하면 새 앱이 처음 켜질 때 `Blog.app`을 `6log.app`으로 바꾸고, 독에 고정해 둔 자리도 새 이름으로 바꿉니다. 이때 독이 한 번 깜빡입니다. 새 앱을 직접 받아 옮겼다면 옆에 남은 `Blog.app`은 휴지통으로 들어갑니다. 쓰던 글과 설정, 토큰은 두 경우 모두 그대로입니다.
 
 앱을 바꾼 뒤 Mac이 키체인 접근을 물으면 `항상 허용`을 누릅니다. 연결해 둔 GitHub 토큰을 새 앱이 읽는 데 필요합니다.
 
@@ -36,6 +38,8 @@ xattr -dr com.apple.quarantine /Applications/Blog.app
 ![새로 쓸 글의 종류를 고르는 첫 화면](../docs/app-home.webp)
 
 - **내 페이지** 이 Mac에만 있는 페이지입니다. 페이지 안에 페이지를 넣고 끌어서 옮길 수 있습니다. 문서 폴더의 `블로그 보관함`에도 마크다운 사본이 남습니다.
+- **글 종류** 개발 글, 회고, 학습 노트, 감상평, 서평을 고르면 알맞은 기본 틀이 깔립니다. 채우지 않은 안내 칸은 글에 들어가지 않습니다. 시리즈, 키워드, 대표 사진은 `글 정보`에서 고칩니다.
+- **미리보기와 발행** 미리보기에서 글 화면과 목록 카드를 오가며 봅니다. 발행 창은 빠진 칸을 알려 주고 바로 채우게 해 줍니다.
 - **블로그 글** 이미 올라간 글입니다. 고친 뒤 `⌘⇧↵`를 누르면 확인 창 없이 바로 올라갑니다. 다른 곳에서 먼저 고친 글이면 덮어쓰지 않고 알려 줍니다.
 - **블로그 화면** 실제 블로그를 앱 안에서 열어 문구, 일기, 컨셉 맵을 고칩니다.
 - **Claude 채팅** 오른쪽 아래에 작은 창으로 뜹니다. 글을 열어 두면 그 글을 보며 답하고, 홈에서는 써 준 글을 새 페이지로 만듭니다.
@@ -48,6 +52,8 @@ xattr -dr com.apple.quarantine /Applications/Blog.app
 | `⌘\` | 사이드바 접고 펼치기 |
 | `⌘⇧J` | 어디서든 Claude 채팅창 열고 닫기 |
 | `⌘J` | 고른 부분 퇴고하기 |
+| `⌘F` / `⌘⌥F` | 본문에서 찾기, 찾아서 바꾸기 |
+| `/` / `[[` | 블록 넣기, 내 글로 가는 링크 넣기 |
 | `⌘⇧↵` | 발행하기 |
 | `⌘/` | 모든 단축키 보기 |
 
@@ -62,7 +68,7 @@ xattr -dr com.apple.quarantine /Applications/Blog.app
 ```sh
 npm ci
 npm ci --prefix desktop
-npm --prefix desktop run package   # desktop/dist 에 앱과 dmg 를 만듭니다
+npm --prefix desktop run package   # desktop/dist 에 앱과 dmg, 업데이트용 zip 을 만듭니다
 npm --prefix desktop test          # 규칙 검사
 npm --prefix desktop run smoke     # 가짜 GitHub 에 이어 앱을 끝까지 써 봅니다
 npm --prefix desktop run shots     # README 의 앱 그림을 다시 찍습니다
