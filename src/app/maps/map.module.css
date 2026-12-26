@@ -158,9 +158,6 @@
 .stage[data-road] :global(.atlas-edge-line) {
   stroke-width: var(--road-line, 2.25px);
 }
-.stage[data-road] :global(.atlas-node) {
-  border-radius: 16px;
-}
 .stage[data-road] :global(.atlas-node:not([data-color])) {
   border-color: var(--line-strong);
 }
@@ -204,7 +201,7 @@
   margin-left: 0;
 }
 .stage[data-road] :global(.atlas-edge-label) {
-  font-size: 17px;
+  font-size: 21px;
 }
 .journey {
   position: absolute;
@@ -311,7 +308,7 @@
 .stage[data-concepts] :global(.atlas-edge-label) {
   border-color: transparent;
   color: var(--text-2);
-  font-size: 15px;
+  font-size: 19px;
   white-space: nowrap;
 }
 .stage[data-concepts] :global(.atlas-node--text) {
@@ -619,11 +616,20 @@
   color: var(--section-ink, oklch(from var(--atlas-card) clamp(0.18, (0.7 - l) * 1000, 1) 0 0));
   background: var(--section-paper, var(--atlas-card));
 }
-/* 글자가 읽히지 않을 만큼 멀어지면 카드는 상자만 남깁니다. */
+/* 글자가 읽히지 않을 만큼 멀어지면 카드는 상자만 남깁니다. 언제부터 멀리인지는 atlas 대신 블로그가 정합니다(ConceptCanvas 의 data-far). */
 .stage :global(.atlas-body) {
   transition: opacity 0.18s;
 }
-.stage[data-far]:not([data-road]) :global(.atlas-node:not([data-media], [data-editing]) > .atlas-body) {
+.stage :global(.atlas-world[data-far] .atlas-node.atlas-node.atlas-node > .atlas-body) {
+  opacity: 1;
+}
+.stage :global(.atlas-world[data-far] .atlas-node--text.atlas-node.atlas-node:not([data-color], [data-plain], [data-ink], [data-shape])) {
+  background: var(--atlas-surface);
+}
+.stage :global(.atlas-world[data-far] .atlas-edge-label.atlas-edge-label.atlas-edge-label) {
+  opacity: var(--fade, 1);
+}
+.stage[data-far]:not([data-road]) :global(.atlas-world .atlas-node.atlas-node.atlas-node:not([data-media], [data-editing]) > .atlas-body) {
   opacity: 0;
 }
 .stage :global(.atlas-md) {

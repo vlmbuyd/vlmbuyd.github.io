@@ -1,4 +1,4 @@
-import type { CanvasData } from './atlas/atlas-renderer';
+import type { CanvasData, CanvasEdge, NodeStyle } from './atlas/atlas-renderer';
 import { toBoard } from './board';
 import { canvasSchema, MAP_IMAGE, type Canvas } from './model';
 import s from './map.module.css';
@@ -35,9 +35,9 @@ export function toAtlas(c: Canvas): CanvasData {
       const color = n.color?.toLowerCase() === '#ffffff' ? undefined : n.color;
       if (n.type === 'group') return { id: n.id, type: 'group', x: n.x, y: n.y, width: n.width, height: n.height, label: n.label, color };
       if (n.type === 'file') return { id: n.id, type: 'file', x: n.x, y: n.y, width: n.width, height: n.height, file: n.file ?? '', color };
-      return { id: n.id, type: 'text', x: n.x, y: n.y, width: n.width, height: n.height, text: n.text ?? '', color };
+      return { id: n.id, type: 'text', x: n.x, y: n.y, width: n.width, height: n.height, text: n.text ?? '', color, ...(n.styleAttributes && { styleAttributes: n.styleAttributes as NodeStyle }), ...(n.ink && { ink: n.ink }) };
     }),
-    edges: c.edges,
+    edges: c.edges as CanvasEdge[],
   };
 }
 
@@ -51,7 +51,7 @@ export function fromFile(text: string): Canvas {
 /** 편집기의 문서를 블로그 저장소 형식의 .canvas 글로 바꿉니다. 기존 파일과 같은 키 순서를 지켜 커밋 차이를 작게 합니다. */
 export function toFile(doc: CanvasData): string {
   if (doc.nodes.some((n) => n.type !== 'text' && n.type !== 'group' && !(n.type === 'file' && MAP_IMAGE.test(n.file)))) {
-    throw Error('블로그에는 글 카드, 그룹, /map-media/ 아래 그림 카드만 올릴 수 있어요. 링크나 다른 파일 카드를 지운 뒤 저장해 주세요.');
+    throw Error('블로그에는 글 카드, 도형, 펜 그림, 그룹, /map-media/ 아래 그림 카드만 올릴 수 있어요. 링크나 다른 파일 카드를 지운 뒤 저장해 주세요.');
   }
   if (!doc.nodes.length) throw Error('카드가 하나도 없어서 저장하지 않았어요.');
   const nodes = doc.nodes.map((n) => ({
@@ -65,6 +65,8 @@ export function toFile(doc: CanvasData): string {
     width: Math.round(n.width),
     height: Math.round(n.height),
     color: n.color || undefined,
+    styleAttributes: n.styleAttributes,
+    ink: n.type === 'text' ? n.ink : undefined,
   }));
   const edges = canvasSchema.shape.edges.parse(
     doc.edges.map((e) => ({
@@ -77,6 +79,7 @@ export function toFile(doc: CanvasData): string {
       toEnd: e.toEnd,
       label: e.label || undefined,
       color: e.color || undefined,
+      styleAttributes: e.styleAttributes,
     }))
   );
   const canvas = { nodes, edges };

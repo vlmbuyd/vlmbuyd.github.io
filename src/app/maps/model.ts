@@ -12,6 +12,11 @@ const color = z
  */
 export const MAP_IMAGE = /^(?:\/(?!\/)[\w\-./%]+|https:\/\/[^\s"'<>()]+)\.(?:png|jpe?g|webp|gif|svg|avif)$/i;
 
+/** atlas 에서 고른 도형, 글꼴, 선 모양. 값은 atlas 가 아는 것만 골라 쓰므로 여기서는 간단한 값인지만 봅니다. */
+const look = z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional();
+/** atlas 의 펜으로 그린 선 */
+const pen = z.object({ points: z.array(z.number()), w: z.number().positive(), h: z.number().positive(), size: z.number().positive() }).optional();
+
 export const canvasSchema = z.object({
   nodes: z
     .array(
@@ -28,6 +33,8 @@ export const canvasSchema = z.object({
           /** 그림 카드의 그림 주소 */
           file: z.string().regex(MAP_IMAGE, '그림 카드에는 /map-media/ 아래 그림이나 https 그림 주소만 넣을 수 있어요.').optional(),
           color,
+          styleAttributes: look,
+          ink: pen,
         })
         .refine((n) => n.type !== 'file' || !!n.file, '그림 카드에 그림 주소(file)가 없어요.')
     )
@@ -43,6 +50,7 @@ export const canvasSchema = z.object({
       toEnd: end.default('arrow'),
       label: z.string().optional(),
       color,
+      styleAttributes: look,
     })
   ),
 });

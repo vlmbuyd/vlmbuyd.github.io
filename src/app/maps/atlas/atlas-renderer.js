@@ -1,5 +1,5 @@
-import { F as serializeCanvas } from "./atlas-shared.js";
-import { A, C, G, H, I, M, J, K, L, N, O, P, f, Q, S, q, k, m, R, T, b, U, c, V, D, a, W, p, X, h, v, g, Y, i, l, w, x, n, d, e, o, Z, E, _, $, a0, B, y, s, a1, t, r, a2, u, j, a3, z } from "./atlas-shared.js";
+import { aa as serializeCanvas, ab as parseCanvas } from "./atlas-shared.js";
+import { ac, I, C, q, ad, ae, af, M, F, x, G, ag, L, ah, ai, aj, ak, al, a8, P, t, am, J, S, Q, E, N, an, b, D, ao, c, ap, a3, _, j, d, aq, ar, O, e, as, u, y, f, l, at, a1, T, g, U, au, av, aw, ax, ay, K, i, h, k, a4, H, az, m, V, n, a7, o, p, $, aA, a5, a9, r, aB, aC, B, aD, Z, a6, a0, a, Y, W, s, aE, a2, X, aF, aG, A, R, aH, v, w, aI, z } from "./atlas-shared.js";
 const BLOG = {
   owner: "vlmbuyd",
   repo: "vlmbuyd.github.io",
@@ -133,10 +133,10 @@ function placeMap(md, entry, place = { at: "end" }) {
   const block = mapsBlock(lines);
   const clean = { title: entry.title.trim(), note: ((_a = entry.note) == null ? void 0 : _a.trim()) || void 0, id: entry.id };
   if (!block) {
-    const at = lines.findIndex((l2) => /^chapters:/.test(l2));
+    const at2 = lines.findIndex((l2) => /^chapters:/.test(l2));
     const add = ["maps:", mapLine(clean)];
-    if (at < 0) lines.push(...add);
-    else lines.splice(at, 0, ...add);
+    if (at2 < 0) lines.push(...add);
+    else lines.splice(at2, 0, ...add);
   } else {
     if (block.inline) lines[block.key] = "maps:";
     const indent = block.to > block.from ? MAP_LINE.exec(lines[block.from])[1] : "  ";
@@ -144,14 +144,14 @@ function placeMap(md, entry, place = { at: "end" }) {
     const same = ids.indexOf(clean.id);
     if (same >= 0) lines[block.from + same] = mapLine(clean, indent);
     else {
-      let at = block.to;
-      if ("at" in place && place.at === "start") at = block.from;
+      let at2 = block.to;
+      if ("at" in place && place.at === "start") at2 = block.from;
       if ("after" in place) {
         const i2 = ids.indexOf(place.after);
         if (i2 < 0) throw new BlogFormatError(`목록에 ${place.after} 지도가 없어요.`);
-        at = block.from + i2 + 1;
+        at2 = block.from + i2 + 1;
       }
-      lines.splice(at, 0, mapLine(clean, indent));
+      lines.splice(at2, 0, mapLine(clean, indent));
     }
   }
   return md.slice(0, fm.start) + lines.join(nl) + md.slice(fm.end);
@@ -168,77 +168,159 @@ function unplaceMap(md, id) {
   if (block.to - block.from === 1) lines[block.key] = "maps: []";
   return md.slice(0, fm.start) + lines.join(nl) + md.slice(fm.end);
 }
+const LIMIT = 20 * 1024 * 1024;
+async function pump(data, through, limit = Infinity) {
+  const reader = new Blob([data]).stream().pipeThrough(through).getReader();
+  const parts = [];
+  let size = 0;
+  for (; ; ) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > limit) {
+      await reader.cancel();
+      throw new Error("지도가 너무 커서 열 수 없어요.");
+    }
+    parts.push(value);
+  }
+  const out = new Uint8Array(size);
+  let at2 = 0;
+  for (const p2 of parts) out.set(p2, at2), at2 += p2.length;
+  return out;
+}
+async function packCanvas(doc, title) {
+  const compact = JSON.stringify({ ...JSON.parse(serializeCanvas(doc)), ...title ? { title } : {} });
+  const bytes = await pump(new TextEncoder().encode(compact), new CompressionStream("deflate-raw"));
+  let bin = "";
+  for (let i2 = 0; i2 < bytes.length; i2 += 8192) bin += String.fromCharCode(...bytes.subarray(i2, i2 + 8192));
+  return btoa(bin).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+}
+async function unpackCanvas(packed) {
+  const bin = atob(packed.replaceAll("-", "+").replaceAll("_", "/"));
+  const bytes = Uint8Array.from(bin, (c2) => c2.charCodeAt(0));
+  const { title, ...raw } = JSON.parse(new TextDecoder().decode(await pump(bytes, new DecompressionStream("deflate-raw"), LIMIT)));
+  return { canvas: parseCanvas(raw).canvas, title: typeof title === "string" ? title : void 0 };
+}
+function forSharing(doc) {
+  const gone = new Set(doc.nodes.filter((n2) => n2.type === "file" || n2.type === "link" && n2.url.startsWith("data:") && n2.url.length > 4e3).map((n2) => n2.id));
+  if (!gone.size) return { doc, dropped: 0 };
+  return { doc: { ...doc, nodes: doc.nodes.filter((n2) => !gone.has(n2.id)), edges: doc.edges.filter((e2) => !gone.has(e2.fromNode) && !gone.has(e2.toNode)) }, dropped: gone.size };
+}
 export {
-  A as AssetsContext,
+  ac as AGENT_TOOLS,
+  I as AssetsContext,
   BLOG,
   BLOG_AUTHOR,
   BlogFormatError,
-  C as COLOR_NAMES,
-  G as CanvasError,
-  H as CanvasView,
-  I as GRID,
-  M as MAGNET,
-  J as MAX_ZOOM,
-  K as MIN_SIZE,
-  L as MIN_ZOOM,
-  N as NodeCard,
-  O as OPPOSITE,
+  C as CARD,
+  q as COLOR_NAMES,
+  ad as CanvasError,
+  ae as CanvasView,
+  af as DRAW_TOOL,
+  M as FAR,
+  F as FONTS,
+  x as GRID,
+  G as Glide,
+  ag as IMAGE_TOOL,
+  L as LAYOUTS,
+  ah as MAGNET,
+  ai as MAX_ZOOM,
+  aj as MIN_SIZE,
+  ak as MIN_ZOOM,
+  al as NodeCard,
+  a8 as OPPOSITE,
   P as PRESET_COLORS,
-  f as Pinch,
-  Q as SIDES,
-  S as Scene,
-  q as align,
-  k as anchor,
-  m as arrange,
-  R as arrowHead,
-  T as bestSides,
+  t as Pinch,
+  am as SIDES,
+  J as Scene,
+  S as Speed,
+  Q as align,
+  E as anchor,
+  N as arrange,
+  an as bestSides,
   blogText,
   b as boundsOf,
-  U as center,
+  D as center,
   checkForBlog,
+  ao as childrenMap,
   c as childrenOf,
-  V as clamp,
-  D as contains,
-  a as cssColor,
-  W as diagramInsets,
-  p as distribute,
-  X as emptyCanvas,
-  h as fitBox,
-  v as gridBackground,
+  ap as clamp,
+  a3 as colorBranches,
+  _ as contains,
+  j as cssColor,
+  d as descendants,
+  aq as describeMap,
+  ar as diagramInsets,
+  O as distribute,
+  e as easeOut,
+  as as emptyCanvas,
+  u as fitBox,
+  y as foldSides,
+  f as foldedNodes,
+  l as fontSizeOf,
+  forSharing,
+  at as freeSpot,
+  a1 as fromOutline,
+  T as gridBackground,
   g as groupBox,
-  Y as highlight,
+  U as growSections,
+  au as handArrow,
+  av as handCorner,
+  aw as handPath,
+  ax as handSeed,
+  ay as highlight,
+  K as inkPath,
   i as isImagePath,
-  l as looseCurve,
+  h as isInk,
+  k as isPlain,
+  a4 as layoutTree,
+  H as looseCurve,
   mapLine,
   mapPath,
   mapUrl,
-  w as moveSet,
-  x as nearestSide,
+  az as mixCamera,
+  m as moveSet,
+  V as nearestSide,
   n as newId,
-  d as nodeText,
-  e as nodeTitle,
-  o as overlaps,
-  Z as parseCanvas,
+  a7 as nextSpot,
+  o as nodeText,
+  p as nodeTitle,
+  $ as overlaps,
+  packCanvas,
+  parseCanvas,
   placeMap,
-  E as pointIn,
-  _ as pointOnPath,
+  aA as placeNode,
+  a5 as pointIn,
   readSeries,
-  $ as renderMarkdown,
-  a0 as routeEdge,
+  a9 as readingOrder,
+  r as reducedMotion,
+  aB as renderMarkdown,
+  aC as roundedPath,
+  B as routeEdge,
+  aD as runAgentTool,
+  Z as sectionAt,
   serializeCanvas,
   seriesPath,
+  a6 as sideFor,
+  a0 as sizeForNode,
+  a as sizeForText,
   slugify,
-  B as snapMove,
-  y as snapResize,
+  Y as snapMove,
+  W as snapResize,
   s as snapToGrid,
-  a1 as stackNodes,
-  t as toScreen,
-  r as toWorld,
+  aE as stackNodes,
+  a2 as styleEdge,
+  X as styleNode,
+  aF as tidyNew,
+  aG as toOutline,
+  A as toScreen,
+  R as toWorld,
+  unpackCanvas,
   unplaceMap,
-  a2 as useRoutes,
-  u as useSize,
-  j as useWheel,
+  aH as useRoutes,
+  v as useSize,
+  w as useWheel,
   validSlug,
-  a3 as visibleBox,
+  aI as visibleBox,
   z as zoomAt
 };
