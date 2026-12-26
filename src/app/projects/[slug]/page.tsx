@@ -8,6 +8,7 @@ import TeamManagerArt from '@/components/TeamManagerArt';
 import PluckLine from '@/components/PluckLine';
 import ShotDeck from '@/components/ShotDeck';
 import Screen from '@/components/Screen';
+import ScreenTour, { ProseWithScreens } from '@/components/ScreenTour';
 import SectionHead from '@/components/SectionHead';
 import CaseRail from '@/components/cases/CaseRail';
 import CaseStudy, { CaseIndex, caseId } from '@/components/cases/CaseStudy';
@@ -46,12 +47,15 @@ export default async function ProjectPage({ params }: Params) {
   const art = artFor({ seed: project.id, kind: 'project', motif: d.motif, color: d.color });
   const activity = activityOf(project);
   const { intro, parts } = projectParts(project);
-  const shots = d.shots.length > 0 ? d.shots : d.cover ? [{ src: d.cover, alt: `${d.title} 화면`, caption: undefined }] : [];
+  const shots = d.shots.length > 0 ? d.shots : d.cover ? [{ src: d.cover, alt: `${d.title} 화면`, caption: undefined, title: undefined, body: undefined, steps: [] }] : [];
   const body = parts.length === 0 && intro.trim() ? (await renderMarkdown(intro, { breaks: true })).html : '';
   const introHtml = parts.length > 0 && intro.trim() ? (await renderMarkdown(intro, { breaks: true })).html : '';
   // 사례(parts 의 flow)를 정리해 둔 프로젝트는 문제 해결 과정을 가운데에 두고, 화면은 기능 설명 곁에 한 번만 보여 줍니다.
   const cases = parts.filter((p) => p.flow.length > 0);
   const demos = d.features.length > 0 && d.features.every((f) => f.src);
+
+  // 화면마다 설명을 적어 둔 프로젝트는 더미로 겹치지 않고, 큰 영상과 설명을 차례로 놓습니다.
+  const tour = shots.length > 0 && shots.every((x) => x.title && x.body);
 
   return (
     <article>
@@ -169,7 +173,7 @@ export default async function ProjectPage({ params }: Params) {
       </div>
       )}
 
-      {cases.length === 0 && (d.point || d.highlights.length > 0) && (
+      {cases.length === 0 && (d.point || (d.highlights.length > 0 && !tour)) && (
         <div className="wrap">
           <section className={clsx(s.point, d.point?.photo && s.pointWithPhoto)} data-reveal="" aria-label="이 프로젝트의 핵심">
             {d.point && (
@@ -185,7 +189,7 @@ export default async function ProjectPage({ params }: Params) {
                 {d.point.photo.caption && <figcaption data-page-field="point.photo.caption">{lineBreaks(d.point.photo.caption)}</figcaption>}
               </figure>
             )}
-            {d.highlights.length > 0 && (
+            {d.highlights.length > 0 && !tour && (
               <ul className={s.highlights}>
                 {d.highlights.map((h, k) => (
                   <li key={h} data-page-field={`highlights.${k}`}>{lineBreaks(h)}</li>
@@ -199,8 +203,13 @@ export default async function ProjectPage({ params }: Params) {
 
       {shots.length > 0 && !demos && (
         <section className={clsx('wrap', s.section)} aria-label="실제 화면">
-          <SectionHead eyebrow="Screens" title="실제 화면" note="넘겨 보거나 목록에서 골라 볼 수 있습니다." className={s.blockHead} />
-          <ShotDeck shots={shots} frame={d.frame} name={project.id} />
+          <SectionHead
+            eyebrow="Screens"
+            title="실제 화면"
+            note={tour ? '실제 앱을 움직이며 녹화했습니다. 화면에 보이는 내용은 이해를 돕기 위해 넣은 예시입니다.' : '넘겨 보거나 목록에서 골라 볼 수 있습니다.'}
+            className={s.blockHead}
+          />
+          {tour ? <ScreenTour shots={shots} frame={d.frame} name={project.id} /> : <ShotDeck shots={shots} frame={d.frame} name={project.id} />}
         </section>
       )}
 
@@ -287,7 +296,7 @@ export default async function ProjectPage({ params }: Params) {
       {body && (
         <section className={clsx('wrap', s.section)}>
           <SectionHead eyebrow="Details" title="더 자세히" className={s.blockHead} />
-          <div className="prose" data-page-body="" dangerouslySetInnerHTML={{ __html: body }} />
+          <ProseWithScreens html={body} frame={d.frame} />
         </section>
       )}
 

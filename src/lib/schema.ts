@@ -190,7 +190,23 @@ export const projectSchema = z.object({
   /** 카드에서 화면을 보여 줄 틀. browser: 웹, phone: 모바일, app: 데스크톱 앱 */
   frame: z.enum(['browser', 'phone', 'app', 'bare']).default('browser'),
   /** 상세 페이지에 함께 보여 줄 화면들 */
-  shots: z.array(z.object({ src: z.string(), alt: z.string(), caption: z.string().optional() })).default([]),
+  shots: z
+    .array(
+      z.object({
+        src: z.string(),
+        alt: z.string(),
+        caption: z.string().optional(),
+        /** title 과 body 를 적으면 화면마다 설명을 곁들인 안내(ScreenTour)로 보여 줍니다. */
+        title: z.string().optional(),
+        body: z.string().optional(),
+        /** 이 기능을 쓰는 순서. `Tab` 처럼 감싼 말은 키보드 키로 그립니다. */
+        steps: z.array(z.string()).default([]),
+        /** 화면에 나온 내용이 예시일 때처럼 작게 덧붙일 말 */
+        note: z.string().optional(),
+        link: z.object({ label: z.string(), href: z.string() }).optional(),
+      }),
+    )
+    .default([]),
   /** false면 사례 페이지 없이 아카이브에만 실립니다. */
   caseStudy: z.boolean().default(true),
   /** 이 프로젝트에서 가장 보여 주고 싶은 한 가지 */
