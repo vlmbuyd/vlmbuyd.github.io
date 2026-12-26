@@ -36,6 +36,13 @@ const windowPath = path.join(app.getPath('userData'), 'window.json');
 const vaultPath = () => path.join(app.getPath('documents'), '블로그 보관함');
 const send = (name, ...args) => { if (win && !win.isDestroyed()) win.webContents.send('studio:' + name, ...args); };
 
+/** 저장해 둔 토큰을 풉니다. 저장한 것이 없으면 참, 있는데 풀지 못하면 거짓입니다. */
+function unlock() {
+  if (!fs.existsSync(tokenPath)) return true;
+  try { secret = safeStorage.decryptString(fs.readFileSync(tokenPath)); } catch {}
+  return !!secret;
+}
+
 function trusted(event) {
   return win && !win.isDestroyed() && event.sender === win.webContents &&
     event.senderFrame === win.webContents.mainFrame && isEditor(event.senderFrame.url);
@@ -67,11 +74,18 @@ function guard(target, contents, allowed) {
 function installBridge() {
   handle('status', () => claude.status());
   handle('ask', async (id, prompt, model) => {
-    if (typeof id !== 'string' || pending.has(id) || pending.size >= 3) return { error: '진행 중인 작업이 끝난 뒤 다시 눌러 주세요.' };
+    if (typeof id !== 'string' || pending.has(id) || pending.size >= 3) return { error: '먼저 부탁한 일이 끝난 뒤 다시 눌러 주세요.', code: 'busy' };
     const ctl = new AbortController();
     pending.set(id, ctl);
-    try { return { text: await claude.ask(prompt, ctl.signal, model) }; }
-    catch (error) { return { error: error.message }; }
+    // 답이 오는 대로 보여 줍니다. 조각마다 보내면 화면이 바빠서 모아 보냅니다.
+    let last = 0;
+    const part = text => {
+      if (Date.now() - last < 90) return;
+      last = Date.now();
+      send('ask-part', id, text);
+    };
+    try { return { text: await claude.ask(prompt, ctl.signal, model, part) }; }
+    catch (error) { return { error: error.message, code: error.code }; }
     finally { pending.delete(id); }
   });
   listen('cancel', id => pending.get(id)?.abort());
@@ -87,13 +101,17 @@ function installBridge() {
     return files['SKILL.md'] ? files : null;
   });
   handle('token', value => {
-    if (value === undefined) return !!secret;
+    if (value === undefined) {
+      // 키체인을 거절했거나 잠겨 있으면 연결한 적이 없는 것처럼 보이지 않게 알립니다.
+      if (!secret && !unlock()) throw new Error('저장해 둔 토큰을 읽지 못했어요.');
+      return !!secret;
+    }
     if (value === null) {
       fs.rmSync(tokenPath, { force: true });
       secret = '';
       return false;
     }
-    if (typeof value !== 'string' || !/^[\w-]{10,512}$/.test(value) || !safeStorage.isEncryptionAvailable()) throw new Error('토큰을 저장할 수 없어요.');
+    if (typeof value !== 'string' || !/^[\x21-\x7e]{10,1024}$/.test(value) || !safeStorage.isEncryptionAvailable()) throw new Error('토큰을 저장할 수 없어요.');
     fs.writeFileSync(tokenPath + '.tmp', safeStorage.encryptString(value), { mode: 0o600 });
     fs.renameSync(tokenPath + '.tmp', tokenPath);
     secret = value;
@@ -102,7 +120,9 @@ function installBridge() {
   listen('site-open', pathname => blog?.open(pathname));
   listen('site-bounds', rect => blog?.bounds(rect));
   listen('site-go', action => blog?.go(action));
-  handle('site-shot', () => blog?.shot() ?? '');
+  handle('site-shot', rect => blog?.shot(rect) ?? '');
+  handle('site-read', () => blog?.read() ?? null);
+  handle('site-diary', patch => blog?.diary(patch) ?? null);
   ipcMain.on('site:session', event => { event.returnValue = secret && event.senderFrame?.origin === site ? SESSION : ''; });
   handle('vault-save', note => vault.save(vaultPath(), note));
   handle('vault-image', (name, bytes) => vault.image(vaultPath(), name, bytes));
@@ -234,9 +254,7 @@ else {
         return app.exit(0);
       }
     }
-    if (fs.existsSync(tokenPath)) {
-      try { secret = safeStorage.decryptString(fs.readFileSync(tokenPath)); } catch {}
-    }
+    unlock();
     protocol.handle('yuwol', serve);
     session.defaultSession.setPermissionRequestHandler((_contents, permission, cb) => cb(permission === 'persistent-storage'));
     installBridge();

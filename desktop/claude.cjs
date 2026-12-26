@@ -11,55 +11,100 @@ function executable() {
 
 const MODELS = ['sonnet', 'opus', 'haiku', 'fable'];
 
+const LIMIT = '이번에 쓸 수 있는 만큼 다 썼어요.';
+/** 화면에서 무엇을 하면 되는지 알려 줄 수 있게, 까닭을 code 로 나눕니다. */
+function trouble(code, message) {
+  return Object.assign(new Error(message), { code });
+}
+function explain(text) {
+  const why = text.replace(/\s+/g, ' ').trim().slice(0, 200);
+  const tail = why && ` (${why})`;
+  if (/usage limit|rate.?limit|limit (reached|exceeded)|hit your .*limit|out of .*usage|\b429\b/i.test(text)) return trouble('limit', LIMIT + tail);
+  if (/log ?in|logged out|authenticat|unauthorized|oauth|api key|\b401\b/i.test(text)) return trouble('login', 'Claude 계정에 다시 로그인해 주세요.');
+  if (/ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|network|connection|fetch failed|overloaded|\b5(00|02|03|29)\b/i.test(text)) return trouble('network', 'Claude에 연결하지 못했어요.' + tail);
+  return trouble('other', 'Claude Code에서 응답을 받지 못했어요.' + tail);
+}
+
 // Finder에서 실행해도 같은 계정을 사용한다. 셸, API 키, 외부 도구를 넘기지 않는다.
-function run(command, args, input, signal, timeout) {
+// onLine 을 주면 한 줄씩 오는 JSON 을 바로 넘기고, 마지막 result 줄을 답으로 돌려준다.
+function run(command, args, input, signal, timeout, onLine) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
       cwd: homedir(), signal, timeout,
       env: { HOME: homedir(), USER: process.env.USER, LANG: 'en_US.UTF-8', PATH: path.dirname(command) + ':/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin' },
-      stdio: ['pipe', 'pipe', 'ignore'],
+      stdio: ['pipe', 'pipe', 'pipe'],
     });
     let output = '';
+    let size = 0;
+    let errors = '';
+    let result = null;
+    const line = text => {
+      let data;
+      try { data = JSON.parse(text); } catch { return; }
+      if (data?.type === 'result') result = data;
+      else onLine(data);
+    };
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', chunk => {
+      size += chunk.length;
+      // 조각조각 오는 답은 한 줄마다 군더더기가 붙어 훨씬 깁니다.
+      if (size > (onLine ? 60_000_000 : 2_000_000)) return void child.kill();
       output += chunk;
-      if (output.length > 2_000_000) child.kill();
+      if (!onLine) return;
+      const lines = output.split('\n');
+      output = lines.pop();
+      lines.forEach(line);
     });
-    child.once('error', () => reject(new Error(signal?.aborted ? '요청을 멈췄어요.' : 'Claude Code를 실행할 수 없어요.')));
+    child.stderr.setEncoding('utf8');
+    child.stderr.on('data', chunk => { if (errors.length < 4000) errors += chunk; });
+    child.once('error', () => reject(signal?.aborted ? trouble('stop', '요청을 멈췄어요.') : trouble('install', 'Claude Code를 실행할 수 없어요.')));
     child.stdin.on('error', () => {});
     child.stdin.end(input);
     child.once('close', (code, killed) => {
-      if (killed) return reject(new Error('Claude Code 응답이 너무 길거나 시간이 초과됐어요.'));
-      try {
-        const data = JSON.parse(output);
-        if (code || data.is_error) throw new Error(typeof data.result === 'string' ? data.result.slice(0, 200) : '');
-        resolve(data);
-      } catch (error) {
-        const why = error instanceof SyntaxError ? '' : error.message;
-        reject(new Error('Claude Code에서 응답을 받지 못했어요. 로그인과 사용 한도를 확인해 주세요.' + (why && ` (${why})`)));
-      }
+      if (killed) return reject(trouble('timeout', '답이 너무 길거나 오래 걸려서 멈췄어요.'));
+      if (/unknown option/i.test(errors)) return reject(trouble('option', errors.slice(0, 200)));
+      if (onLine) line(output);
+      else try { result = JSON.parse(output); } catch {}
+      if (result && !code && !result.is_error) return resolve(result);
+      reject(explain(typeof result?.result === 'string' && result.result ? result.result : errors));
     });
   });
 }
 
+const CONNECTED = '연결됨';
+const LOGIN = '터미널에서 claude auth login으로 Claude 계정에 로그인해 주세요.';
 async function status(signal, command = executable()) {
   if (!command) return 'Claude Code를 설치해 주세요.';
   try {
     const info = await run(command, ['auth', 'status', '--json'], '', signal, 12000);
-    if (info.loggedIn && info.authMethod === 'claude.ai') return '연결됨';
+    if (info.loggedIn && info.authMethod === 'claude.ai') return CONNECTED;
   } catch {}
-  return '터미널에서 claude auth login으로 Claude 계정에 로그인해 주세요.';
+  return LOGIN;
 }
 
-async function ask(prompt, signal, model = 'sonnet', command = executable()) {
-  if (!MODELS.includes(model)) throw new Error('고를 수 없는 모델이에요.');
-  if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 500000) throw new Error('보낼 글의 길이를 확인해 주세요.');
+/** onText 를 주면 답이 오는 대로 지금까지의 글을 넘깁니다. */
+async function ask(prompt, signal, model = 'sonnet', onText, command = executable()) {
+  if (!MODELS.includes(model)) throw trouble('other', '고를 수 없는 모델이에요.');
+  if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 500000) throw trouble('other', '보낼 글의 길이를 확인해 주세요.');
   const state = await status(signal, command);
-  if (state !== '연결됨') throw new Error(state);
-  const data = await run(command, [
-    '-p', '--model', model, '--safe-mode', '--tools', '', '--strict-mcp-config', '--no-session-persistence', '--output-format', 'json',
-  ], prompt, signal, 240000);
-  if (typeof data.result !== 'string' || !data.result.trim()) throw new Error('Claude Code의 답이 비어 있어요.');
+  if (state !== CONNECTED) throw trouble(command ? 'login' : 'install', state);
+  const base = ['-p', '--model', model, '--safe-mode', '--tools', '', '--strict-mcp-config', '--no-session-persistence', '--output-format'];
+  const whole = () => run(command, [...base, 'json'], prompt, signal, 240000);
+  let text = '';
+  const data = await (onText
+    ? run(command, [...base, 'stream-json', '--include-partial-messages', '--verbose'], prompt, signal, 240000, event => {
+      const part = event?.type === 'stream_event' ? event.event : null;
+      if (part?.type === 'message_start') text = '';
+      if (part?.type !== 'content_block_delta' || part.delta?.type !== 'text_delta') return;
+      text += part.delta.text;
+      onText(text);
+    }).catch(error => {
+      // 오래된 Claude Code 는 조각으로 주지 못합니다. 다 쓴 뒤 한 번에 받습니다.
+      if (error.code !== 'option') throw error;
+      return whole();
+    })
+    : whole());
+  if (typeof data.result !== 'string' || !data.result.trim()) throw trouble('other', 'Claude Code의 답이 비어 있어요.');
   return data.result;
 }
 

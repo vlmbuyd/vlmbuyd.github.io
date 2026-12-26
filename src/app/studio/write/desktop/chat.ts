@@ -1,32 +1,129 @@
 /**
- * Claude 채팅창의 상태 (앱 전용). 글, 홈, 블로그 화면을 오가도 창은 그대로 떠 있고, 이야기는 페이지마다 따로 이어집니다.
+ * Claude 채팅창의 상태 (앱 전용). 글, 홈, 블로그 화면을 오가거나 창을 닫아도 이야기와 진행 중인 요청은 여기서 이어집니다.
+ * 이야기는 페이지마다 따로 있고, 홈과 블로그 화면은 자유로운 이야기 하나를 함께 씁니다.
  */
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
+import { ClaudeError, type ClaudeTrouble } from '@/lib/desktop';
 import { assist, type AssistInput, type AssistReply, type Turn } from '../lib/assist';
+import { partialReply } from '../lib/partial';
+import { eraseThread, readThreads, writeThread } from './talks';
 
-export type AssistTurn = { id: number; ask: string; picked?: string; reply?: AssistReply; error?: string; used?: { insert?: boolean; meta?: boolean } };
+export type MetaPatch = { title?: string; description?: string; tags?: string[] };
+export type AssistTurn = {
+  id: number;
+  ask: string;
+  picked?: string;
+  /** 부탁할 때 쓰던 일기. 답과 견주어 보여 줍니다. */
+  diary?: string;
+  /** 답이 오는 동안 먼저 읽을 수 있는 말 */
+  partial?: { reply: string; insert: string };
+  reply?: AssistReply;
+  error?: { code: ClaudeTrouble; message: string };
+  used?: { insert?: boolean; edits?: boolean; meta?: MetaPatch };
+  /** 바꾸기 전의 제목, 설명, 태그. 되돌릴 때 씁니다. */
+  was?: MetaPatch;
+};
+export type Thread = {
+  key: string;
+  title: string;
+  updatedAt: number;
+  turns: AssistTurn[];
+  /** 새로 이야기하기로 넘긴 지난 이야기면, 원래 이야기하던 자리 */
+  of?: string;
+  /** 창을 닫았거나 다른 화면에 있을 때 온 답 */
+  fresh?: boolean;
+};
+type Field = { ask: string; off: string[]; pin: string };
+type Input = Omit<AssistInput, 'history' | 'ask' | 'picked'>;
 
 /** 열어 둔 페이지가 없을 때 쓰는 이야기 자리 */
 export const HOME = 'home';
+const MOST_THREADS = 40;
+const MOST_TURNS = 40;
 
 const NONE: AssistTurn[] = [];
-let shown = { open: false, focus: 0 };
-const talks = new Map<string, AssistTurn[]>();
+const EMPTY: Field = { ask: '', off: [], pin: '' };
+let shown = { open: false, focus: 0, top: false };
+let focused = 0;
+/** 지금 화면에 보이는 이야기 */
+let seen = '';
+let list: Thread[] = [];
+const threads = new Map<string, Thread>();
+const fields = new Map<string, Field>();
+const running = new Map<number, AbortController>();
+const editors = new Map<string, (turn: AssistTurn) => void>();
 const watchers = new Set<() => void>();
-const tell = () => watchers.forEach((run) => run());
+const tell = () => {
+  list = [...threads.values()].filter((t) => t.turns.length).sort((a, b) => b.updatedAt - a.updatedAt);
+  watchers.forEach((run) => run());
+};
 const watch = (run: () => void) => {
   watchers.add(run);
   return () => void watchers.delete(run);
 };
-const setTurns = (key: string, change: (all: AssistTurn[]) => AssistTurn[]) => {
-  talks.set(key, change(talks.get(key) ?? NONE));
+
+/* ── 보관 ── */
+
+const waiting = new Map<string, ReturnType<typeof setTimeout>>();
+const kept = typeof indexedDB !== 'undefined';
+function keep(key: string) {
+  if (!kept) return;
+  clearTimeout(waiting.get(key));
+  waiting.set(key, setTimeout(() => {
+    waiting.delete(key);
+    const t = threads.get(key);
+    const save = t?.turns.length ? writeThread({ ...t, turns: t.turns.map(({ partial: _, ...turn }) => turn) }) : eraseThread(key);
+    void save.catch(() => {});
+  }, 200));
+}
+function erase(key: string) {
+  threads.delete(key);
+  keep(key);
+}
+
+let loaded = false;
+/** 앱을 켤 때 한 번 읽습니다. 답을 기다리다 꺼진 부탁은 다시 보낼 수 있게 남깁니다. */
+export async function loadTalks() {
+  if (loaded || !kept) return;
+  loaded = true;
+  const saved = await readThreads().catch(() => []);
+  for (const t of saved.sort((a, b) => b.updatedAt - a.updatedAt)) {
+    if (threads.has(t.key)) continue;
+    if (threads.size >= MOST_THREADS) {
+      erase(t.key);
+      continue;
+    }
+    threads.set(t.key, { ...t, turns: t.turns.map((x) => (x.reply || x.error ? x : { ...x, error: { code: 'other', message: '앱이 꺼져서 답을 받지 못했어요.' } })) });
+  }
   tell();
-};
+}
+
+function put(key: string, turns: AssistTurn[], patch: Partial<Thread> = {}) {
+  const old = threads.get(key);
+  threads.set(key, { key, title: '', ...old, updatedAt: Date.now(), ...patch, turns: turns.slice(-MOST_TURNS) });
+  keep(key);
+  tell();
+}
+/** 이야기가 다른 자리로 옮겨 갔어도 그 부탁을 찾아 고칩니다. */
+function change(id: number, patch: Partial<AssistTurn>) {
+  for (const t of threads.values()) {
+    if (!t.turns.some((x) => x.id === id)) continue;
+    const turns = t.turns.map((x) => (x.id === id ? { ...x, ...patch } : x));
+    // 오는 중인 말은 저장하지 않고 화면에만 보입니다.
+    threads.set(t.key, { ...t, turns });
+    if (!('partial' in patch) || Object.keys(patch).length > 1) keep(t.key);
+    tell();
+    return threads.get(t.key);
+  }
+}
+
+/* ── 창 ── */
 
 /** focus 는 창을 부를 때마다 올라서, 이미 떠 있어도 입력 칸으로 커서를 옮깁니다. */
 export const useChat = () => useSyncExternalStore(watch, () => shown, () => shown);
 export const openChat = () => {
-  shown = { open: true, focus: shown.focus + 1 };
+  // 검색이나 설정 창이 떠 있을 때 부르면 그 위에 보입니다.
+  shown = { open: true, focus: shown.focus + 1, top: !!document.querySelector('[aria-modal="true"]') };
   tell();
 };
 export const closeChat = () => {
@@ -36,44 +133,146 @@ export const closeChat = () => {
 };
 /** 다른 곳에 커서가 있으면 창으로 옮기고, 이미 창에서 쓰고 있으면 닫습니다. */
 export const toggleChat = () => (shown.open && document.activeElement?.closest('[data-chat]') ? closeChat() : openChat());
+/** 창을 부른 뒤 처음 한 번만 참입니다. 화면을 옮기며 창이 다시 그려질 때 쓰던 커서를 뺏지 않습니다. */
+export function wantsFocus() {
+  if (focused === shown.focus) return false;
+  focused = shown.focus;
+  return true;
+}
 
-/** 홈에서 나눈 이야기를 거기서 만든 페이지로 옮깁니다. */
-export const moveTalk = (from: string, to: string) => {
-  talks.set(to, talks.get(from) ?? NONE);
-  talks.delete(from);
+let state: '' | 'busy' | 'fresh' = '';
+/** 창을 닫아 둔 동안의 소식: 답을 기다리는 중이거나, 새 답이 왔거나 */
+export const useChatNews = () => useSyncExternalStore(watch, () => (state = list.some((t) => t.fresh) ? 'fresh' : running.size ? 'busy' : ''), () => state);
+
+/* ── 이야기 ── */
+
+export const useThreads = () => useSyncExternalStore(watch, () => list, () => list);
+export const threadOf = (key: string) => threads.get(key);
+
+/** 홈에서 나눈 이야기를 거기서 만든 페이지로, 새 글의 이야기를 올라간 글로 옮깁니다. */
+export function moveTalk(from: string, to: string) {
+  const t = threads.get(from);
+  if (from === to || !t) return;
+  threads.delete(from);
+  keep(from);
+  if (fields.has(from)) fields.set(to, fields.get(from)!);
+  fields.delete(from);
+  for (const old of [...threads.values()]) if (old.of === from && from !== HOME) put(old.key, old.turns, { of: to, updatedAt: old.updatedAt });
+  put(to, t.turns, { title: from === HOME ? '' : t.title, fresh: t.fresh });
+}
+export function dropTalk(key: string) {
+  for (const t of threads.get(key)?.turns ?? []) running.get(t.id)?.abort();
+  erase(key);
+  tell();
+}
+/** 페이지를 지우면 거기서 나눈 이야기도 함께 지웁니다. */
+export function dropPage(key: string) {
+  for (const t of [...threads.values()]) if (t.key === key || t.of === key) dropTalk(t.key);
+}
+function shelve(key: string) {
+  const t = threads.get(key);
+  if (!t?.turns.length) return;
+  erase(key);
+  const old = `old:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  threads.set(old, { ...t, key: old, of: key, fresh: false });
+  keep(old);
+  // 오래된 이야기부터 덜어 냅니다.
+  for (const x of list.slice(MOST_THREADS)) erase(x.key);
+}
+/** 지난 이야기를 원래 자리로 다시 꺼냅니다. */
+export function resumeTalk(key: string) {
+  const t = threads.get(key);
+  if (!t?.of) return;
+  const to = t.of;
+  erase(key);
+  shelve(to);
+  put(to, t.turns, { title: t.title, of: undefined, updatedAt: t.updatedAt });
+}
+
+const setField = (key: string, patch: Partial<Field>) => {
+  fields.set(key, { ...(fields.get(key) ?? EMPTY), ...patch });
   tell();
 };
+/** 고른 글을 붙여 둔 채 창을 엽니다. */
+export function askAbout(key: string, text: string) {
+  setField(key, { pin: text });
+  openChat();
+}
+
+/** 이 이야기의 글이 편집기에 열려 있는 동안, 고칠 곳이 오면 본문에 바로 표시합니다. */
+export function onEdits(key: string, show: (turn: AssistTurn) => void) {
+  editors.set(key, show);
+  return () => {
+    if (editors.get(key) === show) editors.delete(key);
+  };
+}
+/** 지금 어느 이야기를 보고 있는지. 보고 있으면 새 답 표시를 지웁니다. */
+export function lookAt(key: string) {
+  seen = key;
+  const t = threads.get(key);
+  if (t?.fresh) put(key, t.turns, { fresh: false, updatedAt: t.updatedAt });
+  return () => {
+    if (seen === key) seen = '';
+  };
+}
+
+const said = (t: AssistTurn): Turn[] => [
+  { role: 'me', text: t.picked ? `(고른 글: ${t.picked.slice(0, 400)}) ${t.ask}` : t.ask },
+  ...(t.reply ? [{ role: 'claude' as const, text: [t.reply.reply, t.reply.insert && `(써 준 글)\n${t.reply.insert.slice(0, 3000)}`, t.reply.edits.length ? `(고칠 곳 ${t.reply.edits.length}개를 제안했다)` : ''].filter(Boolean).join('\n') }] : []),
+];
+
+export type Ask = { text: string; picked?: string; title: string; input: () => Promise<Input>; diary?: string; /** 이 부탁의 답을 다시 받습니다. */ again?: number };
+
+export async function ask(key: string, a: Ask) {
+  const all = threads.get(key)?.turns ?? NONE;
+  if (all.some((t) => running.has(t.id))) return;
+  const at = a.again ? all.findIndex((t) => t.id === a.again) : -1;
+  const before = at < 0 ? all : all.slice(0, at);
+  const id = Math.max(Date.now(), (all.at(-1)?.id ?? 0) + 1);
+  const ctl = new AbortController();
+  running.set(id, ctl);
+  put(key, [...before, { id, ask: a.text, picked: a.picked, diary: a.diary }], { title: a.title });
+  try {
+    const input = await a.input();
+    const reply = await assist({ ...input, picked: a.picked, history: before.filter((t) => t.reply).flatMap(said), ask: a.text }, ctl.signal, (text) => change(id, { partial: partialReply(text) }));
+    ctl.signal.throwIfAborted();
+    const t = change(id, { reply, partial: undefined });
+    const show = t && reply.edits.length ? editors.get(t.key) : undefined;
+    if (show) {
+      show(t!.turns.find((x) => x.id === id)!);
+      change(id, { used: { ...t!.turns.find((x) => x.id === id)!.used, edits: true } });
+    }
+  } catch (e) {
+    const error = ctl.signal.aborted ? { code: 'stop' as const, message: '멈췄어요.' } : { code: e instanceof ClaudeError ? e.code : ('other' as const), message: e instanceof Error ? e.message : String(e) };
+    change(id, { error, partial: undefined });
+  } finally {
+    running.delete(id);
+    const t = [...threads.values()].find((x) => x.turns.some((y) => y.id === id));
+    if (t && !ctl.signal.aborted && !(shown.open && seen === t.key)) put(t.key, t.turns, { fresh: true });
+    else tell();
+  }
+}
 
 export function useTalk(key: string) {
-  const turns = useSyncExternalStore(watch, () => talks.get(key) ?? NONE, () => NONE);
-  const [busy, setBusy] = useState(false);
-  const ctl = useRef<AbortController | null>(null);
-  useEffect(() => () => ctl.current?.abort(), [key]);
-  const change = (id: number, patch: Partial<AssistTurn>) => setTurns(key, (all) => all.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+  const turns = useSyncExternalStore(watch, () => threads.get(key)?.turns ?? NONE, () => NONE);
+  const field = useSyncExternalStore(watch, () => fields.get(key) ?? EMPTY, () => EMPTY);
   return {
+    key,
     turns,
-    busy,
-    async ask(text: string, input: () => Promise<Omit<AssistInput, 'history' | 'ask'>>, picked?: string, onReply?: (reply: AssistReply) => void) {
-      if (busy) return;
-      const id = Date.now();
-      const history: Turn[] = turns.flatMap((t) => [{ role: 'me' as const, text: t.ask }, ...(t.reply ? [{ role: 'claude' as const, text: t.reply.reply }] : [])]);
-      setTurns(key, (all) => [...all, { id, ask: text, picked }]);
-      setBusy(true);
-      const now = (ctl.current = new AbortController());
-      try {
-        const reply = await assist({ ...(await input()), picked, history, ask: text }, now.signal);
-        now.signal.throwIfAborted();
-        onReply?.(reply);
-        change(id, { reply });
-      } catch (e) {
-        change(id, { error: now.signal.aborted ? '멈췄어요.' : e instanceof Error ? e.message : String(e) });
-      } finally {
-        setBusy(false);
-      }
+    field,
+    busy: turns.some((t) => running.has(t.id)),
+    set: (patch: Partial<Field>) => setField(key, patch),
+    ask: (a: Ask) => ask(key, a),
+    stop: () => turns.forEach((t) => running.get(t.id)?.abort()),
+    clear: () => {
+      shelve(key);
+      tell();
     },
-    stop: () => ctl.current?.abort(),
-    clear: () => setTurns(key, () => NONE),
-    use: (t: AssistTurn, used: AssistTurn['used']) => change(t.id, { used: { ...t.used, ...used } }),
+    /** 답을 어떻게 썼는지 적어 둡니다. 잇달아 눌러도 앞의 것이 지워지지 않게 지금 값에 더합니다. */
+    mark: (t: AssistTurn, used: AssistTurn['used'], was?: MetaPatch) => {
+      const now = [...threads.values()].flatMap((x) => x.turns).find((x) => x.id === t.id);
+      if (now) change(t.id, { used: { ...now.used, ...used, meta: { ...now.used?.meta, ...used?.meta } }, was: { ...now.was, ...was } });
+    },
   };
 }
 export type Talk = ReturnType<typeof useTalk>;
