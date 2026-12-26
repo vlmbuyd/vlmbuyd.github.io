@@ -1,0 +1,414 @@
+/* 발표용 슬라이드. 글자와 간격은 모두 --u 로 재서, 어느 화면에 띄워도 같은 비율로 커집니다. */
+.deck {
+  --u: min(1vw, 1.72vh);
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  word-break: keep-all;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  cursor: default;
+}
+.slide {
+  width: calc(var(--u) * 80);
+  max-height: 100%;
+  font-size: calc(var(--u) * 2.5);
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+  animation: arrive 520ms var(--ease) both;
+}
+.slide :is(h1, h2, p, ol) {
+  margin: 0;
+}
+.slide h1 {
+  font-size: calc(var(--u) * 6);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.045em;
+}
+.slide h2 {
+  font-size: calc(var(--u) * 4);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.04em;
+}
+.point h2 {
+  font-size: calc(var(--u) * 5.2);
+}
+.slide code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  color: var(--accent);
+}
+/* 짧은 코드는 줄 끝에서 쪼개지 않습니다. */
+.slide :is(p, td, li) code {
+  display: inline-block;
+}
+.sub {
+  margin-top: calc(var(--u) * 1.4) !important;
+  color: var(--text-2);
+}
+.cover .sub {
+  margin-top: calc(var(--u) * 2.6) !important;
+}
+
+/* 말하는 차례대로 나타나는 칸 */
+.step {
+  opacity: 0;
+  translate: 0 calc(var(--u) * 0.9);
+  transition: opacity 260ms var(--ease), translate 260ms var(--ease);
+}
+.on {
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity 460ms var(--ease) calc(var(--late, 0) * 70ms), translate 520ms var(--ease) calc(var(--late, 0) * 70ms);
+}
+/* 손으로 그은 표시는 그 칸이 나타난 뒤에 긋습니다. */
+.slide :global([data-draw]) :global(.draw) {
+  animation: none;
+  stroke-dashoffset: 1;
+  stroke-opacity: 0;
+}
+.slide .on :global(.draw) {
+  stroke-opacity: 1;
+  animation: draw 900ms var(--ease) 420ms both;
+}
+.end {
+  margin-top: calc(var(--u) * 3.4);
+  font-size: calc(var(--u) * 2.9);
+  font-weight: 600;
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--u) * 3);
+  margin-top: calc(var(--u) * 3.4);
+}
+.side {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: calc(var(--u) * 0.9);
+  padding: calc(var(--u) * 2.4) calc(var(--u) * 2.8) calc(var(--u) * 2.8);
+  --sketch-width: 1.8;
+}
+.side:nth-child(1) {
+  --sketch-ink: var(--pencil-sage);
+}
+.side:nth-child(2) {
+  --sketch-ink: var(--pencil-ochre);
+}
+.name {
+  font-size: calc(var(--u) * 3.4);
+  font-weight: 700;
+  color: var(--sketch-ink);
+}
+
+.slide table {
+  width: 100%;
+  margin-top: calc(var(--u) * 3);
+  border-collapse: collapse;
+}
+.slide :is(th, td) {
+  padding: calc(var(--u) * 1.25) calc(var(--u) * 2) calc(var(--u) * 1.25) 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.slide th {
+  font-size: calc(var(--u) * 1.9);
+  font-weight: 500;
+  color: var(--text-3);
+  border-bottom-color: var(--line-strong);
+}
+.slide td:first-child {
+  font-weight: 600;
+}
+
+.lanes {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 18) 1fr calc(var(--u) * 18);
+  gap: calc(var(--u) * 1.2) 0;
+  margin-top: calc(var(--u) * 2.6);
+}
+.actor {
+  grid-row: 1;
+  grid-column: 1;
+  justify-self: center;
+  font-weight: 700;
+  color: var(--pencil-sage);
+}
+.actor + .actor {
+  grid-column: 3;
+  color: var(--pencil-ochre);
+}
+.talkLines {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  display: grid;
+  gap: calc(var(--u) * 0.3);
+  margin-inline: calc(var(--u) * 9);
+  padding-block: calc(var(--u) * 0.8);
+  border-inline: 1px dashed var(--line-strong);
+}
+.message {
+  line-height: 1.35;
+  padding-inline: calc(var(--u) * 1.4);
+  text-align: center;
+}
+.event {
+  justify-self: end;
+  margin-right: calc(var(--u) * -9);
+  padding: calc(var(--u) * 0.5) calc(var(--u) * 1.6);
+  border-radius: calc(var(--u) * 0.8);
+  background: var(--surface-2);
+  font-size: calc(var(--u) * 2.1);
+}
+.here {
+  justify-self: start;
+  margin: 0 0 0 calc(var(--u) * -9);
+}
+.arrow {
+  position: relative;
+  display: block;
+  height: calc(var(--u) * 1.8);
+  color: var(--text-2);
+  clip-path: inset(-100% 100% -100% 0);
+  transition: clip-path 200ms var(--ease);
+}
+.back .arrow {
+  scale: -1 1;
+}
+.arrowOn {
+  clip-path: inset(-100% -2% -100% 0);
+  transition: clip-path 760ms var(--ease) 160ms;
+}
+.arrow svg {
+  position: absolute;
+  max-width: none;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil);
+}
+.line {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tip {
+  top: 50%;
+  right: calc(var(--u) * -0.4);
+  width: calc(var(--u) * 2.2);
+  height: calc(var(--u) * 2.2);
+  translate: 0 -50%;
+}
+.cross,
+.lost .head {
+  display: none;
+}
+.lost {
+  color: var(--text-3);
+}
+.lost .line {
+  width: 52%;
+}
+.lost .tip {
+  right: auto;
+  left: 53%;
+  color: var(--pencil-clay);
+}
+.lost .cross {
+  display: inline;
+}
+
+.source {
+  margin-top: calc(var(--u) * 2.6);
+  max-width: none;
+}
+.source pre {
+  margin: 0;
+  font-size: calc(var(--u) * 1.9);
+}
+.source pre code {
+  font-size: inherit;
+}
+
+.talk ol {
+  display: grid;
+  gap: calc(var(--u) * 2.4);
+  margin-top: calc(var(--u) * 4);
+  padding: 0;
+  list-style: none;
+  counter-reset: q;
+  font-size: calc(var(--u) * 3);
+}
+.talk li {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 5) 1fr;
+  counter-increment: q;
+}
+.talk li::before {
+  content: counter(q);
+  font-family: var(--font-hand);
+  font-size: 1.3em;
+  line-height: 1.1;
+  color: var(--accent);
+}
+
+/* 조작 줄은 화면을 공유할 때 눈에 띄지 않게 옅게 둡니다. */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px clamp(14px, 2.4vw, 32px);
+  font-size: 13.5px;
+  color: var(--text-3);
+}
+.bar > a {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bar button {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  color: inherit;
+  transition: color 200ms;
+}
+.bar :is(a, button:enabled):is(:hover, :focus-visible) {
+  color: var(--text);
+}
+.bar button:disabled {
+  opacity: 0.35;
+}
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 메모 창 */
+.memo {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow: auto;
+  padding: 24px;
+  background: var(--bg);
+  word-break: keep-all;
+}
+.memo h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.4;
+}
+.memoTop {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-3);
+}
+.memoText {
+  flex: 1;
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.75;
+}
+.memoNext {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--text-2);
+}
+.memoButtons {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 10px;
+}
+.memoButtons button {
+  min-height: 48px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+/* 세로로 긴 화면에서는 글자를 키우고 비교를 위아래로 쌓습니다. */
+@media (max-aspect-ratio: 1/1) {
+  .deck {
+    --u: min(1.9vw, 1.1vh);
+  }
+  .slide {
+    width: 88vw;
+  }
+  .sides {
+    grid-template-columns: 1fr;
+  }
+  .slide :is(th, td) {
+    padding-right: calc(var(--u) * 1.2);
+  }
+  .lanes {
+    grid-template-columns: 1fr 1fr;
+  }
+  .actor {
+    justify-self: start;
+  }
+  .actor + .actor {
+    grid-column: 2;
+    justify-self: end;
+  }
+  .talkLines {
+    margin-inline: calc(var(--u) * 2);
+  }
+  .event {
+    margin-right: calc(var(--u) * -2);
+  }
+  .here {
+    margin: 0 0 0 calc(var(--u) * -2);
+  }
+  .wide {
+    display: none;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--u) * 1.2);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .slide .on :global(.draw) {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .step,
+  .on,
+  .arrow {
+    translate: none;
+    transition: none;
+  }
+}

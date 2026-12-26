@@ -23,6 +23,7 @@ import { CATEGORY_META, DEFAULT_OPEN_GRAPH, REVIEW_KIND_LABEL } from '@/data/sit
 import { getPost, getPosts, getSeries, isNote, makeLinkResolver, postArt, readingMinutes, toSummary } from '@/lib/content';
 import { photoSize, renderMarkdown } from '@/lib/markdown';
 import { underlineImage } from '@/lib/handmark';
+import { deckOf } from '@/lib/slides';
 import { chapterNumber, sharedChapter } from '@/lib/shelf';
 import { vars } from '@/lib/css';
 import { formatDate } from '@/lib/format';
@@ -82,6 +83,7 @@ export default async function PostPage({ params }: Params) {
   const shelf = getSeries();
   const series = post.data.series ? shelf.find((x) => x.id === post.data.series) : undefined;
   const note = isNote(post);
+  const deck = note ? deckOf(post) : undefined;
   const chapters = series?.posts.filter((p) => isNote(p) === note) ?? [];
   const seriesIndex = chapters.findIndex((p) => p.id === post.id);
   // 개인 노트는 시리즈 순서대로, 공개 글은 같은 분류의 날짜 순서대로 넘깁니다. 두 갈래는 서로 섞지 않습니다.
@@ -208,6 +210,16 @@ export default async function PostPage({ params }: Params) {
                         reading={post.id}
                         items={seriesReads(series, chapters, note)}
                       />
+                    </dd>
+                  </div>
+                )}
+                {deck && (
+                  <div>
+                    <dt>발표</dt>
+                    <dd>
+                      <Link href={`/slides/${deck.id}`} data-ph="slides_link">
+                        <PencilUnderline seed={`slides:${deck.id}`}>슬라이드 {deck.slides.length}장</PencilUnderline>
+                      </Link>
                     </dd>
                   </div>
                 )}
