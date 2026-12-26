@@ -50,10 +50,7 @@ async function page(port = 9333) {
   const send = (method, params = {}) => new Promise((ok) => { wait.set(++id, ok); ws.send(JSON.stringify({ id, method, params })); });
   const js = async (expression) => {
     const answer = await Promise.race([send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true }), delay(60_000)]);
-    if (!answer) {
-      shot('failed');
-      throw new Error(`앱이 답하지 않습니다: ${expression.slice(0, 120)}`);
-    }
+    if (!answer) throw new Error(`앱이 답하지 않습니다: ${expression.slice(0, 120)}`);
     const { result } = answer;
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? 'js');
     return result.result.value;
@@ -122,7 +119,7 @@ shot('1-before');
 step(`${from} ${was} 설치, 토큰과 초안 저장`);
 
 /* 사이드바의 업데이트 단추와 같은 함수로 업데이트합니다. */
-void app.js(`window.studio.install()`).then((r) => console.log('업데이트 결과', JSON.stringify(r)));
+void app.js(`window.studio.install()`).then((r) => console.log('업데이트 결과', JSON.stringify(r)), () => {});
 await until('6log.app 으로 다시 켜짐', () => fs.existsSync(NEW) && !fs.existsSync(OLD) && alive(NEW).length > 0, 120_000);
 app.close();
 await delay(6000);
@@ -167,7 +164,7 @@ restamp(twin, next);
 assert.notEqual(cdhash(twin), cdhash(NEW));
 run('/usr/bin/ditto', '-c', '-k', '--keepParent', twin, path.join(work, 'twin.zip'));
 latest = release(next, path.join(work, 'twin.zip'));
-void app.js(`window.studio.install()`).then((r) => console.log('업데이트 결과', JSON.stringify(r)));
+void app.js(`window.studio.install()`).then((r) => console.log('업데이트 결과', JSON.stringify(r)), () => {});
 await until('다음 버전으로 다시 켜짐', () => plist(NEW, 'CFBundleShortVersionString') === next && alive(NEW).length > 0, 120_000);
 app.close();
 await delay(6000);

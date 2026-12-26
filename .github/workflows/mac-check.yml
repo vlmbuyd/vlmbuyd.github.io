@@ -3,7 +3,7 @@ on:
   push:
     branches: [mac-check]
 permissions:
-  contents: read
+  contents: write
 jobs:
   update:
     runs-on: macos-latest
@@ -29,7 +29,9 @@ jobs:
             sudo sqlite3 "$db" "select service, client, auth_value, auth_reason, length(csreq) from access where client like '%vlmbuyd%' or client like '%6log%'" || true
           done
       - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: shots
-          path: shots
+        run: |
+          mkdir -p "$RUNNER_TEMP/s" && cp shots/*.png "$RUNNER_TEMP/s/" && cd "$RUNNER_TEMP/s"
+          for f in *.png; do sips -Z 1600 "$f" > /dev/null; done
+          git init -q -b mac-shots . && git add -A
+          git -c user.name=vlmbuyd -c user.email=vlmbuyd@users.noreply.github.com commit -qm "Keep the check screenshots"
+          git push -f "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" mac-shots
