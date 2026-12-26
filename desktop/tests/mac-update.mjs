@@ -121,9 +121,10 @@ step(`${from} ${was} 설치, 토큰과 초안 저장`);
 
 /* 사이드바의 업데이트 단추와 같은 함수로 업데이트합니다. */
 void app.js(`window.studio.install()`).then((r) => console.log('업데이트 결과', JSON.stringify(r)), () => {});
-await until('6log.app 으로 다시 켜짐', () => fs.existsSync(NEW) && !fs.existsSync(OLD) && alive(NEW).length > 0, 120_000);
+await until('6log.app 으로 다시 켜짐', () => fs.existsSync(NEW) && !fs.existsSync(OLD) && plist(NEW, 'CFBundleShortVersionString') === version && alive(NEW).length > 0, 120_000);
 app.close();
 await delay(6000);
+await until('업데이트에 쓴 폴더 치우기', () => !fs.existsSync('/Applications/.blog-update'));
 assert.equal(plist(NEW, 'CFBundleShortVersionString'), version);
 for (const key of ['CFBundleName', 'CFBundleDisplayName', 'CFBundleExecutable']) assert.equal(plist(NEW, key), '6log');
 assert.equal(plist(NEW, 'CFBundleIdentifier'), 'io.github.vlmbuyd.studio');
