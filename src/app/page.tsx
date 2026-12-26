@@ -48,7 +48,7 @@ function recentCandidates(skip: string[]): Candidate[] {
       date: at.toISOString(),
       cardTags: [],
       tags: b.categories,
-      art: artFor({ seed: 'book-' + b.id, kind: 'review', motif: 'openbook', color: b.color, look: 'night' }),
+      art: artFor({ seed: 'book-' + b.id, kind: 'review', motif: b.motif ?? 'openbook', color: b.motifColor ?? b.color, look: 'night' }),
     };
     return [{ post, at: at.valueOf(), dev: false, href: `/shelf/books/${b.id}`, kind: '서평' }];
   });

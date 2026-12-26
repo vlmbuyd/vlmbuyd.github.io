@@ -6,6 +6,8 @@ started: 2026-12-23
 finished: 2026-12-24
 stars: 3
 color: iris
+motif: princerose
+motifColor: ochre
 line: 작은 별을 떠난 어린 왕자가 여우와 장미를 통해 길들인다는 말의 뜻을 배우는 이야기
 categories: [소설]
 ---

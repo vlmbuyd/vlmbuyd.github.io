@@ -27,6 +27,9 @@ export type Book = {
   finished?: string;
   stars: number;
   color: string;
+  /** 처음 화면의 최근 글 카드에 올리는 낙서와 그 색. 책 내용에 맞춰 그리고, 없으면 펼친 책과 표지 색을 씁니다. */
+  motif?: string;
+  motifColor?: string;
   line: string;
   format?: string;
   categories: string[];
@@ -121,6 +124,8 @@ export function getBooks(): Book[] {
         finished: day(data.finished),
         stars: Number(data.stars ?? 0),
         color: String(data.color ?? 'oat'),
+        motif: data.motif ? String(data.motif) : undefined,
+        motifColor: data.motifColor ? String(data.motifColor) : undefined,
         line: String(data.line ?? ''),
         format: data.format ? String(data.format) : undefined,
         categories: Array.isArray(data.categories) ? data.categories.map(String) : [],
