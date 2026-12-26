@@ -428,6 +428,8 @@ app.once('browser-window-created', (_, win) => {
 
       // 다른 AI 프로그램이 하듯 앱을 MCP 서버로 켜서 글을 읽고 새 초안을 남깁니다.
       const mcp = JSON.parse(await js(`window.studio.mcp.setup().then(x => x.json)`)).mcpServers['blog-6log'];
+      // 보관함 사본은 저장하고 2초 뒤에 생깁니다.
+      await until('보관함 사본', async () => fs.readdirSync(mcp.args[1]).some(n => n.startsWith('TEST-NEW-TITLE ')));
       const child = require('node:child_process').spawn(mcp.command, mcp.args, { env: { ...process.env, ...mcp.env }, stdio: ['pipe', 'pipe', 'ignore'] });
       const rows = [];
       let half = '';
