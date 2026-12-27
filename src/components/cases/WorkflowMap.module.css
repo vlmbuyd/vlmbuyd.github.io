@@ -63,8 +63,7 @@
   stroke-width: 2;
 }
 .name,
-.tool,
-.n {
+.tool {
   fill: var(--text);
   font-size: 18.5px;
   font-weight: 680;
@@ -73,8 +72,7 @@
 .center,
 .badgeText,
 .groupName,
-.label,
-.n {
+.label {
   text-anchor: middle;
 }
 .sub,
@@ -90,13 +88,6 @@
   fill: var(--text);
   font-size: 15px;
   font-weight: 600;
-}
-.notion {
-  fill: #0f0f0f;
-}
-.n {
-  fill: #fff;
-  font-size: 21px;
 }
 .badge {
   fill: color-mix(in srgb, var(--tone) 34%, var(--bg));
