@@ -4,7 +4,7 @@ import { Fragment } from 'react';
 import CaseFlow from '@/components/cases/CaseFlow';
 import CaseMedia, { isWide } from '@/components/cases/CaseMedia';
 import { readCards, type ReadCard } from '@/components/cases/ReadCards';
-import { shareMap, shareNotes, shareTalks } from '@/components/cases/Shares';
+import { shareNotes, shareTalks } from '@/components/cases/Shares';
 import { SECTIONS, SHARE_NOTES } from '@/data/shares';
 import BrandIcon from '@/components/BrandIcon';
 import Doodle from '@/components/Doodle';
@@ -346,7 +346,6 @@ export function More({ items, title, lead }: { items: Resolved['more']; title: s
 export function Shares({ app, path }: { app: Application; path: string }) {
   const talks = shareTalks(app.data.shares);
   const notes = shareNotes(app.data.shares);
-  const map = shareMap(app.data.shares);
   const web = (href: string) => SITE.url + encodeURI(href);
   return (
     <>
@@ -375,31 +374,24 @@ export function Shares({ app, path }: { app: Application; path: string }) {
         <section id="paper-notes" className={s.shares}>
           <h2 className={s.h2}>{SECTIONS.notes}</h2>
           <p className={s.groupLead}>{SHARE_NOTES.body}</p>
-          {map && (
-            <div className={s.map}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={map.photo.dark} alt={map.alt} width={map.photo.width} height={map.photo.height} />
-              <div>
-                <small>컨셉맵</small>
-                <strong>{map.title}</strong>
-                <p>{map.note}</p>
-                <a href={web(map.href)} className={s.moreLink}>
-                  컨셉맵 열기
-                </a>
-              </div>
-            </div>
-          )}
           <dl className={s.shareNotes}>
             {notes.map((n) => (
               <div key={n.id}>
                 <Doodle name={n.motif ?? 'pencil'} tint={n.tint} paper="white" weight={6} className={s.noteArt} />
                 <dt>{n.name}</dt>
-                <dd>
+                <dd className={clsx(n.map && s.mapped)}>
                   <p>{n.line}</p>
                   <p className={s.noteLinks}>
                     {n.post && <a href={web(n.post.href)}>{n.post.label}</a>}
                     <a href={web(n.all)}>노트 전체 보기</a>
+                    {n.map && <a href={web(n.map.href)}>컨셉맵 열기</a>}
                   </p>
+                  {n.map && (
+                    <a href={web(n.map.href)} className={s.map}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={n.map.photo.dark} alt={n.map.alt} width={n.map.photo.width} height={n.map.photo.height} />
+                    </a>
+                  )}
                 </dd>
               </div>
             ))}

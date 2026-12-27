@@ -110,64 +110,6 @@
   height: 20px;
 }
 
-/* 공부한 것을 가장 잘 보여 주는 컨셉맵 하나. 실제 화면에서 글자가 읽히는 한 단계만 보여 줍니다. */
-.map {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  gap: var(--space-6) clamp(24px, 4vw, 52px);
-  align-items: center;
-  margin-bottom: var(--space-6);
-  color: inherit;
-}
-.mapShot {
-  display: block;
-  overflow: hidden;
-  border: 1px solid var(--line-strong);
-  border-radius: 16px;
-}
-.mapShot img {
-  display: block;
-  width: 100%;
-  height: auto;
-  transition: transform 620ms var(--ease);
-}
-.map:is(:hover, :focus-visible) img {
-  transform: scale(1.02);
-}
-:global(:root[data-theme='navy']) .mapShot [data-in='dark'],
-:global(:root:not([data-theme='navy'])) .mapShot [data-in='navy'] {
-  display: none;
-}
-.mapText {
-  display: grid;
-  justify-items: start;
-  color: var(--text-2);
-  font-size: 16px;
-  line-height: 1.75;
-  letter-spacing: -0.02em;
-  word-break: keep-all;
-}
-.mapText strong {
-  margin: 3px 0 var(--space-2);
-  color: var(--text);
-  font-size: clamp(20px, 2vw, 23px);
-  font-weight: 650;
-  line-height: 1.45;
-  letter-spacing: -0.04em;
-}
-.map:is(:hover, :focus-visible) strong {
-  color: var(--accent-strong);
-}
-.mapText .mapKind {
-  color: var(--accent-strong);
-  font-size: 13.5px;
-  font-weight: 600;
-}
-.mapText .post {
-  margin-top: var(--space-4);
-  font-size: 15px;
-}
-
 /* 주제마다 무엇을 공부했는지 한 문장과 바로 볼 자료. 표처럼 왼쪽에서 주제를 훑고 오른쪽을 읽습니다. */
 .note {
   display: grid;
@@ -215,12 +157,37 @@
 .post:is(:hover, :focus-visible) {
   color: var(--accent-strong);
 }
+/* 컨셉맵은 글 오른쪽의 작은 그림으로 두어, 다른 주제와 줄 높이가 같습니다. */
+.mapped > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 168px;
+  gap: 0 var(--space-5);
+}
+.map {
+  grid-area: 1 / 2 / span 2;
+  align-self: center;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+}
+.map img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: transform 620ms var(--ease);
+}
+.map:hover img {
+  transform: scale(1.04);
+}
+:global(:root[data-theme='navy']) .map [data-in='dark'],
+:global(:root:not([data-theme='navy'])) .map [data-in='navy'] {
+  display: none;
+}
 .all {
   color: var(--text-2);
 }
 @media (max-width: 760px) {
-  .talks,
-  .map {
+  .talks {
     grid-template-columns: minmax(0, 1fr);
   }
   .note {
@@ -234,5 +201,18 @@
   }
   .note > div {
     grid-column: 1 / -1;
+  }
+  .mapped > div {
+    grid-template-columns: minmax(0, 1fr) 124px;
+  }
+  .mapped p {
+    grid-column: 1 / -1;
+  }
+  .mapped .noteLinks {
+    align-content: start;
+  }
+  .map {
+    grid-area: 2 / 2;
+    margin-top: var(--space-3);
   }
 }

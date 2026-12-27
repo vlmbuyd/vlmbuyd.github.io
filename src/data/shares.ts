@@ -65,11 +65,11 @@ export const SHARE_PROJECTS: Record<string, ShareProject> = {
 /** 사례 뒤에 오는 구역의 이름. 목차와 큰 제목, PDF 가 같은 말을 씁니다. */
 export const SECTIONS = { talks: '고민과 결정', shares: '발표', notes: '공부' } as const;
 
-/** 공부 구역 맨 위에 실제 화면으로 보여 주는 컨셉맵 하나. 제목과 설명은 서재의 노트(content/series)에 적힌 그대로 나오고, 그 노트를 고른 회사에만 보입니다. */
+/** 공부한 주제 옆에 작은 그림으로 함께 두는 컨셉맵 하나. 그 지도가 든 노트에만 붙습니다. 그림은 실제 화면에서 작아도 글자가 읽히는 곳만 잘랐습니다. */
 export const SHARE_MAP = {
   id: 'execution-steps',
-  photo: { dark: '/archive/study/execution-steps-dark.webp', navy: '/archive/study/execution-steps-navy.webp', width: 1200, height: 1068 },
-  alt: '콜 스택에 Global, getUser, fetchData가 쌓여 있고 태스크 큐에서 setTimeout 콜백이 기다리는 컨셉맵의 14단계 화면',
+  photo: { dark: '/archive/study/execution-steps-dark.webp', navy: '/archive/study/execution-steps-navy.webp', width: 405, height: 243 },
+  alt: '컨셉맵에서 콜 스택에 Global, getUser, fetchData가 쌓인 부분',
 };
 
 export const SHARE_NOTES = {

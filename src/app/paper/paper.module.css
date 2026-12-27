@@ -578,34 +578,6 @@
   margin-bottom: 4mm;
   color: var(--text-2);
 }
-.map {
-  display: grid;
-  grid-template-columns: 84mm minmax(0, 1fr);
-  gap: 8mm;
-  align-items: center;
-  margin-bottom: 4mm;
-  break-inside: avoid;
-}
-.map img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 6px;
-}
-.map small {
-  color: var(--accent-strong);
-  font-size: 9pt;
-  font-weight: 600;
-}
-.map strong {
-  display: block;
-  margin: 0.6mm 0 1.4mm;
-  font-size: 12pt;
-  letter-spacing: -0.035em;
-}
-.map p {
-  color: var(--text-2);
-}
 /* 주제, 공부한 것, 바로 볼 자료를 표처럼 놓습니다. */
 .shareNotes {
   margin: 0;
@@ -641,6 +613,21 @@
   gap: 0.5mm 5mm;
   margin-top: 1mm;
   font-weight: 600;
+}
+.mapped {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26mm;
+  gap: 0 5mm;
+}
+.map {
+  grid-area: 1 / 2 / span 2;
+  align-self: center;
+}
+.map img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
 }
 .cards small {
   display: block;

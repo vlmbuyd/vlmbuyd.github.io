@@ -36,15 +36,16 @@ export function shareNotes({ notes }: Chosen) {
       tint: PENCILS[series.data.color as PencilName] ?? PENCILS.sage,
       post: post ? { href: post, label: relatedPost(post) } : undefined,
       all: `/shelf/${id}/`,
+      map: shareMap(id),
     };
   });
 }
 
-/** 공부 구역의 대표로 보여 줄 컨셉맵. 그 지도가 든 노트를 고르지 않았으면 없습니다. */
-export function shareMap({ notes }: Chosen) {
+/** 이 노트에 함께 둘 컨셉맵. 그 지도가 든 노트가 아니면 없습니다. */
+export function shareMap(note: string) {
   const map = mapList().find((m) => m.id === SHARE_MAP.id);
   if (!map) throw new Error(`${SHARE_MAP.id} 컨셉맵이 서재에 없습니다.`);
-  return (notes as string[]).includes(map.series) ? { ...SHARE_MAP, title: map.title, note: map.note, href: `/maps/${map.id}/` } : undefined;
+  return note === map.series ? { ...SHARE_MAP, href: `/maps/${map.id}/` } : undefined;
 }
 
 const relatedPost = (href: string) => {
@@ -55,7 +56,6 @@ const relatedPost = (href: string) => {
 
 export default function Shares({ shares }: { shares: Chosen }) {
   const notes = shareNotes(shares);
-  const map = shareMap(shares);
   return (
     <div className={s.groups}>
       {shares.talks.length > 0 && (
@@ -108,27 +108,9 @@ export default function Shares({ shares }: { shares: Chosen }) {
             {SECTIONS.notes}
           </h2>
           <p className={s.lead}>{SHARE_NOTES.body}</p>
-          {map && (
-            <Link href={map.href} className={s.map} data-ph="concept_open" data-ph-map={map.id}>
-              <span className={s.mapShot}>
-                {(['dark', 'navy'] as const).map((theme) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={theme} src={map.photo[theme]} alt={map.alt} width={map.photo.width} height={map.photo.height} loading="lazy" decoding="async" data-in={theme} />
-                ))}
-              </span>
-              <span className={s.mapText}>
-                <span className={s.mapKind}>컨셉맵</span>
-                <strong>{map.title}</strong>
-                <span>{map.note}</span>
-                <span className={s.post}>
-                  컨셉맵 열기 <span className="arrow">→</span>
-                </span>
-              </span>
-            </Link>
-          )}
           <ul className={s.notes}>
             {notes.map((n) => (
-              <li key={n.id} className={s.note}>
+              <li key={n.id} className={clsx(s.note, n.map && s.mapped)}>
                 <Doodle name={n.motif ?? 'pencil'} tint={n.tint} weight={5} className={s.noteArt} />
                 <h3>{n.name}</h3>
                 <div>
@@ -147,7 +129,22 @@ export default function Shares({ shares }: { shares: Chosen }) {
                         <span className="sr-only">{n.name} </span>노트 전체 보기 <span className="arrow">→</span>
                       </Link>
                     </li>
+                    {n.map && (
+                      <li>
+                        <Link href={n.map.href} className={s.post} data-ph="concept_open" data-ph-map={n.map.id}>
+                          컨셉맵 열기 <span className="arrow">→</span>
+                        </Link>
+                      </li>
+                    )}
                   </ul>
+                  {n.map && (
+                    <Link href={n.map.href} className={s.map} tabIndex={-1} aria-hidden="true" data-ph="concept_open" data-ph-map={n.map.id}>
+                      {(['dark', 'navy'] as const).map((theme) => (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img key={theme} src={n.map!.photo[theme]} alt="" width={n.map!.photo.width} height={n.map!.photo.height} loading="lazy" decoding="async" data-in={theme} />
+                      ))}
+                    </Link>
+                  )}
                 </div>
               </li>
             ))}
