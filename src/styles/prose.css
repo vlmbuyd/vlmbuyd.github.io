@@ -259,6 +259,50 @@
     opacity: 1;
   }
 }
+/*
+ * 프로젝트 사례의 질문 묶음(questionBlocks.ts 의 groupAsks). 비슷한 질문들을 테두리 한 장에 이어 담고,
+ * 묶음의 이름은 첫 질문 위에 한 번만 둡니다.
+ */
+.prose .ask-group {
+  --c: var(--writing-blue);
+  margin-block: 2.6em 3em;
+  border: 1px solid color-mix(in srgb, var(--c) 17%, transparent);
+  border-radius: 4px 12px 5px 10px;
+}
+.prose .ask-group > .qa {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  scroll-margin-top: 96px;
+}
+.prose .ask-group > .qa + .qa > .qa-question {
+  border-radius: 0;
+  border-top: 1px solid color-mix(in srgb, var(--c) 17%, transparent);
+  padding-right: clamp(84px, 12vw, 104px);
+}
+.prose .ask-group > .qa + .qa > .qa-question::after {
+  content: '답 접기';
+  position: absolute;
+  top: 1.15em;
+  right: clamp(18px, 3vw, 28px);
+  font: 400 19px/1.2 var(--font-hand);
+  color: var(--text-3);
+  opacity: 0;
+  transition: opacity var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.prose .ask-group > .qa + .qa:is([data-closing], :not([open])) > .qa-question::after {
+  content: '답 보기';
+  opacity: 1;
+}
+.prose .ask-group > .qa + .qa > .qa-question:is(:hover, :focus-visible)::after {
+  color: var(--accent);
+  opacity: 1;
+}
+@media (hover: none) {
+  .prose .ask-group > .qa + .qa > .qa-question::after {
+    opacity: 1;
+  }
+}
 /* 답이 아직 없는 질문도 같은 글자로 둡니다. */
 .callout-question > [data-callout-body]:has(> p:only-child),
 .qa-ask {

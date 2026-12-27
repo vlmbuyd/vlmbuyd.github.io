@@ -218,7 +218,7 @@ export const projectSchema = z.object({
    * kind 는 어떤 종류의 일인지(제품 개선, 트러블슈팅, 설계 등), lead 는 목록과 첫머리에 보일 한두 문장,
    * reads 는 같은 이야기를 더 길게 쓴 블로그 글이나 발표입니다.
    * flow 를 적으면 프로젝트 페이지, 회사별 지원 페이지, PDF 에 같은 틀의 사례로 나옵니다.
-   * 이때 본문에서 물음표로 끝나는 "### 질문?" 절은 누르면 펼쳐지는 질문이 됩니다.
+   * 이때 본문의 묶음 제목 "### 선택한 이유" 아래 "#### 질문?" 은 누르면 펼쳐지는 질문이 됩니다.
    */
   parts: z
     .array(
@@ -231,7 +231,7 @@ export const projectSchema = z.object({
         numbers: z.array(z.object({ value: z.string(), label: z.string() })).max(2).default([]),
         flow: z.array(flowStep).default([]),
         media: caseMedia.optional(),
-        /** PDF 에 함께 실을 질문. 본문의 "### 질문?" 을 그대로 적습니다. 나머지 질문은 웹에서만 봅니다. */
+        /** PDF 에 함께 실을 질문. 본문의 "#### 질문?" 을 그대로 적습니다. 나머지 질문은 웹에서만 봅니다. */
         deep: z.array(z.string()).default([]),
         reads: z
           .array(z.object({ label: z.string(), href: z.string(), type: z.enum(['blog', 'talk', 'code']).default('blog'), note: z.string().optional() }))

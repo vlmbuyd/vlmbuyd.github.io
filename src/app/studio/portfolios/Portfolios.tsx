@@ -4,8 +4,9 @@
  * 제출 상태는 이 브라우저의 localStorage 에만 저장합니다(src/lib/applicationNotes.ts).
  */
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { listFolder, readFile, useOwner } from '@/app/maps/github';
+import Choice from '@/app/studio/write/editor/Choice';
 import CompanyLogo from '@/components/CompanyLogo';
 import PencilUnderline from '@/components/PencilUnderline';
 import SketchFrame from '@/components/sketch/SketchFrame';
@@ -88,9 +89,21 @@ function Shelf() {
   };
 
   const counts = stateCounts(list ?? [], states);
-  // 고른 상태의 마지막 회사를 다른 상태로 옮기면 빈 화면 대신 전체를 보여 줍니다.
-  const now = counts.some((c) => c.state === picked) ? picked : undefined;
-  const shown = inOrder(list ?? [], states).filter((a) => !now || (!isCommon(a) && stateOf(a, states) === now));
+  const shown = inOrder(list ?? [], states).filter((a) => !picked || (!isCommon(a) && stateOf(a, states) === picked));
+
+  // 펼친 상태 목록을 닫으려고 카드를 눌렀을 때 그 카드의 포트폴리오가 함께 열리지 않게 합니다.
+  const closing = useRef(false);
+  const press = (e: PointerEvent<HTMLUListElement>) => {
+    const open = e.currentTarget.querySelector('[aria-expanded="true"]');
+    closing.current = !!open && !open.parentElement!.contains(e.target as Node);
+  };
+  const click = (e: MouseEvent) => {
+    if (closing.current && e.detail > 0) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    closing.current = false;
+  };
 
   return (
     <>
@@ -114,18 +127,19 @@ function Shelf() {
       ) : (
         <>
           <div className={s.filter} role="group" aria-label="제출 상태로 나눠 보기">
-            <button type="button" aria-pressed={!now} onClick={() => setPicked(undefined)}>
-              {!now && <SketchFrame seed="filter:all" radius={12} className={s.picked} />}
+            <button type="button" aria-pressed={!picked} onClick={() => setPicked(undefined)}>
+              {!picked && <SketchFrame seed="filter:all" radius={12} className={s.picked} />}
               전체 <span>{list.length}</span>
             </button>
             {counts.map((c) => (
-              <button key={c.state} type="button" aria-pressed={now === c.state} onClick={() => setPicked(c.state)}>
-                {now === c.state && <SketchFrame seed={`filter:${c.state}`} radius={12} className={s.picked} />}
+              <button key={c.state} type="button" aria-pressed={picked === c.state} onClick={() => setPicked(c.state)}>
+                {picked === c.state && <SketchFrame seed={`filter:${c.state}`} radius={12} className={s.picked} />}
                 {c.state} <span>{c.count}</span>
               </button>
             ))}
           </div>
-          <ul className={s.list}>
+          {shown.length === 0 && <p className={s.quiet}>{picked} 상태인 회사가 없어요.</p>}
+          <ul className={s.list} onPointerDownCapture={press} onClickCapture={click}>
             {shown.map((a) => (
               <Card key={a.id} app={a} state={stateOf(a, states)} onChange={(state) => change(a.id, state)} />
             ))}
@@ -140,6 +154,14 @@ function Shelf() {
 function Card({ app, state, onChange }: { app: Listed; state: State; onChange: (state: State) => void }) {
   const common = isCommon(app);
   const name = common ? '공통 포트폴리오' : (app.company ?? app.id);
+  const field = useRef<HTMLDivElement>(null);
+  const [up, setUp] = useState(false);
+  // 카드가 화면 아래에 있으면 목록이 잘리지 않게 위로 펼칩니다.
+  const place = () => {
+    const box = field.current!.getBoundingClientRect();
+    const need = field.current!.querySelector<HTMLElement>('[role="listbox"]')!.offsetHeight + 14;
+    setUp(box.bottom + need > window.innerHeight && box.top > need);
+  };
   const art = app.art && DOODLES[app.art.motif] ? artFor({ seed: `apply-${app.id}`, kind: 'project', ...app.art }) : undefined;
   const face = art ? (
     <span className={s.face}>
@@ -158,11 +180,9 @@ function Card({ app, state, onChange }: { app: Listed; state: State; onChange: (
       <h2>{app.draft ? face : <Link href={applicationPath(app.id)} className={s.open}>{face}</Link>}</h2>
       <p className={s.position}>{app.draft ? '아직 초안이라 열 수 있는 페이지가 없어요.' : common ? '회사를 정하지 않고 보여 줄 때 써요.' : app.position}</p>
       {!common && (
-        <select className={s.state} aria-label={`${name} 제출 상태`} value={state} onChange={(e) => onChange(e.target.value as State)}>
-          {STATES.map((x) => (
-            <option key={x}>{x}</option>
-          ))}
-        </select>
+        <div ref={field} className={s.state} data-up={up || undefined} onPointerDownCapture={place} onKeyDownCapture={place}>
+          <Choice size="md" label={`${name} 제출 상태`} value={state} options={STATES.map((x) => ({ value: x, label: x }))} onChange={onChange} />
+        </div>
       )}
     </li>
   );

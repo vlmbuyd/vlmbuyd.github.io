@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import matter from 'gray-matter';
 import { applicationSchema } from '../src/lib/schema.ts';
 import { getProjects, projectParts } from '../src/lib/content.ts';
+import { renderMarkdown } from '../src/lib/markdown-shared.ts';
 import { pickQuestions, resolveApplication } from '../src/lib/applications.ts';
 import { inOrder, parseStates, readListed, stateCounts } from '../src/lib/applicationNotes.ts';
 import { applicationIds, checkApplication, checkText } from '../skills/job-portfolio/scripts/check.mjs';
@@ -45,6 +46,18 @@ test('사례는 문제에서 시작해 결과로 끝난다', () => {
   }
 });
 
+test('사례의 질문은 묶음 이름이 있고, 목록과 사례 페이지가 같은 묶음과 주소를 쓴다', async () => {
+  for (const c of availableCases()) {
+    const { html } = await renderMarkdown(c.body, { breaks: true, asks: true });
+    for (const q of c.questions) {
+      assert.ok(q.group && q.group !== '궁금한 점', `${c.ref} ${q.title}`);
+      assert.ok(html.includes(`<details class="qa" id="${q.slug}"`), `${c.ref} ${q.slug}`);
+    }
+    const labels = [...html.matchAll(/class="ask-group" aria-label="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(labels, [...new Set(c.questions.map((q) => q.group))], c.ref);
+  }
+});
+
 test('논의 기록은 고른 것과 버린 것의 득실을 함께 적고, 회사별 페이지는 있는 기록만 가리킨다', () => {
   const talks = availableTalks();
   assert.equal(new Set(talks.map((t) => t.ref)).size, talks.length);
@@ -73,10 +86,11 @@ test('관리 화면은 회사 파일을 그대로 목록으로 읽고, 제출 �
   assert.deepEqual(readListed('x', '---\n: [\n---\n'), { id: 'x', company: undefined, position: undefined, logo: undefined, art: undefined, draft: false });
   assert.deepEqual(readListed('daangn', '---\nart: { motif: daangncarrot, color: clay }\n---\n').art, { motif: 'daangncarrot', color: 'clay' });
   assert.deepEqual(parseStates('{깨진 글자'), {});
-  assert.deepEqual(parseStates('{"a":"제출함","b":{"state":"합격","date":"2026-12-27","memo":"옛 메모"},"c":"없는 상태","d":null}'), { a: '제출함', b: '합격' });
+  assert.deepEqual(parseStates('{"a":"제출함","b":{"state":"합격","date":"2026-12-27","memo":"옛 메모"},"c":"없는 상태","d":null,"e":"준비 중","f":"완료"}'), { a: '완료', b: '완료', e: '준비 중', f: '완료' });
   const rows = ['base', 'sent', 'new'].map((id) => ({ id }));
-  assert.deepEqual(inOrder(rows, { sent: '제출함' }).map((a) => a.id), ['new', 'sent', 'base']);
-  assert.deepEqual(stateCounts(rows, { sent: '제출함' }), [{ state: '준비 중', count: 1 }, { state: '제출함', count: 1 }]);
+  assert.deepEqual(inOrder(rows, { sent: '완료' }).map((a) => a.id), ['new', 'sent', 'base']);
+  assert.deepEqual(stateCounts(rows, { sent: '완료' }), [{ state: '준비 중', count: 1 }, { state: '완료', count: 1 }]);
+  assert.deepEqual(stateCounts(rows, {}).map((x) => x.count), [2, 0]);
 });
 
 test('회사 로고는 저장소에 있는 파일만 가리킨다', () => {

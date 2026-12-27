@@ -218,7 +218,7 @@ export default async function ProjectPage({ params }: Params) {
           <header className={s.casesHead}>
             <span className={s.label}>문제 해결</span>
             <h2 id="cases-title">{COUNT[cases.length] ?? cases.length} 가지 문제를 이렇게 풀었습니다</h2>
-            <p>문제에서 결과까지 짧게 정리했습니다. 더 궁금한 점은 아래의 질문을 누르면 답이 펼쳐집니다.</p>
+            <p>사례마다 문제부터 결과까지 짧게 정리했습니다. 질문을 누르면 답을 바로 읽을 수 있습니다.</p>
           </header>
           <CaseIndex items={cases.map((p) => ({ no: p.slug, title: p.title, kind: p.kind, number: p.numbers[0] }))} />
           <CaseRail label="사례 목차" items={[...cases.map((p) => ({ id: caseId(p.slug), no: p.slug, label: p.short })), ...(d.talks.length > 0 ? [{ id: 'talks', label: '고민과 결정' }] : [])]} />

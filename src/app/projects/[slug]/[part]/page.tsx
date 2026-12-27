@@ -33,13 +33,13 @@ export default async function ProjectPartPage({ params }: Params) {
   const cur = parts[i];
   const prev = parts[i - 1];
   const next = parts[i + 1];
-  const { html } = await renderMarkdown(cur.body, { breaks: true });
+  const { html } = await renderMarkdown(cur.body, { breaks: true, asks: true });
 
   return (
     <article>
       <header className={clsx('wrap', s.partHead)}>
         <Link href={`/projects/${project.id}`} className="eyebrow" data-reveal="">
-          ← {project.data.title} 한눈에 보기
+          ← {project.data.title} 사례 모두 보기
         </Link>
         <span className={s.partNo} data-reveal="">
           {cur.kind ?? '이야기'}
@@ -68,11 +68,11 @@ export default async function ProjectPartPage({ params }: Params) {
         </div>
         {cur.reads.length > 0 && (
           <section id="more" className={s.partMore} aria-labelledby="more-title">
-            <h2 id="more-title">함께 읽을 글과 기록</h2>
+            <h2 id="more-title">관련 자료</h2>
             <ReadCards cards={readCards(cur.reads)} columns={2} />
           </section>
         )}
-        <nav className={s.partNav} aria-label="다른 이야기">
+        <nav className={s.partNav} aria-label="다른 사례">
           {prev ? (
             <Link href={`/projects/${project.id}/${prev.slug}`}>
               <small>이전 {prev.slug}</small>
@@ -88,8 +88,8 @@ export default async function ProjectPartPage({ params }: Params) {
             </Link>
           ) : (
             <Link href={`/projects/${project.id}`} className={s.partNavNext}>
-              <small>처음으로</small>
-              <span>{project.data.title} 한눈에 보기</span>
+              <small>마지막 사례입니다</small>
+              <span>{project.data.title} 사례 모두 보기</span>
             </Link>
           )}
         </nav>

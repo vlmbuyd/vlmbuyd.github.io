@@ -73,3 +73,35 @@ export function groupQuestions(tokens: Token[]): Token[] {
   }
   return out;
 }
+
+/** 사례의 질문 하나와 답. label 은 묶음의 첫 질문에만 붙는 이름표입니다. */
+export type Ask = { type: 'ask'; raw: string; label?: string; title: Tokens.Heading; answer: Token[] };
+
+/**
+ * 프로젝트 사례에서 묶음 제목(### 선택한 이유) 아래의 질문(#### 왜 ...?)들을 한 상자(askGroup)로 잇습니다.
+ * 생김새는 공부 노트의 질문과 같고, 이름표에는 "궁금한 점" 대신 묶음의 이름을 씁니다.
+ */
+export function groupAsks(tokens: Token[]): Token[] {
+  const depth = (t: Token | undefined) => (t?.type === 'heading' ? (t as Tokens.Heading).depth : 0);
+  const asks = (t: Token | undefined) => depth(t) === 4 && (t as Tokens.Heading).text.trim().endsWith('?');
+  const out: Token[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    let at = i + 1;
+    while (tokens[at]?.type === 'space') at++;
+    if (depth(tokens[i]) !== 3 || !asks(tokens[at])) {
+      out.push(tokens[i]);
+      continue;
+    }
+    const label = (tokens[i] as Tokens.Heading).text;
+    const items: Ask[] = [];
+    while (asks(tokens[at])) {
+      const title = tokens[at++] as Tokens.Heading;
+      const from = at;
+      while (at < tokens.length && (depth(tokens[at]) === 0 || depth(tokens[at]) > 4)) at++;
+      items.push({ type: 'ask', raw: '', label: items.length ? undefined : label, title, answer: tokens.slice(from, at) });
+    }
+    out.push({ type: 'askGroup', raw: '', label, tokens: items as unknown as Token[] } as Tokens.Generic);
+    i = at - 1;
+  }
+  return out;
+}
