@@ -50,14 +50,6 @@
   width: min(100%, 460px);
   justify-self: center;
 }
-/* 로고 대신 둔 그림은 가장자리가 투명하게 풀려 있어, 그만큼 제목 쪽으로 넓혀 둡니다. */
-.hero {
-  display: block;
-  width: 126%;
-  max-width: none;
-  height: auto;
-  margin: -6% 0 -6% -24%;
-}
 @media (max-width: 960px) {
   .bareArt {
     order: -1;
@@ -71,6 +63,8 @@
 .head.teamHead {
   grid-template-columns: minmax(0, 1fr) clamp(230px, 24vw, 306px);
   gap: clamp(24px, 5vw, 64px);
+  /* 그림이 구르거나 기울어도 화면이 옆으로 밀리지 않습니다. */
+  overflow-x: clip;
 }
 @media (max-width: 600px) {
   .head.teamHead {

@@ -1,0 +1,354 @@
+/* 움직임의 크기. 평소에는 천천히 떠 있을 만큼만, 손을 올리면 버둥거릴 만큼 서서히 커집니다. */
+@property --go {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+.scene {
+  --go: 0;
+  position: relative;
+  display: block;
+  width: 118%;
+  aspect-ratio: 320 / 300;
+  margin: 0 0 0 -15%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: --go 620ms var(--ease);
+}
+/* 휴대폰에서는 누른 뒤 잠시 동안 신나 있습니다. */
+.scene:is(:focus-visible, [data-glee]) {
+  --go: 1;
+}
+@media (hover: hover) {
+  .scene:hover {
+    --go: 1;
+  }
+}
+.scene:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+  border-radius: 24px;
+}
+.scene span {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.scene svg {
+  overflow: visible;
+  fill: none;
+  stroke: var(--text);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 색. 학식하냥처럼 파랑을 바탕색에 눌러 칠하고, 나머지 색연필은 작은 곳에만 씁니다. */
+.scene .fill {
+  stroke: none;
+}
+.back {
+  fill: var(--bg);
+}
+.paper {
+  fill: var(--paper-raised);
+}
+.mane {
+  fill: color-mix(in srgb, var(--pencil-blue) 62%, var(--bg));
+}
+.ochre {
+  fill: color-mix(in srgb, var(--pencil-ochre) 66%, var(--bg));
+}
+.rose {
+  fill: color-mix(in srgb, var(--pencil-rose) 52%, var(--bg));
+}
+.clay {
+  fill: color-mix(in srgb, var(--pencil-clay) 82%, var(--bg));
+}
+.inkLine {
+  opacity: 0.5;
+}
+.scene .maneLine {
+  stroke: var(--pencil-blue);
+}
+.scene .cheek {
+  stroke: color-mix(in srgb, var(--pencil-rose) 78%, var(--bg));
+}
+
+@media (max-width: 600px) {
+  .scene {
+    width: 116%;
+    margin-left: -16%;
+  }
+}
+
+/* 몸짓. 길이를 서로 다르게 두어 같은 자세가 되풀이되지 않습니다. */
+.float,
+.lock,
+.tail,
+.farArm,
+.nearArm,
+.farLeg,
+.nearLeg,
+.mane:is(.layer),
+.wing,
+.chick {
+  animation-timing-function: var(--ease-in-out);
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+  will-change: transform;
+}
+.float {
+  animation-name: float;
+  animation-duration: 2.4s;
+  transform-origin: 46% 50%;
+}
+.roll {
+  transform-origin: 46% 50%;
+}
+.head {
+  transform-origin: 56% 66%;
+  transform: translate(calc(var(--look-x, 0) * 3.4%), calc(var(--look-y, 0) * 3.4%)) rotate(calc(var(--look-x, 0) * 4deg));
+  transition: transform 420ms var(--ease);
+}
+.mane:is(.layer) {
+  animation-name: mane;
+  animation-duration: 0.86s;
+  transform-origin: 52% 52%;
+  fill: none;
+}
+.lock {
+  animation-name: lock;
+  animation-duration: 0.7s;
+  transform-origin: 40% 20%;
+}
+.tail {
+  animation-name: tail;
+  animation-duration: 0.52s;
+  transform-origin: 75% 80%;
+}
+.farArm {
+  animation-name: farArm;
+  animation-duration: 0.34s;
+  transform-origin: 76% 60%;
+}
+.nearArm {
+  animation-name: nearArm;
+  animation-duration: 0.38s;
+  transform-origin: 48% 76%;
+}
+.farLeg {
+  animation-name: farLeg;
+  animation-duration: 0.31s;
+  transform-origin: 80% 70%;
+}
+.nearLeg {
+  animation-name: nearLeg;
+  animation-duration: 0.31s;
+  transform-origin: 69% 68%;
+}
+.chick {
+  animation-name: chick;
+  animation-duration: 1.7s;
+  transform-origin: 85% 20%;
+}
+.wing {
+  animation-name: wing;
+  animation-duration: 0.16s;
+  transform-origin: 79% 20%;
+}
+@keyframes float {
+  from {
+    transform: translateY(calc(0.9% + var(--go) * 1.6%)) rotate(calc(-0.6deg - var(--go) * 2deg));
+  }
+  to {
+    transform: translateY(calc(-0.9% - var(--go) * 1.6%)) rotate(calc(0.6deg + var(--go) * 2deg));
+  }
+}
+@keyframes mane {
+  from {
+    transform: rotate(calc(var(--go) * -1.3deg));
+  }
+  to {
+    transform: rotate(calc(var(--go) * 1.3deg)) scale(calc(1 + var(--go) * 0.018));
+  }
+}
+@keyframes lock {
+  from {
+    transform: none;
+  }
+  to {
+    transform: rotate(calc(var(--go) * -3.4deg));
+  }
+}
+@keyframes tail {
+  from {
+    transform: rotate(calc(var(--go) * -15deg));
+  }
+  to {
+    transform: rotate(calc(var(--go) * 11deg));
+  }
+}
+@keyframes farArm {
+  from {
+    transform: rotate(calc(var(--go) * -7deg));
+  }
+  to {
+    transform: rotate(calc(var(--go) * 15deg));
+  }
+}
+@keyframes nearArm {
+  from {
+    transform: rotate(calc(var(--go) * 7deg));
+  }
+  to {
+    transform: rotate(calc(var(--go) * -11deg));
+  }
+}
+@keyframes farLeg {
+  from {
+    transform: rotate(calc(var(--go) * -13deg));
+  }
+  to {
+    transform: rotate(calc(var(--go) * 9deg));
+  }
+}
+@keyframes nearLeg {
+  from {
+    transform: rotate(calc(var(--go) * 8deg));
+  }
+  to {
+    transform: rotate(calc(var(--go) * -12deg));
+  }
+}
+@keyframes chick {
+  from {
+    transform: translate(0, 1.4%) rotate(-2deg);
+  }
+  to {
+    transform: translate(calc(var(--go) * -2%), calc(-1.4% - var(--go) * 2.6%)) rotate(calc(2deg + var(--go) * 5deg));
+  }
+}
+@keyframes wing {
+  from {
+    transform: none;
+  }
+  to {
+    transform: rotate(calc(var(--go) * 26deg));
+  }
+}
+
+/* 표정. 평소에는 가끔 눈을 깜빡이고, 신나면 학식하냥처럼 눈을 질끈 감고 웃습니다. */
+.eyes {
+  animation: blink 5.2s linear infinite;
+  transform-origin: 50% 48%;
+  opacity: clamp(0, 1 - (var(--go) - 0.25) * 6, 1);
+}
+.glee {
+  opacity: clamp(0, (var(--go) - 0.25) * 6, 1);
+}
+@keyframes blink {
+  0%,
+  95.4%,
+  98.4%,
+  100% {
+    transform: none;
+  }
+  96.9% {
+    transform: scaleY(0.86);
+  }
+}
+
+/* 바람 줄기와 낙엽은 신났을 때만 위로 스쳐 가고, 다 사라지면 그리기를 멈춥니다. */
+.passing {
+  visibility: hidden;
+  opacity: var(--go);
+  transition: visibility 0s 620ms;
+}
+.scene:is(:focus-visible, [data-glee]) .passing {
+  visibility: visible;
+  transition-delay: 0s;
+}
+@media (hover: hover) {
+  .scene:hover .passing {
+    visibility: visible;
+    transition-delay: 0s;
+  }
+}
+.passing svg {
+  position: absolute;
+  top: 0;
+}
+.gust {
+  animation: gust linear infinite;
+}
+@keyframes gust {
+  from {
+    opacity: 0;
+    transform: translateY(98%);
+  }
+  30%,
+  60% {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-14%);
+  }
+}
+.leafLane {
+  animation: leaf linear infinite;
+}
+.leaf {
+  animation: spin 2.1s var(--ease-in-out) infinite alternate;
+}
+@keyframes leaf {
+  from {
+    opacity: 0;
+    transform: translate(-1.5%, 100%);
+  }
+  20%,
+  78% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(2.5%, 45%);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-1%, -10%);
+  }
+}
+@keyframes spin {
+  from {
+    transform: rotate(-35deg);
+  }
+  to {
+    transform: rotate(120deg);
+  }
+}
+
+/* 화면 밖이면 멈춥니다. */
+.scene[data-away] :is(span, svg, path) {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene :is(span, svg, path) {
+    animation: none;
+  }
+  .scene .passing {
+    display: none;
+  }
+  .head {
+    transition: none;
+    transform: none;
+  }
+}

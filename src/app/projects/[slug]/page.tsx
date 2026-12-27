@@ -2,9 +2,9 @@ import Lines, { lineBreaks } from '@/components/Lines';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { preload } from 'react-dom';
 import clsx from 'clsx';
 import Thumbnail from '@/components/Thumbnail';
+import FallingArt from '@/components/FallingArt';
 import TeamManagerArt from '@/components/TeamManagerArt';
 import PluckLine from '@/components/PluckLine';
 import ShotDeck from '@/components/ShotDeck';
@@ -18,7 +18,7 @@ import ProjectLinks from '@/components/cases/ProjectLinks';
 import Talks from '@/components/cases/Talks';
 import { SECTIONS } from '@/data/shares';
 import { activityOf, artFor, getProjects, projectParts } from '@/lib/content';
-import { photoSize, renderMarkdown } from '@/lib/markdown';
+import { renderMarkdown } from '@/lib/markdown';
 import { projectPdf } from '@/lib/pdf';
 import { vars } from '@/lib/css';
 import s from '../project.module.css';
@@ -65,7 +65,6 @@ export default async function ProjectPage({ params }: Params) {
   const next = all[(i + 1) % all.length];
   const d = project.data;
   const team = d.type === 'team';
-  if (d.hero) preload(d.hero.src, { as: 'image', fetchPriority: 'high' });
   const point = d.point?.body ? { ...d.point, body: d.point.body } : undefined;
   const art = artFor({ seed: project.id, kind: 'project', motif: d.motif, color: d.color });
   const activity = activityOf(project);
@@ -124,9 +123,8 @@ export default async function ProjectPage({ params }: Params) {
         <div className={clsx(s.art, !team && s.bareArt, 'dance-on-hover')} data-reveal="" style={vars({ '--d': 1 })}>
           {project.id === 'teammanager' ? (
             <TeamManagerArt />
-          ) : d.hero ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img {...d.hero} {...photoSize(d.hero.src)} loading="lazy" decoding="async" className={s.hero} />
+          ) : project.id === 'falling' ? (
+            <FallingArt />
           ) : (
             <Thumbnail
               art={art}

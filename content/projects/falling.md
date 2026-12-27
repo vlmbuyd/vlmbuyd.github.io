@@ -21,7 +21,6 @@ links:
   - { label: GitHub, href: 'https://github.com/Likelion-Festival/frontend' }
 activity: likelion
 logo: falling
-hero: { src: /archive/falling/mascot.webp, alt: 파란 갈기의 하얀 사자가 두 팔을 벌리고 웃으며 누워 있고 오른쪽 위에 하얀 새가 떠 있는 보랏빛 축제 그림 }
 motif: star
 color: clay
 featured: true

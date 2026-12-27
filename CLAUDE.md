@@ -45,6 +45,7 @@
 
 - 썸네일과 본문 그림은 `skills/blog-visuals` 스킬을 따릅니다. 설계도(JSON)를 쓰고 검사기를 통과시킨 뒤, 블로그 코드가 그리게 합니다.
 - 색, 선 굵기, 질감, 글꼴, 간격은 `design-system/tokens.ts` 에서만 고칩니다. 그림 규칙은 `design-system/rules/illustration.md` 에 있습니다.
+- 마스코트나 캐릭터를 프로젝트 그림으로 쓸 때는 원본을 캡처해 붙이지 않고, 학식하냥의 하냥이(`hanyangi`)와 같은 선과 색의 연필 낙서로 다시 그립니다. 자세와 특징은 원본을 따르고, 손을 올렸을 때의 움직임은 그 그림의 상황에서 가져옵니다. FAll:ing 의 떨어지는 하냥이는 `src/components/FallingArt.tsx`(그림과 `.module.css` 의 몸짓), `FallingPlay.tsx`(손짓에 답하기)에 있습니다.
 - 글 속 컨셉 맵(```canvas 블록)은 `skills/concept-map` 스킬을 따릅니다. 좌표 없이 초안(JSON)을 쓰고 `node skills/concept-map/scripts/map.mjs` 로 검사해 넣으면, 블로그 코드가 카드 크기와 자리를 정합니다.
 
 ## 프로젝트 사례와 회사별 포트폴리오
