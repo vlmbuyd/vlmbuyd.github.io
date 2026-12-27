@@ -12,6 +12,7 @@ import SharedThumb from '@/components/SharedThumb';
 import Planet, { planetFor } from '@/components/Planet';
 import PluckLine from '@/components/PluckLine';
 import PostCard from '@/components/PostCard';
+import PostVideo from '@/components/PostVideo';
 
 import TocRail from '@/components/TocRail';
 import NextRead from '@/components/NextRead';
@@ -26,6 +27,7 @@ import { underlineImage } from '@/lib/handmark';
 import { deckOf, previewSlide } from '@/lib/slides';
 import SlidesPeek from '@/components/SlidesPeek';
 import { chapterNumber, sharedChapter } from '@/lib/shelf';
+import { POST_VIDEOS } from '@/data/post-videos';
 import { vars } from '@/lib/css';
 import { formatDate } from '@/lib/format';
 import { journalPhotoStyle } from '@/lib/journalPhoto';
@@ -64,7 +66,10 @@ export default async function PostPage({ params }: Params) {
   const { title, description, date, category, tags, review, spoiler, source, photo, velogThumbnail, logo } = post.data;
   const resolve = makeLinkResolver();
   // 벨로그처럼 문단 안의 한 줄 개행도 줄바꿈으로 보여 줍니다. 글쓴이가 엔터 한 번으로 나눈 줄이 한 줄로 붙지 않게 하려는 것입니다.
-  const { html, headings } = await renderMarkdown(post.body, { breaks: true, parts: isNote(post), resolveLink: (href) => resolve(href).href ?? href });
+  const { html: body, headings } = await renderMarkdown(post.body, { breaks: true, parts: isNote(post), resolveLink: (href) => resolve(href).href ?? href });
+  // 발표 영상이 있는 글은 맨 위 사진을 그 자리에서 재생되는 영상의 표지로 씁니다(PostVideo).
+  const video = POST_VIDEOS[post.id];
+  const html = video ? body.replace(/<img [^>]*>/, (img) => `<div class="talk post-video" data-post-video>${img}</div>`) : body;
   const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
   const minutes = readingMinutes(post.body);
   // 머리 그림은 바깥 카드와 같은 그림으로 두고, velog 썸네일은 본문 첫머리로 옮깁니다.
@@ -238,6 +243,7 @@ export default async function PostPage({ params }: Params) {
               </figure>
             )}
             {spoiler ? <SpoilerGate html={html} /> : <div className={clsx('prose', note && 'study-parts')} dangerouslySetInnerHTML={{ __html: html }} />}
+            {video && <PostVideo {...video} />}
 
             <span data-read-end={post.id} aria-hidden="true" />
             {isReview && <span hidden data-visitors="post" />}

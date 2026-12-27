@@ -190,3 +190,25 @@
 
   }
 
+/* 글 맨 위 사진 자리의 영상(PostVideo). 본문 사진과 같은 너비로 놓고, 본문 사진에 붙는 여백과 크기는 걷어 냅니다. */
+.prose .post-video {
+    display: block;
+    width: min(100%, 640px);
+    aspect-ratio: 16 / 9;
+    margin: 0 auto 1.4em;
+  }
+/* 영상 표지에 글이 많아, 재생 표시만 남깁니다. */
+.prose .post-video .hint {
+    display: none;
+  }
+.prose .post-video img {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    object-fit: cover;
+  }
+.prose .post-video .poster img {
+    border-radius: 0;
+  }
