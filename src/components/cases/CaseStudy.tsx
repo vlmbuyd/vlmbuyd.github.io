@@ -20,13 +20,13 @@ export const caseId = (no: string) => `case-${no}`;
 /** knot/01 을 knot-01 로. 순서가 바뀌어도 이력서에서 건 링크가 같은 사례로 갑니다. */
 export const refId = (ref: string) => ref.replace('/', '-');
 
-/** 첫 화면에는 문제, 해결, 결과 세 줄만 두고, 원인과 비교한 방법처럼 설명이 필요한 과정은 펼쳐서 보게 나눕니다. */
+/** 첫 화면에는 문제, 해결, 결과 세 줄(배운 점을 적은 사례는 레슨런까지)만 두고, 원인과 비교한 방법처럼 설명이 필요한 과정은 펼쳐서 보게 나눕니다. */
 function glance({ flow, solved }: ProjectPart) {
   const steps = flow.map((f, k) => ({ ...f, at: `flow.${k}` }));
   if (!solved) return { core: steps, rest: [] };
-  const isCore = (step: string) => step === '문제' || step === '결과';
+  const isCore = (step: string) => ['문제', '결과', '레슨런'].includes(step);
   const [problem, result] = ['문제', '결과'].map((x) => steps.find((f) => f.step === x)!);
-  return { core: [problem, { step: '해결', text: solved, options: [], at: 'solved' }, result], rest: steps.filter((f) => !isCore(f.step)) };
+  return { core: [problem, { step: '해결', text: solved, options: [], at: 'solved' }, result, ...steps.filter((f) => f.step === '레슨런')], rest: steps.filter((f) => !isCore(f.step)) };
 }
 
 const firstSentence = (text: string) => text.split(/(?<=[.?!])\s+/)[0];

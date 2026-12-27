@@ -103,6 +103,10 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: clamp(28px, 4vw, 48px);
   }
+  /* 레슨런까지 네 줄이면 마지막 줄은 아래에 폭을 다 써서 한 줄로 맺습니다. */
+  .row > :nth-child(4) {
+    grid-column: 1 / -1;
+  }
   .row .step {
     display: block;
     padding: 0;
