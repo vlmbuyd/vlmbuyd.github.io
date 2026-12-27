@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return p ? { title: p.data.title, description: `${p.data.title}: ${p.data.tagline}` } : {};
 }
 
-/** 본문을 큰 제목(##)과 작은 제목(###)으로 나눕니다. */
+/** 본문을 큰 제목(##)과 작은 제목(###)으로 나눕니다. 첫 칸 제목이 "들은 말"로 끝나는 표는 사용자의 말과 앱에 넣은 것을 짝지어 보여 줍니다. */
 async function storyOf(markdown: string) {
   const cut = (text: string, mark: string) =>
     text.split(new RegExp(`^${mark} `, 'm')).slice(1).map((chunk) => {
@@ -49,7 +49,7 @@ async function storyOf(markdown: string) {
     cut(markdown, '##').map(async ({ title, text }) => ({
       title,
       lead: await html(text.split(/^### /m)[0].trim()),
-      items: await Promise.all(cut(text, '###').map(async (x) => ({ title: x.title, html: await html(x.text) }))),
+      items: await Promise.all(cut(text, '###').map(async (x) => ({ title: x.title, html: await html(x.text), voices: /^\|[^|]*들은 말 \|/.test(x.text) }))),
     })),
   );
 }
@@ -63,6 +63,7 @@ export default async function ProjectPage({ params }: Params) {
   const next = all[(i + 1) % all.length];
   const d = project.data;
   const team = d.type === 'team';
+  const point = d.point?.body ? { ...d.point, body: d.point.body } : undefined;
   const art = artFor({ seed: project.id, kind: 'project', motif: d.motif, color: d.color });
   const activity = activityOf(project);
   const { intro, parts } = projectParts(project);
@@ -218,20 +219,20 @@ export default async function ProjectPage({ params }: Params) {
       </div>
       )}
 
-      {cases.length === 0 && (d.point || (d.highlights.length > 0 && !tour && !phones)) && (
+      {cases.length === 0 && (point || (d.highlights.length > 0 && !tour && !phones)) && (
         <div className="wrap">
-          <section className={clsx(s.point, d.point?.photo && s.pointWithPhoto)} data-reveal="" aria-label="이 프로젝트의 핵심">
-            {d.point && (
+          <section className={clsx(s.point, point?.photo && s.pointWithPhoto)} data-reveal="" aria-label="이 프로젝트의 핵심">
+            {point && (
               <div className={s.pointText}>
-                <span className={s.label}>{d.point.label ?? (phones ? '출시한 뒤' : '한눈에 보기')}</span>
-                <h2 data-page-field="point.title" className={s.pointTitle}>{d.point.title}</h2>
-                <p data-page-field="point.body" className={s.pointBody}>{lineBreaks(d.point.body)}</p>
+                <span className={s.label}>{point.label ?? (phones ? '출시한 뒤' : '한눈에 보기')}</span>
+                <h2 data-page-field="point.title" className={s.pointTitle}>{point.title}</h2>
+                <p data-page-field="point.body" className={s.pointBody}>{lineBreaks(point.body)}</p>
               </div>
             )}
-            {d.point?.photo && (
+            {point?.photo && (
               <figure className={s.pointPhoto}>
-                <img src={d.point.photo.src} alt={d.point.photo.alt} loading="lazy" decoding="async" />
-                {d.point.photo.caption && <figcaption data-page-field="point.photo.caption">{lineBreaks(d.point.photo.caption)}</figcaption>}
+                <img src={point.photo.src} alt={point.photo.alt} loading="lazy" decoding="async" />
+                {point.photo.caption && <figcaption data-page-field="point.photo.caption">{lineBreaks(point.photo.caption)}</figcaption>}
               </figure>
             )}
             {d.highlights.length > 0 && !tour && !phones && (
@@ -345,7 +346,7 @@ export default async function ProjectPage({ params }: Params) {
           {c.items.map((x) => (
             <div key={x.title} className={s.storyItem}>
               <h3>{x.title}</h3>
-              <div className="prose" dangerouslySetInnerHTML={{ __html: x.html }} />
+              <div className={clsx('prose', x.voices && s.voices)} dangerouslySetInnerHTML={{ __html: x.html }} />
             </div>
           ))}
         </section>

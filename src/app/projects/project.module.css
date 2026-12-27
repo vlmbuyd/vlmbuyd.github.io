@@ -537,6 +537,100 @@
   }
 }
 
+/* 이어 적은 사진 세 장은 첫 장을 크게, 두 장을 그 아래 같은 비율로 나란히 놓습니다. */
+.storyItem :global(.prose .img-row[data-count='3']) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin-block: var(--space-6) 0;
+}
+.storyItem :global(.prose .img-row[data-count='3'] > img) {
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: 16 / 9;
+}
+.storyItem :global(.prose .img-row[data-count='3'] > img:first-child) {
+  grid-column: 1 / -1;
+}
+
+/* 사용자의 말은 따옴표와 본문 색으로, 앱에 넣은 것은 그 옆에 한 톤 낮춰 이어 놓습니다. */
+.voices.voices table {
+  display: table;
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+}
+.voices.voices :is(th, td) {
+  width: 50%;
+  padding: var(--space-5) 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  vertical-align: top;
+  word-break: keep-all;
+}
+.voices.voices :is(th, td) + :is(th, td) {
+  padding-left: clamp(20px, 3vw, 40px);
+}
+.voices.voices th {
+  padding-block: 4px 0;
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+.voices.voices tbody tr + tr {
+  border-top: 1px solid var(--line);
+}
+.voices.voices td {
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1.75;
+}
+.voices.voices td:first-child {
+  position: relative;
+  padding-left: 24px;
+  color: var(--text);
+  font-weight: 600;
+}
+.voices.voices td:first-child::before {
+  content: '“' / '';
+  position: absolute;
+  left: -2px;
+  top: calc(var(--space-5) + 3px);
+  color: var(--accent);
+  font-family: var(--font-hand);
+  font-size: 40px;
+  line-height: 1;
+}
+@media (max-width: 640px) {
+  .voices.voices :is(table, tbody, tr, td) {
+    display: block;
+    width: 100%;
+  }
+  .voices.voices thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .voices.voices td:first-child {
+    padding-bottom: 0;
+  }
+  .voices.voices td + td {
+    padding: var(--space-3) 0 var(--space-5) 24px;
+  }
+  .voices.voices td + td::before {
+    content: '앱에 넣은 것';
+    display: block;
+    color: var(--accent-strong);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+}
+
 /* 기능 설명 위에 실제 화면을 둘 때 */
 /* 문제 해결 과정 */
 .cases {
