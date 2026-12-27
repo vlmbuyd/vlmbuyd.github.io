@@ -8,8 +8,8 @@ import s from './ReadCards.module.css';
 
 export type ReadCard = { href: string; title: string; desc?: string; kind: string; art: ReturnType<typeof artFor>; date?: string; src?: string };
 
-/** 글이 아닌 것의 그림. 발표는 이젤, 코드 리뷰는 말풍선입니다. */
-const KINDS = { talk: { kind: '발표 영상', motif: 'pitch' }, code: { kind: 'GitHub 코드 리뷰', motif: 'bubble' }, blog: { kind: '글', motif: 'openbook' } } as const;
+/** 글이 아닌 것의 그림. 발표는 이젤, 코드 리뷰는 말풍선, PR은 코드 괄호입니다. */
+const KINDS = { talk: { kind: '발표 영상', motif: 'pitch' }, code: { kind: 'GitHub 코드 리뷰', motif: 'bubble' }, pr: { kind: 'GitHub PR', motif: 'braces' }, blog: { kind: '글', motif: 'openbook' } } as const;
 
 function card(href: string, rest: { title: string; desc?: string; type?: PartRead['type']; kind?: string; art?: { motif: string; color?: string } }): ReadCard {
   const post = makePostFinder()(href);

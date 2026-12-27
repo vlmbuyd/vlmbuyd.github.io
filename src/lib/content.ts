@@ -286,7 +286,7 @@ export function crossListed(posts: Post[]): PostSummary[] {
   });
 }
 
-export type PartRead = { label: string; href: string; type: 'blog' | 'talk' | 'code'; note?: string };
+export type PartRead = { label: string; href: string; type: 'blog' | 'talk' | 'code' | 'pr'; note?: string };
 type PartMeta = Project['data']['parts'][number];
 /** 회의와 코드 리뷰에서 비교하고 결정한 기록 */
 export type ProjectTalk = Project['data']['talks'][number];

@@ -256,7 +256,7 @@ export const projectSchema = z.object({
         /** PDF 에 함께 실을 질문. 본문의 "#### 질문?" 을 그대로 적습니다. 나머지 질문은 웹에서만 봅니다. */
         deep: z.array(z.string()).default([]),
         reads: z
-          .array(z.object({ label: z.string(), href: z.string(), type: z.enum(['blog', 'talk', 'code']).default('blog'), note: z.string().optional() }))
+          .array(z.object({ label: z.string(), href: z.string(), type: z.enum(['blog', 'talk', 'code', 'pr']).default('blog'), note: z.string().optional() }))
           .default([]),
       }),
     )
