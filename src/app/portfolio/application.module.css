@@ -201,16 +201,41 @@
   letter-spacing: -0.02em;
   word-break: keep-all;
 }
-/* 문장 속 링크는 읽는 흐름을 끊지 않게 글자색을 두고 밑줄로만 알립니다. */
+/* 문장 속 링크. 아래의 사례 링크와 같은 파란색이고, 끝의 연필 화살표로 어디로 가는지 알립니다. */
 .answer a {
-  color: var(--text);
+  color: var(--accent-strong);
   text-decoration: underline;
-  text-decoration-color: var(--accent);
+  text-decoration-color: color-mix(in oklab, var(--accent) 45%, transparent);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 5px;
+  transition: text-decoration-color var(--t-base) var(--ease);
+}
+.answer a > span {
+  white-space: nowrap;
+}
+.answer svg {
+  display: inline-block;
+  width: 0.74em;
+  height: 0.74em;
+  margin: 0 0.1em 0 0.16em;
+  vertical-align: 0;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil);
+  transition: translate var(--t-base) var(--ease);
 }
 .answer a:is(:hover, :focus-visible) {
-  color: var(--accent-strong);
+  text-decoration-color: var(--accent-strong);
+}
+.answer a:is(:hover, :focus-visible) svg {
+  translate: 1px -1px;
+}
+.answer a[href^='#']:is(:hover, :focus-visible) svg {
+  translate: 0 2px;
 }
 /* 고민과 결정, 발표, 공부는 한 구역 안의 작은 제목으로 나눕니다. */
 .records {

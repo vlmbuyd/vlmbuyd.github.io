@@ -43,13 +43,31 @@ const hubLabel = (links: IntroLink[]) => {
   return `관련 ${kinds.length === 2 && kinds[0] === '글' ? `글과 ${kinds[1]}` : kinds.join(', ')}`;
 };
 
+/** 누를 수 있다는 연필 화살표. 옮겨 가는 링크는 오른쪽 위로, 이 페이지 안에서 내려가는 링크는 아래로 향합니다. */
+const Mark = ({ down }: { down?: boolean }) => (
+  <svg viewBox="0 0 12 12" aria-hidden="true">
+    <path d={down ? 'M6.1 1.6 C5.9 4.4 6 7.4 6 10.2 M2.5 6.9 C3.8 8 5 9.1 6 10.3 C7 9.1 8.2 7.9 9.6 7' : 'M2.1 9.9 C4.5 7.4 7 4.9 9.7 2.4 M4.1 2.3 C6 2.4 7.9 2.3 9.8 2.2 C9.7 4.1 9.7 6 9.8 7.9'} />
+  </svg>
+);
+
 /** 답 속의 링크. 다른 페이지는 새로 열지 않고 옮겨 가고, 이 페이지의 사례와 기록은 그 자리로 내려갑니다. */
 function Answer({ pieces }: { pieces: AnswerPiece[] }) {
   return pieces.map(({ text, to }, i) => {
     if (!to) return <Fragment key={i}>{text}</Fragment>;
-    if ('href' in to) return <Link key={i} href={to.href} data-ph="portfolio_proof">{text}</Link>;
+    // 화살표만 다음 줄로 떨어지지 않게 마지막 낱말과 한 덩어리로 묶습니다.
+    const cut = text.lastIndexOf(' ') + 1;
+    const label = (
+      <>
+        {text.slice(0, cut)}
+        <span>
+          {text.slice(cut)}
+          <Mark down={!('href' in to)} />
+        </span>
+      </>
+    );
+    if ('href' in to) return <Link key={i} href={to.href} data-ph="portfolio_proof">{label}</Link>;
     const id = 'case' in to ? refId(to.case.ref) : 'talk' in to ? talkId(to.talk) : 'notes';
-    return <a key={i} href={`#${id}`} data-ph="portfolio_proof">{text}</a>;
+    return <a key={i} href={`#${id}`} data-ph="portfolio_proof">{label}</a>;
   });
 }
 

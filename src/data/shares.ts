@@ -82,8 +82,12 @@ export const SHARE_NOTES = {
    */
   lines: {
     javascript: {
-      name: 'JavaScript와 브라우저',
+      name: 'JavaScript',
       line: '스코프와 클로저에서 이벤트 루프와 async/await까지, 코드가 어떤 순서로 실행되는지 공부했습니다.',
+    },
+    network: {
+      name: 'HTTP와 네트워크',
+      line: 'DNS와 TCP로 서버에 연결되는 과정부터, 응답이 없을 때 다시 보내도 되는 요청과 브라우저가 먼저 보내는 preflight까지 공부하고 있습니다.',
     },
     'react-async': {
       name: 'React의 에러와 로딩',

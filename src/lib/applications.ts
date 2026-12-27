@@ -80,17 +80,16 @@ export function resolveApplication(app: Application) {
   });
 
   // 목차의 짧은 이름은 큰 제목에 그대로 나오는 말이어야, 눌러서 간 자리가 같은 곳인 줄 압니다.
-  const { moreTitle, moreShort = moreTitle, moreAfter, shares } = app.data;
+  const { moreTitle, moreShort = moreTitle, shares } = app.data;
   const item = (key: string, label: string, title = label, no?: string): ContentsItem[] =>
     title.includes(label) ? [{ key, no, label, title }] : fail(app, `목차 이름 "${label}"이(가) 제목 "${title}"에 없습니다.`);
-  const services = more.length > 0 ? item('services', moreShort, moreTitle) : [];
   const contents = [
-    ...cases.flatMap((c) => [...item(c.ref, c.part.short, c.part.title, c.no), ...(c.ref === moreAfter ? services : [])]),
-    ...(moreAfter ? [] : services),
+    ...cases.flatMap((c) => item(c.ref, c.part.short, c.part.title, c.no)),
     ...(talks.length + shares.talks.length + shares.notes.length > 0 ? item('records', RECORDS.title) : []),
   ];
-  // 짧은 소개는 사례뿐 아니라 만든 서비스처럼 목차에 있는 구역으로도 이어집니다.
-  const placeOf = (key: string) => contents.find((c) => c.key === key) ?? fail(app, `${key} 는 이 파일의 목차에 없습니다.`);
+  // 만든 서비스는 목차에 적지 않지만, 짧은 소개에서는 사례처럼 그 구역으로 이어집니다.
+  const places = [...contents, ...(more.length > 0 ? item('services', moreShort, moreTitle) : [])];
+  const placeOf = (key: string) => places.find((c) => c.key === key) ?? fail(app, `${key} 는 이 파일에 없는 자리입니다.`);
   const linkOf = (to: string): AnswerPiece['to'] => {
     if (!to.startsWith('#')) return { href: to };
     if (to === '#notes' && shares.notes.length > 0) return { notes: true };

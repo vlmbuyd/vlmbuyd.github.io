@@ -84,7 +84,7 @@ test('소개와 답에 건 링크는 모두 있는 곳으로 가고, 사례 뒤�
     }
     assert.ok(fit.length <= 4, id);
     for (const f of fit) assert.ok(f.answer.some((p) => p.to), `${id} ${f.title}`);
-    assert.deepEqual(contents.filter((c) => !c.no).map((c) => c.key).sort(), ['records', 'services'], id);
+    assert.deepEqual(contents.filter((c) => !c.no).map((c) => c.key).sort(), ['records'], id);
     assert.equal(contents.filter((c) => c.no).length, cases.length);
   }
   const broken = load('daangn');

@@ -4,8 +4,8 @@ headline: 제품을 아끼는 프론트엔드 엔지니어 김예안입니다.
 intro:
   - title: 좋은 제품 감각은 제품에 대한 애정에서 나온다고 믿습니다.
     body: |-
-      대학에서는 사용자를 직접 만나 서비스 세 개를 개선했고, 지금은 knot에서 가설을 세우고 실험하고 있습니다.
-      빠르게 배포하고, 결과를 보고 다음에 할 일을 정하는 과정에서 재미를 느낍니다.
+      대학에서는 사용자를 직접 만나 서비스 세 개를 개선했고, 지금은 사용 데이터로 가설을 세워 실험하고 있습니다.
+      빠르게 배포한 뒤 결과를 보고 다음에 할 일을 정하는 과정에서 재미를 느낍니다.
     links:
       - { label: '사용자의 84%는 어디서 떠났을까', href: '/posts/사용자의-84는-어디서-떠났을까/' }
       - { label: 가설 검증과 실험 사례, case: knot/03 }
@@ -40,5 +40,5 @@ more:
 # 이름과 소개는 src/data/shares.ts 에 있습니다. 발표는 두 개, 공부한 주제는 공고와 이어지는 것으로 네 개까지가 읽기 좋습니다.
 shares:
   talks: [ai-workflow, functional]
-  notes: [javascript, react-async, typescript, object-oriented]
+  notes: [javascript, network, react-async, typescript, object-oriented]
 ---
