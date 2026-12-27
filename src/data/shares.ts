@@ -65,7 +65,7 @@ export const SHARE_PROJECTS: Record<string, ShareProject> = {
 /** 사례 뒤에 오는 구역의 이름. 목차와 큰 제목, PDF 가 같은 말을 씁니다. */
 export const SECTIONS = { talks: '고민과 결정', shares: '발표', notes: '공부' } as const;
 /** 회사별 페이지에서는 위의 셋을 이 이름 하나로 묶습니다. 목차에도 이 이름 하나만 나옵니다. */
-export const RECORDS = { title: '함께 고민하고 나눈 기록', lead: '팀에서 비교하고 결정한 일과 동료들에게 발표한 이야기, 함께 토론하며 공부한 주제입니다.' } as const;
+export const RECORDS = { title: '함께 고민하고 나눈 기록', lead: '팀에서 비교하고 결정한 일과 동료들에게 발표한 이야기, 공부한 주제입니다.' } as const;
 
 /** 공부한 주제 옆에 작은 그림으로 함께 두는 컨셉맵 하나. 그 지도가 든 노트에만 붙습니다. 그림은 실제 화면에서 작아도 글자가 읽히는 곳만 잘랐습니다. */
 export const SHARE_MAP = {
@@ -75,7 +75,7 @@ export const SHARE_MAP = {
 };
 
 export const SHARE_NOTES = {
-  body: '자주 쓰는 기술이 왜 그렇게 동작하는지 제 말로 설명하려고, 동료들과 토론하며 공부하고 노트로 남겼습니다.',
+  body: '자주 쓰는 기술이 왜 그렇게 동작하는지 제 말로 설명하려고, 혼자 공부하거나 동료들과 토론하며 이해한 내용을 노트로 남겼습니다.',
   /**
    * 이름은 content/series 의 파일 이름입니다. line 에는 무엇을 주로 공부했는지 한 문장으로 적습니다.
    * 노트 전체로 가는 길은 저절로 붙습니다. 학습 노트 한 편으로는 바로 잇지 않고, 실력을 보여 줄 만한 직접 쓴 글만 post 에 적습니다.
@@ -87,7 +87,7 @@ export const SHARE_NOTES = {
     },
     network: {
       name: 'HTTP와 네트워크',
-      line: 'DNS와 TCP로 서버에 연결되는 과정부터, 응답이 없을 때 다시 보내도 되는 요청과 브라우저가 먼저 보내는 preflight까지 공부하고 있습니다.',
+      line: 'HTTP와 네트워크가 동작하는 방식을 공부하고 있습니다.',
     },
     'react-async': {
       name: 'React의 에러와 로딩',
