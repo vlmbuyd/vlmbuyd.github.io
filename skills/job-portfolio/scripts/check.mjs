@@ -87,6 +87,11 @@ export function checkApplication(id) {
   }
   const result = checkText(id, data);
   if (data.logo && !fs.existsSync(`${root}public${data.logo}`)) result.errors.push(`logo: public${data.logo} 파일이 없습니다. 공식 로고 파일을 먼저 넣거나 logo 를 비워 둡니다.`);
+  if (data.company && !data.draft && !data.art?.motif) result.errors.push('art: 회사 공식 로고 심볼을 연필 낙서로 다시 그려 art 에 적어 주세요.');
+  if (data.art?.motif) {
+    const doodles = JSON.parse(fs.readFileSync(`${root}src/data/doodles.json`, 'utf8'));
+    if (!doodles[data.art.motif]) result.errors.push(`art: ${data.art.motif} 낙서가 src/data/doodles.json 에 없습니다.`);
+  }
   return { ...result, draft: data.draft };
 }
 

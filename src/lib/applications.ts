@@ -54,10 +54,10 @@ export function resolveApplication(app: Application) {
   return { cases, groups, fit, talks, more };
 }
 
-/** 공식 로고가 없을 때 맨 위에 놓는 연필 그림. 없는 낙서를 적으면 다른 그림으로 바뀌지 않고 여기서 멈춥니다. */
+/** 회사 로고를 연필로 다시 그린 그림. 없는 낙서를 적으면 다른 그림으로 바뀌지 않고 여기서 멈춥니다. */
 export function applicationArt(app: Application) {
   const art = app.data.art;
-  if (!art || app.data.logo) return undefined;
+  if (!art) return undefined;
   if (!DOODLES[art.motif]) fail(app, `${art.motif} 낙서가 없습니다. src/data/doodles.json 에 먼저 그립니다.`);
   return artFor({ seed: `apply-${app.id}`, kind: 'project', ...art });
 }

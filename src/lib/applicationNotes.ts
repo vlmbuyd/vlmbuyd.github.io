@@ -7,7 +7,7 @@ import { load } from 'js-yaml';
 import { LOGO_FILE } from './schema';
 import { splitPost } from '../app/studio/write/lib/frontmatter';
 
-export type Listed = { id: string; company?: string; position?: string; logo?: string; draft: boolean };
+export type Listed = { id: string; company?: string; position?: string; logo?: string; art?: { motif: string; color?: string }; draft: boolean };
 
 const word = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 
@@ -18,7 +18,16 @@ export function readListed(id: string, text: string): Listed {
     d = (load(splitPost(text).frontMatter) as Record<string, unknown>) ?? {};
   } catch {}
   const logo = word(d.logo);
-  return { id, company: word(d.company), position: word(d.position), logo: logo && LOGO_FILE.test(logo) ? logo : undefined, draft: d.draft === true };
+  const art = d.art && typeof d.art === 'object' ? (d.art as { motif?: unknown; color?: unknown }) : undefined;
+  const motif = word(art?.motif);
+  return {
+    id,
+    company: word(d.company),
+    position: word(d.position),
+    logo: logo && LOGO_FILE.test(logo) ? logo : undefined,
+    art: motif ? { motif, color: word(art?.color) } : undefined,
+    draft: d.draft === true,
+  };
 }
 
 export const STATES = ['준비 중', '제출함', '면접 진행 중', '합격', '불합격'] as const;

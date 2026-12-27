@@ -32,7 +32,7 @@ export default function ApplicationPage({ app }: { app: Application }) {
   const art = applicationArt(app);
   return (
     <article className={clsx('wrap', s.page)}>
-      <header className={clsx(s.head, d.logo ? s.withLogo : art && s.withArt)}>
+      <header className={clsx(s.head, art ? s.withArt : d.logo && s.withLogo)}>
         <div>
           <p className={s.who}>
             <strong>{SITE.name}</strong>
@@ -66,14 +66,12 @@ export default function ApplicationPage({ app }: { app: Application }) {
             </li>
           </ul>
         </div>
-        {d.logo ? (
-          <CompanyLogo src={d.logo} name={d.company ?? ''} className={s.logo} />
+        {art ? (
+          <div className={clsx(s.art, 'dance-on-hover')} aria-hidden="true">
+            <Thumbnail art={art} bare shape="square" boil="hover" />
+          </div>
         ) : (
-          art && (
-            <div className={clsx(s.art, 'dance-on-hover')} aria-hidden="true">
-              <Thumbnail art={art} bare shape="square" boil="hover" />
-            </div>
-          )
+          d.logo && <CompanyLogo src={d.logo} name={d.company ?? ''} className={s.logo} />
         )}
       </header>
 

@@ -219,7 +219,7 @@ export function ApplicationCover({ app, fit, cases, path }: { app: Application; 
           </h1>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {d.logo ? <img src={d.logo} alt={d.company ?? ''} className={s.logo} /> : art && <Thumbnail art={art} bare shape="square" boil="none" className={s.art} />}
+        {art ? <Thumbnail art={art} bare shape="square" boil="none" className={s.art} /> : d.logo && <img src={d.logo} alt={d.company ?? ''} className={s.logo} />}
       </div>
       <ul className={s.contacts}>
         {contacts.map((c) => (

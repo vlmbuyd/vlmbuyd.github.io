@@ -9,8 +9,11 @@ import { listFolder, readFile, useOwner } from '@/app/maps/github';
 import CompanyLogo from '@/components/CompanyLogo';
 import PencilUnderline from '@/components/PencilUnderline';
 import SketchFrame from '@/components/sketch/SketchFrame';
+import Thumbnail from '@/components/Thumbnail';
 import { toast } from '@/components/Toast';
 import { inOrder, isCommon, parseStates, readListed, stateCounts, stateOf, STATES, type Listed, type State, type States } from '@/lib/applicationNotes';
+import { artFor } from '@/lib/art';
+import { DOODLES } from '@/lib/doodles';
 import { applicationPath } from '@/lib/pdf';
 import s from './portfolios.module.css';
 
@@ -137,7 +140,17 @@ function Shelf() {
 function Card({ app, state, onChange }: { app: Listed; state: State; onChange: (state: State) => void }) {
   const common = isCommon(app);
   const name = common ? '공통 포트폴리오' : (app.company ?? app.id);
-  const face = <CompanyLogo src={app.logo} name={name} />;
+  const art = app.art && DOODLES[app.art.motif] ? artFor({ seed: `apply-${app.id}`, kind: 'project', ...app.art }) : undefined;
+  const face = art ? (
+    <span className={s.face}>
+      <span className={`${s.mark} dance-on-hover`} aria-hidden="true">
+        <Thumbnail art={art} bare shape="square" boil="hover" />
+      </span>
+      <span className={s.name}>{name}</span>
+    </span>
+  ) : (
+    <CompanyLogo src={app.logo} name={name} />
+  );
   return (
     <li className={s.card} data-portfolio={app.id} data-draft={app.draft || undefined}>
       <SketchFrame seed={`portfolio:${app.id}`} radius={18} fill className={s.frame} />

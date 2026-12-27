@@ -2,6 +2,8 @@
 
 이 저장소의 글쓰기와 커밋 규칙은 [CLAUDE.md](CLAUDE.md) 에 있습니다. 어떤 도구든 먼저 읽고 똑같이 지킵니다.
 
+회사별 포트폴리오를 만들거나 고칠 때는 그 회사 공식 로고 심볼을 블로그 연필 낙서로 다시 그리고, `/studio/portfolios` 카드와 `/portfolio/<회사>/` 오른쪽 위와 PDF 표지에 같은 그림을 둡니다. 자세한 순서는 [skills/job-portfolio/SKILL.md](skills/job-portfolio/SKILL.md) 에 있습니다.
+
 커밋 메시지는 무조건 영어로 씁니다. 커밋하기 전에 `git config core.hooksPath .githooks` 로 메시지 검사 훅을 켜 둡니다.
 
 ## 그림을 만들 때
