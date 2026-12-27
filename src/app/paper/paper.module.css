@@ -202,6 +202,10 @@
   border-top: 1px solid var(--line-strong);
 }
 .fit dt {
+  font-weight: 650;
+  text-wrap: pretty;
+}
+.fit dd {
   color: var(--text-2);
 }
 .fitCases {

@@ -7,9 +7,9 @@ import clsx from 'clsx';
 import Link from 'next/link';
 import BrandIcon from '@/components/BrandIcon';
 import CompanyLogo from '@/components/CompanyLogo';
-import CopyLink from '@/components/CopyLink';
 import CopyMail from '@/components/CopyMail';
 import CopyMark from '@/components/CopyMark';
+import LinkHub from '@/components/LinkHub';
 import LinkIcon from '@/components/LinkIcon';
 import { lineBreaks } from '@/components/Lines';
 import CaseRail from '@/components/cases/CaseRail';
@@ -17,7 +17,7 @@ import CaseStudy, { refId } from '@/components/cases/CaseStudy';
 import ReadCards, { shareCards } from '@/components/cases/ReadCards';
 import Talks from '@/components/cases/Talks';
 import ProjectIntro from '@/components/cases/ProjectIntro';
-import { ME, SITE } from '@/data/site';
+import { ME, PROFILES, SITE } from '@/data/site';
 import { phrases, resolveApplication } from '@/lib/applications';
 import type { Application } from '@/lib/content';
 import { photoSize } from '@/lib/markdown';
@@ -27,7 +27,7 @@ import s from './application.module.css';
 export default function ApplicationPage({ app }: { app: Application }) {
   const d = app.data;
   const { cases, groups, fit, talks, more } = resolveApplication(app);
-  const { github, linkedin, email } = SITE.links;
+  const { email } = SITE.links;
   return (
     <article className={clsx('wrap', s.page)}>
       <header className={clsx(s.head, d.logo && s.withLogo)}>
@@ -53,21 +53,7 @@ export default function ApplicationPage({ app }: { app: Application }) {
               </a>
             </li>
             <li>
-              <a href={github} target="_blank" rel="noopener" className={s.link}>
-                <BrandIcon id="github" size={26} />
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href={linkedin} target="_blank" rel="noopener" className={s.link}>
-                <BrandIcon id="linkedin" size={26} />
-                LinkedIn
-              </a>
-            </li>
-            <li>
-              <CopyLink url={SITE.url} name="블로그" className={s.link}>
-                <BrandIcon id="blog" size={26} />
-              </CopyLink>
+              <LinkHub label="링크 모음" links={PROFILES} />
             </li>
             <li>
               <CopyMail className={s.link} title="메일 주소 복사">
@@ -118,11 +104,10 @@ export default function ApplicationPage({ app }: { app: Application }) {
           <h2 id="fit-title" className={s.title}>
             저는 이렇게 일해 왔습니다
           </h2>
-          <p className={s.note}>공고에 적힌 문장마다 제가 한 일을 적었습니다.</p>
           <dl className={s.fit}>
             {fit.map((f) => (
-              <div key={f.want}>
-                <dt>{f.want}</dt>
+              <div key={f.title}>
+                <dt>{f.title}</dt>
                 <dd>
                   <p>{lineBreaks(f.answer)}</p>
                   <p className={s.fitCases}>

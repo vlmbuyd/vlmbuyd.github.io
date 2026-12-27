@@ -194,10 +194,10 @@ export function PaperTalks({ talks }: { talks: ProjectTalk[] }) {
 
 export function ApplicationCover({ app, fit, cases, path }: { app: Application; fit: Resolved['fit']; cases: ResolvedCase[]; path: string }) {
   const d = app.data;
-  const { github, linkedin, email } = SITE.links;
+  const { github, linkedin, velog, email } = SITE.links;
   const contacts = [
-    { id: 'blog', href: SITE.url, text: SITE.url.replace('https://', '') },
     { id: 'github', href: github, text: github.replace('https://', '') },
+    { id: 'velog', href: velog, text: velog.replace('https://', '') },
     { id: 'linkedin', href: linkedin, text: 'LinkedIn' },
     { id: 'email', href: `mailto:${email}`, text: email },
   ] as const;
@@ -261,8 +261,8 @@ export function ApplicationCover({ app, fit, cases, path }: { app: Application; 
           <h2 className={s.h2}>저는 이렇게 일해 왔습니다</h2>
           <dl className={s.fit}>
             {fit.map((f) => (
-              <div key={f.want}>
-                <dt>{f.want}</dt>
+              <div key={f.title}>
+                <dt>{f.title}</dt>
                 <dd>
                   {f.answer}
                   <span className={s.fitCases}>

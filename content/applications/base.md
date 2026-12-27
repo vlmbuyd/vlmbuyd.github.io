@@ -59,9 +59,6 @@ shares:
     body: 대본 없이 발표하고, 직접 만든 코드랩으로 크루들과 함께 실습했습니다.
     href: https://functional-expedition.netlify.app/
     art: { motif: lambda, color: lavender }
-  - title: 응답이 안 오면 다시 보내도 될까?
-    body: 스터디에서 HTTP를 공부하며, 다시 보내도 되는 요청과 안 되는 요청을 비교했습니다.
-    href: /posts/http-05-응답이-안-오면-다시-보내도-될까/
   - title: 타입 검사를 통과한 코드가 런타임에 터졌다
     body: 이펙티브 타입스크립트를 읽다가, 타입 검사만으로 막지 못하는 오류를 코드로 확인했습니다.
     href: /posts/타입-검사를-통과한-코드가-런타임에-터졌다/

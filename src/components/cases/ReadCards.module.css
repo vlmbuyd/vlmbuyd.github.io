@@ -11,8 +11,19 @@
   min-width: 0;
 }
 @media (min-width: 761px) {
-  .cards[data-columns='2'] {
+  .cards:is([data-columns='2'], [data-columns='3']) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* 세 장이면 넓은 화면에서는 한 줄로, 태블릿에서는 마지막 장을 한 줄에 다 채웁니다. */
+@media (min-width: 761px) and (max-width: 1000px) {
+  .cards[data-columns='3'] > li:last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1001px) {
+  .cards[data-columns='3'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 /* 좁은 칸에서도 글과 그림을 나란히 두어, 두 장이 한눈에 들어오게 합니다. */

@@ -32,9 +32,10 @@ company: ${JSON.stringify(company)}
 position: ${JSON.stringify(position)}
 jd: ${JSON.stringify(jd)}
 # 이 회사에 내는 이력서의 첫 문장, 소개와 같은 말로 맞춥니다.
-${intro}# want 는 공고 문장을 그대로 옮기고, answer 는 이미 한 일로만 답합니다. 근거가 없는 항목은 적지 않습니다.
+${intro}# want 는 공고 문장을 그대로 옮긴 메모이고 화면에는 나오지 않습니다. title 은 한 일을 짧은 문장으로, answer 는 이미 한 일로만 답합니다. 근거가 없는 항목은 적지 않습니다.
 fit:
   - want: "${BLANK} 공고 문장"
+    title: "${BLANK} 한 일"
     answer: "${BLANK} 한 일과 결과"
     cases: [knot/03]
 # 이력서와 같은 순서로 서너 개를 고릅니다. angle 은 이 회사가 볼 점을 앞에 둔 한 문단, deep 은 PDF 에 함께 실을 질문입니다.

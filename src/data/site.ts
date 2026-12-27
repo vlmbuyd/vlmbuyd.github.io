@@ -118,3 +118,10 @@ export const CONTACTS = [
   { id: 'github', label: 'GitHub', href: SITE.links.github },
   { id: 'velog', label: 'velog', href: SITE.links.velog },
 ] as const;
+
+/** 지원 포트폴리오 맨 위의 링크 모음. 어디로 가는지 알 수 있게 한 줄씩 적습니다. */
+export const PROFILES = [
+  { id: 'github' as const, label: 'GitHub', note: 'knot와 개인 프로젝트의 코드', href: SITE.links.github },
+  { id: 'linkedin' as const, label: 'LinkedIn', note: '경력과 활동', href: SITE.links.linkedin },
+  { id: 'velog' as const, label: 'velog', note: '직접 쓴 개발 글과 회고', href: SITE.links.velog },
+];
