@@ -793,6 +793,7 @@ html.viewer-open {
 }
 .viewer[data-sheet] .v-side {
   order: -1;
+  align-self: stretch;
   position: sticky;
   top: 0;
   z-index: 2;

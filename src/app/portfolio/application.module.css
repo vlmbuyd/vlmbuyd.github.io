@@ -117,8 +117,7 @@
   width: 100%;
   height: auto;
 }
-.intro,
-.proofs {
+.intro {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -141,37 +140,15 @@
   letter-spacing: -0.02em;
   word-break: keep-all;
 }
-.proofs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-5);
-  margin-top: var(--space-2);
-}
-.proofs a {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 36px;
-  color: var(--text);
-  font-size: 15px;
+.hint {
+  margin: calc(var(--space-3) * -1) 0 var(--space-5);
+  color: var(--text-2);
+  font-size: 15.5px;
+  line-height: 1.7;
   letter-spacing: -0.02em;
-  word-break: keep-all;
 }
-.proofs span {
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 5px;
-}
-.proofs i {
-  color: var(--text-3);
-  font-style: normal;
-}
-.proofs a:is(:hover, :focus-visible) {
-  color: var(--accent-strong);
-}
-.proofs a:is(:hover, :focus-visible) span {
-  text-decoration-color: currentColor;
+.hub {
+  margin-top: var(--space-2);
 }
 .section {
   padding-top: clamp(72px, 9vw, 120px);

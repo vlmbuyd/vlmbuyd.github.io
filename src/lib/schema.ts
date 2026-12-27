@@ -139,7 +139,7 @@ const flowStep = z.object({
 const talkPicture = z.object({ title: z.string(), src: z.string(), alt: z.string(), caption: z.string().optional() }).strict();
 
 /**
- * 회의나 코드 리뷰에서 여러 방법을 비교하고 결정한 기록 하나. 접혀 있을 때는 lead 만, 펼치면 비교한 방법과 실제로 한 말이 보입니다.
+ * 회의나 코드 리뷰에서 여러 방법을 비교하고 결정한 기록 하나. 목록에는 title 만, 누르면 lead 와 비교한 방법, 실제로 한 말이 보입니다.
  * 원문(quote)은 글쓴이의 말만 싣고, 팀원의 말은 이름 없이 역할(who)과 요약(gist)으로만 적습니다.
  */
 const talk = z.object({
@@ -147,9 +147,9 @@ const talk = z.object({
   id: z.string().regex(/^[a-z][a-z0-9-]*$/),
   /** 제품 판단, 기술 토론처럼 묶음의 이름 */
   kind: z.string(),
-  /** 무엇에 관한 결정인지 한 줄 */
-  proves: z.string(),
+  /** 목록에 보이는 이름. 묻는 말 대신 무엇을 결정했는지 적습니다. */
   title: z.string(),
+  /** 펼쳤을 때 맨 위에 나오는 한 문장 */
   lead: z.string(),
   /** 글보다 먼저 보여 줄 실제 화면. 두 장이면 나란히 놓습니다. */
   pictures: z.array(talkPicture).max(2).default([]),
@@ -297,7 +297,8 @@ export const applicationSchema = z.object({
       z.object({
         title: z.string(),
         body: z.string(),
-        links: z.array(z.union([z.object({ label: z.string(), href: z.string() }).strict(), z.object({ label: z.string(), case: caseRef }).strict()])).default([]),
+        /** short 는 PDF 의 한 줄에 놓을 짧은 이름입니다. 비우면 label 을 씁니다. */
+        links: z.array(z.union([z.object({ label: z.string(), short: z.string().optional(), href: z.string() }).strict(), z.object({ label: z.string(), short: z.string().optional(), case: caseRef }).strict()])).default([]),
       }),
     )
     .min(1),

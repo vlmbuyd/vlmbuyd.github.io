@@ -69,6 +69,14 @@
   transform: none;
   transition: opacity var(--t-fast) var(--ease), transform var(--t-spring) var(--spring), visibility 0s;
 }
+/* 아래에 자리가 없으면 버튼 위로 엽니다. */
+.card[data-up] {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+.card[data-up]::before {
+  inset: 100% 0 -14px;
+}
 /* 버튼에서 카드로 내려가는 틈도 카드의 일부로 둡니다. */
 .card::before {
   position: absolute;
@@ -137,6 +145,74 @@
 }
 .copy:is(:hover, :focus-visible) {
   color: var(--accent);
+}
+
+/* 본문 사이의 작은 버튼. 읽는 동안에는 조용히 있다가, 그 묶음에 마우스를 올리면 또렷해집니다. */
+.quiet {
+  width: fit-content;
+}
+.quiet .button {
+  gap: 10px;
+  min-height: 40px;
+  color: var(--text-2);
+  font-size: 15px;
+  transition: color var(--t-fast) var(--ease);
+}
+.quiet .stack :global(.link-icon) {
+  box-sizing: content-box;
+  width: 16px;
+  height: 16px;
+  padding: 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--paper-raised);
+  color: var(--text);
+}
+.quiet .stack > * + * {
+  margin-left: -7px;
+}
+@media (hover: hover) {
+  :global([data-hub-area]):hover .quiet .button {
+    color: var(--accent-strong);
+  }
+  :global([data-hub-area]):hover .quiet .arrow {
+    stroke: var(--accent);
+  }
+  :global([data-hub-area]):hover .quiet .stack :global(.link-icon) {
+    border-color: color-mix(in srgb, var(--accent) 60%, var(--line-strong));
+  }
+}
+.quiet .button:is(:hover, :focus-visible, [aria-expanded='true']) {
+  color: var(--accent-strong);
+}
+.quiet .card {
+  width: min(404px, calc(100vw - 32px));
+  padding: 8px;
+}
+.quiet .card li a {
+  min-height: 46px;
+  padding: 8px 12px;
+  gap: 11px;
+}
+.quiet .card li a > span {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+.quiet .card strong {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.quiet .card small {
+  flex: none;
+  font-size: 13px;
+}
+.quiet .card li a :global(.link-icon) {
+  flex: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

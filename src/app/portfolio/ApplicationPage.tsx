@@ -9,8 +9,8 @@ import BrandIcon from '@/components/BrandIcon';
 import CompanyLogo from '@/components/CompanyLogo';
 import CopyMail from '@/components/CopyMail';
 import CopyMark from '@/components/CopyMark';
-import LinkHub from '@/components/LinkHub';
-import LinkIcon from '@/components/LinkIcon';
+import LinkHub, { type HubLink } from '@/components/LinkHub';
+import LinkIcon, { linkKind } from '@/components/LinkIcon';
 import { lineBreaks } from '@/components/Lines';
 import Thumbnail from '@/components/Thumbnail';
 import CaseRail from '@/components/cases/CaseRail';
@@ -24,6 +24,23 @@ import type { Application } from '@/lib/content';
 import { photoSize } from '@/lib/markdown';
 import { applicationPdf } from '@/lib/pdf';
 import s from './application.module.css';
+
+const NAMES = { post: '블로그 글', project: '프로젝트', youtube: '발표 영상', case: '아래 사례' } as const;
+type IntroLink = Application['data']['intro'][number]['links'][number];
+const nameOf = (l: IntroLink) => ('case' in l ? 'case' : (linkKind(l.href) as keyof typeof NAMES));
+
+const hubLinks = (links: IntroLink[]): HubLink[] =>
+  links.map((l) => {
+    const name = nameOf(l);
+    return { kind: name === 'case' ? 'project' : name, label: l.label, note: NAMES[name] ?? '자료', href: 'case' in l ? `#${refId(l.case)}` : l.href };
+  });
+
+/** 버튼만 보고 무엇이 나올지 알 수 있게, 든 것의 종류로 이름을 짓습니다. */
+const hubLabel = (links: IntroLink[]) => {
+  const short = { post: '글', project: '프로젝트', youtube: '발표 영상', case: '사례' };
+  const kinds = [...new Set(links.map(nameOf))].map((k) => short[k] ?? '자료');
+  return `관련 ${kinds.length === 2 && kinds[0] === '글' ? `글과 ${kinds[1]}` : kinds.join(', ')}`;
+};
 
 export default function ApplicationPage({ app }: { app: Application }) {
   const d = app.data;
@@ -82,26 +99,10 @@ export default function ApplicationPage({ app }: { app: Application }) {
         </figure>
         <ul className={s.intro}>
           {d.intro.map((x) => (
-            <li key={x.title}>
+            <li key={x.title} data-hub-area="">
               <h2>{x.title}</h2>
               <p>{lineBreaks(x.body)}</p>
-              {x.links.length > 0 && (
-                <ul className={s.proofs} aria-label="확인할 수 있는 글과 자료">
-                  {x.links.map((l) => {
-                    const href = 'case' in l ? `#${refId(l.case)}` : l.href;
-                    const external = /^https?:/.test(href);
-                    return (
-                      <li key={href}>
-                        <a href={href} {...(external && { target: '_blank', rel: 'noopener' })} data-ph="portfolio_proof">
-                          <LinkIcon href={href} kind={'case' in l ? 'project' : undefined} size={18} />
-                          <span>{l.label}</span>
-                          <i aria-hidden="true">{external ? '↗' : 'case' in l ? '↓' : '→'}</i>
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+              {x.links.length > 0 && <LinkHub quiet label={hubLabel(x.links)} links={hubLinks(x.links)} className={s.hub} />}
             </li>
           ))}
         </ul>
@@ -149,13 +150,14 @@ export default function ApplicationPage({ app }: { app: Application }) {
           <h2 id="talks-title" className={s.title}>
             팀에서 고민하고 이렇게 결정했습니다
           </h2>
+          <p className={s.hint}>궁금한 결정을 눌러 보세요. 비교한 방법과 이유를 볼 수 있습니다.</p>
           <Talks
             talks={talks}
             project={app.id}
             voices={false}
             caseOf={(see) => {
               const c = cases.find((x) => x.part.slug === see);
-              return c && { label: c.part.short, href: `#${refId(c.ref)}` };
+              return c && { label: c.part.short, href: `/projects/${c.project.id}/${c.part.slug}/` };
             }}
           />
         </section>

@@ -159,8 +159,9 @@
 .proofs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 5mm;
+  gap: 0 4.5mm;
   margin-top: 1mm !important;
+  font-size: 9.2pt;
   font-weight: 600;
 }
 .proofs a {
@@ -391,9 +392,10 @@
   gap: 0.6em 6mm;
   align-items: start;
 }
-.proves {
-  margin-left: 0.6em;
-  color: var(--accent-strong);
+.talkLead {
+  margin: 0.4mm 0 1mm;
+  color: var(--text-2);
+  font-size: 9.6pt;
 }
 .talk .numbers {
   margin-top: 2.5mm !important;

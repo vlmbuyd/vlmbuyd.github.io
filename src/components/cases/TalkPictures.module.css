@@ -1,7 +1,7 @@
 .pictures {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-6) clamp(24px, 3vw, 40px);
+  grid-template-columns: repeat(2, minmax(0, 384px));
+  gap: var(--space-6) clamp(24px, 5vw, 64px);
   align-items: start;
   padding: var(--space-3) 0 var(--space-6);
   font-size: 15px;
@@ -37,11 +37,16 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.paper {
-  gap: 6mm;
+.pictures.paper {
+  grid-template-columns: repeat(2, 64mm);
+  gap: 6mm 12mm;
   padding: 1mm 0 4mm;
   font-size: 9.4pt;
 }
+/* 종이에서는 긴 화면의 위쪽만 보여, 기록 두 개가 한 쪽에 들어가게 합니다. */
 .paper img {
+  height: 66mm;
+  object-fit: cover;
+  object-position: 50% 0;
   border-radius: 6px;
 }

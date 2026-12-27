@@ -23,7 +23,7 @@ const labels: Record<string, string> = {
   highlights: '주요 경험', body: '설명', lead: '요약', caption: '사진 설명', line: '한 줄 평',
   points: '발표 요점', note: '설명', meta: '덧붙인 말', wrestled: '고민한 것', learned: '배운 것',
   found: '발견한 문제', action: '액션 아이템', result: '결과', text: '문장', why: '이유',
-  gain: '얻는 것', cost: '잃는 것', proves: '보여 주는 역량', talksIntro: '논의 기록 소개',
+  gain: '얻는 것', cost: '잃는 것', talksIntro: '논의 기록 소개',
 };
 const sections: Record<string, string> = {
   highlights: '주요 경험', point: '한눈에 보기', features: '주요 기능', shots: '화면', talk: '발표',

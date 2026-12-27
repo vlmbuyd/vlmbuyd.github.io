@@ -263,9 +263,9 @@ export default async function ProjectPage({ params }: Params) {
           <header className={s.casesHead}>
             <span className={s.label}>문제 해결</span>
             <h2 id="cases-title">{COUNT[cases.length] ?? cases.length} 가지 문제를 이렇게 풀었습니다</h2>
-            <p>사례마다 문제부터 결과까지 짧게 정리했습니다. 질문을 누르면 답을 바로 읽을 수 있습니다.</p>
+            <p>제목을 누르면 그 사례로 바로 이동합니다.</p>
           </header>
-          <CaseIndex items={cases.map((p) => ({ no: p.slug, title: p.title, kind: p.kind, number: p.numbers[0] }))} />
+          <CaseIndex items={cases.map((p) => ({ no: p.slug, title: p.title }))} />
           <CaseRail label="사례 목차" items={[...cases.map((p) => ({ id: caseId(p.slug), no: p.slug, label: p.short })), ...(d.talks.length > 0 ? [{ id: 'talks', label: '고민과 결정' }] : [])]} />
           {cases.map((p) => (
             <CaseStudy key={p.slug} project={project.id} part={p} no={p.slug} group={project.id} field={`parts.${p.n - 1}`} />
@@ -286,7 +286,7 @@ export default async function ProjectPage({ params }: Params) {
             field="talks"
             caseOf={(see) => {
               const part = cases.find((p) => p.slug === see);
-              return part && { label: part.short, href: `#${caseId(see)}` };
+              return part && { label: part.short, href: `/projects/${project.id}/${part.slug}/` };
             }}
           />
         </section>

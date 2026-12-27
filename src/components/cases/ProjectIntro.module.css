@@ -24,6 +24,15 @@
   letter-spacing: -0.02em;
   word-break: keep-all;
 }
+.facts dd {
+  text-wrap: balance;
+}
+/* 좁은 화면에서는 넓은 화면에 맞춰 나눈 줄을 풀어, 문장 가운데서 끊기지 않게 합니다. */
+@media (max-width: 760px) {
+  .summary br {
+    display: none;
+  }
+}
 .facts {
   display: grid;
   gap: var(--space-1);

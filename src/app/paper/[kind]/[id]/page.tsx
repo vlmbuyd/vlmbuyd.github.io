@@ -88,7 +88,7 @@ function ApplicationPaper({ id }: { id: string }) {
         </div>
       ))}
       <PaperTalks talks={talks} />
-      <div className={s.sheet}>
+      <div>
         <More items={more} title={app.data.moreTitle} />
         <Shares app={app} path={applicationPath(id)} />
       </div>

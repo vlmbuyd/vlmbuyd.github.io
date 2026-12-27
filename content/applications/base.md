@@ -8,9 +8,9 @@ intro:
       가설을 세워 빠르게 배포하며 실험하고, 결과를 보고 다음에 할 일을 정하는 과정에서 재미를 느낍니다.
     links:
       - { label: '사용자의 84%는 어디서 떠났을까', href: '/posts/사용자의-84는-어디서-떠났을까/' }
-      - { label: 동아리 플랫폼 한자리, href: /projects/hanjari/ }
-      - { label: '축제 앱 FAll:ing', href: /projects/falling/ }
-      - { label: 의료 통역 앱 OUCH!, href: /projects/ouch/ }
+      - { label: 동아리 플랫폼 한자리, short: 한자리, href: /projects/hanjari/ }
+      - { label: '축제 앱 FAll:ing', short: 'FAll:ing', href: /projects/falling/ }
+      - { label: 의료 통역 앱 OUCH!, short: OUCH!, href: /projects/ouch/ }
   - title: 근거를 설명할 수 있는 코드를 씁니다.
     body: 대안과 트레이드오프를 비교해 변경에 유연한 구조를 선택하고, AI가 작성한 코드도 같은 기준으로 판단합니다.
     links:

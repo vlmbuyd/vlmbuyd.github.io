@@ -21,7 +21,7 @@ export const availableTalks = () => getProjects().flatMap((p) => p.data.talks.ma
 
 export function draft({ company, position, jd, from }) {
   const tail = from.slice(from.search(/^(moreTitle|more):/m));
-  const talks = availableTalks().map((t) => `# ${t.ref}  [${t.kind}] ${t.proves}`).join('\n');
+  const talks = availableTalks().map((t) => `# ${t.ref}  [${t.kind}] ${t.title}`).join('\n');
   const intro = from.slice(from.search(/^headline:/m), from.search(/^(fit|cases):/m));
   const list = availableCases()
     .map((c) => [`# ${c.ref}  [${c.kind}] ${c.title}`, `#   ${c.numbers.map((n) => `${n.value} ${n.label}`).join(', ')}`, ...c.questions.map((q) => `#   - ${q.title}`)].join('\n'))

@@ -1,76 +1,86 @@
 .groups {
   display: grid;
-  gap: var(--space-7);
+  gap: var(--space-6) clamp(24px, 3vw, 36px);
+  align-items: start;
+}
+.group {
+  position: relative;
+  padding: var(--space-5) clamp(18px, 2.4vw, 28px) var(--space-4);
+}
+.frame {
+  color: var(--line-strong);
+}
+.group > ul {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .kind {
-  margin: 0 0 var(--space-2);
-  color: var(--text-2);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  position: relative;
+  margin: 0 0 var(--space-3);
+  font-size: clamp(20px, 2vw, 23px);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.04em;
 }
-.talk {
+.group li + li {
   border-top: 1px solid var(--line);
-  scroll-margin-top: calc(var(--header-h) + var(--space-5));
-}
-.talk:last-of-type {
-  border-bottom: 1px solid var(--line);
 }
 .row {
-  display: grid;
-  grid-template: 'proves plus' auto 'title plus' auto 'lead plus' 1fr / minmax(0, 1fr) 18px;
-  gap: 0 var(--space-6);
-  margin-inline: calc(var(--space-2) * -1);
-  padding: var(--space-5) var(--space-2);
-  transition: background-color var(--t-base) var(--ease);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 52px;
+  margin-inline: calc(var(--space-3) * -1);
+  padding: var(--space-3);
+  border-radius: 10px;
+  scroll-margin-top: calc(var(--header-h) + var(--space-7));
+  color: var(--text);
+  font-size: 16.5px;
+  font-weight: 550;
+  line-height: 1.5;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+  transition: background-color var(--t-base) var(--ease), color var(--t-fast) var(--ease);
+}
+.row svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  filter: url(#pencil);
+  transition: transform var(--t-base) var(--ease);
 }
 .row:is(:hover, :focus-visible) {
-  background: color-mix(in srgb, var(--accent) 5%, transparent);
-}
-.proves {
-  grid-area: proves;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
   color: var(--accent-strong);
-  font-size: 14px;
-  font-weight: 550;
-  line-height: 1.6;
-  letter-spacing: -0.015em;
-  word-break: keep-all;
 }
-.title {
-  grid-area: title;
-  margin: var(--space-1) 0 0;
-  font-size: clamp(18px, 1.8vw, 21px);
-  font-weight: 650;
-  line-height: 1.45;
-  letter-spacing: -0.04em;
-  word-break: keep-all;
+.row:is(:hover, :focus-visible) svg {
+  stroke: var(--accent);
+  transform: rotate(90deg);
 }
-.lead {
-  grid-area: lead;
-  max-width: 44em;
-  margin-top: var(--space-2);
+.row[data-seen]:not(:hover, :focus-visible) {
   color: var(--text-2);
-  font-size: 15.5px;
+}
+@media (min-width: 901px) {
+  .two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 시트에서 펼친 내용 */
+.lead {
+  margin: -10px 0 var(--space-6);
+  color: var(--text-2);
+  font-size: 17px;
   line-height: 1.7;
   letter-spacing: -0.02em;
   word-break: keep-all;
-}
-.row > svg {
-  grid-area: plus;
-  align-self: center;
-}
-
-/* 펼친 자리 */
-.body {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: var(--space-6) clamp(32px, 5vw, 64px);
-  align-items: start;
-  padding: var(--space-2) 0 var(--space-7);
-}
-.alone {
-  max-width: 880px;
-  padding: var(--space-2) 0 var(--space-7);
 }
 .small {
   margin: 0 0 var(--space-4);
@@ -81,7 +91,28 @@
 }
 .voices {
   min-width: 0;
-  padding-top: var(--space-4);
+  margin-top: var(--space-7);
+}
+.more {
+  margin-top: var(--space-5);
+}
+.more > summary {
+  width: fit-content;
+  color: var(--accent-strong);
+  font-size: 14.5px;
+  font-weight: 550;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+}
+.more[open] > summary {
+  margin-bottom: var(--space-5);
+}
+.note {
+  margin: var(--space-5) 0 0;
+  color: var(--text-3);
+  font-size: 13.5px;
+  line-height: 1.7;
+  word-break: keep-all;
 }
 .said {
   display: grid;
@@ -93,18 +124,6 @@
 .said li {
   position: relative;
   padding-left: var(--space-5);
-}
-/* 말한 차례대로 떠오릅니다. */
-@media (prefers-reduced-motion: no-preference) {
-  .talk[open] .said li {
-    animation: say 480ms var(--ease) calc(120ms + var(--k) * 90ms) backwards;
-  }
-}
-@keyframes say {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
 }
 .line {
   color: var(--accent);
@@ -163,24 +182,3 @@
 .source a:is(:hover, :focus-visible) {
   color: var(--accent-strong);
 }
-.note {
-  max-width: 48em;
-  margin: 0;
-  color: var(--text-3);
-  font-size: 13.5px;
-  line-height: 1.7;
-  letter-spacing: -0.01em;
-  word-break: keep-all;
-}
-
-@media (max-width: 900px) {
-  .body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 720px) {
-  .row {
-    grid-template: 'proves plus' auto 'title plus' auto 'lead lead' auto 'number number' auto / minmax(0, 1fr) 18px;
-    gap: 0 var(--space-4);
-  }
-    }

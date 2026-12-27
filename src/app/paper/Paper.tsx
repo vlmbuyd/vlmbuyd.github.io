@@ -183,10 +183,9 @@ export function PaperTalks({ talks }: { talks: ProjectTalk[] }) {
         g.items.map((t) => {
           return (
             <section key={t.id} className={s.talk}>
-              <p className={s.meta}>
-                {g.kind} <span className={s.proves}>{t.proves}</span>
-              </p>
+              <p className={s.meta}>{g.kind}</p>
               <h3>{t.title}</h3>
+              <p className={s.talkLead}>{t.lead}</p>
               <TalkPictures pictures={t.pictures} paper />
               <CaseFlow steps={t.flow} className={s.flow} />
             </section>
@@ -247,7 +246,7 @@ export function ApplicationCover({ app, fit, cases, path }: { app: Application; 
                     const href = 'case' in l ? `#paper-${cases.find((c) => c.ref === l.case)!.no}` : /^https?:/.test(l.href) ? l.href : SITE.url + encodeURI(l.href);
                     return (
                       <a key={href} href={href}>
-                        {l.label}
+                        {l.short ?? l.label}
                       </a>
                     );
                   })}
@@ -291,7 +290,7 @@ export function ApplicationCover({ app, fit, cases, path }: { app: Application; 
 export function More({ items, title }: { items: Resolved['more']; title: string }) {
   if (items.length === 0) return null;
   return (
-    <section>
+    <section className={s.shares}>
       <h2 className={s.h2}>{title}</h2>
       <ul className={s.more}>
         {items.map((m) => {

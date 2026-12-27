@@ -65,6 +65,8 @@ const text = (s = '') => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 function mountGroup(d: HTMLDialogElement, body: HTMLElement, id: string, group: string) {
   const tpls = [...document.querySelectorAll<HTMLElement>(`[data-view-group="${CSS.escape(group)}"]`)];
   const at = tpls.findIndex((t) => t.id === id);
+  // 창에서 부르는 이름. 상자에 data-nav-noun 을 적으면 '질문' 대신 씁니다.
+  const noun = tpls[at]?.dataset.navNoun ?? '질문';
   const seen = new Set(readSeen());
   seen.add(id);
 
@@ -73,7 +75,7 @@ function mountGroup(d: HTMLDialogElement, body: HTMLElement, id: string, group: 
     nav?.remove();
     nav = el('nav', 'v-nav');
     nav.dataset.group = group;
-    nav.setAttribute('aria-label', '질문 목록');
+    nav.setAttribute('aria-label', `${noun} 목록`);
     let section: string | undefined;
     let list: HTMLElement | null = null;
     tpls.forEach((t) => {
@@ -108,16 +110,16 @@ function mountGroup(d: HTMLDialogElement, body: HTMLElement, id: string, group: 
   const pager = el(
     'div',
     'v-pager',
-    `<button type="button" class="v-pager-list" data-view-list aria-label="질문 목록 열기">${svg(LIST)}<span>목록</span></button>` +
-      `<button type="button" data-view-step="-1" aria-label="이전 질문"${prev ? '' : ' disabled'}>${svg(PREV)}</button>` +
+    `<button type="button" class="v-pager-list" data-view-list aria-label="${noun} 목록 열기">${svg(LIST)}<span>목록</span></button>` +
+      `<button type="button" data-view-step="-1" aria-label="이전 ${noun}"${prev ? '' : ' disabled'}>${svg(PREV)}</button>` +
       `<span class="v-pager-at mono" aria-live="polite">${at + 1} / ${tpls.length}</span>` +
-      `<button type="button" data-view-step="1" aria-label="다음 질문"${next ? '' : ' disabled'}>${svg(NEXT)}</button>`,
+      `<button type="button" data-view-step="1" aria-label="다음 ${noun}"${next ? '' : ' disabled'}>${svg(NEXT)}</button>`,
   );
   body.querySelector('.v-side')?.append(pager);
 
   const card = (t: HTMLElement | undefined, dir: 'prev' | 'next') =>
     t
-      ? `<button type="button" class="v-step is-${dir}" data-view-open="${t.id}"><span class="v-step-dir">${dir === 'prev' ? svg(PREV) + '이전 질문' : '다음 질문' + svg(NEXT)}</span><span class="v-step-title">${text(t.dataset.navTitle)}</span></button>`
+      ? `<button type="button" class="v-step is-${dir}" data-view-open="${t.id}"><span class="v-step-dir">${dir === 'prev' ? svg(PREV) + `이전 ${noun}` : `다음 ${noun}` + svg(NEXT)}</span><span class="v-step-title">${text(t.dataset.navTitle)}</span></button>`
       : '<span></span>';
   if (prev || next) body.querySelector('.v-main')?.append(el('div', 'v-steps', card(prev, 'prev') + card(next, 'next')));
 }
@@ -126,6 +128,7 @@ export default function Viewer() {
   const dialog = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+  const openHash = useRef<() => void>(undefined);
 
   useEffect(() => {
     let lastTrigger: HTMLElement | null = null;
@@ -299,6 +302,13 @@ export default function Viewer() {
     const onUp = () => {
       drag = null;
     };
+    // 주소의 #이름이 창을 여는 자리(data-view-hash)면, 들어오자마자 그 창을 펼칩니다.
+    openHash.current = () => {
+      const el = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (el && el.hasAttribute('data-view-hash') && !dialog.current?.open) open(el.dataset.viewOpen!, el);
+    };
+    const onHash = () => openHash.current?.();
+    window.addEventListener('hashchange', onHash);
     document.addEventListener('click', onClick);
     document.addEventListener('keydown', onKey);
     window.addEventListener('popstate', onPop, true);
@@ -308,6 +318,7 @@ export default function Viewer() {
     document.addEventListener('pointerup', onUp);
     document.addEventListener('pointercancel', onUp);
     return () => {
+      window.removeEventListener('hashchange', onHash);
       document.removeEventListener('click', onClick);
       document.removeEventListener('keydown', onKey);
       window.removeEventListener('popstate', onPop, true);
@@ -323,6 +334,7 @@ export default function Viewer() {
     if (dialog.current?.open) dialog.current.close();
     document.documentElement.classList.remove('viewer-open');
     applySeen();
+    openHash.current?.();
   }, [pathname]);
 
   return (

@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { lineBreaks } from '@/components/Lines';
 import SketchFrame from '@/components/sketch/SketchFrame';
 import type { PartQuestion, ProjectPart } from '@/lib/content';
+import { vars } from '@/lib/css';
 import { renderMarkdown } from '@/lib/markdown';
 import CaseFlow from './CaseFlow';
 import CaseMedia, { isWide } from './CaseMedia';
@@ -27,6 +28,8 @@ function glance({ flow, solved }: ProjectPart) {
   const [problem, result] = ['문제', '결과'].map((x) => steps.find((f) => f.step === x)!);
   return { core: [problem, { step: '해결', text: solved, options: [], at: 'solved' }, result], rest: steps.filter((f) => !isCore(f.step)) };
 }
+
+const firstSentence = (text: string) => text.split(/(?<=[.?!])\s+/)[0];
 
 /** 이어진 질문들을 묶음 이름으로 나눕니다. 묶음을 적지 않은 사례는 이름 없는 한 묶음이 됩니다. */
 function byGroup<T extends PartQuestion>(items: T[]) {
@@ -133,8 +136,9 @@ export default function CaseStudy({ project, part, no, id = caseId(no), angle, a
         <h3 id={`${id}-title`} className={s.title} data-page-field={field && `part.${part.n - 1}`}>
           {part.title}
         </h3>
-        <p className={s.lead} data-page-field={angle ? angleField : field && `${field}.lead`}>
-          {lineBreaks(angle ?? part.teaser)}
+        {/* 바로 아래에 문제와 해결, 결과가 이어지므로 요약은 첫 문장만 둡니다. 전체 요약은 긴 글에 나오고 거기서 고칩니다. */}
+        <p className={s.lead} data-page-field={angle ? angleField : undefined}>
+          {lineBreaks(angle ?? firstSentence(part.teaser))}
         </p>
       </header>
       {wide && media[0]}
@@ -183,26 +187,17 @@ export default function CaseStudy({ project, part, no, id = caseId(no), angle, a
   );
 }
 
-export type IndexItem = { no: string; title: string; kind?: string; number?: { value: string; label: string } };
+export type IndexItem = { no: string; title: string };
 
-/** 사례를 문제 한 줄과 결과 하나로 줄인 목록. 누르면 그 사례로 내려갑니다. */
+/** 사례를 제목만으로 훑어보는 목록. 누르면 그 사례로 내려갑니다. 넓은 화면에서는 두 줄로 나눠 짧게 보입니다. */
 export function CaseIndex({ items }: { items: IndexItem[] }) {
   return (
-    <ol className={s.index}>
+    <ol className={s.index} style={vars({ '--rows': Math.ceil(items.length / 2) })}>
       {items.map((c) => (
         <li key={c.no}>
           <a href={`#${caseId(c.no)}`} data-ph="portfolio_case" data-ph-section={c.no}>
             <span className={s.indexNo}>{c.no}</span>
-            <span className={s.indexTitle}>
-              <small>{c.kind}</small>
-              {c.title}
-            </span>
-            {c.number && (
-              <span className={s.indexNumber}>
-                <strong>{c.number.value}</strong>
-                <small>{c.number.label}</small>
-              </span>
-            )}
+            <span className={s.indexTitle}>{c.title}</span>
           </a>
         </li>
       ))}
