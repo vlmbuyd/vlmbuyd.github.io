@@ -100,6 +100,7 @@ cases:
 # 이 공고는 숫자를 확인한 뒤 계속할지, 멈출지, 더 검증할지 정하는 판단을 봅니다. 그 셋이 드러나는 기록을 고릅니다.
 talks: [knot/vanity-metric, knot/meeting-docs, knot/ab-test]
 moreTitle: 사용자를 만나며 만든 서비스
+moreShort: 만든 서비스
 moreLead: 대학에서 만든 서비스 세 개입니다. 의견 창과 인터뷰로 사용자의 이야기를 듣고, 쓰는 상황을 떠올리며 만들었습니다.
 # 사용자라는 주제가 같은 첫 사례 바로 아래에 둡니다. 이력서와 같은 자리입니다.
 moreAfter: knot/03

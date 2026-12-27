@@ -42,7 +42,7 @@ export default async function ProjectPartPage({ params }: Params) {
           ← {project.data.title} 사례 모두 보기
         </Link>
         <span className={s.partNo} data-reveal="">
-          {cur.kind ?? '이야기'}
+          {cur.short === cur.title ? '이야기' : cur.short}
           <small>
             {cur.no} / {String(parts.length).padStart(2, '0')}
           </small>
@@ -50,7 +50,7 @@ export default async function ProjectPartPage({ params }: Params) {
         <h1 className={s.partTitle} data-page-field={`part.${i}`} data-reveal="">
           {cur.title}
         </h1>
-        {cur.kind && (
+        {project.data.parts[i] && (
           <p className={s.partLead} data-page-field={project.data.parts[i]?.lead != null ? `parts.${i}.lead` : undefined} data-reveal="">
             {lineBreaks(cur.teaser)}
           </p>

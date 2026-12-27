@@ -230,7 +230,7 @@ export const projectSchema = z.object({
   archiveHref: z.string().optional(),
   /**
    * 본문의 "## 01. 제목" 절마다 순서대로 붙이는 정보.
-   * kind 는 어떤 종류의 일인지(제품 개선, 트러블슈팅, 설계 등), lead 는 목록과 첫머리에 보일 한두 문장,
+   * lead 는 목록과 첫머리에 보일 한두 문장,
    * reads 는 같은 이야기를 더 길게 쓴 블로그 글이나 발표입니다.
    * flow 를 적으면 프로젝트 페이지, 회사별 지원 페이지, PDF 에 같은 틀의 사례로 나옵니다.
    * 이때 본문의 묶음 제목 "### 선택한 이유" 아래 "#### 질문?" 은 누르면 펼쳐지는 질문이 됩니다.
@@ -238,12 +238,11 @@ export const projectSchema = z.object({
   parts: z
     .array(
       z.object({
-        kind: z.string(),
         /** 사례 페이지의 주소. 비우면 순서대로 01, 02 가 됩니다. 앞의 사례를 빼도 이미 나간 링크가 열리도록 예전 주소를 적어 둡니다. */
         slug: z.string().regex(/^\d{2}$/).optional(),
         lead: z.string().optional(),
-        /** 사례를 오가는 막대에 쓰는 짧은 이름 */
-        short: z.string().optional(),
+        /** 사례를 부르는 짧은 이름. 목차, 사례 위의 이름표, 시트, PDF 가 모두 이 말을 씁니다. 제목에 그대로 나오는 말로 적습니다. */
+        short: z.string(),
         /** 첫 화면에 놓는 해결 한 줄. flow 의 문제, 결과와 함께 세 줄로 나오고, 나머지 과정은 펼쳐야 보입니다. */
         solved: z.string().optional(),
         /** 대표 숫자 한두 개. 이름표만 읽어도 뜻이 통하는 것만 적고, 설명이 필요하면 질문의 답에 적습니다. */
@@ -318,6 +317,8 @@ export const applicationSchema = z.object({
   talks: z.array(z.string().regex(/^[a-z0-9-]+\/[a-z][a-z0-9-]*$/)).default([]),
   /** more 묶음의 제목. 비우면 "다른 프로젝트"로 나옵니다. */
   moreTitle: z.string().default('다른 프로젝트'),
+  /** 목차에 쓰는 more 묶음의 짧은 이름. moreTitle 에 그대로 나오는 말로 적고, 비우면 moreTitle 을 씁니다. */
+  moreShort: z.string().optional(),
   /** more 묶음을 왜 함께 보여 주는지 제목 아래에 적는 한두 문장 */
   moreLead: z.string().optional(),
   /** more 묶음을 바로 아래에 둘 사례. 주제가 겹치는 사례가 있을 때만 적고, 비우면 사례와 결정이 모두 끝난 뒤에 둡니다. */

@@ -24,7 +24,7 @@ export function draft({ company, position, jd, from }) {
   const talks = availableTalks().map((t) => `# ${t.ref}  [${t.kind}] ${t.title}`).join('\n');
   const intro = from.slice(from.search(/^headline:/m), from.search(/^(fit|cases):/m));
   const list = availableCases()
-    .map((c) => [`# ${c.ref}  [${c.kind}] ${c.title}`, `#   ${c.numbers.map((n) => `${n.value} ${n.label}`).join(', ')}`, ...c.questions.map((q) => `#   - ${q.title}`)].join('\n'))
+    .map((c) => [`# ${c.ref}  [${c.short}] ${c.title}`, `#   ${c.numbers.map((n) => `${n.value} ${n.label}`).join(', ')}`, ...c.questions.map((q) => `#   - ${q.title}`)].join('\n'))
     .join('\n');
   return `---
 draft: true # 다 쓰면 지웁니다. 지우기 전에는 배포되지 않습니다.

@@ -68,11 +68,13 @@ type Props = {
   field?: string;
   /** 나눈 말까지 보여 줄지. 회사별 페이지는 비교한 방법과 결정만 보여 줍니다. */
   voices?: boolean;
+  /** 이어지는 사례를 제목 옆에도 적을지. 사례와 나란히 읽는 회사별 페이지에서 켭니다. */
+  linked?: boolean;
   /** 이어지는 사례의 이름과 긴 글 주소 */
   caseOf: (see: string) => { label: string; href: string } | undefined;
 };
 
-export default function Talks({ talks, project, field, voices = true, caseOf }: Props) {
+export default function Talks({ talks, project, field, voices = true, linked, caseOf }: Props) {
   const groups = talkGroups(talks);
   return (
     <>
@@ -82,16 +84,29 @@ export default function Talks({ talks, project, field, voices = true, caseOf }: 
             <SketchFrame seed={`talks-${project}-${g.kind}`} radius={18} className={s.frame} />
             {groups.length > 1 && <h3 className={s.kind}>{g.kind}</h3>}
             <ul>
-              {g.items.map((t) => (
-                <li key={t.id}>
-                  <a id={talkId(t.id)} href={`#${talkId(t.id)}`} className={s.row} data-view-open={`${talkId(t.id)}-sheet`} data-view-hash="" aria-haspopup="dialog" data-ph="project_talk" data-ph-talk={`${project}/${t.id}`}>
-                    <span data-page-field={field && `${field}.${talks.indexOf(t)}.title`}>{t.title}</span>
-                    <svg viewBox="0 0 20 20" aria-hidden="true">
-                      <path d="M10 3.8 L10.2 16.2 M3.8 10.2 L16.2 9.9" />
-                    </svg>
-                  </a>
-                </li>
-              ))}
+              {g.items.map((t) => {
+                const see = linked && t.see ? caseOf(t.see) : undefined;
+                return (
+                  <li key={t.id}>
+                    <a
+                      id={talkId(t.id)}
+                      href={`#${talkId(t.id)}`}
+                      className={s.row}
+                      data-view-open={`${talkId(t.id)}-sheet`}
+                      data-view-hash=""
+                      aria-haspopup="dialog"
+                      data-ph="project_talk"
+                      data-ph-talk={`${project}/${t.id}`}
+                    >
+                      <span data-page-field={field && `${field}.${talks.indexOf(t)}.title`}>{t.title}</span>
+                      {see && <small className={s.see}>{see.label}에서 이어집니다</small>}
+                      <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M10 3.8 L10.2 16.2 M3.8 10.2 L16.2 9.9" />
+                      </svg>
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         ))}
@@ -100,7 +115,16 @@ export default function Talks({ talks, project, field, voices = true, caseOf }: 
         g.items.map((t) => {
           const see = t.see ? caseOf(t.see) : undefined;
           return (
-            <div key={t.id} id={`${talkId(t.id)}-sheet`} hidden data-sheet="" data-view-group={`talks-${project}`} data-nav-noun="결정" data-nav-section={g.kind} data-nav-title={t.title}>
+            <div
+              key={t.id}
+              id={`${talkId(t.id)}-sheet`}
+              hidden
+              data-sheet=""
+              data-view-group={`talks-${project}`}
+              data-nav-noun="결정"
+              data-nav-section={g.kind}
+              data-nav-title={t.title}
+            >
               <div className="v-main">
                 <p className="v-sheet-title">{t.title}</p>
                 <p className={s.lead}>{t.lead}</p>

@@ -20,9 +20,13 @@
 }
 .kind {
   color: var(--text-2);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+}
+.from {
+  color: var(--text-3);
+  font-size: 14px;
 }
 .title {
   margin: var(--space-3) 0 0;

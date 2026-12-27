@@ -45,6 +45,26 @@
   word-break: keep-all;
   transition: background-color var(--t-base) var(--ease), color var(--t-fast) var(--ease);
 }
+.see {
+  margin-left: auto;
+  color: var(--accent-strong);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .row:has(.see) {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .row:has(.see) > :first-child {
+    flex: 1;
+  }
+  .see {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
 .row svg {
   flex: none;
   width: 16px;

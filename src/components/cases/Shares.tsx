@@ -5,14 +5,14 @@
 import Link from 'next/link';
 import clsx from 'clsx';
 import Doodle from '@/components/Doodle';
-import LinkIcon, { type LinkKind } from '@/components/LinkIcon';
+import LinkIcon from '@/components/LinkIcon';
 import Presentation from '@/components/Presentation';
 import { TalkPlayer } from '@/components/TalkFeature';
 import ViewTrigger from '@/components/ViewTrigger';
-import { readMap } from '@/app/maps/read';
+import { mapList } from '@/app/maps/read';
 import { getSeries, makePostFinder, type Application } from '@/lib/content';
 import { photoSize } from '@/lib/markdown';
-import { SHARE_NOTES, SHARE_TALKS, type NoteLink, type ShareNoteId, type ShareTalk } from '@/data/shares';
+import { SECTIONS, SHARE_MAP, SHARE_NOTES, SHARE_TALKS, type ShareNoteId, type ShareTalk } from '@/data/shares';
 import { PENCILS, type PencilName } from '@ds/tokens';
 import s from './Shares.module.css';
 
@@ -21,27 +21,30 @@ type Chosen = Application['data']['shares'];
 /** 고른 발표. PDF 에서도 씁니다. */
 export const shareTalks = ({ talks }: Chosen) => talks.map((id) => ({ id, ...(SHARE_TALKS[id] as ShareTalk) }));
 
-/** 같은 페이지의 사례로 가는 길. 사례를 고르지 않은 회사에서는 프로젝트 페이지로 보냅니다. */
-export type CaseOf = (ref: string) => { label: string; href: string } | undefined;
-
-/** 고른 주제와 바로 볼 자료. 서재에 없는 이름이나 없는 컨셉맵, 글을 적으면 멈춥니다. */
-export function shareNotes({ notes }: Chosen, caseOf: CaseOf) {
+/** 고른 주제. 서재에 없는 이름이나 없는 글을 적으면 멈춥니다. */
+export function shareNotes({ notes }: Chosen) {
   const all = getSeries();
-  const find = (l: NoteLink): { label: string; href: string; kind: LinkKind } => {
-    if ('map' in l) {
-      readMap(l.map);
-      return { label: l.label, href: `/maps/${l.map}/`, kind: 'site' };
-    }
-    if ('post' in l) return { label: relatedPost(l.post), href: l.post, kind: 'post' };
-    const here = caseOf(l.case);
-    return { label: here ? `사례 ${here.label}` : 'knot 사례', href: here?.href ?? `/projects/${l.case}/`, kind: 'project' };
-  };
   return notes.map((id: ShareNoteId) => {
     const series = all.find((x) => x.id === id);
     if (!series) throw new Error(`shares.notes 의 ${id} 는 서재에 없는 노트입니다.`);
-    const { name, line, links } = SHARE_NOTES.lines[id];
-    return { id, name, line, motif: series.data.motif, tint: PENCILS[series.data.color as PencilName] ?? PENCILS.sage, links: (links as NoteLink[]).map(find), all: `/shelf/${id}/` };
+    const { name, line, post }: { name: string; line: string; post?: string } = SHARE_NOTES.lines[id];
+    return {
+      id,
+      name,
+      line,
+      motif: series.data.motif,
+      tint: PENCILS[series.data.color as PencilName] ?? PENCILS.sage,
+      post: post ? { href: post, label: relatedPost(post) } : undefined,
+      all: `/shelf/${id}/`,
+    };
   });
+}
+
+/** 공부 구역의 대표로 보여 줄 컨셉맵. 그 지도가 든 노트를 고르지 않았으면 없습니다. */
+export function shareMap({ notes }: Chosen) {
+  const map = mapList().find((m) => m.id === SHARE_MAP.id);
+  if (!map) throw new Error(`${SHARE_MAP.id} 컨셉맵이 서재에 없습니다.`);
+  return (notes as string[]).includes(map.series) ? { ...SHARE_MAP, title: map.title, note: map.note, href: `/maps/${map.id}/` } : undefined;
 }
 
 const relatedPost = (href: string) => {
@@ -50,14 +53,15 @@ const relatedPost = (href: string) => {
   return post.data.title;
 };
 
-export default function Shares({ shares, caseOf }: { shares: Chosen; caseOf: CaseOf }) {
-  const notes = shareNotes(shares, caseOf);
+export default function Shares({ shares }: { shares: Chosen }) {
+  const notes = shareNotes(shares);
+  const map = shareMap(shares);
   return (
     <div className={s.groups}>
       {shares.talks.length > 0 && (
-        <section aria-labelledby="share-talks">
+        <section id="shares" className={s.group} aria-labelledby="share-talks">
           <h2 id="share-talks" className={s.title}>
-            발표
+            {SECTIONS.shares}
           </h2>
           <ul className={s.talks}>
             {shareTalks(shares).map((t) => (
@@ -99,11 +103,29 @@ export default function Shares({ shares, caseOf }: { shares: Chosen; caseOf: Cas
         </section>
       )}
       {notes.length > 0 && (
-        <section aria-labelledby="share-notes">
+        <section id="notes" className={s.group} aria-labelledby="share-notes">
           <h2 id="share-notes" className={s.title}>
-            {SHARE_NOTES.title}
+            {SECTIONS.notes}
           </h2>
           <p className={s.lead}>{SHARE_NOTES.body}</p>
+          {map && (
+            <Link href={map.href} className={s.map} data-ph="concept_open" data-ph-map={map.id}>
+              <span className={s.mapShot}>
+                {(['dark', 'navy'] as const).map((theme) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={theme} src={map.photo[theme]} alt={map.alt} width={map.photo.width} height={map.photo.height} loading="lazy" decoding="async" data-in={theme} />
+                ))}
+              </span>
+              <span className={s.mapText}>
+                <span className={s.mapKind}>컨셉맵</span>
+                <strong>{map.title}</strong>
+                <span>{map.note}</span>
+                <span className={s.post}>
+                  컨셉맵 열기 <span className="arrow">→</span>
+                </span>
+              </span>
+            </Link>
+          )}
           <ul className={s.notes}>
             {notes.map((n) => (
               <li key={n.id} className={s.note}>
@@ -112,14 +134,14 @@ export default function Shares({ shares, caseOf }: { shares: Chosen; caseOf: Cas
                 <div>
                   <p>{n.line}</p>
                   <ul className={s.noteLinks}>
-                    {n.links.map((l) => (
-                      <li key={l.href}>
-                        <Link href={l.href} className={s.post} data-ph="project_read">
-                          <LinkIcon kind={l.kind} size={20} />
-                          {l.label}
+                    {n.post && (
+                      <li>
+                        <Link href={n.post.href} className={s.post} data-ph="project_read">
+                          <LinkIcon kind="post" size={20} />
+                          {n.post.label}
                         </Link>
                       </li>
-                    ))}
+                    )}
                     <li>
                       <Link href={n.all} className={clsx(s.post, s.all)} data-ph="project_read">
                         <span className="sr-only">{n.name} </span>노트 전체 보기 <span className="arrow">→</span>

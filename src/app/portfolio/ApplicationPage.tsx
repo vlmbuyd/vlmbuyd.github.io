@@ -19,8 +19,9 @@ import CaseStudy, { refId } from '@/components/cases/CaseStudy';
 import Shares from '@/components/cases/Shares';
 import Talks from '@/components/cases/Talks';
 import ProjectIntro from '@/components/cases/ProjectIntro';
+import { SECTIONS } from '@/data/shares';
 import { ME, PROFILES, SITE } from '@/data/site';
-import { applicationArt, phrases, resolveApplication } from '@/lib/applications';
+import { applicationArt, phrases, resolveApplication, talksLead } from '@/lib/applications';
 import type { Application } from '@/lib/content';
 import { applicationPdf } from '@/lib/pdf';
 import s from './application.module.css';
@@ -44,11 +45,11 @@ const hubLabel = (links: IntroLink[]) => {
 
 export default function ApplicationPage({ app }: { app: Application }) {
   const d = app.data;
-  const { cases, groups, fit, talks, more } = resolveApplication(app);
+  const { cases, groups, fit, talks, more, contents } = resolveApplication(app);
   const { email } = SITE.links;
   const art = applicationArt(app);
   const moreCards = more.length > 0 && (
-    <section className={s.section} aria-labelledby="more-title">
+    <section id="services" className={s.section} aria-labelledby="more-title">
       <h2 id="more-title" className={s.title}>
         {d.moreTitle}
       </h2>
@@ -164,10 +165,8 @@ export default function ApplicationPage({ app }: { app: Application }) {
       )}
 
       <div className={s.cases}>
-        <CaseRail
-          label="사례 목차"
-          items={cases.map((c) => ({ id: refId(c.ref), no: c.no, label: c.part.short })).concat(talks.length > 0 ? [{ id: 'talks', no: '', label: '고민과 결정' }] : [])}
-        />
+        {/* 목차는 이 상자 안에서만 따라오므로, 목차에 적힌 구역을 모두 안에 둡니다. */}
+        <CaseRail label="목차" items={contents.map((c) => ({ id: refId(c.key), no: c.no, label: c.label }))} />
         {groups.map((g) => (
           <div key={g.cases[0].ref}>
             <ProjectIntro project={g.project} />
@@ -188,39 +187,34 @@ export default function ApplicationPage({ app }: { app: Application }) {
             ))}
           </div>
         ))}
+
+        {talks.length > 0 && (
+          <section id="talks" className={s.section} aria-labelledby="talks-title">
+            <h2 id="talks-title" className={s.title}>
+              {SECTIONS.talks}
+            </h2>
+            <p className={s.hint}>{talksLead(talks)} 제목을 누르면 비교한 방법과 이유를 볼 수 있습니다.</p>
+            <Talks
+              talks={talks}
+              project={app.id}
+              voices={false}
+              linked
+              caseOf={(see) => {
+                const c = cases.find((x) => x.part.slug === see);
+                return c && { label: `${c.no} ${c.part.short}`, href: `/projects/${c.project.id}/${c.part.slug}/` };
+              }}
+            />
+          </section>
+        )}
+
+        {!d.moreAfter && moreCards}
+
+        {d.shares.talks.length + d.shares.notes.length > 0 && (
+          <div className={s.section}>
+            <Shares shares={d.shares} />
+          </div>
+        )}
       </div>
-
-      {talks.length > 0 && (
-        <section id="talks" className={s.section} aria-labelledby="talks-title">
-          <h2 id="talks-title" className={s.title}>
-            팀에서 고민하고 이렇게 결정했습니다
-          </h2>
-          <p className={s.hint}>궁금한 결정을 눌러 보세요. 비교한 방법과 이유를 볼 수 있습니다.</p>
-          <Talks
-            talks={talks}
-            project={app.id}
-            voices={false}
-            caseOf={(see) => {
-              const c = cases.find((x) => x.part.slug === see);
-              return c && { label: c.part.short, href: `/projects/${c.project.id}/${c.part.slug}/` };
-            }}
-          />
-        </section>
-      )}
-
-      {!d.moreAfter && moreCards}
-
-      {d.shares.talks.length + d.shares.notes.length > 0 && (
-        <div className={s.section}>
-          <Shares
-            shares={d.shares}
-            caseOf={(ref) => {
-              const c = cases.find((x) => x.ref === ref);
-              return c && { label: `${c.no} ${c.part.short}`, href: `#${refId(ref)}` };
-            }}
-          />
-        </div>
-      )}
     </article>
   );
 }

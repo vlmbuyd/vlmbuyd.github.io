@@ -62,35 +62,41 @@ export const SHARE_PROJECTS: Record<string, ShareProject> = {
   },
 };
 
-/** 먼저 볼 자료 하나. map 은 컨셉맵, post 는 블로그 글, case 는 같은 페이지의 사례입니다. 노트 전체로 가는 길은 저절로 붙습니다. */
-export type NoteLink = { map: string; label: string } | { post: string } | { case: string };
+/** 사례 뒤에 오는 구역의 이름. 목차와 큰 제목, PDF 가 같은 말을 씁니다. */
+export const SECTIONS = { talks: '고민과 결정', shares: '발표', notes: '공부' } as const;
+
+/** 공부 구역 맨 위에 실제 화면으로 보여 주는 컨셉맵 하나. 제목과 설명은 서재의 노트(content/series)에 적힌 그대로 나오고, 그 노트를 고른 회사에만 보입니다. */
+export const SHARE_MAP = {
+  id: 'execution-steps',
+  photo: { dark: '/archive/study/execution-steps-dark.webp', navy: '/archive/study/execution-steps-navy.webp', width: 1200, height: 1068 },
+  alt: '콜 스택에 Global, getUser, fetchData가 쌓여 있고 태스크 큐에서 setTimeout 콜백이 기다리는 컨셉맵의 14단계 화면',
+};
 
 export const SHARE_NOTES = {
-  title: '동작하는 원리까지 공부하고 있습니다',
   body: '자주 쓰는 기술이 왜 그렇게 동작하는지 제 말로 설명하려고, 동료들과 토론하며 공부하고 노트로 남겼습니다.',
-  /** 이름은 content/series 의 파일 이름입니다. line 에는 무엇을 주로 공부했는지 한 문장으로 적습니다. */
+  /**
+   * 이름은 content/series 의 파일 이름입니다. line 에는 무엇을 주로 공부했는지 한 문장으로 적습니다.
+   * 노트 전체로 가는 길은 저절로 붙습니다. 학습 노트 한 편으로는 바로 잇지 않고, 실력을 보여 줄 만한 직접 쓴 글만 post 에 적습니다.
+   */
   lines: {
     javascript: {
       name: 'JavaScript와 브라우저',
       line: '스코프와 클로저에서 이벤트 루프와 async/await까지, 코드가 어떤 순서로 실행되는지 공부했습니다.',
-      links: [{ map: 'execution-steps', label: '한 줄씩 따라가는 콜 스택과 이벤트 루프' }],
     },
     'react-async': {
       name: 'React의 에러와 로딩',
       line: '같은 화면을 다섯 가지 방식으로 다시 짜며, try/catch가 놓치는 에러를 ErrorBoundary와 Suspense가 어떻게 다루는지 비교했습니다.',
-      links: [{ post: '/posts/react-01-try-catch가-놓치는-비동기-에러/' }],
     },
     typescript: {
       name: 'TypeScript',
       line: '타입이 추론되고 좁혀지는 과정과, 타입 검사가 지켜 주지 못하는 곳을 토론하며 공부했습니다.',
-      links: [{ post: '/posts/타입-검사를-통과한-코드가-런타임에-터졌다/' }],
     },
     'object-oriented': {
       name: '객체지향 설계',
       line: '응집도와 결합도를 공부하고, 그 기준으로 knot의 훅과 폴더 구조를 다시 살펴봤습니다.',
-      links: [{ post: '/posts/스스로-일하고-함께-일하는-훅/' }, { case: 'knot/02' }],
+      post: '/posts/스스로-일하고-함께-일하는-훅/',
     },
-  } satisfies Record<string, { name: string; line: string; links: NoteLink[] }>,
+  } satisfies Record<string, { name: string; line: string; post?: string }>,
 };
 
 export type ShareTalkId = keyof typeof SHARE_TALKS;

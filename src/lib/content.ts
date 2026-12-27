@@ -364,7 +364,6 @@ export function projectParts(project: Project): { intro: string; parts: ProjectP
       title,
       body,
       teaser: meta?.lead ?? teaser,
-      kind: meta?.kind,
       short: meta?.short ?? title,
       reads: meta?.reads ?? [],
       numbers: meta?.numbers ?? [],

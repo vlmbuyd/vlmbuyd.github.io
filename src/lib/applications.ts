@@ -4,12 +4,23 @@
  */
 import { artFor } from './art';
 import { getApplications, getProjects, projectParts, type Application, type PartQuestion, type Project, type ProjectPart, type ProjectTalk } from './content';
-import { SHARE_PROJECTS, type ShareProject } from '../data/shares';
+import { SECTIONS, SHARE_PROJECTS, type ShareProject } from '../data/shares';
 import { DOODLES } from './doodles';
 
-export type ResolvedCase = { no: string; ref: string; project: Project; part: ProjectPart; angle?: string; deep: PartQuestion[]; /** 회사 파일에서 고른 질문. 고르지 않은 사례에는 없습니다. */ questions?: PartQuestion[] };
+export type ResolvedCase = {
+  no: string;
+  ref: string;
+  project: Project;
+  part: ProjectPart;
+  angle?: string;
+  deep: PartQuestion[];
+  /** 회사 파일에서 고른 질문. 고르지 않은 사례에는 없습니다. */ questions?: PartQuestion[];
+};
 /** 같은 프로젝트의 사례를 이어서 묶은 것. 처음 보는 사람을 위해 묶음 앞에 프로젝트 소개를 둡니다. */
 export type CaseGroup = { project: Project; cases: ResolvedCase[] };
+
+/** 목차 한 줄. 사례에는 번호(no)가 있고 나머지 구역에는 없습니다. label 은 짧은 이름, title 은 그 구역의 큰 제목입니다. */
+export type ContentsItem = { key: string; no?: string; label: string; title: string };
 
 const fail = (app: Application, message: string): never => {
   throw new Error(`content/applications/${app.id}.md: ${message}`);
@@ -33,7 +44,15 @@ export function resolveApplication(app: Application) {
     const project = projectOf(id);
     const part = projectParts(project).parts.find((p) => p.slug === slug) ?? fail(app, `${c.ref} 사례가 없습니다.`);
     if (part.flow.length === 0) fail(app, `${c.ref} 사례에 생각의 흐름(flow)이 없습니다.`);
-    return { no: String(k + 1).padStart(2, '0'), ref: c.ref, project, part, angle: c.angle, deep: pickQuestions(part, c.deep ?? part.deep), questions: c.questions && pickQuestions(part, c.questions) };
+    return {
+      no: String(k + 1).padStart(2, '0'),
+      ref: c.ref,
+      project,
+      part,
+      angle: c.angle,
+      deep: pickQuestions(part, c.deep ?? part.deep),
+      questions: c.questions && pickQuestions(part, c.questions),
+    };
   });
 
   const groups: CaseGroup[] = [];
@@ -57,7 +76,20 @@ export function resolveApplication(app: Application) {
     const known: ShareProject = SHARE_PROJECTS[m.ref] ?? { what: project.data.tagline, did: project.data.summary.split('\n')[0], number: project.data.numbers[0] };
     return { ...known, ref: m.ref, project, what: m.what ?? known.what, did: m.did ?? known.did };
   });
-  return { cases, groups, fit, talks, more };
+
+  // 목차의 짧은 이름은 큰 제목에 그대로 나오는 말이어야, 눌러서 간 자리가 같은 곳인 줄 압니다.
+  const { moreTitle, moreShort = moreTitle, moreAfter, shares } = app.data;
+  const item = (key: string, label: string, title = label, no?: string): ContentsItem[] =>
+    title.includes(label) ? [{ key, no, label, title }] : fail(app, `목차 이름 "${label}"이(가) 제목 "${title}"에 없습니다.`);
+  const services = more.length > 0 ? item('services', moreShort, moreTitle) : [];
+  const contents = [
+    ...cases.flatMap((c) => [...item(c.ref, c.part.short, c.part.title, c.no), ...(c.ref === moreAfter ? services : [])]),
+    ...(talks.length > 0 ? item('talks', SECTIONS.talks) : []),
+    ...(moreAfter ? [] : services),
+    ...(shares.talks.length > 0 ? item('shares', SECTIONS.shares) : []),
+    ...(shares.notes.length > 0 ? item('notes', SECTIONS.notes) : []),
+  ];
+  return { cases, groups, fit, talks, more, contents };
 }
 
 /** 회사 로고를 연필로 다시 그린 그림. 없는 낙서를 적으면 다른 그림으로 바뀌지 않고 여기서 멈춥니다. */
@@ -70,6 +102,9 @@ export function applicationArt(app: Application) {
 
 /** 첫 문장을 줄이 바뀌어도 되는 구절로 나눕니다. 쉼표 뒤나 이름 앞에서만 끊깁니다. */
 export const phrases = (headline: string) => headline.split(/(?<=,) | (?=김예안)/);
+
+/** 고민과 결정 구역의 안내. 위의 사례와 어떤 사이인지 알려 줍니다. */
+export const talksLead = (talks: ProjectTalk[]) => `사례에서 다 다루지 못한 ${[...new Set(talks.map((t) => t.kind))].join('과 ')}입니다.`;
 
 export const getApplication = (id: string) => getApplications().find((a) => a.id === id);
 

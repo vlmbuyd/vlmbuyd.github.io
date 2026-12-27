@@ -7,7 +7,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Fragment } from 'react';
 import { SITE } from '@/data/site';
-import { applicationPath, applicationTitle, getApplication, pickQuestions, resolveApplication } from '@/lib/applications';
+import { applicationPath, applicationTitle, getApplication, pickQuestions, resolveApplication, talksLead } from '@/lib/applications';
 import { getApplications, getProjects, projectParts } from '@/lib/content';
 import { applicationPdf, projectPdf } from '@/lib/pdf';
 import { ApplicationCover, CaseList, Demos, Facts, More, PaperCase, PaperTalks, Shares, WebLink } from '../../Paper';
@@ -40,13 +40,13 @@ function ProjectPaper({ id }: { id: string }) {
         <Demos project={project} />
         <section className={s.keep}>
           <h2 className={s.h2}>이런 문제를 풀었습니다</h2>
-          <CaseList items={cases.map((p) => ({ no: p.no, part: p }))} />
+          <CaseList items={cases.map((p) => ({ key: p.no, no: p.no, title: p.title, number: p.numbers[0] }))} />
         </section>
       </header>
       {cases.map((p) => (
         <PaperCase key={p.slug} project={id} part={p} no={p.no} deep={pickQuestions(p, p.deep)} />
       ))}
-      <PaperTalks talks={d.talks} />
+      <PaperTalks talks={d.talks} cases={cases.map((p) => ({ no: p.no, part: p }))} />
       {d.extras.length > 0 && (
         <section className={s.keep}>
           <h2 className={s.h2}>그 밖에 다듬은 일</h2>
@@ -71,12 +71,12 @@ function ProjectPaper({ id }: { id: string }) {
 function ApplicationPaper({ id }: { id: string }) {
   const app = getApplication(id);
   if (!app) notFound();
-  const { cases, groups, fit, talks, more } = resolveApplication(app);
+  const { cases, groups, fit, talks, more, contents } = resolveApplication(app);
   const { moreAfter } = app.data;
   const moreCards = <More items={more} title={app.data.moreTitle} lead={app.data.moreLead} />;
   return (
     <article className={s.paper} data-paper={applicationPdf(id)} data-title={`${applicationTitle(app)}, ${SITE.name}`}>
-      <ApplicationCover app={app} fit={fit} cases={cases} path={applicationPath(id)} />
+      <ApplicationCover app={app} fit={fit} cases={cases} contents={contents} path={applicationPath(id)} />
       {groups.map((g) => (
         <div key={g.cases[0].ref}>
           <section className={s.sheet}>
@@ -100,17 +100,10 @@ function ApplicationPaper({ id }: { id: string }) {
           ))}
         </div>
       ))}
-      <PaperTalks talks={talks} />
+      <PaperTalks talks={talks} cases={cases} lead={talksLead(talks)} />
       <div>
         {!moreAfter && moreCards}
-        <Shares
-          app={app}
-          path={applicationPath(id)}
-          caseOf={(ref) => {
-            const c = cases.find((x) => x.ref === ref);
-            return c && { label: `${c.no} ${c.part.short}`, href: `#paper-${c.no}` };
-          }}
-        />
+        <Shares app={app} path={applicationPath(id)} />
       </div>
     </article>
   );

@@ -15,6 +15,7 @@ import CaseStudy, { CaseIndex, caseId } from '@/components/cases/CaseStudy';
 import FeatureScreens from '@/components/cases/FeatureScreens';
 import ProjectLinks from '@/components/cases/ProjectLinks';
 import Talks from '@/components/cases/Talks';
+import { SECTIONS } from '@/data/shares';
 import { activityOf, artFor, getProjects, projectParts } from '@/lib/content';
 import { renderMarkdown } from '@/lib/markdown';
 import { projectPdf } from '@/lib/pdf';
@@ -260,37 +261,39 @@ export default async function ProjectPage({ params }: Params) {
       )}
 
       {cases.length > 0 && (
-        <section id="cases" className={clsx('wrap', s.cases)} aria-labelledby="cases-title">
-          <header className={s.casesHead}>
-            <span className={s.label}>문제 해결</span>
-            <h2 id="cases-title">{COUNT[cases.length] ?? cases.length} 가지 문제를 이렇게 풀었습니다</h2>
-            <p>제목을 누르면 그 사례로 바로 이동합니다.</p>
-          </header>
-          <CaseIndex items={cases.map((p) => ({ no: p.no, title: p.title }))} />
-          <CaseRail label="사례 목차" items={[...cases.map((p) => ({ id: caseId(p.no), no: p.no, label: p.short })), ...(d.talks.length > 0 ? [{ id: 'talks', label: '고민과 결정' }] : [])]} />
+        // 목차는 이 상자 안에서만 따라오므로, 목차에 적힌 구역을 모두 안에 둡니다.
+        <div className="wrap">
+          <section id="cases" className={s.cases} aria-labelledby="cases-title">
+            <header className={s.casesHead}>
+              <span className={s.label}>문제 해결</span>
+              <h2 id="cases-title">{COUNT[cases.length] ?? cases.length} 가지 문제를 이렇게 풀었습니다</h2>
+              <p>제목을 누르면 그 사례로 바로 이동합니다.</p>
+            </header>
+            <CaseIndex items={cases.map((p) => ({ no: p.no, title: p.title }))} />
+          </section>
+          <CaseRail label="목차" items={[...cases.map((p) => ({ id: caseId(p.no), no: p.no, label: p.short })), ...(d.talks.length > 0 ? [{ id: 'talks', label: SECTIONS.talks }] : [])]} />
           {cases.map((p) => (
             <CaseStudy key={p.slug} project={project.id} part={p} no={p.no} group={project.id} field={`parts.${p.n - 1}`} />
           ))}
-        </section>
-      )}
-
-      {d.talks.length > 0 && (
-        <section id="talks" className={clsx('wrap', s.cases)} aria-labelledby="talks-title">
-          <header className={s.casesHead}>
-            <span className={s.label}>고민과 결정</span>
-            <h2 id="talks-title">팀에서 고민하고 이렇게 결정했습니다</h2>
-            {d.talksIntro && <p data-page-field="talksIntro">{lineBreaks(d.talksIntro)}</p>}
-          </header>
-          <Talks
-            talks={d.talks}
-            project={project.id}
-            field="talks"
-            caseOf={(see) => {
-              const part = cases.find((p) => p.slug === see);
-              return part && { label: part.short, href: `/projects/${project.id}/${part.slug}/` };
-            }}
-          />
-        </section>
+          {d.talks.length > 0 && (
+            <section id="talks" className={s.cases} aria-labelledby="talks-title">
+              <header className={s.casesHead}>
+                <span className={s.label}>{SECTIONS.talks}</span>
+                <h2 id="talks-title">팀에서 고민하고 이렇게 결정했습니다</h2>
+                {d.talksIntro && <p data-page-field="talksIntro">{lineBreaks(d.talksIntro)}</p>}
+              </header>
+              <Talks
+                talks={d.talks}
+                project={project.id}
+                field="talks"
+                caseOf={(see) => {
+                  const part = cases.find((p) => p.slug === see);
+                  return part && { label: `${part.no} ${part.short}`, href: `/projects/${project.id}/${part.slug}/` };
+                }}
+              />
+            </section>
+          )}
+        </div>
       )}
 
       {d.extras.length > 0 && (
@@ -325,7 +328,7 @@ export default async function ProjectPage({ params }: Params) {
                 <Link href={`/projects/${project.id}/${p.slug}`} className={s.dive} data-ph="project_dive" data-ph-project={project.id} data-ph-part={p.slug}>
                   <span className={s.diveNo}>{p.no}</span>
                   <span>
-                    {p.kind && <span className={s.diveKind}>{p.kind}</span>}
+                    {p.short !== p.title && <span className={s.diveKind}>{p.short}</span>}
                     <span className={s.diveTitle} data-page-field={`part.${k}`}>{p.title}</span>
                     <p className={s.diveTeaser} data-page-field={d.parts[k]?.lead != null ? `parts.${k}.lead` : undefined}>{lineBreaks(p.teaser)}</p>
                   </span>

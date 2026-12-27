@@ -120,7 +120,7 @@ type Props = {
   questions?: PartQuestion[];
   /** 시트에서 이전, 다음으로 이어 볼 묶음 이름 */
   group: string;
-  /** 앞에 다른 프로젝트가 끼어들었을 때, 어느 프로젝트의 사례인지 종류 앞에 다시 적는 이름 */
+  /** 앞에 다른 프로젝트가 끼어들었을 때, 어느 프로젝트의 사례인지 이름표 옆에 다시 적는 이름 */
   from?: string;
   /** 편집 모드에서 고칠 수 있는 자리의 앞부분(예: parts.0). 원본이 다른 페이지에서는 비워 둡니다. */
   field?: string;
@@ -146,10 +146,8 @@ export default function CaseStudy({ project, part, no, from, id = caseId(no), an
       <header className={s.head}>
         <p className={s.meta}>
           <span className={s.no}>{no}</span>
-          <span className={s.kind}>
-            {from && `${from} `}
-            {part.kind}
-          </span>
+          <span className={s.kind}>{part.short}</span>
+          {from && <span className={s.from}>{from}</span>}
         </p>
         <h3 id={`${id}-title`} className={s.title} data-page-field={field && `part.${part.n - 1}`}>
           {part.title}
