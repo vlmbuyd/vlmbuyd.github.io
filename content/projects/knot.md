@@ -36,7 +36,7 @@ shots:
   - { src: /archive/knot/knot-chat.webp, alt: 지난 결정의 근거를 묻는 대화 화면, caption: 지난 결정의 근거를 대화로 찾기 }
 parts:
   - lead: 사용자에게는 멈춘 답변과 실패 화면만 보였지만, 서버는 답변을 계속 만들고 있었습니다. 질문 전송과 답변 수신을 나눠, 기다리던 답변을 중복 없이 이어서 보여 줬습니다.
-    short: 이어지는 AI 답변
+    short: SSE 연결 트러블슈팅
     solved: 질문을 다시 보내는 대신, 서버가 만들고 있던 답변을 찾아 멈춘 곳부터 이어 받게 했습니다.
     flow:
       - { step: 문제, text: '답변이 나오다 멈춰 다시 시도를 누르면, 서버는 이미 답변을 만들고 있다며 요청을 거절했습니다.' }
@@ -332,7 +332,7 @@ talks:
     source: { label: 리뷰 대화 원문, href: 'https://github.com/woowacourse-teams/2026-knot/pull/182#discussion_r3850780108' }
 ---
 
-## 01. 연결이 끊겨도 이어지는 AI 답변
+## 01. SSE 연결이 끊겨 멈춘 AI 답변을 이어 받게 한 트러블슈팅
 
 ### 문제 상황
 

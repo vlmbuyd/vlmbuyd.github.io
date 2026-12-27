@@ -79,10 +79,10 @@ export function resolveApplication(app: Application) {
     return { ...known, ref: m.ref, project, what: m.what ?? known.what, did: m.did ?? known.did };
   });
 
-  // 목차의 짧은 이름은 큰 제목에 그대로 나오는 말이어야, 눌러서 간 자리가 같은 곳인 줄 압니다.
+  // 목차의 짧은 이름은 큰 제목에 나오는 낱말로만 적어야, 눌러서 간 자리가 같은 곳인 줄 압니다.
   const { moreTitle, moreShort = moreTitle, shares } = app.data;
   const item = (key: string, label: string, title = label, no?: string): ContentsItem[] =>
-    title.includes(label) ? [{ key, no, label, title }] : fail(app, `목차 이름 "${label}"이(가) 제목 "${title}"에 없습니다.`);
+    label.split(' ').every((word) => title.includes(word)) ? [{ key, no, label, title }] : fail(app, `목차 이름 "${label}"이(가) 제목 "${title}"에 없습니다.`);
   const contents = [
     ...cases.flatMap((c) => item(c.ref, c.part.short, c.part.title, c.no)),
     ...(talks.length + shares.talks.length + shares.notes.length > 0 ? item('records', RECORDS.title) : []),
