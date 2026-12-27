@@ -1,5 +1,5 @@
 /**
- * 회의와 코드 리뷰에서 고민하고 결정한 기록. 접힌 줄에서는 결론과 숫자를 읽고, 펼치면 비교한 방법과 실제로 한 말이 나란히 보입니다.
+ * 회의와 코드 리뷰에서 고민하고 결정한 기록. 접힌 줄에서는 결론과 숫자를 읽고, 펼치면 그림과 비교한 방법, 실제로 한 말이 보입니다.
  * 프로젝트 페이지와 회사별 지원 페이지가 함께 씁니다. 내용은 content/projects 의 talks 에만 있습니다.
  */
 import Link from 'next/link';
@@ -9,6 +9,7 @@ import { SITE } from '@/data/site';
 import type { ProjectTalk } from '@/lib/content';
 import { vars } from '@/lib/css';
 import CaseFlow from './CaseFlow';
+import TalkPictures from './TalkPictures';
 import Unfold from './Unfold';
 import s from './Talks.module.css';
 
@@ -81,6 +82,7 @@ export default function Talks({ talks, project, field, voices = true, caseOf }: 
                   </>
                 }
               >
+                <TalkPictures pictures={t.pictures} />
                 <div className={voices ? s.body : s.alone}>
                   <div className={s.think}>
                     <CaseFlow steps={t.flow} field={field && `${field}.${talks.indexOf(t)}`} />

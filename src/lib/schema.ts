@@ -130,6 +130,61 @@ const flowStep = z.object({
 }).refine((f) => !!f.text !== f.options.length > 0, 'text 와 options 가운데 하나만 적어 주세요.');
 
 /**
+ * 논의 기록을 처음 보는 사람이 글보다 먼저 보는 그림. src/components/cases/TalkPictures.tsx 가 연필 결로 그립니다.
+ * alt 는 그림을 볼 수 없는 사람에게 읽어 줄 설명이고, 지어낸 예시가 들어간 그림에는 example 을 켜서 "예시"라고 밝힙니다.
+ */
+const pictureBase = { title: z.string(), alt: z.string(), caption: z.string().optional(), example: z.boolean().default(false) };
+const lineOf = z.object({ time: z.string(), text: z.string(), /** 이 이야기에서 나온 주제별 문서의 차례(1부터) */ topic: z.number().int().positive().optional() });
+const people = z.object({ label: z.string(), total: z.number().int().positive(), on: z.number().int().nonnegative() });
+const talkPicture = z.discriminatedUnion('kind', [
+  /** 같은 회의를 회의록 한 장과 주제별 문서 여러 장으로 나란히 */
+  z.object({
+    ...pictureBase,
+    kind: z.literal('papers'),
+    whole: z.object({ name: z.string(), note: z.string(), title: z.string(), lines: z.array(lineOf) }),
+    topics: z.object({ name: z.string(), note: z.string(), items: z.array(z.object({ title: z.string(), text: z.string() })) }),
+  }),
+  /** 문서만 쌓인 모습에서 한 장에 이어진 모습으로 */
+  z.object({
+    ...pictureBase,
+    kind: z.literal('pile'),
+    before: z.object({ name: z.string(), count: z.number().int().positive(), note: z.string() }),
+    after: z.object({ name: z.string(), root: z.string(), items: z.array(z.string()), note: z.string() }),
+  }),
+  /** 표본을 둘로 나누면 한쪽이 얼마나 작은지 점으로 */
+  z.object({
+    ...pictureBase,
+    kind: z.literal('split'),
+    all: z.string(),
+    groups: z.array(z.object({ name: z.string(), count: z.number().int().positive(), /** 문서 한 장에 그을 줄 수 */ lines: z.number().int().positive() })).length(2),
+    note: z.string(),
+  }),
+  /** 같은 내용을 두 형식으로 정리하고, 고른 건수를 점으로. 어느 쪽도 이긴 것처럼 보이지 않게 같은 색으로 그립니다. */
+  z.object({
+    ...pictureBase,
+    kind: z.literal('formats'),
+    items: z.array(z.object({ name: z.string(), note: z.string(), parts: z.array(z.object({ head: z.string(), text: z.string() })), count: z.number().int().positive(), label: z.string() })).length(2),
+    note: z.string(),
+  }),
+  /** 무엇을 보고 어떻게 정했는지 한 걸음씩. mark 는 이 그림에서 가장 먼저 볼 한 걸음 */
+  z.object({ ...pictureBase, kind: z.literal('steps'), steps: z.array(z.object({ by: z.string(), text: z.string(), mark: z.boolean().default(false) })).min(2) }),
+  /** 안내 창의 전과 후. loop 는 단추를 누르면 되풀이되는 일 */
+  z.object({
+    ...pictureBase,
+    kind: z.literal('notices'),
+    items: z.array(z.object({ name: z.string(), title: z.string(), text: z.string(), buttons: z.array(z.string()).default([]), loop: z.string().optional(), note: z.string() })).length(2),
+  }),
+  /** 같은 변화를 두 숫자로 견주기. 점 하나가 한 건이나 한 사람입니다. */
+  z.object({
+    ...pictureBase,
+    kind: z.literal('counts'),
+    items: z.array(z.object({ name: z.string(), before: people, after: people, note: z.string(), mark: z.enum(['pick', 'drop']) })).length(2),
+  }),
+  /** 실제 화면 */
+  z.object({ ...pictureBase, kind: z.literal('screen'), src: z.string() }),
+]);
+
+/**
  * 회의나 코드 리뷰에서 여러 방법을 비교하고 결정한 기록 하나. 접혀 있을 때는 lead 와 숫자만, 펼치면 비교한 방법과 실제로 한 말이 보입니다.
  * 원문(quote)은 글쓴이의 말만 싣고, 팀원의 말은 이름 없이 역할(who)과 요약(gist)으로만 적습니다.
  */
@@ -143,6 +198,8 @@ const talk = z.object({
   title: z.string(),
   lead: z.string(),
   numbers: z.array(z.object({ value: z.string(), label: z.string() })).min(1).max(2),
+  /** 글보다 먼저 보여 줄 그림. 한 이야기에 세 장까지만 둡니다. */
+  pictures: z.array(talkPicture).max(3).default([]),
   /** 고민, 비교한 방법, 결정, 이후 */
   flow: z.array(flowStep).min(3),
   said: z

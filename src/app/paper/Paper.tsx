@@ -10,6 +10,7 @@ import { lineBreaks } from '@/components/Lines';
 import { ME, SITE } from '@/data/site';
 import { applicationArt, phrases, type ResolvedCase, type resolveApplication } from '@/lib/applications';
 import { vars } from '@/lib/css';
+import TalkPictures from '@/components/cases/TalkPictures';
 import { talkGroups } from '@/components/cases/Talks';
 import type { Application, PartQuestion, Project, ProjectPart, ProjectTalk } from '@/lib/content';
 import { photoSize, renderMarkdown } from '@/lib/markdown';
@@ -179,6 +180,7 @@ export function PaperTalks({ talks }: { talks: ProjectTalk[] }) {
                 {g.kind} <span className={s.proves}>{t.proves}</span>
               </p>
               <h3>{t.title}</h3>
+              <TalkPictures pictures={t.pictures} paper />
               <CaseFlow steps={t.flow} className={s.flow} />
               <dl className={s.numbers}>
                 {t.numbers.map((n) => (
