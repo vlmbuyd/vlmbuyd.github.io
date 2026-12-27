@@ -6,7 +6,7 @@
   display: grid;
   gap: var(--space-4);
   max-width: 44em;
-  margin-bottom: var(--space-7);
+  margin-bottom: var(--space-5);
 }
 .head h1,
 .closed h1 {
@@ -14,7 +14,6 @@
   line-height: 1.25;
   letter-spacing: -0.045em;
 }
-.head > p,
 .quiet,
 .where {
   color: var(--text-2);
@@ -47,8 +46,38 @@
   color: var(--accent);
   font-weight: 600;
 }
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+.filter button {
+  position: relative;
+  min-height: 44px;
+  padding: 8px 14px;
+  color: var(--text-2);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.filter button:hover {
+  color: var(--text);
+}
+.filter button[aria-pressed='true'] {
+  color: var(--text);
+}
+.picked {
+  --sketch-ink: var(--accent);
+}
+.filter span {
+  margin-left: 3px;
+  color: var(--text-2);
+  font-weight: 400;
+}
 .list {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: var(--space-5);
   margin: 0;
   padding: 0;
@@ -58,73 +87,51 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  gap: var(--space-4);
-  padding: clamp(22px, 3vw, 32px);
+  grid-template-rows: 56px 1fr auto;
+  gap: var(--space-3);
+  min-height: 210px;
+  padding: 26px;
+  transition: translate var(--t-base) var(--ease);
+}
+.card h2 {
+  display: flex;
+  align-items: center;
+  min-width: 0;
 }
 .frame {
   --sketch-fill: var(--bg-soft);
   z-index: -1;
 }
-.top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-5);
+.open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
 }
-.top > div {
-  min-width: 0;
+.card:has(.open:hover) {
+  translate: 0 -4px;
 }
-.top h2 {
-  font-size: clamp(22px, 2.4vw, 27px);
-  line-height: 1.3;
-  letter-spacing: -0.04em;
+.card:has(.open:hover) .frame {
+  --sketch-fill: var(--surface);
+  --sketch-ink: var(--accent);
+}
+.open:focus-visible {
+  outline: none;
+}
+.open:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
 }
 .position {
-  margin-top: var(--space-1);
   color: var(--text-2);
   font-size: 15px;
   line-height: 1.6;
 }
-.headline {
-  color: var(--text);
-  font-size: 16.5px;
-  line-height: 1.7;
-}
-.actions {
-  --pencil-underline: var(--accent);
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-5);
-}
-.actions > * {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 40px;
-  white-space: nowrap;
-  color: var(--text);
-  font-size: 15px;
-  font-weight: 600;
-}
-.notes {
-  display: grid;
-  grid-template-columns: 170px minmax(0, 1fr);
-  gap: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px dashed var(--line-strong);
-}
-.notes label {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  color: var(--text-2);
-  font-size: 13.5px;
-  font-weight: 600;
-}
-.state,
-.notes input,
-.notes textarea {
-  min-width: 0;
+/* 카드 전체를 덮은 링크보다 위에 두어, 상태를 고를 때 페이지가 열리지 않습니다. */
+.state {
+  position: relative;
+  z-index: 1;
+  justify-self: start;
   min-height: 44px;
   padding: 9px 12px;
   border: 1px solid var(--line-strong);
@@ -132,37 +139,21 @@
   background: var(--bg);
   color: var(--text);
   /* 16px 보다 작으면 아이폰이 칸을 누를 때 화면을 확대합니다. */
-  font: 16px/1.5 var(--font-sans);
+  font: 600 16px/1.5 var(--font-sans);
   color-scheme: dark;
-}
-.state {
-  flex: none;
-  white-space: nowrap;
-  font-weight: 600;
   cursor: pointer;
 }
-.notes textarea {
-  width: 100%;
-  field-sizing: content;
-  resize: vertical;
-}
-.notes textarea::placeholder {
-  color: var(--text-3);
-}
 .state:focus-visible,
-.notes :is(input, textarea):focus-visible {
+.filter button:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 .where {
   margin-top: var(--space-5);
   font-size: 14px;
 }
-@media (max-width: 600px) {
-  .notes {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .actions {
-    gap: 0 var(--space-5);
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
   }
 }

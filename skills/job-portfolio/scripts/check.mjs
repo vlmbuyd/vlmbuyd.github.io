@@ -85,7 +85,9 @@ export function checkApplication(id) {
   } catch (e) {
     return { id, errors: [e.message], warnings: [] };
   }
-  return { ...checkText(id, data), draft: data.draft };
+  const result = checkText(id, data);
+  if (data.logo && !fs.existsSync(`${root}public${data.logo}`)) result.errors.push(`logo: public${data.logo} 파일이 없습니다. 공식 로고 파일을 먼저 넣거나 logo 를 비워 둡니다.`);
+  return { ...result, draft: data.draft };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
