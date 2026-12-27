@@ -12,11 +12,21 @@ import { renderMarkdown } from '@/lib/markdown';
 import CaseFlow from './CaseFlow';
 import CaseMedia, { isWide } from './CaseMedia';
 import ReadCards, { readCards } from './ReadCards';
+import Unfold from './Unfold';
 import s from './CaseStudy.module.css';
 
 export const caseId = (no: string) => `case-${no}`;
 /** knot/01 을 knot-01 로. 순서가 바뀌어도 이력서에서 건 링크가 같은 사례로 갑니다. */
 export const refId = (ref: string) => ref.replace('/', '-');
+
+/** 첫 화면에는 문제, 해결, 결과 세 줄만 두고, 원인과 비교한 방법처럼 설명이 필요한 과정은 펼쳐서 보게 나눕니다. */
+function glance({ flow, solved }: ProjectPart) {
+  const steps = flow.map((f, k) => ({ ...f, at: `flow.${k}` }));
+  if (!solved) return { core: steps, rest: [] };
+  const isCore = (step: string) => step === '문제' || step === '결과';
+  const [problem, result] = ['문제', '결과'].map((x) => steps.find((f) => f.step === x)!);
+  return { core: [problem, { step: '해결', text: solved, options: [], at: 'solved' }, result], rest: steps.filter((f) => !isCore(f.step)) };
+}
 
 /** 이어진 질문들을 묶음 이름으로 나눕니다. 묶음을 적지 않은 사례는 이름 없는 한 묶음이 됩니다. */
 function byGroup<T extends PartQuestion>(items: T[]) {
@@ -106,6 +116,7 @@ type Props = {
 export default function CaseStudy({ project, part, no, id = caseId(no), angle, angleField, questions, group, field }: Props) {
   const [first] = part.media;
   const wide = first && isWide(first);
+  const { core, rest } = glance(part);
   const media = part.media.map((m, k) => (
     <CaseMedia key={m.caption} media={m} field={field && `${field}.${k ? `pictures.${k - 1}` : 'media'}`} className={clsx((m.compare || m.spec) && s.plain, wide && !k && s.wide)} />
   ));
@@ -125,9 +136,9 @@ export default function CaseStudy({ project, part, no, id = caseId(no), angle, a
       </header>
       {wide && media[0]}
       <div className={s.body}>
-        <CaseFlow steps={part.flow} field={field} className={s.flow} />
+        <CaseFlow steps={core} field={field} className={s.flow} />
         <div className={s.side}>
-          {wide ? media.slice(1) : media}
+          {rest.length === 0 ? media.slice(wide ? 1 : 0) : !wide && media[0]}
           {part.numbers.length > 0 && (
             <dl className={s.numbers}>
               {part.numbers.map((n) => (
@@ -142,6 +153,20 @@ export default function CaseStudy({ project, part, no, id = caseId(no), angle, a
       </div>
       <div className={clsx(s.more, part.reads.length > 1 && s.stacked)}>
         <SketchFrame seed={`case-${project}-${part.slug}`} radius={18} className={s.frame} />
+        {rest.length > 0 && (
+          <Unfold
+            id={`${id}-why`}
+            name={`${project}/${part.slug}-why`}
+            className={s.why}
+            summaryClassName={s.whyRow}
+            summary={<h4>{rest[0].step === '원인' ? '원인과 선택한 이유' : '선택한 이유와 단점'}</h4>}
+          >
+            <div className={clsx(s.whyBody, media.length > 1 && s.whyPair)}>
+              <CaseFlow steps={rest} field={field} />
+              {media.length > 1 && <div className={s.whyMedia}>{media.slice(1)}</div>}
+            </div>
+          </Unfold>
+        )}
         <Questions project={project} part={part} picked={questions ?? part.questions} no={no} group={group} />
         <div className={s.refs}>
           {part.reads.length > 0 && <h4 className={s.small}>관련 자료</h4>}

@@ -513,6 +513,17 @@
   width: 100%;
   height: auto;
 }
+.cardPhoto {
+  order: 1;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+.shares {
+  break-inside: avoid;
+}
 .cards small {
   display: block;
   color: var(--text-2);

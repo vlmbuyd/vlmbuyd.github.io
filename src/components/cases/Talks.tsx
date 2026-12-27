@@ -1,5 +1,5 @@
 /**
- * 회의와 코드 리뷰에서 고민하고 결정한 기록. 접힌 줄에서는 결론과 숫자를 읽고, 펼치면 그림과 비교한 방법, 실제로 한 말이 보입니다.
+ * 회의와 코드 리뷰에서 고민하고 결정한 기록. 접힌 줄에서는 결론을 읽고, 펼치면 그림과 비교한 방법, 실제로 한 말이 보입니다.
  * 프로젝트 페이지와 회사별 지원 페이지가 함께 씁니다. 내용은 content/projects 의 talks 에만 있습니다.
  */
 import Link from 'next/link';
@@ -62,7 +62,6 @@ export default function Talks({ talks, project, field, voices = true, caseOf }: 
           <h3 className={s.kind}>{g.kind}</h3>
           {g.items.map((t) => {
             const see = t.see ? caseOf(t.see) : undefined;
-            const [first] = t.numbers;
             return (
               <Unfold
                 key={t.id}
@@ -75,36 +74,20 @@ export default function Talks({ talks, project, field, voices = true, caseOf }: 
                     <span className={s.proves}>{t.proves}</span>
                     <h4 className={s.title}>{t.title}</h4>
                     <span className={s.lead}>{t.lead}</span>
-                    <span className={s.number}>
-                      <strong>{first.value}</strong>
-                      <small>{first.label}</small>
-                    </span>
                   </>
                 }
               >
                 <TalkPictures pictures={t.pictures} />
                 <div className={voices ? s.body : s.alone}>
-                  <div className={s.think}>
-                    <CaseFlow steps={t.flow} field={field && `${field}.${talks.indexOf(t)}`} />
-                    {t.numbers.length > 1 && (
-                      <dl className={s.numbers}>
-                        {t.numbers.slice(1).map((n) => (
-                          <div key={n.label}>
-                            <dt>{n.label}</dt>
-                            <dd>{n.value}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    )}
-                  </div>
+                  <CaseFlow steps={t.flow} field={field && `${field}.${talks.indexOf(t)}`} className={s.think} />
                   {voices && <div className={s.voices}>
-                    <h5 className={s.small}>실제로 나눈 말</h5>
+                    <h5 className={s.small}>그때 남긴 말</h5>
                     <Said talk={t} />
                     <p className={s.source}>
                       {t.source.href ? (
                         <a href={t.source.href} target="_blank" rel="noopener" data-ph="project_read">
                           <LinkIcon href={t.source.href} size={18} />
-                          {t.source.label} ↗
+                          {t.source.label} {t.source.href.startsWith('/') ? '→' : '↗'}
                         </a>
                       ) : (
                         <span>{t.source.label}에서 옮겼습니다.</span>
@@ -122,7 +105,7 @@ export default function Talks({ talks, project, field, voices = true, caseOf }: 
           })}
         </section>
       ))}
-      {voices && <p className={s.note}>따옴표 안의 말은 회의 전사본과 코드 리뷰에 남은 제 말입니다. 줄인 곳은 …로, 잘못 받아 적힌 말과 팀원 이름은 [ ]로 표시했습니다.</p>}
+      {voices && <p className={s.note}>따옴표 안의 말은 회의 전사본, 코드 리뷰, 블로그 글에 남은 제 말입니다. 줄인 곳은 …로, 잘못 받아 적힌 말과 팀원 이름은 [ ]로 표시했습니다.</p>}
     </div>
   );
 }

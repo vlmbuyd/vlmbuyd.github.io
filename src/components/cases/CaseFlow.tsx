@@ -23,13 +23,13 @@ function Mark({ mark, step }: { mark?: 'pick' | 'drop'; step: string }) {
   );
 }
 
-/** field 를 주면(예: parts.0) 편집 모드에서 이 자리의 문장을 바로 고칠 수 있습니다. */
-export default function CaseFlow({ steps, field, className }: { steps: ProjectPart['flow']; field?: string; className?: string }) {
+/** at 은 순서를 바꾸거나 일부만 보여 줄 때 원래 자리(flow.4)를 알려 줍니다. field 를 주면(예: parts.0) 편집 모드에서 이 자리의 문장을 바로 고칠 수 있습니다. */
+export default function CaseFlow({ steps, field, className }: { steps: (ProjectPart['flow'][number] & { at?: string })[]; field?: string; className?: string }) {
   if (steps.length === 0) return null;
   return (
     <dl className={clsx(s.flow, className)}>
       {steps.map((f, k) => {
-        const at = field && `${field}.flow.${k}`;
+        const at = field && `${field}.${f.at ?? `flow.${k}`}`;
         return (
           <div key={f.step + k} className={clsx(s.step, ['결과', '결정'].includes(f.step) && s.result)}>
             <dt>{f.step}</dt>

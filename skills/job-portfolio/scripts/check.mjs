@@ -39,7 +39,7 @@ export function checkText(id, data) {
     ...data.intro.flatMap((x, i) => [x.title, x.body].map((t) => [`intro ${i + 1}`, t])),
     ...data.fit.map((x, i) => [`fit ${i + 1}`, `${x.title}\n${x.answer}`]),
     ...data.cases.map((x) => [`cases ${x.ref}`, x.angle ?? '']),
-    ...data.shares.flatMap((x) => [[`shares ${x.title}`, x.title], [`shares ${x.title}`, x.body]]),
+    ...data.shares.flatMap((g) => g.items.flatMap((x) => [[`shares ${x.href}`, x.title ?? ''], [`shares ${x.href}`, x.body]])),
   ];
 
   const everything = JSON.stringify(data);

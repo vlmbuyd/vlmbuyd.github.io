@@ -15,7 +15,7 @@ import { lineBreaks } from '@/components/Lines';
 import Thumbnail from '@/components/Thumbnail';
 import CaseRail from '@/components/cases/CaseRail';
 import CaseStudy, { refId } from '@/components/cases/CaseStudy';
-import ReadCards, { shareCards } from '@/components/cases/ReadCards';
+import ShareCards from '@/components/cases/ShareCards';
 import Talks from '@/components/cases/Talks';
 import ProjectIntro from '@/components/cases/ProjectIntro';
 import { ME, PROFILES, SITE } from '@/data/site';
@@ -205,12 +205,9 @@ export default function ApplicationPage({ app }: { app: Application }) {
       )}
 
       {d.shares.length > 0 && (
-        <section className={s.section} aria-labelledby="share-title">
-          <h2 id="share-title" className={s.title}>
-            발표와 글
-          </h2>
-          <ReadCards cards={shareCards(d.shares)} columns={2} />
-        </section>
+        <div className={s.section}>
+          <ShareCards groups={d.shares} />
+        </div>
       )}
     </article>
   );

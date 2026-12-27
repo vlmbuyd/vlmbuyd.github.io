@@ -188,7 +188,7 @@ const talkPicture = z.discriminatedUnion('kind', [
 ]);
 
 /**
- * 회의나 코드 리뷰에서 여러 방법을 비교하고 결정한 기록 하나. 접혀 있을 때는 lead 와 숫자만, 펼치면 비교한 방법과 실제로 한 말이 보입니다.
+ * 회의나 코드 리뷰에서 여러 방법을 비교하고 결정한 기록 하나. 접혀 있을 때는 lead 만, 펼치면 비교한 방법과 실제로 한 말이 보입니다.
  * 원문(quote)은 글쓴이의 말만 싣고, 팀원의 말은 이름 없이 역할(who)과 요약(gist)으로만 적습니다.
  */
 const talk = z.object({
@@ -200,7 +200,6 @@ const talk = z.object({
   proves: z.string(),
   title: z.string(),
   lead: z.string(),
-  numbers: z.array(z.object({ value: z.string(), label: z.string() })).min(1).max(2),
   /** 글보다 먼저 보여 줄 그림. 한 이야기에 세 장까지만 둡니다. */
   pictures: z.array(talkPicture).max(3).default([]),
   /** 고민, 비교한 방법, 결정, 이후 */
@@ -213,9 +212,10 @@ const talk = z.object({
         z.object({ who: z.string(), gist: z.string(), at: z.string().optional() }).strict(),
       ]),
     )
-    .min(2)
+    .min(1)
     .refine((all) => all.filter((x) => 'quote' in x && x.print).length === 1, 'PDF 에 실을 말(print: true)을 하나만 골라 주세요.'),
-  source: z.object({ label: z.string(), href: z.string().url().optional() }),
+  /** 블로그 글이면 href 를 /posts/ 로 시작하는 주소로 적습니다. */
+  source: z.object({ label: z.string(), href: z.string().regex(/^(https?:\/)?\//).optional() }),
   /** 이어지는 사례 번호(03) */
   see: z.string().regex(/^\d{2}$/).optional(),
 });
@@ -296,7 +296,9 @@ export const projectSchema = z.object({
         lead: z.string().optional(),
         /** 사례를 오가는 막대에 쓰는 짧은 이름 */
         short: z.string().optional(),
-        /** 대표 숫자 한두 개 */
+        /** 첫 화면에 놓는 해결 한 줄. flow 의 문제, 결과와 함께 세 줄로 나오고, 나머지 과정은 펼쳐야 보입니다. */
+        solved: z.string().optional(),
+        /** 대표 숫자 한두 개. 이름표만 읽어도 뜻이 통하는 것만 적고, 설명이 필요하면 질문의 답에 적습니다. */
         numbers: z.array(z.object({ value: z.string(), label: z.string() })).max(2).default([]),
         flow: z.array(flowStep).default([]),
         media: caseMedia.optional(),
@@ -371,9 +373,19 @@ export const applicationSchema = z.object({
   more: z
     .array(z.object({ ref: z.string() }).strict())
     .default([]),
-  /** 발표와 글. 카드 한 장씩으로 놓입니다. 블로그 글이면 그림을 글에서 가져오므로 art 와 kind 를 비워 둡니다. */
+  /**
+   * 맨 아래에 작게 두는 발표, 공부, 활동. 묶음마다 제목을 달고 정말 보여 주고 싶은 것만 적습니다.
+   * 블로그 글이면 제목과 그림을 글에서 가져오므로 title 과 art 를 비워 둡니다. kind 는 카드 위의 작은 이름, src 는 낙서 대신 놓을 사진입니다.
+   */
   shares: z
-    .array(z.object({ title: z.string(), body: z.string(), href: z.string(), kind: z.string().optional(), art: z.object({ motif: z.string(), color: z.string().optional() }).optional() }))
+    .array(
+      z.object({
+        title: z.string(),
+        items: z
+          .array(z.object({ title: z.string().optional(), body: z.string(), href: z.string(), kind: z.string(), src: z.string().optional(), art: z.object({ motif: z.string(), color: z.string().optional() }).optional() }).strict())
+          .min(1),
+      }),
+    )
     .default([]),
 });
 

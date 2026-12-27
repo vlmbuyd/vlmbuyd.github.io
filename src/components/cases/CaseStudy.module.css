@@ -112,6 +112,48 @@
 .frame {
   color: var(--line-strong);
 }
+/* 원인, 비교한 방법, 단점은 궁금한 사람만 펼쳐 봅니다. */
+.why {
+  position: relative;
+  grid-column: 1 / -1;
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+}
+.whyRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 48px;
+  padding: 0 0 var(--space-4);
+}
+.whyRow h4 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.5;
+  letter-spacing: -0.035em;
+}
+.whyRow:is(:hover, :focus-visible) h4 {
+  color: var(--accent-strong);
+}
+.whyBody {
+  max-width: 860px;
+  padding-bottom: var(--space-5);
+}
+.whyPair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: var(--space-5) clamp(32px, 4vw, 48px);
+  align-items: start;
+  max-width: none;
+}
+.whyMedia {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  padding-top: var(--space-4);
+}
 .small {
   margin: 0 0 var(--space-2);
   color: var(--text-3);
@@ -244,6 +286,7 @@
 
 @media (max-width: 900px) {
   .body,
+  .whyPair,
   .more {
     grid-template-columns: minmax(0, 1fr);
   }

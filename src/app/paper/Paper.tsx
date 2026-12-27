@@ -106,7 +106,8 @@ export function Cards({ cards }: { cards: ReadCard[] }) {
     <ul className={s.cards}>
       {cards.map((c) => (
         <li key={c.href} style={vars({ '--tint': c.art.bg })}>
-          <Doodle name={c.art.motif} tint={c.art.bg} paper="white" weight={5} className={s.cardArt} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {c.src ? <img src={c.src} alt="" className={s.cardPhoto} /> : <Doodle name={c.art.motif} tint={c.art.bg} paper="white" weight={5} className={s.cardArt} />}
           <div>
             <small>{c.kind}</small>
             <a href={/^https?:/.test(c.href) ? c.href : SITE.url + encodeURI(c.href)}>{c.title}</a>
@@ -185,14 +186,6 @@ export function PaperTalks({ talks }: { talks: ProjectTalk[] }) {
               <h3>{t.title}</h3>
               <TalkPictures pictures={t.pictures} paper />
               <CaseFlow steps={t.flow} className={s.flow} />
-              <dl className={s.numbers}>
-                {t.numbers.map((n) => (
-                  <div key={n.label}>
-                    <dt>{n.label}</dt>
-                    <dd>{n.value}</dd>
-                  </div>
-                ))}
-              </dl>
             </section>
           );
         }),
@@ -338,9 +331,13 @@ export function More({ items, title }: { items: Resolved['more']; title: string 
 export function Shares({ app }: { app: Application }) {
   if (app.data.shares.length === 0) return null;
   return (
-    <section>
-      <h2 className={s.h2}>발표와 글</h2>
-      <Cards cards={shareCards(app.data.shares)} />
-    </section>
+    <>
+      {app.data.shares.map((g) => (
+        <section key={g.title} className={s.shares}>
+          <h2 className={s.h2}>{g.title}</h2>
+          <Cards cards={shareCards(g.items)} />
+        </section>
+      ))}
+    </>
   );
 }

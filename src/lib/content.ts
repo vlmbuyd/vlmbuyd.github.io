@@ -304,6 +304,7 @@ export type ProjectPart = {
   short: string;
   reads: PartRead[];
   numbers: PartMeta['numbers'];
+  solved?: string;
   flow: PartMeta['flow'];
   media: PartMedia[];
   deep: string[];
@@ -364,6 +365,7 @@ export function projectParts(project: Project): { intro: string; parts: ProjectP
       short: meta?.short ?? title,
       reads: meta?.reads ?? [],
       numbers: meta?.numbers ?? [],
+      solved: meta?.solved,
       flow: meta?.flow ?? [],
       media: meta ? partMedia([meta.media, ...meta.pictures], body, title) : [],
       deep: meta?.deep ?? [],

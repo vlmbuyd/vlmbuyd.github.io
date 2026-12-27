@@ -7,7 +7,7 @@ import { artFor, makePostFinder, toSummary, type PartRead } from '@/lib/content'
 import type { Application } from '@/lib/content';
 import s from './ReadCards.module.css';
 
-export type ReadCard = { href: string; title: string; desc?: string; kind: string; art: ReturnType<typeof artFor>; date?: string };
+export type ReadCard = { href: string; title: string; desc?: string; kind: string; art: ReturnType<typeof artFor>; date?: string; src?: string };
 
 /** 글이 아닌 것의 그림. 발표는 이젤, 코드 리뷰는 말풍선입니다. */
 const KINDS = { talk: { kind: '발표 영상', motif: 'pitch' }, code: { kind: 'GitHub 코드 리뷰', motif: 'bubble' }, blog: { kind: '글', motif: 'openbook' } } as const;
@@ -23,7 +23,14 @@ function card(href: string, rest: { title: string; desc?: string; type?: PartRea
 }
 
 export const readCards = (reads: PartRead[]) => reads.map((r) => card(r.href, { title: r.label, desc: r.note, type: r.type }));
-export const shareCards = (shares: Application['data']['shares']) => shares.map((x) => card(x.href, { title: x.title, desc: x.body, kind: x.kind, art: x.art }));
+
+/** 회사별 페이지 맨 아래의 카드. 글이 아닌데 제목이 없으면 빈 카드가 나가지 않게 멈춥니다. */
+export const shareCards = (items: Application['data']['shares'][number]['items']) =>
+  items.map(({ title, body, kind, art, src, href }): ReadCard => {
+    const c = card(href, { title: title ?? '', desc: body, kind, art });
+    if (!c.title) throw new Error(`shares 의 ${href} 는 블로그 글이 아니어서 title 을 적어야 합니다.`);
+    return { ...c, kind, src, date: undefined };
+  });
 
 /** columns 를 2로 주면 넓은 화면에서 두 장씩 나란히 놓습니다. */
 export default function ReadCards({ cards, columns = 1 }: { cards: ReadCard[]; columns?: 1 | 2 }) {
