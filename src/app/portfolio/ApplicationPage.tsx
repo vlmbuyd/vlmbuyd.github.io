@@ -152,8 +152,8 @@ export default function ApplicationPage({ app }: { app: Application }) {
                   <p>{lineBreaks(f.answer)}</p>
                   <p className={s.fitCases}>
                     {f.cases.map((c) => (
-                      <a key={c.ref} href={`#${refId(c.ref)}`}>
-                        <span>{c.no}</span> {c.part.short}
+                      <a key={c.key} href={`#${refId(c.key)}`}>
+                        {c.no && <span>{c.no}</span>} {c.label}
                       </a>
                     ))}
                   </p>

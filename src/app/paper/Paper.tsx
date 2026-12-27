@@ -294,8 +294,9 @@ export function ApplicationCover({
                   {f.answer}
                   <span className={s.fitCases}>
                     {f.cases.map((c) => (
-                      <a key={c.ref} href={`#paper-${c.no}`}>
-                        사례 {c.no} {c.part.short}
+                      <a key={c.key} href={`#paper-${c.no ?? c.key}`}>
+                        {c.no && `사례 ${c.no} `}
+                        {c.label}
                       </a>
                     ))}
                   </span>

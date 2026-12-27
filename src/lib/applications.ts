@@ -62,7 +62,6 @@ export function resolveApplication(app: Application) {
   }
 
   const caseOf = (ref: string) => cases.find((c) => c.ref === ref) ?? fail(app, `${ref} 는 이 파일의 cases 에 없습니다.`);
-  const fit = app.data.fit.map((f) => ({ ...f, cases: f.cases.map(caseOf) }));
   const talks: ProjectTalk[] = app.data.talks.map((ref) => {
     const [id, name] = ref.split('/');
     const all = projectOf(id).data.talks;
@@ -89,6 +88,9 @@ export function resolveApplication(app: Application) {
     ...(shares.talks.length > 0 ? item('shares', SECTIONS.shares) : []),
     ...(shares.notes.length > 0 ? item('notes', SECTIONS.notes) : []),
   ];
+  // 짧은 소개는 사례뿐 아니라 만든 서비스처럼 목차에 있는 구역으로도 이어집니다.
+  const placeOf = (key: string) => contents.find((c) => c.key === key) ?? fail(app, `${key} 는 이 파일의 목차에 없습니다.`);
+  const fit = app.data.fit.map((f) => ({ ...f, cases: f.cases.map(placeOf) }));
   return { cases, groups, fit, talks, more, contents };
 }
 
