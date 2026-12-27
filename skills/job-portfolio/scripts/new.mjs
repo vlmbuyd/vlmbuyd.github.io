@@ -22,7 +22,7 @@ export const availableTalks = () => getProjects().flatMap((p) => p.data.talks.ma
 export function draft({ company, position, jd, from }) {
   const tail = from.slice(from.search(/^(moreTitle|more):/m));
   const talks = availableTalks().map((t) => `# ${t.ref}  [${t.kind}] ${t.proves}`).join('\n');
-  const intro = from.slice(from.search(/^headline:/m), from.search(/^(fit|cases):/m)).replace(/^art: .*$/m, '# 맨 위 그림. 이 팀이 다루는 물건이나 장소를 새로 그려 낙서 이름을 적습니다. 로고는 그리지 않습니다.\n$&');
+  const intro = from.slice(from.search(/^headline:/m), from.search(/^(fit|cases):/m));
   const list = availableCases()
     .map((c) => [`# ${c.ref}  [${c.kind}] ${c.title}`, `#   ${c.numbers.map((n) => `${n.value} ${n.label}`).join(', ')}`, ...c.questions.map((q) => `#   - ${q.title}`)].join('\n'))
     .join('\n');

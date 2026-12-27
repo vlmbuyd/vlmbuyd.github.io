@@ -18,7 +18,7 @@ features:
   - { title: 지난 결정 찾기, body: '"그거 어떻게 하기로 했더라?" 하고 물으면 근거가 된 문서와 함께 답합니다.', src: /archive/knot/knot-ask.mp4, alt: 지난 결정을 묻고 답변의 근거가 된 문서를 확인하는 화면 }
 links:
   - { label: 서비스 바로가기, href: 'https://knoted.kr' }
-  - { label: GitHub, href: 'https://github.com/woowacourse-teams/2026-knot' }
+  - { label: GitHub, href: 'https://github.com/knot-service/2026-knot' }
 activity: woowacourse
 logo: knot
 motif: knot

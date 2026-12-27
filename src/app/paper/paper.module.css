@@ -108,15 +108,18 @@
 }
 .top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 52mm;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 6mm;
   align-items: center;
 }
 .top > :only-child {
   grid-column: 1 / -1;
 }
-.art {
-  margin-block: -6mm;
+.paper .logo {
+  width: auto;
+  max-width: 36mm;
+  max-height: 24mm;
+  object-fit: contain;
 }
 .headline span {
   display: inline-block;

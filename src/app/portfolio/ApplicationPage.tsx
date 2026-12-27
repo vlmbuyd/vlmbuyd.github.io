@@ -6,19 +6,19 @@ import { Fragment } from 'react';
 import clsx from 'clsx';
 import Link from 'next/link';
 import BrandIcon from '@/components/BrandIcon';
+import CompanyLogo from '@/components/CompanyLogo';
 import CopyLink from '@/components/CopyLink';
 import CopyMail from '@/components/CopyMail';
 import CopyMark from '@/components/CopyMark';
 import LinkIcon from '@/components/LinkIcon';
 import { lineBreaks } from '@/components/Lines';
-import Thumbnail from '@/components/Thumbnail';
 import CaseRail from '@/components/cases/CaseRail';
 import CaseStudy, { refId } from '@/components/cases/CaseStudy';
 import ReadCards, { shareCards } from '@/components/cases/ReadCards';
 import Talks from '@/components/cases/Talks';
 import ProjectIntro from '@/components/cases/ProjectIntro';
 import { ME, SITE } from '@/data/site';
-import { applicationArt, phrases, resolveApplication } from '@/lib/applications';
+import { phrases, resolveApplication } from '@/lib/applications';
 import type { Application } from '@/lib/content';
 import { photoSize } from '@/lib/markdown';
 import { applicationPdf } from '@/lib/pdf';
@@ -28,10 +28,9 @@ export default function ApplicationPage({ app }: { app: Application }) {
   const d = app.data;
   const { cases, groups, fit, talks, more } = resolveApplication(app);
   const { github, linkedin, email } = SITE.links;
-  const art = applicationArt(app);
   return (
     <article className={clsx('wrap', s.page)}>
-      <header className={clsx(s.head, art && s.withArt)}>
+      <header className={clsx(s.head, d.logo && s.withLogo)}>
         <div>
           <p className={s.who}>
             <strong>{SITE.name}</strong>
@@ -79,11 +78,7 @@ export default function ApplicationPage({ app }: { app: Application }) {
             </li>
           </ul>
         </div>
-        {art && (
-          <div className={clsx(s.art, 'dance-on-hover')} aria-hidden="true">
-            <Thumbnail art={art} bare shape="square" boil="hover" />
-          </div>
-        )}
+        {d.logo && <CompanyLogo src={d.logo} name={d.company ?? ''} className={s.logo} />}
       </header>
 
       <section className={s.me} aria-label="저는 이런 사람입니다">
@@ -121,8 +116,9 @@ export default function ApplicationPage({ app }: { app: Application }) {
       {fit.length > 0 && (
         <section className={s.section} aria-labelledby="fit-title">
           <h2 id="fit-title" className={s.title}>
-            공고에 맞는 제 경험
+            저는 이렇게 일해 왔습니다
           </h2>
+          <p className={s.note}>공고에 적힌 문장마다 제가 한 일을 적었습니다.</p>
           <dl className={s.fit}>
             {fit.map((f) => (
               <div key={f.want}>

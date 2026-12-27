@@ -1,6 +1,5 @@
 ---
 headline: 사용자가 멈추는 곳을 찾아, 나아질 때까지 고칩니다.
-art: { motif: laptopcode, color: lavender }
 intro:
   - title: 좋은 제품 감각은 제품에 대한 애정에서 나온다고 믿습니다.
     body: |-

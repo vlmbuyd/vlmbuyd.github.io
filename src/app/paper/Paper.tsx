@@ -6,9 +6,8 @@ import { readCards, shareCards, type ReadCard } from '@/components/cases/ReadCar
 import BrandIcon from '@/components/BrandIcon';
 import Doodle from '@/components/Doodle';
 import { lineBreaks } from '@/components/Lines';
-import Thumbnail from '@/components/Thumbnail';
 import { ME, SITE } from '@/data/site';
-import { applicationArt, phrases, type ResolvedCase, type resolveApplication } from '@/lib/applications';
+import { phrases, type ResolvedCase, type resolveApplication } from '@/lib/applications';
 import { vars } from '@/lib/css';
 import { talkGroups } from '@/components/cases/Talks';
 import type { Application, PartQuestion, Project, ProjectPart, ProjectTalk } from '@/lib/content';
@@ -196,7 +195,6 @@ export function PaperTalks({ talks }: { talks: ProjectTalk[] }) {
 export function ApplicationCover({ app, fit, cases, path }: { app: Application; fit: Resolved['fit']; cases: ResolvedCase[]; path: string }) {
   const d = app.data;
   const { github, linkedin, email } = SITE.links;
-  const art = applicationArt(app);
   const contacts = [
     { id: 'blog', href: SITE.url, text: SITE.url.replace('https://', '') },
     { id: 'github', href: github, text: github.replace('https://', '') },
@@ -218,7 +216,8 @@ export function ApplicationCover({ app, fit, cases, path }: { app: Application; 
             ))}
           </h1>
         </div>
-        {art && <Thumbnail art={art} bare shape="square" boil="none" className={s.art} />}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {d.logo && <img src={d.logo} alt={d.company ?? ''} className={s.logo} />}
       </div>
       <ul className={s.contacts}>
         {contacts.map((c) => (
@@ -259,7 +258,7 @@ export function ApplicationCover({ app, fit, cases, path }: { app: Application; 
       </section>
       {fit.length > 0 && (
         <section className={s.sheet}>
-          <h2 className={s.h2}>공고에 맞는 제 경험</h2>
+          <h2 className={s.h2}>저는 이렇게 일해 왔습니다</h2>
           <dl className={s.fit}>
             {fit.map((f) => (
               <div key={f.want}>
