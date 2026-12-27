@@ -18,56 +18,43 @@ export function talkGroups<T extends { kind: string }>(talks: T[]) {
   return [...new Set(talks.map((t) => t.kind))].map((kind) => ({ kind, items: talks.filter((t) => t.kind === kind) }));
 }
 
-type Line = ProjectTalk['said'][number];
-
-function Said({ id, lines }: { id: string; lines: Line[] }) {
-  return (
-    <ol className={s.said}>
-      {lines.map((x, k) => {
-        const mine = 'quote' in x;
-        // 한 댓글에서 이어진 말이면 이름을 되풀이하지 않습니다.
-        const again = mine && !x.at && k > 0 && 'quote' in lines[k - 1];
-        return (
-          <li key={k} className={mine ? s.mine : s.other}>
-            {mine && <SketchFrame seed={`${id}-${k}`} kind="vline" className={s.line} />}
-            {!again && (
-              <p className={s.who}>
-                {mine ? SITE.name : `${x.who}의 말 요약`}
-                {x.at && <time>{x.at}</time>}
-              </p>
-            )}
-            {mine ? <blockquote>{x.quote}</blockquote> : <p>{x.gist}</p>}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-/** 대표로 고른 말 하나를 먼저 보여 주고, 앞뒤로 나눈 말은 눌러서 봅니다. */
-function Voices({ talk }: { talk: ProjectTalk }) {
-  const isMain = (x: Line) => 'quote' in x && x.print;
-  const main = talk.said.filter(isMain);
-  const others = talk.said.filter((x) => !isMain(x));
+/** 접었을 때는 글쓴이의 말 하나만, 펼치면 그 말이 제자리에 있는 채로 앞뒤 대화가 이어집니다. 시트는 복제한 화면이라 여닫기는 <details> 와 CSS 로만 합니다. */
+function Voices({ talk: { said, source } }: { talk: ProjectTalk }) {
+  const more = said.length > 1;
+  const post = source.href?.startsWith('/');
   return (
     <div className={s.voices}>
-      <h5 className={s.small}>그때 남긴 말</h5>
-      <Said id={talk.id} lines={main} />
-      {others.length > 0 && (
+      <h5 className={s.small}>{more ? '논의하며 나눈 대화' : '제가 글에 남긴 생각'}</h5>
+      <ol className={s.said}>
+        {said.map((x, k) => (
+          <li key={k} className={clsx(x.who === '나' && s.mine, x.main ? s.main : s.around)}>
+            <div>
+              {x.when && <p className={s.when}>{x.when}</p>}
+              {/* 같은 사람이 이어서 한 말이면 펼쳤을 때 이름을 되풀이하지 않습니다. */}
+              <p className={clsx(s.who, k > 0 && said[k - 1].who === x.who && !x.when && s.again)}>{x.who === '나' ? SITE.name : x.who}</p>
+              <p className={s.text}>{x.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      {more && (
         <details className={s.more}>
-          <summary>앞뒤로 나눈 말 더 보기</summary>
-          <Said id={`${talk.id}-more`} lines={others} />
-          <p className={s.note}>따옴표 안의 말은 회의 전사본, 코드 리뷰, 블로그 글에 남은 제 말입니다. 줄인 곳은 …로, 잘못 받아 적힌 말과 팀원 이름은 [ ]로 표시했습니다.</p>
+          <summary>
+            <span className={s.show}>앞뒤 대화 함께 보기</span>
+            <span className={s.hide}>제 말만 보기</span>
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M10 3.8 L10.2 16.2 M3.8 10.2 L16.2 9.9" />
+            </svg>
+          </summary>
         </details>
       )}
       <p className={s.source}>
-        {talk.source.href ? (
-          <a href={talk.source.href} target="_blank" rel="noopener" data-ph="project_read">
-            <LinkIcon href={talk.source.href} size={18} />
-            {talk.source.label} {talk.source.href.startsWith('/') ? '→' : '↗'}
+        {!post && <span>{source.href ? '코드 리뷰' : source.label}에서 군말을 빼고 핵심만 다듬어 옮겼습니다.</span>}
+        {source.href && (
+          <a href={source.href} target="_blank" rel="noopener" data-ph="project_read">
+            <LinkIcon href={source.href} size={18} />
+            {source.label} {post ? '→' : '↗'}
           </a>
-        ) : (
-          <span>{talk.source.label}에서 옮겼습니다.</span>
         )}
       </p>
     </div>

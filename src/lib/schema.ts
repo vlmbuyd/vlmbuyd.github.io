@@ -139,8 +139,8 @@ const flowStep = z.object({
 const talkPicture = z.object({ title: z.string(), src: z.string(), alt: z.string(), caption: z.string().optional() }).strict();
 
 /**
- * 회의나 코드 리뷰에서 여러 방법을 비교하고 결정한 기록 하나. 목록에는 title 만, 누르면 lead 와 비교한 방법, 실제로 한 말이 보입니다.
- * 원문(quote)은 글쓴이의 말만 싣고, 팀원의 말은 이름 없이 역할(who)과 요약(gist)으로만 적습니다.
+ * 회의나 코드 리뷰에서 여러 방법을 비교하고 결정한 기록 하나. 목록에는 title 만, 누르면 lead 와 비교한 방법, 나눈 대화가 보입니다.
+ * 대화(said)는 원문 인용이 아니라 기록에서 군말을 덜어 낸 말입니다. 기록에 없는 말은 더하지 않고, 팀원은 이름 없이 역할로만 적습니다.
  */
 const talk = z.object({
   /** 주소(#talk-id)와 회사별 페이지가 가리키는 이름 */
@@ -155,16 +155,11 @@ const talk = z.object({
   pictures: z.array(talkPicture).max(2).default([]),
   /** 고민, 비교한 방법, 결정, 이후 */
   flow: z.array(flowStep).min(3),
+  /** 결정하기까지 나눈 말을 오간 차례대로. main 은 접었을 때도 보이는 글쓴이의 말, when 은 사이가 벌어진 자리의 짧은 설명 */
   said: z
-    .array(
-      z.union([
-        /** at 은 녹음 시각, print 는 PDF 에 실을 말 */
-        z.object({ quote: z.string(), at: z.string().optional(), print: z.boolean().default(false) }).strict(),
-        z.object({ who: z.string(), gist: z.string(), at: z.string().optional() }).strict(),
-      ]),
-    )
+    .array(z.object({ who: z.enum(['나', '팀원', 'FE 팀원', 'BE 팀원']), text: z.string(), main: z.boolean().default(false), when: z.string().optional() }).strict())
     .min(1)
-    .refine((all) => all.filter((x) => 'quote' in x && x.print).length === 1, 'PDF 에 실을 말(print: true)을 하나만 골라 주세요.'),
+    .refine((all) => all.filter((x) => x.main).length === 1 && all.every((x) => !x.main || x.who === '나'), '먼저 보여 줄 말(main: true)을 글쓴이의 말에서 하나만 골라 주세요.'),
   /** 블로그 글이면 href 를 /posts/ 로 시작하는 주소로 적습니다. */
   source: z.object({ label: z.string(), href: z.string().regex(/^(https?:\/)?\//).optional() }),
   /** 이어지는 사례 번호(03) */
