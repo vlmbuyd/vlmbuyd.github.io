@@ -15,7 +15,7 @@ const MM = 96 / 25.4;
 /** paper.module.css 의 @page 여백을 뺀, 한 쪽에 쓸 수 있는 크기 */
 const page = { width: Math.round(178 * MM), height: Math.floor(265 * MM) };
 /** 읽는 사람이 끝까지 볼 수 있는 길이. 넘으면 사례나 질문(deep)을 덜어 냅니다. */
-const MAX_PAGES = 20;
+const MAX_PAGES = 22;
 /** 지원서에 붙일 수 있는 크기(당근 50MB)보다 넉넉히 작게 둡니다. */
 const MAX_BYTES = 15e6;
 

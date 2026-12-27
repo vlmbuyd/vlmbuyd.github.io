@@ -356,6 +356,8 @@ export const applicationSchema = z.object({
         angle: z.string().optional(),
         /** PDF 에 함께 실을 질문. 비우면 프로젝트 파일의 deep 을 따르고, [] 로 적으면 질문은 웹에서만 봅니다. */
         deep: z.array(z.string()).optional(),
+        /** 회사별 웹 페이지에서 보여 줄 질문. 비우면 본문의 질문을 모두 보여 줍니다. */
+        questions: z.array(z.string()).optional(),
       }),
     )
     .min(1),

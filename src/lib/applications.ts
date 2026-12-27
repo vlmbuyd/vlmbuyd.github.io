@@ -32,7 +32,7 @@ export function resolveApplication(app: Application) {
     const project = projectOf(id);
     const part = projectParts(project).parts.find((p) => p.slug === slug) ?? fail(app, `${c.ref} 사례가 없습니다.`);
     if (part.flow.length === 0) fail(app, `${c.ref} 사례에 생각의 흐름(flow)이 없습니다.`);
-    return { no: String(k + 1).padStart(2, '0'), ref: c.ref, project, part, angle: c.angle, deep: pickQuestions(part, c.deep ?? part.deep), questions: c.deep && pickQuestions(part, c.deep) };
+    return { no: String(k + 1).padStart(2, '0'), ref: c.ref, project, part, angle: c.angle, deep: pickQuestions(part, c.deep ?? part.deep), questions: c.questions && pickQuestions(part, c.questions) };
   });
 
   const groups: CaseGroup[] = [];
