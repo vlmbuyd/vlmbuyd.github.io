@@ -14,7 +14,8 @@ const SIGNATURE = { name: OWNER, email: `${OWNER}@users.noreply.github.com` };
 export type OwnerState =
   | { status: 'unknown' | 'checking' | 'visitor' }
   | { status: 'owner'; login: string }
-  | { status: 'error'; message: string };
+  /** refused 는 GitHub가 토큰을 거절했거나 다른 계정의 토큰일 때입니다. 연결이 끊겨 확인하지 못한 것과 나눕니다. */
+  | { status: 'error'; message: string; refused?: boolean };
 
 let state: OwnerState = { status: 'unknown' };
 const listeners = new Set<() => void>();
@@ -94,10 +95,10 @@ async function check(secret: string, save = false) {
   set({ status: 'checking' });
   const res = await call('/user', {}, secret).catch((e: GitHubError) => e);
   if (res instanceof GitHubError) return set({ status: 'error', message: res.message }), false;
-  if (!res.ok) return set({ status: 'error', message: save && res.status === 401 ? whyRefused(secret) : explain(res.status) }), false;
+  if (!res.ok) return set({ status: 'error', message: save && res.status === 401 ? whyRefused(secret) : explain(res.status), refused: res.status === 401 }), false;
   const { login } = (await res.json()) as { login: string };
   if (login.toLowerCase() !== OWNER) {
-    set({ status: 'error', message: `${login} 계정의 토큰이에요. 이 사이트는 ${OWNER} 계정만 편집할 수 있어요.` });
+    set({ status: 'error', message: `${login} 계정의 토큰이에요. 이 사이트는 ${OWNER} 계정만 편집할 수 있어요.`, refused: true });
     return false;
   }
   if (save && desktop) {
@@ -157,7 +158,7 @@ export const copyToken = () =>
   );
 
 export async function retryConnection() {
-  if (desktop && connected && state.status === 'error') await check(token());
+  if (state.status === 'error' && token()) await check(token());
 }
 
 export async function disconnect() {
