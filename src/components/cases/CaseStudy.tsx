@@ -30,11 +30,11 @@ function byGroup<T extends PartQuestion>(items: T[]) {
 }
 
 /** 시트를 여는 질문 목록. 묶음 이름은 긴 글의 상자 이름표와 같은 말입니다. 스크립트가 없거나 새 탭으로 열면 긴 글의 그 자리로 갑니다. */
-async function Questions({ project, part, no, group }: { project: string; part: ProjectPart; no: string; group: string }) {
-  if (part.questions.length === 0) return null;
+async function Questions({ project, part, picked, no, group }: { project: string; part: ProjectPart; picked: PartQuestion[]; no: string; group: string }) {
+  if (picked.length === 0) return null;
   const href = `/projects/${project}/${part.slug}/`;
   const items = await Promise.all(
-    part.questions.map(async (q, k) => ({
+    picked.map(async (q, k) => ({
       ...q,
       id: `ask-${project}-${part.slug}-${k + 1}`,
       html: (await renderMarkdown(q.body, { breaks: true, headingIds: false })).html,
@@ -95,15 +95,20 @@ type Props = {
   /** 회사별 페이지에서 요약 대신 놓는 한 문단 */
   angle?: string;
   angleField?: string;
+  /** 회사별 페이지에서 고른 질문. 비우면 본문의 질문을 모두 보여 줍니다. */
+  questions?: PartQuestion[];
   /** 시트에서 이전, 다음으로 이어 볼 묶음 이름 */
   group: string;
   /** 편집 모드에서 고칠 수 있는 자리의 앞부분(예: parts.0). 원본이 다른 페이지에서는 비워 둡니다. */
   field?: string;
 };
 
-export default function CaseStudy({ project, part, no, id = caseId(no), angle, angleField, group, field }: Props) {
-  const wide = part.media && isWide(part.media);
-  const media = part.media && <CaseMedia media={part.media} field={field} className={clsx(part.media.compare && s.plain, wide && s.wide)} />;
+export default function CaseStudy({ project, part, no, id = caseId(no), angle, angleField, questions, group, field }: Props) {
+  const [first] = part.media;
+  const wide = first && isWide(first);
+  const media = part.media.map((m, k) => (
+    <CaseMedia key={m.caption} media={m} field={field && `${field}.${k ? `pictures.${k - 1}` : 'media'}`} className={clsx((m.compare || m.spec) && s.plain, wide && !k && s.wide)} />
+  ));
   return (
     <section id={id} className={s.case} aria-labelledby={`${id}-title`}>
       <header className={s.head}>
@@ -118,11 +123,11 @@ export default function CaseStudy({ project, part, no, id = caseId(no), angle, a
           {lineBreaks(angle ?? part.teaser)}
         </p>
       </header>
-      {wide && media}
+      {wide && media[0]}
       <div className={s.body}>
         <CaseFlow steps={part.flow} field={field} className={s.flow} />
         <div className={s.side}>
-          {!wide && media}
+          {wide ? media.slice(1) : media}
           {part.numbers.length > 0 && (
             <dl className={s.numbers}>
               {part.numbers.map((n) => (
@@ -137,7 +142,7 @@ export default function CaseStudy({ project, part, no, id = caseId(no), angle, a
       </div>
       <div className={clsx(s.more, part.reads.length > 1 && s.stacked)}>
         <SketchFrame seed={`case-${project}-${part.slug}`} radius={18} className={s.frame} />
-        <Questions project={project} part={part} no={no} group={group} />
+        <Questions project={project} part={part} picked={questions ?? part.questions} no={no} group={group} />
         <div className={s.refs}>
           {part.reads.length > 0 && <h4 className={s.small}>관련 자료</h4>}
           <ReadCards cards={readCards(part.reads)} columns={part.reads.length > 1 ? 2 : 1} />

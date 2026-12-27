@@ -138,7 +138,7 @@ export default function ApplicationPage({ app }: { app: Application }) {
           <div key={g.cases[0].ref}>
             <ProjectIntro project={g.project} />
             {g.cases.map((c) => (
-              <CaseStudy key={c.ref} project={c.project.id} part={c.part} no={c.no} id={refId(c.ref)} angle={c.angle} group={`apply-${app.id}`} />
+              <CaseStudy key={c.ref} project={c.project.id} part={c.part} no={c.no} id={refId(c.ref)} angle={c.angle} questions={c.questions} group={`apply-${app.id}`} />
             ))}
           </div>
         ))}

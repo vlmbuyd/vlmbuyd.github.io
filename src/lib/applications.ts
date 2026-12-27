@@ -6,7 +6,7 @@ import { artFor } from './art';
 import { getApplications, getProjects, projectParts, type Application, type PartQuestion, type Project, type ProjectPart, type ProjectTalk } from './content';
 import { DOODLES } from './doodles';
 
-export type ResolvedCase = { no: string; ref: string; project: Project; part: ProjectPart; angle?: string; deep: PartQuestion[] };
+export type ResolvedCase = { no: string; ref: string; project: Project; part: ProjectPart; angle?: string; deep: PartQuestion[]; /** 회사 파일에서 고른 질문. 고르지 않은 사례에는 없습니다. */ questions?: PartQuestion[] };
 /** 같은 프로젝트의 사례를 이어서 묶은 것. 처음 보는 사람을 위해 묶음 앞에 프로젝트 소개를 둡니다. */
 export type CaseGroup = { project: Project; cases: ResolvedCase[] };
 
@@ -32,7 +32,7 @@ export function resolveApplication(app: Application) {
     const project = projectOf(id);
     const part = projectParts(project).parts.find((p) => p.slug === slug) ?? fail(app, `${c.ref} 사례가 없습니다.`);
     if (part.flow.length === 0) fail(app, `${c.ref} 사례에 생각의 흐름(flow)이 없습니다.`);
-    return { no: String(k + 1).padStart(2, '0'), ref: c.ref, project, part, angle: c.angle, deep: pickQuestions(part, c.deep ?? part.deep) };
+    return { no: String(k + 1).padStart(2, '0'), ref: c.ref, project, part, angle: c.angle, deep: pickQuestions(part, c.deep ?? part.deep), questions: c.deep && pickQuestions(part, c.deep) };
   });
 
   const groups: CaseGroup[] = [];

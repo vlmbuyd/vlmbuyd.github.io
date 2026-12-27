@@ -10,6 +10,7 @@ import matter from 'gray-matter';
 import type { z } from 'zod';
 import { activitySchema, applicationSchema, notebookSchema, openSourceSchema, postSchema, projectSchema, seriesSchema } from './schema';
 import GithubSlugger from 'github-slugger';
+import { parseSketch, type SketchSpec } from '@ds/visuals/spec';
 import { artFor } from './art';
 
 export type Entry<T> = { id: string; data: T; body: string };
@@ -291,6 +292,8 @@ type PartMeta = Project['data']['parts'][number];
 export type ProjectTalk = Project['data']['talks'][number];
 /** 본문의 질문 하나. slug 는 사례 페이지에서 그 질문의 주소, group 은 질문이 속한 묶음("### 선택한 이유")의 이름입니다. */
 export type PartQuestion = { slug: string; title: string; body: string; group?: string };
+/** 사례 카드에 놓는 화면이나 그림. 본문 그림을 가리키면 그 설계도(spec)를 함께 담습니다. */
+export type PartMedia = NonNullable<PartMeta['media']> & { spec?: SketchSpec };
 export type ProjectPart = {
   n: number;
   slug: string;
@@ -302,10 +305,21 @@ export type ProjectPart = {
   reads: PartRead[];
   numbers: PartMeta['numbers'];
   flow: PartMeta['flow'];
-  media?: PartMeta['media'];
+  media: PartMedia[];
   deep: string[];
   questions: PartQuestion[];
 };
+
+/** 카드가 가리킨 본문 그림을 찾습니다. 본문에서 그림 설명을 바꾸면 빌드가 멈추고 어느 카드를 고칠지 알려 줍니다. */
+function partMedia(media: PartMeta['media'][], body: string, title: string): PartMedia[] {
+  const specs = [...body.matchAll(/^```sketch\s*\n([\s\S]*?)^```/gm)].map((m) => parseSketch(m[1]).spec);
+  return media.flatMap((m) => {
+    if (!m?.sketch) return m ? [m] : [];
+    const spec = specs.find((x) => x?.caption === m.sketch);
+    if (!spec) throw new Error(`"${title}" 카드가 가리키는 본문 그림이 없습니다: ${m.sketch}`);
+    return [{ ...m, spec }];
+  });
+}
 
 /** 물음표로 끝나는 소제목(### 이나, 묶음 아래의 ####)과 그 아래 글을 떼어 냅니다. 코드 블록 안의 ### 은 제목으로 보지 않습니다. */
 function partQuestions(body: string): PartQuestion[] {
@@ -351,7 +365,7 @@ export function projectParts(project: Project): { intro: string; parts: ProjectP
       reads: meta?.reads ?? [],
       numbers: meta?.numbers ?? [],
       flow: meta?.flow ?? [],
-      media: meta?.media,
+      media: meta ? partMedia([meta.media, ...meta.pictures], body, title) : [],
       deep: meta?.deep ?? [],
       questions: partQuestions(body),
     };

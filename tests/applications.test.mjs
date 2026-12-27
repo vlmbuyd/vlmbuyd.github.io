@@ -40,7 +40,9 @@ test('사례의 질문은 본문에 있는 제목만 가리킨다', () => {
 test('사례는 문제에서 시작해 결과로 끝난다', () => {
   for (const c of availableCases()) {
     assert.equal(c.flow[0].step, '문제', c.ref);
-    assert.equal(c.flow.at(-1).step, '결과', c.ref);
+    // 결과를 보고 정한 일이 있으면 그 뒤에 '다음 결정' 한 줄만 더 붙습니다.
+    const last = c.flow.at(-1).step === '다음 결정' ? c.flow.at(-2) : c.flow.at(-1);
+    assert.equal(last.step, '결과', c.ref);
     assert.ok(c.questions.length > 0, c.ref);
   }
 });

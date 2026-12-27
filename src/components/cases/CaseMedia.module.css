@@ -12,6 +12,12 @@
 .screen {
   box-shadow: none;
 }
+/* 본문 그림은 둘레에 여백을 품고 있어, 좁은 화면에서는 칸 끝까지 넓혀 글자를 키웁니다. */
+@media (max-width: 600px) {
+  .sketch {
+    margin-inline: calc(var(--space-4) * -1);
+  }
+}
 .still {
   display: block;
   width: 100%;

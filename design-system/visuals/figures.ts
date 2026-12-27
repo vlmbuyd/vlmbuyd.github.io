@@ -1,5 +1,5 @@
 /**
- * 본문 그림 가운데 장면이 정해진 종류의 배치: 퍼널, 사람 깔때기, 판단 흐름, 주고받기, 트리, 쌓기, 범위.
+ * 본문 그림 가운데 장면이 정해진 종류의 배치: 퍼널, 사람 깔때기, 판단 흐름, 주고받기, 트리, 쌓기, 폴더, 범위.
  * 조각(scene.ts)만 놓고, 연필 결과 색은 sketch.ts 의 renderScene 이 입힙니다.
  * 사람은 얼굴 없이 머리와 어깨만 그립니다(rules/illustration.md 의 childish).
  */
@@ -594,6 +594,45 @@ function layoutRange(spec: Of<'range'>, s: Scene) {
   s.height = y + BODY + PAD + 4;
 }
 
+/** 폴더 두 벌을 나란히 놓고, 바뀌는 파일만 칠합니다. 칠한 자리가 흩어졌는지 모였는지가 먼저 보입니다. */
+function layoutFolders(spec: Of<'folders'>, s: Scene) {
+  const gap = 28;
+  const colW = (W - 2 * PAD - gap) / 2;
+  const rowH = BODY + 16;
+  const titles = spec.columns.map((c, i) => textItem(c.title, { size: LABEL, weight: 600, maxW: colW, x: PAD + colW / 2 + i * (colW + gap), y: PAD }));
+  const top = PAD + Math.max(...titles.map((t) => t.h)) + 14;
+  s.texts.push(...titles);
+  const bottoms = spec.columns.map((c, i) => {
+    const x = PAD + i * (colW + gap);
+    let y = top;
+    c.folders.forEach((d, k) => {
+      const h = 12 + BODY + 10 + d.files.length * rowH + 8;
+      const id = `g${i}-${k}`;
+      s.boxes.push({ id, x, y, w: colW, h, fill: 'paper', round: 10 });
+      s.texts.push(textItem(d.name, { size: BODY, weight: 600, maxW: colW - 28, anchor: 'start', x: x + 14, y: y + 12, inside: id }));
+      d.files.forEach((raw, n) => {
+        const hot = raw.endsWith('*');
+        const fy = y + 12 + BODY + 8 + n * rowH;
+        const file: BoxItem = { id: `${id}-${n}`, x: x + 12, y: fy, w: colW - 24, h: rowH - 4, fill: hot ? 'tint' : 'none', round: 7, w0: 0.7, accent: hot };
+        // 그대로인 파일은 테두리 없이 글자만 두어, 바뀌는 파일만 눈에 들어오게 합니다.
+        if (hot) s.boxes.push(file);
+        s.texts.push(textItem(hot ? raw.slice(0, -1) : raw, { size: BODY, tone: hot ? 'ink' : 'muted', maxW: file.w - 16, anchor: 'start', x: file.x + 10, y: fy + 6, inside: hot ? file.id : id }));
+      });
+      y += h + 10;
+    });
+    return y - 10;
+  });
+  const end = Math.max(...bottoms);
+  let bottom = end;
+  spec.columns.forEach((c, i) => {
+    if (!c.note) return;
+    const t = textItem(c.note, { size: HAND, font: 'hand', tone: 'accent', maxW: colW - 20, x: PAD + colW / 2 + i * (colW + gap), y: end + 14 });
+    s.texts.push(t);
+    bottom = Math.max(bottom, t.y + t.h);
+  });
+  s.height = bottom + PAD;
+}
+
 /** 여기서 그리는 종류면 그리고 true 를 돌려줍니다. */
 export function drawFigure(spec: SketchSpec, s: Scene): boolean {
   switch (spec.kind) {
@@ -614,6 +653,9 @@ export function drawFigure(spec: SketchSpec, s: Scene): boolean {
       return true;
     case 'stacks':
       layoutStacks(spec, s);
+      return true;
+    case 'folders':
+      layoutFolders(spec, s);
       return true;
     case 'range':
       layoutRange(spec, s);

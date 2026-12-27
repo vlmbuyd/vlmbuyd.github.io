@@ -19,13 +19,13 @@ import s from './paper.module.css';
 type Resolved = ReturnType<typeof resolveApplication>;
 
 /** 영상은 첫 장면으로 바꾸고, 사례 옆에 이미 놓은 그림(shown)은 다시 싣지 않습니다. */
-const stills = (html: string, shown?: string) =>
+const stills = (html: string, shown: string[]) =>
   html
     .replace(/<video\b[^>]*>(?:[\s\S]*?<\/video>)?/g, (tag) => {
       const attr = (name: string) => new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1] ?? '';
       return `<img src="${attr('poster')}" alt="${attr('aria-label')}" width="${attr('width')}" height="${attr('height')}" />`;
     })
-    .replace(/<figure\b[^>]*>(?:(?!<\/figure>)[\s\S])*<\/figure>/g, (figure) => (shown && figure.includes(`src="${shown}"`) ? '' : figure));
+    .replace(/<figure\b[^>]*>(?:(?!<\/figure>)[\s\S])*<\/figure>/g, (figure) => (shown.some((x) => figure.includes(x)) ? '' : figure));
 
 export function WebLink({ path, children }: { path: string; children: string }) {
   const url = SITE.url + path;
@@ -120,9 +120,10 @@ export function Cards({ cards }: { cards: ReadCard[] }) {
 
 export async function PaperCase({ project, part, no, angle, deep }: { project: string; part: ProjectPart; no: string; angle?: string; deep: PartQuestion[] }) {
   const url = `${SITE.url}/projects/${project}/${part.slug}/`;
-  const { media } = part;
-  const wide = media && isWide(media);
-  const answers = await Promise.all(deep.map(async (q) => ({ ...q, html: stills((await renderMarkdown(q.body, { breaks: true, headingIds: false })).html, media?.src?.replace(/\.mp4$/, '.webp')) })));
+  const wide = part.media[0] && isWide(part.media[0]);
+  const side = wide ? part.media.slice(1) : part.media;
+  const shown = part.media.flatMap((m) => (m.src ? `src="${m.src.replace(/\.mp4$/, '.webp')}"` : m.spec ? `<figcaption>${m.caption}</figcaption>` : []));
+  const answers = await Promise.all(deep.map(async (q) => ({ ...q, html: stills((await renderMarkdown(q.body, { breaks: true, headingIds: false })).html, shown) })));
   return (
     <section id={`paper-${no}`} className={s.sheet}>
       <div className={s.glance}>
@@ -131,11 +132,13 @@ export async function PaperCase({ project, part, no, angle, deep }: { project: s
         </p>
         <h2 className={s.caseTitle}>{part.title}</h2>
         <p className={s.lead}>{lineBreaks(angle ?? part.teaser)}</p>
-        {media && wide && <CaseMedia media={media} paper className={s.wide} />}
+        {wide && <CaseMedia media={part.media[0]} paper className={s.wide} />}
         <div className={s.cols}>
           <CaseFlow steps={part.flow} className={s.flow} />
           <div className={s.side}>
-            {media && !wide && <CaseMedia media={media} paper />}
+            {side.map((m) => (
+              <CaseMedia key={m.caption} media={m} paper />
+            ))}
             {part.numbers.length > 0 && (
               <dl className={s.numbers}>
                 {part.numbers.map((n) => (

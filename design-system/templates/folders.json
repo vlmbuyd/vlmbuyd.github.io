@@ -1,0 +1,45 @@
+{
+  "kind": "folders",
+  "caption": "고칠 일이 하나 생겼을 때 바뀌는 파일만 칠했습니다.",
+  "columns": [
+    {
+      "title": "파일 유형별",
+      "folders": [
+        {
+          "name": "components",
+          "files": [
+            "Card.tsx*",
+            "Button.tsx"
+          ]
+        },
+        {
+          "name": "hooks",
+          "files": [
+            "useCard.ts*",
+            "useAuth.ts"
+          ]
+        }
+      ],
+      "note": "여러 폴더를 오가요"
+    },
+    {
+      "title": "바뀌는 이유별",
+      "folders": [
+        {
+          "name": "Card",
+          "files": [
+            "ui*",
+            "model*"
+          ]
+        },
+        {
+          "name": "shared",
+          "files": [
+            "Button.tsx"
+          ]
+        }
+      ],
+      "note": "한 폴더에서 끝나요"
+    }
+  ]
+}

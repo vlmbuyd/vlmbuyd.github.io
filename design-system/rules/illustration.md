@@ -24,7 +24,7 @@ AI는 SVG나 이미지 파일을 직접 그리지 않습니다. 색 코드도 �
 | 그림 | 무엇을 | 틀 |
 | --- | --- | --- |
 | 썸네일 | 글의 핵심 생각 하나를 사물이나 장면 비유로. 글마다 새로 그립니다. | [templates/thumbnail.json](../templates/thumbnail.json) |
-| 본문 그림 | 글만으로 머릿속에 그리기 어려운 흐름, 층, 비교, 반복, 관계, 수치. 문단 하나에 그림 하나. | [flow](../templates/flow.json), [layers](../templates/layers.json), [compare](../templates/compare.json), [cycle](../templates/cycle.json), [graph](../templates/graph.json), [bars](../templates/bars.json), [funnel](../templates/funnel.json), [crowd](../templates/crowd.json), [decision](../templates/decision.json), [sequence](../templates/sequence.json), [trees](../templates/trees.json), [stacks](../templates/stacks.json), [range](../templates/range.json) |
+| 본문 그림 | 글만으로 머릿속에 그리기 어려운 흐름, 층, 비교, 반복, 관계, 수치. 문단 하나에 그림 하나. | [flow](../templates/flow.json), [layers](../templates/layers.json), [compare](../templates/compare.json), [cycle](../templates/cycle.json), [graph](../templates/graph.json), [bars](../templates/bars.json), [funnel](../templates/funnel.json), [crowd](../templates/crowd.json), [decision](../templates/decision.json), [sequence](../templates/sequence.json), [trees](../templates/trees.json), [stacks](../templates/stacks.json), [folders](../templates/folders.json), [range](../templates/range.json) |
 | 활동 그림 | 그 활동을 떠올리게 하는 장소나 사물 하나. 공식 로고가 있으면 로고를 연필 톤으로 다시 그린 것을 씁니다. | [templates/activity.json](../templates/activity.json) |
 
 틀은 구조를 보여 주는 뼈대입니다. 틀의 획이나 글자를 그대로 내지 않고, 글의 내용으로 새로 채웁니다.
@@ -97,6 +97,7 @@ AI는 SVG나 이미지 파일을 직접 그리지 않습니다. 색 코드도 �
   | sequence | 누가 누구에게 무엇을 보내는지 시간 순서로 (네트워크 요청과 응답, 핸드셰이크) |
   | trees | 트리와 트리가 바뀌는 모습 (가상 DOM 비교, 컴포넌트 트리) |
   | stacks | 한 칸을 열면 다음 묶음이 나오는 구조 (폴더 계층, 레이어와 슬라이스) |
+  | folders | 폴더마다 바뀌는 파일을 견주기 (흩어진 수정과 한 폴더에서 끝나는 수정) |
   | range | 사람마다 다른 범위와 원하는 지점 (의견 차이, 허용 범위) |
 
 - 화면 캡처, 사진, 손그림 원본, 출처를 밝힌 대표 그림은 그대로 둡니다. 도형과 글자로만 된 그림(퍼널, 순서도, 구조도)을 이 틀로 다시 그리고, 숫자와 이름은 원본 그대로 옮깁니다.

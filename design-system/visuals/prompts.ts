@@ -217,6 +217,8 @@ trees: { "kind": "trees", "rows": [ { "label": "단계 이름", "trees": [ { "ti
   트리는 괄호로 적습니다. 이름이 없으면 o, 바뀐 마디는 뒤에 *, 비워 둘 마디는 뒤에 ?. 한 줄에 셋, 두 줄까지.
 stacks: { "kind": "stacks", "stacks": [ { "title": "Layers", "items": ["app", "entities"], "open": "entities", "gone": [] } ] }
   2~3묶음. open 은 다음 묶음으로 열리는 칸, gone 은 지금 쓰지 않는 칸.
+folders: { "kind": "folders", "columns": [ { "title": "흩어진 구조", "folders": [ { "name": "hooks", "files": ["useCard.ts*", "useAuth.ts"] } ], "note": "손글씨 메모" }, { "title": "모은 구조", "folders": [ { "name": "Card", "files": ["ui*", "model*"] } ] } ] }
+  두 칸을 나란히. 바뀌는 파일은 뒤에 *. 한 칸에 폴더 5개, 폴더마다 파일 6개까지.
 range: { "kind": "range", "ticks": [0, 50, 100], "rows": [ { "label": "이름", "from": 10, "to": 50, "best": 50 } ], "mark": { "at": 50, "label": "손글씨" }, "bestLabel": "가장 원하는 지점", "rangeLabel": "수용 가능 범위" }
 
 ## 예시

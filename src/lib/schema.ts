@@ -107,12 +107,15 @@ export const notebookSchema = z.object({
 const caseMedia = z.object({
   src: z.string().optional(),
   alt: z.string().optional(),
-  caption: z.string(),
+  caption: z.string().optional(),
+  /** 본문의 ```sketch 그림을 그대로 가져옵니다. 그 그림의 caption 을 적습니다. 그림을 두 번 적지 않으려는 자리입니다. */
+  sketch: z.string().optional(),
   /** 그림 대신 앞뒤 비율을 단계마다 견주는 막대. 숫자는 백분율입니다. */
   compare: z
     .object({ before: z.string(), after: z.string(), rows: z.array(z.object({ label: z.string(), before: z.number(), after: z.number() })) })
     .optional(),
-}).refine((m) => (m.src ? !!m.alt && !m.compare : !!m.compare), '그림(src, alt)과 막대(compare) 가운데 하나만 적어 주세요.');
+}).refine((m) => [m.src, m.compare, m.sketch].filter(Boolean).length === 1 && (!m.src || !!m.alt) && (!!m.sketch || !!m.caption), '그림(src, alt), 막대(compare), 본문 그림(sketch) 가운데 하나만 적고, 그림과 막대에는 설명(caption)을 적어 주세요.')
+  .transform((m) => ({ ...m, caption: m.caption ?? m.sketch! }));
 
 /**
  * 문제에서 결과까지 생각이 흘러간 순서 한 줄.
@@ -295,6 +298,8 @@ export const projectSchema = z.object({
         numbers: z.array(z.object({ value: z.string(), label: z.string() })).max(2).default([]),
         flow: z.array(flowStep).default([]),
         media: caseMedia.optional(),
+        /** media 아래에 이어 놓는 그림. 사례 하나에 둘까지만 둡니다. */
+        pictures: z.array(caseMedia).max(1, '사례 카드의 그림은 media 까지 두 장이면 충분합니다.').default([]),
         /** PDF 에 함께 실을 질문. 본문의 "#### 질문?" 을 그대로 적습니다. 나머지 질문은 웹에서만 봅니다. */
         deep: z.array(z.string()).default([]),
         reads: z

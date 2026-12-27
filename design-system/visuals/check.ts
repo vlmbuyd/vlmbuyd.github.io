@@ -126,6 +126,16 @@ function specTexts(spec: SketchSpec): [string, string][] {
         k.items.forEach((it) => add(`${k.title} 칸`, it));
       });
       break;
+    case 'folders':
+      spec.columns.forEach((c, i) => {
+        add(`칸 ${i + 1} 제목`, c.title);
+        add(`칸 ${i + 1} 메모`, c.note);
+        c.folders.forEach((d) => {
+          add('폴더 이름', d.name);
+          d.files.forEach((it) => add(`${d.name} 파일`, it));
+        });
+      });
+      break;
     case 'range':
       spec.rows.forEach((r, i) => add(`줄 ${i + 1} 이름`, r.label));
       add('만나는 자리', spec.mark?.label);

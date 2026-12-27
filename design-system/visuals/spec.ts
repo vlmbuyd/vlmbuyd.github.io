@@ -189,6 +189,22 @@ export const stacksSchema = z.object({
     .max(3),
 });
 
+/** 폴더 속 파일을 나란히 펼쳐, 고칠 일이 하나 생겼을 때 어느 파일이 바뀌는지 견줍니다. 바뀌는 파일은 뒤에 * 를 붙입니다. */
+export const foldersSchema = z.object({
+  kind: z.literal('folders'),
+  ...common,
+  columns: z
+    .array(
+      z.object({
+        id: z.string().optional(),
+        title: text,
+        folders: z.array(z.object({ name: z.string().trim().min(1).max(30), files: z.array(z.string().trim().min(1).max(32)).min(1).max(6) })).min(1).max(5),
+        note,
+      }),
+    )
+    .length(2, '폴더 비교는 두 칸으로 나란히 놓아요.'),
+});
+
 /** 사람마다 받아들일 수 있는 범위와 가장 원하는 지점 */
 export const rangeSchema = z.object({
   kind: z.literal('range'),
@@ -214,6 +230,7 @@ export const sketchSchema = z.discriminatedUnion('kind', [
   sequenceSchema,
   treesSchema,
   stacksSchema,
+  foldersSchema,
   rangeSchema,
 ]);
 
@@ -233,6 +250,7 @@ export const SKETCH_KINDS: Record<SketchKind, string> = {
   sequence: '누가 누구에게 무엇을 보내는지 시간 순서로 (네트워크 요청과 응답, 핸드셰이크)',
   trees: '트리와 트리가 바뀌는 모습 (가상 DOM 비교, 컴포넌트 트리)',
   stacks: '한 칸을 열면 다음 묶음이 나오는 구조 (폴더 계층, 레이어와 슬라이스)',
+  folders: '폴더마다 바뀌는 파일을 견주기 (흩어진 수정과 한 폴더에서 끝나는 수정)',
   range: '사람마다 다른 범위와 원하는 지점 (의견 차이, 허용 범위)',
 };
 

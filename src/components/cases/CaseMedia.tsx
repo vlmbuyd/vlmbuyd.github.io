@@ -2,11 +2,12 @@
 import clsx from 'clsx';
 import Screen from '@/components/Screen';
 import { vars } from '@/lib/css';
-import type { ProjectPart } from '@/lib/content';
+import { sketchSvg } from '@ds/visuals/sketch';
+import type { PartMedia } from '@/lib/content';
 import { photoSize } from '@/lib/markdown';
 import s from './CaseMedia.module.css';
 
-type Media = NonNullable<ProjectPart['media']>;
+type Media = PartMedia;
 
 /** 흐름도처럼 가로로 긴 그림은 옆 칸에 두면 글자를 읽을 수 없어, 위에 넓게 놓습니다. */
 export function isWide({ src }: Media) {
@@ -54,18 +55,19 @@ function Compare({ data, title }: { data: NonNullable<Media['compare']>; title: 
 }
 
 export default function CaseMedia({ media, field, paper, className }: { media: Media; field?: string; paper?: boolean; className?: string }) {
-  const { src, alt = '', compare, caption } = media;
+  const { src, alt = '', compare, caption, spec } = media;
   const video = src?.endsWith('.mp4');
   const still = video ? src!.replace(/\.mp4$/, '.webp') : src;
   return (
     <figure className={clsx(s.media, className)}>
+      {spec && <div className={s.sketch} dangerouslySetInnerHTML={{ __html: sketchSvg(spec) }} />}
       {compare && <Compare data={compare} title={caption} />}
       {src && video && !paper && <Screen src={src} alt={alt} className={s.screen} />}
       {src && (!video || paper) && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={still} alt={alt} {...photoSize(still!)} loading={paper ? 'eager' : 'lazy'} decoding="async" className={s.still} />
       )}
-      <figcaption data-page-field={field && `${field}.media.caption`}>{caption}</figcaption>
+      <figcaption data-page-field={field && !spec && `${field}.caption`}>{caption}</figcaption>
     </figure>
   );
 }
