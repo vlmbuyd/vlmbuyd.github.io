@@ -26,7 +26,6 @@ test('근거 없는 숫자, 전화번호, 쓰지 않기로 한 부호를 막는�
   const broken = (change) => checkText('x', change(structuredClone(data))).errors.join('\n');
   assert.match(broken((d) => ((d.fit[0].answer = '사용자 4,000명이 썼습니다.'), d)), /4,000명/);
   assert.match(broken((d) => ((d.cases[0].angle = '첫 문서까지 연 사용자가 26%에서 31%로 늘었습니다.'), d)), /31%/);
-  assert.match(broken((d) => ((d.more[1].numbers[0].value = '3,216명'), d)), /more falling/, '다른 프로젝트의 숫자');
   assert.match(broken((d) => ((d.headline = '연락처 010-0000-0000'), d)), /전화번호/);
   assert.match(broken((d) => ((d.intro[0].body = '설계 — 구현'), d)), /줄표/);
   assert.match(broken((d) => ((d.headline = 'Knot를 만들었습니다'), d)), /소문자/);
@@ -42,7 +41,7 @@ test('사례는 문제에서 시작해 결과로 끝난다', () => {
   for (const c of availableCases()) {
     assert.equal(c.flow[0].step, '문제', c.ref);
     assert.equal(c.flow.at(-1).step, '결과', c.ref);
-    assert.ok(c.numbers.length > 0 && c.questions.length > 0, c.ref);
+    assert.ok(c.questions.length > 0, c.ref);
   }
 });
 

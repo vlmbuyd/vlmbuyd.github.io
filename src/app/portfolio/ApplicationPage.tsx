@@ -36,7 +36,7 @@ export default function ApplicationPage({ app }: { app: Application }) {
         <div>
           <p className={s.who}>
             <strong>{SITE.name}</strong>
-            <span>{d.company ? `${d.company} ${d.position ?? ''} 지원` : SITE.role}</span>
+            <span>{d.company ? `${d.company} ${d.position ?? ''} 지원` : (d.position ?? SITE.role)}</span>
           </p>
           <h1 className={s.headline}>
             {/* 이름만 다음 줄로 떨어지거나 구절 가운데서 끊기지 않게 구절마다 묶습니다. */}
@@ -170,27 +170,32 @@ export default function ApplicationPage({ app }: { app: Application }) {
             {more.map((m) => (
               <li key={m.ref}>
                 {m.project.data.cover && !m.project.data.cover.endsWith('.mp4') && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={m.project.data.cover} alt="" {...photoSize(m.project.data.cover)} loading="lazy" decoding="async" />
+                  <Link href={`/projects/${m.ref}`} tabIndex={-1} aria-hidden="true" data-ph="portfolio_project">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={m.project.data.cover} alt="" {...photoSize(m.project.data.cover)} loading="lazy" decoding="async" />
+                  </Link>
                 )}
                 <div>
-                  <p className={s.moreName}>{m.project.data.title}</p>
-                  <h3>{m.title}</h3>
-                  <ul className={s.points}>
-                    {m.points.map((x) => (
-                      <li key={x}>{x}</li>
+                  <h3>
+                    <Link href={`/projects/${m.ref}`} data-ph="portfolio_project">
+                      {m.project.data.title}
+                    </Link>
+                  </h3>
+                  <div className={s.moreBody}>
+                    {m.project.data.summary.split('\n').map((x) => (
+                      <p key={x}>{x}</p>
                     ))}
-                  </ul>
+                  </div>
                   <dl className={s.numbers}>
-                    {m.numbers.map((n) => (
+                    {m.project.data.numbers.map((n) => (
                       <div key={n.label}>
                         <dt>{n.label}</dt>
                         <dd>{n.value}</dd>
                       </div>
                     ))}
                   </dl>
-                  <Link href={`/projects/${m.ref}`} className="arrow-link">
-                    프로젝트 페이지 보기 <span className="arrow">→</span>
+                  <Link href={`/projects/${m.ref}`} className="arrow-link" data-ph="portfolio_project">
+                    화면과 고민한 내용 보기 <span className="arrow">→</span>
                   </Link>
                 </div>
               </li>

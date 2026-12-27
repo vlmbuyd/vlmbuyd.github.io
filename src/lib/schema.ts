@@ -163,7 +163,10 @@ const talk = z.object({
 export const projectSchema = z.object({
   title: z.string(),
   tagline: z.string(),
+  /** 서비스와 맡은 일을 짧게. 이력서와 회사별 페이지의 '이전 프로젝트'에도 같은 글이 나옵니다. */
   summary: z.string(),
+  /** 대표 숫자. 회사별 페이지의 '이전 프로젝트'에 함께 나옵니다. */
+  numbers: z.array(z.object({ value: z.string(), label: z.string() })).max(3).default([]),
   period: z.string(),
   /** 정렬용 시작일 */
   start: z.coerce.date(),
@@ -189,6 +192,10 @@ export const projectSchema = z.object({
   cover: z.string().optional(),
   /** 카드에서 화면을 보여 줄 틀. browser: 웹, phone: 모바일, app: 데스크톱 앱 */
   frame: z.enum(['browser', 'phone', 'app', 'bare']).default('browser'),
+  /** 왜 만들었는지. 서비스를 쓰는 사람마다 겪던 불편을 나란히 적습니다. */
+  background: z.object({ note: z.string().optional(), items: z.array(z.object({ title: z.string(), body: z.string() })).min(1).max(3) }).optional(),
+  /** 휴대폰 화면 묶음 위에 적는, 서비스로 무엇을 할 수 있는지 한두 문장 */
+  screensNote: z.string().optional(),
   /** 상세 페이지에 함께 보여 줄 화면들 */
   shots: z
     .array(
@@ -196,7 +203,7 @@ export const projectSchema = z.object({
         src: z.string(),
         alt: z.string(),
         caption: z.string().optional(),
-        /** title 과 body 를 적으면 화면마다 설명을 곁들인 안내(ScreenTour)로 보여 줍니다. */
+        /** title 과 body 를 적으면 화면마다 설명을 곁들인 안내(ScreenTour)로 보여 줍니다. frame 이 phone 이면 한 줄로 나란히 놓습니다(PhoneScreens). */
         title: z.string().optional(),
         body: z.string().optional(),
         /** 이 기능을 쓰는 순서. `Tab` 처럼 감싼 말은 키보드 키로 그립니다. */
@@ -296,7 +303,7 @@ export const applicationSchema = z.object({
   moreTitle: z.string().default('다른 프로젝트'),
   /** 사례로 풀지 않고 짧게 소개할 프로젝트. ref 는 content/projects 의 파일 이름입니다. */
   more: z
-    .array(z.object({ ref: z.string(), title: z.string(), points: z.array(z.string()).min(1), numbers: z.array(z.object({ value: z.string(), label: z.string() })).max(3).default([]) }))
+    .array(z.object({ ref: z.string() }).strict())
     .default([]),
   /** 발표와 글. 카드 한 장씩으로 놓입니다. 블로그 글이면 그림을 글에서 가져오므로 art 와 kind 를 비워 둡니다. */
   shares: z

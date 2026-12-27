@@ -7,6 +7,7 @@ import Thumbnail from '@/components/Thumbnail';
 import TeamManagerArt from '@/components/TeamManagerArt';
 import PluckLine from '@/components/PluckLine';
 import ShotDeck from '@/components/ShotDeck';
+import PhoneScreens from '@/components/PhoneScreens';
 import ScreenTour, { ProseWithScreens } from '@/components/ScreenTour';
 import SectionHead from '@/components/SectionHead';
 import CaseRail from '@/components/cases/CaseRail';
@@ -55,7 +56,10 @@ export default async function ProjectPage({ params }: Params) {
   const demos = d.features.length > 0 && d.features.every((f) => f.src);
 
   // 화면마다 설명을 적어 둔 프로젝트는 더미로 겹치지 않고, 큰 영상과 설명을 차례로 놓습니다.
-  const tour = shots.length > 0 && shots.every((x) => x.title && x.body);
+  const told = shots.length > 0 && shots.every((x) => x.title && x.body);
+  // 휴대폰 화면은 한 줄에 나란히 놓아, 어떤 화면이 있는 서비스인지 먼저 보여 줍니다.
+  const phones = told && d.frame === 'phone';
+  const tour = told && !phones;
 
   return (
     <article>
@@ -159,6 +163,27 @@ export default async function ProjectPage({ params }: Params) {
         </aside>
       </section>
 
+      {d.background && (
+        <section className={clsx('wrap', s.section)} aria-labelledby="background-title">
+          <SectionHead id="background-title" eyebrow="Why" title="왜 만들었나요" note={d.background.note && <span data-page-field="background.note">{lineBreaks(d.background.note)}</span>} className={s.blockHead} />
+          <dl className={s.background}>
+            {d.background.items.map((x, k) => (
+              <div key={x.title}>
+                <dt data-page-field={`background.items.${k}.title`}>{x.title}</dt>
+                <dd data-page-field={`background.items.${k}.body`}>{lineBreaks(x.body)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
+      {phones && (
+        <section className={clsx('wrap', s.section)} aria-labelledby="screens-title">
+          <SectionHead id="screens-title" eyebrow="Screens" title="이런 화면이 있습니다" note={d.screensNote && <span data-page-field="screensNote">{lineBreaks(d.screensNote)}</span>} className={s.blockHead} />
+          <PhoneScreens shots={shots} name={d.title} />
+        </section>
+      )}
+
       {d.features.length > 0 && (
         <div className="wrap">
           {demos ? <FeatureScreens features={d.features} field="features" /> : <ul className={s.features}>
@@ -201,7 +226,7 @@ export default async function ProjectPage({ params }: Params) {
       )}
 
 
-      {shots.length > 0 && !demos && (
+      {shots.length > 0 && !demos && !phones && (
         <section className={clsx('wrap', s.section)} aria-label="실제 화면">
           <SectionHead
             eyebrow="Screens"
@@ -295,7 +320,7 @@ export default async function ProjectPage({ params }: Params) {
 
       {body && (
         <section className={clsx('wrap', s.section)}>
-          <SectionHead eyebrow="Details" title="더 자세히" className={s.blockHead} />
+          <SectionHead eyebrow={phones ? 'What I did' : 'Details'} title={phones ? '맡은 일과 고민한 것' : '더 자세히'} className={s.blockHead} />
           <ProseWithScreens html={body} frame={d.frame} />
         </section>
       )}

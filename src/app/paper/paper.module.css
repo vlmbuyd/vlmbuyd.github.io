@@ -405,6 +405,7 @@
   margin-top: 7mm;
 }
 .qaGroup {
+  break-after: avoid;
   margin-bottom: 0.6mm;
   color: var(--accent-strong);
   font-size: 9pt;
@@ -552,7 +553,13 @@
   border: 1px solid var(--line-strong);
   border-radius: 8px;
 }
-.moreName {
+.moreText {
+  margin-bottom: 1.5mm;
+  line-height: 1.65;
+}
+.moreLink {
+  display: inline-block;
+  margin-top: 2mm;
   font-weight: 600;
 }
 .more h3 {

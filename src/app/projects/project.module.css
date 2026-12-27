@@ -486,6 +486,25 @@
 .blockHead {
   margin-bottom: 40px;
 }
+.background {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-6) clamp(32px, 5vw, 64px);
+  margin: 0;
+}
+.background dt {
+  color: var(--accent-strong);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.background dd {
+  margin: var(--space-2) 0 0;
+  font-size: 18px;
+  line-height: 1.7;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+}
 
 /* 기능 설명 위에 실제 화면을 둘 때 */
 /* 문제 해결 과정 */

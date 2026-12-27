@@ -39,7 +39,6 @@ export function checkText(id, data) {
     ...data.intro.flatMap((x, i) => [x.title, x.body].map((t) => [`intro ${i + 1}`, t])),
     ...data.fit.map((x, i) => [`fit ${i + 1}`, `${x.title}\n${x.answer}`]),
     ...data.cases.map((x) => [`cases ${x.ref}`, x.angle ?? '']),
-    ...data.more.flatMap((x) => [x.title, ...x.points, ...x.numbers.flatMap((n) => [n.value, n.label])].map((t) => [`more ${x.ref}`, t])),
     ...data.shares.flatMap((x) => [[`shares ${x.title}`, x.title], [`shares ${x.title}`, x.body]]),
   ];
 
@@ -53,12 +52,10 @@ export function checkText(id, data) {
 
   // 숫자는 프로젝트 파일에 있는 것만 씁니다. 회사마다 숫자가 달라지면 면접에서 설명할 수 없습니다.
   const refs = [...new Set([...data.cases.map((c) => c.ref.split('/')[0]), ...data.more.map((m) => m.ref)])];
-  const projects = Object.fromEntries(refs.map((r) => [r, fs.readFileSync(`${root}content/projects/${r}.md`, 'utf8')]));
-  const allProjects = Object.values(projects).join('\n');
+  const allProjects = refs.map((r) => fs.readFileSync(`${root}content/projects/${r}.md`, 'utf8')).join('\n');
   const everywhere = () => allProjects + read('content/activities') + read('content/posts/article');
   for (const [at, text] of mine) {
-    const ref = /^more (.+)$/.exec(at)?.[1];
-    const source = at.startsWith('shares') ? everywhere() : ref ? projects[ref] : allProjects;
+    const source = at.startsWith('shares') ? everywhere() : allProjects;
     for (const f of figures(text)) if (!hasFigure(source, f)) errors.push(`${at}: "${f.all}" 이(가) 프로젝트 파일에 없습니다. 근거를 먼저 content/projects 에 적습니다.`);
   }
 

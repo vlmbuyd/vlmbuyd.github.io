@@ -135,14 +135,16 @@ export async function PaperCase({ project, part, no, angle, deep }: { project: s
           <CaseFlow steps={part.flow} className={s.flow} />
           <div className={s.side}>
             {media && !wide && <CaseMedia media={media} paper />}
-            <dl className={s.numbers}>
-              {part.numbers.map((n) => (
-                <div key={n.label}>
-                  <dt>{n.label}</dt>
-                  <dd>{n.value}</dd>
-                </div>
-              ))}
-            </dl>
+            {part.numbers.length > 0 && (
+              <dl className={s.numbers}>
+                {part.numbers.map((n) => (
+                  <div key={n.label}>
+                    <dt>{n.label}</dt>
+                    <dd>{n.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
           </div>
         </div>
       </div>
@@ -209,7 +211,7 @@ export function ApplicationCover({ app, fit, cases, path }: { app: Application; 
       <div className={s.top}>
         <div>
           <p className={s.who}>
-            <strong>{SITE.name}</strong> {d.company ? `${d.company} ${d.position ?? ''} 지원` : SITE.role}
+            <strong>{SITE.name}</strong> {d.company ? `${d.company} ${d.position ?? ''} 지원` : (d.position ?? SITE.role)}
           </p>
           <h1 className={s.headline}>
             {phrases(d.headline).map((x) => (
@@ -298,23 +300,27 @@ export function More({ items, title }: { items: Resolved['more']; title: string 
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {cover && <img src={cover} alt="" {...photoSize(cover)} />}
               <div>
-                <p className={s.moreName}>
+                <h3>
                   <a href={`${SITE.url}/projects/${m.ref}/`}>{m.project.data.title}</a>
-                </p>
-                <h3>{m.title}</h3>
-                <ul className={s.plainList}>
-                  {m.points.map((x) => (
-                    <li key={x}>{x}</li>
-                  ))}
-                </ul>
+                </h3>
+                {m.project.data.summary.split('\n').map((x) => (
+                  <p key={x} className={s.moreText}>
+                    {x}
+                  </p>
+                ))}
                 <dl className={s.numbers}>
-                  {m.numbers.map((n) => (
+                  {m.project.data.numbers.map((n) => (
                     <div key={n.label}>
                       <dt>{n.label}</dt>
                       <dd>{n.value}</dd>
                     </div>
                   ))}
                 </dl>
+                <p>
+                  <a href={`${SITE.url}/projects/${m.ref}/`} className={s.moreLink}>
+                    웹에서 화면과 고민한 내용 보기
+                  </a>
+                </p>
               </div>
             </li>
           );
