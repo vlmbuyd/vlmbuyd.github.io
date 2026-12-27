@@ -266,10 +266,10 @@ export default async function ProjectPage({ params }: Params) {
             <h2 id="cases-title">{COUNT[cases.length] ?? cases.length} 가지 문제를 이렇게 풀었습니다</h2>
             <p>제목을 누르면 그 사례로 바로 이동합니다.</p>
           </header>
-          <CaseIndex items={cases.map((p) => ({ no: p.slug, title: p.title }))} />
-          <CaseRail label="사례 목차" items={[...cases.map((p) => ({ id: caseId(p.slug), no: p.slug, label: p.short })), ...(d.talks.length > 0 ? [{ id: 'talks', label: '고민과 결정' }] : [])]} />
+          <CaseIndex items={cases.map((p) => ({ no: p.no, title: p.title }))} />
+          <CaseRail label="사례 목차" items={[...cases.map((p) => ({ id: caseId(p.no), no: p.no, label: p.short })), ...(d.talks.length > 0 ? [{ id: 'talks', label: '고민과 결정' }] : [])]} />
           {cases.map((p) => (
-            <CaseStudy key={p.slug} project={project.id} part={p} no={p.slug} group={project.id} field={`parts.${p.n - 1}`} />
+            <CaseStudy key={p.slug} project={project.id} part={p} no={p.no} group={project.id} field={`parts.${p.n - 1}`} />
           ))}
         </section>
       )}
@@ -323,7 +323,7 @@ export default async function ProjectPage({ params }: Params) {
             {parts.map((p, k) => (
               <li key={p.slug} data-reveal="" style={vars({ '--d': k % 4 })}>
                 <Link href={`/projects/${project.id}/${p.slug}`} className={s.dive} data-ph="project_dive" data-ph-project={project.id} data-ph-part={p.slug}>
-                  <span className={s.diveNo}>{p.slug}</span>
+                  <span className={s.diveNo}>{p.no}</span>
                   <span>
                     {p.kind && <span className={s.diveKind}>{p.kind}</span>}
                     <span className={s.diveTitle} data-page-field={`part.${k}`}>{p.title}</span>

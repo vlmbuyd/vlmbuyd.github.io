@@ -296,6 +296,8 @@ export type PartQuestion = { slug: string; title: string; body: string; group?: 
 export type PartMedia = NonNullable<PartMeta['media']> & { spec?: SketchSpec };
 export type ProjectPart = {
   n: number;
+  /** 화면에 보이는 번호. 주소(slug)와 다를 수 있습니다. */
+  no: string;
   slug: string;
   title: string;
   body: string;
@@ -357,7 +359,8 @@ export function projectParts(project: Project): { intro: string; parts: ProjectP
     const meta = project.data.parts[i];
     return {
       n: i + 1,
-      slug: String(i + 1).padStart(2, '0'),
+      no: String(i + 1).padStart(2, '0'),
+      slug: meta?.slug ?? String(i + 1).padStart(2, '0'),
       title,
       body,
       teaser: meta?.lead ?? teaser,

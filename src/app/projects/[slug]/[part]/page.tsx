@@ -44,7 +44,7 @@ export default async function ProjectPartPage({ params }: Params) {
         <span className={s.partNo} data-reveal="">
           {cur.kind ?? '이야기'}
           <small>
-            {cur.slug} / {String(parts.length).padStart(2, '0')}
+            {cur.no} / {String(parts.length).padStart(2, '0')}
           </small>
         </span>
         <h1 className={s.partTitle} data-page-field={`part.${i}`} data-reveal="">
@@ -75,7 +75,7 @@ export default async function ProjectPartPage({ params }: Params) {
         <nav className={s.partNav} aria-label="다른 사례">
           {prev ? (
             <Link href={`/projects/${project.id}/${prev.slug}`}>
-              <small>이전 {prev.slug}</small>
+              <small>이전 {prev.no}</small>
               <span>{prev.title}</span>
             </Link>
           ) : (
@@ -83,7 +83,7 @@ export default async function ProjectPartPage({ params }: Params) {
           )}
           {next ? (
             <Link href={`/projects/${project.id}/${next.slug}`} className={s.partNavNext}>
-              <small>다음 {next.slug}</small>
+              <small>다음 {next.no}</small>
               <span>{next.title}</span>
             </Link>
           ) : (

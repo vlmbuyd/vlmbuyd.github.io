@@ -239,6 +239,8 @@ export const projectSchema = z.object({
     .array(
       z.object({
         kind: z.string(),
+        /** 사례 페이지의 주소. 비우면 순서대로 01, 02 가 됩니다. 앞의 사례를 빼도 이미 나간 링크가 열리도록 예전 주소를 적어 둡니다. */
+        slug: z.string().regex(/^\d{2}$/).optional(),
         lead: z.string().optional(),
         /** 사례를 오가는 막대에 쓰는 짧은 이름 */
         short: z.string().optional(),

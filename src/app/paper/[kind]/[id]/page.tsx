@@ -39,11 +39,11 @@ function ProjectPaper({ id }: { id: string }) {
         <Demos project={project} />
         <section className={s.keep}>
           <h2 className={s.h2}>이런 문제를 풀었습니다</h2>
-          <CaseList items={cases.map((p) => ({ no: p.slug, part: p }))} />
+          <CaseList items={cases.map((p) => ({ no: p.no, part: p }))} />
         </section>
       </header>
       {cases.map((p) => (
-        <PaperCase key={p.slug} project={id} part={p} no={p.slug} deep={pickQuestions(p, p.deep)} />
+        <PaperCase key={p.slug} project={id} part={p} no={p.no} deep={pickQuestions(p, p.deep)} />
       ))}
       <PaperTalks talks={d.talks} />
       {d.extras.length > 0 && (

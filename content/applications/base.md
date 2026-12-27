@@ -26,7 +26,6 @@ cases:
   - { ref: knot/01 }
   - { ref: knot/02 }
   - { ref: knot/05 }
-  - { ref: knot/04 }
   - { ref: knot/06 }
 talks: [knot/meeting-docs, knot/ab-test, knot/double-end, knot/logic-without-ui]
 moreTitle: 사용자 의견을 듣고 개선한 프로젝트
