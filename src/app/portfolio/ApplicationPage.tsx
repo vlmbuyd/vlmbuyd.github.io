@@ -12,13 +12,14 @@ import CopyMark from '@/components/CopyMark';
 import LinkHub from '@/components/LinkHub';
 import LinkIcon from '@/components/LinkIcon';
 import { lineBreaks } from '@/components/Lines';
+import Thumbnail from '@/components/Thumbnail';
 import CaseRail from '@/components/cases/CaseRail';
 import CaseStudy, { refId } from '@/components/cases/CaseStudy';
 import ReadCards, { shareCards } from '@/components/cases/ReadCards';
 import Talks from '@/components/cases/Talks';
 import ProjectIntro from '@/components/cases/ProjectIntro';
 import { ME, PROFILES, SITE } from '@/data/site';
-import { phrases, resolveApplication } from '@/lib/applications';
+import { applicationArt, phrases, resolveApplication } from '@/lib/applications';
 import type { Application } from '@/lib/content';
 import { photoSize } from '@/lib/markdown';
 import { applicationPdf } from '@/lib/pdf';
@@ -28,9 +29,10 @@ export default function ApplicationPage({ app }: { app: Application }) {
   const d = app.data;
   const { cases, groups, fit, talks, more } = resolveApplication(app);
   const { email } = SITE.links;
+  const art = applicationArt(app);
   return (
     <article className={clsx('wrap', s.page)}>
-      <header className={clsx(s.head, d.logo && s.withLogo)}>
+      <header className={clsx(s.head, art ? s.withArt : d.logo && s.withLogo)}>
         <div>
           <p className={s.who}>
             <strong>{SITE.name}</strong>
@@ -64,7 +66,13 @@ export default function ApplicationPage({ app }: { app: Application }) {
             </li>
           </ul>
         </div>
-        {d.logo && <CompanyLogo src={d.logo} name={d.company ?? ''} className={s.logo} />}
+        {art ? (
+          <div className={clsx(s.art, 'dance-on-hover')} aria-hidden="true">
+            <Thumbnail art={art} bare shape="square" boil="hover" />
+          </div>
+        ) : (
+          d.logo && <CompanyLogo src={d.logo} name={d.company ?? ''} className={s.logo} />
+        )}
       </header>
 
       <section className={s.me} aria-label="저는 이런 사람입니다">

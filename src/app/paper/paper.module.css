@@ -121,6 +121,10 @@
   max-height: 24mm;
   object-fit: contain;
 }
+.art {
+  width: 42mm;
+  margin-block: -6mm;
+}
 .headline span {
   display: inline-block;
 }

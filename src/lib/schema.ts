@@ -265,6 +265,8 @@ export const applicationSchema = z.object({
   /** 채용 공고 주소 */
   jd: z.string().url().optional(),
   headline: z.string(),
+  /** 회사 로고를 블로그 연필 낙서로 다시 그린 그림. 낙서 이름과 색연필 색으로 고릅니다. 관리 카드, 상세 페이지, PDF 표지가 함께 씁니다. */
+  art: z.object({ motif: z.string(), color: z.string().optional() }).optional(),
   /** 이력서의 소개와 같은 말로 적습니다. links 에는 그 말을 바로 확인할 수 있는 글(href)이나 아래 사례(case)를 둡니다. */
   intro: z
     .array(

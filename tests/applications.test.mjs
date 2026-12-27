@@ -83,7 +83,8 @@ test('새 초안은 배포되지 않고, 다 채우기 전에는 검사를 통�
 test('관리 화면은 회사 파일을 그대로 목록으로 읽고, 제출 상태는 이 브라우저의 기록에서만 읽는다', () => {
   const list = applicationIds().map((id) => readListed(id, fs.readFileSync(`content/applications/${id}.md`, 'utf8')));
   for (const a of list) assert.ok(a.id === 'base' || (a.company && a.position), a.id);
-  assert.deepEqual(readListed('x', '---\n: [\n---\n'), { id: 'x', company: undefined, position: undefined, logo: undefined, draft: false });
+  assert.deepEqual(readListed('x', '---\n: [\n---\n'), { id: 'x', company: undefined, position: undefined, logo: undefined, art: undefined, draft: false });
+  assert.deepEqual(readListed('daangn', '---\nart: { motif: daangncarrot, color: clay }\n---\n').art, { motif: 'daangncarrot', color: 'clay' });
   assert.deepEqual(parseStates('{깨진 글자'), {});
   assert.deepEqual(parseStates('{"a":"제출함","b":{"state":"합격","date":"2026-12-27","memo":"옛 메모"},"c":"없는 상태","d":null,"e":"준비 중","f":"완료"}'), { a: '완료', b: '완료', e: '준비 중', f: '완료' });
   const rows = ['base', 'sent', 'new'].map((id) => ({ id }));

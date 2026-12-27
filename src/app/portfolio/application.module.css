@@ -35,6 +35,16 @@
 .logo {
   justify-self: end;
 }
+/* 공식 로고 파일이 없을 때 연필 낙서를 같은 오른쪽 위에 둡니다. */
+.withArt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(220px, 25vw, 310px);
+  gap: clamp(20px, 3vw, 36px);
+  align-items: center;
+}
+.art {
+  margin-block: -24px;
+}
 .links {
   display: flex;
   flex-wrap: wrap;
@@ -295,12 +305,18 @@
   }
 }
 @media (max-width: 760px) {
-  .withLogo {
+  .withLogo,
+  .withArt {
     grid-template-columns: minmax(0, 1fr);
   }
   .logo {
     order: -1;
     justify-self: start;
+  }
+  .art {
+    order: -1;
+    width: min(42%, 168px);
+    margin: -12px 0 4px auto;
   }
   .me {
     grid-template-columns: minmax(0, 1fr);

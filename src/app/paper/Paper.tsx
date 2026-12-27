@@ -5,9 +5,10 @@ import CaseMedia, { isWide } from '@/components/cases/CaseMedia';
 import { readCards, shareCards, type ReadCard } from '@/components/cases/ReadCards';
 import BrandIcon from '@/components/BrandIcon';
 import Doodle from '@/components/Doodle';
+import Thumbnail from '@/components/Thumbnail';
 import { lineBreaks } from '@/components/Lines';
 import { ME, SITE } from '@/data/site';
-import { phrases, type ResolvedCase, type resolveApplication } from '@/lib/applications';
+import { applicationArt, phrases, type ResolvedCase, type resolveApplication } from '@/lib/applications';
 import { vars } from '@/lib/css';
 import { talkGroups } from '@/components/cases/Talks';
 import type { Application, PartQuestion, Project, ProjectPart, ProjectTalk } from '@/lib/content';
@@ -195,6 +196,7 @@ export function PaperTalks({ talks }: { talks: ProjectTalk[] }) {
 
 export function ApplicationCover({ app, fit, cases, path }: { app: Application; fit: Resolved['fit']; cases: ResolvedCase[]; path: string }) {
   const d = app.data;
+  const art = applicationArt(app);
   const { github, linkedin, velog, email } = SITE.links;
   const contacts = [
     { id: 'github', href: github, text: github.replace('https://', '') },
@@ -218,7 +220,7 @@ export function ApplicationCover({ app, fit, cases, path }: { app: Application; 
           </h1>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {d.logo && <img src={d.logo} alt={d.company ?? ''} className={s.logo} />}
+        {art ? <Thumbnail art={art} bare shape="square" boil="none" className={s.art} /> : d.logo && <img src={d.logo} alt={d.company ?? ''} className={s.logo} />}
       </div>
       <ul className={s.contacts}>
         {contacts.map((c) => (
