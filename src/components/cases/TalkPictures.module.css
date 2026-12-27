@@ -43,9 +43,9 @@
   padding: 1mm 0 4mm;
   font-size: 9.4pt;
 }
-/* 종이에서는 긴 화면의 위쪽만 보여, 기록 두 개가 한 쪽에 들어가게 합니다. */
+/* 종이에서는 기록 하나가 한 쪽에 들어가는 높이까지 보여 줍니다. 설명에 적은 아래쪽 문서 목록이 잘리지 않게 합니다. */
 .paper img {
-  height: 66mm;
+  height: 118mm;
   object-fit: cover;
   object-position: 50% 0;
   border-radius: 6px;
