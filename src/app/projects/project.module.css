@@ -50,6 +50,14 @@
   width: min(100%, 460px);
   justify-self: center;
 }
+/* 로고 대신 둔 그림은 가장자리가 투명하게 풀려 있어, 그만큼 제목 쪽으로 넓혀 둡니다. */
+.hero {
+  display: block;
+  width: 126%;
+  max-width: none;
+  height: auto;
+  margin: -6% 0 -6% -24%;
+}
 @media (max-width: 960px) {
   .bareArt {
     order: -1;

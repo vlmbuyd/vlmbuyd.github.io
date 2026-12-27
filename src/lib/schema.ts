@@ -196,6 +196,8 @@ export const projectSchema = z.object({
   activity: z.string().optional(),
   /** 실제 화면. public 폴더 기준 경로 (예: /archive/knot/knot-landing.mp4) */
   cover: z.string().optional(),
+  /** 프로젝트 페이지 첫 화면 오른쪽에 로고 대신 둘 그림. 목록과 카드, PDF 에는 logo 를 그대로 씁니다. */
+  hero: z.object({ src: z.string(), alt: z.string() }).optional(),
   /** 카드에서 화면을 보여 줄 틀. browser: 웹, phone: 모바일, app: 데스크톱 앱 */
   frame: z.enum(['browser', 'phone', 'app', 'bare']).default('browser'),
   /** 왜 만들었는지. 서비스를 쓰는 사람마다 겪던 불편을 나란히 적습니다. */
