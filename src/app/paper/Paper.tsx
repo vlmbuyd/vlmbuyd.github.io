@@ -3,7 +3,10 @@ import clsx from 'clsx';
 import { Fragment } from 'react';
 import CaseFlow from '@/components/cases/CaseFlow';
 import CaseMedia, { isWide } from '@/components/cases/CaseMedia';
-import { readCards, shareCards, type ReadCard } from '@/components/cases/ReadCards';
+import { readCards, type ReadCard } from '@/components/cases/ReadCards';
+import { shareNotes, shareTalks } from '@/components/cases/Shares';
+import Volume from '@/app/shelf/Volume';
+import { SHARE_NOTES } from '@/data/shares';
 import BrandIcon from '@/components/BrandIcon';
 import Doodle from '@/components/Doodle';
 import Thumbnail from '@/components/Thumbnail';
@@ -107,8 +110,7 @@ export function Cards({ cards }: { cards: ReadCard[] }) {
     <ul className={s.cards}>
       {cards.map((c) => (
         <li key={c.href} style={vars({ '--tint': c.art.bg })}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {c.src ? <img src={c.src} alt="" className={s.cardPhoto} /> : <Doodle name={c.art.motif} tint={c.art.bg} paper="white" weight={5} className={s.cardArt} />}
+          <Doodle name={c.art.motif} tint={c.art.bg} paper="white" weight={5} className={s.cardArt} />
           <div>
             <small>{c.kind}</small>
             <a href={/^https?:/.test(c.href) ? c.href : SITE.url + encodeURI(c.href)}>{c.title}</a>
@@ -293,11 +295,11 @@ export function More({ items, title }: { items: Resolved['more']; title: string 
       <h2 className={s.h2}>{title}</h2>
       <ul className={s.more}>
         {items.map((m) => {
-          const cover = m.project.data.cover?.endsWith('.mp4') ? undefined : m.project.data.cover;
+          const cover = m.photo?.src ?? (m.project.data.cover?.endsWith('.mp4') ? undefined : m.project.data.cover);
           return (
             <li key={m.ref}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {cover && <img src={cover} alt="" {...photoSize(cover)} />}
+              {cover && <img src={cover} alt={m.photo?.alt ?? ''} {...photoSize(cover)} />}
               <div>
                 <h3>
                   <a href={`${SITE.url}/projects/${m.ref}/`}>{m.project.data.title}</a>
@@ -307,14 +309,16 @@ export function More({ items, title }: { items: Resolved['more']; title: string 
                     {x}
                   </p>
                 ))}
-                <dl className={s.numbers}>
-                  {m.project.data.numbers.map((n) => (
-                    <div key={n.label}>
-                      <dt>{n.label}</dt>
-                      <dd>{n.value}</dd>
-                    </div>
-                  ))}
-                </dl>
+                {m.project.data.numbers.length > 0 && (
+                  <dl className={s.numbers}>
+                    {m.project.data.numbers.map((n) => (
+                      <div key={n.label}>
+                        <dt>{n.label}</dt>
+                        <dd>{n.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
                 <p>
                   <a href={`${SITE.url}/projects/${m.ref}/`} className={s.moreLink}>
                     웹에서 화면과 고민한 내용 보기
@@ -329,16 +333,42 @@ export function More({ items, title }: { items: Resolved['more']; title: string 
   );
 }
 
-export function Shares({ app }: { app: Application }) {
-  if (app.data.shares.length === 0) return null;
+/** 발표와 공부 노트. 종이에서는 발표 카드가 웹의 같은 카드(슬라이드, 코드랩)나 영상으로, 노트 표지가 서재로 이어집니다. */
+export function Shares({ app, path }: { app: Application; path: string }) {
+  const talks = shareTalks(app.data.shares);
+  const notes = shareNotes(app.data.shares);
   return (
     <>
-      {app.data.shares.map((g) => (
-        <section key={g.title} className={s.shares}>
-          <h2 className={s.h2}>{g.title}</h2>
-          <Cards cards={shareCards(g.items)} />
+      {talks.length > 0 && (
+        <section className={s.shares}>
+          <h2 className={s.h2}>발표</h2>
+          <ul className={s.shareTalks}>
+            {talks.map((t) => (
+              <li key={t.id}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={t.photo.src} alt="" />
+                <small>{t.kind}</small>
+                <a href={t.youtube ? `https://www.youtube.com/watch?v=${t.youtube}` : `${SITE.url}${path}#talk-${t.id}`}>{t.title}</a>
+                <p>{t.body}</p>
+              </li>
+            ))}
+          </ul>
         </section>
-      ))}
+      )}
+      {notes.length > 0 && (
+        <section className={s.shares}>
+          <h2 className={s.h2}>{SHARE_NOTES.title}</h2>
+          <ul className={s.shareNotes}>
+            {notes.map((n) => (
+              <li key={n.id}>
+                <Volume series={n.series} number={n.number} />
+                <a href={`${SITE.url}/shelf/${n.id}/`}>{n.name}</a>
+                <p>{n.line}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

@@ -74,10 +74,19 @@ const chapters = {
 };
 
 /** field 는 편집기가 고칠 머리말 자리입니다. 다른 페이지에서 빌려 보여 줄 때는 비워 둡니다. */
-type Props = { deck: keyof typeof chapters; title: string; note?: string; field?: string; children?: ReactNode };
+type Props = {
+  deck: keyof typeof chapters;
+  title: string;
+  note?: string;
+  field?: string;
+  /** 제목 위에 두는 사진. 누르면 슬라이드가 열립니다. */
+  cover?: { src: string; alt: string; width?: number; height?: number };
+  kind?: string;
+  children?: ReactNode;
+};
 type Mode = 'slides' | 'video';
 
-export default function Presentation({ deck, title, note, field, children }: Props) {
+export default function Presentation({ deck, title, note, field, cover, kind, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const position = useRef(0);
@@ -113,6 +122,14 @@ export default function Presentation({ deck, title, note, field, children }: Pro
 
   return (
     <>
+      {cover && (
+        <button type="button" className={s.cover} aria-label={`${title} 슬라이드 보기`} aria-haspopup="dialog" onClick={() => open('slides')}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img {...cover} loading="lazy" decoding="async" />
+          <span className="hand">눌러서 슬라이드 보기</span>
+        </button>
+      )}
+      {kind && <span className="r-meta">{kind}</span>}
       <button className="r-title" data-page-field={field && field + '.title'} type="button" aria-haspopup="dialog" onClick={() => open('slides')}>
         {title}
       </button>

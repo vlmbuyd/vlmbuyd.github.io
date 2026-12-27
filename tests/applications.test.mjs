@@ -75,7 +75,7 @@ test('새 초안은 배포되지 않고, 다 채우기 전에는 검사를 통�
   const text = draft({ company: '새 회사', position: 'Frontend', jd: 'https://example.com/jobs/1', from: fs.readFileSync('content/applications/base.md', 'utf8') });
   const data = applicationSchema.parse(matter(text).data);
   assert.equal(data.draft, true);
-  assert.ok(data.more.length && data.shares.length && data.intro.length);
+  assert.ok(data.more.length && data.shares.talks.length && data.intro.length);
   assert.match(checkText('new', data).errors.join('\n'), /채우지 않은 자리/);
   for (const c of availableCases()) assert.ok(text.includes(`# ${c.ref} `), c.ref);
   for (const t of availableTalks()) assert.ok(text.includes(`# ${t.ref} `), t.ref);

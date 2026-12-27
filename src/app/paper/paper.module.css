@@ -520,16 +520,58 @@
   width: 100%;
   height: auto;
 }
-.cardPhoto {
-  order: 1;
-  width: 100%;
-  aspect-ratio: 1;
-  border-radius: 4px;
-  object-fit: cover;
-  object-position: 50% 0;
+.more .numbers {
+  flex-wrap: wrap;
+  gap: 1.5mm 4mm;
 }
 .shares {
   break-inside: avoid;
+}
+.shareTalks,
+.shareNotes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6mm;
+  list-style: none;
+}
+.shareNotes {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5mm;
+}
+.shareTalks img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 2.4mm;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  object-fit: cover;
+}
+.shareTalks small {
+  display: block;
+  color: var(--text-2);
+  font-size: 8.4pt;
+}
+.paper :is(.shareTalks, .shareNotes) a {
+  color: var(--text);
+  font-size: 10.6pt;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: -0.03em;
+}
+.paper .shareNotes a {
+  display: block;
+  margin-top: 2.4mm;
+  font-size: 9.6pt;
+}
+:is(.shareTalks, .shareNotes) p {
+  margin-top: 0.8mm;
+  color: var(--text-2);
+  font-size: 9pt;
+  line-height: 1.55;
+}
+.shareNotes p {
+  font-size: 8.4pt;
 }
 .cards small {
   display: block;
@@ -558,17 +600,22 @@
 }
 .more {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 7mm;
   list-style: none;
 }
 .more > li {
   display: grid;
-  grid-template-columns: 34mm minmax(0, 1fr);
-  gap: 7mm;
+  gap: 3mm;
+  align-content: start;
 }
 .more img {
+  display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: 50% 0;
   border: 1px solid var(--line-strong);
   border-radius: 8px;
 }

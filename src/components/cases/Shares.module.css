@@ -1,0 +1,183 @@
+.groups {
+  display: grid;
+  gap: var(--space-9);
+}
+.title {
+  margin: 0 0 var(--space-5);
+  font-size: clamp(22px, 2.4vw, 27px);
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: -0.04em;
+}
+.lead {
+  margin: calc(var(--space-5) * -1 + 6px) 0 var(--space-6);
+  color: var(--text-2);
+  font-size: 15.5px;
+  line-height: 1.7;
+  letter-spacing: -0.02em;
+}
+.talks,
+.notes {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 발표 두 장. 그림, 이름, 한 줄, 볼 수 있는 것의 차례를 똑같이 맞춥니다. */
+.talks {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-7) clamp(28px, 4vw, 48px);
+}
+.talk {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  scroll-margin-top: 96px;
+}
+.media.media {
+  display: block;
+  width: 100%;
+}
+/* 영상 표지에 글이 많아, 재생 표시만 남깁니다. */
+.media :global(.hint) {
+  display: none;
+}
+.talk :global(.r-meta) {
+  margin-top: var(--space-4);
+  color: var(--accent-strong);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.talk :global(.r-title) {
+  margin: 3px 0 0;
+  color: var(--text);
+  font-size: 18.5px;
+  font-weight: 650;
+  line-height: 1.45;
+  letter-spacing: -0.035em;
+  text-align: left;
+  word-break: keep-all;
+}
+.talk button:global(.r-title):is(:hover, :focus-visible) {
+  color: var(--accent-strong);
+}
+.talk :global(.r-note) {
+  margin-top: 6px;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.65;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.talk :global(.r-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  min-height: 34px;
+  margin-top: var(--space-3);
+}
+.post {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent);
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.post svg {
+  flex: none;
+}
+
+/* 코드랩도 슬라이드, 영상과 같은 모양으로 */
+.talk :global(.view-trigger) {
+  gap: 6px;
+  padding: 5px 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--accent);
+  font-size: 14px;
+}
+.talk :global(.view-trigger) svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* 서재의 표지를 한 줄로 */
+.notes {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-6) clamp(18px, 2.4vw, 30px);
+}
+.note {
+  display: grid;
+  gap: var(--space-4);
+  color: inherit;
+  perspective: 950px;
+}
+.book {
+  display: block;
+  transform-origin: 5% 70%;
+  transition: transform var(--t-spring) var(--spring);
+}
+.note:is(:hover, :focus-visible) .book {
+  transform: translateY(-6px) rotateY(-9deg) rotateZ(-1.2deg);
+}
+.text {
+  display: grid;
+  gap: 4px;
+  color: var(--text-2);
+  font-size: 14.5px;
+  line-height: 1.6;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.text strong {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.note:is(:hover, :focus-visible) strong {
+  color: var(--accent-strong);
+}
+@media (max-width: 960px) {
+  .notes {
+    column-gap: 16px;
+  }
+  .text {
+    font-size: 13.5px;
+  }
+  .text strong {
+    font-size: 14.5px;
+  }
+}
+/* 좁은 화면에서는 표지를 작게 두고 글을 옆에 놓아 다섯 권이 짧게 이어집니다. */
+@media (max-width: 680px) {
+  .talks,
+  .notes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .notes {
+    gap: var(--space-5);
+  }
+  .text {
+    font-size: 14.5px;
+  }
+  .text strong {
+    font-size: 16px;
+  }
+  .note {
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .note:is(:hover, :focus-visible) .book {
+    transform: none;
+  }
+}

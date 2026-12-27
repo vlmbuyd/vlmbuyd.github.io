@@ -1,66 +1,29 @@
-/* 글자 크기를 em 으로 두어, 화면과 종이(PDF)가 바탕 크기만 달리해 같은 그림을 씁니다. */
 .pictures {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-7) clamp(28px, 4vw, 56px);
+  gap: var(--space-6) clamp(24px, 3vw, 40px);
   align-items: start;
   padding: var(--space-3) 0 var(--space-6);
   font-size: 15px;
   letter-spacing: -0.02em;
   word-break: keep-all;
 }
-.pictures figure {
-  container-type: inline-size;
+.pictures :is(figure, p) {
   min-width: 0;
   margin: 0;
 }
-/* 문서 두 가지를 나란히 읽는 그림은 한 줄을 다 씁니다. */
-.pictures :is([data-kind='papers'], [data-kind='formats']) {
-  grid-column: 1 / -1;
-}
-.pictures :is(p, ul, ol, dl, dd) {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.pictures svg {
-  fill: none;
-  stroke: var(--graphite);
-  stroke-width: 1.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 .pictures .title {
-  display: flex;
-  align-items: baseline;
-  gap: 0.6em;
-  margin-bottom: 1.1em;
+  margin-bottom: 0.8em;
   font-size: 1.1em;
   font-weight: 650;
   line-height: 1.5;
   letter-spacing: -0.03em;
 }
-.title small {
-  flex: none;
-  padding: 0.05em 0.6em;
-  border: 1px solid var(--line-strong);
-  border-radius: 0.5em;
-  color: var(--text-2);
-  font-size: 0.76em;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-}
-.pictures figcaption,
-.pictures .note {
-  color: var(--text-2);
-  font-size: 0.94em;
-  line-height: 1.65;
-}
 .pictures figcaption {
-  margin-top: 1.1em;
-}
-.pictures .note {
-  margin-top: 0.9em;
+  margin-top: 0.8em;
+  color: var(--text-2);
+  font-size: 0.96em;
+  line-height: 1.65;
 }
 .pictures img {
   display: block;
@@ -69,229 +32,16 @@
   border: 1px solid var(--line);
   border-radius: 12px;
 }
-.pictures .name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.7em;
-  margin-bottom: 0.7em;
-  line-height: 1.5;
-}
-.name strong {
-  font-weight: 650;
-}
-.name span {
-  color: var(--text-2);
-  font-size: 0.92em;
-}
-.two {
-  display: grid;
-  gap: 1.8em clamp(20px, 5cqi, 48px);
-  align-items: start;
-}
-@container (min-width: 430px) {
-  .two {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* 종이 한 장. 테두리에만 연필 결을 입혀 글자는 또렷하게 둡니다. */
-.pictures .sheet {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  gap: 0.35em;
-  padding: 0.85em 1em 0.95em;
-  line-height: 1.55;
-}
-.sheet::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border: 1.5px solid color-mix(in srgb, var(--graphite) 62%, transparent);
-  border-radius: 9px 6px 10px 5px / 6px 10px 5px 9px;
-  content: '';
-  background: var(--surface);
-  filter: url(#pencil-fine);
-}
-.sheet > b {
-  font-weight: 650;
-}
-.sheet > span:not([class]) {
-  color: var(--text-2);
-  font-size: 0.95em;
-}
-.lines {
-  display: grid;
-  gap: 0.5em;
-  padding: 0.35em 0;
-}
-.lines i {
-  width: var(--w);
-  height: 2px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--graphite) 42%, transparent);
-}
-
-/* 회의록과 주제별 문서: 같은 이야기는 같은 색연필로 칠합니다. */
-.pictures .minutes {
-  display: grid;
-  gap: 0.3em;
-  margin-top: 0.35em;
-}
-.pictures .minutes li {
-  display: grid;
-  grid-template-columns: 3.1em minmax(0, 1fr);
-  align-items: baseline;
-  padding: 0.24em 0.5em;
-  border-radius: 5px 3px 6px 3px;
-  color: var(--text-2);
-}
-.pictures .minutes [data-topic] {
-  color: var(--text);
-  background: color-mix(in srgb, var(--tint) 24%, transparent);
-}
-.minutes time {
-  color: var(--text-2);
-  font-size: 0.86em;
-  font-variant-numeric: tabular-nums;
-}
-.topics {
-  display: grid;
-  gap: 0.75em;
-}
-.pictures .topics .sheet {
-  padding-left: 1.35em;
-}
-.topics .sheet::after {
-  position: absolute;
-  inset: 0.7em auto 0.7em 0.5em;
-  width: 5px;
-  border-radius: 3px;
-  content: '';
-  background: var(--tint);
-  filter: url(#pencil-fine);
-}
-
-/* 점 하나가 한 건 */
-.dots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.dots i {
-  box-sizing: border-box;
-  width: 11px;
-  height: 11px;
-  border: 1.5px solid var(--text-3);
-  border-radius: 50% 46% 52% 48%;
-}
-.dots [data-on] {
-  border-color: var(--dot, var(--graphite));
-  background: var(--dot, var(--graphite));
-}
-/* 같은 회의를 정리한 두 형식과 고른 건수 */
-/* 점의 높이를 맞춰, 문서 길이가 아니라 고른 건수를 견주게 합니다. */
-.formats {
-  align-items: stretch;
-}
-.formats > div {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-}
-.pictures .formats .sheet {
-  align-content: start;
-  gap: 0.55em;
-}
-.formats .sheet > div {
-  display: grid;
-  grid-template-columns: 8.2em minmax(0, 1fr);
-  gap: 0 0.8em;
-}
-.formats dt {
-  font-weight: 650;
-}
-.formats dd {
-  color: var(--text-2);
-}
-.pictures .picked {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.3em 0.9em;
-  margin-top: 0.9em;
-}
-.picked strong {
-  font-weight: 650;
-}
-@container (max-width: 620px) {
-  .formats .sheet > div {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* 안내 창의 전과 후 */
-.buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5em;
-  margin-top: 0.5em;
-}
-.buttons i {
-  padding: 0.2em 0.8em;
-  border: 1px solid var(--line-strong);
-  border-radius: 0.6em;
-  font-size: 0.92em;
-  font-style: normal;
-}
-.buttons [data-main] {
-  border-color: var(--pencil-clay);
-  background: color-mix(in srgb, var(--pencil-clay) 26%, transparent);
-}
-.pictures .loop {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  margin-top: 0.6em;
-  font-weight: 600;
-  line-height: 1.45;
-}
-.loop svg {
-  flex: none;
-  width: 26px;
-  height: 26px;
-}
-.pictures .loop path {
-  stroke: var(--pencil-clay);
-  stroke-width: 2.2;
-}
-
-/* 종이(PDF) */
-.paper {
-  gap: 5mm 8mm;
-  padding: 1.5mm 0 1mm;
-  font-size: 8.6pt;
-}
-.paper [data-kind='notices'] .two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4mm;
-}
-.paper .title {
-  margin-bottom: 0.7em;
-}
-.paper :is(figcaption, .note) {
-  margin-top: 0.6em;
-}
-.paper .dots {
-  gap: 1mm;
-}
-.paper .dots i {
-  width: 2.3mm;
-  height: 2.3mm;
-}
-@media (max-width: 860px) {
+@media (max-width: 760px) {
   .pictures:not(.paper) {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-7);
   }
+}
+.paper {
+  gap: 6mm;
+  padding: 1mm 0 4mm;
+  font-size: 9.4pt;
+}
+.paper img {
+  border-radius: 6px;
 }

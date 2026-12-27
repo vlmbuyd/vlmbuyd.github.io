@@ -3,6 +3,7 @@
  * 형식이 틀리면 빌드할 때 어느 파일의 어느 칸이 틀렸는지 알려 줍니다.
  */
 import { z } from 'zod';
+import { SHARE_NOTES, SHARE_TALKS, type ShareNoteId, type ShareTalkId } from '../data/shares';
 
 export const CATEGORIES = ['article', 'study', 'journal', 'review'] as const;
 export type Category = (typeof CATEGORIES)[number];
@@ -134,36 +135,8 @@ const flowStep = z.object({
   options: z.array(flowOption).default([]),
 }).refine((f) => !!f.text !== f.options.length > 0, 'text 와 options 가운데 하나만 적어 주세요.');
 
-/**
- * 논의 기록을 처음 보는 사람이 글보다 먼저 보는 그림. src/components/cases/TalkPictures.tsx 가 연필 결로 그립니다.
- * alt 는 그림을 볼 수 없는 사람에게 읽어 줄 설명이고, 지어낸 예시가 들어간 그림에는 example 을 켜서 "예시"라고 밝힙니다.
- */
-const pictureBase = { title: z.string(), alt: z.string(), caption: z.string().optional(), example: z.boolean().default(false) };
-const lineOf = z.object({ time: z.string(), text: z.string(), /** 이 이야기에서 나온 주제별 문서의 차례(1부터) */ topic: z.number().int().positive().optional() });
-const talkPicture = z.discriminatedUnion('kind', [
-  /** 같은 회의를 회의록 한 장과 주제별 문서 여러 장으로 나란히 */
-  z.object({
-    ...pictureBase,
-    kind: z.literal('papers'),
-    whole: z.object({ name: z.string(), note: z.string(), title: z.string(), lines: z.array(lineOf) }),
-    topics: z.object({ name: z.string(), note: z.string(), items: z.array(z.object({ title: z.string(), text: z.string() })) }),
-  }),
-  /** 같은 내용을 두 형식으로 정리하고, 고른 건수를 점으로. 어느 쪽도 이긴 것처럼 보이지 않게 같은 색으로 그립니다. */
-  z.object({
-    ...pictureBase,
-    kind: z.literal('formats'),
-    items: z.array(z.object({ name: z.string(), note: z.string(), parts: z.array(z.object({ head: z.string(), text: z.string() })), count: z.number().int().positive(), label: z.string() })).length(2),
-    note: z.string(),
-  }),
-  /** 안내 창의 전과 후. loop 는 단추를 누르면 되풀이되는 일 */
-  z.object({
-    ...pictureBase,
-    kind: z.literal('notices'),
-    items: z.array(z.object({ name: z.string(), title: z.string(), text: z.string(), buttons: z.array(z.string()).default([]), loop: z.string().optional(), note: z.string() })).length(2),
-  }),
-  /** 실제 화면 */
-  z.object({ ...pictureBase, kind: z.literal('screen'), src: z.string() }),
-]);
+/** 논의 기록의 실제 화면. 글로는 떠오르지 않을 때만 넣고, 그린 그림이나 예시로 대신하지 않습니다. */
+const talkPicture = z.object({ title: z.string(), src: z.string(), alt: z.string(), caption: z.string().optional() }).strict();
 
 /**
  * 회의나 코드 리뷰에서 여러 방법을 비교하고 결정한 기록 하나. 접혀 있을 때는 lead 만, 펼치면 비교한 방법과 실제로 한 말이 보입니다.
@@ -178,8 +151,8 @@ const talk = z.object({
   proves: z.string(),
   title: z.string(),
   lead: z.string(),
-  /** 글보다 먼저 보여 줄 그림. 한 이야기에 세 장까지만 둡니다. */
-  pictures: z.array(talkPicture).max(3).default([]),
+  /** 글보다 먼저 보여 줄 실제 화면. 두 장이면 나란히 놓습니다. */
+  pictures: z.array(talkPicture).max(2).default([]),
   /** 고민, 비교한 방법, 결정, 이후 */
   flow: z.array(flowStep).min(3),
   said: z
@@ -347,24 +320,18 @@ export const applicationSchema = z.object({
   talks: z.array(z.string().regex(/^[a-z0-9-]+\/[a-z][a-z0-9-]*$/)).default([]),
   /** more 묶음의 제목. 비우면 "다른 프로젝트"로 나옵니다. */
   moreTitle: z.string().default('다른 프로젝트'),
-  /** 사례로 풀지 않고 짧게 소개할 프로젝트. ref 는 content/projects 의 파일 이름입니다. */
+  /** 사례로 풀지 않고 짧게 소개할 프로젝트. ref 는 content/projects 의 파일 이름이고, photo 는 대표 화면 대신 보여 줄 사진입니다. */
   more: z
-    .array(z.object({ ref: z.string() }).strict())
+    .array(z.object({ ref: z.string(), photo: z.object({ src: z.string(), alt: z.string(), caption: z.string().optional() }).strict().optional() }).strict())
     .default([]),
-  /**
-   * 맨 아래에 작게 두는 발표, 공부, 활동. 묶음마다 제목을 달고 정말 보여 주고 싶은 것만 적습니다.
-   * 블로그 글이면 제목과 그림을 글에서 가져오므로 title 과 art 를 비워 둡니다. kind 는 카드 위의 작은 이름, src 는 낙서 대신 놓을 사진입니다.
-   */
+  /** 맨 아래에 두는 발표와 서재의 공부 노트. 이름과 소개는 src/data/shares.ts 에 있고, 여기서는 공고에 맞는 것만 고릅니다. */
   shares: z
-    .array(
-      z.object({
-        title: z.string(),
-        items: z
-          .array(z.object({ title: z.string().optional(), body: z.string(), href: z.string(), kind: z.string(), src: z.string().optional(), art: z.object({ motif: z.string(), color: z.string().optional() }).optional() }).strict())
-          .min(1),
-      }),
-    )
-    .default([]),
+    .object({
+      talks: z.array(z.enum(Object.keys(SHARE_TALKS) as [ShareTalkId, ...ShareTalkId[]])).default([]),
+      notes: z.array(z.enum(Object.keys(SHARE_NOTES.lines) as [ShareNoteId, ...ShareNoteId[]])).default([]),
+    })
+    .strict()
+    .default({ talks: [], notes: [] }),
 });
 
 const link = z.object({ label: z.string(), href: z.string() });

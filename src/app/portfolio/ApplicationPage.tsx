@@ -15,7 +15,7 @@ import { lineBreaks } from '@/components/Lines';
 import Thumbnail from '@/components/Thumbnail';
 import CaseRail from '@/components/cases/CaseRail';
 import CaseStudy, { refId } from '@/components/cases/CaseStudy';
-import ShareCards from '@/components/cases/ShareCards';
+import Shares from '@/components/cases/Shares';
 import Talks from '@/components/cases/Talks';
 import ProjectIntro from '@/components/cases/ProjectIntro';
 import { ME, PROFILES, SITE } from '@/data/site';
@@ -169,11 +169,20 @@ export default function ApplicationPage({ app }: { app: Application }) {
           <ul className={s.more}>
             {more.map((m) => (
               <li key={m.ref}>
-                {m.project.data.cover && !m.project.data.cover.endsWith('.mp4') && (
-                  <Link href={`/projects/${m.ref}`} tabIndex={-1} aria-hidden="true" data-ph="portfolio_project">
+                {m.photo ? (
+                  <figure>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={m.project.data.cover} alt="" {...photoSize(m.project.data.cover)} loading="lazy" decoding="async" />
-                  </Link>
+                    <img src={m.photo.src} alt={m.photo.alt} {...photoSize(m.photo.src)} loading="lazy" decoding="async" />
+                    {m.photo.caption && <figcaption>{m.photo.caption}</figcaption>}
+                  </figure>
+                ) : (
+                  m.project.data.cover &&
+                  !m.project.data.cover.endsWith('.mp4') && (
+                    <Link href={`/projects/${m.ref}`} tabIndex={-1} aria-hidden="true" data-ph="portfolio_project">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={m.project.data.cover} alt="" {...photoSize(m.project.data.cover)} loading="lazy" decoding="async" />
+                    </Link>
+                  )
                 )}
                 <div>
                   <h3>
@@ -186,14 +195,16 @@ export default function ApplicationPage({ app }: { app: Application }) {
                       <p key={x}>{x}</p>
                     ))}
                   </div>
-                  <dl className={s.numbers}>
-                    {m.project.data.numbers.map((n) => (
-                      <div key={n.label}>
-                        <dt>{n.label}</dt>
-                        <dd>{n.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
+                  {m.project.data.numbers.length > 0 && (
+                    <dl className={s.numbers}>
+                      {m.project.data.numbers.map((n) => (
+                        <div key={n.label}>
+                          <dt>{n.label}</dt>
+                          <dd>{n.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
                   <Link href={`/projects/${m.ref}`} className="arrow-link" data-ph="portfolio_project">
                     화면과 고민한 내용 보기 <span className="arrow">→</span>
                   </Link>
@@ -204,9 +215,9 @@ export default function ApplicationPage({ app }: { app: Application }) {
         </section>
       )}
 
-      {d.shares.length > 0 && (
+      {d.shares.talks.length + d.shares.notes.length > 0 && (
         <div className={s.section}>
-          <ShareCards groups={d.shares} />
+          <Shares shares={d.shares} />
         </div>
       )}
     </article>

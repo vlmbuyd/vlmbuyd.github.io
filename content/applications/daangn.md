@@ -8,12 +8,13 @@ art: { motif: daangncarrot, color: clay }
 intro:
   - title: 좋은 제품 감각은 제품에 대한 애정에서 나온다고 믿습니다.
     body: |-
-      사용자 피드백으로 교내 서비스 두 개를 개선했고, 지금은 knot에서 사용자가 떠나는 이유를 찾고 있습니다.
+      대학에서는 사용자를 직접 만나 서비스 세 개를 개선했고, 지금은 knot에서 사용자가 떠나는 이유를 찾고 있습니다.
       가설을 세워 빠르게 배포하며 실험하고, 결과를 보고 다음에 할 일을 정하는 과정에서 재미를 느낍니다.
     links:
       - { label: '사용자의 84%는 어디서 떠났을까', href: '/posts/사용자의-84는-어디서-떠났을까/' }
       - { label: 동아리 플랫폼 한자리, href: /projects/hanjari/ }
       - { label: '축제 앱 FAll:ing', href: /projects/falling/ }
+      - { label: 의료 통역 앱 OUCH!, href: /projects/ouch/ }
   - title: 근거를 설명할 수 있는 코드를 씁니다.
     body: 대안과 트레이드오프를 비교해 변경에 유연한 구조를 선택하고, AI가 작성한 코드도 같은 기준으로 판단합니다.
     links:
@@ -102,45 +103,10 @@ moreTitle: 이전 프로젝트
 more:
   - ref: hanjari
   - ref: falling
+  - ref: ouch
+    photo: { src: /archive/ouch/ouch-usertest.webp, alt: 회의실 탁자에 둘러앉아 휴대폰으로 OUCH! 화면을 함께 보는 모습, caption: 유학생들이 앱을 직접 써 보고 이야기한 날 }
+# 이름과 소개는 src/data/shares.ts 에 있습니다. 발표는 두 개, 노트는 한 줄에 놓이는 다섯 권까지가 읽기 좋습니다.
 shares:
-  - title: 발표
-    items:
-      - kind: 테코톡 발표 영상
-        title: AI는 더 잘 쓰고, 사람은 더 믿어보기로 했습니다
-        body: 저에게 몰린 결정을 팀원과 나누고, 팀 AI 워크플로우를 만든 이야기입니다.
-        href: https://www.youtube.com/watch?v=8iYymePD_sg
-        art: { motif: pitch, color: blue }
-      - kind: 발표와 코드랩
-        title: 함수형 프로그래밍 맛보기
-        body: 대본 없이 발표하고, 직접 만든 코드랩으로 동료들과 함께 실습했습니다.
-        href: https://functional-expedition.netlify.app/
-        src: /photos/functional-talk.webp
-  - title: 기본기 공부
-    items:
-      - kind: JavaScript
-        title: 한 줄씩 따라가는 콜 스택과 이벤트 루프
-        body: '비동기 코드는 어떤 순서로 실행될까요? 예제 코드를 한 줄씩 따라가며 그렸습니다.'
-        href: /maps/execution-steps/
-        src: /photos/execution-steps.webp
-      - kind: TypeScript
-        body: 타입 검사는 값의 변화를 어디까지 따라가고, 어디부터 직접 확인해야 할까요?
-        href: /posts/타입-검사를-통과한-코드가-런타임에-터졌다/
-      - kind: 함수형 프로그래밍
-        body: 관심사 분리와 함수형 프로그래밍은 같은 이야기를 하고 있는 걸까요?
-        href: /posts/좋은-함수란-무엇인가-관심사-분리와-함수형-프로그래밍-그-어딘가/
-      - kind: 객체지향
-        body: 훅은 정말 하나의 일만 해야 할까요? 책에서 읽은 객체의 자율성을 훅에 대입해 봤습니다.
-        href: /posts/스스로-일하고-함께-일하는-훅/
-  - title: 직접 만들고 이끈 활동
-    items:
-      - kind: 스터디
-        title: 쫍(고)쫍(은) 공방
-        body: 발표 자리에서 꼬리 질문에 답하지 못한 뒤로, 좁은 주제를 남에게 설명할 수 있을 때까지 파는 스터디를 만들었습니다.
-        href: /shelf/react-async/
-        art: { motif: react, color: rose }
-      - kind: 산학협력 프로젝트
-        title: OUCH!
-        body: 외국인 유학생 설문에서 출발한 의료 지원 앱입니다. 팀장으로 기획과 디자인을 맡고, 실시간 통역과 병원 지도를 만들었습니다.
-        href: /projects/ouch/
-        src: /archive/ouch/ouch-home.webp
+  talks: [ai-workflow, functional]
+  notes: [javascript, functional, react-async, typescript, object-oriented]
 ---

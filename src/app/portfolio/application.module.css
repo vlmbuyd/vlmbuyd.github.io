@@ -237,22 +237,54 @@
   padding: 0;
   list-style: none;
 }
+/* 세 프로젝트를 같은 크기로 나란히. 세로로 긴 앱 화면은 위쪽만 보여 사진과 높이를 맞춥니다. */
 .more {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-6) clamp(32px, 5vw, 64px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-7) clamp(24px, 3vw, 40px);
 }
 .more > li {
   display: grid;
-  grid-template-columns: 132px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   gap: var(--space-5);
   align-items: start;
+  min-width: 0;
 }
 .more img {
+  display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 16 / 10;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 14px;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+.more figure {
+  position: relative;
+  margin: 0;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.more figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 32px 14px 11px;
+  background: linear-gradient(transparent, rgba(10, 9, 8, 0.72));
+  color: var(--paper);
+  font-size: 13.5px;
+  line-height: 1.5;
+  letter-spacing: -0.015em;
+}
+/* 글 길이가 달라도 링크는 같은 줄에 놓습니다. */
+.more > li > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  height: 100%;
+}
+.more > li > div > :last-child {
+  margin-top: auto;
 }
 .more a:has(img) {
   display: block;
@@ -275,6 +307,12 @@
   line-height: 1.7;
   letter-spacing: -0.02em;
   word-break: keep-all;
+}
+.more > li > div > .numbers {
+  margin-block: var(--space-4) var(--space-5);
+}
+.moreBody:has(+ a) {
+  margin-bottom: var(--space-5);
 }
 .numbers {
   display: flex;
@@ -302,6 +340,11 @@
   .fit > div {
     grid-template-columns: minmax(0, 1fr);
   }
+  .more > li {
+    grid-template-columns: minmax(200px, 34%) minmax(0, 1fr);
+    grid-template-rows: auto;
+    gap: var(--space-6);
+  }
 }
 @media (max-width: 760px) {
   .withLogo,
@@ -328,7 +371,7 @@
 }
 @media (max-width: 600px) {
   .more > li {
-    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
   }
 }
