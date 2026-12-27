@@ -11,7 +11,7 @@ import { PluginKey } from '@tiptap/pm/state';
 import clsx from 'clsx';
 import s from '../write.module.css';
 import { keyLabel } from './keys';
-import { isTurnId, itemOfFirstParagraph, turnItemTo } from './blocks';
+import { chooseBlock, isTurnId, leaveTitle, type TurnId } from './nest';
 import { CATEGORY_META } from '@/data/site';
 import { oneUrl } from '../lib/linkInfo';
 import type { PostIndex } from '../Writer';
@@ -27,19 +27,21 @@ export type BlockItem = {
   run: (editor: Editor) => void;
 };
 
+const turn = (id: TurnId) => (e: Editor) => void e.chain().focus().turnInto(id).run();
+
 export const BLOCKS: BlockItem[] = [
-  { id: 'p', label: '본문', hint: '보통 문단', icon: '¶', keys: 'text paragraph 본문 문단 글', shortcut: '⌘⌥0', run: (e) => e.chain().focus().setParagraph().run() },
-  { id: 'h1', label: '제목 1', hint: '# 본문에서 가장 큰 제목', icon: 'H1', keys: 'h1 1 heading1 title1 제목1', shortcut: '⌘⌥1', run: (e) => e.chain().focus().setHeading({ level: 1 }).run() },
-  { id: 'h2', label: '큰 제목', hint: '## 목차에 나오는 제목', icon: 'H2', keys: 'h2 heading title 제목 큰제목', shortcut: '⌘⌥2', run: (e) => e.chain().focus().setHeading({ level: 2 }).run() },
-  { id: 'h3', label: '중간 제목', hint: '### 목차에 나오는 작은 제목', icon: 'H3', keys: 'h3 heading 제목 중간', shortcut: '⌘⌥3', run: (e) => e.chain().focus().setHeading({ level: 3 }).run() },
-  { id: 'h4', label: '작은 제목', hint: '#### 목차에는 안 나와요', icon: 'H4', keys: 'h4 heading 제목 작은', run: (e) => e.chain().focus().setHeading({ level: 4 }).run() },
-  { id: 'ul', label: '글머리 목록', hint: '줄 앞에 - 입력 후 띄어쓰기', icon: '•', keys: 'ul bullet list 목록 글머리 글머리기호 불릿', shortcut: '⌘⌥5', run: (e) => e.chain().focus().toggleBulletList().run() },
-  { id: 'ol', label: '번호 목록', hint: '줄 앞에 1. 입력 후 띄어쓰기', icon: '1.', keys: 'ol ordered number list 번호 목록 숫자', shortcut: '⌘⌥6', run: (e) => e.chain().focus().toggleOrderedList().run() },
-  { id: 'task', label: '할 일 목록', hint: '줄 앞에 [] 입력 후 띄어쓰기', icon: '☐', keys: 'todo task check 할일 체크', shortcut: '⌘⌥4', run: (e) => e.chain().focus().toggleTaskItem().run() },
-  { id: 'quote', label: '인용', hint: '> 로 시작하는 인용', icon: '❝', keys: 'quote blockquote 인용', shortcut: '⌘⇧B', run: (e) => e.chain().focus().toggleBlockquote().run() },
-  { id: 'accordion', label: '접기 블록', hint: '제목을 눌러 내용을 접고 펼쳐요', icon: '▸', keys: 'accordion toggle details 접기 펼치기 접었다 토글 아코디언 아코디온 요약 책내용정리 스터디', run: (e) => e.chain().focus().wrapIn('accordion').run() },
-  { id: 'question', label: '콜아웃', hint: '궁금한 점, 핵심 등 종류와 색을 골라요', icon: '?', keys: 'question callout tip warning note conclusion open 질문 궁금 상자 핵심 덧붙임 경고 팁 책속문장 정리하면 결론 남은질문', shortcut: '⌘⇧Q', run: (e) => e.chain().focus().wrapIn('questionCallout').run() },
-  { id: 'code', label: '코드', hint: '``` 코드 블록', icon: '{}', keys: 'code codeblock 코드 코드블록', shortcut: '⌘⌥8', run: (e) => e.chain().focus().toggleCodeBlock().run() },
+  { id: 'p', label: '본문', hint: '보통 문단', icon: '¶', keys: 'text paragraph 본문 문단 글', shortcut: '⌘⌥0', run: turn('p') },
+  { id: 'h1', label: '제목 1', hint: '# 본문에서 가장 큰 제목', icon: 'H1', keys: 'h1 1 heading1 title1 제목1', shortcut: '⌘⌥1', run: turn('h1') },
+  { id: 'h2', label: '큰 제목', hint: '## 목차에 나오는 제목', icon: 'H2', keys: 'h2 heading title 제목 큰제목', shortcut: '⌘⌥2', run: turn('h2') },
+  { id: 'h3', label: '중간 제목', hint: '### 목차에 나오는 작은 제목', icon: 'H3', keys: 'h3 heading 제목 중간', shortcut: '⌘⌥3', run: turn('h3') },
+  { id: 'h4', label: '작은 제목', hint: '#### 목차에는 안 나와요', icon: 'H4', keys: 'h4 heading 제목 작은', run: turn('h4') },
+  { id: 'ul', label: '글머리 목록', hint: '줄 앞에 - 입력 후 띄어쓰기', icon: '•', keys: 'ul bullet list 목록 글머리 글머리기호 불릿', shortcut: '⌘⌥5', run: turn('ul') },
+  { id: 'ol', label: '번호 목록', hint: '줄 앞에 1. 입력 후 띄어쓰기', icon: '1.', keys: 'ol ordered number list 번호 목록 숫자', shortcut: '⌘⌥6', run: turn('ol') },
+  { id: 'task', label: '할 일 목록', hint: '줄 앞에 [] 입력 후 띄어쓰기', icon: '☐', keys: 'todo task check 할일 체크', shortcut: '⌘⌥4', run: turn('task') },
+  { id: 'quote', label: '인용', hint: '" 입력 후 띄어쓰기', icon: '❝', keys: 'quote blockquote 인용', shortcut: '⌘⇧B', run: turn('quote') },
+  { id: 'accordion', label: '토글', hint: '> 입력 후 띄어쓰기. 내용을 접고 펼쳐요', icon: '▸', keys: 'accordion toggle list details 접기 접기블록 펼치기 접었다 토글목록 토글 아코디언 아코디온 요약 책내용정리 스터디', shortcut: '⌘⌥7', run: turn('accordion') },
+  { id: 'question', label: '콜아웃', hint: '궁금한 점, 핵심 등 종류와 색을 골라요', icon: '?', keys: 'question callout tip warning note conclusion open 질문 궁금 상자 핵심 덧붙임 경고 팁 책속문장 정리하면 결론 남은질문', shortcut: '⌘⇧Q', run: turn('question') },
+  { id: 'code', label: '코드', hint: '``` 코드 블록', icon: '{}', keys: 'code codeblock 코드 코드블록', shortcut: '⌘⌥8', run: turn('code') },
   { id: 'hr', label: '구분선', hint: '--- 가로줄', icon: '─', keys: 'hr divider line 구분선 가로줄', run: (e) => e.chain().focus().setHorizontalRule().run() },
   { id: 'table', label: '표', hint: '3 x 3 표', icon: '▦', keys: 'table 표', run: (e) => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
   { id: 'sketch', label: '본문 그림', hint: '앞뒤 문단을 읽고 손그림 도표를 그려요', icon: '✎', keys: 'sketch diagram figure 그림 도표 다이어그램 도식 시각화', run: () => {} },
@@ -48,14 +50,14 @@ export const BLOCKS: BlockItem[] = [
   { id: 'link', label: '글 링크', hint: '내 글 목록에서 골라 넣어요. [[ 를 쳐도 돼요', icon: '↗', keys: 'link post 링크 내글 글링크 다른글 연결 주소', run: (e) => e.chain().focus().insertContent('[[').run() },
   { id: 'image', label: '사진', hint: '사진을 골라 넣어요. 붙여 넣기와 끌어 놓기도 돼요', icon: '▣', keys: 'image photo picture 사진 그림 이미지', run: () => {} },
   { id: 'html', label: 'HTML 원문', hint: '마크다운으로 쓸 수 없는 것을 그대로', icon: '</>', keys: 'html raw 원문 태그', run: (e) => e.chain().focus().insertRawBlock().run() },
-  { id: 'help', label: '단축키와 쓰는 법', hint: '줄바꿈과 마크다운 입력 예시', icon: '?', keys: 'help shortcut keyboard 단축키 도움말 사용법 마크다운', shortcut: '⌘/', run: () => {} },
+  { id: 'help', label: '단축키와 쓰는 법', hint: '줄바꿈과 마크다운 입력 예시', icon: '?', keys: 'help shortcut keyboard 단축키 도움말 사용법 마크다운', shortcut: '⌘⇧/', run: () => {} },
 ];
 
 /** 한글 자모를 떼지 않아도 찾을 수 있도록 공백만 무시하고 맞춰 봅니다. */
 export function findBlocks(query: string, items = BLOCKS) {
   const normalized = query.toLowerCase().replace(/\s+/g, '');
   const q = normalized.replace(/^(?:turn|전환|바꾸기)/, '').replace(/^(?:제목|heading)?([1-4])$/, 'h$1');
-  const choices = /^(?:turn|전환|바꾸기)/.test(normalized) ? items.filter((i) => isTurnId(i.id) || ['ul', 'ol', 'task'].includes(i.id)) : items;
+  const choices = /^(?:turn|전환|바꾸기)/.test(normalized) ? items.filter((i) => isTurnId(i.id)) : items;
   if (!q) return choices;
   return choices.filter((i) => i.label.replace(/\s+/g, '').toLowerCase().includes(q) || i.keys.includes(q));
 }
@@ -174,19 +176,23 @@ export const SlashCommand = Extension.create<{ onImage: () => void; onSketch: ()
         command: ({ editor, range, props }: { editor: Editor; range: Range; props: BlockItem }) => {
           // 문단 끝에서 ' /h2'로 바꿨다면 명령을 위해 띄운 한 칸도 지웁니다.
           const pos = editor.state.doc.resolve(range.from);
+          const turning = /^\/(?:turn|전환|바꾸기)/.test(editor.state.doc.textBetween(range.from, range.to));
           const removeSpace = pos.parentOffset > 0 && pos.nodeBefore?.text?.endsWith(' ') && range.to === pos.end();
           editor.commands.deleteRange({ from: range.from - (removeSpace ? 1 : 0), to: range.to });
-          const item = itemOfFirstParagraph(editor.state);
+          if (isTurnId(props.id)) {
+            const tr = chooseBlock(editor.state, props.id, turning);
+            if (tr) editor.view.dispatch(tr.scrollIntoView());
+            editor.view.focus();
+            return;
+          }
+          const down = props.id === 'help' ? null : leaveTitle(editor.state);
+          if (down) editor.view.dispatch(down);
           if (props.id === 'help') this.options.onHelp();
           else if (props.id === 'image') onImage();
           else if (props.id === 'sketch') onSketch();
           else if (props.id === 'map') onMap();
           else if (props.id === 'map-ai') onMapAI();
-          else if (item != null && isTurnId(props.id)) {
-            const tr = turnItemTo(editor.state, item, props.id);
-            if (tr) editor.view.dispatch(tr.scrollIntoView());
-            editor.view.focus();
-          } else props.run(editor);
+          else props.run(editor);
         },
         render: () => menuOf(slashItems),
       }),

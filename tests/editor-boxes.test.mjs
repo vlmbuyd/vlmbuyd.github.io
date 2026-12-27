@@ -23,8 +23,11 @@ const doc = (...content) => ({ type: 'doc', content });
 const paragraph = text => ({ type: 'paragraph', content: [{ type: 'text', text }] });
 const heading = text => ({ ...paragraph(text), type: 'heading', attrs: { level: 2 } });
 const fold = (...content) => ({
-  type: 'accordion', attrs: { title: '왜 그럴까?', tag: '생각', color: 'sage', legacy: false, marker: false }, content,
+  type: 'accordion', attrs: { tag: '생각', color: 'sage', legacy: false, marker: false },
+  content: [{ ...paragraph('왜 그럴까?'), type: 'accordionTitle' }, ...content],
 });
+const titleOf = node => node.content[0].content?.[0].text ?? '';
+const titled = (node, title) => ({ ...node, content: [{ ...paragraph(title), type: 'accordionTitle' }, ...node.content.slice(1)] });
 const box = (...content) => ({
   type: 'questionCallout', attrs: { kind: 'question', label: '비교해 보기', color: 'lavender' }, content,
 });
@@ -34,7 +37,7 @@ test('기존 학습 노트의 종료 주석과 다음 제목으로 나뉘는 토
     const { body } = splitPost(readFileSync('content/posts/study/' + name + '.md', 'utf8'));
     const source = markdownToDoc(body);
     const folds = source.content.filter(item => item.type === 'accordion');
-    assert.deepEqual(folds.map(it => it.attrs.title), ['책 내용 정리', '스터디에서 나눈 이야기']);
+    assert.deepEqual(folds.map(titleOf), ['책 내용 정리', '스터디에서 나눈 이야기']);
     assert.equal(folds[0].attrs.marker, body.includes('<!-- /책 내용 정리 -->'));
     const saved = docToMarkdown(source);
     assert.doesNotMatch(saved, /<!--fold:/);
@@ -42,7 +45,7 @@ test('기존 학습 노트의 종료 주석과 다음 제목으로 나뉘는 토
     const rendered = await renderMarkdown(body);
     assert.deepEqual(await renderMarkdown(saved), rendered);
     assert.equal(rendered.html.match(/<details class="book-summary/g).length, 2);
-    assert.ok(!rendered.headings.some(h => folds.some(f => f.attrs.title === h.text)));
+    assert.ok(!rendered.headings.some(h => folds.some(f => titleOf(f) === h.text)));
   }
 });
 
@@ -56,7 +59,8 @@ test('예전 임시 저장본에서 접은 절을 옮기거나 이름과 색을 
   const moved = doc(first, paragraph('별도 문단'));
   assert.match(docToMarkdown(moved), /<!-- \/책 내용 정리 -->\n\n별도 문단/);
   for (const change of [{ title: '내 요약' }, { color: 'clay' }, { tag: '예시' }]) {
-    const edit = { ...first, attrs: { ...first.attrs, ...change } };
+    const { title, ...attrs } = change;
+    const edit = { ...(title ? titled(first, title) : first), attrs: { ...first.attrs, ...attrs } };
     const saved = docToMarkdown(doc(edit, paragraph('다음')));
     assert.match(saved, /<!--fold:[^>]+-->/);
     const result = markdownToDoc(saved);
@@ -119,8 +123,8 @@ test('이름표에 넣은 태그와 잘못된 색상은 실행되지 않고, 짝
   const unsafe = '"><img src=x onerror=alert(1)> --><script>';
   const callout = box(paragraph('본문'));
   callout.attrs = { kind: 'constructor', label: unsafe, color: unsafe };
-  const outer = fold(callout);
-  outer.attrs = { title: unsafe, tag: unsafe, color: unsafe };
+  const outer = titled(fold(callout), unsafe);
+  outer.attrs = { tag: unsafe, color: unsafe };
   const { html } = await renderMarkdown(docToMarkdown(doc(outer)));
   assert.doesNotMatch(html, /<img|<script|data-box-color|callout-constructor/);
   assert.match(html, /&lt;img/);

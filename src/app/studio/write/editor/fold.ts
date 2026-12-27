@@ -7,6 +7,7 @@ import { Extension } from '@tiptap/react';
 import { Fragment, type Node as PMNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
+import { openToggle } from './toggles';
 
 const key = new PluginKey<number[]>('heading-fold');
 
@@ -65,9 +66,11 @@ export function wrapSection(state: EditorState, pos: number): Transaction | null
   const section = sectionOf(state.doc, pos);
   if (!section?.count) return null;
   const { head, from, to } = section;
-  const box = state.schema.nodes.accordion.createChecked({ title: head.textContent }, Fragment.from(state.doc.slice(from, to).content));
+  const { accordion, accordionTitle } = state.schema.nodes;
+  const title = accordionTitle.create(null, head.textContent ? state.schema.text(head.textContent) : null);
+  const box = accordion.createChecked(null, Fragment.from(title).append(state.doc.slice(from, to).content));
   const tr = state.tr.replaceWith(pos, to, box);
-  return tr.setSelection(TextSelection.near(tr.doc.resolve(pos + 2)));
+  return openToggle(tr.setSelection(TextSelection.create(tr.doc, pos + 2 + title.content.size)), pos);
 }
 
 function toggleButton(pos: number, folded: boolean, count: number) {

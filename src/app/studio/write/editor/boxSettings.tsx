@@ -6,7 +6,7 @@ import type { Node as PMNode } from '@tiptap/pm/model';
 import { closeHistory } from '@tiptap/pm/history';
 import { WRITING_COLORS as colorNames } from '@ds/tokens';
 import { BOX_COLORS, CALLOUTS, type BoxColor, type CalloutKind } from '@/lib/writingBoxes';
-import { boxColor, boxKind, EDIT_BOX, isBox, removeBox } from './boxView';
+import { boxColor, boxKind, EDIT_BOX, isBox, removeBox, STUDY } from './boxView';
 import { useDropdown } from './useDropdown';
 import s from '../write.module.css';
 
@@ -47,13 +47,13 @@ function BoxMenu({ editor, pos, node, trigger, menu, open, close }: MenuProps) {
   const fold = node.type.name === 'accordion';
   const quote = node.type.name === 'blockquote';
   const [kind, setKind] = useState(boxKind(node.attrs.kind));
-  const [title, setTitle] = useState<string>((fold ? node.attrs.title : node.attrs.label) ?? '');
+  const [title, setTitle] = useState<string>((fold ? node.firstChild!.textContent : node.attrs.label) ?? '');
   const [tag, setTag] = useState<string>(node.attrs.tag ?? '');
-  const color = boxColor(node.attrs.color) ?? (fold && node.attrs.title === '스터디에서 나눈 이야기' ? 'lavender' : originalColors[boxKind(node.attrs.kind)] ?? 'blue');
+  const color = boxColor(node.attrs.color) ?? (fold && node.firstChild!.textContent === STUDY ? 'lavender' : originalColors[boxKind(node.attrs.kind)] ?? 'blue');
   const [hint, setHint] = useState<BoxColor | null>(null);
   const [pane, setPane] = useState<'colors' | 'text' | 'delete'>('colors');
   const heading = useRef<HTMLInputElement>(null);
-  const name = fold ? '접기 블록' : quote ? '인용문' : '콜아웃';
+  const name = fold ? '토글' : quote ? '인용문' : '콜아웃';
 
   useLayoutEffect(() => {
     const el = menu.current;
@@ -120,11 +120,16 @@ function BoxMenu({ editor, pos, node, trigger, menu, open, close }: MenuProps) {
       return;
     }
     const attrs = { ...node.attrs };
+    const tr = editor.state.tr;
     if (action === 'text') {
       if (fold) {
-        attrs.title = title.trim();
+        const old = node.firstChild!;
         attrs.tag = tag.trim();
-        if (attrs.title !== node.attrs.title) attrs.color = color;
+        if (title.trim() !== old.textContent) {
+          attrs.color = color;
+          if (title.trim()) tr.replaceWith(pos + 2, pos + 2 + old.content.size, editor.schema.text(title.trim()));
+          else tr.delete(pos + 2, pos + 2 + old.content.size);
+        }
       } else {
         attrs.kind = kind;
         attrs.label = title.trim() || null;
@@ -133,9 +138,8 @@ function BoxMenu({ editor, pos, node, trigger, menu, open, close }: MenuProps) {
     } else if (action !== color) {
       attrs.color = quote && action === 'blue' ? null : action;
     }
-    if (Object.keys(attrs).some(key => node.attrs[key] !== attrs[key])) {
-      editor.view.dispatch(closeHistory(editor.state.tr.setNodeMarkup(pos, undefined, attrs)));
-    }
+    if (Object.keys(attrs).some(key => node.attrs[key] !== attrs[key])) tr.setNodeMarkup(pos, undefined, attrs);
+    if (tr.docChanged) editor.view.dispatch(closeHistory(tr));
     // 본문으로 돌아가면 실행 취소와 다시 실행을 이어서 쓸 수 있습니다.
     editor.view.focus();
   };

@@ -5,7 +5,8 @@
  *   - 마우스가 올라간 줄에서 가장 안쪽 블록을 잡습니다. 줄 왼쪽 빈자리에 있어도 그 줄의 블록입니다.
  *   - 손잡이는 그 블록의 첫 줄 가운데, 목록 항목이면 글머리표 바로 앞에 붙습니다. 그래서 들여 쓴 만큼 함께 들어갑니다.
  *   - 끌면 놓일 자리에 파란 선이 그려집니다. 목록 항목 아래에서 오른쪽으로 끌면 선이 안으로 들어가고, 놓으면 하위로 들어갑니다.
- *   - 누르면 종류 바꾸기, 위아래에 넣기, 복제, 옮기기, 삭제를 모은 메뉴. 목록 항목을 글이나 코드로 바꾸면 같은 들여쓰기에 남습니다.
+ *   - 누르면 종류 바꾸기, 위아래에 넣기, 복제, 옮기기, 삭제를 모은 메뉴. 종류를 바꿔도 하위 블록은 그대로 따라갑니다.
+ *   - ⌘/ 를 누르면 커서가 있는 블록에서 같은 메뉴가 열리고, 방향키와 Enter 로 고릅니다.
  * 휴대폰에서는 손잡이를 누르면 메뉴가 열리고, 끌면 블록을 옮깁니다.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -19,12 +20,16 @@ import BoxSettings from './boxSettings';
 import { useDropdown } from './useDropdown';
 import { EDIT_BOX, isBox } from './boxView';
 import { bindBlockDrag } from './blockDrag';
-import { firstLineBox, isTurnId, turnItemTo, unitAtPoint, unitLeft } from './blocks';
+import { firstLineBox, unitAtPoint, unitLeft } from './blocks';
+import { isTurnId, turnTo } from './nest';
 import { foldedAt, sectionOf, toggleFold, wrapSection } from './fold';
 import { keyLabel } from './keys';
 import s from '../write.module.css';
 
 type Target = { pos: number; top: number; left: number; height: number };
+
+/** 커서가 있는 블록의 메뉴를 열라는 신호 (노션의 ⌘/) */
+export const OPEN_BLOCK_MENU = 'blog-writer:block-menu';
 
 const TURN_INTO = ['p', 'h1', 'h2', 'h3', 'h4', 'ul', 'ol', 'task', 'quote', 'question', 'accordion', 'code'];
 
@@ -130,28 +135,18 @@ function Handle({ editor, onRevise }: Props) {
     return true;
   };
 
-  /** 바꾸기: 목록 항목을 글, 제목, 인용, 코드로 바꾸면 같은 들여쓰기에 남습니다(노션처럼). */
-  const turn = (b: (typeof BLOCKS)[number]) => {
-    const node = target && editor.state.doc.nodeAt(target.pos);
-    if (target && node?.type.name === 'listItem' && isTurnId(b.id)) {
-      select();
-      const tr = turnItemTo(editor.state, target.pos, b.id);
-      if (tr) editor.view.dispatch(tr.scrollIntoView());
-      editor.view.focus();
-      setMenuOpen(false);
-      requestAnimationFrame(() => {
-        const cur = currentBlock(editor.state);
-        locate(cur ? cur.pos : null);
-      });
-      return;
-    }
-    run(() => b.run(editor));
-  };
+  /** 종류 바꾸기. 글과 하위 블록은 그대로 두고 블록만 바뀝니다. */
+  const turn = (id: string) => run(() => {
+    const tr = target && isTurnId(id) ? turnTo(editor.state, target.pos, id) : null;
+    if (tr) editor.view.dispatch(tr.scrollIntoView());
+    editor.view.focus();
+  });
 
   const run = (fn: () => void) => {
     select();
     fn();
     setMenuOpen(false);
+    if (dropdown.ref.current?.contains(document.activeElement)) editor.view.focus();
     requestAnimationFrame(() => {
       const b = currentBlock(editor.state);
       locate(b ? b.pos : null);
@@ -172,18 +167,62 @@ function Handle({ editor, onRevise }: Props) {
     editor.chain().focus().insertContent('/').run();
   };
 
-  /** 상자를 벗기고 안의 글만 남깁니다. 접기 블록의 제목은 제목 블록으로 살립니다. */
+  /** 상자를 벗기고 안의 글만 남깁니다. 토글의 제목은 제목 블록으로 살립니다. */
   const unwrap = (pos: number, box: PMNode) => {
     const { schema, doc } = editor.state;
-    const title = String(box.attrs.title ?? box.attrs.label ?? '').trim();
+    const toggle = box.type.name === 'accordion';
+    const title = (toggle ? box.firstChild!.textContent : String(box.attrs.label ?? '')).trim();
     const text = title ? schema.text(title) : null;
-    const head = text && (box.type.name === 'accordion' ? schema.nodes.heading.create({ level: 3 }, text) : schema.nodes.paragraph.create(null, text));
-    const content = head ? box.content.addToStart(head) : box.content;
+    const head = text && (toggle ? schema.nodes.heading.create({ level: 3 }, text) : schema.nodes.paragraph.create(null, text));
+    const body = toggle ? box.content.cut(box.firstChild!.nodeSize) : box.content;
+    const content = head ? body.addToStart(head) : body;
     const $pos = doc.resolve(pos);
     if (!$pos.parent.canReplace($pos.index(), $pos.index() + 1, content)) return;
     const tr = editor.state.tr.replaceWith(pos, pos + box.nodeSize, content);
     editor.view.dispatch(tr.setSelection(TextSelection.near(tr.doc.resolve(pos + 1))).scrollIntoView());
     editor.view.focus();
+  };
+
+  // ⌘/ 로 열면 첫 항목에 초점을 두고 방향키로 고릅니다.
+  const byKey = useRef(false);
+  useEffect(() => {
+    const root = editor.view.dom;
+    const open = () => {
+      const b = currentBlock(editor.state);
+      if (!b) return;
+      byKey.current = true;
+      locate(b.pos);
+      setMenuOpen(true);
+    };
+    root.addEventListener(OPEN_BLOCK_MENU, open);
+    return () => root.removeEventListener(OPEN_BLOCK_MENU, open);
+  }, [editor, locate]);
+  useEffect(() => {
+    if (!menuOpen || !dropdown.shown || !byKey.current) return;
+    byKey.current = false;
+    dropdown.ref.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
+  }, [menuOpen, dropdown.shown, dropdown.ref]);
+  const walk = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (e.key === 'Escape' || e.key === 'Tab' || ((e.metaKey || e.ctrlKey) && e.code === 'Slash')) {
+      e.preventDefault();
+      e.stopPropagation();
+      setMenuOpen(false);
+      editor.view.focus();
+      return;
+    }
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const items = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    const from = items[at]?.getBoundingClientRect();
+    // 위아래는 다음 줄의 가장 가까운 항목으로, 좌우는 옆 항목으로 갑니다.
+    const next = e.key === 'ArrowDown' || e.key === 'ArrowUp'
+      ? items.map((el) => ({ el, r: el.getBoundingClientRect() }))
+        .filter(({ r }) => from && (step > 0 ? r.top >= from.bottom - 1 : r.bottom <= from.top + 1))
+        .sort((a, b) => Math.abs(a.r.top - from.top) - Math.abs(b.r.top - from.top) || Math.abs(a.r.left - from.left) - Math.abs(b.r.left - from.left))[0]?.el
+      : items[at + step];
+    (next ?? items.at(step > 0 ? 0 : -1))?.focus();
   };
 
   // 화면 아래에서 열면 메뉴가 잘리지 않게 그만큼 올립니다.
@@ -198,7 +237,7 @@ function Handle({ editor, onRevise }: Props) {
   if (!target) return <div ref={wrap} className={s.handleHost} />;
   const menuNode = dropdown.shown && target.pos < editor.state.doc.content.size ? editor.state.doc.nodeAt(target.pos) : null;
   const box = isBox(menuNode);
-  const canTurn = menuNode && !box && menuNode.type.name !== 'table';
+  const canTurn = menuNode && !menuNode.isAtom && menuNode.type.name !== 'table';
   const section = menuNode?.type.name === 'heading' ? sectionOf(editor.state.doc, target.pos) : null;
   return (
     <div ref={wrap} className={s.handleHost}>
@@ -226,13 +265,13 @@ function Handle({ editor, onRevise }: Props) {
       {dropdown.shown && (
         <>
           {menuOpen && <div className={s.scrim} onClick={() => setMenuOpen(false)} />}
-          <div ref={dropdown.ref} inert={!menuOpen} className={s.blockMenu} style={{ top: target.top + 16, left: Math.max(0, target.left) }} role="menu" onMouseDown={(e) => e.preventDefault()}>
+          <div ref={dropdown.ref} inert={!menuOpen} className={s.blockMenu} style={{ top: target.top + 16, left: Math.max(0, target.left) }} role="menu" onKeyDown={walk} onMouseDown={(e) => e.preventDefault()}>
             {canTurn && (
               <>
                 <p className={s.menuLabel}>종류 바꾸기</p>
                 <div className={s.turnGrid}>
                   {BLOCKS.filter((b) => TURN_INTO.includes(b.id)).map((b) => (
-                    <button key={b.id} type="button" role="menuitem" className={clsx(s.turn)} title={b.label} onClick={() => turn(b)}>
+                    <button key={b.id} type="button" role="menuitem" className={clsx(s.turn)} title={b.label} onClick={() => turn(b.id)}>
                       <span>{b.icon}</span>
                       {b.label}
                     </button>
@@ -246,7 +285,7 @@ function Handle({ editor, onRevise }: Props) {
                 <button type="button" role="menuitem" onClick={() => {
                   setMenuOpen(false);
                   editor.view.dom.dispatchEvent(new CustomEvent(EDIT_BOX, { detail: target.pos }));
-                }}>{menuNode.type.name === 'blockquote' ? '색 바꾸기' : '제목과 색 바꾸기'}</button>
+                }}>{menuNode.type.name === 'blockquote' ? '색 바꾸기' : menuNode.type.name === 'accordion' ? '이름표와 색 바꾸기' : '제목과 색 바꾸기'}</button>
                 <button type="button" role="menuitem" onClick={() => (setMenuOpen(false), unwrap(target.pos, menuNode))}>상자 풀고 글만 남기기</button>
                 <hr />
               </>
@@ -261,7 +300,7 @@ function Handle({ editor, onRevise }: Props) {
                   if (tr) editor.view.dispatch(tr);
                   editor.view.focus();
                 })}>
-                  접기 블록으로 묶기 <small>글에서도 접혀요</small>
+                  토글로 묶기 <small>글에서도 접혀요</small>
                 </button>
                 <hr />
               </>

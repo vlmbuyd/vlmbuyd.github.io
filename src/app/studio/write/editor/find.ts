@@ -8,6 +8,7 @@ import type { Node as PMNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey, TextSelection, type EditorState } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import { showAt } from './fold';
+import { revealAt } from './toggles';
 
 export type Match = { from: number; to: number };
 export type FindState = { query: string; exact: boolean; matches: Match[]; index: number };
@@ -85,9 +86,7 @@ function reveal(view: EditorView) {
   const hit = matches[index];
   if (!hit) return;
   showAt(view, hit.from);
-  const { node } = view.domAtPos(hit.from);
-  const el = node instanceof Element ? node : node.parentElement;
-  for (let box = el?.closest('details'); box; box = box.parentElement?.closest('details')) box.open = true;
+  revealAt(view, hit.from);
   view.dom.querySelector('.ed-found.is-now')?.scrollIntoView({ block: 'center', inline: 'nearest' });
 }
 

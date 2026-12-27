@@ -1,33 +1,41 @@
 /**
- * 노션처럼 블록을 다루는 규칙: 블록 한 칸이 무엇인지, 들여쓰기(Tab, Shift-Tab), 목록 항목을 다른 블록으로 바꾸기, 끌어 놓기.
- *
- * 블로그 글은 마크다운이라 들여쓰기는 목록 안에서만 됩니다. 그래서 노션의 "블록 아래 블록" 은
- * "목록 항목 안의 블록" 으로 옮겨 적습니다. 목록 항목 안에는 첫 문단 뒤로 코드, 인용, 문단, 하위 목록이 들어갈 수 있고,
- * 마크다운으로도 그대로 들여 써져 블로그에서도 같은 자리에 그려집니다.
+ * 노션처럼 블록을 다루는 규칙: 블록 한 칸이 무엇인지, 블록 메뉴와 끌어 놓기가 쓰는 자리 계산.
+ * 들여쓰기, 종류 바꾸기, Enter 와 Backspace 는 nest.ts 가 맡습니다.
  *
  * 블록 한 칸(unit)
- *   - 맨 위의 블록 하나 (문단, 제목, 코드, 인용, 표, 목록 전체는 아님)
- *   - 목록 항목 하나 (하위 항목을 품은 채로)
- *   - 목록 항목 안에서 첫 문단 뒤에 오는 블록 하나 (코드, 인용, 문단 등. 하위 목록 자체는 칸이 아니고 그 항목들이 칸입니다)
+ *   - 문단, 제목, 코드, 표, 사진 줄 하나
+ *   - 목록 항목 하나 (하위 블록을 품은 채로. 목록 전체는 칸이 아닙니다)
+ *   - 토글, 콜아웃, 인용 하나. 토글의 제목과 콜아웃, 인용의 첫 문단은 그 블록의 글이고, 나머지는 저마다 한 칸입니다.
+ *   - 들여쓰기 묶음(indent)은 칸이 아니고 안의 블록들이 칸입니다.
  */
-import type { Node as PMNode, ResolvedPos, Schema } from '@tiptap/pm/model';
-import { Fragment } from '@tiptap/pm/model';
+import type { Node as PMNode, ResolvedPos } from '@tiptap/pm/model';
 import { NodeSelection, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
+import { isToggle } from './toggles';
 
 export type Unit = { pos: number; node: PMNode; depth: number };
 
-const isList = (n: PMNode) => n.type.name === 'bulletList' || n.type.name === 'orderedList';
-const isItem = (n: PMNode) => n.type.name === 'listItem';
+export const isList = (n: PMNode) => n.type.name === 'bulletList' || n.type.name === 'orderedList';
+export const isItem = (n: PMNode) => n.type.name === 'listItem';
+export const isIndent = (n: PMNode) => n.type.name === 'indent';
+export const isPanel = (n: PMNode) => n.type.name === 'blockquote' || n.type.name === 'questionCallout';
+/** 블록을 품는 블록 */
+export const isHolder = (n: PMNode) => isToggle(n) || isPanel(n) || isIndent(n);
+const isParagraph = (n: PMNode) => n.type.name === 'paragraph';
+
+/** parent 의 index 번째 블록이 따로 한 칸인지. 아니면 품은 블록의 글이거나 묶음입니다. */
+function standsAlone(node: PMNode, parent: PMNode, index: number) {
+  if (isItem(node)) return true;
+  if (isList(node) || isIndent(node)) return false;
+  if (parent.type.name === 'doc' || isIndent(parent)) return true;
+  if (isItem(parent) || isToggle(parent)) return index > 0;
+  return isPanel(parent) && (index > 0 || !isParagraph(node));
+}
 
 /** $pos 가 든 블록 한 칸 */
 export function unitAt($pos: ResolvedPos): Unit | null {
   for (let d = $pos.depth; d > 0; d--) {
-    const node = $pos.node(d);
-    const parent = $pos.node(d - 1);
-    if (isItem(node)) return { pos: $pos.before(d), node, depth: d };
-    if (isItem(parent) && $pos.index(d - 1) > 0 && !isList(node)) return { pos: $pos.before(d), node, depth: d };
-    if (d === 1 && !isList(node)) return { pos: $pos.before(d), node, depth: d };
+    if (standsAlone($pos.node(d), $pos.node(d - 1), $pos.index(d - 1))) return { pos: $pos.before(d), node: $pos.node(d), depth: d };
   }
   return null;
 }
@@ -35,7 +43,7 @@ export function unitAt($pos: ResolvedPos): Unit | null {
 /** 지금 선택이 든 블록 한 칸 */
 export function currentUnit(state: EditorState): Unit | null {
   const sel = state.selection;
-  if (sel instanceof NodeSelection && sel.node.isBlock && !isList(sel.node)) {
+  if (sel instanceof NodeSelection && sel.node.isBlock && !isList(sel.node) && !isIndent(sel.node)) {
     return { pos: sel.from, node: sel.node, depth: state.doc.resolve(sel.from).depth + 1 };
   }
   return unitAt(sel.$from);
@@ -44,55 +52,15 @@ export function currentUnit(state: EditorState): Unit | null {
 /** 문서의 모든 블록 칸을 깊이와 함께 늘어놓습니다. 손잡이와 끌어 놓기가 씁니다. */
 export function allUnits(doc: PMNode): Unit[] {
   const out: Unit[] = [];
-  const walk = (node: PMNode, pos: number, depth: number, inItem: boolean) => {
+  const walk = (node: PMNode, pos: number, depth: number) => {
     node.forEach((child, offset, index) => {
       const at = pos + offset;
-      if (isList(child)) {
-        walk(child, at + 1, depth + 1, false);
-      } else if (isItem(child)) {
-        out.push({ pos: at, node: child, depth: depth + 1 });
-        walk(child, at + 1, depth + 1, true);
-      } else if (!inItem || index > 0) {
-        out.push({ pos: at, node: child, depth: depth + 1 });
-      }
+      if (standsAlone(child, node, index)) out.push({ pos: at, node: child, depth: depth + 1 });
+      if (isList(child) || isItem(child) || isHolder(child)) walk(child, at + 1, depth + 1);
     });
   };
-  walk(doc, 0, 0, false);
+  walk(doc, 0, 0);
   return out;
-}
-
-/* ───────────────────────── 목록 항목을 다른 블록으로 ───────────────────────── */
-
-/**
- * 목록 항목을 같은 들여쓰기의 다른 블록으로 바꿉니다. 노션에서 글머리 항목을 코드나 글로 바꿀 때처럼
- * 앞뒤 항목은 목록으로 남고, 바뀐 블록은 그 사이 같은 자리에 들어갑니다. 항목이 품고 있던 하위 블록은 바로 뒤에 둡니다.
- */
-export function turnItemInto(tr: Transaction, itemPos: number, make: (first: PMNode, schema: Schema) => PMNode, caret?: number): Transaction | null {
-  const item = tr.doc.nodeAt(itemPos);
-  if (!item || !isItem(item)) return null;
-  const $item = tr.doc.resolve(itemPos);
-  const list = $item.parent;
-  const listPos = $item.before();
-  const index = $item.index();
-  const before: PMNode[] = [];
-  const after: PMNode[] = [];
-  list.forEach((c, _o, i) => (i < index ? before : i > index ? after : []).push(c));
-  const block = make(item.firstChild!, tr.doc.type.schema);
-  const rest: PMNode[] = [];
-  item.forEach((c, _o, i) => i > 0 && rest.push(c));
-  const parts: PMNode[] = [];
-  if (before.length) parts.push(list.type.create(list.attrs, before));
-  parts.push(block, ...rest);
-  if (after.length) parts.push(list.type.create({ ...list.attrs, ...(list.attrs.start != null ? { start: (list.attrs.start ?? 1) + index + 1 } : {}) }, after));
-  tr.replaceWith(listPos, listPos + list.nodeSize, Fragment.from(parts));
-  const blockPos = listPos + (before.length ? parts[0].nodeSize : 0);
-  const inside = Math.min(blockPos + 1 + (caret ?? 0), blockPos + block.nodeSize - 1);
-  if (block.type.name === 'accordion' || block.type.name === 'questionCallout') {
-    tr.setSelection(TextSelection.near(tr.doc.resolve(inside + 1)));
-  } else {
-    tr.setSelection(block.isTextblock ? TextSelection.create(tr.doc, inside) : NodeSelection.create(tr.doc, blockPos));
-  }
-  return tr;
 }
 
 /** 지금 커서가 목록 항목의 첫 문단에 있으면 그 항목 자리 */
@@ -105,41 +73,19 @@ export function itemOfFirstParagraph(state: EditorState): number | null {
   return $from.before(d - 1);
 }
 
-/* ───────────────────────── 들여쓰기와 내어쓰기 ───────────────────────── */
-
-/** 바로 앞 형제가 목록이면, 이 블록을 그 목록 마지막 항목의 하위 블록으로 넣습니다. (노션의 Tab) */
-export function indentUnit(state: EditorState): Transaction | null {
-  const u = currentUnit(state);
-  if (!u || isItem(u.node)) return null;
-  const $u = state.doc.resolve(u.pos);
-  const index = $u.index();
-  if (index === 0) return null;
-  const prev = $u.parent.child(index - 1);
-  if (!isList(prev)) return null;
-  // 앞 목록은 u.pos 에서 끝납니다. 목록 닫기(1)와 마지막 항목 닫기(1) 안쪽이 마지막 항목의 끝입니다.
-  const insertAt = u.pos - 2;
-  const tr = state.tr.delete(u.pos, u.pos + u.node.nodeSize).insert(insertAt, u.node);
-  const offset = state.selection.from - u.pos;
-  tr.setSelection(state.selection instanceof NodeSelection ? NodeSelection.create(tr.doc, insertAt) : TextSelection.near(tr.doc.resolve(insertAt + offset)));
-  return tr;
-}
-
-/** 목록 항목 안의 하위 블록을 그 항목 바로 뒤, 한 단계 바깥으로 꺼냅니다. (노션의 Shift-Tab) */
-export function outdentUnit(state: EditorState): Transaction | null {
-  const u = currentUnit(state);
-  if (!u || isItem(u.node)) return null;
-  const $u = state.doc.resolve(u.pos);
-  if (!isItem($u.parent)) return null;
-  const itemPos = $u.before();
-  const item = $u.parent;
-  const offset = state.selection.from - u.pos;
-  // 항목 뒤 칸에 넣기: 목록을 그 항목 뒤에서 나누고 사이에 둡니다.
-  let tr = state.tr.delete(u.pos, u.pos + u.node.nodeSize);
-  const boundary = tr.mapping.map(itemPos + item.nodeSize);
-  const placed = insertBetweenItems(tr, boundary, u.node);
-  if (!placed) return null;
-  tr = placed.tr;
-  tr.setSelection(state.selection instanceof NodeSelection ? NodeSelection.create(tr.doc, placed.pos) : TextSelection.near(tr.doc.resolve(placed.pos + offset)));
+/** 품고 있는 마지막 하나를 빼도 상자는 남아야 해서 빈 줄을 채웁니다. 들여쓰기 묶음과 목록은 함께 없앱니다. */
+export function removeUnit(tr: Transaction, pos: number, end = pos + tr.doc.nodeAt(pos)!.nodeSize) {
+  let $pos = tr.doc.resolve(pos);
+  if ($pos.parent.isTextblock) return tr.delete(pos, end);
+  while ((isIndent($pos.parent) || isList($pos.parent)) && $pos.start() === pos && $pos.end() === end) {
+    pos = $pos.before();
+    end = $pos.after();
+    $pos = tr.doc.resolve(pos);
+  }
+  const rest = $pos.parent.childCount - (tr.doc.resolve(end).index() - $pos.index());
+  const least = isToggle($pos.parent) ? 1 : 0;
+  if (rest <= least) tr.replaceWith(pos, end, tr.doc.type.schema.nodes.paragraph.create());
+  else tr.delete(pos, end);
   return tr;
 }
 
@@ -147,27 +93,26 @@ export function outdentUnit(state: EditorState): Transaction | null {
  * 목록 항목 사이(boundary)에 목록이 아닌 블록을 넣습니다. 목록을 그 자리에서 둘로 나누고 사이에 둡니다.
  * 목록의 처음이나 끝이면 나누지 않고 목록 앞이나 뒤에 둡니다.
  */
-function insertBetweenItems(tr: Transaction, boundary: number, node: PMNode): { tr: Transaction; pos: number } | null {
+export function insertBetweenItems(tr: Transaction, boundary: number, nodes: PMNode | PMNode[]): { tr: Transaction; pos: number } | null {
   const $b = tr.doc.resolve(boundary);
   const list = $b.parent;
   if (!isList(list)) return null;
   const index = $b.index();
   if (index === 0) {
     const at = $b.before();
-    tr.insert(at, node);
+    tr.insert(at, nodes);
     return { tr, pos: at };
   }
   if (index >= list.childCount) {
     const at = $b.after();
-    tr.insert(at, node);
+    tr.insert(at, nodes);
     return { tr, pos: at };
   }
   tr.split(boundary, 1);
   const at = boundary + 1;
-  tr.insert(at, node);
   // 번호 목록이면 나뉜 뒤쪽 목록의 시작 번호를 이어 줍니다.
-  const second = tr.doc.nodeAt(at + node.nodeSize);
-  if (second && second.type.name === 'orderedList') tr.setNodeMarkup(at + node.nodeSize, undefined, { ...second.attrs, start: (list.attrs.start ?? 1) + index });
+  if (list.type.name === 'orderedList') tr.setNodeMarkup(at, undefined, { ...list.attrs, start: (list.attrs.start ?? 1) + index });
+  tr.insert(at, nodes);
   return { tr, pos: at };
 }
 
@@ -191,9 +136,15 @@ export function unitAtPoint(view: EditorView, y: number, includeGaps = false): {
     const dom = view.nodeDOM(u.pos);
     if (!(dom instanceof HTMLElement)) continue;
     const rect = dom.getBoundingClientRect();
-    if (!includeGaps && (y < rect.top || y >= rect.bottom)) continue;
+    // 접힌 토글 안의 블록은 화면에 없습니다.
+    if (!rect.height || (!includeGaps && (y < rect.top || y >= rect.bottom))) continue;
     // 문단 사이의 여백도 가까운 블록에 붙입니다. 겹치는 영역은 안쪽 블록이 우선입니다.
-    const gap = Math.max(rect.top - y, y - rect.bottom, 0);
+    let gap = Math.max(rect.top - y, y - rect.bottom, 0);
+    // 토글과 콜아웃은 첫 줄과 아래 테두리 근처에서만 상자 자신이고, 그 사이 여백은 안의 블록 차지입니다.
+    if (includeGaps && gap === 0 && isHolder(u.node)) {
+      const line = holderLine(view, u);
+      if (line && y > line.bottom && y < rect.bottom - 10) gap = Math.min(y - line.bottom, rect.bottom - y);
+    }
     const inner = best && (u.depth > best.unit.depth || (u.depth === best.unit.depth && rect.height < best.rect.height));
     if (gap < distance || (gap === 0 && inner)) {
       best = { unit: u, rect };
@@ -201,6 +152,12 @@ export function unitAtPoint(view: EditorView, y: number, includeGaps = false): {
     }
   }
   return best;
+}
+
+/** 토글의 제목 줄이나 콜아웃, 인용의 첫 문단이 놓인 자리 */
+function holderLine(view: EditorView, u: Unit) {
+  const dom = view.nodeDOM(u.pos + 1);
+  return dom instanceof HTMLElement ? dom.getBoundingClientRect() : null;
 }
 
 /** 블록 칸 DOM 에서 손잡이와 놓을 선이 붙을 왼쪽 끝. 목록 항목은 글머리표 앞에서 시작합니다. */
@@ -213,10 +170,12 @@ export function unitLeft(view: EditorView, u: Unit, rect = (view.nodeDOM(u.pos) 
 /** 첫 줄 높이. 목록 항목은 하위 항목을 빼고 첫 문단만 봅니다. */
 export function firstLineBox(view: EditorView, u: Unit) {
   const dom = view.nodeDOM(u.pos) as HTMLElement;
-  const first = isItem(u.node) ? ((dom.firstElementChild as HTMLElement | null) ?? dom) : dom;
+  const line = isToggle(u.node) || isPanel(u.node) ? view.nodeDOM(u.pos + 1) : null;
+  const first = isItem(u.node) ? ((dom.firstElementChild as HTMLElement | null) ?? dom) : line instanceof HTMLElement ? line : dom;
   const rect = first.getBoundingClientRect();
-  const line = parseFloat(getComputedStyle(first).lineHeight) || 28;
-  return { top: rect.top, mid: rect.top + Math.min(line, rect.height) / 2 };
+  const style = getComputedStyle(first);
+  const top = rect.top + (parseFloat(style.paddingTop) || 0);
+  return { top: rect.top, mid: top + Math.min(parseFloat(style.lineHeight) || 28, rect.height) / 2 };
 }
 
 /**
@@ -238,6 +197,14 @@ export function dropAt(view: EditorView, x: number, y: number, source: Unit): Dr
     where = y < rect.top + rect.height / 2 ? 'before' : 'after';
   }
   const left = unitLeft(view, unit, rect);
+  // 펼친 토글의 제목 아래에 놓으면 그 토글의 첫 블록이 됩니다.
+  const title = isToggle(unit.node) && unit.pos !== source.pos ? holderLine(view, unit) : null;
+  if (title && y < rect.bottom - 10) {
+    const top = y < title.top + title.height / 2;
+    const opened = unit.node.childCount > 1 && !!(view.nodeDOM(unit.pos + 1 + unit.node.firstChild!.nodeSize) as HTMLElement | null)?.getBoundingClientRect().height;
+    if (!top && opened) return { unit, where: 'child', top: title.bottom, left: title.left, width: root.right - title.left };
+    return { unit, where: top ? 'before' : 'after', top: top ? rect.top : rect.bottom, left, width: root.right - left };
+  }
   if (isItem(unit.node) && where === 'after') {
     const text = (view.nodeDOM(unit.pos) as HTMLElement).getBoundingClientRect().left;
     const hasKids = unit.node.childCount > 1;
@@ -285,8 +252,7 @@ export function moveUnit(state: EditorState, source: Unit, drop: Drop): Transact
         tr.insert(inner + 1, node);
         placedAt = inner + 1;
       } else {
-        const $u = state.doc.resolve(unit.pos);
-        const listType = $u.parent.type;
+        const listType = state.doc.resolve(isItem(item) ? unit.pos : source.pos).parent.type;
         tr.insert(inner, listType.create(listType.name === 'orderedList' ? { start: 1, tight: true } : { tight: true }, node));
         placedAt = inner + 1;
       }
@@ -339,7 +305,7 @@ export function moveUnit(state: EditorState, source: Unit, drop: Drop): Transact
     if (isBreak(next) && (!prev || isBreak(prev))) to++;
     else if (!next && isBreak(prev)) from--;
   }
-  if (srcItem && $src.parent.childCount === 1) {
+  if ((srcItem || isIndent($src.parent)) && $src.parent.childCount === 1) {
     from = $src.before();
     to = $src.after();
   }
@@ -348,7 +314,7 @@ export function moveUnit(state: EditorState, source: Unit, drop: Drop): Transact
   // 넣은 자리가 빼는 범위 안이면(빈 목록을 통째로 지우는 경우 등) 그만둡니다.
   const mPlaced = placedAt;
   if (mPlaced >= mFrom && mPlaced < mTo) return null;
-  tr.delete(mFrom, mTo);
+  removeUnit(tr, mFrom, mTo);
   const afterDelete = tr.mapping.slice(tr.mapping.maps.length - 1).map(mPlaced);
   // 블록이 빠진 자리에서 같은 종류 목록 둘이 맞붙으면 하나로 잇습니다. (마크다운에서도 붙은 목록은 하나로 읽힙니다)
   const steps = tr.mapping.maps.length;
@@ -385,41 +351,4 @@ function joinLists(tr: Transaction) {
     });
     if (!joined) break;
   }
-}
-
-/* ───────────────────────── 바꾸기 메뉴 ───────────────────────── */
-
-export type TurnId = 'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'quote' | 'question' | 'accordion' | 'code';
-const TURN_IDS: readonly string[] = ['p', 'h1', 'h2', 'h3', 'h4', 'quote', 'question', 'accordion', 'code'];
-export const isTurnId = (id: string): id is TurnId => TURN_IDS.includes(id);
-
-/** 목록 항목을 노션처럼 같은 들여쓰기의 글, 제목, 인용, 궁금한 점, 코드로 바꿉니다. */
-export function turnItemTo(state: EditorState | Transaction, itemPos: number, id: TurnId, language: string | null = null): Transaction | null {
-  const tr = 'steps' in state ? state : state.tr;
-  const caret = 'steps' in state ? 0 : state.selection.$from.parentOffset;
-  return turnItemInto(
-    tr,
-    itemPos,
-    (first, schema) => {
-      const n = schema.nodes;
-      switch (id) {
-        case 'p':
-          return first;
-        case 'h1':
-        case 'h2':
-        case 'h3':
-        case 'h4':
-          return n.heading.create({ level: Number(id[1]) }, first.content);
-        case 'quote':
-          return n.blockquote.create(null, first);
-        case 'accordion':
-          return n.accordion.create(null, first);
-        case 'question':
-          return n.questionCallout.create(null, first);
-        case 'code':
-          return n.codeBlock.create({ language }, first.textContent ? schema.text(first.textContent) : null);
-      }
-    },
-    id === 'code' ? 0 : caret,
-  );
 }

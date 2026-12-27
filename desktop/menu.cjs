@@ -57,7 +57,7 @@ function template(send, releases) {
       ],
     },
     { label: '윈도우', submenu: [{ role: 'minimize', label: '최소화' }, { role: 'zoom', label: '확대/축소' }, ...(mac ? [{ role: 'front', label: '앞으로 가져오기' }] : [])] },
-    { label: '도움말', submenu: [command('단축키와 쓰는 법', 'help', 'CommandOrControl+/', true), { label: '바뀐 점 보기', click: () => void shell.openExternal(releases) }] },
+    { label: '도움말', submenu: [command('단축키와 쓰는 법', 'help', 'Shift+CommandOrControl+/', true), { label: '바뀐 점 보기', click: () => void shell.openExternal(releases) }] },
   ];
 }
 

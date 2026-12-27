@@ -10,7 +10,7 @@ import { Marked, type Token, type Tokens } from 'marked';
 import type { JSONContent } from '@tiptap/core';
 import { blogInlineExtensions } from '@/lib/markdown-inline';
 import { photoComment, readPhotoComment } from '@/lib/photoLayout';
-import { calloutMarker, foldBlocks, foldMarker, legacyTag, quoteColor, readCallout, readQuote } from '@/lib/writingBoxes';
+import { calloutMarker, foldBlocks, foldMarker, INDENT_CLOSE, INDENT_OPEN, legacyTag, quoteColor, readCallout, readQuote } from '@/lib/writingBoxes';
 
 type MarkJSON = { type: string; attrs?: Record<string, unknown> };
 
@@ -256,6 +256,17 @@ function heading2(node: JSONContent) {
   return node.content?.length === 1 && !first?.marks?.length ? first?.text ?? '' : '';
 }
 
+/* 토글의 제목은 본문과 같은 한 줄입니다. 예전 임시 저장본은 제목을 속성으로 들고 있어서 열 때 옮깁니다. */
+const titleLine = (title: unknown): JSONContent => ({ type: 'accordionTitle', ...(title ? { content: [{ type: 'text', text: String(title) }] } : {}) });
+const hasTitle = (node: JSONContent) => node.content?.[0]?.type === 'accordionTitle';
+export const toggleTitle = (node: JSONContent) => (hasTitle(node) ? node.content![0].content?.map((t) => t.text ?? '').join('') ?? '' : String(node.attrs?.title ?? ''));
+const toggleBody = (node: JSONContent) => (hasTitle(node) ? node.content!.slice(1) : node.content ?? []);
+function toggle({ title, ...attrs }: Record<string, unknown>, inner: JSONContent[]): JSONContent {
+  return { type: 'accordion', attrs, content: [titleLine(title), ...(inner.length ? inner : [{ type: 'paragraph' }])] };
+}
+
+const titled = (node: JSONContent) => (node.type === 'accordion' && !hasTitle(node) ? toggle(node.attrs ?? {}, node.content ?? []) : node);
+
 /** 원문과 예전 임시 저장본 모두 사진, 줄바꿈, 접힌 절을 편집 가능한 블록으로 복원합니다. */
 export function restoreEditorDoc(node: JSONContent): JSONContent {
   if (!node.content || node.type === 'rawBlock' || node.type === 'codeBlock') return node;
@@ -283,11 +294,12 @@ export function restoreEditorDoc(node: JSONContent): JSONContent {
       node.type === 'doc' ? content.flatMap(separatePhotoRow) : content,
       (item) => item.type === 'rawBlock' ? htmlSource(item) : '',
       node.type === 'doc' ? heading2 : undefined,
-      (attrs, inner) => ({ type: 'accordion', attrs, content: inner.length ? inner : [{ type: 'paragraph' }] }),
+      toggle,
+      (inner) => ({ type: 'indent', content: inner }),
     );
-    return { ...node, content: grouped };
+    return titled({ ...node, content: grouped });
   }
-  return { ...node, content };
+  return titled({ ...node, content });
 }
 
 export function markdownToDoc(md: string): JSONContent {
@@ -297,7 +309,7 @@ export function markdownToDoc(md: string): JSONContent {
 
 /** 붙여 넣은 글이 마크다운처럼 보이는지 대강 봅니다. */
 export function looksLikeMarkdown(text: string) {
-  if (/(?:\\| {2,})\r?\n|<br\s*\/?>|^<!--fold:/im.test(text)) return true;
+  if (/(?:\\| {2,})\r?\n|<br\s*\/?>|^<!--(?:fold:|indent-->)/im.test(text)) return true;
   return /^(#{1,6}\s|>\s|[-*+]\s|\d+[.)]\s|```|\|.*\|\s*$)|\*\*[^*\n]+\*\*|==[^=\n]+==|\[[^\]\n]+\]\([^)\s]+\)|!\[[^\]\n]*\]\(/m.test(text);
 }
 
@@ -498,7 +510,7 @@ const indent = (text: string, pad: string) => text.replace(/\n(?!\n|$)/g, '\n' +
 function list(node: JSONContent, marker: string) {
   // 목록 안의 인용은 다음 문단도 자신의 일부로 읽습니다. 상자가 있으면 블록 사이를 한 줄씩 띄웁니다.
   const hasBox = node.content?.some(item => item.content?.some((child, i, siblings) =>
-    child.type === 'questionCallout' || child.type === 'accordion' ||
+    child.type === 'questionCallout' || child.type === 'accordion' || child.type === 'indent' ||
     (child.type === 'blockquote' && i < siblings.length - 1)));
   const tight = node.attrs?.tight !== false && !hasBox;
   const ordered = node.type === 'orderedList';
@@ -519,10 +531,10 @@ function list(node: JSONContent, marker: string) {
 
 // 마크다운 표의 한 칸에는 블록을 넣을 수 없어 붙여 넣은 접기와 콜아웃은 제목과 본문을 차례로 남깁니다.
 function tableBlock(node: JSONContent): string {
-  if (['accordion', 'questionCallout', 'blockquote', 'bulletList', 'orderedList', 'listItem'].includes(node.type ?? '')) {
-    const labels = node.type === 'accordion' ? [node.attrs?.title, node.attrs?.tag] : [node.attrs?.label];
+  if (['accordion', 'questionCallout', 'blockquote', 'bulletList', 'orderedList', 'listItem', 'indent'].includes(node.type ?? '')) {
+    const labels = node.type === 'accordion' ? [toggleTitle(node), node.attrs?.tag] : [node.attrs?.label];
     const title = labels.filter(Boolean).map(s => escapeText(String(s).replace(/\r?\n/g, ' '), false, { table: true }));
-    return [...title, ...(node.content ?? []).map(tableBlock)].filter(Boolean).join('<br>');
+    return [...title, ...(node.type === 'accordion' ? toggleBody(node) : node.content ?? []).map(tableBlock)].filter(Boolean).join('<br>');
   }
   return inlineToMarkdown(node.content, { table: true }).replace(/\r?\n/g, '<br>');
 }
@@ -552,7 +564,7 @@ function table(node: JSONContent) {
 function legacyFold(node: JSONContent) {
   const attrs = node.attrs;
   return node.type === 'accordion' && attrs?.legacy && !attrs.color &&
-    typeof attrs.title === 'string' && legacyTag(attrs.title) === (attrs.tag ?? '') &&
+    legacyTag(toggleTitle(node)) === (attrs.tag ?? '') &&
     !node.content?.some((item) => heading2(item) !== undefined);
 }
 
@@ -575,17 +587,22 @@ function block(node: JSONContent, marker?: string, topLevel = false, next?: JSON
     case 'horizontalRule':
       return '---';
     case 'accordion': {
-      const inner = children(node.content);
-      let open = foldMarker(node.attrs);
+      const inner = children(toggleBody(node));
+      const title = toggleTitle(node);
+      let open = foldMarker({ ...node.attrs, title });
       let close = '<!--/fold-->';
       if (topLevel && legacyFold(node)) {
         // 예전 절을 옮겨서 뒤에 본문이 오면 그 문단까지 함께 접히지 않게 경계를 남깁니다.
-        const { title, marker } = node.attrs!;
+        const { marker } = node.attrs!;
         open = '## ' + title;
         const needsEnd = next && !heading2(next)?.trim() && !legacyFold(next);
         close = marker || needsEnd ? `<!-- /${title} -->` : '';
       }
       return [open, inner, close].filter(Boolean).join('\n\n');
+    }
+    case 'indent': {
+      const inner = children(node.content);
+      return inner ? [INDENT_OPEN, inner, INDENT_CLOSE].join('\n\n') : null;
     }
     case 'blockquote':
     case 'questionCallout': {

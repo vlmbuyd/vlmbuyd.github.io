@@ -28,7 +28,7 @@ import ReviewHero from '../../posts/[slug]/ReviewHero';
 import post from '../../posts/[slug]/post.module.css';
 import { blogExtensions } from './editor/extensions';
 import { isSlashOpen, PostLink, SlashCommand, SlashMenu } from './editor/slash';
-import BlockHandle from './editor/BlockHandle';
+import BlockHandle, { OPEN_BLOCK_MENU } from './editor/BlockHandle';
 import { useDropdown } from './editor/useDropdown';
 import PhotoTools from './editor/PhotoTools';
 import TableBar from './editor/TableBar';
@@ -1154,7 +1154,7 @@ export default function Edit({
       if (mapRef.current && !(mod(e) && e.key.toLowerCase() === 's' && !e.shiftKey)) return;
       if (e.key === 'Escape' && panel && panel !== 'revise') return setPanel(null);
       if (e.key === 'Escape' && mapAIOpen.current) return setMapAI(null);
-      if (!mod(e) || (panel === 'help' && e.key !== '/')) return;
+      if (!mod(e) || (panel === 'help' && e.code !== 'Slash')) return;
       const k = e.key.toLowerCase();
       if (k === 's' && !e.shiftKey) {
         e.preventDefault();
@@ -1171,9 +1171,12 @@ export default function Edit({
           e.preventDefault();
           setLinkOpen(true);
         }
-      } else if (k === '/') {
+      } else if (e.code === 'Slash') {
         e.preventDefault();
-        setPanel((p) => (p === 'help' ? null : 'help'));
+        // 노션처럼 본문에서 ⌘/ 는 지금 블록의 메뉴이고, 도움말은 ⌘⇧/ 입니다.
+        const ed = editorRef.current;
+        if (!e.shiftKey && panel !== 'help' && ed?.view.hasFocus()) ed.view.dom.dispatchEvent(new CustomEvent(OPEN_BLOCK_MENU));
+        else setPanel((p) => (p === 'help' ? null : 'help'));
       } else if (k === 'enter' && e.shiftKey) {
         e.preventDefault();
         void publishRef.current();
@@ -1489,7 +1492,7 @@ export default function Edit({
                     설정
                   </button>
                   <button type="button" role="menuitem" onClick={menu('help')}>
-                    단축키와 쓰는 법 <kbd>{keyLabel('⌘/')}</kbd>
+                    단축키와 쓰는 법 <kbd>{keyLabel('⌘⇧/')}</kbd>
                   </button>
                 </div>
               </>

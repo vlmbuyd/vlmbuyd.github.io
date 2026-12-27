@@ -5,6 +5,13 @@ type Position = { path: string; opened: string[]; visible: Target[]; progress: n
 // 같은 탭에서 '이 글 고치기'를 누를 때만 한 번 전달합니다. 본문은 주소나 저장소에 남기지 않습니다.
 let pending: Position | undefined;
 
+// 발행한 글의 접는 칸은 details 이고, 편집기의 토글은 본문처럼 고칠 수 있는 상자입니다.
+const FOLD = 'details, .ProseMirror .book-summary';
+function unfold(el: HTMLElement) {
+  if (el instanceof HTMLDetailsElement) el.open = true;
+  else el.dispatchEvent(new CustomEvent('blog-writer:open-toggle'));
+}
+
 function slideOffset(track: HTMLElement, photo: HTMLElement) {
   const row = track.getBoundingClientRect();
   const slide = photo.getBoundingClientRect();
@@ -69,8 +76,8 @@ export function takeEditPosition(path?: string) {
 export function alignEditPosition(root: HTMLElement, position: Position) {
   const blocks = anchors(root);
   for (const key of position.opened) {
-    const fold = blocks.get(key)?.closest('details');
-    if (fold) fold.open = true;
+    const fold = blocks.get(key)?.closest<HTMLElement>(FOLD);
+    if (fold) unfold(fold);
   }
   if (!position.progress && !position.visible.length) return;
   const target = position.progress > 0 ? position.visible.find(item => blocks.has(item.key)) : undefined;
@@ -86,8 +93,8 @@ export function alignEditPosition(root: HTMLElement, position: Position) {
   // 제목이 두 줄로 늘어나도 첫 줄을 맞춥니다. 윗부분이 이미 지나간 긴 블록만 읽던 비율을 맞춥니다.
   const fraction = target && target.top < 0 ? Math.min(1, (innerHeight * 0.38 - target.top) / target.height) : 0;
   // 임시 저장본에서 절의 이름이 바뀌었어도 읽고 있던 문단은 드러나야 합니다.
-  for (let fold = anchor?.closest('details'); fold; fold = fold.parentElement?.closest('details')) {
-    if (fold.firstElementChild !== anchor) fold.open = true;
+  for (let fold = anchor?.closest<HTMLElement>(FOLD); fold; fold = fold.parentElement?.closest<HTMLElement>(FOLD)) {
+    if (anchor?.tagName !== 'SUMMARY' || anchor.closest(FOLD) !== fold) unfold(fold);
   }
   const ctl = new AbortController();
   let frame = 0;

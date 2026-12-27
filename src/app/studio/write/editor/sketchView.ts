@@ -142,6 +142,10 @@ class SketchCode implements NodeView {
 }
 
 export const BlogCodeBlock = CodeBlock.extend({
+  // 노션처럼 코드 안에서는 빈 줄을 몇 번 넣어도 밖으로 나가지 않습니다. 나갈 때는 ↓ 를 누릅니다.
+  addOptions() {
+    return { ...this.parent!(), exitOnTripleEnter: false };
+  },
   addNodeView() {
     return ({ node, editor, getPos }) =>
       isSketch(node)

@@ -89,6 +89,10 @@ export function foldMarker(attrs: Record<string, unknown> = {}) {
   return `<!--fold:${encode({ title, tag, color: color(attrs.color) ?? undefined })}-->`;
 }
 
+/** 문단 아래로 들여 쓴 블록의 앞뒤 표지. 마크다운에는 문단의 하위 블록이 없어서 주석 한 쌍으로 감쌉니다. */
+export const INDENT_OPEN = '<!--indent-->';
+export const INDENT_CLOSE = '<!--/indent-->';
+
 /**
  * 원문과 임시 저장본이 같은 경계에서 접히도록 블록 단위로 묶습니다.
  * 코드 예시 속 주석은 건드리지 않고 짝이 맞는 주석만 안쪽부터 접습니다.
@@ -99,8 +103,14 @@ export function foldBlocks<T>(
   comment: (node: T) => string,
   heading: ((node: T) => string | undefined) | undefined,
   wrap: (attrs: Fold, inner: T[]) => T,
+  nest: (inner: T[]) => T,
 ) {
-  const stack: { index: number; attrs: Fold | null }[] = [];
+  const stack: { index: number; attrs: Fold | null; indent?: boolean }[] = [];
+  // 짝이 어긋난 표지는 접거나 들여 쓰지 않고, 바깥 표지의 짝만 찾습니다.
+  const open = (indent: boolean) => {
+    const at = stack.findLastIndex((item) => !!item.indent === indent);
+    return at < 0 ? undefined : stack.splice(at)[0];
+  };
   const out: T[] = [];
   for (const node of blocks) {
     const raw = comment(node).trim();
@@ -112,10 +122,20 @@ export function foldBlocks<T>(
         : null;
       stack.push({ index: out.length, attrs });
     } else if (raw === '<!--/fold-->') {
-      const start = stack.pop();
+      const start = open(false);
       if (start?.attrs) {
         const inner = out.splice(start.index + 1);
         out[start.index] = wrap(start.attrs, inner);
+        continue;
+      }
+    } else if (raw === INDENT_OPEN) {
+      stack.push({ index: out.length, attrs: null, indent: true });
+    } else if (raw === INDENT_CLOSE) {
+      const start = open(true);
+      if (start) {
+        const inner = out.splice(start.index + 1);
+        if (inner.length) out[start.index] = nest(inner);
+        else out.pop();
         continue;
       }
     }

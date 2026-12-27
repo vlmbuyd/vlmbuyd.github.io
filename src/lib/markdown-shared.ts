@@ -75,6 +75,7 @@ function foldTokens(tokens: Token[], root = false): Token[] {
     (t) => t.type === 'html' ? t.raw : '',
     root ? (t) => t.type === 'heading' && t.depth === 2 ? t.text : undefined : undefined,
     (attrs, inner) => ({ type: 'accordion', raw: '', attrs, tokens: inner }),
+    (inner) => ({ type: 'indent', raw: '', tokens: inner }),
   );
 }
 
@@ -131,6 +132,11 @@ export async function renderMarkdown(md: string, opts: MarkdownOptions = {}) {
         return `<details class="${cls}"${part}${boxTint(attrs.color)} data-box-title="${escapePhotoText(attrs.title)}" data-box-tag="${escapePhotoText(attrs.tag)}"><summary${part}><span class="book-summary-title">${title}</span>${tag}` +
           '<span class="book-summary-hint hand" aria-hidden="true">눌러서 펼치기</span></summary>' +
           `<div class="book-summary-body">${inner}</div></details>\n`;
+      },
+    }, {
+      name: 'indent',
+      renderer(token) {
+        return `<div class="indent">${this.parser.parse(token.tokens ?? [])}</div>\n`;
       },
     }, {
       name: 'qa',

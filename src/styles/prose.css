@@ -301,12 +301,23 @@
 .qa-end > p:first-child > strong:first-child svg {
   display: none;
 }
+/* 문단 아래로 들여 쓴 블록. 목록의 하위 항목만큼 안으로 들어갑니다. */
+.prose .indent {
+  padding-left: 1.6em;
+}
+.prose .indent > * + :not(h2, h3, h4) {
+  margin-top: 1.25em;
+}
 /* 학습 노트의 책 내용 정리. 처음에는 접어 두고, 펼치면 종이 한 장이 더 끼워진 것처럼 보입니다. */
 .prose .book-summary {
   margin-block: 0 2.2em;
   border: 1px solid var(--line-strong);
   border-radius: 5px 14px 6px 12px;
   background: var(--bg-soft);
+}
+/* 문단이나 목록 바로 뒤의 토글이 앞 글에 붙지 않게 본문 간격만큼 띄웁니다. */
+.prose :where(:not(h2, h3, h4)) + .book-summary {
+  margin-top: 1.25em;
 }
 .prose .book-summary:not([data-box-color]) {
   --c: var(--writing-blue);

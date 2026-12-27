@@ -178,6 +178,7 @@ export function MobileBar({ editor, onRevise, onImage }: Pick<Actions, 'onRevise
     e.preventDefault();
     fn();
   };
+  const tab = (shiftKey: boolean) => void editor.view.dom.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }));
   return (
     <div className={clsx(s.mobileBar, focused && s.show)} style={{ bottom }} onMouseDown={(e) => e.preventDefault()} role="toolbar" aria-label="글쓰기 도구">
       <button type="button" onClick={run(() => {
@@ -201,8 +202,14 @@ export function MobileBar({ editor, onRevise, onImage }: Pick<Actions, 'onRevise
       <button type="button" className={clsx(m.under && s.on)} onClick={run(() => editor.chain().focus().toggleHandUnder().run())} aria-label="손 밑줄">
         <span className={s.bbUnder}>밑줄</span>
       </button>
-      <button type="button" onClick={run(() => editor.chain().focus().toggleBulletList().run())} aria-label="글머리 목록">
+      <button type="button" onClick={run(() => editor.chain().focus().turnInto('ul').run())} aria-label="글머리 목록">
         •≡
+      </button>
+      <button type="button" onClick={run(() => tab(true))} aria-label="내어쓰기">
+        ⇤
+      </button>
+      <button type="button" onClick={run(() => tab(false))} aria-label="들여쓰기">
+        ⇥
       </button>
       <button type="button" onClick={run(onImage)} aria-label="사진 넣기">
         ▣

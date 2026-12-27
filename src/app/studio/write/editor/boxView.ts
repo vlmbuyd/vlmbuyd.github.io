@@ -1,17 +1,19 @@
 import type { NodeViewRenderer } from '@tiptap/core';
 import { DOMSerializer, type DOMOutputSpec, type Node as PMNode } from '@tiptap/pm/model';
-import { NodeSelection, TextSelection, type EditorState } from '@tiptap/pm/state';
+import { TextSelection, type EditorState } from '@tiptap/pm/state';
 import { closeHistory } from '@tiptap/pm/history';
 import { BOX_COLORS, CALLOUTS, type CalloutKind } from '@/lib/writingBoxes';
+import { OPEN_TOGGLE, switchToggle } from './toggles';
 
 export const EDIT_BOX = 'blog-writer:edit-box';
+export const STUDY = '스터디에서 나눈 이야기';
 export const isBox = (node: PMNode | null) => node?.type.name === 'accordion' || node?.type.name === 'questionCallout' || node?.type.name === 'blockquote';
 export const boxKind = (value: string): CalloutKind => Object.hasOwn(CALLOUTS, value) ? value as CalloutKind : 'question';
 export const boxColor = (value?: string) => BOX_COLORS.find(c => c === value) ?? null;
 
 /** 복사할 때는 본문과 이름표만 가져가고 편집 단추는 빼 둡니다. */
 export function boxSpec(node: PMNode, editing = false): DOMOutputSpec {
-  const { title, tag, color, label } = node.attrs;
+  const { tag, color, label } = node.attrs;
   const tint = { 'data-box-color': boxColor(color) };
   if (node.type.name === 'blockquote') {
     return editing
@@ -19,15 +21,17 @@ export function boxSpec(node: PMNode, editing = false): DOMOutputSpec {
       : ['blockquote', tint, 0];
   }
   if (node.type.name === 'accordion') {
-    const study = title === '스터디에서 나눈 이야기';
-    return [
-      'details', { ...tint, class: study ? 'book-summary study-talk' : 'book-summary', 'data-box-title': title, 'data-box-tag': tag },
-      ['summary', { contenteditable: 'false' },
-        ['span', { class: 'book-summary-title' }, title || '펼쳐 보기'],
-        ...(tag ? [['span', { class: 'book-summary-tag hand' }, tag] as DOMOutputSpec] : []),
-        ['span', { class: 'book-summary-hint hand', 'aria-hidden': 'true' }, '눌러서 펼치기']],
-      ['div', { class: 'book-summary-body' }, 0],
-    ];
+    const title = node.firstChild!.textContent;
+    const attrs = { ...tint, class: title === STUDY ? 'book-summary study-talk' : 'book-summary' };
+    // 쓰는 동안에는 제목 줄까지 본문으로 다룹니다. 화살표와 꼬리표, 설정 단추만 따로 그립니다.
+    if (editing) {
+      return ['div', attrs,
+        ['div', { class: 'ed-toggle-tools', contenteditable: 'false' },
+          ['button', { type: 'button', class: 'ed-toggle-arrow', 'aria-label': '토글 접고 펼치기', title: '접고 펼치기 (⌘↵)' }],
+          ...(tag ? [['span', { class: 'book-summary-tag hand' }, tag] as DOMOutputSpec] : [])],
+        ['div', { class: 'book-summary-body ed-toggle-body' }, 0]];
+    }
+    return ['details', { ...attrs, 'data-box-title': title, 'data-box-tag': tag }, 0];
   }
   const kind = boxKind(node.attrs.kind);
   const preset = CALLOUTS[kind];
@@ -48,27 +52,29 @@ export function removeBox(state: EditorState, pos: number, keepBody: boolean) {
   const tr = closeHistory(state.tr);
   if (keepBody) {
     const $pos = state.doc.resolve(pos);
-    if (!$pos.parent.canReplace($pos.index(), $pos.index() + 1, node.content)) return null;
-    tr.replaceWith(pos, pos + node.nodeSize, node.content);
+    // 토글의 제목은 상자에 붙은 이름이라 내용만 남길 때 함께 걷어 냅니다.
+    const body = node.type.name === 'accordion' ? node.content.cut(node.firstChild!.nodeSize) : node.content;
+    if (!$pos.parent.canReplace($pos.index(), $pos.index() + 1, body)) return null;
+    tr.replaceWith(pos, pos + node.nodeSize, body);
   } else {
     tr.delete(pos, pos + node.nodeSize);
   }
   return tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(pos, tr.doc.content.size)))).scrollIntoView();
 }
 
-/** 접힌 상태는 글에 저장하지 않습니다. 새 블록에 커서가 들어가면 펼치고, 제목을 눌러 접으면 커서도 꺼냅니다. */
+/** 상자의 머리(이름표, 설정 단추)와 본문. 토글은 화살표로 접고 펼칩니다. */
 export const boxView: NodeViewRenderer = ({ node, editor, getPos }) => {
   const render = (n: PMNode) => DOMSerializer.renderSpec(document, boxSpec(n, true)).dom as HTMLElement;
   const dom = render(node);
   const contentDOM = dom.lastElementChild as HTMLElement;
-  const details = dom instanceof HTMLDetailsElement ? dom : null;
+  const toggle = node.type.name === 'accordion';
   let current = node;
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'ed-box-edit';
   button.contentEditable = 'false';
   button.textContent = '•••';
-  button.title = details ? '접기 블록 설정' : node.type.name === 'blockquote' ? '인용문 설정' : '콜아웃 설정';
+  button.title = toggle ? '토글 설정' : node.type.name === 'blockquote' ? '인용문 설정' : '콜아웃 설정';
   button.setAttribute('aria-label', button.title);
   button.setAttribute('aria-expanded', 'false');
   button.addEventListener('click', e => {
@@ -79,21 +85,17 @@ export const boxView: NodeViewRenderer = ({ node, editor, getPos }) => {
   });
   dom.firstElementChild!.append(button);
 
-  const cursorInside = () => {
-    const pos = getPos();
-    const { from, to } = editor.state.selection;
-    return pos != null && from > pos && to < pos + current.nodeSize;
-  };
-  const reveal = () => {
-    if (details && !details.open && editor.isFocused && cursorInside()) details.open = true;
-  };
-  if (details) {
-    editor.on('selectionUpdate', reveal);
-    editor.on('focus', reveal);
-    details.addEventListener('toggle', () => {
-      if (details.open || !details.isConnected || editor.isDestroyed || !cursorInside()) return;
+  if (toggle) {
+    // 단추를 눌러도 쓰던 자리의 커서를 잃지 않습니다.
+    dom.addEventListener('mousedown', e => { if ((e.target as Element).closest('.ed-toggle-arrow')?.closest('.book-summary') === dom) e.preventDefault(); });
+    const flip = (open?: boolean) => {
       const pos = getPos();
-      if (pos != null) editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)));
+      if (pos != null) switchToggle(editor.view, pos, open);
+    };
+    dom.addEventListener('click', e => { if ((e.target as Element).closest('.ed-toggle-arrow')?.closest('.book-summary') === dom) flip(); });
+    dom.addEventListener(OPEN_TOGGLE, e => {
+      e.stopPropagation();
+      flip(true);
     });
   }
   return {
@@ -101,15 +103,17 @@ export const boxView: NodeViewRenderer = ({ node, editor, getPos }) => {
     contentDOM,
     update(next) {
       if (next.type !== node.type) return false;
+      // 접힘 표시처럼 편집기가 붙인 클래스는 건드리지 않습니다.
+      if (toggle) dom.classList.toggle('study-talk', next.firstChild!.textContent === STUDY);
       if (!next.sameMarkup(current)) {
-        // 본문 DOM과 열림 상태를 그대로 두어 실행 취소 시에도 입력 위치가 유지됩니다.
+        // 본문 DOM을 그대로 두어 실행 취소 시에도 입력 위치가 유지됩니다.
         const updated = render(next);
-        for (const attr of ['data-box-color', 'data-callout', 'data-box-label', 'data-box-title', 'data-box-tag', 'aria-label']) {
+        for (const attr of ['data-box-color', 'data-callout', 'data-box-label', 'aria-label']) {
           const value = updated.getAttribute(attr);
           if (value == null) dom.removeAttribute(attr);
           else dom.setAttribute(attr, value);
         }
-        dom.className = updated.className;
+        if (!toggle) dom.className = updated.className;
         updated.firstElementChild!.append(button);
         dom.firstElementChild!.replaceWith(updated.firstElementChild!);
       }
@@ -118,9 +122,5 @@ export const boxView: NodeViewRenderer = ({ node, editor, getPos }) => {
     },
     stopEvent: event => !contentDOM.contains(event.target as Node),
     ignoreMutation: mutation => !contentDOM.contains(mutation.target),
-    destroy() {
-      editor.off('selectionUpdate', reveal);
-      editor.off('focus', reveal);
-    },
   };
 };

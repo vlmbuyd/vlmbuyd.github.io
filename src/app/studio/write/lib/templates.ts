@@ -23,7 +23,7 @@ const study = () => [
   { type: 'questionCallout', attrs: { kind: 'tip' }, content: [line('이번에 배운 것을 내 말로 한두 문장으로 적어요.')] },
   head('배운 내용'),
   line('순서대로 정리해요. / 를 누르면 표, 그림, 컨셉 맵도 넣을 수 있어요.'),
-  { type: 'accordion', attrs: { title: '자세한 설명' }, content: [line('길어지는 설명이나 예제는 여기에 접어 둬요.')] },
+  { type: 'accordion', content: [{ type: 'accordionTitle', attrs: { guide: '자세한 설명' }, content: [{ type: 'text', text: '자세한 설명' }] }, line('길어지는 설명이나 예제는 여기에 접어 둬요.')] },
   { type: 'questionCallout', attrs: { kind: 'question' }, content: [line('아직 헷갈리는 점을 질문으로 적어 둬요.')] },
 ];
 const journal = () => [
@@ -48,7 +48,8 @@ export function templateFor(meta: Pick<Meta, 'category' | 'review'>): JSONConten
 }
 
 const guideOf = (n?: JSONContent) => n?.attrs?.guide as string | undefined;
-const wraps = new Set(['blockquote', 'questionCallout', 'accordion']);
+const textOf = (n: JSONContent) => n.content?.map((t) => t.text ?? '').join('') ?? '';
+const wraps = new Set(['blockquote', 'questionCallout', 'accordion', 'indent']);
 
 /** 채우지 않은 안내 칸을 덜어 낸 글. 아래가 빈 틀의 제목과, 속이 빈 상자도 함께 덜어 냅니다. */
 export function withoutGuides(nodes: JSONContent[] = []): JSONContent[] {
@@ -58,12 +59,13 @@ export function withoutGuides(nodes: JSONContent[] = []): JSONContent[] {
     if (guideOf(n) && (n.type === 'paragraph' || n.type === 'codeBlock') && !n.content?.length) continue;
     if (n.type && wraps.has(n.type) && hasGuides(n.content)) {
       const content = withoutGuides(n.content);
-      if (content.length) kept.push({ ...n, content });
+      // 토글은 제목을 고쳐 썼거나 안에 쓴 것이 있을 때만 남깁니다.
+      if (content.some((c) => c.type !== 'accordionTitle' || textOf(c) !== (guideOf(c) ?? ''))) kept.push({ ...n, content });
     } else kept.push(n);
   }
   const blank = (n: JSONContent) => n.type === 'paragraph' && !n.content?.length;
   return kept.filter((n, i) => {
-    if (n.type !== 'heading' || !guideOf(n) || n.content?.map((t) => t.text ?? '').join('') !== guideOf(n)) return true;
+    if (n.type !== 'heading' || !guideOf(n) || textOf(n) !== guideOf(n)) return true;
     const next = kept.slice(i + 1).find((x) => !blank(x));
     return !!next && next.type !== 'heading';
   });

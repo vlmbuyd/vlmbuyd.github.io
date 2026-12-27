@@ -186,6 +186,23 @@ app.once('browser-window-created', (_, win) => {
     await wait(`document.querySelector('.ProseMirror a[href="https://example.com/b"]')?.innerText === '고른 말'`);
     step('링크 붙여 넣기와 링크 카드');
 
+    // 노션과 같은 키 동작: 토글을 만들고 안쪽에서 이어 쓰고 들여 쓴 다음 접어 봅니다.
+    await js(`${ed}.chain().focus('end').splitBlock().run()`);
+    await wc.insertText('>');
+    await wc.insertText(' ');
+    await wc.insertText('TEST-TOGGLE');
+    await wait(`document.querySelector('.ProseMirror .book-summary.is-open summary')?.innerText.trim() === 'TEST-TOGGLE'`);
+    await press('Enter');
+    await wc.insertText('TEST-INSIDE');
+    await press('Enter');
+    await wc.insertText('TEST-NESTED');
+    await press('Tab');
+    await wait(`document.querySelector('.ProseMirror .book-summary .indent')?.innerText.trim() === 'TEST-NESTED'`);
+    await shot('toggle');
+    await click('.ProseMirror .ed-toggle-arrow');
+    await wait(`!document.querySelector('.ProseMirror .book-summary.is-open') && !document.querySelector('.ProseMirror').innerText.includes('TEST-INSIDE')`);
+    step('노션처럼 토글과 들여쓰기');
+
     await js(`${ed}.chain().focus('end').splitBlock().run()`);
     await wc.insertText('[[Debounce');
     await wait(`[...document.querySelectorAll('[role="option"]')].some(o => o.innerText.includes('Debounce'))`);

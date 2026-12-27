@@ -5,7 +5,7 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
 export const Guides = Extension.create({
   name: 'guides',
-  addGlobalAttributes: () => [{ types: ['paragraph', 'heading', 'codeBlock'], attributes: { guide: { default: null, rendered: false, keepOnSplit: false } } }],
+  addGlobalAttributes: () => [{ types: ['paragraph', 'heading', 'codeBlock', 'accordionTitle'], attributes: { guide: { default: null, rendered: false, keepOnSplit: false } } }],
   addProseMirrorPlugins: () => [
     new Plugin({
       props: {
@@ -13,7 +13,7 @@ export const Guides = Extension.create({
           const out: Decoration[] = [];
           state.doc.descendants((node, pos) => {
             if (!node.isTextblock) return true;
-            if (node.attrs.guide && !node.childCount && node.type.name !== 'heading') out.push(Decoration.node(pos, pos + node.nodeSize, { class: 'ed-guide', 'data-guide': node.attrs.guide, style: `--guide: ${JSON.stringify(node.attrs.guide)}` }));
+            if (node.attrs.guide && !node.childCount && node.type.name !== 'heading' && node.type.name !== 'accordionTitle') out.push(Decoration.node(pos, pos + node.nodeSize, { class: 'ed-guide', 'data-guide': node.attrs.guide, style: `--guide: ${JSON.stringify(node.attrs.guide)}` }));
             return false;
           });
           return out.length ? DecorationSet.create(state.doc, out) : null;

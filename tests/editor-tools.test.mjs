@@ -83,6 +83,11 @@ test('손대지 않은 기본 틀은 빈 글이고, 쓴 칸만 글에 남는다'
   const doc = templateFor({ category: 'article' });
   doc.content[3].content = [{ type: 'text', text: '이렇게 풀었어요.' }];
   assert.equal(docToMarkdown(doc).trim(), '## 어떻게 풀었나\n\n이렇게 풀었어요.');
+  // 토글은 제목만 고쳐 써도 남습니다.
+  const study = templateFor({ category: 'study' });
+  study.content.find((n) => n.type === 'accordion').content[0].content[0].text = '내가 쓴 제목';
+  const saved = docToMarkdown(study);
+  assert.equal(markdownToDoc(saved).content.find((n) => n.type === 'accordion').content[0].content[0].text, '내가 쓴 제목');
 });
 
 test('글 정보에서 한 칸을 고쳐도 다른 머리말은 한 글자도 바뀌지 않는다', () => {
