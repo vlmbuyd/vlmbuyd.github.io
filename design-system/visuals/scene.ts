@@ -36,7 +36,7 @@ export type BoxItem = Rect & { id: string; fill: 'paper' | 'tint' | 'none'; dash
 /** under 는 상자보다 먼저 그려 상자 뒤로 지나가게 할 선, stroke: false 는 칠만 있는 면 */
 export type PathItem = { id: string; d: string; segs: Seg[]; accent?: boolean; dash?: boolean; weight?: number; fill?: 'tint' | 'paper'; stroke?: false; under?: boolean } & Tone;
 
-export type Scene = { width: number; height: number; boxes: BoxItem[]; paths: PathItem[]; texts: TextItem[] };
+export type Scene = { width: number; height: number; /** 휴대폰에서 폭에 맞춰 줄이지 않고 옆으로 밀어 보는 그림이면, 줄여도 되는 가장 작은 비율 */ minScale?: number; boxes: BoxItem[]; paths: PathItem[]; texts: TextItem[] };
 
 /** 선분이 사각형 안을 지나는지 봅니다. 배치와 검사(check.ts)가 함께 씁니다. */
 export function segHitsRect([x1, y1, x2, y2]: Seg, r: Rect) {

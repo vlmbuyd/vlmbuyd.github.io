@@ -26,6 +26,7 @@
 - stacks: 한 칸을 열면 다음 묶음이 나오는 구조 (폴더 계층, 레이어와 슬라이스)
 - folders: 폴더마다 바뀌는 파일을 견주기 (흩어진 수정과 한 폴더에서 끝나는 수정)
 - range: 사람마다 다른 범위와 원하는 지점 (의견 차이, 허용 범위)
+- workflow: 도구와 사람이 이어 가는 작업 흐름. 왼쪽에서 오른쪽으로, 노션, 피그마, GitHub 은 로고로 (팀 워크플로우, 배포 과정)
 
 ## 구도
 - 그림 하나에 말하고 싶은 것 하나. 상자는 2~7개가 읽기 좋고, 넘으면 그림을 둘로 나눕니다.
@@ -84,6 +85,12 @@ stacks: { "kind": "stacks", "stacks": [ { "title": "Layers", "items": ["app", "e
 folders: { "kind": "folders", "columns": [ { "title": "흩어진 구조", "folders": [ { "name": "hooks", "files": ["useCard.ts*", "useAuth.ts"] } ], "note": "손글씨 메모" }, { "title": "모은 구조", "folders": [ { "name": "Card", "files": ["ui*", "model*"] } ] } ] }
   두 칸을 나란히. 바뀌는 파일은 뒤에 *. 한 칸에 폴더 5개, 폴더마다 파일 6개까지.
 range: { "kind": "range", "ticks": [0, 50, 100], "rows": [ { "label": "이름", "from": 10, "to": 50, "best": 50 } ], "mark": { "at": 50, "label": "손글씨" }, "bestLabel": "가장 원하는 지점", "rangeLabel": "수용 가능 범위" }
+workflow: { "kind": "workflow", "nodes": [ { "id": "a", "label": "이슈 생성", "sub": "문서 링크 연결", "col": 0, "row": 0, "icon": "github", "tone": "sage", "no": 1, "badge": "기획 확정" } ], "edges": [ { "from": "a", "to": "b", "label": "하는 일", "tone": "ochre", "turn": "drop" } ], "groups": [ { "id": "g", "label": "팀원과 AI가 함께 진행", "nodes": ["a", "b"], "tone": "sage" } ] }
+  사람과 도구가 이어 가는 일의 순서를 왼쪽에서 오른쪽으로 놓습니다. col 0~7, row 0~4(0.5 는 두 줄 사이). 칸은 12개까지, 넓은 그림이라 휴대폰에서는 옆으로 밀어 봅니다.
+  icon 은 chat, plan, doc, code, test, branch, check 와 서비스 로고 notion, figma, github. 실제로 그 서비스를 쓰는 칸에만 로고를 답니다.
+  look 은 "step"(아이콘이 위에 있는 단계), "tool"(로고가 왼쪽에 있는 낮은 칸. 위나 아래에서 단계로 이어지는 문서와 도구), "plain"(글자만). 비우면 아이콘이 있을 때 step.
+  tone 은 같은 일을 하는 칸과 선에 같은 색을 줍니다. 흐름이 시작되는 칸에 "start": true, 칸 안의 알약 글씨는 badge, 칸 아래에서 들어오는 일은 tag, 칸 아래 설명은 notes.
+  turn 은 자리가 다른 칸을 잇는 길: "side"(옆으로, 기본), "drop"(위아래로), "corner"(아래로 나가 옆으로). 선 이름과 badge, tag, notes 는 손글씨로 그려지니 짧게 씁니다.
 
 ## 예시
 {

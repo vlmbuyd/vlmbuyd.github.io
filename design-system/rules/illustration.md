@@ -24,7 +24,7 @@ AI는 SVG나 이미지 파일을 직접 그리지 않습니다. 색 코드도 �
 | 그림 | 무엇을 | 틀 |
 | --- | --- | --- |
 | 썸네일 | 글의 핵심 생각 하나를 사물이나 장면 비유로. 글마다 새로 그립니다. | [templates/thumbnail.json](../templates/thumbnail.json) |
-| 본문 그림 | 글만으로 머릿속에 그리기 어려운 흐름, 층, 비교, 반복, 관계, 수치. 문단 하나에 그림 하나. | [flow](../templates/flow.json), [layers](../templates/layers.json), [compare](../templates/compare.json), [cycle](../templates/cycle.json), [graph](../templates/graph.json), [bars](../templates/bars.json), [funnel](../templates/funnel.json), [crowd](../templates/crowd.json), [decision](../templates/decision.json), [sequence](../templates/sequence.json), [trees](../templates/trees.json), [stacks](../templates/stacks.json), [folders](../templates/folders.json), [range](../templates/range.json) |
+| 본문 그림 | 글만으로 머릿속에 그리기 어려운 흐름, 층, 비교, 반복, 관계, 수치. 문단 하나에 그림 하나. | [flow](../templates/flow.json), [layers](../templates/layers.json), [compare](../templates/compare.json), [cycle](../templates/cycle.json), [graph](../templates/graph.json), [bars](../templates/bars.json), [funnel](../templates/funnel.json), [crowd](../templates/crowd.json), [decision](../templates/decision.json), [sequence](../templates/sequence.json), [trees](../templates/trees.json), [stacks](../templates/stacks.json), [folders](../templates/folders.json), [range](../templates/range.json), [workflow](../templates/workflow.json) |
 | 활동 그림 | 그 활동을 떠올리게 하는 장소나 사물 하나. 공식 로고가 있으면 로고를 연필 톤으로 다시 그린 것을 씁니다. | [templates/activity.json](../templates/activity.json) |
 
 틀은 구조를 보여 주는 뼈대입니다. 틀의 획이나 글자를 그대로 내지 않고, 글의 내용으로 새로 채웁니다.
@@ -99,9 +99,11 @@ AI는 SVG나 이미지 파일을 직접 그리지 않습니다. 색 코드도 �
   | stacks | 한 칸을 열면 다음 묶음이 나오는 구조 (폴더 계층, 레이어와 슬라이스) |
   | folders | 폴더마다 바뀌는 파일을 견주기 (흩어진 수정과 한 폴더에서 끝나는 수정) |
   | range | 사람마다 다른 범위와 원하는 지점 (의견 차이, 허용 범위) |
+  | workflow | 사람과 도구가 이어 가는 작업 흐름 (팀 워크플로우, 배포 과정). 노션, 피그마, GitHub 은 공식 로고로 |
 
 - 화면 캡처, 사진, 손그림 원본, 출처를 밝힌 대표 그림은 그대로 둡니다. 도형과 글자로만 된 그림(퍼널, 순서도, 구조도)을 이 틀로 다시 그리고, 숫자와 이름은 원본 그대로 옮깁니다.
 - 남의 사이트에 있는 그림 주소를 바로 걸지 않습니다. 주소가 바뀌면 그림이 깨지므로 글의 내용으로 새로 그립니다.
+- workflow 는 한눈에 읽히는 것이 먼저입니다. 왼쪽에서 오른쪽으로 놓고, 칸의 배치와 이름, 설명은 또렷하게 둡니다. 너무 깔끔한 도표로 보이지 않도록 테두리와 화살표는 연필로, 칠한 면은 색연필 빗금으로, 선 이름과 짧은 메모는 손글씨로 그립니다. 빗금은 글보다 먼저 보이지 않을 만큼 옅게 둡니다. 로고는 공식 모양과 색을 그대로 씁니다. 본문보다 넓게 펼치고, 좁은 화면에서는 줄이지 않고 옆으로 밀어 봅니다.
 - 사람은 얼굴 없이 머리와 어깨만 그립니다.
 - 강조(highlight)는 독자가 가장 먼저 봐야 할 한 곳에만 줍니다.
 - 상자 이름은 짧은 명사(한글 12자 안쪽), 작은 설명은 18자 안쪽, 손글씨 메모는 왜 그런지 무엇이 바뀌는지만 짧게.

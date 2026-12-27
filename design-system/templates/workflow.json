@@ -1,0 +1,19 @@
+{
+  "kind": "workflow",
+  "caption": "요청이 문서를 지나 이슈와 PR로 이어집니다.",
+  "groups": [{ "id": "team", "label": "함께 하는 일", "nodes": ["doc", "issue"], "tone": "sage" }],
+  "nodes": [
+    { "id": "ask", "label": "요청", "sub": "한 문장", "col": 0, "row": 0, "icon": "chat", "start": true },
+    { "id": "doc", "label": "검토 문서", "sub": "조건 정리", "col": 1, "row": 0, "icon": "notion", "tone": "sage" },
+    { "id": "issue", "label": "이슈", "sub": "문서 링크 연결", "col": 2, "row": 0, "icon": "github" },
+    { "id": "pr", "label": "PR", "sub": "검사 결과", "col": 3, "row": 0, "icon": "branch", "tone": "blue" },
+    { "id": "design", "label": "Figma", "sub": "화면 시안", "col": 2, "row": 1, "icon": "figma", "look": "tool" }
+  ],
+  "edges": [
+    { "from": "ask", "to": "doc" },
+    { "from": "doc", "to": "issue", "tone": "sage" },
+    { "from": "issue", "to": "pr" },
+    { "from": "design", "to": "issue", "tone": "clay" }
+  ],
+  "highlight": "pr"
+}

@@ -152,6 +152,13 @@
   width: 100%;
   max-width: var(--wrap-text);
 }
+/* 가로로 넓은 그림은 본문 오른쪽 빈자리와, 읽는 동안 비어 있는 왼쪽 정보 칸 자리까지 씁니다. */
+@media (min-width: 1100px) {
+  .body:not(.solo) .main {
+    --spread-start: calc(var(--meta-width) + var(--meta-gap));
+    --spread-end: calc(min(100vw - 40px, var(--wrap)) - var(--wrap-text) - var(--spread-start));
+  }
+}
 .source {
   display: inline-flex;
   align-items: center;

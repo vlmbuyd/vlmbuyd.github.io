@@ -41,6 +41,8 @@ const HATCH = `<pattern id="hatch" width="${h.size}" height="${h.size}" patternU
 
 /** 파일 하나로 뽑는 그림에 넣는 기본 연필 결과 빗금 */
 export const PENCIL_FILTERS = filter('pencil', GRAIN.pencil) + HATCH;
+/** 덜 흔들리는 연필 결. 작업 흐름 그림을 파일로 뽑을 때 함께 넣습니다. */
+export const PENCIL_FINE = filter('pencil-fine', GRAIN.fine);
 
 /** 사이트 전체가 함께 쓰는 필터 모음: pencil, pencil-mark, pencil-fine, pencil-boil, pencil-wild, photo-boil, photo-boil-strong, hatch */
 export function pencilDefs() {

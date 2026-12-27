@@ -65,6 +65,14 @@ function specTexts(spec: SketchSpec): [string, string][] {
         c.items.forEach((it, k) => add(`칸 ${i + 1} 항목 ${k + 1}`, it));
       });
       break;
+    case 'workflow':
+      spec.nodes.forEach((n) => {
+        add(`칸 ${n.id} 이름`, n.label);
+        for (const x of [n.sub, n.badge, n.tag, ...(n.notes ?? [])]) add(`칸 ${n.id} 설명`, x);
+      });
+      spec.groups?.forEach((g) => add(`묶음 ${g.id} 이름`, g.label));
+      spec.edges.forEach((e) => add(`선 ${e.from}→${e.to}`, e.label));
+      break;
     case 'graph':
       spec.nodes.forEach((n) => {
         add(`상자 ${n.id} 이름`, n.label);
@@ -169,7 +177,7 @@ export function checkScene(scene: Scene): Issue[] {
     if (t.x < 0 || t.y < 0 || t.x + t.w > scene.width || t.y + t.h > scene.height) out.push(err('out-of-bounds', `글자 ${name} 가 그림 밖으로 나갑니다.`));
     if (t.lines.length > SKETCH.maxLines) out.push(warn('too-many-lines', `글자 ${name} 가 ${t.lines.length}줄로 길어집니다. ${SKETCH.maxLines}줄 안으로 줄여 주세요.`));
     if (t.broken) out.push(warn('word-broken', `글자 ${name} 는 낱말이 중간에서 잘립니다. 더 짧은 이름을 쓰거나 상자를 옆 칸과 떨어뜨려 주세요.`));
-    const effective = (t.size * SKETCH.mobileWidth) / scene.width;
+    const effective = t.size * (scene.minScale ?? SKETCH.mobileWidth / scene.width);
     if (effective < SKETCH.minEffectiveFont) out.push(err('too-small', `글자 ${name} 가 휴대폰에서 ${effective.toFixed(1)}px 로 너무 작아집니다.`));
 
     // 글자끼리
@@ -238,7 +246,7 @@ export function checkSketch(input: string | unknown): SketchCheck {
     issues.push(...checkText(text, where));
     if (text !== spec.caption) issues.push(...checkLabel(text, where));
   }
-  if (spec.kind === 'graph') {
+  if (spec.kind === 'graph' || spec.kind === 'workflow') {
     const nodes = new Set(spec.nodes.map((n) => n.id));
     const ids = new Set([...nodes, ...(spec.groups ?? []).map((g) => g.id)]);
     for (const g of spec.groups ?? []) for (const id of g.nodes) if (!nodes.has(id)) issues.push(err('unknown-node', `묶음 ${g.id} 가 없는 상자 ${id} 를 담고 있습니다.`));

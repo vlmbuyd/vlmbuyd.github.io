@@ -217,6 +217,47 @@ export const rangeSchema = z.object({
   rangeLabel: text,
 });
 
+const WORK_PENCILS = ['blue', 'sky', 'sage', 'ochre', 'rose', 'lavender', 'clay', 'oat'] as const;
+
+/**
+ * 도구와 사람이 이어 가는 작업 흐름. 왼쪽에서 오른쪽으로 읽습니다.
+ * 칸의 이름과 설명은 또렷하게 두고, 테두리와 화살표, 칠한 면, 짧은 메모에 연필과 색연필 느낌을 얹습니다. 서비스는 공식 로고로 알아보게 합니다.
+ */
+export const workflowSchema = z.object({
+  kind: z.literal('workflow'),
+  ...common,
+  nodes: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        label: text,
+        sub,
+        /** 왼쪽부터 0. 0.5 를 쓰면 두 칸 사이에 놓입니다. */
+        col: z.number().multipleOf(0.5).min(0).max(7),
+        row: z.number().multipleOf(0.5).min(0).max(4),
+        icon: z.enum(['chat', 'plan', 'doc', 'code', 'test', 'branch', 'check', 'notion', 'figma', 'github']).optional(),
+        /** 아이콘과 이어지는 선의 색연필. 같은 일을 하는 칸은 같은 색으로 */
+        tone: z.enum(WORK_PENCILS).optional(),
+        /** step 은 아이콘이 위에 있는 칸, tool 은 로고가 왼쪽에 있는 낮은 칸, plain 은 글자만 있는 칸 */
+        look: z.enum(['step', 'tool', 'plain']).optional(),
+        no: z.number().int().min(1).optional(),
+        /** 흐름이 시작되는 칸 */
+        start: z.boolean().optional(),
+        /** 칸 안의 알약 글씨. 누가 정하는지처럼 눈에 띄어야 하는 말 */
+        badge: z.string().trim().min(1).max(20).optional(),
+        /** 칸 아래에서 칸으로 들어가는 알약 글씨. 때에 따라 더해지는 일 */
+        tag: z.string().trim().min(1).max(20).optional(),
+        /** 칸 아래 설명 줄 */
+        notes: z.array(z.string().trim().min(1).max(30)).max(2).optional(),
+      }),
+    )
+    .min(2)
+    .max(12, '칸이 열두 개를 넘으면 그림을 둘로 나눠 주세요.'),
+  /** turn 은 자리가 다른 칸을 잇는 길. side 는 옆으로 나가 옆으로 들어가고(기본), drop 은 아래로 나가 위로 들어가고, corner 는 아래로 나가 옆으로 들어갑니다. */
+  edges: z.array(z.object({ from: z.string(), to: z.string(), label: z.string().trim().max(24).optional(), tone: z.enum(WORK_PENCILS).optional(), turn: z.enum(['side', 'drop', 'corner']).optional() })).max(16),
+  groups: z.array(z.object({ id: z.string().min(1), label: z.string().trim().min(1).max(40), nodes: z.array(z.string()).min(1), tone: z.enum(WORK_PENCILS).optional() })).max(4).optional(),
+});
+
 export const sketchSchema = z.discriminatedUnion('kind', [
   flowSchema,
   layersSchema,
@@ -232,6 +273,7 @@ export const sketchSchema = z.discriminatedUnion('kind', [
   stacksSchema,
   foldersSchema,
   rangeSchema,
+  workflowSchema,
 ]);
 
 export type SketchSpec = z.infer<typeof sketchSchema>;
@@ -252,6 +294,7 @@ export const SKETCH_KINDS: Record<SketchKind, string> = {
   stacks: '한 칸을 열면 다음 묶음이 나오는 구조 (폴더 계층, 레이어와 슬라이스)',
   folders: '폴더마다 바뀌는 파일을 견주기 (흩어진 수정과 한 폴더에서 끝나는 수정)',
   range: '사람마다 다른 범위와 원하는 지점 (의견 차이, 허용 범위)',
+  workflow: '도구와 사람이 이어 가는 작업 흐름. 왼쪽에서 오른쪽으로, 노션, 피그마, GitHub 은 로고로 (팀 워크플로우, 배포 과정)',
 };
 
 export type ParseResult = { spec?: SketchSpec; errors: string[] };

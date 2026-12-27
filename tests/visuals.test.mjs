@@ -91,6 +91,25 @@ test('가운뎃점, 긴 줄표, 대문자 KNOT 은 쓰지 않는다', () => {
   assert.ok(codes.includes('knot-case'));
 });
 
+test('작업 흐름 그림은 로고를 그대로 쓰고, 휴대폰에서는 줄이지 않고 옆으로 밀어 본다', () => {
+  const r = v.checkSketch(json(TEMPLATES, 'workflow.json'));
+  assert.deepEqual(r.issues, []);
+  const svg = v.sketchSvg(r.spec);
+  assert.match(svg, /#0acf83/);
+  assert.match(svg, /url\(#pencil-fine\)/);
+  // 이름과 설명은 연필 결을 입히지 않은 본문 글씨입니다.
+  assert.match(svg, /<\/g>(<g transform=[^>]*>.*?<\/g>)*<text /);
+  assert.doesNotMatch(svg.slice(svg.indexOf('<text')), /filter=/);
+  const html = v.sketchFigure(r.spec);
+  assert.match(html, /data-kind="workflow"/);
+  assert.match(html, /class="sketch-scroll"/);
+  assert.doesNotMatch(v.sketchSvg(r.spec, { theme: 'light' }), /color-mix|var\(--/);
+  // 가운데 줄은 위아래 줄 사이에 놓입니다.
+  const mid = v.layout({ kind: 'workflow', caption: '갈래', nodes: [{ id: 'a', label: '가', col: 0, row: 0.5 }, { id: 'b', label: '나', col: 1, row: 0 }, { id: 'c', label: '다', col: 1, row: 1 }], edges: [{ from: 'a', to: 'b' }, { from: 'a', to: 'c' }] });
+  const at = (id) => { const b = mid.boxes.find((x) => x.id === `b${id}`); return b.y + b.h / 2; };
+  assert.equal(at('a'), (at('b') + at('c')) / 2);
+});
+
 test('긴 낱말은 camelCase 자리에서 나눈다', () => {
   assert.deepEqual(v.wrap('workInProgress', 22, 120, 'sans', 600), ['workIn', 'Progress']);
 });

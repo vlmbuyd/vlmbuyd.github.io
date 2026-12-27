@@ -11,6 +11,7 @@ import { FONTS, PENCILS, RAISED_PAPER, SKETCH, THEME, pencilFor } from './rules'
 import { PENCIL_FILTERS, cssMix, esc, hexMix } from './pencil';
 import { BOX_PX, BOX_PY, P, PAD, W, arrowPath, bentPath, blockH, boxContent, breaksWord, edgePoint, f, highlighted, lineH, placeContent, roughOval, roughRect, segHitsRect, textItem, textWidth, wrap, type BoxItem, type PathItem, type Rect, type Scene, type Seg, type TextItem } from './scene';
 import { parseSketch, type SketchSpec } from './spec';
+import { layoutWorkflow, renderWorkflow, workflowFigure } from './workflow';
 
 export { breaksWord, segHitsRect, textWidth, wrap } from './scene';
 export type { BoxItem, PathItem, Rect, Scene, Seg, TextItem } from './scene';
@@ -532,6 +533,7 @@ function layoutBars(spec: Extract<SketchSpec, { kind: 'bars' }>, s: Scene) {
 }
 
 export function layout(spec: SketchSpec): Scene {
+  if (spec.kind === 'workflow') return layoutWorkflow(spec);
   const s: Scene = { width: W, height: 0, boxes: [], paths: [], texts: [] };
   switch (spec.kind) {
     case 'flow':
@@ -663,11 +665,13 @@ export function renderScene(scene: Scene, spec: SketchSpec, o: RenderOptions = {
 }
 
 export function sketchSvg(spec: SketchSpec, o: RenderOptions = {}) {
+  if (spec.kind === 'workflow') return renderWorkflow(layoutWorkflow(spec), spec, o.theme ?? 'site');
   return renderScene(layout(spec), spec, o);
 }
 
 /** 글 본문에 넣는 그림 한 장. 그림 아래에 설명을 붙입니다. */
 export function sketchFigure(spec: SketchSpec, o: RenderOptions = {}) {
+  if (spec.kind === 'workflow') return workflowFigure(sketchSvg(spec, o), layoutWorkflow(spec), spec.caption);
   return `<figure class="sketch" data-kind="${spec.kind}">${sketchSvg(spec, o)}<figcaption>${esc(spec.caption)}</figcaption></figure>`;
 }
 
