@@ -68,7 +68,7 @@ export const SECTIONS = { talks: '고민과 결정', shares: '발표', notes: '�
 /** 공부한 주제 옆에 작은 그림으로 함께 두는 컨셉맵 하나. 그 지도가 든 노트에만 붙습니다. 그림은 실제 화면에서 작아도 글자가 읽히는 곳만 잘랐습니다. */
 export const SHARE_MAP = {
   id: 'execution-steps',
-  photo: { dark: '/archive/study/execution-steps-dark.webp', navy: '/archive/study/execution-steps-navy.webp', width: 405, height: 243 },
+  photo: { dark: '/archive/study/call-stack-dark.webp', navy: '/archive/study/call-stack-navy.webp', width: 405, height: 243 },
   alt: '컨셉맵에서 콜 스택에 Global, getUser, fetchData가 쌓인 부분',
 };
 

@@ -114,6 +114,21 @@
     margin-bottom: 0.4em;
   }
 }
+/* 넓은 창(Viewer 의 시트)에서는 글자를 조금 키우고, 견준 방법을 옆으로 나란히 놓습니다. */
+@media screen and (min-width: 861px) {
+  :global(.viewer[data-sheet]) .flow {
+    font-size: 17.5px;
+  }
+  :global(.viewer[data-sheet]) .step p {
+    max-width: 52em;
+  }
+  :global(.viewer[data-sheet]) .options,
+  .spread .options {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 1.4em 2em;
+    align-items: start;
+  }
+}
 @media screen and (max-width: 600px) {
   .step {
     grid-template-columns: minmax(0, 1fr);

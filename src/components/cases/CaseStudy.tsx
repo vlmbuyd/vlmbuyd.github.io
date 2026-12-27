@@ -185,7 +185,7 @@ export default function CaseStudy({ project, part, no, from, id = caseId(no), an
             summary={<h4>{rest[0].step === '원인' ? '원인과 선택한 이유' : '선택한 이유와 단점'}</h4>}
           >
             <div className={clsx(s.whyBody, media.length > 1 && s.whyPair)}>
-              <CaseFlow steps={rest} field={field} />
+              <CaseFlow steps={rest} field={field} spread={media.length < 2} />
               {media.length > 1 && <div className={s.whyMedia}>{media.slice(1)}</div>}
             </div>
           </Unfold>

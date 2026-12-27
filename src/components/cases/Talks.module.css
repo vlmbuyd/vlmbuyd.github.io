@@ -237,6 +237,18 @@
     transition: none;
   }
 }
+@media (min-width: 861px) {
+  .lead {
+    font-size: 19px;
+  }
+  .text {
+    max-width: 52em;
+    font-size: 17px;
+  }
+  .main .text {
+    font-size: 18px;
+  }
+}
 .source {
   display: flex;
   flex-wrap: wrap;

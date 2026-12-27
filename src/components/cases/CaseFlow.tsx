@@ -24,10 +24,10 @@ function Mark({ mark, step }: { mark?: 'pick' | 'drop'; step: string }) {
 }
 
 /** at 은 순서를 바꾸거나 일부만 보여 줄 때 원래 자리(flow.4)를 알려 줍니다. field 를 주면(예: parts.0) 편집 모드에서 이 자리의 문장을 바로 고칠 수 있습니다. */
-export default function CaseFlow({ steps, field, row, className }: { steps: (ProjectPart['flow'][number] & { at?: string })[]; field?: string; /** 옆에 그림이 없을 때, 넓은 화면에서 세 칸으로 나란히 놓습니다. */ row?: boolean; className?: string }) {
+export default function CaseFlow({ steps, field, row, spread, className }: { steps: (ProjectPart['flow'][number] & { at?: string })[]; field?: string; /** 옆에 그림이 없을 때, 넓은 화면에서 세 칸으로 나란히 놓습니다. */ row?: boolean; /** 폭을 다 쓰는 자리에서, 견준 방법을 옆으로 나란히 놓습니다. */ spread?: boolean; className?: string }) {
   if (steps.length === 0) return null;
   return (
-    <dl className={clsx(s.flow, row && s.row, className)}>
+    <dl className={clsx(s.flow, row && s.row, spread && s.spread, className)}>
       {steps.map((f, k) => {
         const at = field && `${field}.${f.at ?? `flow.${k}`}`;
         return (

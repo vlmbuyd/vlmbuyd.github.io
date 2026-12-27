@@ -32,6 +32,14 @@
   border: 1px solid var(--line);
   border-radius: 12px;
 }
+/* 넓은 창에서는 두 화면을 본문 폭에 맞춰 크게 견줍니다. */
+@media screen and (min-width: 861px) {
+  :global(.viewer[data-sheet]) .pictures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6) clamp(24px, 3vw, 48px);
+    font-size: 16.5px;
+  }
+}
 @media (max-width: 760px) {
   .pictures:not(.paper) {
     grid-template-columns: minmax(0, 1fr);

@@ -783,8 +783,8 @@ html.viewer-open {
 /* ── 질문 시트 ──
    사례 아래의 질문을 누르면 열립니다. 넓은 화면에서는 왼쪽에 질문 목록을 둔 창, 좁은 화면에서는 아래에서 올라오는 시트입니다. */
 .viewer[data-sheet] {
-  width: min(1120px, calc(100vw - 32px));
-  height: min(860px, calc(100dvh - 48px));
+  width: min(1680px, calc(100vw - 48px));
+  height: calc(100dvh - 48px);
   box-shadow: none;
 }
 .viewer[data-sheet] .viewer-body {
@@ -819,8 +819,11 @@ html.viewer-open {
   font-size: 13.5px;
 }
 .viewer[data-sheet] .v-main {
-  max-width: 800px;
-  padding: 14px 40px 48px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1196px;
+  margin-inline: auto;
+  padding: 14px 48px 64px;
 }
 .viewer[data-sheet] .v-sheet-group {
   margin: 0 0 4px;
@@ -842,6 +845,60 @@ html.viewer-open {
 }
 .viewer[data-sheet] .prose > :first-child {
   margin-top: 0;
+}
+/* 넓은 화면에서는 창이 화면을 거의 채웁니다. 글은 한 줄이 너무 길어지지 않게 멈추고, 그림, 녹화, 표, 코드는 본문 폭을 다 씁니다. */
+@media (min-width: 861px) {
+  .viewer[data-sheet] .v-side {
+    padding: 22px 84px 14px 48px;
+  }
+  .viewer[data-sheet] .v-main {
+    padding-top: 28px;
+  }
+  .viewer[data-sheet] .v-sheet-title {
+    margin-bottom: 26px;
+    font-size: clamp(28px, 2.3vw, 36px);
+  }
+  .viewer[data-sheet] .prose {
+    font-size: 18px;
+  }
+  .viewer[data-sheet] .prose > :is(p, ul, ol) {
+    max-width: 52em;
+  }
+  .viewer[data-sheet] .prose figure {
+    margin-block: 2em;
+  }
+  .viewer[data-sheet] .prose img {
+    max-width: 100%;
+    max-height: min(74svh, 760px);
+  }
+  .viewer[data-sheet] .prose video {
+    width: min(100%, 74svh * 1.6);
+  }
+  .viewer[data-sheet] .prose table {
+    display: table;
+    width: 100%;
+    font-size: 16.5px;
+  }
+  .viewer[data-sheet] .prose pre {
+    font-size: 15px;
+  }
+  .viewer[data-sheet] .v-steps {
+    margin-top: 56px;
+  }
+  .viewer[data-sheet] .v-step {
+    padding: 18px 24px 20px;
+  }
+  .viewer[data-sheet] .v-step-title {
+    font-size: 16px;
+  }
+  .viewer[data-sheet] .v-nav-item {
+    font-size: 14.5px;
+  }
+}
+@media (min-width: 1100px) {
+  .viewer[data-sheet][data-group] .viewer-shell {
+    grid-template-columns: clamp(272px, 19vw, 320px) minmax(0, 1fr);
+  }
 }
 @media (max-width: 860px) {
   .viewer[data-sheet][data-group] {

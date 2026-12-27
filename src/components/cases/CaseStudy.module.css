@@ -165,7 +165,6 @@
   color: var(--accent-strong);
 }
 .whyBody {
-  max-width: 860px;
   padding-bottom: var(--space-5);
 }
 .whyPair {
@@ -173,7 +172,6 @@
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: var(--space-5) clamp(32px, 4vw, 48px);
   align-items: start;
-  max-width: none;
 }
 .whyMedia {
   display: grid;
