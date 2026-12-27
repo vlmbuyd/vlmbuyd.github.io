@@ -6,6 +6,9 @@ export function lineBreaks(text: string) {
   return text.split('\n').map((line, i) => <Fragment key={i}>{i > 0 && <br />}{line}</Fragment>);
 }
 
+/** 데이터 파일의 한 문장에서 **굵게** 만 풉니다. */
+export const boldText = (text: string) => text.split('**').map((x, i) => (i % 2 ? <strong key={i}>{x}</strong> : x));
+
 /** 직접 줄을 나누지 않은 소개글은 기존처럼 문장마다 줄 길이를 맞춥니다. */
 export default function Lines({ text }: { text: string }) {
   if (text.includes('\n')) return lineBreaks(text);

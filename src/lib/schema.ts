@@ -316,11 +316,13 @@ export const applicationSchema = z.object({
   talks: z.array(z.string().regex(/^[a-z0-9-]+\/[a-z][a-z0-9-]*$/)).default([]),
   /** more 묶음의 제목. 비우면 "다른 프로젝트"로 나옵니다. */
   moreTitle: z.string().default('다른 프로젝트'),
-  /** 사례로 풀지 않고 짧게 소개할 프로젝트. ref 는 content/projects 의 파일 이름이고, photo 는 대표 화면 대신 보여 줄 사진입니다. */
+  /** more 묶음을 왜 함께 보여 주는지 제목 아래에 적는 한두 문장 */
+  moreLead: z.string().optional(),
+  /** 사례로 풀지 않고 카드 한 장으로 소개할 프로젝트. ref 는 content/projects 의 파일 이름입니다. 소개는 src/data/shares.ts 를 따르고, 이 회사에서만 달리 말할 때 what 과 did 를 적습니다. */
   more: z
-    .array(z.object({ ref: z.string(), photo: z.object({ src: z.string(), alt: z.string(), caption: z.string().optional() }).strict().optional() }).strict())
+    .array(z.object({ ref: z.string(), what: z.string().optional(), did: z.string().optional() }).strict())
     .default([]),
-  /** 맨 아래에 두는 발표와 서재의 공부 노트. 이름과 소개는 src/data/shares.ts 에 있고, 여기서는 공고에 맞는 것만 고릅니다. */
+  /** 맨 아래에 두는 발표와 공부한 주제. 이름과 소개는 src/data/shares.ts 에 있고, 여기서는 공고에 맞는 것만 고릅니다. */
   shares: z
     .object({
       talks: z.array(z.enum(Object.keys(SHARE_TALKS) as [ShareTalkId, ...ShareTalkId[]])).default([]),

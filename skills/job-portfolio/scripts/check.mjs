@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
 import { resolveApplication } from '../../../src/lib/applications.ts';
 import { applicationSchema } from '../../../src/lib/schema.ts';
-import { SHARE_NOTES, SHARE_TALKS } from '../../../src/data/shares.ts';
+import { SHARE_NOTES, SHARE_PROJECTS, SHARE_TALKS } from '../../../src/data/shares.ts';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const dir = root + 'content/applications/';
@@ -40,6 +40,11 @@ export function checkText(id, data) {
     ...data.intro.flatMap((x, i) => [x.title, x.body].map((t) => [`intro ${i + 1}`, t])),
     ...data.fit.map((x, i) => [`fit ${i + 1}`, `${x.title}\n${x.answer}`]),
     ...data.cases.map((x) => [`cases ${x.ref}`, x.angle ?? '']),
+    ['moreLead', data.moreLead ?? ''],
+    ...data.more.map((x) => {
+      const known = SHARE_PROJECTS[x.ref];
+      return [`more ${x.ref}`, [x.what ?? known?.what, x.did ?? known?.did, known?.number?.value].filter(Boolean).join('\n')];
+    }),
     ...data.shares.talks.map((x) => [`shares ${x}`, `${SHARE_TALKS[x].title}\n${SHARE_TALKS[x].body}`]),
     ...data.shares.notes.map((x) => [`shares ${x}`, SHARE_NOTES.lines[x].line]),
   ];

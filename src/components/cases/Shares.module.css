@@ -108,76 +108,70 @@
   height: 20px;
 }
 
-/* 서재의 표지를 한 줄로 */
-.notes {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-6) clamp(18px, 2.4vw, 30px);
-}
+/* 주제마다 무엇을 공부했는지 한 문장과 바로 볼 자료. 표처럼 왼쪽에서 주제를 훑고 오른쪽을 읽습니다. */
 .note {
   display: grid;
-  gap: var(--space-4);
-  color: inherit;
-  perspective: 950px;
+  grid-template-columns: 46px minmax(0, 0.62fr) minmax(0, 1.4fr);
+  gap: var(--space-2) clamp(14px, 1.6vw, 20px);
+  align-items: start;
+  padding: var(--space-5) 0;
 }
-.book {
-  display: block;
-  transform-origin: 5% 70%;
-  transition: transform var(--t-spring) var(--spring);
+.note + .note {
+  border-top: 1px solid var(--line);
 }
-.note:is(:hover, :focus-visible) .book {
-  transform: translateY(-6px) rotateY(-9deg) rotateZ(-1.2deg);
+.noteArt {
+  --doodle-ink: var(--text);
+  --doodle-paper: var(--bg);
+  width: 46px;
+  height: 46px;
+  margin-top: -8px;
 }
-.text {
-  display: grid;
-  gap: 4px;
-  color: var(--text-2);
-  font-size: 14.5px;
+.note h3 {
+  font-size: 17.5px;
+  font-weight: 650;
   line-height: 1.6;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+}
+.note p {
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1.75;
   letter-spacing: -0.02em;
   word-break: keep-all;
 }
-.text strong {
-  color: var(--text);
-  font-size: 16px;
-  font-weight: 650;
-  letter-spacing: -0.03em;
+.noteLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
 }
-.note:is(:hover, :focus-visible) strong {
+.noteLinks .post {
+  min-height: 36px;
+  font-size: 15px;
+}
+.post:is(:hover, :focus-visible) {
   color: var(--accent-strong);
 }
-@media (max-width: 960px) {
-  .notes {
-    column-gap: 16px;
-  }
-  .text {
-    font-size: 13.5px;
-  }
-  .text strong {
-    font-size: 14.5px;
-  }
+.all {
+  color: var(--text-2);
 }
-/* 좁은 화면에서는 표지를 작게 두고 글을 옆에 놓아 다섯 권이 짧게 이어집니다. */
-@media (max-width: 680px) {
-  .talks,
-  .notes {
+@media (max-width: 760px) {
+  .talks {
     grid-template-columns: minmax(0, 1fr);
   }
-  .notes {
-    gap: var(--space-5);
-  }
-  .text {
-    font-size: 14.5px;
-  }
-  .text strong {
-    font-size: 16px;
-  }
   .note {
-    grid-template-columns: 84px minmax(0, 1fr);
+    grid-template-columns: 40px minmax(0, 1fr);
     align-items: center;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .note:is(:hover, :focus-visible) .book {
-    transform: none;
+  .noteArt {
+    width: 40px;
+    height: 40px;
+    margin: 0;
+  }
+  .note > div {
+    grid-column: 1 / -1;
   }
 }

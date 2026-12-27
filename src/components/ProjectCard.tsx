@@ -7,13 +7,11 @@ import Link from 'next/link';
 import clsx from 'clsx';
 import type { Project } from '@/lib/content';
 import { vars } from '@/lib/css';
-import Screen from './Screen';
-import ProjectLogo, { isLogo } from './ProjectLogo';
-import Doodle from './Doodle';
+import ProjectVisual from './ProjectVisual';
 import s from './ProjectCard.module.css';
 
 export default function ProjectCard({ project, index = 0, size = 'normal' }: { project: Project; index?: number; size?: 'large' | 'normal' }) {
-  const { title, tagline, summary, period, type, stack, highlights, point, cover, frame, logo, motif, status } = project.data;
+  const { title, tagline, summary, period, type, stack, highlights, point, status } = project.data;
   return (
     <Link
       href={`/projects/${project.id}`}
@@ -23,14 +21,7 @@ export default function ProjectCard({ project, index = 0, size = 'normal' }: { p
       data-reveal=""
       style={vars({ '--d': index % 3 })}
     >
-      <div className={clsx(s.visual, frame === 'phone' && s.isPhone)}>
-        <div className={s.stage}>
-          {cover ? <Screen src={cover} alt={`${title} 화면`} frame={frame === 'phone' ? 'phone' : frame === 'app' ? 'app' : frame === 'bare' ? 'bare' : 'browser'} play="hover" className={s.screen} /> : <div className={s.blank} />}
-        </div>
-        <span className={clsx(s.sticker, motif === 'hanyangi' && s.mascot)} aria-hidden="true">
-          {isLogo(logo) ? <ProjectLogo id={logo} className="dancer" /> : <Doodle name={motif ?? 'pencil'} className="dancer" weight={4.4} />}
-        </span>
-      </div>
+      <ProjectVisual project={project} />
       <div className={s.info}>
         <div className={s.top}>
           <span>{type === 'team' ? '팀 프로젝트' : '개인 프로젝트'}</span>

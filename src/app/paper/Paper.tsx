@@ -4,13 +4,13 @@ import { Fragment } from 'react';
 import CaseFlow from '@/components/cases/CaseFlow';
 import CaseMedia, { isWide } from '@/components/cases/CaseMedia';
 import { readCards, type ReadCard } from '@/components/cases/ReadCards';
-import { shareNotes, shareTalks } from '@/components/cases/Shares';
-import Volume from '@/app/shelf/Volume';
+import { shareNotes, shareTalks, type CaseOf } from '@/components/cases/Shares';
 import { SHARE_NOTES } from '@/data/shares';
 import BrandIcon from '@/components/BrandIcon';
 import Doodle from '@/components/Doodle';
+import ProjectVisual from '@/components/ProjectVisual';
 import Thumbnail from '@/components/Thumbnail';
-import { lineBreaks } from '@/components/Lines';
+import { boldText, lineBreaks } from '@/components/Lines';
 import { ME, SITE } from '@/data/site';
 import { applicationArt, phrases, type ResolvedCase, type resolveApplication } from '@/lib/applications';
 import { vars } from '@/lib/css';
@@ -287,55 +287,43 @@ export function ApplicationCover({ app, fit, cases, path }: { app: Application; 
   );
 }
 
-export function More({ items, title }: { items: Resolved['more']; title: string }) {
+export function More({ items, title, lead }: { items: Resolved['more']; title: string; lead?: string }) {
   if (items.length === 0) return null;
   return (
     <section className={s.shares}>
       <h2 className={s.h2}>{title}</h2>
+      {lead && <p className={s.groupLead}>{lineBreaks(lead)}</p>}
       <ul className={s.more}>
-        {items.map((m) => {
-          const cover = m.photo?.src ?? (m.project.data.cover?.endsWith('.mp4') ? undefined : m.project.data.cover);
-          return (
-            <li key={m.ref}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {cover && <img src={cover} alt={m.photo?.alt ?? ''} {...photoSize(cover)} />}
-              <div>
-                <h3>
-                  <a href={`${SITE.url}/projects/${m.ref}/`}>{m.project.data.title}</a>
-                </h3>
-                {m.project.data.summary.split('\n').map((x) => (
-                  <p key={x} className={s.moreText}>
-                    {x}
-                  </p>
-                ))}
-                {m.project.data.numbers.length > 0 && (
-                  <dl className={s.numbers}>
-                    {m.project.data.numbers.map((n) => (
-                      <div key={n.label}>
-                        <dt>{n.label}</dt>
-                        <dd>{n.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
-                <p>
-                  <a href={`${SITE.url}/projects/${m.ref}/`} className={s.moreLink}>
-                    웹에서 화면과 고민한 내용 보기
-                  </a>
+        {items.map((m) => (
+          <li key={m.ref}>
+            <ProjectVisual project={m.project} eager />
+            <div>
+              <h3>
+                <a href={`${SITE.url}/projects/${m.ref}/`}>{m.project.data.title}</a>
+              </h3>
+              <p className={s.moreWhat}>{m.what}</p>
+              <p className={s.moreDid}>{boldText(m.did)}</p>
+              {m.number && (
+                <p className={s.moreNumber}>
+                  {m.number.label} <strong>{m.number.value}</strong>
                 </p>
-              </div>
-            </li>
-          );
-        })}
+              )}
+              <a href={`${SITE.url}/projects/${m.ref}/`} className={s.moreLink}>
+                프로젝트 페이지 보기
+              </a>
+            </div>
+          </li>
+        ))}
       </ul>
     </section>
   );
 }
 
-/** 발표와 공부 노트. 종이에서는 발표 카드가 웹의 같은 카드(슬라이드, 코드랩)나 영상으로, 노트 표지가 서재로 이어집니다. */
-export function Shares({ app, path }: { app: Application; path: string }) {
+/** 발표와 공부한 주제. 종이에서는 발표 카드가 웹의 같은 카드(슬라이드, 코드랩)나 영상으로, 주제가 웹의 글과 노트로 이어집니다. */
+export function Shares({ app, path, caseOf }: { app: Application; path: string; caseOf: CaseOf }) {
   const talks = shareTalks(app.data.shares);
-  const notes = shareNotes(app.data.shares);
+  const notes = shareNotes(app.data.shares, caseOf);
+  const web = (href: string) => (href.startsWith('#') ? href : SITE.url + encodeURI(href));
   return (
     <>
       {talks.length > 0 && (
@@ -349,6 +337,11 @@ export function Shares({ app, path }: { app: Application; path: string }) {
                 <small>{t.kind}</small>
                 <a href={t.youtube ? `https://www.youtube.com/watch?v=${t.youtube}` : `${SITE.url}${path}#talk-${t.id}`}>{t.title}</a>
                 <p>{t.body}</p>
+                {t.note && (
+                  <a href={web(t.note.href)} className={s.moreLink}>
+                    {t.note.label}
+                  </a>
+                )}
               </li>
             ))}
           </ul>
@@ -357,15 +350,26 @@ export function Shares({ app, path }: { app: Application; path: string }) {
       {notes.length > 0 && (
         <section className={s.shares}>
           <h2 className={s.h2}>{SHARE_NOTES.title}</h2>
-          <ul className={s.shareNotes}>
+          <p className={s.groupLead}>{SHARE_NOTES.body}</p>
+          <dl className={s.shareNotes}>
             {notes.map((n) => (
-              <li key={n.id}>
-                <Volume series={n.series} number={n.number} />
-                <a href={`${SITE.url}/shelf/${n.id}/`}>{n.name}</a>
-                <p>{n.line}</p>
-              </li>
+              <div key={n.id}>
+                <Doodle name={n.motif ?? 'pencil'} tint={n.tint} paper="white" weight={6} className={s.noteArt} />
+                <dt>{n.name}</dt>
+                <dd>
+                  <p>{n.line}</p>
+                  <p className={s.noteLinks}>
+                    {n.links.map((l) => (
+                      <a key={l.href} href={web(l.href)}>
+                        {l.label}
+                      </a>
+                    ))}
+                    <a href={web(n.all)}>노트 전체 보기</a>
+                  </p>
+                </dd>
+              </div>
             ))}
-          </ul>
+          </dl>
         </section>
       )}
     </>

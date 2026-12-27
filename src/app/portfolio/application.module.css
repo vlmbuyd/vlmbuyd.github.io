@@ -209,118 +209,92 @@
 .cases {
   padding-top: var(--space-7);
 }
-.more {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-/* 세 프로젝트를 같은 크기로 나란히. 세로로 긴 앱 화면은 위쪽만 보여 사진과 높이를 맞춥니다. */
+/* 세 프로젝트를 같은 크기로 나란히. 그림은 프로젝트 탭의 카드와 같고, 글은 한눈에 읽히게 짧습니다. */
 .more {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-7) clamp(24px, 3vw, 40px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .more > li {
+  min-width: 0;
+}
+.moreCard {
   display: grid;
   grid-template-rows: auto 1fr;
   gap: var(--space-5);
-  align-items: start;
-  min-width: 0;
+  height: 100%;
+  color: inherit;
 }
-.more img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 10;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  object-fit: cover;
-  object-position: 50% 0;
-}
-.more figure {
-  position: relative;
-  margin: 0;
-  border-radius: 14px;
-  overflow: hidden;
-}
-.more figcaption {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 32px 14px 11px;
-  background: linear-gradient(transparent, rgba(10, 9, 8, 0.72));
-  color: var(--paper);
-  font-size: 13.5px;
-  line-height: 1.5;
-  letter-spacing: -0.015em;
-}
-/* 글 길이가 달라도 링크는 같은 줄에 놓습니다. */
-.more > li > div {
+.moreText {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  height: 100%;
-}
-.more > li > div > :last-child {
-  margin-top: auto;
-}
-.more a:has(img) {
-  display: block;
-}
-.more h3 {
-  font-size: 21px;
-  line-height: 1.45;
-  letter-spacing: -0.04em;
-  word-break: keep-all;
-}
-.more h3 a:is(:hover, :focus-visible) {
-  color: var(--accent-strong);
-}
-.moreBody {
-  display: grid;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-  color: var(--text-2);
-  font-size: 15px;
-  line-height: 1.7;
   letter-spacing: -0.02em;
   word-break: keep-all;
 }
-.more > li > div > .numbers {
-  margin-block: var(--space-4) var(--space-5);
+.moreText h3 {
+  font-size: 22px;
+  line-height: 1.4;
+  letter-spacing: -0.04em;
 }
-.moreBody:has(+ a) {
-  margin-bottom: var(--space-5);
-}
-.numbers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-5);
-  margin: var(--space-4) 0;
-}
-.numbers > div {
-  display: flex;
-  flex-direction: column-reverse;
-}
-.numbers dt {
-  color: var(--text-2);
-  font-size: 13px;
-}
-.numbers dd {
-  margin: 0;
+.moreCard:is(:hover, :focus-visible) h3 {
   color: var(--accent-strong);
-  font-size: 21px;
+}
+.what {
+  color: var(--text-2);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+.did {
+  margin-top: var(--space-3);
+  font-size: 16px;
+  line-height: 1.7;
+}
+.did strong {
+  font-weight: 700;
+}
+.number {
+  margin-top: var(--space-3);
+  color: var(--text-2);
+  font-size: 14px;
+}
+.number strong {
+  margin-left: 4px;
+  color: var(--accent-strong);
+  font-size: 17px;
   font-weight: 650;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
+}
+/* 글 길이가 달라도 링크는 같은 줄에 놓습니다. */
+.go {
+  margin-top: auto;
+  padding-top: var(--space-4);
+  color: var(--accent);
+  font-size: 14.5px;
+}
+.go :global(.arrow) {
+  display: inline-block;
+  transition: transform var(--t-base) var(--ease);
+}
+.moreCard:is(:hover, :focus-visible) .go :global(.arrow) {
+  transform: translateX(4px);
 }
 @media (max-width: 900px) {
   .more,
   .fit > div {
     grid-template-columns: minmax(0, 1fr);
   }
-  .more > li {
-    grid-template-columns: minmax(200px, 34%) minmax(0, 1fr);
+  .moreCard {
+    grid-template-columns: minmax(230px, 40%) minmax(0, 1fr);
     grid-template-rows: auto;
     gap: var(--space-6);
+    align-items: center;
+  }
+  .go {
+    margin-top: 0;
   }
 }
 @media (max-width: 760px) {
@@ -347,7 +321,7 @@
   }
 }
 @media (max-width: 600px) {
-  .more > li {
+  .moreCard {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
   }

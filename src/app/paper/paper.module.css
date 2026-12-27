@@ -522,23 +522,14 @@
   width: 100%;
   height: auto;
 }
-.more .numbers {
-  flex-wrap: wrap;
-  gap: 1.5mm 4mm;
-}
 .shares {
   break-inside: avoid;
 }
-.shareTalks,
-.shareNotes {
+.shareTalks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6mm;
   list-style: none;
-}
-.shareNotes {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 5mm;
 }
 .shareTalks img {
   display: block;
@@ -554,26 +545,59 @@
   color: var(--text-2);
   font-size: 8.4pt;
 }
-.paper :is(.shareTalks, .shareNotes) a {
+.paper .shareTalks a:not(.moreLink) {
   color: var(--text);
   font-size: 10.6pt;
   font-weight: 700;
   line-height: 1.45;
   letter-spacing: -0.03em;
 }
-.paper .shareNotes a {
-  display: block;
-  margin-top: 2.4mm;
-  font-size: 9.6pt;
-}
-:is(.shareTalks, .shareNotes) p {
+.shareTalks p {
   margin-top: 0.8mm;
   color: var(--text-2);
   font-size: 9pt;
   line-height: 1.55;
 }
-.shareNotes p {
-  font-size: 8.4pt;
+/* 제목 바로 아래에 왜 이 묶음을 두는지 적는 한두 문장 */
+.paper .groupLead {
+  margin-bottom: 4mm;
+  color: var(--text-2);
+}
+/* 주제, 공부한 것, 바로 볼 자료를 표처럼 놓습니다. */
+.shareNotes {
+  margin: 0;
+}
+.shareNotes > div {
+  display: grid;
+  grid-template-columns: 9mm 38mm minmax(0, 1fr);
+  gap: 0 3mm;
+  align-items: start;
+  padding: 3mm 0;
+  break-inside: avoid;
+}
+.shareNotes > div + div {
+  border-top: 1px solid var(--line);
+}
+.shareNotes dt {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+}
+.shareNotes dd {
+  margin: 0;
+  color: var(--text-2);
+}
+.noteArt {
+  width: 9mm;
+  height: 9mm;
+  margin-top: -1.4mm;
+}
+.noteLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5mm 5mm;
+  margin-top: 1mm;
+  font-weight: 600;
 }
 .cards small {
   display: block;
@@ -610,20 +634,24 @@
   display: grid;
   gap: 3mm;
   align-content: start;
+  --phone-min: 92px;
 }
-.more img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  object-position: 50% 0;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
+.moreWhat {
+  color: var(--text-2);
+  font-size: 9pt;
 }
-.moreText {
-  margin-bottom: 1.5mm;
+.moreDid {
+  margin-top: 1.5mm;
   line-height: 1.65;
+}
+.moreNumber {
+  margin-top: 1.5mm;
+  color: var(--text-2);
+  font-size: 9pt;
+}
+.moreNumber strong {
+  color: var(--accent-strong);
+  font-size: 11pt;
 }
 .moreLink {
   display: inline-block;

@@ -11,7 +11,8 @@ import CopyMail from '@/components/CopyMail';
 import CopyMark from '@/components/CopyMark';
 import LinkHub, { type HubLink } from '@/components/LinkHub';
 import LinkIcon, { linkKind } from '@/components/LinkIcon';
-import { lineBreaks } from '@/components/Lines';
+import { boldText, lineBreaks } from '@/components/Lines';
+import ProjectVisual from '@/components/ProjectVisual';
 import Thumbnail from '@/components/Thumbnail';
 import CaseRail from '@/components/cases/CaseRail';
 import CaseStudy, { refId } from '@/components/cases/CaseStudy';
@@ -21,7 +22,6 @@ import ProjectIntro from '@/components/cases/ProjectIntro';
 import { ME, PROFILES, SITE } from '@/data/site';
 import { applicationArt, phrases, resolveApplication } from '@/lib/applications';
 import type { Application } from '@/lib/content';
-import { photoSize } from '@/lib/markdown';
 import { applicationPdf } from '@/lib/pdf';
 import s from './application.module.css';
 
@@ -134,7 +134,10 @@ export default function ApplicationPage({ app }: { app: Application }) {
       )}
 
       <div className={s.cases}>
-        <CaseRail label="사례 목차" items={cases.map((c) => ({ id: refId(c.ref), no: c.no, label: c.part.short })).concat(talks.length > 0 ? [{ id: 'talks', no: '', label: '고민과 결정' }] : [])} />
+        <CaseRail
+          label="사례 목차"
+          items={cases.map((c) => ({ id: refId(c.ref), no: c.no, label: c.part.short })).concat(talks.length > 0 ? [{ id: 'talks', no: '', label: '고민과 결정' }] : [])}
+        />
         {groups.map((g) => (
           <div key={g.cases[0].ref}>
             <ProjectIntro project={g.project} />
@@ -168,49 +171,26 @@ export default function ApplicationPage({ app }: { app: Application }) {
           <h2 id="more-title" className={s.title}>
             {d.moreTitle}
           </h2>
+          {d.moreLead && <p className={s.hint}>{lineBreaks(d.moreLead)}</p>}
           <ul className={s.more}>
             {more.map((m) => (
               <li key={m.ref}>
-                {m.photo ? (
-                  <figure>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={m.photo.src} alt={m.photo.alt} {...photoSize(m.photo.src)} loading="lazy" decoding="async" />
-                    {m.photo.caption && <figcaption>{m.photo.caption}</figcaption>}
-                  </figure>
-                ) : (
-                  m.project.data.cover &&
-                  !m.project.data.cover.endsWith('.mp4') && (
-                    <Link href={`/projects/${m.ref}`} tabIndex={-1} aria-hidden="true" data-ph="portfolio_project">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={m.project.data.cover} alt="" {...photoSize(m.project.data.cover)} loading="lazy" decoding="async" />
-                    </Link>
-                  )
-                )}
-                <div>
-                  <h3>
-                    <Link href={`/projects/${m.ref}`} data-ph="portfolio_project">
-                      {m.project.data.title}
-                    </Link>
-                  </h3>
-                  <div className={s.moreBody}>
-                    {m.project.data.summary.split('\n').map((x) => (
-                      <p key={x}>{x}</p>
-                    ))}
+                <Link href={`/projects/${m.ref}`} className={clsx(s.moreCard, 'dance-on-hover')} data-ph="portfolio_project">
+                  <ProjectVisual project={m.project} />
+                  <div className={s.moreText}>
+                    <h3>{m.project.data.title}</h3>
+                    <p className={s.what}>{m.what}</p>
+                    <p className={s.did}>{boldText(m.did)}</p>
+                    {m.number && (
+                      <p className={s.number}>
+                        {m.number.label} <strong>{m.number.value}</strong>
+                      </p>
+                    )}
+                    <span className={s.go}>
+                      프로젝트 페이지 보기 <span className="arrow">→</span>
+                    </span>
                   </div>
-                  {m.project.data.numbers.length > 0 && (
-                    <dl className={s.numbers}>
-                      {m.project.data.numbers.map((n) => (
-                        <div key={n.label}>
-                          <dt>{n.label}</dt>
-                          <dd>{n.value}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
-                  <Link href={`/projects/${m.ref}`} className="arrow-link" data-ph="portfolio_project">
-                    화면과 고민한 내용 보기 <span className="arrow">→</span>
-                  </Link>
-                </div>
+                </Link>
               </li>
             ))}
           </ul>
@@ -219,7 +199,13 @@ export default function ApplicationPage({ app }: { app: Application }) {
 
       {d.shares.talks.length + d.shares.notes.length > 0 && (
         <div className={s.section}>
-          <Shares shares={d.shares} />
+          <Shares
+            shares={d.shares}
+            caseOf={(ref) => {
+              const c = cases.find((x) => x.ref === ref);
+              return c && { label: `${c.no} ${c.part.short}`, href: `#${refId(ref)}` };
+            }}
+          />
         </div>
       )}
     </article>

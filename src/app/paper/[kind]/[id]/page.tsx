@@ -89,8 +89,15 @@ function ApplicationPaper({ id }: { id: string }) {
       ))}
       <PaperTalks talks={talks} />
       <div>
-        <More items={more} title={app.data.moreTitle} />
-        <Shares app={app} path={applicationPath(id)} />
+        <More items={more} title={app.data.moreTitle} lead={app.data.moreLead} />
+        <Shares
+          app={app}
+          path={applicationPath(id)}
+          caseOf={(ref) => {
+            const c = cases.find((x) => x.ref === ref);
+            return c && { label: `${c.no} ${c.part.short}`, href: `#paper-${c.no}` };
+          }}
+        />
       </div>
     </article>
   );

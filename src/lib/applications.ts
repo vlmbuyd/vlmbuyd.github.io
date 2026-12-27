@@ -4,6 +4,7 @@
  */
 import { artFor } from './art';
 import { getApplications, getProjects, projectParts, type Application, type PartQuestion, type Project, type ProjectPart, type ProjectTalk } from './content';
+import { SHARE_PROJECTS, type ShareProject } from '../data/shares';
 import { DOODLES } from './doodles';
 
 export type ResolvedCase = { no: string; ref: string; project: Project; part: ProjectPart; angle?: string; deep: PartQuestion[]; /** 회사 파일에서 고른 질문. 고르지 않은 사례에는 없습니다. */ questions?: PartQuestion[] };
@@ -50,7 +51,11 @@ export function resolveApplication(app: Application) {
   });
   // 소개의 근거가 가리키는 사례도 이 파일에 있어야 합니다.
   for (const x of app.data.intro) for (const l of x.links) if ('case' in l) caseOf(l.case);
-  const more = app.data.more.map((m) => ({ ...m, project: projectOf(m.ref) }));
+  const more = app.data.more.map((m) => {
+    const project = projectOf(m.ref);
+    const known: ShareProject = SHARE_PROJECTS[m.ref] ?? { what: project.data.tagline, did: project.data.summary.split('\n')[0], number: project.data.numbers[0] };
+    return { ...known, ref: m.ref, project, what: m.what ?? known.what, did: m.did ?? known.did };
+  });
   return { cases, groups, fit, talks, more };
 }
 

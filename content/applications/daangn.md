@@ -99,14 +99,15 @@ cases:
       - 이 구조의 단점은 무엇인가요?
 # 이 공고는 숫자를 확인한 뒤 계속할지, 멈출지, 더 검증할지 정하는 판단을 봅니다. 그 셋이 드러나는 기록을 고릅니다.
 talks: [knot/vanity-metric, knot/meeting-docs, knot/ab-test]
-moreTitle: 이전 프로젝트
+moreTitle: 사용자 의견을 듣고 개선한 프로젝트
+moreLead: 대학에서 만든 서비스 세 개입니다. 의견 창, 인터뷰, 축제 현장에서 저마다 다른 방법으로 사용자의 이야기를 듣고 화면과 기능에 반영했습니다.
+# 카드의 소개는 src/data/shares.ts 에 있고 이력서와 같은 문장, 같은 순서입니다.
 more:
   - ref: hanjari
-  - ref: falling
   - ref: ouch
-    photo: { src: /archive/ouch/ouch-usertest.webp, alt: 회의실 탁자에 둘러앉아 휴대폰으로 OUCH! 화면을 함께 보는 모습, caption: 유학생들이 앱을 직접 써 보고 이야기한 날 }
-# 이름과 소개는 src/data/shares.ts 에 있습니다. 발표는 두 개, 노트는 한 줄에 놓이는 다섯 권까지가 읽기 좋습니다.
+  - ref: falling
+# 이름과 소개는 src/data/shares.ts 에 있습니다. 발표는 두 개, 공부한 주제는 공고와 이어지는 것으로 네 개까지가 읽기 좋습니다.
 shares:
   talks: [ai-workflow, functional]
-  notes: [javascript, functional, react-async, typescript, object-oriented]
+  notes: [javascript, react-async, typescript, object-oriented]
 ---

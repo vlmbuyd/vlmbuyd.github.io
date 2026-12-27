@@ -1,6 +1,6 @@
 /**
- * 회사별 페이지 맨 아래에 두는 발표와 공부 노트. 회사 파일의 shares 에는 여기 있는 이름만 골라 적습니다.
- * 발표는 카드 안에서 슬라이드와 영상, 코드랩을 바로 볼 수 있고, 노트는 서재의 학습 노트 표지를 그대로 씁니다.
+ * 회사별 페이지의 사례 아래에 두는 프로젝트 카드, 발표, 공부한 주제.
+ * 회사 파일의 more 와 shares 에는 여기 있는 이름만 골라 적습니다. 공고에 맞춰 달리 말할 때만 회사 파일에 what 과 did 를 적습니다.
  */
 export type ShareTalk = {
   kind: string;
@@ -14,6 +14,8 @@ export type ShareTalk = {
   lab?: { label: string; href: string };
   /** 함께 읽을 블로그 글 주소. 제목은 글에서 가져옵니다. */
   post?: string;
+  /** 발표를 준비하며 쓴 서재의 공부 노트 */
+  note?: { label: string; href: string };
 };
 
 export const SHARE_TALKS = {
@@ -32,20 +34,63 @@ export const SHARE_TALKS = {
     photo: { src: '/photos/functional-talk.webp', alt: '' },
     deck: 'functional',
     lab: { label: '코드랩', href: 'https://functional-expedition.netlify.app/' },
+    note: { label: '함수형 프로그래밍 노트', href: '/shelf/functional/' },
   },
 } satisfies Record<string, ShareTalk>;
 
-export const SHARE_NOTES = {
-  title: '공부하며 쓴 노트',
-  body: '책을 읽고 동료들과 토론하며, 제가 이해한 말로 정리했습니다.',
-  /** 이름은 content/series 의 파일 이름입니다. */
-  lines: {
-    javascript: { name: 'JavaScript', line: '코드가 실행되는 순서를 그려 가며 정리했습니다.' },
-    typescript: { name: 'TypeScript', line: '타입이 어디까지 지켜 주는지 토론했습니다.' },
-    functional: { name: '함수형 프로그래밍', line: '같은 코드를 세 페어가 함께 고쳐 봤습니다.' },
-    'object-oriented': { name: '객체지향', line: '책에서 배운 기준으로 knot의 훅을 다시 봤습니다.' },
-    'react-async': { name: 'React의 비동기', line: '직접 만든 스터디에서 같은 화면을 여러 방식으로 짜 봤습니다.' },
+/**
+ * 사례로 풀지 않고 카드 한 장으로 보여 주는 프로젝트. 이력서에도 같은 문장을 씁니다.
+ * 무엇인지 한 줄, 사용자와 한 일 한 문장, 숫자 하나만 둡니다. 더 긴 소개는 프로젝트 페이지에 있습니다. **굵게** 를 쓸 수 있습니다.
+ */
+export type ShareProject = { what: string; did: string; number?: { value: string; label: string } };
+
+export const SHARE_PROJECTS: Record<string, ShareProject> = {
+  hanjari: {
+    what: '교내 동아리를 찾는 플랫폼',
+    did: '**운영진이 쓰는 관리자 화면**을 만들고, 홈의 의견 창으로 들은 불편을 개선했습니다.',
+    number: { value: '3,216명', label: '6개월 누적 사용자' },
   },
+  ouch: {
+    what: '외국인을 위한 의료 통역 앱',
+    did: '주로 **중국인 유학생을 인터뷰**하고, 앱을 직접 써 보게 하며 중국어 통역을 더했습니다.',
+    number: { value: '96명', label: '설문에 답한 유학생' },
+  },
+  falling: {
+    what: '축제 부스를 찾는 모바일 웹',
+    did: '축제 중에 받은 의견을 **축제가 끝나기 전에** 반영했습니다.',
+    number: { value: '2,600명', label: '축제 기간 누적 사용자' },
+  },
+};
+
+/** 먼저 볼 자료 하나. map 은 컨셉맵, post 는 블로그 글, case 는 같은 페이지의 사례입니다. 노트 전체로 가는 길은 저절로 붙습니다. */
+export type NoteLink = { map: string; label: string } | { post: string } | { case: string };
+
+export const SHARE_NOTES = {
+  title: '동작하는 원리까지 공부하고 있습니다',
+  body: '자주 쓰는 기술이 왜 그렇게 동작하는지 제 말로 설명하려고, 동료들과 토론하며 공부하고 노트로 남겼습니다.',
+  /** 이름은 content/series 의 파일 이름입니다. line 에는 무엇을 주로 공부했는지 한 문장으로 적습니다. */
+  lines: {
+    javascript: {
+      name: 'JavaScript와 브라우저',
+      line: '스코프와 클로저에서 이벤트 루프와 async/await까지, 코드가 어떤 순서로 실행되는지 공부했습니다.',
+      links: [{ map: 'execution-steps', label: '한 줄씩 따라가는 콜 스택과 이벤트 루프' }],
+    },
+    'react-async': {
+      name: 'React의 에러와 로딩',
+      line: '같은 화면을 다섯 가지 방식으로 다시 짜며, try/catch가 놓치는 에러를 ErrorBoundary와 Suspense가 어떻게 다루는지 비교했습니다.',
+      links: [{ post: '/posts/react-01-try-catch가-놓치는-비동기-에러/' }],
+    },
+    typescript: {
+      name: 'TypeScript',
+      line: '타입이 추론되고 좁혀지는 과정과, 타입 검사가 지켜 주지 못하는 곳을 토론하며 공부했습니다.',
+      links: [{ post: '/posts/타입-검사를-통과한-코드가-런타임에-터졌다/' }],
+    },
+    'object-oriented': {
+      name: '객체지향 설계',
+      line: '응집도와 결합도를 공부하고, 그 기준으로 knot의 훅과 폴더 구조를 다시 살펴봤습니다.',
+      links: [{ post: '/posts/스스로-일하고-함께-일하는-훅/' }, { case: 'knot/02' }],
+    },
+  } satisfies Record<string, { name: string; line: string; links: NoteLink[] }>,
 };
 
 export type ShareTalkId = keyof typeof SHARE_TALKS;
