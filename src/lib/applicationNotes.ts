@@ -21,9 +21,12 @@ export function readListed(id: string, text: string): Listed {
   return { id, company: word(d.company), position: word(d.position), logo: logo && LOGO_FILE.test(logo) ? logo : undefined, draft: d.draft === true };
 }
 
-export const STATES = ['준비 중', '제출함', '면접 진행 중', '합격', '불합격'] as const;
+export const STATES = ['준비 중', '완료'] as const;
 export type State = (typeof STATES)[number];
 export type States = Record<string, State>;
+
+/** 상태를 다섯 가지로 나누던 때의 이름. 모두 낸 뒤의 상태라 완료로 읽습니다. */
+const SENT = ['제출함', '면접 진행 중', '합격', '불합격'];
 
 /** 저장해 둔 글자를 회사마다의 제출 상태로 풉니다. 예전에 낸 날, 메모와 함께 저장한 기록에서도 상태만 꺼냅니다. */
 export function parseStates(raw: string | null): States {
@@ -31,7 +34,8 @@ export function parseStates(raw: string | null): States {
     const all = JSON.parse(raw ?? '{}') as Record<string, unknown>;
     return Object.fromEntries(
       Object.entries(all).flatMap(([id, v]) => {
-        const state = STATES.find((x) => x === v || x === (v as { state?: unknown } | null)?.state);
+        const kept = typeof v === 'string' ? v : (v as { state?: unknown } | null)?.state;
+        const state = SENT.includes(kept as string) ? '완료' : STATES.find((x) => x === kept);
         return state ? [[id, state]] : [];
       }),
     );
@@ -49,8 +53,8 @@ export function inOrder(list: Listed[], states: States) {
   return [...list].sort((a, b) => at(a) - at(b) || (a.company ?? a.id).localeCompare(b.company ?? b.id, 'ko'));
 }
 
-/** 고를 수 있는 상태와 회사 수. 아무 회사도 없는 상태는 보이지 않습니다. */
+/** 상태마다의 회사 수 */
 export function stateCounts(list: Listed[], states: States) {
   const companies = list.filter((a) => !isCommon(a));
-  return STATES.map((state) => ({ state, count: companies.filter((a) => stateOf(a, states) === state).length })).filter((x) => x.count > 0);
+  return STATES.map((state) => ({ state, count: companies.filter((a) => stateOf(a, states) === state).length }));
 }

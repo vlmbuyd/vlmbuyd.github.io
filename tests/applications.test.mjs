@@ -85,10 +85,11 @@ test('관리 화면은 회사 파일을 그대로 목록으로 읽고, 제출 �
   for (const a of list) assert.ok(a.id === 'base' || (a.company && a.position), a.id);
   assert.deepEqual(readListed('x', '---\n: [\n---\n'), { id: 'x', company: undefined, position: undefined, logo: undefined, draft: false });
   assert.deepEqual(parseStates('{깨진 글자'), {});
-  assert.deepEqual(parseStates('{"a":"제출함","b":{"state":"합격","date":"2026-12-27","memo":"옛 메모"},"c":"없는 상태","d":null}'), { a: '제출함', b: '합격' });
+  assert.deepEqual(parseStates('{"a":"제출함","b":{"state":"합격","date":"2026-12-27","memo":"옛 메모"},"c":"없는 상태","d":null,"e":"준비 중","f":"완료"}'), { a: '완료', b: '완료', e: '준비 중', f: '완료' });
   const rows = ['base', 'sent', 'new'].map((id) => ({ id }));
-  assert.deepEqual(inOrder(rows, { sent: '제출함' }).map((a) => a.id), ['new', 'sent', 'base']);
-  assert.deepEqual(stateCounts(rows, { sent: '제출함' }), [{ state: '준비 중', count: 1 }, { state: '제출함', count: 1 }]);
+  assert.deepEqual(inOrder(rows, { sent: '완료' }).map((a) => a.id), ['new', 'sent', 'base']);
+  assert.deepEqual(stateCounts(rows, { sent: '완료' }), [{ state: '준비 중', count: 1 }, { state: '완료', count: 1 }]);
+  assert.deepEqual(stateCounts(rows, {}).map((x) => x.count), [2, 0]);
 });
 
 test('회사 로고는 저장소에 있는 파일만 가리킨다', () => {
