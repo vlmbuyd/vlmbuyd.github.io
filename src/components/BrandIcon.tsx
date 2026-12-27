@@ -1,12 +1,12 @@
 /**
- * 연락처 아이콘. GitHub, velog, LinkedIn, 메일, 이 블로그.
+ * 연락처와 자료 아이콘. GitHub, velog, LinkedIn, 메일, 이 블로그, 자세히 읽는 페이지, 내려받는 PDF.
  * 사이트의 다른 그림처럼 연필로 그린 선 위에 색연필로 칠한 면을 살짝 어긋나게 깔았습니다.
  * 테두리 선 색은 currentColor 를 따르고, 안쪽 기호는 칠한 색을 짙게 누른 같은 계열의 색으로 그립니다.
  * 어두운 화면에서 밝은 테두리 선이 밝은 색연필 면 위로 지나가면 기호가 묻히기 때문입니다.
  */
 import { PENCILS } from '@ds/tokens';
 
-export type BrandId = 'github' | 'velog' | 'linkedin' | 'email' | 'blog';
+export type BrandId = 'github' | 'velog' | 'linkedin' | 'email' | 'blog' | 'page' | 'pdf';
 
 type Mark = { fill: string; tint: string; ink: string; lines: { d: string; w?: number }[]; shapes?: { d: string; transform?: string }[] };
 
@@ -19,6 +19,11 @@ const box = 'M9 9.5 Q9 7 12 7 L36 6.6 Q40.5 6.8 40.6 11 L41 37 Q41 41 37 41.2 L1
 /** 이 블로그. 고리 두른 작은 행성 */
 const planet = 'M24 11 C31.4 10.8 37.2 16.6 37 24 C36.8 31.4 31.4 37 24 37 C16.6 37.2 11 31.4 11 24 C10.8 16.8 16.6 11.2 24 11 Z';
 const envelope = 'M6.6 13 L41.4 12.2 L41 36.4 L7 37.2 Z';
+
+/** 가운데가 접힌 펼친 책. 자세히 읽는 페이지로 갑니다. */
+const spread = 'M24 12.6 C19.4 8.8 12.6 8.2 5.8 9.4 L5.4 36.2 C12.4 35 19.2 35.8 24 39.4 C28.8 35.8 35.6 35 42.6 36.2 L42.2 9.4 C35.4 8.2 28.6 8.8 24 12.6 Z';
+/** 귀퉁이가 접힌 종이 한 장 */
+const sheet = 'M12.4 5.8 L29.6 5.4 L38.2 14 L38 41.8 L12 42.4 Q10 42.2 10 40 L10.2 8 Q10.4 6 12.4 5.8 Z';
 
 // lines 의 첫 줄은 테두리, 나머지는 안쪽 기호입니다.
 // 기호는 덜 흔들리는 연필 선으로, 칠한 면보다 확실히 짙은 같은 계열 색으로 그어 무엇의 아이콘인지 먼저 눈에 들어오게 합니다.
@@ -61,6 +66,23 @@ const MARKS: Record<BrandId, Mark> = {
     fill: envelope,
     // 아래쪽 대각선까지 그리면 X처럼 보여서, 봉투 덮개만 그립니다.
     lines: [{ d: envelope }, { d: 'M8.8 14.6 L24.2 26 L39.2 14.4', w: 1.3 }],
+  },
+  page: {
+    tint: PENCILS.ochre,
+    ink: '#7A4C0E',
+    fill: spread,
+    lines: [
+      { d: spread },
+      { d: 'M24 14.4 L24 36.6', w: 1.1 },
+      { d: 'M11 17 Q15.4 16.6 18.8 18.4 M11 23.6 Q15.4 23.2 18.8 25 M37 17 Q32.6 16.6 29.2 18.4 M37 23.6 Q32.6 23.2 29.2 25', w: 1.1 },
+    ],
+  },
+  // 접힌 귀퉁이와 아래로 내려오는 화살표로 내려받는 파일임을 알립니다.
+  pdf: {
+    tint: PENCILS.clay,
+    ink: '#6E2A1E',
+    fill: sheet,
+    lines: [{ d: sheet }, { d: 'M29.4 6.6 L29.6 14.4 L37 14.2', w: 1 }, { d: 'M24 18.6 L24.2 33.4 M17.8 27.4 L24.2 33.8 L30.4 27.2', w: 1.5 }],
   },
 };
 

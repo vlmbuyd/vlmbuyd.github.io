@@ -85,7 +85,7 @@
     line-height: 1.16;
   }
   .teamHead .tagline,
-  .teamHead .cta {
+  .teamHead :is(.cta, .caseLinks) {
     grid-column: 1 / -1;
   }
   .teamHead .tagline {

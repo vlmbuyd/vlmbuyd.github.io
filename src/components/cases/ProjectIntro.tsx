@@ -1,8 +1,8 @@
 /** 회사별 페이지에서 사례 묶음 앞에 두는 짧은 프로젝트 소개. 처음 보는 사람이 무슨 서비스인지 먼저 알게 합니다. */
-import Link from 'next/link';
 import { lineBreaks } from '@/components/Lines';
 import type { Project } from '@/lib/content';
 import FeatureScreens from './FeatureScreens';
+import ProjectLinks from './ProjectLinks';
 import s from './ProjectIntro.module.css';
 
 export default function ProjectIntro({ project }: { project: Project }) {
@@ -38,14 +38,7 @@ export default function ProjectIntro({ project }: { project: Project }) {
               </div>
             )}
           </dl>
-          <p className={s.links}>
-            {d.links.map((l) => (
-              <a key={l.href} href={l.href} target="_blank" rel="noopener">
-                {l.label} ↗
-              </a>
-            ))}
-            <Link href={`/projects/${id}`}>프로젝트 페이지 보기 →</Link>
-          </p>
+          <ProjectLinks project={project} last={{ kind: 'page' }} />
         </div>
       </div>
       <FeatureScreens features={d.features} />

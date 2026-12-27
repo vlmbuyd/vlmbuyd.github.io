@@ -13,6 +13,7 @@ import SectionHead from '@/components/SectionHead';
 import CaseRail from '@/components/cases/CaseRail';
 import CaseStudy, { CaseIndex, caseId } from '@/components/cases/CaseStudy';
 import FeatureScreens from '@/components/cases/FeatureScreens';
+import ProjectLinks from '@/components/cases/ProjectLinks';
 import Talks from '@/components/cases/Talks';
 import { activityOf, artFor, getProjects, projectParts } from '@/lib/content';
 import { renderMarkdown } from '@/lib/markdown';
@@ -95,7 +96,12 @@ export default async function ProjectPage({ params }: Params) {
           <p data-page-field="tagline" className={s.tagline} data-reveal="" style={vars({ '--d': 2 })}>
             {lineBreaks(d.tagline)}
           </p>
-          {d.links.length > 0 && (
+          {cases.length > 0 && (
+            <div className={s.caseLinks} data-reveal="" style={vars({ '--d': 3 })}>
+              <ProjectLinks project={project} last={{ kind: 'pdf', href: projectPdf(project.id), file: `김예안_${project.id}_포트폴리오.pdf` }} />
+            </div>
+          )}
+          {cases.length === 0 && d.links.length > 0 && (
             <div className={s.cta} data-reveal="" style={vars({ '--d': 3 })}>
               {d.links.map((l, k) => {
                 const kind = linkKind(l.href);
@@ -108,12 +114,6 @@ export default async function ProjectPage({ params }: Params) {
                   </a>
                 );
               })}
-              {cases.length > 0 && (
-                <a href={projectPdf(project.id)} download={`김예안_${project.id}_포트폴리오.pdf`} className="btn" data-ph="portfolio_download" data-ph-project={project.id}>
-                  <LinkIcon kind="pdf" size={19} />
-                  PDF로 받기 ↓
-                </a>
-              )}
             </div>
           )}
         </div>
