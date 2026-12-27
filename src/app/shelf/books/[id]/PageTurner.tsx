@@ -53,7 +53,7 @@ function collect(): Group[] {
       return [
         {
           kind,
-          html: `<div>${paras.map((p) => p.outerHTML).join('')}</div>`,
+          html: `<div>${paras.map((p) => p.outerHTML.replace(/ id="shade-[^"]*"/g, '')).join('')}</div>`,
           text: paras.map(plain).join('\n'),
           page: el.querySelector('[data-page-mark]')?.textContent?.trim(),
           date: el.dataset.date,

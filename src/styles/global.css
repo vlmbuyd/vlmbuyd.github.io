@@ -567,6 +567,10 @@ main {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
+/* 서평 전체 보기에서 구절을 누르고 오면(#shade-0) 앞뒤 글과 함께 읽히게 화면 위에서 조금 내려온 자리에 놓습니다. */
+.hand-mark--shade[id] {
+  scroll-margin-top: max(calc(var(--header-h) + 32px), 28vh);
+}
 .hand-mark--shade > .hand-mark-text {
   animation: shade-in 900ms var(--ease) 180ms backwards;
 }

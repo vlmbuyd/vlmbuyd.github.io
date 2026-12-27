@@ -23,6 +23,7 @@ import SpoilerGate from '@/components/SpoilerGate';
 import { CATEGORY_META, DEFAULT_OPEN_GRAPH, REVIEW_KIND_LABEL } from '@/data/site';
 import { getPost, getPosts, getSeries, isNote, makeLinkResolver, postArt, readingMinutes, toSummary } from '@/lib/content';
 import { photoSize, renderMarkdown } from '@/lib/markdown';
+import { shadeAnchors } from '@/lib/passages';
 import { underlineImage } from '@/lib/handmark';
 import { deckOf, previewSlide } from '@/lib/slides';
 import SlidesPeek from '@/components/SlidesPeek';
@@ -66,9 +67,10 @@ export default async function PostPage({ params }: Params) {
   const { title, description, date, category, tags, review, spoiler, source, photo, velogThumbnail, logo } = post.data;
   const resolve = makeLinkResolver();
   // 벨로그처럼 문단 안의 한 줄 개행도 줄바꿈으로 보여 줍니다. 글쓴이가 엔터 한 번으로 나눈 줄이 한 줄로 붙지 않게 하려는 것입니다.
-  const { html: body, headings } = await renderMarkdown(post.body, { breaks: true, parts: isNote(post), resolveLink: (href) => resolve(href).href ?? href });
+  const { html: drawn, headings } = await renderMarkdown(post.body, { breaks: true, parts: isNote(post), resolveLink: (href) => resolve(href).href ?? href });
   // 발표 영상이 있는 글은 맨 위 사진을 그 자리에서 재생되는 영상의 표지로 씁니다(PostVideo).
   const video = POST_VIDEOS[post.id];
+  const body = shadeAnchors()(drawn);
   const html = video ? body.replace(/<img [^>]*>/, (img) => `<div class="talk post-video" data-post-video>${img}</div>`) : body;
   const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
   const minutes = readingMinutes(post.body);

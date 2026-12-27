@@ -11,6 +11,7 @@ import { getBook, getBooks, paraHtml, type BookBlock } from '@/lib/books';
 import { statusLabel } from '@/lib/bookStatus';
 import { vars } from '@/lib/css';
 import { underlineImage } from '@/lib/handmark';
+import { shadeAnchors } from '@/lib/passages';
 import s from '../../shelf.module.css';
 
 type Params = { params: Promise<{ id: string }> };
@@ -43,9 +44,9 @@ export default async function BookPage({ params }: Params) {
   const next = books[i + 1];
 
   const rendered: Rendered[] = await Promise.all(
-    b.blocks.map(async (block) => ({
+    b.blocks.map(async (block, k) => ({
       block,
-      html: block.type === 'heading' ? [] : await Promise.all(block.paras.map((p) => paraHtml(p))),
+      html: block.type === 'heading' ? [] : (await Promise.all(block.paras.map((p) => paraHtml(p)))).map(shadeAnchors(`shade-${k}`)),
     })),
   );
   // 기존 목차 주소를 유지한 채 메모가 달린 마지막 구절만 따로 꺼낸다.

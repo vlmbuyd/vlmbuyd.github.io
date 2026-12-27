@@ -3,6 +3,7 @@
 색연필을 뉘여 몇 번 오간 획을 겹치고, 종이의 오돌토돌한 결에 걸린 자리만 색이 묻게 합니다.
 - public/textures/shade.webp       : 긴 칠. 글자 끝에 맞춰 오른쪽 끝부터 씁니다.
 - public/textures/shade-start.webp : 칠을 시작하는 왼쪽 끝. 줄마다 앞에 덧댑니다.
+- public/textures/shade-under.webp, shade-under-start.webp : 글자를 덮지 않고 아래에만 긋는 굵은 획. 서평 전체 보기의 구절에 씁니다.
 색은 design-system/tokens.json 의 황토색 색연필입니다. 고친 뒤 `python3 scripts/paint/shade.py` 로 다시 뽑습니다.
 """
 import json
@@ -55,5 +56,37 @@ def shade(w, name, begin=False, end=False):
     print(name, file.stat().st_size)
 
 
+
+def under(w, name, begin=False, end=False):
+    """힘을 뺐다 주며 한 번 긋고, 조금 어긋나게 한 번 더 그은 획. 줄이 길어도 자로 그은 띠로 보이지 않게 높낮이와 굵기가 흔들립니다."""
+    h = 40
+    noise = lambda sx, sy: unit(gaussian_filter(rng.standard_normal((h, w)), (sy, sx), mode='wrap'))
+    long = w > 200
+    x, y = np.arange(w), np.arange(h)[:, None]
+    # 이어 붙는 자리(긴 획의 왼쪽은 어디서든 잘립니다)가 어긋나지 않게 흔들림은 획 굵기보다 작게 둡니다.
+    drift = lambda sigma: unit(gaussian_filter1d(rng.standard_normal(w), sigma, mode='wrap')) if long else 0
+    press = np.zeros((h, w))
+    for mid, half, force, start, stop in ((19, 7.4, 0.8, 4, 6), (22, 5.2, 0.5, 13, 24)):
+        mid = mid + drift(190) * 1.5 + drift(46) * 0.5
+        half = half + drift(120) * 1.0 + drift(26) * 0.35
+        edge = np.clip((half - np.abs(y - mid)) / 3.4 + 0.5, 0, 1)
+        if begin:
+            edge = edge * np.clip((x - start) / 8, 0, 1)
+        if end:
+            edge = edge * np.clip((w - stop - x) / 14, 0, 1)
+        press = press + edge * force * (1 + 0.12 * drift(150))
+    tooth = unit(noise(0.8, 0.8) + noise(3, 0.8) * 0.7)
+    cover = 1 / (1 + np.exp(-(press * 2.7 - 1.75 - tooth * 0.95) * 2.4))
+    alpha = np.where(press < 0.04, 0, cover * np.clip(press, 0, 1.1) * 0.56)
+    out = np.zeros((h, w, 4), np.uint8)
+    out[..., :3] = rgb
+    out[..., 3] = np.clip(alpha * 255, 0, 255)
+    file = ROOT / 'public/textures' / name
+    Image.fromarray(out).save(file, quality=30, alpha_quality=60, method=6)
+    print(name, file.stat().st_size)
+
+
 shade(2560, 'shade.webp', end=True)
 shade(30, 'shade-start.webp', begin=True)
+under(2720, 'shade-under.webp', end=True)
+under(32, 'shade-under-start.webp', begin=True)

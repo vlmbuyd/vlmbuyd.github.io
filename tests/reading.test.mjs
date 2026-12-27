@@ -2,9 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readAt, readWhen, toStatus } from '../src/lib/bookStatus.ts';
 import { josa } from '../src/lib/josa.ts';
-import { shadedPassages } from '../src/lib/passages.ts';
+import { shadeAnchors, shadedPassages } from '../src/lib/passages.ts';
 import { readingInsights } from '../src/lib/reading.ts';
 
+const texts = (source) => shadedPassages(source).map((p) => p.text);
 const say = (lines) => lines.map((line) => line.map((p) => (typeof p === 'string' ? p : p.text)).join(''));
 const book = (author, categories = [], more = {}) => ({ title: '책', status: 'finished', author, categories, ...more });
 
@@ -14,17 +15,25 @@ test('조사는 끝소리에 맞춘다', () => {
 });
 
 test('색연필로 칠한 구절만 꺼내고 파란 밑줄은 꺼내지 않는다', () => {
-  assert.deepEqual(shadedPassages('**굵은 말**과 ==밑줄==, {{칠한 말}} 그리고 {{**또** 칠한 ((말))}}.'), ['칠한 말', '또 칠한 말']);
-  assert.deepEqual(shadedPassages('아무 표시도 없는 글'), []);
+  assert.deepEqual(texts('**굵은 말**과 ==밑줄==, {{칠한 말}} 그리고 {{**또** 칠한 ((말))}}.'), ['칠한 말', '또 칠한 말']);
+  assert.deepEqual(texts('아무 표시도 없는 글'), []);
 });
 
 test('줄마다 나뉜 칠은 한 구절로 잇는다', () => {
-  assert.deepEqual(shadedPassages('{{첫 줄}}\n{{둘째 줄}}\n\n{{다음 문단}} 사이 {{다른 구절}}'), ['첫 줄\n둘째 줄\n다음 문단', '다른 구절']);
-  assert.deepEqual(shadedPassages('**{{앞}}** {{뒤}}'), ['앞 뒤']);
+  assert.deepEqual(texts('{{첫 줄}}\n{{둘째 줄}}\n\n{{다음 문단}} 사이 {{다른 구절}}'), ['첫 줄\n둘째 줄\n다음 문단', '다른 구절']);
+  assert.deepEqual(texts('**{{앞}}** {{뒤}}'), ['앞 뒤']);
+});
+
+test('구절의 주소는 글에 그려진 칠의 차례와 같다', () => {
+  assert.deepEqual(shadedPassages('{{하나}}\n{{이어서}} 사이 {{둘}} `{{x}}` {{셋}}').map((p) => p.mark), [0, 2, 3]);
+  const anchor = shadeAnchors('shade-7');
+  const mark = '<span class="hand-mark hand-mark--shade" data-draw>';
+  assert.equal(anchor(mark + mark), '<span class="hand-mark hand-mark--shade" id="shade-7-0" data-draw><span class="hand-mark hand-mark--shade" id="shade-7-1" data-draw>');
+  assert.match(anchor(mark), /id="shade-7-2"/);
 });
 
 test('코드 속 중괄호는 구절이 아니다', () => {
-  assert.deepEqual(shadedPassages('```jsx\n<a style={{color}} />\n```\n본문 `{{x}}` {{진짜 구절}}'), ['진짜 구절']);
+  assert.deepEqual(texts('```jsx\n<a style={{color}} />\n```\n본문 `{{x}}` {{진짜 구절}}'), ['진짜 구절']);
 });
 
 test('기록에 있는 것만 짧은 문장으로 적는다', () => {

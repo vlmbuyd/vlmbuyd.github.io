@@ -144,11 +144,11 @@ export default function ShelfPage() {
     .map(({ at: _, ...v }) => v);
   const passages: Passage[] = [
     ...books.flatMap((b) =>
-      b.blocks.flatMap((block) =>
-        block.type === 'heading' ? [] : shadedPassages(block.paras.join('\n\n')).map((text) => ({ text, title: b.title, author: b.author, href: `/shelf/books/${b.id}`, page: block.type === 'quote' ? block.page.replace(/p/g, '') : undefined })),
+      b.blocks.flatMap((block, i) =>
+        block.type === 'heading' ? [] : shadedPassages(block.paras.join('\n\n')).map(({ text, mark }) => ({ text, title: b.title, author: b.author, href: `/shelf/books/${b.id}#shade-${i}-${mark}`, page: block.type === 'quote' ? block.page.replace(/p/g, '') : undefined })),
       ),
     ),
-    ...bookReviews.flatMap((p) => shadedPassages(p.body).map((text) => ({ text, title: p.data.review!.title, href: `/posts/${p.id}` }))),
+    ...bookReviews.flatMap((p) => shadedPassages(p.body).map(({ text, mark }) => ({ text, title: p.data.review!.title, href: `/posts/${p.id}#shade-${mark}` }))),
   ];
   const insights = readingInsights(books);
 

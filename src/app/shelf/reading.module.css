@@ -143,12 +143,32 @@
 .passage blockquote {
   max-width: 34em;
   margin: 0;
-  padding-left: 0.4em;
+  padding-left: 10px;
   color: var(--text);
   font: 700 clamp(18px, 1.9vw, 24px) / 1.95 var(--font-serif);
   letter-spacing: -0.02em;
   word-break: keep-all;
   text-wrap: pretty;
+}
+/* 여기서는 글자 뒤를 덮지 않고, 같은 색연필로 글자 바로 아래에만 굵은 획을 긋습니다. 질감은 scripts/paint/shade.py 가 만듭니다. */
+.passage :global(.hand-mark--shade > .hand-mark-text) {
+  --h: 0.56em;
+  margin-left: -10px;
+  padding-bottom: 0.26em;
+  border-left-width: 10px;
+  background:
+    url('/textures/shade-under.webp') 100% 100% / auto var(--h) no-repeat padding-box,
+    url('/textures/shade-under-start.webp') 0 100% / 10px var(--h) no-repeat border-box;
+  animation-name: stroke-in;
+}
+@keyframes stroke-in {
+  from {
+    background-size: auto var(--h), 0 var(--h);
+    background-position: -54em 100%, 0 100%;
+  }
+  12% {
+    background-size: auto var(--h), 10px var(--h);
+  }
 }
 .now {
   visibility: visible;
