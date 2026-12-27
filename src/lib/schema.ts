@@ -255,6 +255,8 @@ export const projectSchema = z.object({
   /** 왜 만들었는지. 서비스를 쓰는 사람마다 겪던 불편을 나란히 적습니다. */
   background: z.object({ note: z.string().optional(), items: z.array(z.object({ title: z.string(), body: z.string() })).min(1).max(3) }).optional(),
   /** 휴대폰 화면 묶음 위에 적는, 서비스로 무엇을 할 수 있는지 한두 문장 */
+  /** 휴대폰 화면 묶음의 제목. 그 서비스에서 무엇을 하는 화면인지 적습니다. */
+  screensTitle: z.string().optional(),
   screensNote: z.string().optional(),
   /** 상세 페이지에 함께 보여 줄 화면들 */
   shots: z

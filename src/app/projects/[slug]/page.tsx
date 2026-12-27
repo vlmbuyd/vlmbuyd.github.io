@@ -36,6 +36,23 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return p ? { title: p.data.title, description: `${p.data.title}: ${p.data.tagline}` } : {};
 }
 
+/** 본문을 큰 제목(##)과 작은 제목(###)으로 나눕니다. */
+async function storyOf(markdown: string) {
+  const cut = (text: string, mark: string) =>
+    text.split(new RegExp(`^${mark} `, 'm')).slice(1).map((chunk) => {
+      const [title, ...rest] = chunk.split('\n');
+      return { title: title.trim(), text: rest.join('\n').trim() };
+    });
+  const html = async (text: string) => (text ? (await renderMarkdown(text, { breaks: true })).html : '');
+  return Promise.all(
+    cut(markdown, '##').map(async ({ title, text }) => ({
+      title,
+      lead: await html(text.split(/^### /m)[0].trim()),
+      items: await Promise.all(cut(text, '###').map(async (x) => ({ title: x.title, html: await html(x.text) }))),
+    })),
+  );
+}
+
 export default async function ProjectPage({ params }: Params) {
   const { slug } = await params;
   const all = getProjects();
@@ -49,7 +66,6 @@ export default async function ProjectPage({ params }: Params) {
   const activity = activityOf(project);
   const { intro, parts } = projectParts(project);
   const shots = d.shots.length > 0 ? d.shots : d.cover ? [{ src: d.cover, alt: `${d.title} 화면`, caption: undefined, title: undefined, body: undefined, steps: [] }] : [];
-  const body = parts.length === 0 && intro.trim() ? (await renderMarkdown(intro, { breaks: true })).html : '';
   const introHtml = parts.length > 0 && intro.trim() ? (await renderMarkdown(intro, { breaks: true })).html : '';
   // 사례(parts 의 flow)를 정리해 둔 프로젝트는 문제 해결 과정을 가운데에 두고, 화면은 기능 설명 곁에 한 번만 보여 줍니다.
   const cases = parts.filter((p) => p.flow.length > 0);
@@ -60,6 +76,10 @@ export default async function ProjectPage({ params }: Params) {
   // 휴대폰 화면은 한 줄에 나란히 놓아, 어떤 화면이 있는 서비스인지 먼저 보여 줍니다.
   const phones = told && d.frame === 'phone';
   const tour = told && !phones;
+
+  // 화면을 먼저 보여 준 프로젝트는 본문의 큰 제목마다 묶음을 하나씩 열고, 작은 제목은 왼쪽에 세워 무엇에 관한 이야기인지 먼저 읽히게 합니다.
+  const chapters = phones && parts.length === 0 ? await storyOf(intro) : [];
+  const body = parts.length === 0 && !phones && intro.trim() ? (await renderMarkdown(intro, { breaks: true })).html : '';
 
   return (
     <article>
@@ -179,7 +199,7 @@ export default async function ProjectPage({ params }: Params) {
 
       {phones && (
         <section className={clsx('wrap', s.section)} aria-labelledby="screens-title">
-          <SectionHead id="screens-title" eyebrow="Screens" title="이런 화면이 있습니다" note={d.screensNote && <span data-page-field="screensNote">{lineBreaks(d.screensNote)}</span>} className={s.blockHead} />
+          <SectionHead id="screens-title" eyebrow="Screens" title={d.screensTitle ?? '실제 화면'} note={d.screensNote && <span data-page-field="screensNote">{lineBreaks(d.screensNote)}</span>} className={s.blockHead} />
           <PhoneScreens shots={shots} name={d.title} />
         </section>
       )}
@@ -198,12 +218,12 @@ export default async function ProjectPage({ params }: Params) {
       </div>
       )}
 
-      {cases.length === 0 && (d.point || (d.highlights.length > 0 && !tour)) && (
+      {cases.length === 0 && (d.point || (d.highlights.length > 0 && !tour && !phones)) && (
         <div className="wrap">
           <section className={clsx(s.point, d.point?.photo && s.pointWithPhoto)} data-reveal="" aria-label="이 프로젝트의 핵심">
             {d.point && (
               <div className={s.pointText}>
-                <span className={s.label}>한눈에 보기</span>
+                <span className={s.label}>{phones ? '출시한 뒤' : '한눈에 보기'}</span>
                 <h2 data-page-field="point.title" className={s.pointTitle}>{d.point.title}</h2>
                 <p data-page-field="point.body" className={s.pointBody}>{lineBreaks(d.point.body)}</p>
               </div>
@@ -214,7 +234,7 @@ export default async function ProjectPage({ params }: Params) {
                 {d.point.photo.caption && <figcaption data-page-field="point.photo.caption">{lineBreaks(d.point.photo.caption)}</figcaption>}
               </figure>
             )}
-            {d.highlights.length > 0 && !tour && (
+            {d.highlights.length > 0 && !tour && !phones && (
               <ul className={s.highlights}>
                 {d.highlights.map((h, k) => (
                   <li key={h} data-page-field={`highlights.${k}`}>{lineBreaks(h)}</li>
@@ -318,9 +338,22 @@ export default async function ProjectPage({ params }: Params) {
         </section>
       )}
 
+      {chapters.map((c, k) => (
+        <section key={c.title} className={clsx('wrap', s.section)} aria-labelledby={`story-${k + 1}`}>
+          <SectionHead id={`story-${k + 1}`} eyebrow={c.items.length > 0 ? 'For users' : 'My role'} title={c.title} className={s.blockHead} />
+          {c.lead && <div className={clsx('prose', s.storyLead)} dangerouslySetInnerHTML={{ __html: c.lead }} />}
+          {c.items.map((x) => (
+            <div key={x.title} className={s.storyItem}>
+              <h3>{x.title}</h3>
+              <div className="prose" dangerouslySetInnerHTML={{ __html: x.html }} />
+            </div>
+          ))}
+        </section>
+      ))}
+
       {body && (
         <section className={clsx('wrap', s.section)}>
-          <SectionHead eyebrow={phones ? 'What I did' : 'Details'} title={phones ? '맡은 일과 고민한 것' : '더 자세히'} className={s.blockHead} />
+          <SectionHead eyebrow="Details" title="더 자세히" className={s.blockHead} />
           <ProseWithScreens html={body} frame={d.frame} />
         </section>
       )}

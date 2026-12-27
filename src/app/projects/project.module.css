@@ -506,6 +506,37 @@
   word-break: keep-all;
 }
 
+/* 작은 제목은 왼쪽에 세우고 글은 오른쪽에 둬, 큰 제목과 한눈에 구별되게 합니다. */
+.storyLead {
+  max-width: 760px;
+}
+.storyItem {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 760px);
+  gap: var(--space-3) clamp(32px, 5vw, 72px);
+  padding: var(--space-6) 0;
+}
+.storyItem + .storyItem {
+  border-top: 1px solid var(--line);
+}
+.storyItem h3 {
+  color: var(--accent-strong);
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.5;
+  letter-spacing: -0.035em;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.storyItem > :global(.prose) > :first-child {
+  margin-top: 0;
+}
+@media (max-width: 900px) {
+  .storyItem {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* 기능 설명 위에 실제 화면을 둘 때 */
 /* 문제 해결 과정 */
 .cases {
