@@ -147,7 +147,7 @@
 - 앱의 창, 메뉴, 알림은 열릴 때와 닫힐 때 모두 움직입니다. `write.module.css`의 `come`과 `away`를 쓰고, 닫힐 때는 `useLeave`(`lib/leave.ts`)나 `Pop`, 접히는 목록은 `Unfold`(`editor/Motion.tsx`)를 씁니다. 자리를 잡는 `transform` 과 겹치지 않게 `translate`와 `scale` 로 움직입니다.
 - 앱은 사이드바의 업데이트 단추로 새 릴리즈를 받아 스스로 바꿔 끼웁니다(`desktop/update.cjs`). 릴리즈 태그(`desktop-v버전`), 압축 파일 이름(`blog-editor-버전-arm64.zip`), 함께 올리는 `update.json`, zip 안의 폴더 이름(`Blog.app`), 앱 ID를 바꾸면 이미 설치한 앱이 업데이트를 받지 못합니다. 0.4.7까지의 앱이 `Blog.app` 만 찾으므로 zip 은 `desktop/relay.cjs` 가 그 이름으로 담고, 새 앱이 처음 켜질 때 `6log.app` 으로 이름을 바꿉니다(`update.cjs` 의 `settle`). 독에 고정한 자리는 `desktop/dock.cjs` 가 바꿉니다. 이 길을 고치면 GitHub Actions의 Mac에서 `desktop/tests/mac-update.mjs` 로 지난 릴리즈부터 업데이트해 봅니다.
 - 글 종류의 기본 틀과 흐린 안내(`src/app/studio/write/lib/templates.ts`)는 편집기에만 있습니다. 손대지 않은 칸은 저장할 때 빠지므로 글 파일의 형식은 그대로입니다. 틀을 고치면 `tests/editor-tools.test.mjs` 를 돌립니다.
-- 편집기의 키 동작은 노션과 같게 둡니다. `>` 는 토글, `"` 는 인용이고, Tab, Enter, Backspace 의 규칙은 `editor/nest.ts` 한곳에 모아 `tests/editor-notion.test.mjs` 로 하나씩 확인합니다. 단축키를 바꾸면 `/` 메뉴, 단축키 창(`ShortcutHelp.tsx`), `desktop/README.md` 의 표도 함께 고칩니다.
+- 편집기의 키 동작은 노션과 같게 둡니다. `>` 는 토글, `"` 와 `|` 는 인용입니다. Tab, Enter, Backspace 의 규칙은 `editor/nest.ts` 에, 블록을 통째로 골라 옮기고 복제하고 지우는 규칙은 `editor/pick.ts` 에 모으고 `tests/editor-notion.test.mjs` 로 하나씩 확인합니다. 단축키를 바꾸면 `/` 메뉴, 단축키 창(`ShortcutHelp.tsx`), `desktop/README.md` 의 표도 함께 고칩니다.
 - 문단 아래로 들여 쓴 블록은 글 파일에 `<!--indent-->` 와 `<!--/indent-->` 사이로 저장합니다.
 - 편집기에는 블로그 렌더러가 그릴 수 있는 형식만 넣습니다. 링크 카드는 인용 상자이고, 제목 아래 접어 두기는 쓰는 동안만 접히는 화면 기능이라 글에 남지 않습니다. 수식, 각주, 여러 단은 렌더러가 받쳐 주기 전에는 넣지 않습니다.
 - 머리말에서 편집기가 모르는 칸은 원문 그대로 둡니다. `글 정보` 에서 고치는 칸도 그 줄만 바꿉니다(`lib/fields.ts`).

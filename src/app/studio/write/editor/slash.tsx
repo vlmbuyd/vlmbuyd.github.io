@@ -38,7 +38,7 @@ export const BLOCKS: BlockItem[] = [
   { id: 'ul', label: '글머리 목록', hint: '줄 앞에 - 입력 후 띄어쓰기', icon: '•', keys: 'ul bullet list 목록 글머리 글머리기호 불릿', shortcut: '⌘⌥5', run: turn('ul') },
   { id: 'ol', label: '번호 목록', hint: '줄 앞에 1. 입력 후 띄어쓰기', icon: '1.', keys: 'ol ordered number list 번호 목록 숫자', shortcut: '⌘⌥6', run: turn('ol') },
   { id: 'task', label: '할 일 목록', hint: '줄 앞에 [] 입력 후 띄어쓰기', icon: '☐', keys: 'todo task check 할일 체크', shortcut: '⌘⌥4', run: turn('task') },
-  { id: 'quote', label: '인용', hint: '" 입력 후 띄어쓰기', icon: '❝', keys: 'quote blockquote 인용', shortcut: '⌘⇧B', run: turn('quote') },
+  { id: 'quote', label: '인용', hint: '" 또는 | 입력 후 띄어쓰기', icon: '❝', keys: 'quote blockquote 인용', shortcut: '⌘⇧B', run: turn('quote') },
   { id: 'accordion', label: '토글', hint: '> 입력 후 띄어쓰기. 내용을 접고 펼쳐요', icon: '▸', keys: 'accordion toggle list details 접기 접기블록 펼치기 접었다 토글목록 토글 아코디언 아코디온 요약 책내용정리 스터디', shortcut: '⌘⌥7', run: turn('accordion') },
   { id: 'question', label: '콜아웃', hint: '궁금한 점, 핵심 등 종류와 색을 골라요', icon: '?', keys: 'question callout tip warning note conclusion open 질문 궁금 상자 핵심 덧붙임 경고 팁 책속문장 정리하면 결론 남은질문', shortcut: '⌘⇧Q', run: turn('question') },
   { id: 'code', label: '코드', hint: '``` 코드 블록', icon: '{}', keys: 'code codeblock 코드 코드블록', shortcut: '⌘⌥8', run: turn('code') },
@@ -50,6 +50,8 @@ export const BLOCKS: BlockItem[] = [
   { id: 'link', label: '글 링크', hint: '내 글 목록에서 골라 넣어요. [[ 를 쳐도 돼요', icon: '↗', keys: 'link post 링크 내글 글링크 다른글 연결 주소', run: (e) => e.chain().focus().insertContent('[[').run() },
   { id: 'image', label: '사진', hint: '사진을 골라 넣어요. 붙여 넣기와 끌어 놓기도 돼요', icon: '▣', keys: 'image photo picture 사진 그림 이미지', run: () => {} },
   { id: 'html', label: 'HTML 원문', hint: '마크다운으로 쓸 수 없는 것을 그대로', icon: '</>', keys: 'html raw 원문 태그', run: (e) => e.chain().focus().insertRawBlock().run() },
+  { id: 'duplicate', label: '복제', hint: '지금 블록을 아래에 하나 더 놓아요', icon: '⧉', keys: 'duplicate copy 복제 복사', shortcut: '⌘D', run: (e) => e.chain().focus().duplicateBlock().run() },
+  { id: 'delete', label: '삭제', hint: '지금 블록을 지워요', icon: '✕', keys: 'delete remove 삭제 지우기', run: (e) => e.chain().focus().deleteBlock().run() },
   { id: 'help', label: '단축키와 쓰는 법', hint: '줄바꿈과 마크다운 입력 예시', icon: '?', keys: 'help shortcut keyboard 단축키 도움말 사용법 마크다운', shortcut: '⌘⇧/', run: () => {} },
 ];
 
@@ -102,8 +104,10 @@ function menuOf(find: (props: MenuProps) => BlockItem[], empty = NO_BLOCK) {
     },
   };
 }
+/** 새 블록을 넣지 않고 지금 블록에 하는 일. 표 안에서는 표 전체가 바뀌므로 보이지 않습니다. */
+const ACTIONS = ['duplicate', 'delete'];
 // 마크다운의 표 안에는 여러 문단을 품은 상자를 넣을 수 없습니다.
-const slashItems = (props: MenuProps) => findBlocks(props.query, props.editor.isActive('table') ? BLOCKS.filter((b) => b.id !== 'question' && b.id !== 'accordion') : BLOCKS);
+const slashItems = (props: MenuProps) => findBlocks(props.query, props.editor.isActive('table') ? BLOCKS.filter((b) => !['question', 'accordion', ...ACTIONS].includes(b.id)) : BLOCKS);
 
 /* ── 내 글로 가는 링크 ── */
 
@@ -185,7 +189,7 @@ export const SlashCommand = Extension.create<{ onImage: () => void; onSketch: ()
             editor.view.focus();
             return;
           }
-          const down = props.id === 'help' ? null : leaveTitle(editor.state);
+          const down = props.id === 'help' || ACTIONS.includes(props.id) ? null : leaveTitle(editor.state);
           if (down) editor.view.dispatch(down);
           if (props.id === 'help') this.options.onHelp();
           else if (props.id === 'image') onImage();

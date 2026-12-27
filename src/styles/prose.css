@@ -60,6 +60,13 @@
 .prose ol {
   padding-left: 1.3em;
 }
+/* 번호 목록은 들여 쓰면 노션처럼 1. a. i. 로 셉니다. */
+.prose ol > li > ol {
+  list-style-type: lower-alpha;
+}
+.prose ol > li > ol > li > ol {
+  list-style-type: lower-roman;
+}
 .prose li + li {
   margin-top: 0.35em;
 }

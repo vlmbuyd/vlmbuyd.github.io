@@ -19,8 +19,10 @@ import { closeHistory } from '@tiptap/pm/history';
 import { NodeSelection, Plugin, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import { DOMParser as PMParser, Fragment, type ResolvedPos } from '@tiptap/pm/model';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import { currentUnit, isHolder, removeUnit, unitAt } from './blocks';
-import { backspaceKey, deleteKey, enterKey, enterUnit, shiftCode, shiftSelection, stepUnit, turnHere, turnSelection, type TurnId } from './nest';
+import { currentUnit, unitAt, unitAtPoint } from './blocks';
+import { BlockSelection, isPicked, pick } from './blockSelection';
+import { checkUnits, deleteUnits, duplicateUnits, enterUnit, extendPick, pickAll, pickHere, shiftUnits, stepUnit } from './pick';
+import { backspaceKey, deleteKey, enterKey, shiftCode, shiftSelection, turnHere, turnSelection, type TurnId } from './nest';
 import { switchAll, switchCurrent, Toggles } from './toggles';
 import { isMac } from './keys';
 import { boxColor, boxKind, boxSpec, boxView } from './boxView';
@@ -58,7 +60,7 @@ const HandUnder = Mark.create({
     return { toggleHandUnder: () => ({ commands }) => commands.toggleMark(this.name) };
   },
   addKeyboardShortcuts() {
-    return { 'Mod-Shift-h': () => this.editor.commands.toggleHandUnder() };
+    return { 'Mod-u': () => this.editor.commands.toggleHandUnder(), 'Mod-Shift-h': () => this.editor.commands.toggleHandUnder() };
   },
   addInputRules() {
     // 앞 글자를 지우지 않도록 앞쪽 조건은 lookbehind 로만 겁니다. (한국어 바로 옆에서도 쓸 수 있게)
@@ -281,88 +283,23 @@ export function currentBlock(state: EditorState) {
   return currentUnit(state);
 }
 
-function restoreSelection(state: EditorState, tr: Transaction, oldPos: number, newPos: number) {
-  const sel = state.selection;
-  if (sel instanceof NodeSelection) {
-    tr.setSelection(NodeSelection.create(tr.doc, newPos));
-    return;
-  }
-  const shift = newPos - oldPos;
-  const clamp = (n: number) => Math.max(0, Math.min(tr.doc.content.size, n));
-  tr.setSelection(TextSelection.create(tr.doc, clamp(sel.anchor + shift), clamp(sel.head + shift)));
-}
-
 const BlockCommands = Extension.create({
   name: 'blockCommands',
   priority: 250,
   addCommands() {
+    const run = (make: (state: EditorState) => Transaction | null) => ({ state, dispatch }: CommandProps) => {
+      const tr = make(state);
+      if (tr && dispatch) closeHistory(tr).scrollIntoView();
+      return !!tr;
+    };
     return {
-      moveBlock:
-        (dir: -1 | 1) =>
-        ({ state, dispatch }: CommandProps) => {
-          const b = currentBlock(state);
-          if (!b) return false;
-          const $pos = state.doc.resolve(b.pos);
-          const index = $pos.index();
-          const target = index + dir;
-          const { parent } = $pos;
-          // 목록 항목 안의 하위 블록은 그 항목의 첫 문단 위로 올라가지 않습니다.
-          if (parent.type.name === 'listItem' && target === 0) return false;
-          // 토글과 콜아웃, 인용의 처음이나 끝에서 더 옮기면 상자 밖으로 나옵니다.
-          const own = parent.type.name === 'accordion' || (parent.firstChild?.type.name === 'paragraph' && parent.type.name !== 'indent') ? 1 : 0;
-          if ($pos.depth > 0 && isHolder(parent) && (target < own || target >= parent.childCount)) {
-            if (dispatch) {
-              const tr = state.tr;
-              const edge = dir < 0 ? $pos.before() : $pos.after();
-              tr.insert(edge, b.node);
-              removeUnit(tr, dir < 0 ? b.pos + b.node.nodeSize : b.pos);
-              const at = dir < 0 ? edge : tr.mapping.slice(1).map(edge, -1);
-              restoreSelection(state, tr, b.pos, at);
-              dispatch(tr.scrollIntoView());
-            }
-            return true;
-          }
-          if (target < 0 || target >= parent.childCount) return false;
-          if (dispatch) {
-            const sibling = $pos.parent.child(target);
-            const tr = state.tr;
-            tr.delete(b.pos, b.pos + b.node.nodeSize);
-            const at = dir < 0 ? b.pos - sibling.nodeSize : b.pos + sibling.nodeSize;
-            tr.insert(at, b.node);
-            restoreSelection(state, tr, b.pos, at);
-            dispatch(tr.scrollIntoView());
-          }
-          return true;
-        },
-      duplicateBlock:
-        () =>
-        ({ state, dispatch }: CommandProps) => {
-          const b = currentBlock(state);
-          if (!b) return false;
-          if (dispatch) {
-            const at = b.pos + b.node.nodeSize;
-            const tr = state.tr.insert(at, b.node.copy(b.node.content));
-            restoreSelection(state, tr, b.pos, at);
-            dispatch(tr.scrollIntoView());
-          }
-          return true;
-        },
-      deleteBlock:
-        () =>
-        ({ state, dispatch }: CommandProps) => {
-          const b = currentBlock(state);
-          if (!b) return false;
-          if (dispatch) {
-            const tr = removeUnit(state.tr, b.pos);
-            const pos = Math.min(b.pos, tr.doc.content.size - 1);
-            tr.setSelection(TextSelection.near(tr.doc.resolve(Math.max(0, pos))));
-            dispatch(tr.scrollIntoView());
-          }
-          return true;
-        },
+      moveBlock: (dir: -1 | 1) => run((state) => shiftUnits(state, dir)),
+      duplicateBlock: () => run(duplicateUnits),
+      deleteBlock: () => run(deleteUnits),
       toggleTaskItem:
         (mode = 'format') =>
         ({ state, dispatch, chain }: CommandProps) => {
+          if (mode === 'check' && checkUnits(state)) return true;
           const { $from } = state.selection;
           for (let d = $from.depth; d > 0; d--) {
             const node = $from.node(d);
@@ -387,13 +324,19 @@ const BlockCommands = Extension.create({
     };
   },
   addKeyboardShortcuts() {
+    // 맨 위나 맨 아래라 옮길 곳이 없어도, 글자를 끝까지 고르는 브라우저의 기본 동작이 나오지 않게 받아 둡니다.
+    const move = (dir: 1 | -1) => () => {
+      this.editor.commands.moveBlock(dir);
+      return true;
+    };
     return {
-      'Mod-Shift-ArrowUp': () => this.editor.commands.moveBlock(-1),
-      'Mod-Shift-ArrowDown': () => this.editor.commands.moveBlock(1),
-      'Alt-ArrowUp': () => this.editor.commands.moveBlock(-1),
-      'Alt-ArrowDown': () => this.editor.commands.moveBlock(1),
+      'Mod-Shift-ArrowUp': move(-1),
+      'Mod-Shift-ArrowDown': move(1),
+      'Alt-ArrowUp': move(-1),
+      'Alt-ArrowDown': move(1),
       'Mod-d': () => this.editor.commands.duplicateBlock(),
       'Mod-Enter': () => {
+        if (checkUnits(this.editor.state)) return this.editor.commands.toggleTaskItem('check');
         const { $from } = this.editor.state.selection;
         const unit = unitAt($from);
         if (unit?.node.attrs.checked == null && switchCurrent(this.editor.view)) return true;
@@ -430,9 +373,10 @@ const BlockKeys = Extension.create({
       Enter: () => run(enterKey),
       // 제목은 한 줄이라 줄을 바꾸지 않습니다.
       'Shift-Enter': () => this.editor.isActive('accordionTitle'),
-      Delete: () => run(deleteKey),
+      Delete: () => run(isPicked(this.editor.state) ? deleteUnits : deleteKey),
       Backspace: () => {
         const { selection } = this.editor.state;
+        if (isPicked(this.editor.state)) return run(deleteUnits);
         if (!selection.empty || selection.$from.parentOffset > 0) return false;
         // 자동으로 바뀐 직후라면 친 글자로 되돌리는 것이 먼저입니다.
         if (this.editor.can().undoInputRule()) return this.editor.commands.undoInputRule();
@@ -456,15 +400,18 @@ const BlockKeys = Extension.create({
     // 콜아웃의 첫 줄에서는 콜아웃을 풀지 않고 그 안에 목록과 제목을 만듭니다. (그 밖의 줄은 각 블록의 기본 규칙이 맡습니다)
     const own = (name: string) => name === 'listItem' || name === 'blockquote';
     const line = (name: string) => own(name) || name === 'paragraph';
+    // 제목이나 토글 앞에서 쳐도 노션처럼 그 블록이 바뀝니다.
+    const boxed = (name: string) => own(name) || name === 'accordion' || name === 'heading';
+    const any = (name: string) => boxed(name) || name === 'paragraph';
     return [
-      // 노션에서 > 는 토글이고 " 가 인용입니다. 제목 앞에서도 > 를 치면 그 제목이 토글이 됩니다.
+      // 노션에서 > 는 토글이고 " 와 | 가 인용입니다. 제목 앞에서도 > 를 치면 그 제목이 토글이 됩니다.
       rule(/^>\s$/, 'accordion', (name) => line(name) || name === 'heading'),
-      rule(/^["“”]\s$/, 'quote', (name) => line(name) || name === 'accordion' || name === 'heading'),
-      rule(/^\?\?\s$/, 'question', (name) => line(name) || name === 'accordion'),
-      rule(/^\[( |x)?\]\s$/i, 'task', (name) => line(name) || name === 'accordion', (m) => ({ checked: m[1]?.toLowerCase() === 'x' })),
+      rule(/^["“”|]\s$/, 'quote', any),
+      rule(/^\?\?\s$/, 'question', any),
+      rule(/^\[( |x)?\]\s$/i, 'task', any, (m) => ({ checked: m[1]?.toLowerCase() === 'x' })),
       rule(/^(#{1,4})\s$/, (m) => `h${m[1].length}` as TurnId, own),
-      rule(/^[-*+]\s$/, 'ul', (name) => own(name) || name === 'accordion'),
-      rule(/^(?:1|a|i)[.)]\s$/, 'ol', (name) => own(name) || name === 'accordion'),
+      rule(/^[-*+]\s$/, 'ul', boxed),
+      rule(/^(?:1|a|i)[.)]\s$/, 'ol', boxed),
       rule(/^```([a-z0-9+#-]+)?[\s\n]$/, 'code', own, (m) => ({ language: m[1] ?? null })),
     ];
   },
@@ -515,13 +462,14 @@ const NotionKeys = Extension.create({
       props: {
         handleKeyDown(view, event) {
           if (event.isComposing || view.composing || event.keyCode === 229) return false;
-          // Esc 로 블록을 고른 뒤에는 방향키로 블록을 오가고, Enter 로 그 블록의 글에 들어갑니다.
-          if (view.state.selection instanceof NodeSelection && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey) {
-            const tr = event.key === 'ArrowUp' ? stepUnit(view.state, -1) : event.key === 'ArrowDown' ? stepUnit(view.state, 1) : event.key === 'Enter' ? enterUnit(view.state) : null;
-            if (tr) {
-              view.dispatch(tr);
-              return true;
-            }
+          // 블록을 고른 뒤에는 방향키로 블록을 오가고, Shift 와 함께 누르면 범위를 넓히고, Enter 나 Esc 로 그 블록의 글에 들어갑니다.
+          if (isPicked(view.state) && !event.metaKey && !event.ctrlKey && !event.altKey) {
+            const dir = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+            const into = (event.key === 'Enter' || event.key === 'Escape') && !event.shiftKey;
+            const tr = dir ? (event.shiftKey ? extendPick : stepUnit)(view.state, dir) : into ? enterUnit(view.state) : null;
+            if (tr) view.dispatch(tr);
+            // 더 갈 블록이 없어도 고른 것이 풀리지 않게 받아 둡니다.
+            if (tr || (dir && view.state.selection instanceof BlockSelection)) return true;
           }
           const alt = event.altKey && !event.shiftKey && (isMac() ? event.metaKey : event.ctrlKey);
           const shift = !isMac() && event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey;
@@ -530,6 +478,34 @@ const NotionKeys = Extension.create({
           const digit = /^Digit([0-8])$/.exec(event.code)?.[1];
           if (digit == null || editor.isActive('rawBlock')) return false;
           return editor.commands.turnInto(turnByDigit[digit]);
+        },
+        // 여러 블록을 골랐을 때의 표시
+        decorations({ doc, selection }) {
+          if (!(selection instanceof BlockSelection)) return null;
+          return DecorationSet.create(doc, selection.units.map((u) => Decoration.node(u.pos, u.pos + u.node.nodeSize, { class: 'ed-picked' })));
+        },
+        handleDOMEvents: {
+          mousedown(view, event) {
+            const { state } = view;
+            if (event.button !== 0) return false;
+            // 블록을 고른 채 Shift 를 누르고 클릭하면 그 사이의 블록을 모두 고릅니다.
+            if (event.shiftKey && isPicked(state)) {
+              const hit = unitAtPoint(view, event.clientY, true);
+              if (!hit) return false;
+              event.preventDefault();
+              view.dispatch(state.tr.setSelection(pick(state.doc, state.selection.anchor, hit.unit.pos)));
+              return true;
+            }
+            // 글 아래의 빈 곳을 누르면 맨 끝에 새 줄을 시작합니다. 이미 빈 줄이면 그 줄로 갑니다.
+            const last = view.dom.lastElementChild;
+            if (event.target !== view.dom || !last || event.clientY <= last.getBoundingClientRect().bottom) return false;
+            event.preventDefault();
+            const { tr, doc, schema } = state;
+            if (doc.lastChild!.type.name !== 'paragraph' || doc.lastChild!.childCount) tr.insert(doc.content.size, schema.nodes.paragraph.create());
+            view.dispatch(tr.setSelection(TextSelection.atEnd(tr.doc)).scrollIntoView());
+            view.focus();
+            return true;
+          },
         },
         handleClickOn(view, _pos, node, pos, event) {
           if (node.type.name !== 'listItem' || node.attrs.checked == null) return false;
@@ -548,12 +524,15 @@ const NotionKeys = Extension.create({
   addKeyboardShortcuts() {
     const ed = () => this.editor;
     return {
-      'Mod-u': () => ed().commands.toggleHandUnder(),
       'Mod-a': () => {
         const { state, view } = ed();
         const { $from, $to } = state.selection;
-        if (!$from.parent.isTextblock || !$from.sameParent($to) || ed().isActive('table')) return false;
-        if ($from.pos === $from.start() && $to.pos === $to.end()) return false;
+        if (ed().isActive('table')) return false;
+        // 한 번 더 누르면 모든 블록을 고릅니다. 그대로 옮기거나 종류를 바꾸고 지울 수 있습니다.
+        if (!$from.parent.isTextblock || !$from.sameParent($to) || ($from.pos === $from.start() && $to.pos === $to.end())) {
+          view.dispatch(pickAll(state));
+          return true;
+        }
         view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, $from.start(), $to.end())));
         return true;
       },
@@ -561,10 +540,9 @@ const NotionKeys = Extension.create({
       Escape: () => {
         const { state, view } = ed();
         if (state.selection instanceof NodeSelection) return false;
-        const b = currentBlock(state);
-        if (!b) return false;
-        view.dispatch(state.tr.setSelection(NodeSelection.create(state.doc, b.pos)));
-        return true;
+        const tr = pickHere(state);
+        if (tr) view.dispatch(tr);
+        return !!tr;
       },
     };
   },

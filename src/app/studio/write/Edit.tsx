@@ -27,6 +27,8 @@ import { journalPhotoStyle } from '@/lib/journalPhoto';
 import ReviewHero from '../../posts/[slug]/ReviewHero';
 import post from '../../posts/[slug]/post.module.css';
 import { blogExtensions } from './editor/extensions';
+import { isPicked } from './editor/blockSelection';
+import { pasteBelow, typeInto, writeBelow } from './editor/pick';
 import { isSlashOpen, PostLink, SlashCommand, SlashMenu } from './editor/slash';
 import BlockHandle, { OPEN_BLOCK_MENU } from './editor/BlockHandle';
 import { useDropdown } from './editor/useDropdown';
@@ -516,8 +518,23 @@ export default function Edit({
       editorProps: {
         attributes: { class: clsx('prose', s.editor), role: 'textbox', 'aria-label': '본문', 'aria-multiline': 'true', 'aria-describedby': 'editor-body-hint', spellcheck: 'false', autocapitalize: 'off' },
         // 한글 입력기의 확정 키는 브라우저에 맡기고 편집기 단축키로 다시 처리하지 않습니다.
-        handleDOMEvents: { keydown: (_view, event) => event.isComposing || event.keyCode === 229 },
-        handlePaste: (view: EditorView, event: ClipboardEvent, _slice: Slice) => {
+        handleDOMEvents: {
+          keydown: (view, event) => {
+            const typing = event.keyCode === 229 || (event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey);
+            const into = typing && !event.isComposing ? typeInto(view.state) : null;
+            if (into) view.dispatch(into);
+            return event.isComposing || event.keyCode === 229;
+          },
+        },
+        handlePaste: (view: EditorView, event: ClipboardEvent, slice: Slice) => {
+          // 블록을 고른 채 붙여 넣으면 고른 블록을 지우지 않고 그 아래에 놓습니다.
+          if (isPicked(view.state)) {
+            const copied = /data-pm-slice/.test(event.clipboardData?.getData('text/html') ?? '');
+            const placed = copied ? pasteBelow(view.state, slice) : null;
+            const tr = placed ?? writeBelow(view.state);
+            if (tr) view.dispatch(tr.scrollIntoView());
+            if (placed) return true;
+          }
           const files = Array.from(event.clipboardData?.files ?? []).filter((f) => f.type.startsWith('image/'));
           if (files.length) {
             insertImages(files);

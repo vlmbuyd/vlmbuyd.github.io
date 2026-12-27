@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useEditorState, type Editor } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
 import clsx from 'clsx';
+import { BlockSelection } from './blockSelection';
 import { keyLabel } from './keys';
 import s from '../write.module.css';
 
@@ -84,7 +85,7 @@ export function BubbleBar({
       shouldShow={({ editor: e, state }) => {
         if (!e.isEditable || state.selection.empty) return false;
         if (state.selection.$from.parent.type.spec.code) return false;
-        if ('node' in state.selection) return false;
+        if ('node' in state.selection || state.selection instanceof BlockSelection) return false;
         return state.doc.textBetween(state.selection.from, state.selection.to).trim().length > 0;
       }}
       className={s.bubble}

@@ -20,8 +20,10 @@ import BoxSettings from './boxSettings';
 import { useDropdown } from './useDropdown';
 import { EDIT_BOX, isBox } from './boxView';
 import { bindBlockDrag } from './blockDrag';
-import { firstLineBox, unitAtPoint, unitLeft } from './blocks';
-import { isTurnId, turnTo } from './nest';
+import { bindMarquee } from './marquee';
+import { BlockSelection } from './blockSelection';
+import { firstLineBox, unitAtPoint, unitEnd, unitLeft } from './blocks';
+import { isTurnId, turnSelection, turnTo } from './nest';
 import { foldedAt, sectionOf, toggleFold, wrapSection } from './fold';
 import { keyLabel } from './keys';
 import s from '../write.module.css';
@@ -108,6 +110,8 @@ function Handle({ editor, onRevise }: Props) {
     });
   }, [editor, locate]);
 
+  useEffect(() => bindMarquee(editor.view), [editor]);
+
   // 손가락으로 쓸 때와 키보드로 옮길 때는 커서가 있는 블록에 붙습니다.
   useEffect(() => {
     const follow = () => {
@@ -125,8 +129,14 @@ function Handle({ editor, onRevise }: Props) {
     };
   }, [editor, locate, menuOpen]);
 
+  /** 여러 블록을 골라 두고 그중 하나의 메뉴를 열었으면 고른 블록 모두에 합니다. */
+  const many = () => {
+    const { selection } = editor.state;
+    return !!target && selection instanceof BlockSelection && target.pos >= selection.from && target.pos < selection.to;
+  };
   const select = () => {
     if (!target) return false;
+    if (many()) return true;
     const node = editor.state.doc.nodeAt(target.pos);
     if (!node) return false;
     const inside = node.isTextblock ? target.pos + 1 : target.pos + 2;
@@ -137,7 +147,7 @@ function Handle({ editor, onRevise }: Props) {
 
   /** 종류 바꾸기. 글과 하위 블록은 그대로 두고 블록만 바뀝니다. */
   const turn = (id: string) => run(() => {
-    const tr = target && isTurnId(id) ? turnTo(editor.state, target.pos, id) : null;
+    const tr = target && isTurnId(id) ? (many() ? turnSelection(editor.state, id, true) : turnTo(editor.state, target.pos, id)) : null;
     if (tr) editor.view.dispatch(tr.scrollIntoView());
     editor.view.focus();
   });
@@ -159,7 +169,12 @@ function Handle({ editor, onRevise }: Props) {
     if (!target) return;
     const node = editor.state.doc.nodeAt(target.pos);
     if (!node) return;
-    const at = where === 'above' ? target.pos : target.pos + node.nodeSize;
+    // 빈 줄에서 누르면 줄을 더 만들지 않고 그 줄에서 고릅니다.
+    if (where === 'below' && node.type.name === 'paragraph' && !node.childCount) {
+      editor.chain().focus(target.pos + 1).insertContent('/').run();
+      return;
+    }
+    const at = where === 'above' ? target.pos : unitEnd(editor.state.doc, target.pos);
     const para = node.type.name === 'listItem' ? editor.schema.nodes.listItem.create(null, editor.schema.nodes.paragraph.create()) : editor.schema.nodes.paragraph.create();
     const tr = editor.state.tr.insert(at, para);
     tr.setSelection(TextSelection.near(tr.doc.resolve(at + (node.type.name === 'listItem' ? 2 : 1))));
@@ -247,7 +262,7 @@ function Handle({ editor, onRevise }: Props) {
         onMouseDown={(e) => e.preventDefault()}
         data-block-handle=""
       >
-        <button type="button" className={s.handleBtn} aria-label="아래에 블록 더하기" title="아래에 블록 더하기" onClick={() => add('below')}>
+        <button type="button" className={s.handleBtn} aria-label="아래에 블록 더하기" title={`아래에 블록 더하기, ${keyLabel('⌥')}클릭하면 위에 더하기`} onClick={(e) => add(e.altKey ? 'above' : 'below')}>
           +
         </button>
         <button
@@ -255,7 +270,7 @@ function Handle({ editor, onRevise }: Props) {
           className={s.handleBtn}
           data-drag-pos={target.pos}
           aria-label="블록 메뉴. 끌어서 옮길 수도 있어요"
-          title="끌어서 옮기기, 눌러서 메뉴"
+          title={`끌어서 옮기기, ${keyLabel('⌥')}끌기로 복제, 눌러서 메뉴`}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((v) => !v)}
         >

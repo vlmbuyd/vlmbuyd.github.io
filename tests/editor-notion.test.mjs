@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import { getSchema } from '@tiptap/core';
 import { EditorState, NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { blogExtensions } from '../src/app/studio/write/editor/extensions.ts';
-import { currentUnit, removeUnit } from '../src/app/studio/write/editor/blocks.ts';
-import { backspaceKey, chooseBlock, deleteKey, enterKey, enterUnit, leaveTitle, shiftCode, shiftSelection, stepUnit, turnHere, turnSelection, turnTo } from '../src/app/studio/write/editor/nest.ts';
+import { currentUnit, moveUnit, removeUnit } from '../src/app/studio/write/editor/blocks.ts';
+import { backspaceKey, chooseBlock, deleteKey, enterKey, leaveTitle, shiftCode, shiftSelection, turnHere, turnSelection, turnTo } from '../src/app/studio/write/editor/nest.ts';
+import { BlockSelection, pick } from '../src/app/studio/write/editor/blockSelection.ts';
+import { checkUnits, deleteUnits, duplicateUnits, enterUnit, extendPick, pasteBelow, pickAll, pickHere, shiftUnits, stepUnit, typeInto, writeBelow } from '../src/app/studio/write/editor/pick.ts';
 import { isOpen, openToggle, openToggles, switchAll, switchCurrent, Toggles } from '../src/app/studio/write/editor/toggles.ts';
 import { docToMarkdown, markdownToDoc, restoreEditorDoc } from '../src/app/studio/write/lib/markdown.ts';
 import { renderMarkdown } from '../src/lib/markdown-shared.ts';
@@ -460,4 +462,166 @@ test('제목을 속성으로 들고 있던 예전 임시 저장본도 제목 줄
   assert.equal(show(doc), 't 왜 그럴까?\n  p 안');
   assert.equal(doc.firstChild.attrs.tag, '생각');
   assert.deepEqual(restoreEditorDoc(doc.toJSON()), restoreEditorDoc(restoreEditorDoc(doc.toJSON())));
+});
+
+/* 블록을 통째로 고르기: [ ] 로 감싼 줄이 고른 블록입니다. */
+const posOf = (state, name) => {
+  let at = null;
+  state.doc.descendants((node, pos) => { if (at == null && node.isTextblock && node.textContent === name) at = pos + 1; });
+  return currentUnit(state.apply(state.tr.setSelection(TextSelection.create(state.doc, at)))).pos;
+};
+const picked = (source, from, to = from) => {
+  const state = stateOf(source);
+  return state.apply(state.tr.setSelection(pick(state.doc, posOf(state, from), posOf(state, to))));
+};
+const names = (state) => {
+  const sel = state.selection;
+  const units = sel instanceof BlockSelection ? sel.units : [currentUnit(state)];
+  return units.map((u) => (u.node.isTextblock ? u.node : u.node.firstChild).textContent);
+};
+const did = (state, make, after, chosen) => {
+  const next = apply(state, make(state));
+  assert.equal(show(next.doc), trim(after).join('\n'));
+  if (chosen) assert.deepEqual(names(next), chosen);
+  return next;
+};
+const up = (s) => shiftUnits(s, -1);
+const down = (s) => shiftUnits(s, 1);
+
+test('Esc 로 고른 블록에서 Shift 방향키로 범위를 넓히고 줄인다', () => {
+  let state = picked('p 가\nt 제목\n  p 안\n- 나\n- 다', '가');
+  const seen = [];
+  for (const dir of [1, 1, 1, -1, -1, -1]) { state = state.apply(extendPick(state, dir)); seen.push(names(state).join('')); }
+  assert.deepEqual(seen, ['가제목', '가제목나', '가제목나다', '가제목나', '가제목', '가']);
+  assert.equal(extendPick(state, -1), null);
+  state = picked('p 가\nt 제목\n  p 안\n- 나', '나');
+  for (const dir of [-1, -1, -1]) state = state.apply(extendPick(state, dir));
+  assert.deepEqual(names(state), ['가', '제목', '나']);
+  assert.deepEqual(names(state.apply(extendPick(state, 1))), ['제목', '나']);
+});
+
+test('Esc 는 글이 걸친 블록을 모두 고르고, 하위가 있는 문단은 하위까지 고른다', () => {
+  let state = stateOf('p 가|나\n- 다\n- 라|마\np 끝');
+  state = state.apply(pickHere(state));
+  assert.deepEqual(names(state), ['가나', '다', '라마']);
+  state = stateOf('p 가|\n  p 안\np 끝');
+  state = state.apply(pickHere(state));
+  assert.ok(state.selection instanceof BlockSelection);
+  did(state, deleteUnits, 'p 끝');
+  assert.deepEqual(names(state.apply(pickAll(state))), ['가', '끝']);
+  // 밖에서 시작해 토글이나 항목의 안쪽까지 끌면 그 블록째, 안에서 시작하면 안의 블록부터 고릅니다.
+  const source = 'p 가\nt 제목\n  p 안\n  p 속\n- 나\n  - 다\n- 라';
+  assert.deepEqual(names(picked(source, '가', '안')), ['가', '제목']);
+  assert.deepEqual(names(picked(source, '속', '다')), ['속', '나']);
+  assert.deepEqual(names(picked(source, '다', '제목')), ['제목', '나']);
+});
+
+test('고른 블록을 함께 옮기고 복제하고 지운다', () => {
+  did(picked('p 가\np 나\np 다\np 라', '나', '다'), up, 'p 나\np 다\np 가\np 라', ['나', '다']);
+  did(picked('p 가\np 나\np 다\np 라', '가', '나'), down, 'p 다\np 가\np 나\np 라', ['가', '나']);
+  did(picked('- 가\n- 나\np 다', '나', '다'), duplicateUnits, '- 가\n- 나\np 다\n- 나\np 다', ['나', '다']);
+  did(picked('p 가\nt 제목\n  p 안\n- 나', '가', '제목'), deleteUnits, '- 나');
+  did(picked('p 가\np 나', '가', '나'), deleteUnits, 'p');
+  did(picked('t 제목\n  p 가\n  p 나', '가', '나'), deleteUnits, 't 제목');
+  did(picked('p 가\np 나\n1. 다', '가', '다'), (s) => turnSelection(s, 'ul'), '- 가\n- 나\n- 다', ['가', '나', '다']);
+  did(picked('- 가\n- 나\n- 다', '나', '다'), tab, '- 가\n  - 나\n  - 다', ['나', '다']);
+  did(picked('- 가\n  - 나\n- 다', '가', '다'), deleteUnits, 'p');
+});
+
+test('⌘⇧↑ ↓ 는 하위와 함께 옮기고, 목록은 항목 하나씩 넘고, 상자의 끝에서는 밖으로 나온다', () => {
+  key('p 가|\n  p 안\np 나', down, 'p 나\np 가|\n  p 안');
+  key('p 나\n  p 안\np 가|', up, 'p 가|\np 나\n  p 안');
+  key('- 가\n- 나\np 다|', up, '- 가\np 다|\n- 나');
+  key('p 다|\n- 가\n- 나', down, '- 가\np 다|\n- 나');
+  key('p 가\n- 나|\n- 다', up, '- 나|\np 가\n- 다');
+  key('- 가\n  - 나|\n- 다', up, '- 나|\n- 가\n- 다');
+  key('- 가\n  - 나|\n- 다', down, '- 가\n- 나|\n- 다');
+  key('t 제목\n  p 가|\n  p 나\np 끝', up, 'p 가|\nt 제목\n  p 나\np 끝');
+  key('c 콜\n  p 가|\np 끝', down, 'c 콜\np 가|\np 끝');
+  key('p 가\n  p 나|', up, 'p 나|\np 가');
+  key('p 가|', up, null);
+  key('- 가\n- 나|', down, null);
+});
+
+test('복제하면 하위까지 그대로 생기고 커서는 새 블록의 같은 자리에 있다', () => {
+  key('p 가|나\n  p 안', duplicateUnits, 'p 가나\n  p 안\np 가|나\n  p 안');
+  key('- 가|나\n  - 안\n- 다', duplicateUnits, '- 가나\n  - 안\n- 가|나\n  - 안\n- 다');
+  const next = key('t 제|목\n  p 안\np 끝', duplicateUnits, 't 제목\n  p 안\nt 제|목\n  p 안\np 끝');
+  assert.equal(openToggles(next).length, 2, '펼쳐 둔 토글은 복제해도 펼쳐져 있습니다');
+});
+
+test('블록을 고른 채 글을 치거나 붙여 넣어도 고른 블록은 지워지지 않는다', () => {
+  let state = picked('p 가\np 나\np 다', '가', '나');
+  state = state.apply(typeInto(state));
+  assert.equal(show(state.doc, state.selection), 'p 가\np 나|\np 다');
+  assert.equal(typeInto(state), null, '글자를 고른 상태에서는 끼어들지 않습니다');
+  state = picked('- 가\n- 나\np 다', '가');
+  did(state, (s) => pasteBelow(s, picked('- 라\np 마', '라', '마').selection.content()), '- 가\n- 라\np 마\n- 나\np 다', ['라', '마']);
+  did(state, (s) => pasteBelow(s, s.selection.content()), '- 가\n- 가\n- 나\np 다');
+  state = state.apply(writeBelow(state));
+  assert.equal(show(state.doc, state.selection), '- 가\n- |\n- 나\np 다');
+});
+
+test('고른 할 일은 함께 체크하고 함께 푼다', () => {
+  let state = picked('[ ] 가\n[ ] 나\np 다', '가', '다');
+  const marks = () => { const out = []; state.doc.descendants((n) => { if (n.type.name === 'listItem') out.push(n.attrs.checked); }); return out; };
+  state = state.apply(checkUnits(state));
+  assert.deepEqual(marks(), [true, true]);
+  state = state.apply(checkUnits(state));
+  assert.deepEqual(marks(), [false, false]);
+});
+
+test('끌어 놓기: 고른 블록이 함께 가고, 복제로 놓으면 원래 것도 남는다', () => {
+  const drop = (source, from, to, target, where, copy) => {
+    const state = picked(source, from, to);
+    const units = state.selection instanceof BlockSelection ? state.selection.units : [currentUnit(state)];
+    const pos = posOf(state, target);
+    const tr = moveUnit(state, units, { unit: { pos, node: state.doc.nodeAt(pos), depth: 0 }, where, top: 0, left: 0, width: 0 }, copy);
+    return tr && show(apply(state, tr).doc);
+  };
+  assert.equal(drop('p 가\np 나\np 다', '가', '나', '다', 'after'), 'p 다\np 가\np 나');
+  assert.equal(drop('p 가\np 나\np 다', '가', '나', '다', 'after', true), 'p 가\np 나\np 다\np 가\np 나');
+  assert.equal(drop('p 가\n  p 안\np 다', '가', '가', '다', 'after'), 'p 다\np 가\n  p 안');
+  assert.equal(drop('p 가\n  p 안\np 다', '다', '다', '가', 'after'), 'p 가\n  p 다\n  p 안');
+  assert.equal(drop('- 가\n- 나\np 다', '나', '다', '가', 'before'), '- 나\np 다\n- 가');
+  assert.equal(drop('- 가\n  - 안\n- 나', '나', '나', '가', 'child'), '- 가\n  - 나\n  - 안');
+  assert.equal(drop('p 가\np 나', '가', '나', '나', 'after'), null);
+  assert.equal(drop('p 가', '가', '가', '가', 'after', true), 'p 가\np 가');
+});
+
+test('어떤 모양의 글에서 옮기고 복제하고 지워도 글이 새거나 사라지지 않는다', () => {
+  let seed = 7;
+  const rand = (n) => (seed = (seed * 48271) % 2147483647) % n;
+  const letters = (doc) => { const out = []; doc.descendants((n) => { if (n.isTextblock && n.textContent) out.push(n.textContent); }); return out.sort(); };
+  for (let round = 0; round < 400; round++) {
+    let level = 0;
+    const lines = Array.from({ length: 3 + rand(8) }, (_, i) => {
+      level = i ? rand(level + 2) : 0;
+      if (level > 3) level = 3;
+      return '  '.repeat(level) + ['p', '-', '1.', 't', 'q', 'c', '[ ]'][rand(7)] + ' ' + String.fromCharCode(97 + i);
+    });
+    const state = stateOf('\n' + lines.map((l) => ' '.repeat(8) + l).join('\n'));
+    const all = letters(state.doc);
+    const a = posOf(state, all[rand(all.length)]);
+    const b = posOf(state, all[rand(all.length)]);
+    const from = state.apply(state.tr.setSelection(pick(state.doc, a, b)));
+    const chosen = letters(state.doc.type.create(null, [...from.selection.content().content.content].map((n) => (n.type.name === 'listItem' ? schema.nodes.bulletList.create(null, n) : n))));
+    const say = lines.join('\n') + `\n고른 것 ${chosen}`;
+    for (const make of [up, down]) {
+      const tr = make(from);
+      if (!tr) continue;
+      const next = apply(from, tr);
+      assert.deepEqual(letters(next.doc), all, say);
+      const kept = letters(schema.nodes.doc.create(null, [...next.selection.content().content.content].map((n) => (n.type.name === 'listItem' ? schema.nodes.bulletList.create(null, n) : n))));
+      assert.deepEqual(kept, chosen, say + '\n' + show(next.doc));
+    }
+    assert.deepEqual(letters(apply(from, duplicateUnits(from)).doc), [...all, ...chosen].sort(), say);
+    assert.deepEqual(letters(apply(from, deleteUnits(from)).doc), all.filter((x) => !chosen.includes(x)), say);
+    const units = from.selection instanceof BlockSelection ? from.selection.units : [currentUnit(from)];
+    const pos = posOf(state, all[rand(all.length)]);
+    for (const where of ['before', 'after']) for (const copy of [false, true]) {
+      const tr = moveUnit(from, units, { unit: { pos, node: state.doc.nodeAt(pos), depth: 0 }, where, top: 0, left: 0, width: 0 }, copy);
+      if (tr) assert.deepEqual(letters(apply(from, tr).doc), copy ? [...all, ...chosen].sort() : all, say + `\n${where} ${state.doc.nodeAt(pos)}`);
+    }
+  }
 });

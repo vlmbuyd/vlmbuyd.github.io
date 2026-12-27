@@ -8,9 +8,10 @@
  *   Backspace   맨 앞에서 누르면 먼저 본문이 되고, 들여 쓴 마지막 줄이면 한 단계 바깥으로, 그다음에 앞줄과 이어집니다.
  */
 import { Fragment, type Node as PMNode, type Schema } from '@tiptap/pm/model';
-import { NodeSelection, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
-import { allUnits, currentUnit, insertBetweenItems, isHolder, isIndent, isItem, isList, isPanel, removeUnit, unitAt, type Unit } from './blocks';
-import { isHollow, isOpen, isToggle, openToggle, openToggles } from './toggles';
+import { AllSelection, NodeSelection, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
+import { allUnits, currentUnit, insertBetweenItems, isHolder, isIndent, isItem, isList, isPanel, keepOpen, listLike, removeUnit, topsIn, unitAt, unitEnd, type Unit } from './blocks';
+import { BlockSelection, isPicked, pick } from './blockSelection';
+import { isHollow, isOpen, isToggle, openToggle } from './toggles';
 
 const isParagraph = (n?: PMNode | null) => n?.type.name === 'paragraph';
 const isBlank = (n?: PMNode | null) => isParagraph(n) && !n!.childCount;
@@ -115,7 +116,7 @@ function softened(schema: Schema, node: PMNode, text: Fragment) {
   return Fragment.from(out);
 }
 
-function putCaret(tr: Transaction, pos: number, offset = 0) {
+export function putCaret(tr: Transaction, pos: number, offset = 0) {
   const node = tr.doc.nodeAt(pos)!;
   const line = lineOf(node);
   if (!line) return tr.setSelection(TextSelection.near(tr.doc.resolve(pos + 1)));
@@ -169,6 +170,8 @@ export function turnUnit(tr: Transaction, pos: number, id: TurnId, opts: { langu
 /** 선택이 걸친 블록들. 커서만 있으면 그 블록 하나입니다. */
 function unitsIn(state: EditorState): Unit[] {
   const { selection: sel, doc } = state;
+  if (sel instanceof BlockSelection) return sel.units;
+  if (sel instanceof AllSelection) return topsIn(doc, 0, doc.content.size);
   const here = currentUnit(state);
   if (sel instanceof NodeSelection || sel.$from.sameParent(sel.$to)) return here ? [here] : [];
   return allUnits(doc).filter((u) => {
@@ -179,20 +182,30 @@ function unitsIn(state: EditorState): Unit[] {
   });
 }
 
+/** 선택이 걸친 블록 가운데 가장 바깥 것들. 하위 블록은 품은 블록을 따라가므로 뺍니다. */
+export function topUnits(state: EditorState): Unit[] {
+  const units: Unit[] = [];
+  for (const u of unitsIn(state)) {
+    const top = units.at(-1);
+    if (!top || u.pos >= unitEnd(state.doc, top.pos)) units.push(u);
+  }
+  return units;
+}
+
 /** 콜아웃은 여러 줄을 담는 상자라 첫 줄에서 제목이나 목록을 골라도 상자는 두고 그 줄만 바꿉니다. */
 function lineUnit(tr: Transaction, pos: number, id: TurnId) {
   const node = tr.doc.nodeAt(pos)!;
   return node.type.name === 'questionCallout' && isParagraph(node.firstChild) && (/^h\d$/.test(id) || LISTS.includes(id) || id === 'code') ? pos + 1 : pos;
 }
 
-/** 선택한 블록들의 종류 바꾸기. 이미 모두 그 종류면 본문으로 되돌립니다. */
-export function turnSelection(state: EditorState, id: TurnId): Transaction | null {
+/** 선택한 블록들의 종류 바꾸기. 이미 모두 그 종류면 본문으로 되돌립니다. 메뉴에서 골랐으면(keep) 되돌리지 않습니다. */
+export function turnSelection(state: EditorState, id: TurnId, keep = false): Transaction | null {
   const { tr } = state;
   const { selection: sel } = state;
   const units = unitsIn(state);
   if (!units.length) return null;
-  const to = units.every((u) => idOf(tr, lineUnit(tr, u.pos, id)) === id) ? 'p' : id;
-  const offset = sel instanceof NodeSelection ? 0 : sel.$from.parentOffset;
+  const to = !keep && units.every((u) => idOf(tr, lineUnit(tr, u.pos, id)) === id) ? 'p' : id;
+  const offset = isPicked(state) ? 0 : sel.$from.parentOffset;
   const tail = sel.$to.parentOffset;
   let last = 0;
   let first: number | null = null;
@@ -206,10 +219,13 @@ export function turnSelection(state: EditorState, id: TurnId): Transaction | nul
   if (first == null) return null;
   if (units.length === 1) {
     putCaret(tr, first, offset);
-    if (!sel.empty && !(sel instanceof NodeSelection)) {
+    if (sel instanceof BlockSelection) tr.setSelection(pick(tr.doc, first));
+    else if (!sel.empty && !(sel instanceof NodeSelection)) {
       const from = tr.selection.from;
       tr.setSelection(TextSelection.create(tr.doc, from, Math.min(from + tail - offset, tr.selection.$from.end())));
     }
+  } else if (isPicked(state)) {
+    tr.setSelection(pick(tr.doc, first, Math.max(first, tr.doc.content.size - last)));
   } else {
     const end = putCaret(tr, Math.max(first, tr.doc.content.size - last), tail).selection.from;
     const start = putCaret(tr, first, offset).selection.from;
@@ -276,8 +292,6 @@ function nestUnder(tr: Transaction, at: number, nodes: PMNode[]): number | null 
   tr.insert(inside, nodes);
   return inside;
 }
-
-const listLike = (list: PMNode, items: PMNode[]) => list.type.create({ ...list.attrs, ...(list.type.name === 'orderedList' ? { start: 1 } : {}) }, items);
 
 export function indentUnit(tr: Transaction, pos: number): number | null {
   const $pos = tr.doc.resolve(pos);
@@ -416,17 +430,9 @@ export function outdentUnit(tr: Transaction, pos: number): number | null {
 
 /** 고른 블록들을 차례로 들여 쓰거나 내어 씁니다. 옮길 수 있는 것이 없으면 null 입니다. */
 export function shiftSelection(state: EditorState, dir: 1 | -1): Transaction | null {
-  const units: Unit[] = [];
-  // 하위 블록은 품은 블록을 따라가므로 가장 바깥 블록만 옮깁니다.
-  for (const u of unitsIn(state)) {
-    const top = units.at(-1);
-    if (top && u.pos < top.pos + top.node.nodeSize) continue;
-    if (top && isParagraph(top.node) && u.pos < (partsOf(state.tr, top.pos)?.end ?? 0)) continue;
-    units.push(u);
-  }
+  const units = topUnits(state);
   if (!units.length) return null;
   const { tr, selection: sel } = state;
-  const open = openToggles(state);
   const placed = units.map(({ pos }) => pos);
   let moved = false;
   // 내어쓰기는 뒤에서부터 해야 앞 블록이 뒤 블록을 하위로 데려가지 않습니다.
@@ -442,11 +448,9 @@ export function shiftSelection(state: EditorState, dir: 1 | -1): Transaction | n
     placed.forEach((pos, k) => { placed[k] = k === i ? at : k < i ? pos : mapping.slice(steps).map(pos); });
   }
   if (!moved) return null;
-  units.forEach((u, i) => {
-    const inside = open.filter((pos) => pos >= u.pos && pos < u.pos + u.node.nodeSize);
-    if (inside.length) openToggle(tr, ...inside.map((pos) => placed[i] + pos - u.pos));
-  });
+  keepOpen(state, tr, units, placed);
   const last = units.length - 1;
+  if (sel instanceof BlockSelection) return tr.setSelection(pick(tr.doc, placed[0], placed[last]));
   if (sel instanceof NodeSelection) return tr.setSelection(NodeSelection.create(tr.doc, placed[0]));
   const clamp = (pos: number) => Math.max(0, Math.min(tr.doc.content.size, pos));
   const from = clamp(placed[0] + Math.max(1, sel.from - units[0].pos));
@@ -656,23 +660,4 @@ export function leaveTitle(state: EditorState): Transaction | null {
   const body = $from.after();
   if (!isBlank(tr.doc.nodeAt(body))) tr.insert(body, state.schema.nodes.paragraph.create());
   return openToggle(putCaret(tr, body), $from.before(-1));
-}
-
-/** Esc 로 고른 블록에서 위아래 블록으로 옮겨 갑니다. */
-export function stepUnit(state: EditorState, dir: 1 | -1): Transaction | null {
-  if (!(state.selection instanceof NodeSelection) || !state.selection.node.isBlock) return null;
-  const units = allUnits(state.doc).filter((u) => {
-    const $pos = state.doc.resolve(u.pos);
-    for (let d = $pos.depth; d > 0; d--) if (isToggle($pos.node(d)) && !isOpen(state, $pos.before(d))) return false;
-    return true;
-  });
-  const next = units[units.findIndex((u) => u.pos === state.selection.from) + dir];
-  return next ? state.tr.setSelection(NodeSelection.create(state.doc, next.pos)).scrollIntoView() : null;
-}
-
-/** 고른 블록의 글 끝으로 들어갑니다. */
-export function enterUnit(state: EditorState): Transaction | null {
-  const sel = state.selection;
-  if (!(sel instanceof NodeSelection) || !lineOf(sel.node)) return null;
-  return putCaret(state.tr, sel.from, Infinity);
 }

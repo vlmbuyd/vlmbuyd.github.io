@@ -8,10 +8,11 @@
  *   - 토글, 콜아웃, 인용 하나. 토글의 제목과 콜아웃, 인용의 첫 문단은 그 블록의 글이고, 나머지는 저마다 한 칸입니다.
  *   - 들여쓰기 묶음(indent)은 칸이 아니고 안의 블록들이 칸입니다.
  */
-import type { Node as PMNode, ResolvedPos } from '@tiptap/pm/model';
+import { Fragment, type Node as PMNode, type ResolvedPos } from '@tiptap/pm/model';
 import { NodeSelection, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
-import { isToggle } from './toggles';
+import { BlockSelection, pick } from './blockSelection';
+import { isToggle, openToggle, openToggles } from './toggles';
 
 export type Unit = { pos: number; node: PMNode; depth: number };
 
@@ -46,6 +47,7 @@ export function currentUnit(state: EditorState): Unit | null {
   if (sel instanceof NodeSelection && sel.node.isBlock && !isList(sel.node) && !isIndent(sel.node)) {
     return { pos: sel.from, node: sel.node, depth: state.doc.resolve(sel.from).depth + 1 };
   }
+  if (sel instanceof BlockSelection) return sel.units[0] ?? null;
   return unitAt(sel.$from);
 }
 
@@ -61,6 +63,69 @@ export function allUnits(doc: PMNode): Unit[] {
   };
   walk(doc, 0, 0);
   return out;
+}
+
+/** 블록 한 칸이 끝나는 자리. 문단에 들여 쓴 하위 블록이 있으면 그 묶음까지입니다. */
+export function unitEnd(doc: PMNode, pos: number) {
+  const node = doc.nodeAt(pos)!;
+  const end = pos + node.nodeSize;
+  const next = isParagraph(node) ? doc.resolve(end).nodeAfter : null;
+  return next && isIndent(next) ? end + next.nodeSize : end;
+}
+
+/** from 과 to 사이에 온전히 든 블록 가운데 가장 바깥 것들 */
+export function topsIn(doc: PMNode, from: number, to: number): Unit[] {
+  let end = from;
+  return allUnits(doc).filter((u) => {
+    if (u.pos < end || u.pos >= to) return false;
+    const next = unitEnd(doc, u.pos);
+    if (next > to) return false;
+    end = next;
+    return true;
+  });
+}
+/** 뒤에서부터 고치면 앞 블록의 자리가 밀리지 않습니다. */
+export const insideOut = (units: Unit[]) => units.toReversed();
+
+/** 목록에서 빼낸 항목들을 담을 같은 종류의 새 목록 */
+export const listLike = (list: PMNode, items: PMNode[]) => list.type.create({ ...list.attrs, ...(list.type.name === 'orderedList' ? { start: 1 } : {}) }, items);
+
+/** 고른 블록들을 문서에 바로 놓을 수 있는 모양으로 꺼냅니다. 이어진 목록 항목은 목록 하나로, 문단은 들여 쓴 하위와 함께 나옵니다. */
+export function nodesOf(doc: PMNode, units: Unit[]): PMNode[] {
+  const out: PMNode[] = [];
+  let list: PMNode | null = null;
+  for (const { pos, node } of units) {
+    const { parent } = doc.resolve(pos);
+    if (isItem(node)) {
+      const last = out.at(-1);
+      if (last && list === parent) out[out.length - 1] = last.copy(last.content.addToEnd(node));
+      else out.push(listLike(parent, [node]));
+    } else {
+      out.push(node);
+      const after = pos + node.nodeSize;
+      if (unitEnd(doc, pos) > after) out.push(doc.nodeAt(after)!);
+    }
+    list = isItem(node) ? parent : null;
+  }
+  return out;
+}
+
+/** 블록들을 at 에 놓고 놓인 범위를 돌려줍니다. 같은 종류의 목록 안이면 항목으로 잇고, 다른 블록이면 목록을 나눕니다. */
+export function insertBlocks(tr: Transaction, at: number, nodes: PMNode[]): { from: number; to: number } | null {
+  const $at = tr.doc.resolve(at);
+  const { parent } = $at;
+  if (isList(parent) && nodes.every((n) => n.type === parent.type)) {
+    const items = nodes.flatMap((n) => [...n.children]);
+    tr.insert(at, items);
+    return { from: at, to: at + items.reduce((sum, n) => sum + n.nodeSize, 0) };
+  }
+  const from = isList(parent) ? insertBetweenItems(tr, at, nodes)?.pos : at;
+  if (from == null) return null;
+  if (!isList(parent)) {
+    if (!parent.canReplace($at.index(), $at.index(), Fragment.from(nodes))) return null;
+    tr.insert(at, nodes);
+  }
+  return { from, to: from + nodes.reduce((sum, n) => sum + n.nodeSize, 0) };
 }
 
 /** 지금 커서가 목록 항목의 첫 문단에 있으면 그 항목 자리 */
@@ -182,7 +247,7 @@ export function firstLineBox(view: EditorView, u: Unit) {
  * 끌고 있는 블록을 놓을 자리. 블록의 위쪽 절반이면 앞, 아래쪽 절반이면 뒤.
  * 목록 항목 뒤에 놓을 때 글머리표보다 한 칸 넘게 오른쪽으로 끌면 그 항목의 하위로 들어갑니다(노션처럼).
  */
-export function dropAt(view: EditorView, x: number, y: number, source: Unit): Drop | null {
+export function dropAt(view: EditorView, x: number, y: number, sources: Unit[]): Drop | null {
   const hit = unitAtPoint(view, y, true);
   if (!hit) return null;
   const root = view.dom.getBoundingClientRect();
@@ -191,14 +256,15 @@ export function dropAt(view: EditorView, x: number, y: number, source: Unit): Dr
   const first = isItem(unit.node) ? (view.nodeDOM(unit.pos) as HTMLElement).firstElementChild?.getBoundingClientRect() ?? rect : rect;
   let where: Drop['where'] = y < first.top + first.height / 2 ? 'before' : 'after';
   // 자기 자신이나 자기 안쪽에는 놓지 않습니다. 끌고 있는 블록 위라면 그 자리 그대로입니다.
-  if (unit.pos >= source.pos && unit.pos < source.pos + source.node.nodeSize) {
+  const source = sources.find((u) => unit.pos >= u.pos && unit.pos < unitEnd(view.state.doc, u.pos));
+  if (source) {
     unit = source;
     rect = (view.nodeDOM(source.pos) as HTMLElement).getBoundingClientRect();
     where = y < rect.top + rect.height / 2 ? 'before' : 'after';
   }
   const left = unitLeft(view, unit, rect);
   // 펼친 토글의 제목 아래에 놓으면 그 토글의 첫 블록이 됩니다.
-  const title = isToggle(unit.node) && unit.pos !== source.pos ? holderLine(view, unit) : null;
+  const title = isToggle(unit.node) && !source ? holderLine(view, unit) : null;
   if (title && y < rect.bottom - 10) {
     const top = y < title.top + title.height / 2;
     const opened = unit.node.childCount > 1 && !!(view.nodeDOM(unit.pos + 1 + unit.node.firstChild!.nodeSize) as HTMLElement | null)?.getBoundingClientRect().height;
@@ -209,7 +275,7 @@ export function dropAt(view: EditorView, x: number, y: number, source: Unit): Dr
     const text = (view.nodeDOM(unit.pos) as HTMLElement).getBoundingClientRect().left;
     const hasKids = unit.node.childCount > 1;
     // 하위 항목이 있는 항목 아래 = 하위 목록의 맨 앞, 또는 글머리표 오른쪽으로 끌었을 때
-    if (y < rect.bottom && (hasKids || x > text + 24) && unit.pos !== source.pos) {
+    if (y < rect.bottom && (hasKids || x > text + 24) && !source) {
       return { unit, where: 'child', top: first.bottom, left: text, width: root.right - text };
     }
     return { unit, where, top: hasKids ? rect.bottom : first.bottom, left, width: root.right - left };
@@ -231,103 +297,68 @@ export function photoUnit(state: EditorState, pos: number): Unit | null {
   return { pos, node, depth: $pos.depth + 1 };
 }
 
-/** 놓기: 원래 자리에서 빼고 새 자리에 넣는 한 번의 바꿈 */
-export function moveUnit(state: EditorState, source: Unit, drop: Drop): Transaction | null {
+/** 놓기: 원래 자리에서 빼고 새 자리에 넣는 한 번의 바꿈. copy 면 원래 것도 남깁니다. */
+export function moveUnit(state: EditorState, source: Unit | Unit[], drop: Drop, copy = false): Transaction | null {
+  const { doc, tr } = state;
   const { unit, where } = drop;
-  if (unit.pos === source.pos && where !== 'child') return null;
-  if (unit.pos > source.pos && unit.pos < source.pos + source.node.nodeSize) return null;
-  const tr = state.tr;
-  const photo = isPhoto(source.node);
-  const node = photo ? state.schema.nodes.paragraph.create(null, source.node) : source.node;
-  const srcItem = isItem(node);
+  const units = [source].flat();
+  const photo = isPhoto(units[0].node);
+  const ranges = units.map((u) => ({ from: u.pos, to: photo ? u.pos + u.node.nodeSize : unitEnd(doc, u.pos) }));
+  const nodes = photo ? [state.schema.nodes.paragraph.create(null, units[0].node)] : nodesOf(doc, units);
 
-  // 1. 넣기 (원래 문서의 자리로 계산한 뒤, 빼는 자리를 매핑합니다)
-  let placedAt = -1;
+  let at = where === 'before' ? unit.pos : unit.pos + unit.node.nodeSize;
   if (where === 'child') {
-    const item = unit.node;
-    const inner = unit.pos + 1 + item.firstChild!.nodeSize; // 첫 문단 바로 뒤
-    const second = item.childCount > 1 ? item.child(1) : null;
-    if (srcItem) {
-      if (second && isList(second)) {
-        tr.insert(inner + 1, node);
-        placedAt = inner + 1;
-      } else {
-        const listType = state.doc.resolve(isItem(item) ? unit.pos : source.pos).parent.type;
-        tr.insert(inner, listType.create(listType.name === 'orderedList' ? { start: 1, tight: true } : { tight: true }, node));
-        placedAt = inner + 1;
-      }
-    } else {
-      tr.insert(inner, node);
-      placedAt = inner;
-    }
-  } else {
-    const at = where === 'before' ? unit.pos : unit.pos + unit.node.nodeSize;
-    const $at = state.doc.resolve(at);
-    if (isList($at.parent)) {
-      if (srcItem) {
-        tr.insert(at, node);
-        placedAt = at;
-      } else {
-        const r = insertBetweenItems(tr, at, node);
-        if (!r) return null;
-        placedAt = r.pos;
-      }
-    } else if (srcItem) {
-      // 목록 밖으로 꺼낸 항목은 원래 목록 종류의 목록 하나로 감쌉니다. 앞뒤가 같은 목록이면 잇습니다.
-      const $s = state.doc.resolve(source.pos);
-      const listType = $s.parent.type;
-      const prev = $at.nodeBefore;
-      const next = $at.nodeAfter;
-      if (prev && prev.type === listType) {
-        tr.insert(at - 1, node);
-        placedAt = at - 1;
-      } else if (next && next.type === listType) {
-        tr.insert(at + 1, node);
-        placedAt = at + 1;
-      } else {
-        tr.insert(at, listType.create(listType.name === 'orderedList' ? { start: 1, tight: true } : { tight: true }, node));
-        placedAt = at + 1;
-      }
-    } else {
-      tr.insert(at, node);
-      placedAt = at;
-    }
+    at = unit.pos + 1 + unit.node.firstChild!.nodeSize;
+    // 하위에 같은 종류의 목록이 있으면 그 목록의 맨 앞으로 들어갑니다.
+    if (isList(nodes[0]) && nodes.length === 1 && unit.node.maybeChild(1)?.type === nodes[0].type) at += 1;
+  } else if (where === 'after' && unitEnd(doc, unit.pos) > at) {
+    // 하위가 있는 문단 바로 아래는 첫 번째 하위 자리입니다. 끌고 있는 블록이면 하위까지 지난 자리입니다.
+    at = units.some((u) => u.pos === unit.pos) ? unitEnd(doc, unit.pos) : at + 1;
   }
+  if (ranges.some(({ from, to }) => at > from && at < to)) return null;
+  const joined = ranges.every(({ from }, i) => !i || from === ranges[i - 1].to);
+  if (!copy && !photo && joined && at >= ranges[0].from && at <= ranges.at(-1)!.to) return null;
 
-  // 2. 빼기. 목록에서 마지막 항목이었으면 빈 목록이 남지 않게 목록째 뺍니다.
-  let from = source.pos;
-  let to = source.pos + source.node.nodeSize;
-  const $src = state.doc.resolve(source.pos);
-  if (photo) {
-    // 다른 줄의 글이나 사진은 그대로 두고, 사진 한 장이 차지하던 줄만 정리합니다.
-    const prev = $src.nodeBefore;
-    const next = state.doc.resolve(to).nodeAfter;
-    if (isBreak(next) && (!prev || isBreak(prev))) to++;
-    else if (!next && isBreak(prev)) from--;
-  }
-  if ((srcItem || isIndent($src.parent)) && $src.parent.childCount === 1) {
-    from = $src.before();
-    to = $src.after();
-  }
-  const mFrom = tr.mapping.map(from, 1);
-  const mTo = tr.mapping.map(to, -1);
-  // 넣은 자리가 빼는 범위 안이면(빈 목록을 통째로 지우는 경우 등) 그만둡니다.
-  const mPlaced = placedAt;
-  if (mPlaced >= mFrom && mPlaced < mTo) return null;
-  removeUnit(tr, mFrom, mTo);
-  const afterDelete = tr.mapping.slice(tr.mapping.maps.length - 1).map(mPlaced);
-  // 블록이 빠진 자리에서 같은 종류 목록 둘이 맞붙으면 하나로 잇습니다. (마크다운에서도 붙은 목록은 하나로 읽힙니다)
+  // 넣은 뒤에 빼면 원래 문서의 자리를 그대로 매핑해 쓸 수 있습니다.
+  const put = insertBlocks(tr, at, nodes);
+  if (!put) return null;
+  let placed = photo ? [put.from] : topsIn(tr.doc, put.from, put.to).map((u) => u.pos);
   const steps = tr.mapping.maps.length;
+  if (!copy) {
+    for (let { from, to } of ranges.toReversed()) {
+      if (photo) {
+        // 다른 줄의 글이나 사진은 그대로 두고, 사진 한 장이 차지하던 줄만 정리합니다.
+        const prev = doc.resolve(from).nodeBefore;
+        const next = doc.resolve(to).nodeAfter;
+        if (isBreak(next) && (!prev || isBreak(prev))) to++;
+        else if (!next && isBreak(prev)) from--;
+      }
+      removeUnit(tr, tr.mapping.map(from, 1), tr.mapping.map(to, -1));
+    }
+  }
   joinLists(tr);
-  const final = Math.min(tr.mapping.slice(steps).map(afterDelete), tr.doc.content.size);
-  const moved = tr.doc.nodeAt(final);
-  if (moved?.childCount === 1 && isPhoto(moved.firstChild)) tr.setSelection(NodeSelection.create(tr.doc, final + 1));
-  else if (moved) tr.setSelection(moved.isTextblock ? TextSelection.create(tr.doc, final + 1) : NodeSelection.create(tr.doc, final));
+  const { mapping } = tr;
+  placed = placed.map((pos) => mapping.slice(steps).map(pos));
+  if (!photo) keepOpen(state, tr, units, placed);
+
+  if (units.length > 1) return tr.setSelection(pick(tr.doc, placed[0], placed.at(-1)));
+  const moved = tr.doc.nodeAt(placed[0]);
+  if (moved?.childCount === 1 && isPhoto(moved.firstChild)) tr.setSelection(NodeSelection.create(tr.doc, placed[0] + 1));
+  else if (moved) tr.setSelection(moved.isTextblock ? TextSelection.create(tr.doc, placed[0] + 1) : NodeSelection.create(tr.doc, placed[0]));
   return tr;
 }
 
+/** 옮기거나 복제한 블록 안에서 펼쳐져 있던 토글은 펼친 채로 둡니다. */
+export function keepOpen(state: EditorState, tr: Transaction, units: Unit[], placed: number[]) {
+  const open = openToggles(state);
+  units.forEach((u, i) => {
+    const inside = open.filter((pos) => pos >= u.pos && pos < unitEnd(state.doc, u.pos));
+    if (inside.length && placed[i] != null) openToggle(tr, ...inside.map((pos) => placed[i] + pos - u.pos));
+  });
+}
+
 /** 같은 종류 목록 둘이 맞붙어 있으면 하나로 잇습니다. */
-function joinLists(tr: Transaction) {
+export function joinLists(tr: Transaction) {
   const seen = new Set<number>();
   for (let pass = 0; pass < 8; pass++) {
     let joined = false;

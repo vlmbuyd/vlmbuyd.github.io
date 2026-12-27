@@ -642,6 +642,26 @@
   outline-offset: 3px;
   border-radius: 4px;
 }
+/* 여러 블록을 통째로 고르면 블록마다 옅은 빛을 칠하고, 글자 선택 표시는 감춥니다. */
+.editor:global(.ProseMirror-hideselection) ::selection {
+  color: currentcolor;
+  background: transparent;
+}
+.editor :global(.ed-picked) {
+  border-radius: 4px;
+  /* 토글과 콜아웃은 바탕이 따로 있어서 바탕색이 아니라 안쪽 그림자로 칠합니다. */
+  --picked: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: 0 0 0 3px var(--picked), inset 0 0 0 100vmax var(--picked);
+}
+.marquee {
+  position: fixed;
+  z-index: 25;
+  top: 0;
+  left: 0;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  pointer-events: none;
+}
 .editor :global(.ProseMirror-gapcursor)::after {
   border-top-color: var(--accent);
 }
@@ -1125,6 +1145,10 @@
   cursor: grabbing !important;
   user-select: none;
   -webkit-user-select: none;
+}
+.copying,
+.copying * {
+  cursor: copy !important;
 }
 .dragPreview {
   position: fixed;

@@ -1,6 +1,7 @@
 import { NodeSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { currentUnit, dropAt, edgeSpeed, moveUnit, photoUnit, type Unit } from './blocks';
+import { BlockSelection } from './blockSelection';
 import { clearDetachedCarousel, photoRowState, placeBeside } from './photoRows';
 import s from '../write.module.css';
 
@@ -46,14 +47,15 @@ function besideAt(view: EditorView, from: number, x: number, y: number) {
   return tr && { tr, left: rect[side], top: rect.top, height: rect.height };
 }
 
-function preview(view: EditorView, unit: Unit, photoPos?: number) {
+function preview(view: EditorView, units: Unit[], photoPos?: number) {
+  const [unit] = units;
   const dom = view.nodeDOM(photoPos ?? unit.pos);
   const photo = dom instanceof HTMLImageElement ? dom : dom instanceof HTMLElement && dom.querySelector('img[src]');
   const ghost = document.createElement('div');
   ghost.className = s.dragPreview;
   ghost.setAttribute('aria-hidden', 'true');
   if (photo) ghost.append(photo.cloneNode());
-  else ghost.textContent = unit.node.textContent.trim().slice(0, 48) || '⋮⋮';
+  else ghost.textContent = (unit.node.textContent.trim().slice(0, 48) || '⋮⋮') + (units.length > 1 ? ` 외 ${units.length - 1}개` : '');
   document.body.append(ghost);
   return ghost;
 }
@@ -71,6 +73,10 @@ export function bindBlockDrag(view: EditorView, area: HTMLElement, onHold: (held
     if (!source) return;
     event.preventDefault();
     const { unit, photoPos } = source;
+    // 여러 블록을 골라 두고 그중 하나의 손잡이를 끌면 고른 블록이 모두 따라옵니다.
+    const { selection } = view.state;
+    const picked = selection instanceof BlockSelection && photoPos == null ? selection.units : [];
+    const units = picked.some((u) => unit.pos >= u.pos && unit.pos < u.pos + u.node.nodeSize) ? picked : [unit];
     const single = photoPos ?? (unit.node.childCount === 1 && unit.node.firstChild?.type.name === 'image' ? unit.pos + 1 : null);
     const from = single != null && photoRowState(view.state, single).count ? single : null;
     const { pointerId, clientX: startX, clientY: startY } = event;
@@ -96,7 +102,7 @@ export function bindBlockDrag(view: EditorView, area: HTMLElement, onHold: (held
       if (area.hasPointerCapture(pointerId)) area.releasePointerCapture(pointerId);
       ghost?.remove();
       line.remove();
-      area.classList.remove(s.dragging);
+      area.classList.remove(s.dragging, s.copying);
       onHold(false);
       cancel = undefined;
     };
@@ -112,7 +118,7 @@ export function bindBlockDrag(view: EditorView, area: HTMLElement, onHold: (held
       const near = x >= rect.left - 160 && x <= rect.right + 60 && x >= 0 && x < innerWidth && y >= 0 && y < innerHeight;
       const targetY = Math.min(bottom - 2, Math.max(top + 2, y));
       const beside = near && from != null ? besideAt(view, from, x, targetY) : null;
-      const drop = !beside && near && targetY >= rect.top - 40 && targetY <= rect.bottom + 40 ? dropAt(view, x, targetY, unit) : null;
+      const drop = !beside && near && targetY >= rect.top - 40 && targetY <= rect.bottom + 40 ? dropAt(view, x, targetY, units) : null;
       return { top, bottom, rect, drop, beside, near };
     };
     const update = (now: number) => {
@@ -161,7 +167,7 @@ export function bindBlockDrag(view: EditorView, area: HTMLElement, onHold: (held
         if (Math.hypot(x - startX, y - startY) < 5 && Math.abs(scrollY - startScroll) < 5) return;
         area.setPointerCapture(pointerId);
         area.classList.add(s.dragging);
-        ghost = preview(view, unit, photoPos);
+        ghost = preview(view, units, photoPos);
         document.body.append(line);
       }
       if (!frame) frame = requestAnimationFrame(update);
@@ -171,6 +177,7 @@ export function bindBlockDrag(view: EditorView, area: HTMLElement, onHold: (held
       x = e.clientX;
       y = e.clientY;
       track();
+      area.classList.toggle(s.copying, !!ghost && e.altKey && photoPos == null);
     };
     const end = (e: PointerEvent) => {
       if (e.pointerId !== pointerId) return;
@@ -186,7 +193,8 @@ export function bindBlockDrag(view: EditorView, area: HTMLElement, onHold: (held
       x = e.clientX;
       y = e.clientY;
       const { drop, beside } = measure();
-      const tr = beside?.tr ?? (drop && moveUnit(view.state, unit, drop));
+      // 노션처럼 ⌥ 를 누른 채 놓으면 옮기지 않고 복제합니다.
+      const tr = beside?.tr ?? (drop && moveUnit(view.state, units, drop, e.altKey && photoPos == null));
       if (!tr) return;
       if (!beside && from != null) clearDetachedCarousel(tr, from);
       view.dispatch(tr);

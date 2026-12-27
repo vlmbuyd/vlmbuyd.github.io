@@ -75,7 +75,7 @@ app.once('browser-window-created', (_, win) => {
 
   /* 노션처럼 쓰는 도구들과 종류별 틀. 편집기 안쪽 상태는 화면의 단추로 바꾸고 마크다운과 화면으로 확인합니다. */
   const ed = `document.querySelector('.ProseMirror').editor`;
-  const press = (key) => js(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(key)}, bubbles: true, cancelable: true }))`);
+  const press = (key, shiftKey = false) => js(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(key)}, shiftKey: ${shiftKey}, bubbles: true, cancelable: true }))`);
   const paste = (text) => js(`(() => { const d = new DataTransfer(); d.setData('text/plain', ${JSON.stringify(text)}); document.querySelector('.ProseMirror').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); })()`);
   const menuItem = async (text) => {
     const find = `[...document.querySelectorAll('[role="menu"] button')].find(b => b.innerText.trim().startsWith(${JSON.stringify(text)}) && !b.disabled)`;
@@ -202,6 +202,25 @@ app.once('browser-window-created', (_, win) => {
     await click('.ProseMirror .ed-toggle-arrow');
     await wait(`!document.querySelector('.ProseMirror .book-summary.is-open') && !document.querySelector('.ProseMirror').innerText.includes('TEST-INSIDE')`);
     step('노션처럼 토글과 들여쓰기');
+
+    // | 로 인용을 만들고, 여러 블록을 골라 함께 복제하고 지웁니다.
+    const count = (text) => `(document.querySelector('.ProseMirror').innerText.match(/${text}/g) ?? []).length`;
+    await js(`${ed}.chain().focus('end').splitBlock().run()`);
+    await wc.insertText('|');
+    await wc.insertText(' ');
+    await wc.insertText('TEST-PIPE');
+    await wait(`[...document.querySelectorAll('.ProseMirror blockquote')].some(q => q.innerText.includes('TEST-PIPE'))`);
+    await press('Enter');
+    await wc.insertText('TEST-AFTER');
+    await press('Escape');
+    await press('ArrowUp', true);
+    await wait(`document.querySelectorAll('.ProseMirror .ed-picked').length === 2`);
+    await shot('picked');
+    await js(`${ed}.commands.duplicateBlock()`);
+    await wait(`${count('TEST-PIPE')} === 2 && ${count('TEST-AFTER')} === 2`);
+    await press('Backspace');
+    await wait(`${count('TEST-PIPE')} === 1 && ${count('TEST-AFTER')} === 1`);
+    step('여러 블록을 골라 복제하고 지우기');
 
     await js(`${ed}.chain().focus('end').splitBlock().run()`);
     await wc.insertText('[[Debounce');

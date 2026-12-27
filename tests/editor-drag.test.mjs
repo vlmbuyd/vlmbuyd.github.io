@@ -44,7 +44,7 @@ test('포인터가 그대로여도 스크롤한 뒤 문단 여백과 글 끝을 
   t.after(() => { delete globalThis.HTMLElement; });
   const blocks = new Map(units.map((unit, i) => [unit.pos, new Block(i)]));
   const view = { state, dom: new Block(0), nodeDOM: pos => blocks.get(pos) };
-  const at = y => dropAt(view, 32, y, units[0]);
+  const at = y => dropAt(view, 32, y, [units[0]]);
   assert.equal(at(170).unit.node.textContent, '둘');
   assert.equal(at(170).where, 'after');
   scroll = 100;
