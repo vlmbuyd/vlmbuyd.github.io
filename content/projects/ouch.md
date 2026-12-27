@@ -25,7 +25,7 @@ order: 6
 point:
   label: 사용자를 만난 이야기
   title: 유학생을 직접 만나 만든 의료 통역 앱
-  body: 학교에 중국인 유학생이 많아, 주로 중국인 유학생을 만나 병원에서 겪은 어려움을 들었습니다. 만든 앱은 유학생들이 직접 써 보게 했습니다.
+  body: 학교에 중국인 유학생이 많아, 주로 중국인 유학생을 만나 병원에서 겪은 어려움을 들었습니다.
   photo: { src: /archive/ouch/ouch-interview.webp, alt: 회의실 탁자에 둘러앉아 각자 휴대폰으로 OUCH! 앱을 써 보는 모습, caption: 유학생들이 각자 휴대폰으로 앱을 써 보는 모습 }
 cover: /archive/ouch/ouch-home.webp
 frame: phone
