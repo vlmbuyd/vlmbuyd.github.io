@@ -4,8 +4,9 @@
  * 제출 상태는 이 브라우저의 localStorage 에만 저장합니다(src/lib/applicationNotes.ts).
  */
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
-import { listFolder, readFile, useOwner } from '@/app/maps/github';
+import { listFolder, readFile, retryConnection, useOwner } from '@/app/maps/github';
 import Choice from '@/app/studio/write/editor/Choice';
 import CompanyLogo from '@/components/CompanyLogo';
 import PencilUnderline from '@/components/PencilUnderline';
@@ -28,30 +29,27 @@ const stored = () => {
 
 export default function Portfolios() {
   const owner = useOwner();
+  const router = useRouter();
+  const outside = owner.status === 'visitor' || (owner.status === 'error' && owner.refused);
+  // 주인이 아니면 첫 화면으로 보냅니다. 방문 기록에서도 바꿔 놓아, 뒤로 가기를 눌러도 이 주소로 돌아오지 않습니다.
+  useEffect(() => {
+    if (outside) router.replace('/');
+  }, [outside, router]);
+  // 확인이 끝나기 전에는 무슨 페이지인지 알 수 있는 말을 적지 않습니다.
   // 어느 회사에 지원했는지가 방문 통계의 화면 녹화에 남지 않게 ph-no-capture 로 가립니다.
   return (
     <div className={`wrap ph-no-capture ${s.page}`}>
-      {owner.status === 'owner' ? <Shelf /> : owner.status === 'visitor' || owner.status === 'error' ? <Closed message={owner.status === 'error' ? owner.message : ''} /> : <p className={s.quiet} role="status">잠시만 기다려 주세요.</p>}
+      {owner.status === 'owner' && <Shelf />}
+      {owner.status === 'checking' && <p className={s.quiet} role="status">잠시만 기다려 주세요.</p>}
+      {owner.status === 'error' && !owner.refused && (
+        <p className={s.quiet} role="alert">
+          {owner.message}{' '}
+          <button type="button" className={s.again} onClick={() => void retryConnection()}>
+            다시 시도하기
+          </button>
+        </p>
+      )}
     </div>
-  );
-}
-
-function Closed({ message }: { message: string }) {
-  return (
-    <section className={s.closed}>
-      <h1>블로그 주인만 볼 수 있는 페이지예요</h1>
-      <p className={s.quiet} role={message ? 'alert' : undefined}>
-        {message || '주인이라면 작업실에서 GitHub 토큰을 연결한 뒤 다시 열어 주세요.'}
-      </p>
-      <p className={s.ways}>
-        <Link href="/projects/">
-          <PencilUnderline seed="closed-projects">프로젝트 보러 가기</PencilUnderline>
-        </Link>
-        <Link href="/studio/">
-          <PencilUnderline seed="closed-studio">작업실에서 토큰 연결하기</PencilUnderline>
-        </Link>
-      </p>
-    </section>
   );
 }
 
