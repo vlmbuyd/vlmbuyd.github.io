@@ -50,6 +50,29 @@
 .flow {
   margin-top: calc(var(--space-3) * -1);
 }
+/* 옆에 그림이 없는 사례. 넓은 화면에서는 문제, 해결, 결과를 나란히 놓습니다. */
+.whole {
+  grid-template-columns: minmax(0, 1fr);
+}
+.whole .side {
+  position: static;
+}
+.whole .side:empty {
+  display: none;
+}
+@media (min-width: 901px) {
+  .whole .flow {
+    margin-top: 0;
+  }
+  .whole .numbers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(28px, 4vw, 48px);
+  }
+  /* 숫자는 결과 아래에 놓습니다. */
+  .whole .numbers > :only-child {
+    grid-column: 3;
+  }
+}
 .wide {
   margin-top: var(--space-6);
 }
@@ -294,6 +317,9 @@
   .side {
     position: static;
     order: -1;
+  }
+  .whole .side {
+    order: 1;
   }
 }
 @media (max-width: 600px) {

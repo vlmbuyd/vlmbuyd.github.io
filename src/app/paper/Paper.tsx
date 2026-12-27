@@ -1,4 +1,5 @@
 /** 종이(PDF)에 놓는 조각들. 스크립트 없이 HTML 과 CSS 만으로 그려집니다. */
+import clsx from 'clsx';
 import { Fragment } from 'react';
 import CaseFlow from '@/components/cases/CaseFlow';
 import CaseMedia, { isWide } from '@/components/cases/CaseMedia';
@@ -134,7 +135,7 @@ export async function PaperCase({ project, part, no, angle, deep }: { project: s
         <h2 className={s.caseTitle}>{part.title}</h2>
         <p className={s.lead}>{lineBreaks(angle ?? part.teaser)}</p>
         {wide && <CaseMedia media={part.media[0]} paper className={s.wide} />}
-        <div className={s.cols}>
+        <div className={clsx(s.cols, side.length === 0 && s.whole)}>
           <CaseFlow steps={part.flow} className={s.flow} />
           <div className={s.side}>
             {side.map((m) => (

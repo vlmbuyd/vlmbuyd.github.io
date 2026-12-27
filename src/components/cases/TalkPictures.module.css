@@ -160,12 +160,10 @@
   display: grid;
   gap: 0.75em;
 }
-.pictures .topics .sheet,
-.pictures .linked li.sheet {
+.pictures .topics .sheet {
   padding-left: 1.35em;
 }
-.topics .sheet::after,
-.linked li.sheet::after {
+.topics .sheet::after {
   position: absolute;
   inset: 0.7em auto 0.7em 0.5em;
   width: 5px;
@@ -175,46 +173,7 @@
   filter: url(#pencil-fine);
 }
 
-/* 쌓인 문서와 이어진 문서 */
-.heap {
-  display: block;
-  width: 100%;
-  max-width: 300px;
-  overflow: visible;
-}
-.pictures .heap {
-  stroke: color-mix(in srgb, var(--graphite) 74%, transparent);
-  stroke-width: 1.1;
-}
-.leaf {
-  fill: var(--surface);
-}
-.linked {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) 34px minmax(0, 1fr);
-  align-items: stretch;
-}
-.linked > .sheet {
-  align-self: center;
-}
-.linked > svg {
-  width: 100%;
-  height: 100%;
-}
-.linked path,
-.fork path {
-  vector-effect: non-scaling-stroke;
-}
-.linked ul {
-  display: grid;
-  gap: 0.6em;
-}
-.pictures .linked li.sheet {
-  gap: 0;
-  padding-block: 0.5em;
-}
-
-/* 점 하나가 한 건이나 한 사람 */
+/* 점 하나가 한 건 */
 .dots {
   display: flex;
   flex-wrap: wrap;
@@ -231,38 +190,6 @@
   border-color: var(--dot, var(--graphite));
   background: var(--dot, var(--graphite));
 }
-.fork {
-  display: block;
-  width: 100%;
-  height: 30px;
-  margin: 6px 0 4px;
-}
-.halves {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(14px, 4cqi, 28px);
-}
-.halves .sheet {
-  --dot: var(--tint);
-  grid-template-rows: auto minmax(6.6em, 1fr) auto auto;
-  align-content: start;
-}
-.halves .dots {
-  gap: 4px;
-}
-.halves .dots i {
-  width: 10px;
-  height: 10px;
-}
-.halves .lines {
-  align-content: start;
-}
-.halves strong {
-  font-size: 1.25em;
-  font-weight: 650;
-  letter-spacing: -0.03em;
-}
-
 /* 같은 회의를 정리한 두 형식과 고른 건수 */
 /* 점의 높이를 맞춰, 문서 길이가 아니라 고른 건수를 견주게 합니다. */
 .formats {
@@ -303,59 +230,6 @@
   }
 }
 
-/* 판단한 차례 */
-.steps {
-  display: grid;
-}
-.pictures .steps li {
-  position: relative;
-  display: grid;
-  gap: 0.1em;
-  padding: 0 0 1.35em 1.9em;
-  line-height: 1.6;
-}
-.steps li::before {
-  position: absolute;
-  top: 0.42em;
-  left: 0;
-  box-sizing: border-box;
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--graphite);
-  border-radius: 50% 46% 52% 48%;
-  content: '';
-}
-.steps li:not(:last-child)::after {
-  position: absolute;
-  top: calc(0.42em + 17px);
-  bottom: 0;
-  left: 5px;
-  width: 2px;
-  border-radius: 2px;
-  content: '';
-  background: color-mix(in srgb, var(--graphite) 45%, transparent);
-  filter: url(#pencil-fine);
-}
-.pictures .steps li:last-child {
-  padding-bottom: 0;
-}
-.steps b {
-  font-weight: 650;
-}
-.steps span {
-  color: var(--text-2);
-}
-.steps [data-mark]::before {
-  border-color: var(--accent);
-  background: var(--accent);
-}
-.steps [data-mark] b {
-  color: var(--accent-strong);
-}
-.steps [data-mark] span {
-  color: var(--text);
-}
-
 /* 안내 창의 전과 후 */
 .buttons {
   display: flex;
@@ -392,63 +266,11 @@
   stroke-width: 2.2;
 }
 
-/* 두 숫자로 견주기 */
-.counts {
-  display: grid;
-  gap: 1.8em;
-}
-.counts > [data-mark='pick'] {
-  --dot: var(--accent);
-}
-.counts [data-mark='pick'] .name strong {
-  color: var(--accent-strong);
-}
-.counts dl {
-  display: grid;
-  gap: 0.7em;
-}
-.counts dl > div {
-  display: grid;
-  grid-template-columns: 1.6em minmax(0, 1fr);
-  align-items: baseline;
-}
-.counts dt {
-  color: var(--text-2);
-}
-.counts dd {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.3em 0.9em;
-}
-.counts dd strong {
-  font-weight: 650;
-  white-space: nowrap;
-}
-.pictures .counts .note {
-  margin-top: 0.7em;
-}
-
 /* 종이(PDF) */
 .paper {
   gap: 5mm 8mm;
   padding: 1.5mm 0 1mm;
   font-size: 8.6pt;
-}
-.paper :is([data-kind='pile'], [data-kind='steps']) {
-  grid-column: 1 / -1;
-}
-/* 판단한 차례는 옆으로 놓아, 이야기 하나가 한 쪽에 담기게 합니다. */
-.paper .steps {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5mm;
-}
-.pictures.paper .steps li {
-  align-content: start;
-  padding: 0 0 0 1.6em;
-}
-.paper .steps li::after {
-  display: none;
 }
 .paper [data-kind='notices'] .two {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -467,10 +289,6 @@
   width: 2.3mm;
   height: 2.3mm;
 }
-.paper .heap {
-  max-width: 52mm;
-}
-
 @media (max-width: 860px) {
   .pictures:not(.paper) {
     grid-template-columns: minmax(0, 1fr);

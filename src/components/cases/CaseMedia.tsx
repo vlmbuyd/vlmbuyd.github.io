@@ -5,14 +5,16 @@ import { vars } from '@/lib/css';
 import { sketchSvg } from '@ds/visuals/sketch';
 import type { PartMedia } from '@/lib/content';
 import { photoSize } from '@/lib/markdown';
+import WorkflowMap from './WorkflowMap';
 import s from './CaseMedia.module.css';
 
 type Media = PartMedia;
 
 /** 흐름도처럼 가로로 긴 그림은 옆 칸에 두면 글자를 읽을 수 없어, 위에 넓게 놓습니다. */
-export function isWide({ src }: Media) {
+export function isWide({ src, diagram }: Media) {
+  if (diagram) return true;
   const { width, height } = src ? photoSize(src) : {};
-  return !!width && !!height && width / height > 2;
+  return !!width && !!height && width / height > 2.5;
 }
 
 /** 단계마다 앞(회색)과 뒤(포인트 색)를 한 줄씩 견줍니다. 숫자를 모두 적어 막대를 못 봐도 표로 읽힙니다. */
@@ -55,12 +57,14 @@ function Compare({ data, title }: { data: NonNullable<Media['compare']>; title: 
 }
 
 export default function CaseMedia({ media, field, paper, className }: { media: Media; field?: string; paper?: boolean; className?: string }) {
-  const { src, alt = '', compare, caption, spec } = media;
+  const { alt = '', compare, caption, spec, diagram } = media;
+  const src = diagram ? undefined : media.src;
   const video = src?.endsWith('.mp4');
   const still = video ? src!.replace(/\.mp4$/, '.webp') : src;
   return (
     <figure className={clsx(s.media, className)}>
       {spec && <div className={s.sketch} dangerouslySetInnerHTML={{ __html: sketchSvg(spec) }} />}
+      {diagram && <WorkflowMap alt={alt} paper={paper} />}
       {compare && <Compare data={compare} title={caption} />}
       {src && video && !paper && <Screen src={src} alt={alt} className={s.screen} />}
       {src && (!video || paper) && (

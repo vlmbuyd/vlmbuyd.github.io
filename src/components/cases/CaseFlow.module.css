@@ -98,6 +98,22 @@
   stroke-linejoin: round;
   filter: url(#pencil);
 }
+@media screen and (min-width: 901px) {
+  .row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(28px, 4vw, 48px);
+  }
+  .row .step {
+    display: block;
+    padding: 0;
+  }
+  .row .step + .step::before {
+    content: none;
+  }
+  .row dt {
+    margin-bottom: 0.4em;
+  }
+}
 @media screen and (max-width: 600px) {
   .step {
     grid-template-columns: minmax(0, 1fr);

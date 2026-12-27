@@ -69,66 +69,6 @@ function Papers({ p }: { p: Of<'papers'> }) {
   );
 }
 
-/** 낱장 하나는 14 x 18. 줄마다 열두 장까지 놓고, 손으로 흩어 놓은 듯 조금씩 비틉니다. */
-function Heap({ count }: { count: number }) {
-  const r = rng(`heap:${count}`);
-  const cols = 9;
-  const rows = Math.ceil(count / cols);
-  return (
-    <svg className={s.heap} viewBox={`0 0 ${cols * 24 + 8} ${rows * 29 + 6}`}>
-      <g filter="url(#pencil-fine)">
-        {Array.from({ length: count }, (_, i) => {
-          const x = 8 + (i % cols) * 24 + (r() - 0.5) * 6;
-          const y = 6 + Math.floor(i / cols) * 29 + (r() - 0.5) * 5;
-          return (
-            <g key={i} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((r() - 0.5) * 22).toFixed(1)} 8 10)`}>
-              <path className={s.leaf} d="M0 0L16 0.4L15.7 20.6L0.3 20Z" />
-              <path d="M3.4 5.6L12.4 5.8M3.4 9.6L11.6 9.8M3.4 13.6L8.6 13.7" />
-            </g>
-          );
-        })}
-      </g>
-    </svg>
-  );
-}
-
-function Pile({ p }: { p: Of<'pile'> }) {
-  const n = p.after.items.length;
-  return (
-    <div className={s.two}>
-      <div>
-        <Name>{p.before.name}</Name>
-        <Heap count={p.before.count} />
-        <p className={s.note}>{p.before.note}</p>
-      </div>
-      <div>
-        <Name>{p.after.name}</Name>
-        <div className={s.linked}>
-          <div className={s.sheet}>
-            <b>{p.after.root}</b>
-            <Lines count={6} seed="root" />
-          </div>
-          <svg viewBox="0 0 60 120" preserveAspectRatio="none">
-            {p.after.items.map((_, i) => {
-              const y = (120 / n) * (i + 0.5);
-              return <path key={i} d={`M2 60C26 ${60 + i} 30 ${y.toFixed(1)} 58 ${y.toFixed(1)}`} />;
-            })}
-          </svg>
-          <ul>
-            {p.after.items.map((x, i) => (
-              <li key={i} className={s.sheet} style={tint(i + 1)}>
-                <b>{x}</b>
-                <Lines count={1} seed={`item${i}`} />
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className={s.note}>{p.after.note}</p>
-      </div>
-    </div>
-  );
-}
-
 function Dots({ total, on = total }: { total: number; on?: number }) {
   return (
     <span className={s.dots}>
@@ -136,32 +76,6 @@ function Dots({ total, on = total }: { total: number; on?: number }) {
         <i key={i} data-on={i < on || undefined} />
       ))}
     </span>
-  );
-}
-
-function Split({ p }: { p: Of<'split'> }) {
-  const total = p.groups.reduce((sum, g) => sum + g.count, 0);
-  return (
-    <>
-      <div className={s.all}>
-        <Name>{p.all}</Name>
-        <Dots total={total} />
-      </div>
-      <svg className={s.fork} viewBox="0 0 200 34" preserveAspectRatio="none">
-        <path d="M100 2C99 18 52 10 50 31M100 2C101 18 148 10 150 31" />
-      </svg>
-      <div className={s.halves}>
-        {p.groups.map((g, i) => (
-          <div key={g.name} className={s.sheet} style={tint(i + 1)}>
-            <b>{g.name}</b>
-            <Lines count={g.lines} seed={g.name} />
-            <strong>{g.count}개</strong>
-            <Dots total={g.count} />
-          </div>
-        ))}
-      </div>
-      <p className={s.note}>{p.note}</p>
-    </>
   );
 }
 
@@ -189,19 +103,6 @@ function Formats({ p }: { p: Of<'formats'> }) {
       </div>
       <p className={s.note}>{p.note}</p>
     </>
-  );
-}
-
-function Steps({ p }: { p: Of<'steps'> }) {
-  return (
-    <ol className={s.steps}>
-      {p.steps.map((x) => (
-        <li key={x.by} data-mark={x.mark || undefined}>
-          <b>{x.by}</b>
-          <span>{x.text}</span>
-        </li>
-      ))}
-    </ol>
   );
 }
 
@@ -239,55 +140,20 @@ function Notices({ p }: { p: Of<'notices'> }) {
   );
 }
 
-function Counts({ p }: { p: Of<'counts'> }) {
-  return (
-    <div className={s.counts}>
-      {p.items.map((x) => (
-        <div key={x.name} data-mark={x.mark}>
-          <Name>{x.name}</Name>
-          <dl>
-            {[
-              { at: '전', ...x.before },
-              { at: '후', ...x.after },
-            ].map((v) => (
-              <div key={v.at}>
-                <dt>{v.at}</dt>
-                <dd>
-                  <Dots total={v.total} on={v.on} />
-                  <strong>{v.label}</strong>
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className={s.note}>{x.note}</p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function Drawing({ p }: { p: Exclude<Picture, { kind: 'screen' }> }) {
   switch (p.kind) {
     case 'papers':
       return <Papers p={p} />;
-    case 'pile':
-      return <Pile p={p} />;
-    case 'split':
-      return <Split p={p} />;
     case 'formats':
       return <Formats p={p} />;
-    case 'steps':
-      return <Steps p={p} />;
     case 'notices':
       return <Notices p={p} />;
-    case 'counts':
-      return <Counts p={p} />;
   }
 }
 
-/** paper 는 PDF 용. 앞쪽에 이미 실은 실제 화면과, 글에 숫자로 적힌 표본 나누기는 종이에서 덜어 냅니다. */
+/** paper 는 PDF 용. 앞쪽에 이미 실은 실제 화면은 종이에서 덜어 냅니다. */
 export default function TalkPictures({ pictures, paper }: { pictures: Picture[]; paper?: boolean }) {
-  const shown = paper ? pictures.filter((p) => p.kind !== 'screen' && p.kind !== 'split') : pictures;
+  const shown = paper ? pictures.filter((p) => p.kind !== 'screen') : pictures;
   if (shown.length === 0) return null;
   return (
     <div className={clsx(s.pictures, paper && s.paper)}>

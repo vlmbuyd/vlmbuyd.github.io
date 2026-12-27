@@ -319,6 +319,13 @@
   gap: 9mm;
   margin-top: 4mm;
 }
+.whole {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3mm;
+}
+.side:empty {
+  display: none;
+}
 .flow {
   align-content: start;
   font-size: 9.5pt;

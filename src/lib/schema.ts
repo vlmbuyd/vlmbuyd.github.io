@@ -110,6 +110,8 @@ const caseMedia = z.object({
   caption: z.string().optional(),
   /** 본문의 ```sketch 그림을 그대로 가져옵니다. 그 그림의 caption 을 적습니다. 그림을 두 번 적지 않으려는 자리입니다. */
   sketch: z.string().optional(),
+  /** 여러 단계와 도구가 얽힌 흐름은 화면 색과 폭에 맞춰 코드로 그립니다. src 에는 긴 글과 공유에 쓰는 같은 그림을 적습니다. */
+  diagram: z.enum(['workflow']).optional(),
   /** 그림 대신 앞뒤 비율을 단계마다 견주는 막대. 숫자는 백분율입니다. */
   compare: z
     .object({ before: z.string(), after: z.string(), rows: z.array(z.object({ label: z.string(), before: z.number(), after: z.number() })) })
@@ -138,7 +140,6 @@ const flowStep = z.object({
  */
 const pictureBase = { title: z.string(), alt: z.string(), caption: z.string().optional(), example: z.boolean().default(false) };
 const lineOf = z.object({ time: z.string(), text: z.string(), /** 이 이야기에서 나온 주제별 문서의 차례(1부터) */ topic: z.number().int().positive().optional() });
-const people = z.object({ label: z.string(), total: z.number().int().positive(), on: z.number().int().nonnegative() });
 const talkPicture = z.discriminatedUnion('kind', [
   /** 같은 회의를 회의록 한 장과 주제별 문서 여러 장으로 나란히 */
   z.object({
@@ -147,21 +148,6 @@ const talkPicture = z.discriminatedUnion('kind', [
     whole: z.object({ name: z.string(), note: z.string(), title: z.string(), lines: z.array(lineOf) }),
     topics: z.object({ name: z.string(), note: z.string(), items: z.array(z.object({ title: z.string(), text: z.string() })) }),
   }),
-  /** 문서만 쌓인 모습에서 한 장에 이어진 모습으로 */
-  z.object({
-    ...pictureBase,
-    kind: z.literal('pile'),
-    before: z.object({ name: z.string(), count: z.number().int().positive(), note: z.string() }),
-    after: z.object({ name: z.string(), root: z.string(), items: z.array(z.string()), note: z.string() }),
-  }),
-  /** 표본을 둘로 나누면 한쪽이 얼마나 작은지 점으로 */
-  z.object({
-    ...pictureBase,
-    kind: z.literal('split'),
-    all: z.string(),
-    groups: z.array(z.object({ name: z.string(), count: z.number().int().positive(), /** 문서 한 장에 그을 줄 수 */ lines: z.number().int().positive() })).length(2),
-    note: z.string(),
-  }),
   /** 같은 내용을 두 형식으로 정리하고, 고른 건수를 점으로. 어느 쪽도 이긴 것처럼 보이지 않게 같은 색으로 그립니다. */
   z.object({
     ...pictureBase,
@@ -169,19 +155,11 @@ const talkPicture = z.discriminatedUnion('kind', [
     items: z.array(z.object({ name: z.string(), note: z.string(), parts: z.array(z.object({ head: z.string(), text: z.string() })), count: z.number().int().positive(), label: z.string() })).length(2),
     note: z.string(),
   }),
-  /** 무엇을 보고 어떻게 정했는지 한 걸음씩. mark 는 이 그림에서 가장 먼저 볼 한 걸음 */
-  z.object({ ...pictureBase, kind: z.literal('steps'), steps: z.array(z.object({ by: z.string(), text: z.string(), mark: z.boolean().default(false) })).min(2) }),
   /** 안내 창의 전과 후. loop 는 단추를 누르면 되풀이되는 일 */
   z.object({
     ...pictureBase,
     kind: z.literal('notices'),
     items: z.array(z.object({ name: z.string(), title: z.string(), text: z.string(), buttons: z.array(z.string()).default([]), loop: z.string().optional(), note: z.string() })).length(2),
-  }),
-  /** 같은 변화를 두 숫자로 견주기. 점 하나가 한 건이나 한 사람입니다. */
-  z.object({
-    ...pictureBase,
-    kind: z.literal('counts'),
-    items: z.array(z.object({ name: z.string(), before: people, after: people, note: z.string(), mark: z.enum(['pick', 'drop']) })).length(2),
   }),
   /** 실제 화면 */
   z.object({ ...pictureBase, kind: z.literal('screen'), src: z.string() }),

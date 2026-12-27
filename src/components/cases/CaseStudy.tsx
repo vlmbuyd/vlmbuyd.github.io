@@ -120,6 +120,9 @@ export default function CaseStudy({ project, part, no, id = caseId(no), angle, a
   const media = part.media.map((m, k) => (
     <CaseMedia key={m.caption} media={m} field={field && `${field}.${k ? `pictures.${k - 1}` : 'media'}`} className={clsx((m.compare || m.spec) && s.plain, wide && !k && s.wide)} />
   ));
+  // 옆에 둘 그림이 없으면 빈 칸을 남기지 않고 글이 전체 폭을 씁니다.
+  const beside = rest.length === 0 ? media.slice(wide ? 1 : 0) : wide ? [] : media.slice(0, 1);
+  const aside = beside.length > 0 && beside;
   return (
     <section id={id} className={s.case} aria-labelledby={`${id}-title`}>
       <header className={s.head}>
@@ -135,10 +138,10 @@ export default function CaseStudy({ project, part, no, id = caseId(no), angle, a
         </p>
       </header>
       {wide && media[0]}
-      <div className={s.body}>
-        <CaseFlow steps={core} field={field} className={s.flow} />
+      <div className={clsx(s.body, !aside && s.whole)}>
+        <CaseFlow steps={core} field={field} row={!aside && rest.length > 0} className={s.flow} />
         <div className={s.side}>
-          {rest.length === 0 ? media.slice(wide ? 1 : 0) : !wide && media[0]}
+          {aside}
           {part.numbers.length > 0 && (
             <dl className={s.numbers}>
               {part.numbers.map((n) => (
