@@ -1,5 +1,5 @@
 import copy from '@/data/page-copy.json';
-import { SITE } from '@/data/site';
+import { ME, SITE } from '@/data/site';
 import { lineBreaks } from '../Lines';
 import SocialLinks from '../SocialLinks';
 import Room from './Room';
@@ -16,7 +16,7 @@ export default function Hero() {
       <Room />
       <div className={`wrap ${s.hello}`}>
         <figure className={s.photo}>
-          <img width="960" height="1200" alt="창가에서 삼색 고양이와 나란히 앉은 김예안" src="/photos/yean-and-cat.webp" />
+          <img {...ME} />
         </figure>
         <div className={s.words}>
           <p className={s.hi} data-page-field="인사">{lineBreaks(home['인사'])}</p>

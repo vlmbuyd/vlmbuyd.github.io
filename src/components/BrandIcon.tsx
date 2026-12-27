@@ -1,12 +1,12 @@
 /**
- * 연락처 아이콘. GitHub, velog, LinkedIn, 메일.
+ * 연락처 아이콘. GitHub, velog, LinkedIn, 메일, 이 블로그.
  * 사이트의 다른 그림처럼 연필로 그린 선 위에 색연필로 칠한 면을 살짝 어긋나게 깔았습니다.
  * 테두리 선 색은 currentColor 를 따르고, 안쪽 기호는 칠한 색을 짙게 누른 같은 계열의 색으로 그립니다.
  * 어두운 화면에서 밝은 테두리 선이 밝은 색연필 면 위로 지나가면 기호가 묻히기 때문입니다.
  */
 import { PENCILS } from '@ds/tokens';
 
-export type BrandId = 'github' | 'velog' | 'linkedin' | 'email';
+export type BrandId = 'github' | 'velog' | 'linkedin' | 'email' | 'blog';
 
 type Mark = { fill: string; tint: string; ink: string; lines: { d: string; w?: number }[]; shapes?: { d: string; transform?: string }[] };
 
@@ -16,6 +16,8 @@ const octocat =
 
 const ring = 'M24 5.4 C34.6 5.2 42.8 13.4 42.6 24 C42.4 34.6 34.4 42.6 24 42.6 C13.4 42.8 5.4 34.6 5.4 24 C5.2 13.6 13.6 5.6 24 5.4 Z';
 const box = 'M9 9.5 Q9 7 12 7 L36 6.6 Q40.5 6.8 40.6 11 L41 37 Q41 41 37 41.2 L12 41 Q7.6 41 7.8 37 Z';
+/** 이 블로그. 고리 두른 작은 행성 */
+const planet = 'M24 11 C31.4 10.8 37.2 16.6 37 24 C36.8 31.4 31.4 37 24 37 C16.6 37.2 11 31.4 11 24 C10.8 16.8 16.6 11.2 24 11 Z';
 const envelope = 'M6.6 13 L41.4 12.2 L41 36.4 L7 37.2 Z';
 
 // lines 의 첫 줄은 테두리, 나머지는 안쪽 기호입니다.
@@ -46,6 +48,12 @@ const MARKS: Record<BrandId, Mark> = {
       { d: 'M16.4 15.6 L16.5 16.9', w: 2 },
       { d: 'M22.4 33.4 L22.6 22.4 M22.6 26.6 Q24.4 21.8 28.4 22 Q32.4 22.2 32.2 27.4 L32.4 33.4', w: 1.35 },
     ],
+  },
+  blog: {
+    tint: PENCILS.lavender,
+    ink: '#4A3B78',
+    fill: planet,
+    lines: [{ d: planet }, { d: 'M12.6 29.6 C4.6 34.6 4.4 38.2 12.8 36 C22 33.6 34.6 26 41 19.6 C46.4 14 43.6 11.6 35 15.8', w: 1.2 }],
   },
   email: {
     tint: PENCILS.ochre,

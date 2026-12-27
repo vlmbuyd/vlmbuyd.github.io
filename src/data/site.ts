@@ -27,6 +27,9 @@ export const SITE = {
   },
 };
 
+/** 자기소개 곁에 놓는 내 사진. 처음 화면과 지원 포트폴리오가 함께 씁니다. */
+export const ME = { src: '/photos/yean-and-cat.webp', width: 960, height: 1200, alt: '창가에서 삼색 고양이와 나란히 앉은 김예안' };
+
 export const DEFAULT_OPEN_GRAPH = {
   type: 'website' as const,
   siteName: SITE.title,

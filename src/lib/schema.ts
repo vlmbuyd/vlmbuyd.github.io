@@ -116,8 +116,8 @@ const caseMedia = z.object({
 
 /**
  * 문제에서 결과까지 생각이 흘러간 순서 한 줄.
- * step 은 문제, 원인, 판단, 가설, 감수한 것, 결과처럼 짧은 이름표입니다.
- * 견준 것이 여럿이면 text 대신 options 에 적고, 고른 것은 mark: pick, 버린 것은 mark: drop 으로 표시합니다.
+ * step 은 문제, 원인, 판단, 가설, 단점, 결과처럼 짧은 이름표입니다.
+ * 비교한 방법이 여럿이면 text 대신 options 에 적고, 고른 것은 mark: pick, 버린 것은 mark: drop 으로 표시합니다.
  * 까닭은 why 한 문장으로 적거나, 얻는 것(gain)과 잃는 것(cost)으로 나눠 적습니다.
  */
 const flowOption = z
@@ -130,7 +130,7 @@ const flowStep = z.object({
 }).refine((f) => !!f.text !== f.options.length > 0, 'text 와 options 가운데 하나만 적어 주세요.');
 
 /**
- * 회의나 코드 리뷰에서 대안을 견주고 정한 기록 하나. 접혀 있을 때는 lead 와 숫자만, 펼치면 견준 것과 실제로 한 말이 보입니다.
+ * 회의나 코드 리뷰에서 여러 방법을 비교하고 결정한 기록 하나. 접혀 있을 때는 lead 와 숫자만, 펼치면 비교한 방법과 실제로 한 말이 보입니다.
  * 원문(quote)은 글쓴이의 말만 싣고, 팀원의 말은 이름 없이 역할(who)과 요약(gist)으로만 적습니다.
  */
 const talk = z.object({
@@ -138,12 +138,12 @@ const talk = z.object({
   id: z.string().regex(/^[a-z][a-z0-9-]*$/),
   /** 제품 판단, 기술 토론처럼 묶음의 이름 */
   kind: z.string(),
-  /** 이 기록이 보여 주는 역량 한 줄 */
+  /** 무엇에 관한 결정인지 한 줄 */
   proves: z.string(),
   title: z.string(),
   lead: z.string(),
   numbers: z.array(z.object({ value: z.string(), label: z.string() })).min(1).max(2),
-  /** 쟁점, 견준 것, 정한 것, 그 뒤 */
+  /** 고민, 비교한 방법, 결정, 이후 */
   flow: z.array(flowStep).min(3),
   said: z
     .array(
@@ -262,8 +262,18 @@ export const applicationSchema = z.object({
   /** 채용 공고 주소 */
   jd: z.string().url().optional(),
   headline: z.string(),
-  /** 이력서의 소개와 같은 말로 적습니다. */
-  intro: z.array(z.object({ title: z.string(), body: z.string() })).min(1),
+  /** 맨 위에 놓는 연필 그림. 낙서 이름과 색연필 색으로 고릅니다. 회사 로고나 마스코트는 그리지 않습니다. */
+  art: z.object({ motif: z.string(), color: z.string().optional() }).optional(),
+  /** 이력서의 소개와 같은 말로 적습니다. links 에는 그 말을 바로 확인할 수 있는 글(href)이나 아래 사례(case)를 둡니다. */
+  intro: z
+    .array(
+      z.object({
+        title: z.string(),
+        body: z.string(),
+        links: z.array(z.union([z.object({ label: z.string(), href: z.string() }).strict(), z.object({ label: z.string(), case: caseRef }).strict()])).default([]),
+      }),
+    )
+    .min(1),
   /** 공고가 찾는 사람(want 는 공고 문장 그대로)과 그에 답하는 경험. cases 는 아래 사례의 ref 입니다. */
   fit: z.array(z.object({ want: z.string(), answer: z.string(), cases: z.array(z.string()).default([]) })).default([]),
   cases: z
@@ -279,12 +289,16 @@ export const applicationSchema = z.object({
     .min(1),
   /** 함께 보여 줄 논의 기록. 프로젝트/기록 이름으로 적습니다. 예: knot/ab-test */
   talks: z.array(z.string().regex(/^[a-z0-9-]+\/[a-z][a-z0-9-]*$/)).default([]),
+  /** more 묶음의 제목. 비우면 "다른 프로젝트"로 나옵니다. */
+  moreTitle: z.string().default('다른 프로젝트'),
   /** 사례로 풀지 않고 짧게 소개할 프로젝트. ref 는 content/projects 의 파일 이름입니다. */
   more: z
     .array(z.object({ ref: z.string(), title: z.string(), points: z.array(z.string()).min(1), numbers: z.array(z.object({ value: z.string(), label: z.string() })).max(3).default([]) }))
     .default([]),
-  /** 발표와 글처럼 바깥에 나눈 것 */
-  shares: z.array(z.object({ title: z.string(), body: z.string(), links: z.array(z.object({ label: z.string(), href: z.string() })).default([]) })).default([]),
+  /** 발표와 글. 카드 한 장씩으로 놓입니다. 블로그 글이면 그림을 글에서 가져오므로 art 와 kind 를 비워 둡니다. */
+  shares: z
+    .array(z.object({ title: z.string(), body: z.string(), href: z.string(), kind: z.string().optional(), art: z.object({ motif: z.string(), color: z.string().optional() }).optional() }))
+    .default([]),
 });
 
 const link = z.object({ label: z.string(), href: z.string() });

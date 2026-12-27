@@ -1,11 +1,17 @@
 /** 종이(PDF)에 놓는 조각들. 스크립트 없이 HTML 과 CSS 만으로 그려집니다. */
+import { Fragment } from 'react';
 import CaseFlow from '@/components/cases/CaseFlow';
 import CaseMedia, { isWide } from '@/components/cases/CaseMedia';
+import { readCards, shareCards, type ReadCard } from '@/components/cases/ReadCards';
+import BrandIcon from '@/components/BrandIcon';
+import Doodle from '@/components/Doodle';
 import { lineBreaks } from '@/components/Lines';
-import { SITE } from '@/data/site';
-import type { ResolvedCase, resolveApplication } from '@/lib/applications';
+import Thumbnail from '@/components/Thumbnail';
+import { ME, SITE } from '@/data/site';
+import { applicationArt, phrases, type ResolvedCase, type resolveApplication } from '@/lib/applications';
+import { vars } from '@/lib/css';
 import { talkGroups } from '@/components/cases/Talks';
-import { makePostFinder, type Application, type PartQuestion, type Project, type ProjectPart, type ProjectTalk } from '@/lib/content';
+import type { Application, PartQuestion, Project, ProjectPart, ProjectTalk } from '@/lib/content';
 import { photoSize, renderMarkdown } from '@/lib/markdown';
 import s from './paper.module.css';
 
@@ -34,7 +40,7 @@ export function Facts({ project: { data: d } }: { project: Project }) {
   const rows = [
     ['맡은 일', d.role],
     ['기간', d.period],
-    ['함께한 사람', d.team],
+    ['팀 구성', d.team],
     ['기술', d.stack.join(', ')],
   ].filter((r): r is [string, string] => !!r[1]);
   return (
@@ -63,8 +69,10 @@ export function Demos({ project }: { project: Project }) {
           <li key={f.title}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={src} alt={f.alt ?? f.title} {...photoSize(src)} />
-            <strong>{f.title}</strong>
-            <p>{lineBreaks(f.body)}</p>
+            <div>
+              <strong>{f.title}</strong>
+              <p>{lineBreaks(f.body)}</p>
+            </div>
           </li>
         );
       })}
@@ -90,8 +98,26 @@ export function CaseList({ items }: { items: { no: string; part: ProjectPart }[]
   );
 }
 
+/** 글과 발표로 가는 카드. 종이에서는 낙서와 제목, 한 줄 설명만 두 장씩 놓습니다. */
+export function Cards({ cards }: { cards: ReadCard[] }) {
+  if (cards.length === 0) return null;
+  return (
+    <ul className={s.cards}>
+      {cards.map((c) => (
+        <li key={c.href} style={vars({ '--tint': c.art.bg })}>
+          <Doodle name={c.art.motif} tint={c.art.bg} paper="white" weight={5} className={s.cardArt} />
+          <div>
+            <small>{c.kind}</small>
+            <a href={/^https?:/.test(c.href) ? c.href : SITE.url + encodeURI(c.href)}>{c.title}</a>
+            {c.desc && <p>{c.desc}</p>}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export async function PaperCase({ project, part, no, angle, deep }: { project: string; part: ProjectPart; no: string; angle?: string; deep: PartQuestion[] }) {
-  const postOf = makePostFinder();
   const url = `${SITE.url}/projects/${project}/${part.slug}/`;
   const { media } = part;
   const wide = media && isWide(media);
@@ -127,28 +153,23 @@ export async function PaperCase({ project, part, no, angle, deep }: { project: s
         </section>
       ))}
       <div className={s.refs}>
-        <strong>더 확인하기</strong>
-        <a href={url}>이 사례를 처음부터 끝까지 읽기</a>
-        {part.reads.map((r) => (
-          <a key={r.href} href={/^https?:/.test(r.href) ? r.href : SITE.url + encodeURI(r.href)}>
-            {(r.type === 'blog' && postOf(r.href)?.data.title) || r.label}
-          </a>
-        ))}
+        <Cards cards={readCards(part.reads)} />
+        <p>
+          <a href={url}>이 사례를 웹에서 처음부터 끝까지 읽기</a>
+        </p>
       </div>
     </section>
   );
 }
 
-/** 논의 기록. 종이에는 견준 것과, 그때 한 말 가운데 하나만 싣습니다. 나머지 대화는 웹에서 펼쳐 봅니다. */
-export function PaperTalks({ talks, path }: { talks: ProjectTalk[]; path: string }) {
+/** 고민하고 결정한 기록. 종이에는 비교한 방법과 결정만 싣습니다. */
+export function PaperTalks({ talks }: { talks: ProjectTalk[] }) {
   if (talks.length === 0) return null;
   return (
     <section className={s.sheet}>
-      <h2 className={s.caseTitle}>대안을 견주고 이렇게 정했습니다</h2>
-      <WebLink path={path}>웹에서는 주고받은 말을 차례대로 펼쳐 볼 수 있습니다.</WebLink>
+      <h2 className={s.caseTitle}>팀에서 고민하고 이렇게 결정했습니다</h2>
       {talkGroups(talks).flatMap((g) =>
         g.items.map((t) => {
-          const said = t.said.find((x) => 'quote' in x && x.print);
           return (
             <section key={t.id} className={s.talk}>
               <p className={s.meta}>
@@ -156,25 +177,14 @@ export function PaperTalks({ talks, path }: { talks: ProjectTalk[]; path: string
               </p>
               <h3>{t.title}</h3>
               <CaseFlow steps={t.flow} className={s.flow} />
-              <div className={s.talkEnd}>
-                {said && 'quote' in said && (
-                  <blockquote className={s.quote}>
-                    “{said.quote}”
-                    <footer>
-                      {t.source.href ? <a href={t.source.href}>{t.source.label}</a> : t.source.label}
-                      {said.at && `, ${said.at}`}
-                    </footer>
-                  </blockquote>
-                )}
-                <dl className={s.numbers}>
-                  {t.numbers.map((n) => (
-                    <div key={n.label}>
-                      <dt>{n.label}</dt>
-                      <dd>{n.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
+              <dl className={s.numbers}>
+                {t.numbers.map((n) => (
+                  <div key={n.label}>
+                    <dt>{n.label}</dt>
+                    <dd>{n.value}</dd>
+                  </div>
+                ))}
+              </dl>
             </section>
           );
         }),
@@ -186,29 +196,70 @@ export function PaperTalks({ talks, path }: { talks: ProjectTalk[]; path: string
 export function ApplicationCover({ app, fit, cases, path }: { app: Application; fit: Resolved['fit']; cases: ResolvedCase[]; path: string }) {
   const d = app.data;
   const { github, linkedin, email } = SITE.links;
+  const art = applicationArt(app);
+  const contacts = [
+    { id: 'blog', href: SITE.url, text: SITE.url.replace('https://', '') },
+    { id: 'github', href: github, text: github.replace('https://', '') },
+    { id: 'linkedin', href: linkedin, text: 'LinkedIn' },
+    { id: 'email', href: `mailto:${email}`, text: email },
+  ] as const;
   return (
     <header className={s.cover}>
-      <p className={s.who}>
-        <strong>{SITE.name}</strong> {d.company ? `${d.company} ${d.position ?? ''} 지원` : SITE.role}
-      </p>
-      <h1 className={s.headline}>{d.headline}</h1>
-      <p className={s.contacts}>
-        <a href={`mailto:${email}`}>{email}</a>
-        <a href={github}>{github.replace('https://', '')}</a>
-        <a href={linkedin}>LinkedIn</a>
-      </p>
-      <WebLink path={path}>이 PDF의 웹 페이지입니다. 화면이 움직이고, 질문을 눌러 더 자세히 볼 수 있습니다.</WebLink>
-      <ul className={s.intro}>
-        {d.intro.map((x) => (
-          <li key={x.title}>
-            <strong>{x.title}</strong>
-            <p>{x.body}</p>
+      <div className={s.top}>
+        <div>
+          <p className={s.who}>
+            <strong>{SITE.name}</strong> {d.company ? `${d.company} ${d.position ?? ''} 지원` : SITE.role}
+          </p>
+          <h1 className={s.headline}>
+            {phrases(d.headline).map((x) => (
+              <Fragment key={x}>
+                <span>{x}</span>{' '}
+              </Fragment>
+            ))}
+          </h1>
+        </div>
+        {art && <Thumbnail art={art} bare shape="square" boil="none" className={s.art} />}
+      </div>
+      <ul className={s.contacts}>
+        {contacts.map((c) => (
+          <li key={c.id}>
+            <BrandIcon id={c.id} size={17} />
+            <a href={c.href}>{c.text}</a>
           </li>
         ))}
       </ul>
-      {fit.length > 0 ? (
-        <>
-          <h2 className={s.h2}>찾으시는 분과 제 경험</h2>
+      <div className={s.me}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img {...ME} />
+        <ul className={s.intro}>
+          {d.intro.map((x) => (
+            <li key={x.title}>
+              <strong>{x.title}</strong>
+              <p>{lineBreaks(x.body)}</p>
+              {x.links.length > 0 && (
+                <p className={s.proofs}>
+                  {x.links.map((l) => {
+                    const href = 'case' in l ? `#paper-${cases.find((c) => c.ref === l.case)!.no}` : /^https?:/.test(l.href) ? l.href : SITE.url + encodeURI(l.href);
+                    return (
+                      <a key={href} href={href}>
+                        {l.label}
+                      </a>
+                    );
+                  })}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <WebLink path={path}>웹에서 보면 화면이 움직이고, 질문을 눌러 자세한 답을 읽을 수 있습니다.</WebLink>
+      <section className={s.keep}>
+        <h2 className={s.h2}>이런 문제를 풀었습니다</h2>
+        <CaseList items={cases} />
+      </section>
+      {fit.length > 0 && (
+        <section className={s.sheet}>
+          <h2 className={s.h2}>공고에 맞는 제 경험</h2>
           <dl className={s.fit}>
             {fit.map((f) => (
               <div key={f.want}>
@@ -226,22 +277,17 @@ export function ApplicationCover({ app, fit, cases, path }: { app: Application; 
               </div>
             ))}
           </dl>
-        </>
-      ) : (
-        <>
-          <h2 className={s.h2}>이런 문제를 풀었습니다</h2>
-          <CaseList items={cases} />
-        </>
+        </section>
       )}
     </header>
   );
 }
 
-export function More({ items }: { items: Resolved['more'] }) {
+export function More({ items, title }: { items: Resolved['more']; title: string }) {
   if (items.length === 0) return null;
   return (
     <section>
-      <h2 className={s.h2}>함께 보면 좋은 프로젝트</h2>
+      <h2 className={s.h2}>{title}</h2>
       <ul className={s.more}>
         {items.map((m) => {
           const cover = m.project.data.cover?.endsWith('.mp4') ? undefined : m.project.data.cover;
@@ -280,22 +326,8 @@ export function Shares({ app }: { app: Application }) {
   if (app.data.shares.length === 0) return null;
   return (
     <section>
-      <h2 className={s.h2}>배운 것을 나눈 기록</h2>
-      <ul className={s.shares}>
-        {app.data.shares.map((x) => (
-          <li key={x.title}>
-            <strong>{x.title}</strong>
-            <p>
-              {x.body}{' '}
-              {x.links.map((l) => (
-                <a key={l.href} href={/^https?:/.test(l.href) ? l.href : SITE.url + encodeURI(l.href)}>
-                  {l.label}
-                </a>
-              ))}
-            </p>
-          </li>
-        ))}
-      </ul>
+      <h2 className={s.h2}>발표와 글</h2>
+      <Cards cards={shareCards(app.data.shares)} />
     </section>
   );
 }

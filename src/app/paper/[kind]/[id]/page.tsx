@@ -35,15 +35,17 @@ function ProjectPaper({ id }: { id: string }) {
         <h1 className={s.projectName}>{d.title}</h1>
         <p className={s.tagline}>{d.tagline}</p>
         <Facts project={project} />
+        <WebLink path={`/projects/${id}/`}>웹에서 보면 화면이 움직이고, 질문을 눌러 자세한 답을 읽을 수 있습니다.</WebLink>
         <Demos project={project} />
-        <h2 className={s.h2}>이런 문제를 풀었습니다</h2>
-        <CaseList items={cases.map((p) => ({ no: p.slug, part: p }))} />
-        <WebLink path={`/projects/${id}/`}>웹에서는 화면이 움직이고, 질문을 눌러 더 자세히 볼 수 있습니다.</WebLink>
+        <section className={s.keep}>
+          <h2 className={s.h2}>이런 문제를 풀었습니다</h2>
+          <CaseList items={cases.map((p) => ({ no: p.slug, part: p }))} />
+        </section>
       </header>
       {cases.map((p) => (
         <PaperCase key={p.slug} project={id} part={p} no={p.slug} deep={pickQuestions(p, p.deep)} />
       ))}
-      <PaperTalks talks={d.talks} path={`/projects/${id}/#talks`} />
+      <PaperTalks talks={d.talks} />
       {d.extras.length > 0 && (
         <section className={s.keep}>
           <h2 className={s.h2}>그 밖에 다듬은 일</h2>
@@ -79,17 +81,15 @@ function ApplicationPaper({ id }: { id: string }) {
             <p className={s.tagline}>{g.project.data.tagline}</p>
             <Facts project={g.project} />
             <Demos project={g.project} />
-            <h3 className={s.h2}>이런 문제를 풀었습니다</h3>
-            <CaseList items={g.cases} />
           </section>
           {g.cases.map((c) => (
             <PaperCase key={c.ref} project={c.project.id} part={c.part} no={c.no} angle={c.angle} deep={c.deep} />
           ))}
         </div>
       ))}
-      <PaperTalks talks={talks} path={`${applicationPath(id)}#talks`} />
+      <PaperTalks talks={talks} />
       <div className={s.sheet}>
-        <More items={more} />
+        <More items={more} title={app.data.moreTitle} />
         <Shares app={app} />
       </div>
     </article>

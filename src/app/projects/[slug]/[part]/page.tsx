@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import clsx from 'clsx';
 import PluckLine from '@/components/PluckLine';
 import CaseFlow from '@/components/cases/CaseFlow';
-import { Reads } from '@/components/cases/CaseStudy';
+import ReadCards, { readCards } from '@/components/cases/ReadCards';
 import { getProjects, projectParts } from '@/lib/content';
 import { renderMarkdown } from '@/lib/markdown';
 import s from '../../project.module.css';
@@ -68,8 +68,8 @@ export default async function ProjectPartPage({ params }: Params) {
         </div>
         {cur.reads.length > 0 && (
           <section id="more" className={s.partMore} aria-labelledby="more-title">
-            <h2 id="more-title">글과 기록으로 확인하기</h2>
-            <Reads reads={cur.reads} notes />
+            <h2 id="more-title">함께 읽을 글과 기록</h2>
+            <ReadCards cards={readCards(cur.reads)} columns={2} />
           </section>
         )}
         <nav className={s.partNav} aria-label="다른 이야기">

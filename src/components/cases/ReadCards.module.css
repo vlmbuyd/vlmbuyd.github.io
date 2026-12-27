@@ -1,0 +1,21 @@
+.cards {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  container-type: inline-size;
+}
+.cards > li {
+  display: flex;
+  min-width: 0;
+}
+@media (min-width: 761px) {
+  .cards[data-columns='2'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* 좁은 칸에서도 글과 그림을 나란히 두어, 두 장이 한눈에 들어오게 합니다. */
+.cards .card {
+  --card-lines: 5;
+}

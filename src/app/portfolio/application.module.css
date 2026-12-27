@@ -15,8 +15,8 @@
 .headline {
   max-width: 20em;
   margin-top: var(--space-4);
-  font-size: clamp(32px, 5.2vw, 62px);
-  line-height: 1.25;
+  font-size: clamp(32px, 4.6vw, 54px);
+  line-height: 1.28;
   letter-spacing: -0.055em;
   word-break: keep-all;
   text-wrap: balance;
@@ -25,38 +25,142 @@
 .headline span {
   display: inline-block;
 }
-.intro {
+.withArt {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-5) var(--space-6);
-  margin: var(--space-7) 0 0;
+  grid-template-columns: minmax(0, 1fr) clamp(220px, 25vw, 310px);
+  gap: clamp(20px, 3vw, 36px);
+  align-items: center;
+}
+.art {
+  margin-block: -24px;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) 18px;
+  margin: var(--space-6) 0 0;
   padding: 0;
   list-style: none;
 }
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 15.5px;
+  letter-spacing: -0.015em;
+  cursor: pointer;
+}
+.link :global(.brand-icon) {
+  transition: transform 520ms var(--spring);
+}
+.link:is(:hover, :focus-visible) {
+  color: var(--accent-strong);
+}
+.link:is(:hover, :focus-visible) :global(.brand-icon) {
+  transform: translateY(-2px) rotate(-7deg);
+}
+.link :global(.copy-mark) {
+  color: var(--text-3);
+  transition: color var(--t-base) var(--ease);
+}
+.link:is(:hover, :focus-visible) :global(.copy-mark) {
+  color: var(--accent);
+}
+
+/* 사진 곁에 내가 어떤 사람인지를 세 문장으로 적고, 문장마다 확인할 글을 답니다. */
+.me {
+  display: grid;
+  grid-template-columns: clamp(220px, 27vw, 320px) minmax(0, 1fr);
+  gap: var(--space-6) clamp(36px, 6vw, 80px);
+  align-items: center;
+  margin-top: clamp(64px, 8vw, 104px);
+}
+.photo {
+  position: relative;
+  margin: 0;
+  padding: 10px 10px 30px;
+  background: var(--photo-paper);
+  filter: brightness(0.95);
+  box-shadow: 0 10px 26px #0005;
+  transform: rotate(-2.2deg);
+}
+.photo::after {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 33%;
+  width: 36%;
+  height: 20px;
+  background: color-mix(in srgb, var(--pencil-ochre) 72%, transparent);
+  transform: rotate(4deg);
+}
+.photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.intro,
+.proofs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.intro {
+  display: grid;
+  gap: var(--space-6);
+}
 .intro h2 {
-  font-size: 17px;
+  font-size: clamp(19px, 1.9vw, 22px);
   line-height: 1.5;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.04em;
   word-break: keep-all;
 }
 .intro p {
   margin-top: var(--space-2);
   color: var(--text-2);
-  font-size: 15.5px;
-  line-height: 1.7;
+  font-size: 16.5px;
+  line-height: 1.75;
   letter-spacing: -0.02em;
   word-break: keep-all;
 }
-.links {
+.proofs {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
-  margin-top: var(--space-6);
+  gap: var(--space-1) var(--space-5);
+  margin-top: var(--space-2);
 }
-.links a {
+.proofs a {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 7px;
+  min-height: 36px;
+  color: var(--text);
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.proofs span {
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+.proofs i {
+  color: var(--text-3);
+  font-style: normal;
+}
+.proofs a:is(:hover, :focus-visible) {
+  color: var(--accent-strong);
+}
+.proofs a:is(:hover, :focus-visible) span {
+  text-decoration-color: currentColor;
 }
 .section {
   padding-top: clamp(72px, 9vw, 120px);
@@ -117,7 +221,6 @@
   padding-top: var(--space-7);
 }
 .more,
-.shares,
 .points {
   margin: 0;
   padding: 0;
@@ -183,48 +286,29 @@
   font-weight: 650;
   letter-spacing: -0.035em;
 }
-.shares > li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-6);
-  padding: var(--space-4) 0;
-}
-.shares > li + li {
-  border-top: 1px solid var(--line);
-}
-.shares h3 {
-  font-size: 17px;
-  line-height: 1.5;
-  letter-spacing: -0.035em;
-  word-break: keep-all;
-}
-.shares p {
-  color: var(--text-2);
-  font-size: 15px;
-  line-height: 1.7;
-  letter-spacing: -0.02em;
-  word-break: keep-all;
-}
-.shareLinks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-}
-.shareLinks a {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.shareLinks a:is(:hover, :focus-visible) {
-  color: var(--accent-strong);
-}
 @media (max-width: 900px) {
-  .intro,
   .more,
   .fit > div {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .withArt {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .art {
+    order: -1;
+    width: min(56%, 230px);
+    margin: -20px 0 -6px -10px;
+  }
+  .me {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+  .photo {
+    width: min(62vw, 250px);
+    margin-left: 6px;
   }
 }
 @media (max-width: 600px) {

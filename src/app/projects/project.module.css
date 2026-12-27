@@ -488,22 +488,6 @@
 }
 
 /* 기능 설명 위에 실제 화면을 둘 때 */
-.demoScreen {
-  margin-bottom: var(--space-4);
-  box-shadow: none;
-}
-.demo h3 {
-  margin-bottom: var(--space-2);
-  font-size: 19px;
-}
-.demo p {
-  color: var(--text-2);
-  font-size: 15.5px;
-  line-height: 1.7;
-  letter-spacing: -0.015em;
-  word-break: keep-all;
-}
-
 /* 문제 해결 과정 */
 .cases {
   margin-top: clamp(80px, 10vw, 136px);

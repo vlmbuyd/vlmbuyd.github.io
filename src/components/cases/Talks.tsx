@@ -1,5 +1,5 @@
 /**
- * 회의와 코드 리뷰에서 견주고 정한 기록. 접힌 줄에서는 역량, 결론, 숫자를 읽고, 펼치면 견준 것과 실제로 한 말이 나란히 보입니다.
+ * 회의와 코드 리뷰에서 고민하고 결정한 기록. 접힌 줄에서는 결론과 숫자를 읽고, 펼치면 비교한 방법과 실제로 한 말이 나란히 보입니다.
  * 프로젝트 페이지와 회사별 지원 페이지가 함께 씁니다. 내용은 content/projects 의 talks 에만 있습니다.
  */
 import Link from 'next/link';
@@ -48,10 +48,12 @@ type Props = {
   /** 편집 모드에서 고칠 수 있는 자리의 앞부분(talks). 원본이 다른 페이지에서는 비워 둡니다. */
   field?: string;
   /** 이어지는 사례의 이름과 자리. 이 페이지에 없는 사례면 undefined 를 돌려줍니다. */
+  /** 나눈 말까지 보여 줄지. 회사별 페이지는 비교한 방법과 결정만 보여 줍니다. */
+  voices?: boolean;
   caseOf: (see: string) => { label: string; href: string } | undefined;
 };
 
-export default function Talks({ talks, project, field, caseOf }: Props) {
+export default function Talks({ talks, project, field, voices = true, caseOf }: Props) {
   return (
     <div className={s.groups}>
       {talkGroups(talks).map((g) => (
@@ -69,10 +71,7 @@ export default function Talks({ talks, project, field, caseOf }: Props) {
                 summaryClassName={s.row}
                 summary={
                   <>
-                    <span className={s.proves}>
-                      <b>역량</b>
-                      {t.proves}
-                    </span>
+                    <span className={s.proves}>{t.proves}</span>
                     <h4 className={s.title}>{t.title}</h4>
                     <span className={s.lead}>{t.lead}</span>
                     <span className={s.number}>
@@ -82,7 +81,7 @@ export default function Talks({ talks, project, field, caseOf }: Props) {
                   </>
                 }
               >
-                <div className={s.body}>
+                <div className={voices ? s.body : s.alone}>
                   <div className={s.think}>
                     <CaseFlow steps={t.flow} field={field && `${field}.${talks.indexOf(t)}`} />
                     {t.numbers.length > 1 && (
@@ -96,7 +95,7 @@ export default function Talks({ talks, project, field, caseOf }: Props) {
                       </dl>
                     )}
                   </div>
-                  <div className={s.voices}>
+                  {voices && <div className={s.voices}>
                     <h5 className={s.small}>실제로 나눈 말</h5>
                     <Said talk={t} />
                     <p className={s.source}>
@@ -114,14 +113,14 @@ export default function Talks({ talks, project, field, caseOf }: Props) {
                         </Link>
                       )}
                     </p>
-                  </div>
+                  </div>}
                 </div>
               </Unfold>
             );
           })}
         </section>
       ))}
-      <p className={s.note}>따옴표 안의 말은 전사본과 리뷰에 남은 제 말을 그대로 옮긴 것입니다. 줄인 곳은 …로, 잘못 받아 적힌 말과 팀원 이름은 [ ]로 표시했습니다.</p>
+      {voices && <p className={s.note}>따옴표 안의 말은 회의 전사본과 코드 리뷰에 남은 제 말입니다. 줄인 곳은 …로, 잘못 받아 적힌 말과 팀원 이름은 [ ]로 표시했습니다.</p>}
     </div>
   );
 }

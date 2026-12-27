@@ -62,7 +62,7 @@
 .list li,
 .fit > div,
 .more > li,
-.shares li,
+.cards li,
 .paper :is(figure, table, pre, blockquote, tr) {
   break-inside: avoid;
 }
@@ -96,6 +96,9 @@
   line-height: 1.15;
   letter-spacing: -0.045em;
 }
+.sheet > .h2:first-child {
+  margin-top: 0 !important;
+}
 .sheet > .projectName {
   margin-top: 0 !important;
 }
@@ -103,11 +106,59 @@
   color: var(--text-2);
   font-size: 12pt;
 }
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52mm;
+  gap: 6mm;
+  align-items: center;
+}
+.top > :only-child {
+  grid-column: 1 / -1;
+}
+.art {
+  margin-block: -6mm;
+}
+.headline span {
+  display: inline-block;
+}
 .contacts {
   display: flex;
   flex-wrap: wrap;
+  gap: 1mm 6mm;
+  margin-top: 5mm !important;
+  list-style: none;
+}
+.contacts li {
+  display: flex;
+  align-items: center;
+  gap: 1.6mm;
+}
+.paper .contacts a {
+  color: var(--text);
+}
+.me {
+  display: grid;
+  grid-template-columns: 50mm minmax(0, 1fr);
+  gap: 8mm;
+  align-items: center;
+  margin: 8mm 0 5mm;
+}
+.me img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+.proofs {
+  display: flex;
+  flex-wrap: wrap;
   gap: 0 5mm;
-  margin-top: 4mm !important;
+  margin-top: 1mm !important;
+  font-weight: 600;
+}
+.proofs a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .web {
   display: flex;
@@ -121,18 +172,17 @@
 }
 .intro {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6mm;
-  margin-top: 8mm !important;
+  gap: 5mm;
   list-style: none;
 }
 .intro strong {
   display: block;
-  margin-bottom: 1mm;
-  font-size: 10pt;
+  margin-bottom: 0.8mm;
+  font-size: 11.6pt;
   line-height: 1.5;
+  letter-spacing: -0.03em;
 }
-.intro p {
+.intro li > p:first-of-type {
   color: var(--text-2);
 }
 .h2 {
@@ -177,21 +227,32 @@
 }
 .demos {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5mm;
-  margin-top: 7mm !important;
+  margin-top: 6mm !important;
   list-style: none;
+}
+.demos li {
+  display: grid;
+  grid-template-columns: 90mm minmax(0, 1fr);
+  gap: 8mm;
+  align-items: center;
 }
 .demos img {
   display: block;
   width: 100%;
   height: auto;
-  margin-bottom: 2mm;
   border: 1px solid var(--line-strong);
   border-radius: 6px;
 }
+.demos strong {
+  display: block;
+  margin-bottom: 1mm;
+  font-size: 14pt;
+  letter-spacing: -0.04em;
+}
 .demos p {
   color: var(--text-2);
+  font-size: 10.4pt;
 }
 .list {
   list-style: none;
@@ -252,7 +313,10 @@
   font-size: 9.5pt;
 }
 .wide {
-  margin-top: 5mm;
+  margin-top: 4mm;
+}
+.wide img {
+  width: 82%;
 }
 .side {
   padding-top: 3mm;
@@ -288,7 +352,7 @@
 }
 /* 논의 기록 */
 .talk {
-  margin-top: 6mm;
+  margin-top: 4.4mm;
   break-inside: avoid;
 }
 .talk h3 {
@@ -300,47 +364,31 @@
 .talk .flow {
   font-size: 9pt;
 }
-/* 견준 것을 나란히 놓아, 한 쪽에 기록 두 개가 들어갑니다. */
+/* 비교한 방법을 나란히 놓아, 한 쪽에 기록 두 개가 들어갑니다. */
 .talk .flow > div {
-  padding-block: 0.55em;
+  padding-block: 0.42em;
 }
 .talk .flow ul {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.6em 6mm;
   align-items: start;
 }
-.talkEnd {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 9mm;
-  align-items: center;
-  margin-top: 1mm;
-  padding: 2.4mm 4mm;
-  border-radius: 6px;
-  background: var(--bg-soft);
-}
-.talkEnd .numbers {
-  flex-wrap: nowrap;
-  gap: 6mm;
-  margin-top: 0 !important;
-}
-.talkEnd .numbers > div {
-  max-width: 30mm;
-}
 .proves {
   margin-left: 0.6em;
   color: var(--accent-strong);
 }
-.quote {
-  margin: 0;
-  padding-left: 4mm;
-  border-left: 1.5px solid var(--accent);
-  line-height: 1.7;
+.talk .numbers {
+  margin-top: 2.5mm !important;
+  padding-left: calc(6.4em * 0.94);
 }
-.quote footer {
-  margin-top: 1.5mm;
-  color: var(--text-2);
-  font-size: 8.6pt;
+.talk .numbers > div {
+  flex-direction: row-reverse;
+  align-items: baseline;
+  gap: 2mm;
+  max-width: none;
+}
+.talk .numbers dd {
+  font-size: 11.5pt;
 }
 .qa {
   margin-top: 7mm;
@@ -413,16 +461,55 @@
   font-family: 'JetBrains Mono Variable', var(--font-sans);
 }
 .refs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1mm 5mm;
-  margin-top: 6mm;
-  padding-top: 2.5mm;
-  border-top: 1px solid var(--line-strong);
+  display: grid;
+  gap: 2.4mm;
+  margin-top: 5mm;
   break-inside: avoid;
 }
-.refs strong {
+.refs p {
   font-weight: 600;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4mm;
+  list-style: none;
+}
+.cards li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18mm;
+  gap: 3mm;
+  align-items: center;
+  padding: 2.8mm 3.4mm 2.8mm 4.6mm;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tint) 12%, white);
+}
+.cardArt {
+  order: 1;
+  width: 100%;
+  height: auto;
+}
+.cards small {
+  display: block;
+  color: var(--text-2);
+  font-size: 8.4pt;
+}
+.paper .cards a {
+  color: var(--text);
+  font-size: 10.4pt;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: -0.03em;
+}
+.paper .refs .cards p {
+  margin-top: 0.6mm;
+  font-weight: 400;
+}
+.cards p {
+  color: var(--text-2);
+  font-size: 8.8pt;
+  line-height: 1.55;
 }
 .paper .plainList {
   padding-left: 1.2em;
@@ -452,17 +539,6 @@
   font-size: 12pt;
   letter-spacing: -0.035em;
 }
-.shares {
-  list-style: none;
-}
-.shares li {
-  padding: 2.2mm 0;
-  border-top: 1px solid var(--line-strong);
-}
-.shares p {
-  color: var(--text-2);
-}
-.shares a,
 .inlineLink {
   margin-right: 0.6em;
 }

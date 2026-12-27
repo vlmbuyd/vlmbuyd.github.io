@@ -36,7 +36,7 @@ export function checkText(id, data) {
   const warnings = [];
   const mine = [
     ['headline', data.headline],
-    ...data.intro.flatMap((x, i) => [[`intro ${i + 1}`, x.title], [`intro ${i + 1}`, x.body]]),
+    ...data.intro.flatMap((x, i) => [x.title, x.body].map((t) => [`intro ${i + 1}`, t])),
     ...data.fit.map((x, i) => [`fit ${i + 1}`, x.answer]),
     ...data.cases.map((x) => [`cases ${x.ref}`, x.angle ?? '']),
     ...data.more.flatMap((x) => [x.title, ...x.points, ...x.numbers.flatMap((n) => [n.value, n.label])].map((t) => [`more ${x.ref}`, t])),
@@ -69,7 +69,7 @@ export function checkText(id, data) {
   data.cases.forEach((c) => {
     if ((c.angle?.length ?? 0) > 190) warnings.push(`cases ${c.ref}: angle 이 ${c.angle.length}자입니다.`);
   });
-  if (data.company && data.cases.length > 4) warnings.push(`사례가 ${data.cases.length}개입니다. 회사별 페이지는 공고에 맞는 서너 개가 읽기 좋습니다.`);
+  if (data.company && data.cases.length > 5) warnings.push(`사례가 ${data.cases.length}개입니다. 회사별 페이지는 공고에 맞는 서너 개에서 다섯 개가 읽기 좋습니다.`);
   if (data.company && data.talks.length > 3) warnings.push(`논의 기록이 ${data.talks.length}개입니다. 회사별 페이지에는 두세 개가 읽기 좋습니다.`);
   if (data.company && data.fit.length === 0) warnings.push('fit 이 비어 있습니다. 공고 문장과 경험을 이어 주면 읽는 사람이 바로 판단할 수 있습니다.');
   if (data.company && !data.jd) warnings.push('jd(공고 주소)가 없습니다.');

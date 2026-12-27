@@ -5,16 +5,18 @@
  */
 import clsx from 'clsx';
 import Link from 'next/link';
-import LinkIcon from '@/components/LinkIcon';
 import { lineBreaks } from '@/components/Lines';
 import SketchFrame from '@/components/sketch/SketchFrame';
-import { makePostFinder, type PartRead, type ProjectPart } from '@/lib/content';
+import type { ProjectPart } from '@/lib/content';
 import { renderMarkdown } from '@/lib/markdown';
 import CaseFlow from './CaseFlow';
 import CaseMedia, { isWide } from './CaseMedia';
+import ReadCards, { readCards } from './ReadCards';
 import s from './CaseStudy.module.css';
 
 export const caseId = (no: string) => `case-${no}`;
+/** knot/01 을 knot-01 로. 순서가 바뀌어도 이력서에서 건 링크가 같은 사례로 갑니다. */
+export const refId = (ref: string) => ref.replace('/', '-');
 
 /** 시트를 여는 질문 목록. 스크립트가 없거나 새 탭으로 열면 긴 글의 그 자리로 갑니다. */
 async function Questions({ project, part, no, group }: { project: string; part: ProjectPart; no: string; group: string }) {
@@ -64,48 +66,13 @@ async function Questions({ project, part, no, group }: { project: string; part: 
   );
 }
 
-/** 코드, 글, 발표로 가는 링크. 아이콘과 화살표로 어디로 가는지 먼저 알려 줍니다. notes 를 켜면 무엇이 담겼는지도 적습니다. */
-export function Reads({ reads, notes }: { reads: PartRead[]; notes?: boolean }) {
-  if (reads.length === 0) return null;
-  const postOf = makePostFinder();
-  return (
-    <ul className={s.reads}>
-      {reads.map((r) => {
-        const external = /^https?:/.test(r.href);
-        const title = (r.type === 'blog' && postOf(r.href)?.data.title) || r.label;
-        const inner = (
-          <>
-            <LinkIcon href={r.href} size={20} />
-            <span>
-              {title}
-              {notes && r.note && <small>{r.note}</small>}
-            </span>
-            <i aria-hidden="true">{external ? '↗' : '→'}</i>
-          </>
-        );
-        return (
-          <li key={r.href}>
-            {external ? (
-              <a href={r.href} target="_blank" rel="noopener" title={notes ? undefined : r.note} data-ph="project_read">
-                {inner}
-              </a>
-            ) : (
-              <Link href={r.href} title={notes ? undefined : r.note} data-ph="project_read">
-                {inner}
-              </Link>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 type Props = {
   project: string;
   part: ProjectPart;
   /** 이 페이지에서 몇 번째 사례인지. 회사별 페이지에서는 원래 번호와 다를 수 있습니다. */
   no: string;
+  /** 주소(#)로 쓸 이름. 회사별 페이지는 순서가 바뀌어도 그대로인 이름(refId)을 줍니다. 비우면 번호를 씁니다. */
+  id?: string;
   /** 회사별 페이지에서 요약 대신 놓는 한 문단 */
   angle?: string;
   angleField?: string;
@@ -115,8 +82,7 @@ type Props = {
   field?: string;
 };
 
-export default function CaseStudy({ project, part, no, angle, angleField, group, field }: Props) {
-  const id = caseId(no);
+export default function CaseStudy({ project, part, no, id = caseId(no), angle, angleField, group, field }: Props) {
   const wide = part.media && isWide(part.media);
   const media = part.media && <CaseMedia media={part.media} field={field} className={clsx(part.media.compare && s.plain, wide && s.wide)} />;
   return (
@@ -150,12 +116,12 @@ export default function CaseStudy({ project, part, no, angle, angleField, group,
           )}
         </div>
       </div>
-      <div className={s.more}>
+      <div className={clsx(s.more, part.reads.length > 1 && s.stacked)}>
         <SketchFrame seed={`case-${project}-${part.slug}`} radius={18} className={s.frame} />
         <Questions project={project} part={part} no={no} group={group} />
         <div className={s.refs}>
-          <h4 className={s.small}>{part.reads.length > 0 ? '글과 기록으로 확인하기' : '자세한 이야기'}</h4>
-          <Reads reads={part.reads} />
+          <h4 className={s.small}>{part.reads.length > 0 ? '함께 읽을 글과 기록' : '자세한 이야기'}</h4>
+          <ReadCards cards={readCards(part.reads)} columns={part.reads.length > 1 ? 2 : 1} />
           <Link href={`/projects/${project}/${part.slug}`} className={clsx('arrow-link', s.full)} data-ph="project_dive" data-ph-project={project} data-ph-part={part.slug}>
             처음부터 끝까지 읽기 <span className="arrow">→</span>
           </Link>

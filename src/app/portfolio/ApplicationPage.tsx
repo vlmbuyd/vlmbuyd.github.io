@@ -5,15 +5,20 @@
 import { Fragment } from 'react';
 import clsx from 'clsx';
 import Link from 'next/link';
+import BrandIcon from '@/components/BrandIcon';
+import CopyLink from '@/components/CopyLink';
 import CopyMail from '@/components/CopyMail';
+import CopyMark from '@/components/CopyMark';
 import LinkIcon from '@/components/LinkIcon';
 import { lineBreaks } from '@/components/Lines';
+import Thumbnail from '@/components/Thumbnail';
 import CaseRail from '@/components/cases/CaseRail';
-import CaseStudy, { caseId } from '@/components/cases/CaseStudy';
+import CaseStudy, { refId } from '@/components/cases/CaseStudy';
+import ReadCards, { shareCards } from '@/components/cases/ReadCards';
 import Talks from '@/components/cases/Talks';
 import ProjectIntro from '@/components/cases/ProjectIntro';
-import { SITE } from '@/data/site';
-import { resolveApplication } from '@/lib/applications';
+import { ME, SITE } from '@/data/site';
+import { applicationArt, phrases, resolveApplication } from '@/lib/applications';
 import type { Application } from '@/lib/content';
 import { photoSize } from '@/lib/markdown';
 import { applicationPdf } from '@/lib/pdf';
@@ -23,50 +28,100 @@ export default function ApplicationPage({ app }: { app: Application }) {
   const d = app.data;
   const { cases, groups, fit, talks, more } = resolveApplication(app);
   const { github, linkedin, email } = SITE.links;
+  const art = applicationArt(app);
   return (
     <article className={clsx('wrap', s.page)}>
-      <header className={s.head}>
-        <p className={s.who}>
-          <strong>{SITE.name}</strong>
-          <span>{d.company ? `${d.company} ${d.position ?? ''} 지원` : SITE.role}</span>
-        </p>
-        <h1 className={s.headline}>
-          {d.headline.split(/(?<=,) /).map((phrase, i) => (
-            <Fragment key={phrase}>
-              {i > 0 && ' '}
-              <span>{phrase}</span>
-            </Fragment>
-          ))}
-        </h1>
+      <header className={clsx(s.head, art && s.withArt)}>
+        <div>
+          <p className={s.who}>
+            <strong>{SITE.name}</strong>
+            <span>{d.company ? `${d.company} ${d.position ?? ''} 지원` : SITE.role}</span>
+          </p>
+          <h1 className={s.headline}>
+            {/* 이름만 다음 줄로 떨어지거나 구절 가운데서 끊기지 않게 구절마다 묶습니다. */}
+            {phrases(d.headline).map((phrase, i) => (
+              <Fragment key={phrase}>
+                {i > 0 && ' '}
+                <span>{phrase}</span>
+              </Fragment>
+            ))}
+          </h1>
+          <ul className={s.links}>
+            <li>
+              <a href={applicationPdf(app.id)} download={`김예안_${d.company ?? '공통'}_포트폴리오.pdf`} className={s.link} data-ph="portfolio_download" data-ph-project={app.id}>
+                <LinkIcon kind="pdf" size={23} />
+                PDF로 받기 ↓
+              </a>
+            </li>
+            <li>
+              <a href={github} target="_blank" rel="noopener" className={s.link}>
+                <BrandIcon id="github" size={26} />
+                GitHub
+              </a>
+            </li>
+            <li>
+              <a href={linkedin} target="_blank" rel="noopener" className={s.link}>
+                <BrandIcon id="linkedin" size={26} />
+                LinkedIn
+              </a>
+            </li>
+            <li>
+              <CopyLink url={SITE.url} name="블로그" className={s.link}>
+                <BrandIcon id="blog" size={26} />
+              </CopyLink>
+            </li>
+            <li>
+              <CopyMail className={s.link} title="메일 주소 복사">
+                <BrandIcon id="email" size={26} />
+                <span>{email}</span>
+                <CopyMark />
+              </CopyMail>
+            </li>
+          </ul>
+        </div>
+        {art && (
+          <div className={clsx(s.art, 'dance-on-hover')} aria-hidden="true">
+            <Thumbnail art={art} bare shape="square" boil="hover" />
+          </div>
+        )}
+      </header>
+
+      <section className={s.me} aria-label="저는 이런 사람입니다">
+        <figure className={s.photo}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img {...ME} decoding="async" />
+        </figure>
         <ul className={s.intro}>
           {d.intro.map((x) => (
             <li key={x.title}>
               <h2>{x.title}</h2>
-              <p>{x.body}</p>
+              <p>{lineBreaks(x.body)}</p>
+              {x.links.length > 0 && (
+                <ul className={s.proofs} aria-label="확인할 수 있는 글과 자료">
+                  {x.links.map((l) => {
+                    const href = 'case' in l ? `#${refId(l.case)}` : l.href;
+                    const external = /^https?:/.test(href);
+                    return (
+                      <li key={href}>
+                        <a href={href} {...(external && { target: '_blank', rel: 'noopener' })} data-ph="portfolio_proof">
+                          <LinkIcon href={href} kind={'case' in l ? 'project' : undefined} size={18} />
+                          <span>{l.label}</span>
+                          <i aria-hidden="true">{external ? '↗' : 'case' in l ? '↓' : '→'}</i>
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </li>
           ))}
         </ul>
-        <p className={s.links}>
-          <a href={applicationPdf(app.id)} download={`김예안_${d.company ?? '공통'}_포트폴리오.pdf`} className="btn" data-ph="portfolio_download" data-ph-project={app.id}>
-            <LinkIcon kind="pdf" size={19} />
-            PDF로 받기 ↓
-          </a>
-          <a href={github} target="_blank" rel="noopener" className="btn">
-            <LinkIcon href={github} size={19} />
-            GitHub ↗
-          </a>
-          <a href={linkedin} target="_blank" rel="noopener" className="btn">
-            <LinkIcon href={linkedin} size={19} />
-            LinkedIn ↗
-          </a>
-          <CopyMail className="btn">{email}</CopyMail>
-        </p>
-      </header>
+      </section>
 
       {fit.length > 0 && (
         <section className={s.section} aria-labelledby="fit-title">
           <h2 id="fit-title" className={s.title}>
-            찾으시는 분과 제 경험
+            공고에 맞는 제 경험
           </h2>
           <dl className={s.fit}>
             {fit.map((f) => (
@@ -76,7 +131,7 @@ export default function ApplicationPage({ app }: { app: Application }) {
                   <p>{lineBreaks(f.answer)}</p>
                   <p className={s.fitCases}>
                     {f.cases.map((c) => (
-                      <a key={c.ref} href={`#${caseId(c.no)}`}>
+                      <a key={c.ref} href={`#${refId(c.ref)}`}>
                         <span>{c.no}</span> {c.part.short}
                       </a>
                     ))}
@@ -89,12 +144,12 @@ export default function ApplicationPage({ app }: { app: Application }) {
       )}
 
       <div className={s.cases}>
-        <CaseRail label="사례 목차" items={cases.map((c) => ({ id: caseId(c.no), no: c.no, label: c.part.short })).concat(talks.length > 0 ? [{ id: 'talks', no: '', label: '논의 기록' }] : [])} />
+        <CaseRail label="사례 목차" items={cases.map((c) => ({ id: refId(c.ref), no: c.no, label: c.part.short })).concat(talks.length > 0 ? [{ id: 'talks', no: '', label: '고민과 결정' }] : [])} />
         {groups.map((g) => (
           <div key={g.cases[0].ref}>
             <ProjectIntro project={g.project} />
             {g.cases.map((c) => (
-              <CaseStudy key={c.ref} project={c.project.id} part={c.part} no={c.no} angle={c.angle} group={`apply-${app.id}`} />
+              <CaseStudy key={c.ref} project={c.project.id} part={c.part} no={c.no} id={refId(c.ref)} angle={c.angle} group={`apply-${app.id}`} />
             ))}
           </div>
         ))}
@@ -103,14 +158,15 @@ export default function ApplicationPage({ app }: { app: Application }) {
       {talks.length > 0 && (
         <section id="talks" className={s.section} aria-labelledby="talks-title">
           <h2 id="talks-title" className={s.title}>
-            대안을 견주고 이렇게 정했습니다
+            팀에서 고민하고 이렇게 결정했습니다
           </h2>
           <Talks
             talks={talks}
             project={app.id}
+            voices={false}
             caseOf={(see) => {
               const c = cases.find((x) => x.part.slug === see);
-              return c && { label: c.part.short, href: `#${caseId(c.no)}` };
+              return c && { label: c.part.short, href: `#${refId(c.ref)}` };
             }}
           />
         </section>
@@ -119,7 +175,7 @@ export default function ApplicationPage({ app }: { app: Application }) {
       {more.length > 0 && (
         <section className={s.section} aria-labelledby="more-title">
           <h2 id="more-title" className={s.title}>
-            함께 보면 좋은 프로젝트
+            {d.moreTitle}
           </h2>
           <ul className={s.more}>
             {more.map((m) => (
@@ -145,7 +201,7 @@ export default function ApplicationPage({ app }: { app: Application }) {
                     ))}
                   </dl>
                   <Link href={`/projects/${m.ref}`} className="arrow-link">
-                    프로젝트 보기 <span className="arrow">→</span>
+                    프로젝트 페이지 보기 <span className="arrow">→</span>
                   </Link>
                 </div>
               </li>
@@ -157,26 +213,9 @@ export default function ApplicationPage({ app }: { app: Application }) {
       {d.shares.length > 0 && (
         <section className={s.section} aria-labelledby="share-title">
           <h2 id="share-title" className={s.title}>
-            배운 것을 나눈 기록
+            발표와 글
           </h2>
-          <ul className={s.shares}>
-            {d.shares.map((x) => (
-              <li key={x.title}>
-                <div>
-                  <h3>{x.title}</h3>
-                  <p>{x.body}</p>
-                </div>
-                <p className={s.shareLinks}>
-                  {x.links.map((l) => (
-                    <a key={l.href} href={l.href} {...(/^https?:/.test(l.href) ? { target: '_blank', rel: 'noopener' } : {})}>
-                      <LinkIcon href={l.href} size={18} />
-                      {l.label}
-                    </a>
-                  ))}
-                </p>
-              </li>
-            ))}
-          </ul>
+          <ReadCards cards={shareCards(d.shares)} columns={2} />
         </section>
       )}
     </article>

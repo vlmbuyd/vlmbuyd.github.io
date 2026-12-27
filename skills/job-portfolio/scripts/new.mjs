@@ -20,9 +20,9 @@ export function availableCases() {
 export const availableTalks = () => getProjects().flatMap((p) => p.data.talks.map((t) => ({ ref: `${p.id}/${t.id}`, ...t })));
 
 export function draft({ company, position, jd, from }) {
-  const tail = from.slice(from.search(/^more:/m));
+  const tail = from.slice(from.search(/^(moreTitle|more):/m));
   const talks = availableTalks().map((t) => `# ${t.ref}  [${t.kind}] ${t.proves}`).join('\n');
-  const intro = from.slice(from.search(/^headline:/m), from.search(/^(fit|cases):/m));
+  const intro = from.slice(from.search(/^headline:/m), from.search(/^(fit|cases):/m)).replace(/^art: .*$/m, '# 맨 위 그림. 이 팀이 다루는 물건이나 장소를 새로 그려 낙서 이름을 적습니다. 로고는 그리지 않습니다.\n$&');
   const list = availableCases()
     .map((c) => [`# ${c.ref}  [${c.kind}] ${c.title}`, `#   ${c.numbers.map((n) => `${n.value} ${n.label}`).join(', ')}`, ...c.questions.map((q) => `#   - ${q.title}`)].join('\n'))
     .join('\n');
@@ -43,7 +43,7 @@ cases:
     angle: "${BLANK} 이 회사에 먼저 보여 줄 점"
 # 고를 수 있는 사례와 질문
 ${list}
-# 회의와 코드 리뷰에서 견주고 정한 기록. 공고가 묻는 역량에 맞춰 두세 개를 고릅니다.
+# 회의와 코드 리뷰에서 비교하고 결정한 기록. 공고가 묻는 것에 맞춰 두세 개를 고릅니다.
 talks: []
 ${talks}
 ${tail}`;

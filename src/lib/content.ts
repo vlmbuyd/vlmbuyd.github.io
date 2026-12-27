@@ -287,7 +287,7 @@ export function crossListed(posts: Post[]): PostSummary[] {
 
 export type PartRead = { label: string; href: string; type: 'blog' | 'talk' | 'code'; note?: string };
 type PartMeta = Project['data']['parts'][number];
-/** 회의와 코드 리뷰에서 견주고 정한 기록 */
+/** 회의와 코드 리뷰에서 비교하고 결정한 기록 */
 export type ProjectTalk = Project['data']['talks'][number];
 /** 본문의 "### 질문?" 하나. slug 는 긴 글 페이지에서 그 제목의 주소입니다. */
 export type PartQuestion = { slug: string; title: string; body: string };

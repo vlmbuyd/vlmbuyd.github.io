@@ -2,7 +2,8 @@
  * 회사별 지원 포트폴리오(content/applications)를 화면과 PDF 가 함께 쓰는 모양으로 풉니다.
  * 없는 사례나 질문을 가리키면 여기서 멈춰, 빈 페이지가 배포되지 않습니다.
  */
-import { getApplications, getProjects, projectParts, type Application, type PartQuestion, type Project, type ProjectPart, type ProjectTalk } from './content';
+import { DOODLES } from './doodles';
+import { artFor, getApplications, getProjects, projectParts, type Application, type PartQuestion, type Project, type ProjectPart, type ProjectTalk } from './content';
 
 export type ResolvedCase = { no: string; ref: string; project: Project; part: ProjectPart; angle?: string; deep: PartQuestion[] };
 /** 같은 프로젝트의 사례를 이어서 묶은 것. 처음 보는 사람을 위해 묶음 앞에 프로젝트 소개를 둡니다. */
@@ -46,9 +47,22 @@ export function resolveApplication(app: Application) {
     const all = projectOf(id).data.talks;
     return all.find((t) => t.id === name) ?? fail(app, `${ref} 논의 기록이 없습니다. 있는 기록: ${all.map((t) => `${id}/${t.id}`).join(', ')}`);
   });
+  // 소개의 근거가 가리키는 사례도 이 파일에 있어야 합니다.
+  for (const x of app.data.intro) for (const l of x.links) if ('case' in l) caseOf(l.case);
   const more = app.data.more.map((m) => ({ ...m, project: projectOf(m.ref) }));
   return { cases, groups, fit, talks, more };
 }
+
+/** 맨 위의 연필 그림. 없는 낙서를 적으면 다른 그림으로 바뀌지 않고 여기서 멈춥니다. */
+export function applicationArt(app: Application) {
+  const art = app.data.art;
+  if (!art) return undefined;
+  if (!DOODLES[art.motif]) fail(app, `${art.motif} 낙서가 없습니다. src/data/doodles.json 에 먼저 그립니다.`);
+  return artFor({ seed: `apply-${app.id}`, kind: 'project', ...art });
+}
+
+/** 첫 문장을 줄이 바뀌어도 되는 구절로 나눕니다. 쉼표 뒤나 이름 앞에서만 끊깁니다. */
+export const phrases = (headline: string) => headline.split(/(?<=,) | (?=김예안)/);
 
 export const getApplication = (id: string) => getApplications().find((a) => a.id === id);
 

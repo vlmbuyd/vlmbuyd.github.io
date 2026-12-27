@@ -53,33 +53,8 @@
 .links a:is(:hover, :focus-visible) {
   color: var(--accent-strong);
 }
-.demos {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-5);
-  margin: var(--space-6) 0 0;
-  padding: 0;
-  list-style: none;
-}
-.screen {
-  margin-bottom: var(--space-4);
-  box-shadow: none;
-}
-.demos h3 {
-  margin-bottom: var(--space-1);
-  font-size: 18px;
-  letter-spacing: -0.03em;
-}
-.demos p {
-  color: var(--text-2);
-  font-size: 15px;
-  line-height: 1.7;
-  letter-spacing: -0.015em;
-  word-break: keep-all;
-}
 @media (max-width: 760px) {
-  .head,
-  .demos {
+  .head {
     grid-template-columns: minmax(0, 1fr);
   }
 }
