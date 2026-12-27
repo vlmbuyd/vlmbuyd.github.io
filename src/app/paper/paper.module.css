@@ -400,6 +400,12 @@
 .qa {
   margin-top: 7mm;
 }
+.qaGroup {
+  margin-bottom: 0.6mm;
+  color: var(--accent-strong);
+  font-size: 9pt;
+  font-weight: 600;
+}
 .qa h3 {
   margin-bottom: 1.5mm;
   font-size: 11.5pt;

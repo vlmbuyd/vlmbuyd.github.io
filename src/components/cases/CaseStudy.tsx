@@ -1,13 +1,13 @@
 /**
  * 사례 하나. 핵심 한 줄, 생각의 흐름, 화면, 결과 숫자를 한눈에 보여 주고,
- * 더 알고 싶은 사람은 질문을 눌러 그 자리에서 펼쳐(Viewer 의 시트) 읽거나 긴 글로 넘어갑니다.
+ * 더 궁금한 사람은 질문을 눌러 그 자리에서 펼쳐(Viewer 의 시트) 읽거나 긴 글로 넘어갑니다.
  * 내용은 content/projects 의 머리말(parts)과 본문 한 곳에만 있습니다.
  */
 import clsx from 'clsx';
 import Link from 'next/link';
 import { lineBreaks } from '@/components/Lines';
 import SketchFrame from '@/components/sketch/SketchFrame';
-import type { ProjectPart } from '@/lib/content';
+import type { PartQuestion, ProjectPart } from '@/lib/content';
 import { renderMarkdown } from '@/lib/markdown';
 import CaseFlow from './CaseFlow';
 import CaseMedia, { isWide } from './CaseMedia';
@@ -18,7 +18,18 @@ export const caseId = (no: string) => `case-${no}`;
 /** knot/01 을 knot-01 로. 순서가 바뀌어도 이력서에서 건 링크가 같은 사례로 갑니다. */
 export const refId = (ref: string) => ref.replace('/', '-');
 
-/** 시트를 여는 질문 목록. 스크립트가 없거나 새 탭으로 열면 긴 글의 그 자리로 갑니다. */
+/** 이어진 질문들을 묶음 이름으로 나눕니다. 묶음을 적지 않은 사례는 이름 없는 한 묶음이 됩니다. */
+function byGroup<T extends PartQuestion>(items: T[]) {
+  const groups: { name?: string; items: T[] }[] = [];
+  for (const q of items) {
+    const last = groups.at(-1);
+    if (last && last.name === q.group) last.items.push(q);
+    else groups.push({ name: q.group, items: [q] });
+  }
+  return groups;
+}
+
+/** 시트를 여는 질문 목록. 묶음 이름은 긴 글의 상자 이름표와 같은 말입니다. 스크립트가 없거나 새 탭으로 열면 긴 글의 그 자리로 갑니다. */
 async function Questions({ project, part, no, group }: { project: string; part: ProjectPart; no: string; group: string }) {
   if (part.questions.length === 0) return null;
   const href = `/projects/${project}/${part.slug}/`;
@@ -31,22 +42,30 @@ async function Questions({ project, part, no, group }: { project: string; part: 
   );
   return (
     <div className={s.ask}>
-      <h4 className={s.small}>더 알고 싶다면</h4>
-      <ul>
-        {items.map((q) => (
-          <li key={q.id}>
-            <a href={`${href}#${q.slug}`} className={s.question} data-view-open={q.id} aria-haspopup="dialog" data-ph="case_question" data-ph-project={project} data-ph-part={part.slug}>
-              <span>{q.title}</span>
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M10 3.8 L10.2 16.2 M3.8 10.2 L16.2 9.9" />
-              </svg>
-            </a>
-          </li>
+      <h4 className={s.small}>질문과 답</h4>
+      <div className={s.groups}>
+        {byGroup(items).map((g) => (
+          <section key={g.items[0].id} aria-label={g.name}>
+            {g.name && <h5 className={clsx('hand', s.groupName)}>{g.name}</h5>}
+            <ul>
+              {g.items.map((q) => (
+                <li key={q.id}>
+                  <a href={`${href}#${q.slug}`} className={s.question} data-view-open={q.id} aria-haspopup="dialog" data-ph="case_question" data-ph-project={project} data-ph-part={part.slug}>
+                    <span>{q.title}</span>
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                      <path d="M10 3.8 L10.2 16.2 M3.8 10.2 L16.2 9.9" />
+                    </svg>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
         ))}
-      </ul>
+      </div>
       {items.map((q) => (
         <div key={q.id} id={q.id} hidden data-sheet="" data-view-group={group} data-nav-section={`${no} ${part.short}`} data-nav-title={q.title}>
           <div className="v-main">
+            {q.group && <p className="v-sheet-group hand">{q.group}</p>}
             <p className="v-sheet-title">{q.title}</p>
             <div className="prose" dangerouslySetInnerHTML={{ __html: q.html }} />
           </div>
@@ -55,7 +74,7 @@ async function Questions({ project, part, no, group }: { project: string; part: 
             <ul className="v-links">
               <li>
                 <a className="arrow-link" href={href}>
-                  처음부터 읽기 <span className="arrow">→</span>
+                  이 사례 자세히 보기 <span className="arrow">→</span>
                 </a>
               </li>
             </ul>
@@ -120,10 +139,10 @@ export default function CaseStudy({ project, part, no, id = caseId(no), angle, a
         <SketchFrame seed={`case-${project}-${part.slug}`} radius={18} className={s.frame} />
         <Questions project={project} part={part} no={no} group={group} />
         <div className={s.refs}>
-          <h4 className={s.small}>{part.reads.length > 0 ? '함께 읽을 글과 기록' : '자세한 이야기'}</h4>
+          {part.reads.length > 0 && <h4 className={s.small}>관련 자료</h4>}
           <ReadCards cards={readCards(part.reads)} columns={part.reads.length > 1 ? 2 : 1} />
           <Link href={`/projects/${project}/${part.slug}`} className={clsx('arrow-link', s.full)} data-ph="project_dive" data-ph-project={project} data-ph-part={part.slug}>
-            처음부터 끝까지 읽기 <span className="arrow">→</span>
+            이 사례 자세히 보기 <span className="arrow">→</span>
           </Link>
         </div>
       </div>

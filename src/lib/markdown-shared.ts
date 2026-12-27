@@ -9,7 +9,7 @@ import { escapePhotoText, photoFrameHtml, readPhotoComment } from './photoLayout
 import GithubSlugger from 'github-slugger';
 import { codeToHtml } from 'shiki';
 import { CALLOUTS, foldBlocks, readCallout, readQuote, type CalloutKind, type Fold } from './writingBoxes';
-import { groupQuestions, type QuestionBlock } from './questionBlocks';
+import { groupAsks, groupQuestions, type Ask, type QuestionBlock } from './questionBlocks';
 import { blogInlineExtensions } from './markdown-inline';
 import { sketchBlockHtml } from '@ds/visuals/sketch';
 import { CANVAS_LANG, conceptMapHtml } from './conceptMap';
@@ -60,6 +60,8 @@ type MarkdownOptions = {
   breaks?: boolean;
   /** 공부 노트의 큰 부분(책 내용, 내 정리, 스터디 이야기, 출처)마다 머리를 달아 본문의 작은 제목과 구분합니다. */
   parts?: boolean;
+  /** 프로젝트 사례의 질문을 묶음별 상자로 보여 줍니다(questionBlocks.ts 의 groupAsks). */
+  asks?: boolean;
   renderer?: RendererObject;
 };
 
@@ -117,7 +119,7 @@ export async function renderMarkdown(md: string, opts: MarkdownOptions = {}) {
 
   marked.use({
     async: true,
-    hooks: { processAllTokens: (tokens) => openMine(groupQuestions(foldTokens(tokens, true)), opts.parts) },
+    hooks: { processAllTokens: (tokens) => openMine(groupQuestions(foldTokens(opts.asks ? groupAsks(tokens) : tokens, true)), opts.parts) },
     extensions: [{
       name: 'accordion',
       renderer(token) {
@@ -147,6 +149,22 @@ export async function renderMarkdown(md: string, opts: MarkdownOptions = {}) {
           `<div class="qa-ask">${this.parser.parse(question)}</div></summary>` +
           `<div class="qa-body"><div class="qa-answer">${this.parser.parse(answer)}</div>` +
           (end.length ? `<div class="qa-end">${this.parser.parse(end)}</div>` : '') + '</div></details>\n';
+      },
+    }, {
+      name: 'askGroup',
+      renderer(token) {
+        return `<section class="ask-group" aria-label="${escapePhotoText(token.label)}">${this.parser.parse(token.tokens ?? [])}</section>\n`;
+      },
+    }, {
+      name: 'ask',
+      childTokens: ['answer'],
+      renderer(token) {
+        const { label, title, answer } = token as unknown as Ask;
+        const text = this.parser.parseInline(title.tokens);
+        const id = slugger.slug(stripTags(text).trim());
+        return `<details class="qa" id="${id}" open><summary class="qa-question">${label ? calloutLabel('question', label) : ''}` +
+          `<div class="qa-ask" role="heading" aria-level="3">${text}</div></summary>` +
+          `<div class="qa-body"><div class="qa-answer">${this.parser.parse(answer)}</div></div></details>`;
       },
     }],
     async walkTokens(token) {

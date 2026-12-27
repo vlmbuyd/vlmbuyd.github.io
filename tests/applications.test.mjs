@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import matter from 'gray-matter';
 import { applicationSchema } from '../src/lib/schema.ts';
 import { getProjects, projectParts } from '../src/lib/content.ts';
+import { renderMarkdown } from '../src/lib/markdown-shared.ts';
 import { pickQuestions, resolveApplication } from '../src/lib/applications.ts';
 import { inOrder, parseStates, readListed, stateCounts } from '../src/lib/applicationNotes.ts';
 import { applicationIds, checkApplication, checkText } from '../skills/job-portfolio/scripts/check.mjs';
@@ -42,6 +43,18 @@ test('사례는 문제에서 시작해 결과로 끝난다', () => {
     assert.equal(c.flow[0].step, '문제', c.ref);
     assert.equal(c.flow.at(-1).step, '결과', c.ref);
     assert.ok(c.numbers.length > 0 && c.questions.length > 0, c.ref);
+  }
+});
+
+test('사례의 질문은 묶음 이름이 있고, 목록과 사례 페이지가 같은 묶음과 주소를 쓴다', async () => {
+  for (const c of availableCases()) {
+    const { html } = await renderMarkdown(c.body, { breaks: true, asks: true });
+    for (const q of c.questions) {
+      assert.ok(q.group && q.group !== '궁금한 점', `${c.ref} ${q.title}`);
+      assert.ok(html.includes(`<details class="qa" id="${q.slug}"`), `${c.ref} ${q.slug}`);
+    }
+    const labels = [...html.matchAll(/class="ask-group" aria-label="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(labels, [...new Set(c.questions.map((q) => q.group))], c.ref);
   }
 });
 

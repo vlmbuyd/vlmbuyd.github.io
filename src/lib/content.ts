@@ -289,8 +289,8 @@ export type PartRead = { label: string; href: string; type: 'blog' | 'talk' | 'c
 type PartMeta = Project['data']['parts'][number];
 /** 회의와 코드 리뷰에서 비교하고 결정한 기록 */
 export type ProjectTalk = Project['data']['talks'][number];
-/** 본문의 "### 질문?" 하나. slug 는 긴 글 페이지에서 그 제목의 주소입니다. */
-export type PartQuestion = { slug: string; title: string; body: string };
+/** 본문의 질문 하나. slug 는 사례 페이지에서 그 질문의 주소, group 은 질문이 속한 묶음("### 선택한 이유")의 이름입니다. */
+export type PartQuestion = { slug: string; title: string; body: string; group?: string };
 export type ProjectPart = {
   n: number;
   slug: string;
@@ -307,18 +307,21 @@ export type ProjectPart = {
   questions: PartQuestion[];
 };
 
-/** 물음표로 끝나는 소제목과 그 아래 글을 떼어 냅니다. 코드 블록 안의 ### 은 제목으로 보지 않습니다. */
+/** 물음표로 끝나는 소제목(### 이나, 묶음 아래의 ####)과 그 아래 글을 떼어 냅니다. 코드 블록 안의 ### 은 제목으로 보지 않습니다. */
 function partQuestions(body: string): PartQuestion[] {
   const slugger = new GithubSlugger();
-  const sections: { title: string; slug: string; lines: string[] }[] = [];
+  const sections: { title: string; slug: string; group?: string; lines: string[] }[] = [];
+  let group: string | undefined;
   let fence = false;
   for (const line of body.split('\n')) {
     if (/^```/.test(line)) fence = !fence;
-    const head = fence ? undefined : /^###\s+(.+)$/.exec(line)?.[1].trim();
-    if (head) sections.push({ title: head, slug: slugger.slug(head), lines: [] });
-    else sections.at(-1)?.lines.push(line);
+    const [, marks, title] = (!fence && /^(#{3,4})\s+(.+?)\s*$/.exec(line)) || [];
+    if (title) {
+      if (marks.length === 3) group = title.endsWith('?') ? undefined : title;
+      sections.push({ title, slug: slugger.slug(title), group, lines: [] });
+    } else sections.at(-1)?.lines.push(line);
   }
-  return sections.filter((q) => q.title.endsWith('?')).map(({ title, slug, lines }) => ({ title, slug, body: lines.join('\n').trim() }));
+  return sections.filter((q) => q.title.endsWith('?')).map(({ title, slug, group, lines }) => ({ title, slug, group, body: lines.join('\n').trim() }));
 }
 
 /**

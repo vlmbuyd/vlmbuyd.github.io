@@ -145,8 +145,9 @@ export async function PaperCase({ project, part, no, angle, deep }: { project: s
           </div>
         </div>
       </div>
-      {answers.map((q) => (
+      {answers.map((q, k) => (
         <section key={q.slug} className={s.qa}>
+          {q.group && q.group !== answers[k - 1]?.group && <p className={s.qaGroup}>{q.group}</p>}
           <h3>{q.title}</h3>
           <div className="prose" dangerouslySetInnerHTML={{ __html: q.html }} />
         </section>
@@ -154,7 +155,7 @@ export async function PaperCase({ project, part, no, angle, deep }: { project: s
       <div className={s.refs}>
         <Cards cards={readCards(part.reads)} />
         <p>
-          <a href={url}>이 사례를 웹에서 처음부터 끝까지 읽기</a>
+          <a href={url}>웹에서 이 사례 자세히 보기</a>
         </p>
       </div>
     </section>
