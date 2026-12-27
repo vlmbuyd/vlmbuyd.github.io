@@ -223,7 +223,7 @@ export default async function ProjectPage({ params }: Params) {
           <section className={clsx(s.point, d.point?.photo && s.pointWithPhoto)} data-reveal="" aria-label="이 프로젝트의 핵심">
             {d.point && (
               <div className={s.pointText}>
-                <span className={s.label}>{phones ? '출시한 뒤' : '한눈에 보기'}</span>
+                <span className={s.label}>{d.point.label ?? (phones ? '출시한 뒤' : '한눈에 보기')}</span>
                 <h2 data-page-field="point.title" className={s.pointTitle}>{d.point.title}</h2>
                 <p data-page-field="point.body" className={s.pointBody}>{lineBreaks(d.point.body)}</p>
               </div>
