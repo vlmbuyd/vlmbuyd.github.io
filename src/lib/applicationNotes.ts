@@ -1,12 +1,13 @@
 /**
  * 회사별 포트폴리오 관리 화면(/studio/portfolios)이 쓰는 목록과 기록.
- * 목록은 저장소의 content/applications 에서 읽고, 지원 상태와 메모는 이 브라우저에만 둡니다.
- * 저장소와 사이트는 누구나 볼 수 있으므로 상태와 메모를 파일로 옮기지 않습니다.
+ * 목록은 저장소의 content/applications 에서 읽고, 제출 상태는 이 브라우저에만 둡니다.
+ * 저장소와 사이트는 누구나 볼 수 있으므로 상태를 파일로 옮기지 않습니다.
  */
 import { load } from 'js-yaml';
+import { LOGO_FILE } from './schema';
 import { splitPost } from '../app/studio/write/lib/frontmatter';
 
-export type Listed = { id: string; company?: string; position?: string; jd?: string; headline?: string; draft: boolean };
+export type Listed = { id: string; company?: string; position?: string; logo?: string; draft: boolean };
 
 const word = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 
@@ -16,39 +17,40 @@ export function readListed(id: string, text: string): Listed {
   try {
     d = (load(splitPost(text).frontMatter) as Record<string, unknown>) ?? {};
   } catch {}
-  const jd = word(d.jd);
-  return { id, company: word(d.company), position: word(d.position), jd: jd && /^https?:\/\//.test(jd) ? jd : undefined, headline: word(d.headline), draft: d.draft === true };
+  const logo = word(d.logo);
+  return { id, company: word(d.company), position: word(d.position), logo: logo && LOGO_FILE.test(logo) ? logo : undefined, draft: d.draft === true };
 }
 
 export const STATES = ['준비 중', '제출함', '면접 진행 중', '합격', '불합격'] as const;
-export type Note = { state: (typeof STATES)[number]; date: string; memo: string };
-export type Notes = Record<string, Note>;
-export const BLANK: Note = { state: '준비 중', date: '', memo: '' };
+export type State = (typeof STATES)[number];
+export type States = Record<string, State>;
 
-/** 저장해 둔 글자를 기록으로 풉니다. 모르는 값은 버리고 빈 기록으로 시작합니다. */
-export function parseNotes(raw: string | null): Notes {
+/** 저장해 둔 글자를 회사마다의 제출 상태로 풉니다. 예전에 낸 날, 메모와 함께 저장한 기록에서도 상태만 꺼냅니다. */
+export function parseStates(raw: string | null): States {
   try {
-    const all = JSON.parse(raw ?? '{}') as Record<string, Partial<Note>>;
+    const all = JSON.parse(raw ?? '{}') as Record<string, unknown>;
     return Object.fromEntries(
-      Object.entries(all).map(([id, n]) => [
-        id,
-        { state: STATES.find((x) => x === n?.state) ?? BLANK.state, date: /^\d{4}-\d{2}-\d{2}$/.test(n?.date ?? '') ? n.date! : '', memo: typeof n?.memo === 'string' ? n.memo : '' },
-      ]),
+      Object.entries(all).flatMap(([id, v]) => {
+        const state = STATES.find((x) => x === v || x === (v as { state?: unknown } | null)?.state);
+        return state ? [[id, state]] : [];
+      }),
     );
   } catch {
     return {};
   }
 }
 
-/** 제출했다고 처음 고르면 오늘을 낸 날로 적어 둡니다. */
-export function changeNote(now: Note, change: Partial<Note>, today: string): Note {
-  const next = { ...now, ...change };
-  if (change.state === '제출함' && !next.date) next.date = today;
-  return next;
+export const isCommon = (a: Listed) => a.id === 'base';
+export const stateOf = (a: Listed, states: States): State => states[a.id] ?? STATES[0];
+
+/** 상태 차례로, 같은 상태에서는 이름순으로 둡니다. 회사를 정하지 않은 공통 포트폴리오는 맨 뒤입니다. */
+export function inOrder(list: Listed[], states: States) {
+  const at = (a: Listed) => (isCommon(a) ? STATES.length : STATES.indexOf(stateOf(a, states)));
+  return [...list].sort((a, b) => at(a) - at(b) || (a.company ?? a.id).localeCompare(b.company ?? b.id, 'ko'));
 }
 
-/** 최근에 낸 회사부터, 아직 내지 않은 곳은 맨 앞에, 회사를 정하지 않은 공통 포트폴리오는 맨 뒤에 둡니다. */
-export function inOrder(list: Listed[], notes: Notes) {
-  const day = (a: Listed) => notes[a.id]?.date || '9999';
-  return [...list].sort((a, b) => Number(a.id === 'base') - Number(b.id === 'base') || day(b).localeCompare(day(a)) || (a.company ?? a.id).localeCompare(b.company ?? b.id, 'ko'));
+/** 고를 수 있는 상태와 회사 수. 아무 회사도 없는 상태는 보이지 않습니다. */
+export function stateCounts(list: Listed[], states: States) {
+  const companies = list.filter((a) => !isCommon(a));
+  return STATES.map((state) => ({ state, count: companies.filter((a) => stateOf(a, states) === state).length })).filter((x) => x.count > 0);
 }

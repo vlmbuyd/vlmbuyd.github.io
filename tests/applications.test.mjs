@@ -6,7 +6,7 @@ import matter from 'gray-matter';
 import { applicationSchema } from '../src/lib/schema.ts';
 import { getProjects, projectParts } from '../src/lib/content.ts';
 import { pickQuestions, resolveApplication } from '../src/lib/applications.ts';
-import { changeNote, inOrder, parseNotes, readListed, BLANK } from '../src/lib/applicationNotes.ts';
+import { inOrder, parseStates, readListed, stateCounts } from '../src/lib/applicationNotes.ts';
 import { applicationIds, checkApplication, checkText } from '../skills/job-portfolio/scripts/check.mjs';
 import { availableCases, availableTalks, draft } from '../skills/job-portfolio/scripts/new.mjs';
 
@@ -67,16 +67,22 @@ test('새 초안은 배포되지 않고, 다 채우기 전에는 검사를 통�
   for (const t of availableTalks()) assert.ok(text.includes(`# ${t.ref} `), t.ref);
 });
 
-test('관리 화면은 회사 파일을 그대로 목록으로 읽고, 상태와 메모는 이 브라우저의 기록에서만 읽는다', () => {
+test('관리 화면은 회사 파일을 그대로 목록으로 읽고, 제출 상태는 이 브라우저의 기록에서만 읽는다', () => {
   const list = applicationIds().map((id) => readListed(id, fs.readFileSync(`content/applications/${id}.md`, 'utf8')));
-  for (const a of list) assert.ok(a.headline && (a.id === 'base' || (a.company && a.position)), a.id);
-  assert.deepEqual(readListed('x', '---\n: [\n---\n'), { id: 'x', company: undefined, position: undefined, jd: undefined, headline: undefined, draft: false });
-  assert.equal(readListed('x', '---\njd: "javascript:alert(1)"\n---\n').jd, undefined);
-  assert.deepEqual(parseNotes('{깨진 글자'), {});
-  assert.deepEqual(parseNotes('{"x":{"state":"없는 상태","date":"내일"}}'), { x: BLANK });
-  const sent = changeNote(BLANK, { state: '제출함' }, '2026-12-27');
-  assert.equal(sent.date, '2026-12-27');
-  assert.equal(changeNote({ ...sent, date: '2026-12-20' }, { state: '제출함' }, '2026-12-27').date, '2026-12-20');
-  const ids = inOrder([{ id: 'base' }, { id: 'old' }, { id: 'new' }, { id: 'writing' }], { old: { ...sent, date: '2026-01-01' }, new: sent }).map((a) => a.id);
-  assert.deepEqual(ids, ['writing', 'new', 'old', 'base']);
+  for (const a of list) assert.ok(a.id === 'base' || (a.company && a.position), a.id);
+  assert.deepEqual(readListed('x', '---\n: [\n---\n'), { id: 'x', company: undefined, position: undefined, logo: undefined, draft: false });
+  assert.deepEqual(parseStates('{깨진 글자'), {});
+  assert.deepEqual(parseStates('{"a":"제출함","b":{"state":"합격","date":"2026-12-27","memo":"옛 메모"},"c":"없는 상태","d":null}'), { a: '제출함', b: '합격' });
+  const rows = ['base', 'sent', 'new'].map((id) => ({ id }));
+  assert.deepEqual(inOrder(rows, { sent: '제출함' }).map((a) => a.id), ['new', 'sent', 'base']);
+  assert.deepEqual(stateCounts(rows, { sent: '제출함' }), [{ state: '준비 중', count: 1 }, { state: '제출함', count: 1 }]);
+});
+
+test('회사 로고는 저장소에 있는 파일만 가리킨다', () => {
+  const data = load('daangn');
+  assert.equal(applicationSchema.safeParse({ ...data, logo: '/brand/companies/daangn.svg' }).success, true);
+  for (const logo of ['https://example.com/logo.svg', '/brand/companies/../knot.svg', 'daangn.svg']) {
+    assert.equal(applicationSchema.safeParse({ ...data, logo }).success, false, logo);
+    assert.equal(readListed('x', `---\nlogo: ${logo}\n---\n`).logo, undefined, logo);
+  }
 });

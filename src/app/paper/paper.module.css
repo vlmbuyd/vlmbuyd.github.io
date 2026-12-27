@@ -108,14 +108,21 @@
 }
 .top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 52mm;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 6mm;
   align-items: center;
 }
 .top > :only-child {
   grid-column: 1 / -1;
 }
+.paper .logo {
+  width: auto;
+  max-width: 36mm;
+  max-height: 24mm;
+  object-fit: contain;
+}
 .art {
+  width: 42mm;
   margin-block: -6mm;
 }
 .headline span {
@@ -199,6 +206,10 @@
   border-top: 1px solid var(--line-strong);
 }
 .fit dt {
+  font-weight: 650;
+  text-wrap: pretty;
+}
+.fit dd {
   color: var(--text-2);
 }
 .fitCases {
@@ -484,6 +495,10 @@
   border: 1px solid var(--line-strong);
   border-radius: 8px;
   background: color-mix(in srgb, var(--tint) 12%, white);
+}
+/* 짝이 없는 마지막 장은 한 줄을 다 채웁니다. 한 장뿐이면 그대로 둡니다. */
+.cards li:last-child:nth-child(odd):not(:first-child) {
+  grid-column: 1 / -1;
 }
 .cardArt {
   order: 1;

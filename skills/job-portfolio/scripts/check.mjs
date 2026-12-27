@@ -37,7 +37,7 @@ export function checkText(id, data) {
   const mine = [
     ['headline', data.headline],
     ...data.intro.flatMap((x, i) => [x.title, x.body].map((t) => [`intro ${i + 1}`, t])),
-    ...data.fit.map((x, i) => [`fit ${i + 1}`, x.answer]),
+    ...data.fit.map((x, i) => [`fit ${i + 1}`, `${x.title}\n${x.answer}`]),
     ...data.cases.map((x) => [`cases ${x.ref}`, x.angle ?? '']),
     ...data.more.flatMap((x) => [x.title, ...x.points, ...x.numbers.flatMap((n) => [n.value, n.label])].map((t) => [`more ${x.ref}`, t])),
     ...data.shares.flatMap((x) => [[`shares ${x.title}`, x.title], [`shares ${x.title}`, x.body]]),
@@ -71,7 +71,7 @@ export function checkText(id, data) {
   });
   if (data.company && data.cases.length > 5) warnings.push(`사례가 ${data.cases.length}개입니다. 회사별 페이지는 공고에 맞는 서너 개에서 다섯 개가 읽기 좋습니다.`);
   if (data.company && data.talks.length > 3) warnings.push(`논의 기록이 ${data.talks.length}개입니다. 회사별 페이지에는 두세 개가 읽기 좋습니다.`);
-  if (data.company && data.fit.length === 0) warnings.push('fit 이 비어 있습니다. 공고 문장과 경험을 이어 주면 읽는 사람이 바로 판단할 수 있습니다.');
+  if (data.company && data.fit.length === 0) warnings.push('fit 이 비어 있습니다. 공고가 묻는 순서대로 한 일을 적으면 읽는 사람이 바로 판단할 수 있습니다.');
   if (data.company && !data.jd) warnings.push('jd(공고 주소)가 없습니다.');
   return { id, errors, warnings };
 }
@@ -85,7 +85,9 @@ export function checkApplication(id) {
   } catch (e) {
     return { id, errors: [e.message], warnings: [] };
   }
-  return { ...checkText(id, data), draft: data.draft };
+  const result = checkText(id, data);
+  if (data.logo && !fs.existsSync(`${root}public${data.logo}`)) result.errors.push(`logo: public${data.logo} 파일이 없습니다. 공식 로고 파일을 먼저 넣거나 logo 를 비워 둡니다.`);
+  return { ...result, draft: data.draft };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

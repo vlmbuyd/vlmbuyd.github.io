@@ -5,8 +5,8 @@ import CaseMedia, { isWide } from '@/components/cases/CaseMedia';
 import { readCards, shareCards, type ReadCard } from '@/components/cases/ReadCards';
 import BrandIcon from '@/components/BrandIcon';
 import Doodle from '@/components/Doodle';
-import { lineBreaks } from '@/components/Lines';
 import Thumbnail from '@/components/Thumbnail';
+import { lineBreaks } from '@/components/Lines';
 import { ME, SITE } from '@/data/site';
 import { applicationArt, phrases, type ResolvedCase, type resolveApplication } from '@/lib/applications';
 import { vars } from '@/lib/css';
@@ -195,11 +195,11 @@ export function PaperTalks({ talks }: { talks: ProjectTalk[] }) {
 
 export function ApplicationCover({ app, fit, cases, path }: { app: Application; fit: Resolved['fit']; cases: ResolvedCase[]; path: string }) {
   const d = app.data;
-  const { github, linkedin, email } = SITE.links;
   const art = applicationArt(app);
+  const { github, linkedin, velog, email } = SITE.links;
   const contacts = [
-    { id: 'blog', href: SITE.url, text: SITE.url.replace('https://', '') },
     { id: 'github', href: github, text: github.replace('https://', '') },
+    { id: 'velog', href: velog, text: velog.replace('https://', '') },
     { id: 'linkedin', href: linkedin, text: 'LinkedIn' },
     { id: 'email', href: `mailto:${email}`, text: email },
   ] as const;
@@ -218,7 +218,8 @@ export function ApplicationCover({ app, fit, cases, path }: { app: Application; 
             ))}
           </h1>
         </div>
-        {art && <Thumbnail art={art} bare shape="square" boil="none" className={s.art} />}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {d.logo ? <img src={d.logo} alt={d.company ?? ''} className={s.logo} /> : art && <Thumbnail art={art} bare shape="square" boil="none" className={s.art} />}
       </div>
       <ul className={s.contacts}>
         {contacts.map((c) => (
@@ -259,11 +260,11 @@ export function ApplicationCover({ app, fit, cases, path }: { app: Application; 
       </section>
       {fit.length > 0 && (
         <section className={s.sheet}>
-          <h2 className={s.h2}>공고에 맞는 제 경험</h2>
+          <h2 className={s.h2}>저는 이렇게 일해 왔습니다</h2>
           <dl className={s.fit}>
             {fit.map((f) => (
-              <div key={f.want}>
-                <dt>{f.want}</dt>
+              <div key={f.title}>
+                <dt>{f.title}</dt>
                 <dd>
                   {f.answer}
                   <span className={s.fitCases}>

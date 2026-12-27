@@ -9,6 +9,10 @@
 :global(body:has(header[data-tucked])) .rail {
   top: 0;
 }
+/* 바탕을 화면 끝까지 깔면 스크롤바 폭만큼 옆으로 밀리므로, 넘치는 만큼 잘라 냅니다. clip 은 따라오는 목차를 멈추지 않습니다. */
+:global(main):has(.rail) {
+  overflow-x: clip;
+}
 /* 위에 붙었을 때만 화면 끝까지 바탕을 깔아 뒤의 글을 가립니다. 종이 결이 얹힌 바탕과 같은 밝기입니다. */
 .rail::before {
   position: absolute;

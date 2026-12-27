@@ -6,9 +6,10 @@ import { Fragment } from 'react';
 import clsx from 'clsx';
 import Link from 'next/link';
 import BrandIcon from '@/components/BrandIcon';
-import CopyLink from '@/components/CopyLink';
+import CompanyLogo from '@/components/CompanyLogo';
 import CopyMail from '@/components/CopyMail';
 import CopyMark from '@/components/CopyMark';
+import LinkHub from '@/components/LinkHub';
 import LinkIcon from '@/components/LinkIcon';
 import { lineBreaks } from '@/components/Lines';
 import Thumbnail from '@/components/Thumbnail';
@@ -17,7 +18,7 @@ import CaseStudy, { refId } from '@/components/cases/CaseStudy';
 import ReadCards, { shareCards } from '@/components/cases/ReadCards';
 import Talks from '@/components/cases/Talks';
 import ProjectIntro from '@/components/cases/ProjectIntro';
-import { ME, SITE } from '@/data/site';
+import { ME, PROFILES, SITE } from '@/data/site';
 import { applicationArt, phrases, resolveApplication } from '@/lib/applications';
 import type { Application } from '@/lib/content';
 import { photoSize } from '@/lib/markdown';
@@ -27,11 +28,11 @@ import s from './application.module.css';
 export default function ApplicationPage({ app }: { app: Application }) {
   const d = app.data;
   const { cases, groups, fit, talks, more } = resolveApplication(app);
-  const { github, linkedin, email } = SITE.links;
+  const { email } = SITE.links;
   const art = applicationArt(app);
   return (
     <article className={clsx('wrap', s.page)}>
-      <header className={clsx(s.head, art && s.withArt)}>
+      <header className={clsx(s.head, d.logo ? s.withLogo : art && s.withArt)}>
         <div>
           <p className={s.who}>
             <strong>{SITE.name}</strong>
@@ -54,21 +55,7 @@ export default function ApplicationPage({ app }: { app: Application }) {
               </a>
             </li>
             <li>
-              <a href={github} target="_blank" rel="noopener" className={s.link}>
-                <BrandIcon id="github" size={26} />
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href={linkedin} target="_blank" rel="noopener" className={s.link}>
-                <BrandIcon id="linkedin" size={26} />
-                LinkedIn
-              </a>
-            </li>
-            <li>
-              <CopyLink url={SITE.url} name="블로그" className={s.link}>
-                <BrandIcon id="blog" size={26} />
-              </CopyLink>
+              <LinkHub label="링크 모음" links={PROFILES} />
             </li>
             <li>
               <CopyMail className={s.link} title="메일 주소 복사">
@@ -79,10 +66,14 @@ export default function ApplicationPage({ app }: { app: Application }) {
             </li>
           </ul>
         </div>
-        {art && (
-          <div className={clsx(s.art, 'dance-on-hover')} aria-hidden="true">
-            <Thumbnail art={art} bare shape="square" boil="hover" />
-          </div>
+        {d.logo ? (
+          <CompanyLogo src={d.logo} name={d.company ?? ''} className={s.logo} />
+        ) : (
+          art && (
+            <div className={clsx(s.art, 'dance-on-hover')} aria-hidden="true">
+              <Thumbnail art={art} bare shape="square" boil="hover" />
+            </div>
+          )
         )}
       </header>
 
@@ -121,12 +112,12 @@ export default function ApplicationPage({ app }: { app: Application }) {
       {fit.length > 0 && (
         <section className={s.section} aria-labelledby="fit-title">
           <h2 id="fit-title" className={s.title}>
-            공고에 맞는 제 경험
+            저는 이렇게 일해 왔습니다
           </h2>
           <dl className={s.fit}>
             {fit.map((f) => (
-              <div key={f.want}>
-                <dt>{f.want}</dt>
+              <div key={f.title}>
+                <dt>{f.title}</dt>
                 <dd>
                   <p>{lineBreaks(f.answer)}</p>
                   <p className={s.fitCases}>

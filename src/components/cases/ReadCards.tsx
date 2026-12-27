@@ -28,13 +28,15 @@ export const shareCards = (shares: Application['data']['shares']) => shares.map(
 /** columns 를 2로 주면 넓은 화면에서 두 장씩 나란히 놓습니다. */
 export default function ReadCards({ cards, columns = 1 }: { cards: ReadCard[]; columns?: 1 | 2 }) {
   if (cards.length === 0) return null;
+  // 세 장은 넓은 화면에서 한 줄에 놓아 빈칸이 남지 않게 합니다.
+  const three = columns === 2 && cards.length === 3;
   return (
-    <ul className={s.cards} data-columns={columns}>
+    <ul className={s.cards} data-columns={three ? 3 : columns}>
       {cards.map((c) => {
         const external = /^https?:/.test(c.href);
         return (
           <li key={c.href}>
-            <BentoCard href={c.href} external={external} title={c.title} desc={c.desc} kind={c.kind} date={c.date} meta={external ? '↗' : undefined} art={c.art} size="half" tone="glow" className={s.card} ph={{ event: 'project_read' }} />
+            <BentoCard href={c.href} external={external} title={c.title} desc={c.desc} kind={c.kind} date={c.date} meta={external ? '↗' : undefined} art={c.art} size={three ? 'third' : 'half'} tone="glow" className={s.card} ph={{ event: 'project_read' }} />
           </li>
         );
       })}

@@ -247,6 +247,7 @@ export const projectSchema = z.object({
 });
 
 /** 다른 프로젝트나 사례를 가리키는 이름. knot 은 프로젝트, knot/03 은 그 프로젝트의 세 번째 사례입니다. */
+export const LOGO_FILE = /^\/brand\/companies\/[a-z0-9-]+\.(svg|png|webp)$/;
 const caseRef = z.string().regex(/^[a-z0-9-]+\/\d{2}$/, '프로젝트/두 자리 번호로 적어 주세요. 예: knot/03');
 
 /**
@@ -259,10 +260,12 @@ export const applicationSchema = z.object({
   /** 비우면 회사를 정하지 않은 공통 포트폴리오입니다. */
   company: z.string().optional(),
   position: z.string().optional(),
+  /** 회사가 공개한 공식 로고 파일. public/brand/companies 에 두고 /brand/companies/daangn.svg 처럼 적습니다. 직접 그리거나 색을 바꾸지 않고, 파일이 없으면 비워 둡니다(회사 이름이 글자로 나옵니다). */
+  logo: z.string().regex(LOGO_FILE, '/brand/companies/<이름>.svg 처럼 적어 주세요. svg, png, webp 를 쓸 수 있습니다.').optional(),
   /** 채용 공고 주소 */
   jd: z.string().url().optional(),
   headline: z.string(),
-  /** 맨 위에 놓는 연필 그림. 낙서 이름과 색연필 색으로 고릅니다. 공식 로고 파일은 붙이지 않습니다. */
+  /** 공식 로고 파일이 없을 때 맨 위에 놓는 연필 그림. 낙서 이름과 색연필 색으로 고릅니다. */
   art: z.object({ motif: z.string(), color: z.string().optional() }).optional(),
   /** 이력서의 소개와 같은 말로 적습니다. links 에는 그 말을 바로 확인할 수 있는 글(href)이나 아래 사례(case)를 둡니다. */
   intro: z
@@ -274,8 +277,8 @@ export const applicationSchema = z.object({
       }),
     )
     .min(1),
-  /** 공고가 찾는 사람(want 는 공고 문장 그대로)과 그에 답하는 경험. cases 는 아래 사례의 ref 입니다. */
-  fit: z.array(z.object({ want: z.string(), answer: z.string(), cases: z.array(z.string()).default([]) })).default([]),
+  /** 어떻게 일해 왔는지. title 과 answer 만 화면에 나옵니다. want 는 공고의 어느 문장을 보고 골랐는지 남기는 메모, cases 는 아래 사례의 ref 입니다. */
+  fit: z.array(z.object({ want: z.string().optional(), title: z.string(), answer: z.string(), cases: z.array(z.string()).default([]) })).default([]),
   cases: z
     .array(
       z.object({
