@@ -4,7 +4,7 @@ position: 중고차팀 Software Engineer, Frontend 인턴
 jd: https://careers.daangn.com/jobs/role/6338693003/
 headline: 제품을 아끼는 개발자 김예안입니다.
 # 맨 위 그림. 낙서 이름(src/data/doodles.json)과 색연필 색을 고릅니다.
-art: { motif: townroad, color: sky }
+art: { motif: daangncarrot, color: clay }
 intro:
   - title: 좋은 제품 감각은 제품에 대한 애정에서 나온다고 믿습니다.
     body: |-

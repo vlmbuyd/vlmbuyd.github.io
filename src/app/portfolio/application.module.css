@@ -299,8 +299,8 @@
   }
   .art {
     order: -1;
-    width: min(56%, 230px);
-    margin: -20px 0 -6px -10px;
+    width: min(42%, 168px);
+    margin: -12px 0 4px auto;
   }
   .me {
     grid-template-columns: minmax(0, 1fr);

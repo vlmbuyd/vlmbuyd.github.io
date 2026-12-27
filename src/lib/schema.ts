@@ -262,7 +262,7 @@ export const applicationSchema = z.object({
   /** 채용 공고 주소 */
   jd: z.string().url().optional(),
   headline: z.string(),
-  /** 맨 위에 놓는 연필 그림. 낙서 이름과 색연필 색으로 고릅니다. 회사 로고나 마스코트는 그리지 않습니다. */
+  /** 맨 위에 놓는 연필 그림. 낙서 이름과 색연필 색으로 고릅니다. 공식 로고 파일은 붙이지 않습니다. */
   art: z.object({ motif: z.string(), color: z.string().optional() }).optional(),
   /** 이력서의 소개와 같은 말로 적습니다. links 에는 그 말을 바로 확인할 수 있는 글(href)이나 아래 사례(case)를 둡니다. */
   intro: z
