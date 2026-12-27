@@ -1,0 +1,52 @@
+.door {
+  --pencil-underline: var(--accent);
+  position: relative;
+  isolation: isolate;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  margin-top: var(--space-2);
+  padding: 10px 20px 10px 16px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  animation: arrive 420ms var(--ease);
+}
+.frame {
+  --sketch-fill: var(--surface);
+  z-index: -1;
+}
+.icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil);
+}
+.sheet {
+  stroke: var(--accent);
+}
+.door:focus-visible {
+  outline: 1.5px dashed var(--accent);
+  outline-offset: 5px;
+  border-radius: var(--radius);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .door {
+    animation: none;
+  }
+}

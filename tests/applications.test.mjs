@@ -6,6 +6,7 @@ import matter from 'gray-matter';
 import { applicationSchema } from '../src/lib/schema.ts';
 import { getProjects, projectParts } from '../src/lib/content.ts';
 import { pickQuestions, resolveApplication } from '../src/lib/applications.ts';
+import { changeNote, inOrder, parseNotes, readListed, BLANK } from '../src/lib/applicationNotes.ts';
 import { applicationIds, checkApplication, checkText } from '../skills/job-portfolio/scripts/check.mjs';
 import { availableCases, availableTalks, draft } from '../skills/job-portfolio/scripts/new.mjs';
 
@@ -64,4 +65,18 @@ test('새 초안은 배포되지 않고, 다 채우기 전에는 검사를 통�
   assert.match(checkText('new', data).errors.join('\n'), /채우지 않은 자리/);
   for (const c of availableCases()) assert.ok(text.includes(`# ${c.ref} `), c.ref);
   for (const t of availableTalks()) assert.ok(text.includes(`# ${t.ref} `), t.ref);
+});
+
+test('관리 화면은 회사 파일을 그대로 목록으로 읽고, 상태와 메모는 이 브라우저의 기록에서만 읽는다', () => {
+  const list = applicationIds().map((id) => readListed(id, fs.readFileSync(`content/applications/${id}.md`, 'utf8')));
+  for (const a of list) assert.ok(a.headline && (a.id === 'base' || (a.company && a.position)), a.id);
+  assert.deepEqual(readListed('x', '---\n: [\n---\n'), { id: 'x', company: undefined, position: undefined, jd: undefined, headline: undefined, draft: false });
+  assert.equal(readListed('x', '---\njd: "javascript:alert(1)"\n---\n').jd, undefined);
+  assert.deepEqual(parseNotes('{깨진 글자'), {});
+  assert.deepEqual(parseNotes('{"x":{"state":"없는 상태","date":"내일"}}'), { x: BLANK });
+  const sent = changeNote(BLANK, { state: '제출함' }, '2026-12-27');
+  assert.equal(sent.date, '2026-12-27');
+  assert.equal(changeNote({ ...sent, date: '2026-12-20' }, { state: '제출함' }, '2026-12-27').date, '2026-12-20');
+  const ids = inOrder([{ id: 'base' }, { id: 'old' }, { id: 'new' }, { id: 'writing' }], { old: { ...sent, date: '2026-01-01' }, new: sent }).map((a) => a.id);
+  assert.deepEqual(ids, ['writing', 'new', 'old', 'base']);
 });

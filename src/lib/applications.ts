@@ -52,6 +52,5 @@ export function resolveApplication(app: Application) {
 
 export const getApplication = (id: string) => getApplications().find((a) => a.id === id);
 
-/** 페이지 주소. 공통 포트폴리오는 /portfolio, 회사별은 /portfolio/<파일 이름> 입니다. */
-export const applicationPath = (id: string) => (id === 'base' ? '/portfolio/' : `/portfolio/${id}/`);
+export { applicationPath } from './pdf';
 export const applicationTitle = ({ data: d }: Application) => [d.company, d.position, d.company ? '지원 포트폴리오' : '포트폴리오'].filter(Boolean).join(' ');

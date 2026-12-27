@@ -195,6 +195,14 @@ export async function readFile(path: string, ref = BRANCH) {
   return { sha: body.sha, text: decode(body.content) };
 }
 
+/** 폴더 바로 아래에 있는 파일 이름을 읽습니다. 폴더가 없으면 빈 목록을 돌려줍니다. */
+export async function listFolder(path: string) {
+  const res = await call(`${route(path)}?ref=${BRANCH}`);
+  if (res.status === 404) return [];
+  if (!res.ok) throw new GitHubError(explain(res.status), res.status);
+  return ((await res.json()) as { name: string; type: string }[]).filter((f) => f.type === 'file').map((f) => f.name);
+}
+
 /** 파일을 main에 커밋합니다. sha가 없으면 새 파일로 만듭니다. 새 sha를 돌려줍니다. */
 export async function writeFile(path: string, text: string, message: string, sha?: string) {
   const res = await call(route(path), {

@@ -2,6 +2,7 @@ import copy from '@/data/page-copy.json';
 import { lineBreaks } from '@/components/Lines';
 import type { Metadata } from 'next';
 import CosmosBackdrop from '@/components/CosmosBackdrop';
+import OwnerPortfolios from '@/components/OwnerPortfolios';
 import ProjectCard from '@/components/ProjectCard';
 import ArchiveTile from '@/components/ArchiveTile';
 import SectionHead from '@/components/SectionHead';
@@ -31,6 +32,7 @@ export default function ProjectsPage() {
         <p className="muted lead" data-reveal="" style={vars({ '--d': 2 })} data-page-field="소개">
           {lineBreaks(copy['/projects']['소개'])}
         </p>
+        <OwnerPortfolios />
       </header>
 
       <section className="wrap group">
