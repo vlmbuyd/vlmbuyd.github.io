@@ -47,6 +47,36 @@ export default function ApplicationPage({ app }: { app: Application }) {
   const { cases, groups, fit, talks, more } = resolveApplication(app);
   const { email } = SITE.links;
   const art = applicationArt(app);
+  const moreCards = more.length > 0 && (
+    <section className={s.section} aria-labelledby="more-title">
+      <h2 id="more-title" className={s.title}>
+        {d.moreTitle}
+      </h2>
+      {d.moreLead && <p className={s.hint}>{lineBreaks(d.moreLead)}</p>}
+      <ul className={s.more}>
+        {more.map((m) => (
+          <li key={m.ref}>
+            <Link href={`/projects/${m.ref}`} className={clsx(s.moreCard, 'dance-on-hover')} data-ph="portfolio_project">
+              <ProjectVisual project={m.project} />
+              <div className={s.moreText}>
+                <h3>{m.project.data.title}</h3>
+                <p className={s.what}>{m.what}</p>
+                <p className={s.did}>{boldText(m.did)}</p>
+                {m.number && (
+                  <p className={s.number}>
+                    {m.number.label} <strong>{m.number.value}</strong>
+                  </p>
+                )}
+                <span className={s.go}>
+                  프로젝트 페이지 보기 <span className="arrow">→</span>
+                </span>
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
   return (
     <article className={clsx('wrap', s.page)}>
       <header className={clsx(s.head, art ? s.withArt : d.logo && s.withLogo)}>
@@ -141,8 +171,20 @@ export default function ApplicationPage({ app }: { app: Application }) {
         {groups.map((g) => (
           <div key={g.cases[0].ref}>
             <ProjectIntro project={g.project} />
-            {g.cases.map((c) => (
-              <CaseStudy key={c.ref} project={c.project.id} part={c.part} no={c.no} id={refId(c.ref)} angle={c.angle} questions={c.questions} group={`apply-${app.id}`} />
+            {g.cases.map((c, i) => (
+              <Fragment key={c.ref}>
+                <CaseStudy
+                  from={i > 0 && g.cases[i - 1].ref === d.moreAfter ? g.project.data.title : undefined}
+                  project={c.project.id}
+                  part={c.part}
+                  no={c.no}
+                  id={refId(c.ref)}
+                  angle={c.angle}
+                  questions={c.questions}
+                  group={`apply-${app.id}`}
+                />
+                {c.ref === d.moreAfter && moreCards}
+              </Fragment>
             ))}
           </div>
         ))}
@@ -166,36 +208,7 @@ export default function ApplicationPage({ app }: { app: Application }) {
         </section>
       )}
 
-      {more.length > 0 && (
-        <section className={s.section} aria-labelledby="more-title">
-          <h2 id="more-title" className={s.title}>
-            {d.moreTitle}
-          </h2>
-          {d.moreLead && <p className={s.hint}>{lineBreaks(d.moreLead)}</p>}
-          <ul className={s.more}>
-            {more.map((m) => (
-              <li key={m.ref}>
-                <Link href={`/projects/${m.ref}`} className={clsx(s.moreCard, 'dance-on-hover')} data-ph="portfolio_project">
-                  <ProjectVisual project={m.project} />
-                  <div className={s.moreText}>
-                    <h3>{m.project.data.title}</h3>
-                    <p className={s.what}>{m.what}</p>
-                    <p className={s.did}>{boldText(m.did)}</p>
-                    {m.number && (
-                      <p className={s.number}>
-                        {m.number.label} <strong>{m.number.value}</strong>
-                      </p>
-                    )}
-                    <span className={s.go}>
-                      프로젝트 페이지 보기 <span className="arrow">→</span>
-                    </span>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {!d.moreAfter && moreCards}
 
       {d.shares.talks.length + d.shares.notes.length > 0 && (
         <div className={s.section}>

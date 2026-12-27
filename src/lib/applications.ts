@@ -51,6 +51,7 @@ export function resolveApplication(app: Application) {
   });
   // 소개의 근거가 가리키는 사례도 이 파일에 있어야 합니다.
   for (const x of app.data.intro) for (const l of x.links) if ('case' in l) caseOf(l.case);
+  if (app.data.moreAfter) caseOf(app.data.moreAfter);
   const more = app.data.more.map((m) => {
     const project = projectOf(m.ref);
     const known: ShareProject = SHARE_PROJECTS[m.ref] ?? { what: project.data.tagline, did: project.data.summary.split('\n')[0], number: project.data.numbers[0] };

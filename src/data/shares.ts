@@ -47,17 +47,17 @@ export type ShareProject = { what: string; did: string; number?: { value: string
 export const SHARE_PROJECTS: Record<string, ShareProject> = {
   hanjari: {
     what: '교내 동아리를 찾는 플랫폼',
-    did: '**운영진이 쓰는 관리자 화면**을 만들고, 홈의 의견 창으로 들은 불편을 개선했습니다.',
+    did: '운영진이 정보를 직접 관리하는 화면을 만들고, **의견 창을 열어 사용자의 불편을 듣고 개선**했습니다.',
     number: { value: '3,216명', label: '6개월 누적 사용자' },
   },
   ouch: {
     what: '외국인을 위한 의료 통역 앱',
-    did: '주로 **중국인 유학생을 인터뷰**하고, 앱을 직접 써 보게 하며 중국어 통역을 더했습니다.',
+    did: '**유학생을 직접 인터뷰**해 병원에서 겪는 어려움을 듣고, 버튼을 누르지 않아도 이어지는 통역을 만들었습니다.',
     number: { value: '96명', label: '설문에 답한 유학생' },
   },
   falling: {
     what: '축제 부스를 찾는 모바일 웹',
-    did: '축제 중에 받은 의견을 **축제가 끝나기 전에** 반영했습니다.',
+    did: '**걸으면서 한 손으로 검색하는 상황**을 생각해, 이름을 다 입력하지 않아도 부스를 찾게 했습니다.',
     number: { value: '2,600명', label: '축제 기간 누적 사용자' },
   },
 };

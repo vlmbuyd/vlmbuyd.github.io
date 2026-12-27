@@ -56,6 +56,10 @@
 .sheet {
   break-before: page;
 }
+/* 짧은 묶음 바로 뒤의 사례는 새 쪽을 열지 않고 이어 놓아 빈 종이를 남기지 않습니다. */
+.follow {
+  margin-top: 16mm;
+}
 .keep,
 .glance,
 .demos li,
@@ -471,6 +475,9 @@
   max-width: 80%;
   max-height: 46mm;
   margin-inline: auto;
+}
+.follow .qa :global(.prose) figure img {
+  max-height: 41mm;
 }
 .paper figcaption {
   color: var(--text-2);

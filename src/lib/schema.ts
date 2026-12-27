@@ -320,6 +320,8 @@ export const applicationSchema = z.object({
   moreTitle: z.string().default('다른 프로젝트'),
   /** more 묶음을 왜 함께 보여 주는지 제목 아래에 적는 한두 문장 */
   moreLead: z.string().optional(),
+  /** more 묶음을 바로 아래에 둘 사례. 주제가 겹치는 사례가 있을 때만 적고, 비우면 사례와 결정이 모두 끝난 뒤에 둡니다. */
+  moreAfter: z.string().optional(),
   /** 사례로 풀지 않고 카드 한 장으로 소개할 프로젝트. ref 는 content/projects 의 파일 이름입니다. 소개는 src/data/shares.ts 를 따르고, 이 회사에서만 달리 말할 때 what 과 did 를 적습니다. */
   more: z
     .array(z.object({ ref: z.string(), what: z.string().optional(), did: z.string().optional() }).strict())

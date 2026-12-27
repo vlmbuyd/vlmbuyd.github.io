@@ -122,17 +122,18 @@ export function Cards({ cards }: { cards: ReadCard[] }) {
   );
 }
 
-export async function PaperCase({ project, part, no, angle, deep }: { project: string; part: ProjectPart; no: string; angle?: string; deep: PartQuestion[] }) {
+export async function PaperCase({ project, part, no, from, angle, deep }: { project: string; part: ProjectPart; no: string; from?: string; angle?: string; deep: PartQuestion[] }) {
   const url = `${SITE.url}/projects/${project}/${part.slug}/`;
   const wide = part.media[0] && isWide(part.media[0]);
   const side = wide ? part.media.slice(1) : part.media;
   const shown = part.media.flatMap((m) => (m.src ? `src="${m.src.replace(/\.mp4$/, '.webp')}"` : m.spec ? `<figcaption>${m.caption}</figcaption>` : []));
   const answers = await Promise.all(deep.map(async (q) => ({ ...q, html: stills((await renderMarkdown(q.body, { breaks: true, headingIds: false })).html, shown) })));
   return (
-    <section id={`paper-${no}`} className={s.sheet}>
+    <section id={`paper-${no}`} className={from ? s.follow : s.sheet}>
       <div className={s.glance}>
         <p className={s.meta}>
-          <strong>{no}</strong> {part.kind}
+          <strong>{no}</strong> {from && `${from} `}
+          {part.kind}
         </p>
         <h2 className={s.caseTitle}>{part.title}</h2>
         <p className={s.lead}>{lineBreaks(angle ?? part.teaser)}</p>

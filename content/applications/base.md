@@ -28,8 +28,8 @@ cases:
   - { ref: knot/05 }
   - { ref: knot/06 }
 talks: [knot/meeting-docs, knot/ab-test, knot/double-end, knot/logic-without-ui]
-moreTitle: 사용자 의견을 듣고 개선한 프로젝트
-moreLead: 대학에서 만든 서비스 세 개입니다. 의견 창, 인터뷰, 축제 현장에서 저마다 다른 방법으로 사용자의 이야기를 듣고 화면과 기능에 반영했습니다.
+moreTitle: 사용자를 만나며 만든 서비스
+moreLead: 대학에서 만든 서비스 세 개입니다. 의견 창과 인터뷰로 사용자의 이야기를 듣고, 쓰는 상황을 떠올리며 만들었습니다.
 # 카드의 소개는 src/data/shares.ts 에 있고 이력서와 같은 문장, 같은 순서입니다.
 more:
   - ref: hanjari

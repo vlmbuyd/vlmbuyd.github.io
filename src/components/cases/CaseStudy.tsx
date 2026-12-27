@@ -63,7 +63,15 @@ async function Questions({ project, part, picked, no, group }: { project: string
             <ul>
               {g.items.map((q) => (
                 <li key={q.id}>
-                  <a href={`${href}#${q.slug}`} className={s.question} data-view-open={q.id} aria-haspopup="dialog" data-ph="case_question" data-ph-project={project} data-ph-part={part.slug}>
+                  <a
+                    href={`${href}#${q.slug}`}
+                    className={s.question}
+                    data-view-open={q.id}
+                    aria-haspopup="dialog"
+                    data-ph="case_question"
+                    data-ph-project={project}
+                    data-ph-part={part.slug}
+                  >
                     <span>{q.title}</span>
                     <svg viewBox="0 0 20 20" aria-hidden="true">
                       <path d="M10 3.8 L10.2 16.2 M3.8 10.2 L16.2 9.9" />
@@ -112,16 +120,23 @@ type Props = {
   questions?: PartQuestion[];
   /** 시트에서 이전, 다음으로 이어 볼 묶음 이름 */
   group: string;
+  /** 앞에 다른 프로젝트가 끼어들었을 때, 어느 프로젝트의 사례인지 종류 앞에 다시 적는 이름 */
+  from?: string;
   /** 편집 모드에서 고칠 수 있는 자리의 앞부분(예: parts.0). 원본이 다른 페이지에서는 비워 둡니다. */
   field?: string;
 };
 
-export default function CaseStudy({ project, part, no, id = caseId(no), angle, angleField, questions, group, field }: Props) {
+export default function CaseStudy({ project, part, no, from, id = caseId(no), angle, angleField, questions, group, field }: Props) {
   const [first] = part.media;
   const wide = first && isWide(first);
   const { core, rest } = glance(part);
   const media = part.media.map((m, k) => (
-    <CaseMedia key={m.caption} media={m} field={field && `${field}.${k ? `pictures.${k - 1}` : 'media'}`} className={clsx((m.compare || m.spec) && s.plain, wide && !k && s.wide)} />
+    <CaseMedia
+      key={m.caption}
+      media={m}
+      field={field && `${field}.${k ? `pictures.${k - 1}` : 'media'}`}
+      className={clsx((m.compare || m.spec) && s.plain, wide && !k && s.wide)}
+    />
   ));
   // 옆에 둘 그림이 없으면 빈 칸을 남기지 않고 글이 전체 폭을 씁니다.
   const beside = rest.length === 0 ? media.slice(wide ? 1 : 0) : wide ? [] : media.slice(0, 1);
@@ -131,7 +146,10 @@ export default function CaseStudy({ project, part, no, id = caseId(no), angle, a
       <header className={s.head}>
         <p className={s.meta}>
           <span className={s.no}>{no}</span>
-          <span className={s.kind}>{part.kind}</span>
+          <span className={s.kind}>
+            {from && `${from} `}
+            {part.kind}
+          </span>
         </p>
         <h3 id={`${id}-title`} className={s.title} data-page-field={field && `part.${part.n - 1}`}>
           {part.title}

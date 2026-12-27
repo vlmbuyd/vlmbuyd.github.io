@@ -5,6 +5,7 @@
  */
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { Fragment } from 'react';
 import { SITE } from '@/data/site';
 import { applicationPath, applicationTitle, getApplication, pickQuestions, resolveApplication } from '@/lib/applications';
 import { getApplications, getProjects, projectParts } from '@/lib/content';
@@ -71,6 +72,8 @@ function ApplicationPaper({ id }: { id: string }) {
   const app = getApplication(id);
   if (!app) notFound();
   const { cases, groups, fit, talks, more } = resolveApplication(app);
+  const { moreAfter } = app.data;
+  const moreCards = <More items={more} title={app.data.moreTitle} lead={app.data.moreLead} />;
   return (
     <article className={s.paper} data-paper={applicationPdf(id)} data-title={`${applicationTitle(app)}, ${SITE.name}`}>
       <ApplicationCover app={app} fit={fit} cases={cases} path={applicationPath(id)} />
@@ -82,14 +85,24 @@ function ApplicationPaper({ id }: { id: string }) {
             <Facts project={g.project} />
             <Demos project={g.project} />
           </section>
-          {g.cases.map((c) => (
-            <PaperCase key={c.ref} project={c.project.id} part={c.part} no={c.no} angle={c.angle} deep={c.deep} />
+          {g.cases.map((c, i) => (
+            <Fragment key={c.ref}>
+              <PaperCase
+                from={i > 0 && g.cases[i - 1].ref === moreAfter ? g.project.data.title : undefined}
+                project={c.project.id}
+                part={c.part}
+                no={c.no}
+                angle={c.angle}
+                deep={c.deep}
+              />
+              {c.ref === moreAfter && moreCards}
+            </Fragment>
           ))}
         </div>
       ))}
       <PaperTalks talks={talks} />
       <div>
-        <More items={more} title={app.data.moreTitle} lead={app.data.moreLead} />
+        {!moreAfter && moreCards}
         <Shares
           app={app}
           path={applicationPath(id)}
