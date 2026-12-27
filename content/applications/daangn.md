@@ -12,7 +12,7 @@ intro:
       빠르게 배포한 뒤 결과를 보고 다음에 할 일을 정하는 과정에서 재미를 느낍니다.
     links:
       - { label: '사용자의 84%는 어디서 떠났을까', href: '/posts/사용자의-84는-어디서-떠났을까/' }
-      - { label: 가설 검증과 실험 사례, case: knot/03 }
+      - { label: 퍼널 분석과 가설 검증 사례, case: knot/03 }
       - { label: 동아리 플랫폼 한자리, short: 한자리, href: /projects/hanjari/ }
       - { label: '축제 앱 FAll:ing', short: 'FAll:ing', href: /projects/falling/ }
       - { label: 의료 통역 앱 OUCH!, short: OUCH!, href: /projects/ouch/ }
