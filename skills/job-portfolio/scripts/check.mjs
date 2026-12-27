@@ -32,13 +32,16 @@ const hasFigure = (source, { n, unit }) => {
   return new RegExp(`(?<![\\d.,])${num}${alt}(?!\\d)`).test(source);
 };
 
+/** 답에 건 링크([말](주소))에서 화면에 보이는 말만 남깁니다. */
+const shown = (text) => text.replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1');
+
 export function checkText(id, data) {
   const errors = [];
   const warnings = [];
   const mine = [
     ['headline', data.headline],
     ...data.intro.flatMap((x, i) => [x.title, x.body].map((t) => [`intro ${i + 1}`, t])),
-    ...data.fit.map((x, i) => [`fit ${i + 1}`, `${x.title}\n${x.answer}`]),
+    ...data.fit.map((x, i) => [`fit ${i + 1}`, `${x.title}\n${shown(x.answer)}`]),
     ...data.cases.map((x) => [`cases ${x.ref}`, x.angle ?? '']),
     ['moreLead', data.moreLead ?? ''],
     ...data.more.map((x) => {
@@ -68,7 +71,8 @@ export function checkText(id, data) {
 
   data.fit.forEach((f, i) => {
     if (f.cases.length === 0) warnings.push(`fit ${i + 1}: 이어지는 사례가 없습니다.`);
-    if (f.answer.length > 190) warnings.push(`fit ${i + 1}: 답이 ${f.answer.length}자입니다. 세 문장 안쪽으로 줄이면 표가 한눈에 읽힙니다.`);
+    const { length } = shown(f.answer);
+    if (length > 190) warnings.push(`fit ${i + 1}: 답이 ${length}자입니다. 세 문장 안쪽으로 줄이면 표가 한눈에 읽힙니다.`);
   });
   data.cases.forEach((c) => {
     if ((c.angle?.length ?? 0) > 190) warnings.push(`cases ${c.ref}: angle 이 ${c.angle.length}자입니다.`);

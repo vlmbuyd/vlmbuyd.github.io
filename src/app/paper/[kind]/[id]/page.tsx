@@ -7,7 +7,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Fragment } from 'react';
 import { SITE } from '@/data/site';
-import { applicationPath, applicationTitle, getApplication, pickQuestions, resolveApplication, talksLead } from '@/lib/applications';
+import { applicationPath, applicationTitle, getApplication, pickQuestions, resolveApplication } from '@/lib/applications';
 import { getApplications, getProjects, projectParts } from '@/lib/content';
 import { applicationPdf, projectPdf } from '@/lib/pdf';
 import { ApplicationCover, CaseList, Demos, Facts, More, PaperCase, PaperTalks, Shares, WebLink } from '../../Paper';
@@ -100,9 +100,9 @@ function ApplicationPaper({ id }: { id: string }) {
           ))}
         </div>
       ))}
-      <PaperTalks talks={talks} cases={cases} lead={talksLead(talks)} />
-      <div>
-        {!moreAfter && moreCards}
+      {!moreAfter && moreCards}
+      <div id="paper-records">
+        <PaperTalks talks={talks} cases={cases} records />
         <Shares app={app} path={applicationPath(id)} />
       </div>
     </article>

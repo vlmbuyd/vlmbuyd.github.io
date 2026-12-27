@@ -298,7 +298,7 @@ export const applicationSchema = z.object({
       }),
     )
     .min(1),
-  /** 어떻게 일해 왔는지. title 과 answer 만 화면에 나옵니다. want 는 공고의 어느 문장을 보고 골랐는지 남기는 메모, cases 는 아래 사례의 ref 입니다. */
+  /** 어떻게 일해 왔는지. title 과 answer 만 화면에 나옵니다. want 는 공고의 어느 문장을 보고 골랐는지 남기는 메모, cases 는 아래 사례의 ref 입니다. answer 에는 [말](주소)로 근거를 겁니다. 주소는 블로그 글과 프로젝트, 아래 사례(#knot/01), 결정 기록(#talk/ab-test), 공부(#notes)입니다. */
   fit: z.array(z.object({ want: z.string().optional(), title: z.string(), answer: z.string(), cases: z.array(z.string()).default([]) })).default([]),
   cases: z
     .array(

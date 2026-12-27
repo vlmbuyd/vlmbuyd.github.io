@@ -76,13 +76,14 @@ type Props = {
 
 export default function Talks({ talks, project, field, voices = true, linked, caseOf }: Props) {
   const groups = talkGroups(talks);
+  const Kind = linked ? 'h4' : 'h3';
   return (
     <>
       <div className={clsx(s.groups, groups.length > 1 && s.two)}>
         {groups.map((g) => (
           <section key={g.kind} className={s.group} aria-label={g.kind}>
             <SketchFrame seed={`talks-${project}-${g.kind}`} radius={18} className={s.frame} />
-            {groups.length > 1 && <h3 className={s.kind}>{g.kind}</h3>}
+            {groups.length > 1 && <Kind className={s.kind}>{g.kind}</Kind>}
             <ul>
               {g.items.map((t) => {
                 const see = linked && t.see ? caseOf(t.see) : undefined;

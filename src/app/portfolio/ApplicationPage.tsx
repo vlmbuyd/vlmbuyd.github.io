@@ -17,11 +17,11 @@ import Thumbnail from '@/components/Thumbnail';
 import CaseRail from '@/components/cases/CaseRail';
 import CaseStudy, { refId } from '@/components/cases/CaseStudy';
 import Shares from '@/components/cases/Shares';
-import Talks from '@/components/cases/Talks';
+import Talks, { talkId } from '@/components/cases/Talks';
 import ProjectIntro from '@/components/cases/ProjectIntro';
-import { SECTIONS } from '@/data/shares';
+import { RECORDS, SECTIONS } from '@/data/shares';
 import { ME, PROFILES, SITE } from '@/data/site';
-import { applicationArt, phrases, resolveApplication, talksLead } from '@/lib/applications';
+import { applicationArt, phrases, resolveApplication, type AnswerPiece } from '@/lib/applications';
 import type { Application } from '@/lib/content';
 import { applicationPdf } from '@/lib/pdf';
 import s from './application.module.css';
@@ -42,6 +42,16 @@ const hubLabel = (links: IntroLink[]) => {
   const kinds = [...new Set(links.map(nameOf))].map((k) => short[k] ?? '자료');
   return `관련 ${kinds.length === 2 && kinds[0] === '글' ? `글과 ${kinds[1]}` : kinds.join(', ')}`;
 };
+
+/** 답 속의 링크. 다른 페이지는 새로 열지 않고 옮겨 가고, 이 페이지의 사례와 기록은 그 자리로 내려갑니다. */
+function Answer({ pieces }: { pieces: AnswerPiece[] }) {
+  return pieces.map(({ text, to }, i) => {
+    if (!to) return <Fragment key={i}>{text}</Fragment>;
+    if ('href' in to) return <Link key={i} href={to.href} data-ph="portfolio_proof">{text}</Link>;
+    const id = 'case' in to ? refId(to.case.ref) : 'talk' in to ? talkId(to.talk) : 'notes';
+    return <a key={i} href={`#${id}`} data-ph="portfolio_proof">{text}</a>;
+  });
+}
 
 export default function ApplicationPage({ app }: { app: Application }) {
   const d = app.data;
@@ -149,7 +159,7 @@ export default function ApplicationPage({ app }: { app: Application }) {
               <div key={f.title}>
                 <dt>{f.title}</dt>
                 <dd>
-                  <p>{lineBreaks(f.answer)}</p>
+                  <p className={s.answer}><Answer pieces={f.answer} /></p>
                   <p className={s.fitCases}>
                     {f.cases.map((c) => (
                       <a key={c.key} href={`#${refId(c.key)}`}>
@@ -188,31 +198,35 @@ export default function ApplicationPage({ app }: { app: Application }) {
           </div>
         ))}
 
-        {talks.length > 0 && (
-          <section id="talks" className={s.section} aria-labelledby="talks-title">
-            <h2 id="talks-title" className={s.title}>
-              {SECTIONS.talks}
-            </h2>
-            <p className={s.hint}>{talksLead(talks)} 제목을 누르면 비교한 방법과 이유를 볼 수 있습니다.</p>
-            <Talks
-              talks={talks}
-              project={app.id}
-              voices={false}
-              linked
-              caseOf={(see) => {
-                const c = cases.find((x) => x.part.slug === see);
-                return c && { label: `${c.no} ${c.part.short}`, href: `/projects/${c.project.id}/${c.part.slug}/` };
-              }}
-            />
-          </section>
-        )}
-
         {!d.moreAfter && moreCards}
 
-        {d.shares.talks.length + d.shares.notes.length > 0 && (
-          <div className={s.section}>
-            <Shares shares={d.shares} />
-          </div>
+        {talks.length + d.shares.talks.length + d.shares.notes.length > 0 && (
+          <section id="records" className={s.section} aria-labelledby="records-title">
+            <h2 id="records-title" className={s.title}>
+              {RECORDS.title}
+            </h2>
+            <p className={s.hint}>{RECORDS.lead}</p>
+            <div className={s.records}>
+              {talks.length > 0 && (
+                <section id="talks" aria-labelledby="talks-title">
+                  <h3 id="talks-title" className={s.recordsTitle}>
+                    {SECTIONS.talks}
+                  </h3>
+                  <Talks
+                    talks={talks}
+                    project={app.id}
+                    voices={false}
+                    linked
+                    caseOf={(see) => {
+                      const c = cases.find((x) => x.part.slug === see);
+                      return c && { label: `${c.no} ${c.part.short}`, href: `/projects/${c.project.id}/${c.part.slug}/` };
+                    }}
+                  />
+                </section>
+              )}
+              <Shares shares={d.shares} titleClass={s.recordsTitle} />
+            </div>
+          </section>
         )}
       </div>
     </article>

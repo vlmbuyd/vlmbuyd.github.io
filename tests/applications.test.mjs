@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import matter from 'gray-matter';
 import { applicationSchema } from '../src/lib/schema.ts';
-import { getProjects, projectParts } from '../src/lib/content.ts';
+import { getProjects, makePostFinder, projectParts } from '../src/lib/content.ts';
 import { renderMarkdown } from '../src/lib/markdown-shared.ts';
 import { pickQuestions, resolveApplication } from '../src/lib/applications.ts';
 import { inOrder, parseStates, readListed, stateCounts } from '../src/lib/applicationNotes.ts';
@@ -69,6 +69,27 @@ test('논의 기록은 고른 것과 버린 것의 득실을 함께 적고, 회�
   }
   const data = { ...load('base'), talks: ['knot/nothing-here'] };
   assert.throws(() => resolveApplication({ id: 'x', data, body: '' }), /논의 기록이 없습니다/);
+});
+
+test('소개와 답에 건 링크는 모두 있는 곳으로 가고, 사례 뒤의 기록은 목차 한 줄로 묶인다', () => {
+  const find = makePostFinder();
+  const projects = new Set(getProjects().map((p) => p.id));
+  for (const id of applicationIds()) {
+    const data = load(id);
+    const { fit, contents, cases } = resolveApplication({ id, data, body: '' });
+    const hrefs = [...data.intro.flatMap((x) => x.links), ...fit.flatMap((f) => f.answer.map((p) => p.to ?? {}))].flatMap((l) => ('href' in l ? [l.href] : []));
+    for (const href of hrefs) {
+      const project = href.match(/^\/projects\/([^/]+)\//)?.[1];
+      assert.ok(/^https:/.test(href) || (project ? projects.has(project) : find(href)), `${id} ${href}`);
+    }
+    assert.ok(fit.length <= 4, id);
+    for (const f of fit) assert.ok(f.answer.some((p) => p.to), `${id} ${f.title}`);
+    assert.deepEqual(contents.filter((c) => !c.no).map((c) => c.key).sort(), ['records', 'services'], id);
+    assert.equal(contents.filter((c) => c.no).length, cases.length);
+  }
+  const broken = load('daangn');
+  broken.fit[0].answer = '[없는 기록](#talk/nothing)';
+  assert.throws(() => resolveApplication({ id: 'x', data: broken, body: '' }), /talks 에 없습니다/);
 });
 
 test('새 초안은 배포되지 않고, 다 채우기 전에는 검사를 통과하지 못한다', () => {

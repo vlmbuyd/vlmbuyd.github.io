@@ -5,7 +5,7 @@ import CaseFlow from '@/components/cases/CaseFlow';
 import CaseMedia, { isWide } from '@/components/cases/CaseMedia';
 import { readCards, type ReadCard } from '@/components/cases/ReadCards';
 import { shareNotes, shareTalks } from '@/components/cases/Shares';
-import { SECTIONS, SHARE_NOTES } from '@/data/shares';
+import { RECORDS, SECTIONS, SHARE_NOTES } from '@/data/shares';
 import BrandIcon from '@/components/BrandIcon';
 import Doodle from '@/components/Doodle';
 import ProjectVisual from '@/components/ProjectVisual';
@@ -175,17 +175,17 @@ export async function PaperCase({ project, part, no, from, angle, deep }: { proj
 }
 
 /** 고민하고 결정한 기록. 종이에는 비교한 방법과 결정만 싣습니다. */
-export function PaperTalks({ talks, cases, lead }: { talks: ProjectTalk[]; cases: { no: string; part: ProjectPart }[]; lead?: string }) {
+export function PaperTalks({ talks, cases, records }: { talks: ProjectTalk[]; cases: { no: string; part: ProjectPart }[]; /** 회사별 문서에서는 발표, 공부와 한 이름으로 묶습니다. */ records?: boolean }) {
   if (talks.length === 0) return null;
   return (
     <section id="paper-talks" className={s.sheet}>
-      <h2 className={s.caseTitle}>{SECTIONS.talks}</h2>
-      {lead && <p className={s.lead}>{lead}</p>}
+      <h2 className={s.caseTitle}>{records ? RECORDS.title : SECTIONS.talks}</h2>
+      {records && <p className={s.lead}>{RECORDS.lead}</p>}
       {talkGroups(talks).flatMap((g) =>
         g.items.map((t) => {
           const see = t.see && cases.find((c) => c.part.slug === t.see);
           return (
-            <section key={t.id} className={s.talk}>
+            <section key={t.id} id={`paper-talk-${t.id}`} className={s.talk}>
               <p className={s.meta}>
                 {g.kind}
                 {see && (
@@ -291,7 +291,7 @@ export function ApplicationCover({
               <div key={f.title}>
                 <dt>{f.title}</dt>
                 <dd>
-                  {f.answer}
+                  {f.answer.map(({ text, to }, i) => (to ? <a key={i} href={'href' in to ? (/^https?:/.test(to.href) ? to.href : SITE.url + encodeURI(to.href)) : 'case' in to ? `#paper-${to.case.no}` : 'talk' in to ? `#paper-talk-${to.talk}` : '#paper-notes'}>{text}</a> : text))}
                   <span className={s.fitCases}>
                     {f.cases.map((c) => (
                       <a key={c.key} href={`#paper-${c.no ?? c.key}`}>

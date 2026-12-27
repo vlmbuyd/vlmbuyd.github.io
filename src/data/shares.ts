@@ -64,6 +64,8 @@ export const SHARE_PROJECTS: Record<string, ShareProject> = {
 
 /** 사례 뒤에 오는 구역의 이름. 목차와 큰 제목, PDF 가 같은 말을 씁니다. */
 export const SECTIONS = { talks: '고민과 결정', shares: '발표', notes: '공부' } as const;
+/** 회사별 페이지에서는 위의 셋을 이 이름 하나로 묶습니다. 목차에도 이 이름 하나만 나옵니다. */
+export const RECORDS = { title: '함께 고민하고 나눈 기록', lead: '팀에서 비교하고 결정한 일과 동료들에게 발표한 이야기, 함께 토론하며 공부한 주제입니다.' } as const;
 
 /** 공부한 주제 옆에 작은 그림으로 함께 두는 컨셉맵 하나. 그 지도가 든 노트에만 붙습니다. 그림은 실제 화면에서 작아도 글자가 읽히는 곳만 잘랐습니다. */
 export const SHARE_MAP = {

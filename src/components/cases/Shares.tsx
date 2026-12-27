@@ -54,15 +54,16 @@ const relatedPost = (href: string) => {
   return post.data.title;
 };
 
-export default function Shares({ shares }: { shares: Chosen }) {
+/** titleClass 는 이 구역을 묶은 페이지의 작은 제목 모양입니다. */
+export default function Shares({ shares, titleClass }: { shares: Chosen; titleClass: string }) {
   const notes = shareNotes(shares);
   return (
     <div className={s.groups}>
       {shares.talks.length > 0 && (
         <section id="shares" className={s.group} aria-labelledby="share-talks">
-          <h2 id="share-talks" className={s.title}>
+          <h3 id="share-talks" className={titleClass}>
             {SECTIONS.shares}
-          </h2>
+          </h3>
           <ul className={s.talks}>
             {shareTalks(shares).map((t) => (
               <li key={t.id} id={`talk-${t.id}`} className={s.talk}>
@@ -83,7 +84,7 @@ export default function Shares({ shares }: { shares: Chosen }) {
                       <TalkPlayer title={t.title} youtube={t.youtube} poster={t.photo.src} />
                     </div>
                     <span className="r-meta">{t.kind}</span>
-                    <h3 className="r-title">{t.title}</h3>
+                    <h4 className="r-title">{t.title}</h4>
                     <p className="r-note">{t.body}</p>
                     {t.post && (
                       <div className="r-actions">
@@ -104,15 +105,15 @@ export default function Shares({ shares }: { shares: Chosen }) {
       )}
       {notes.length > 0 && (
         <section id="notes" className={s.group} aria-labelledby="share-notes">
-          <h2 id="share-notes" className={s.title}>
+          <h3 id="share-notes" className={titleClass}>
             {SECTIONS.notes}
-          </h2>
+          </h3>
           <p className={s.lead}>{SHARE_NOTES.body}</p>
           <ul className={s.notes}>
             {notes.map((n) => (
               <li key={n.id} className={clsx(s.note, n.map && s.mapped)}>
                 <Doodle name={n.motif ?? 'pencil'} tint={n.tint} weight={5} className={s.noteArt} />
-                <h3>{n.name}</h3>
+                <h4>{n.name}</h4>
                 <div>
                   <p>{n.line}</p>
                   <ul className={s.noteLinks}>

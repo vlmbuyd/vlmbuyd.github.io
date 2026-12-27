@@ -4,7 +4,7 @@
  */
 import { artFor } from './art';
 import { getApplications, getProjects, projectParts, type Application, type PartQuestion, type Project, type ProjectPart, type ProjectTalk } from './content';
-import { SECTIONS, SHARE_PROJECTS, type ShareProject } from '../data/shares';
+import { RECORDS, SHARE_PROJECTS, type ShareProject } from '../data/shares';
 import { DOODLES } from './doodles';
 
 export type ResolvedCase = {
@@ -21,6 +21,9 @@ export type CaseGroup = { project: Project; cases: ResolvedCase[] };
 
 /** 목차 한 줄. 사례에는 번호(no)가 있고 나머지 구역에는 없습니다. label 은 짧은 이름, title 은 그 구역의 큰 제목입니다. */
 export type ContentsItem = { key: string; no?: string; label: string; title: string };
+
+/** fit 의 답 한 조각. to 가 있으면 그 말에 링크를 겁니다. */
+export type AnswerPiece = { text: string; to?: { href: string } | { case: ResolvedCase } | { talk: string } | { notes: true } };
 
 const fail = (app: Application, message: string): never => {
   throw new Error(`content/applications/${app.id}.md: ${message}`);
@@ -83,14 +86,29 @@ export function resolveApplication(app: Application) {
   const services = more.length > 0 ? item('services', moreShort, moreTitle) : [];
   const contents = [
     ...cases.flatMap((c) => [...item(c.ref, c.part.short, c.part.title, c.no), ...(c.ref === moreAfter ? services : [])]),
-    ...(talks.length > 0 ? item('talks', SECTIONS.talks) : []),
     ...(moreAfter ? [] : services),
-    ...(shares.talks.length > 0 ? item('shares', SECTIONS.shares) : []),
-    ...(shares.notes.length > 0 ? item('notes', SECTIONS.notes) : []),
+    ...(talks.length + shares.talks.length + shares.notes.length > 0 ? item('records', RECORDS.title) : []),
   ];
   // 짧은 소개는 사례뿐 아니라 만든 서비스처럼 목차에 있는 구역으로도 이어집니다.
   const placeOf = (key: string) => contents.find((c) => c.key === key) ?? fail(app, `${key} 는 이 파일의 목차에 없습니다.`);
-  const fit = app.data.fit.map((f) => ({ ...f, cases: f.cases.map(placeOf) }));
+  const linkOf = (to: string): AnswerPiece['to'] => {
+    if (!to.startsWith('#')) return { href: to };
+    if (to === '#notes' && shares.notes.length > 0) return { notes: true };
+    const talk = to.match(/^#talk\/(.+)$/)?.[1];
+    if (talk) return talks.some((t) => t.id === talk) ? { talk } : fail(app, `${to} 는 이 파일의 talks 에 없습니다.`);
+    return { case: caseOf(to.slice(1)) };
+  };
+  const fit = app.data.fit.map((f) => ({
+    ...f,
+    cases: f.cases.map(placeOf),
+    answer: f.answer
+      .split(/(\[[^\]]+\]\([^)\s]+\))/)
+      .filter(Boolean)
+      .map((x): AnswerPiece => {
+        const m = x.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
+        return m ? { text: m[1], to: linkOf(m[2]) } : { text: x };
+      }),
+  }));
   return { cases, groups, fit, talks, more, contents };
 }
 
@@ -104,9 +122,6 @@ export function applicationArt(app: Application) {
 
 /** 첫 문장을 줄이 바뀌어도 되는 구절로 나눕니다. 쉼표 뒤나 이름 앞에서만 끊깁니다. */
 export const phrases = (headline: string) => headline.split(/(?<=,) | (?=김예안)/);
-
-/** 고민과 결정 구역의 안내. 위의 사례와 어떤 사이인지 알려 줍니다. */
-export const talksLead = (talks: ProjectTalk[]) => `사례에서 다 다루지 못한 ${[...new Set(talks.map((t) => t.kind))].join('과 ')}입니다.`;
 
 export const getApplication = (id: string) => getApplications().find((a) => a.id === id);
 
