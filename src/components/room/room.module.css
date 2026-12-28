@@ -35,6 +35,12 @@
   width: var(--wide);
   aspect-ratio: 310 / 274;
 }
+/* 세션 리플레이에서 첫 장면이 도착해 캔버스가 img 로 바뀌기 전까지는 준비해 둔 그림을 보여 줍니다. */
+@media (scripting: none) {
+  :where(:global(:root:not(.no-js))) .room[data-live]:has(> canvas) .stage {
+    background: url('/home/home-still.webp') 0 0 / 100% 100%;
+  }
+}
 .stage > img {
   position: absolute;
   inset: 0;

@@ -83,6 +83,12 @@
 .cover:not(:has([data-live])) .players {
   visibility: hidden;
 }
+/* 세션 리플레이에서 첫 장면이 도착해 캔버스가 img 로 바뀌기 전까지는 준비해 둔 그림을 보여 줍니다. */
+@media (scripting: none) {
+  :where(:global(:root:not(.no-js))) .cover:has(> canvas) .ink img {
+    visibility: visible;
+  }
+}
 /* 표지를 다 덮는 종이. 일어서서 화면 밖으로 달려 나가도 잘리지 않습니다. */
 .players {
   position: absolute;

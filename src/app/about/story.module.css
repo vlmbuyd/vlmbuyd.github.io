@@ -99,6 +99,12 @@
 .play:not([data-calm]) .box picture img {
   visibility: hidden;
 }
+/* 세션 리플레이에서 첫 장면이 도착해 캔버스가 img 로 바뀌기 전까지는 준비해 둔 그림을 보여 줍니다. */
+@media (scripting: none) {
+  :where(:global(:root:not(.no-js))) .play:not([data-calm]) .cut[data-on] .box[data-live]:has(> canvas) picture img {
+    visibility: visible;
+  }
+}
 .play[data-calm] .cut[data-on] picture img {
   visibility: visible;
 }

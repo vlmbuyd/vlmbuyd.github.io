@@ -676,6 +676,10 @@ img[data-img='broken'] {
   :root:not(.no-js) video::-webkit-media-controls {
     display: none !important;
   }
+  /* 멈춘 채 건너뛰어 볼 때 플레이어가 모든 움직임을 첫 순간에 세워 두어, 화면이 어둑하거나 밑줄이 빠져 보이지 않게 등장하는 움직임은 끝까지 갑니다. */
+  :root:not(.no-js) :is(.page-enter, [data-reveal], [data-draw] :is(.draw, .fill-in), img[data-img='ready']) {
+    animation-play-state: running !important;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   img[data-img='ready'] {
