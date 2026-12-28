@@ -311,7 +311,7 @@ export default function Dial({ view, names, plain, reel, begun, still, folded, h
       <div className={s.nudge} data-on={nudge && !reel ? '' : undefined} aria-hidden="true"><i /><span>{hint}</span><i /></div>
       <span ref={point} className={s.point} aria-hidden="true"><i /></span>
       <div ref={box} className={s.dial} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => { spin.current.lightTo = null; run.current(); }} onWheel={wheel}>
-        <canvas ref={canvas} aria-hidden="true" />
+        <canvas ref={canvas} className={s.disc} aria-hidden="true" />
         <div className={s.views} aria-hidden="true">
           {VIEWS.map((v, k) => (
             <button

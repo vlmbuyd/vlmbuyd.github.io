@@ -339,8 +339,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .panel:not([hidden]) .item {
-    animation: shelve 440ms var(--ease) backwards;
-    animation-delay: calc(var(--order, 0) * 40ms);
+    animation: shelve 440ms var(--ease) calc(var(--order, 0) * 40ms) backwards;
   }
   @keyframes shelve {
     from {

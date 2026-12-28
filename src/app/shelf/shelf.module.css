@@ -820,8 +820,9 @@
   gap: 4px 12px;
   margin-top: 18px;
   padding: 12px 16px;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--accent);
+  border-color: var(--line) var(--line) var(--line) var(--accent);
+  border-style: solid;
+  border-width: 1px 1px 1px 3px;
   border-radius: 4px 10px 10px 4px;
   font-size: 15px;
   max-width: 36em;

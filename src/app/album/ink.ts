@@ -80,7 +80,7 @@ export function createInk(ground: HTMLCanvasElement, canvas: HTMLCanvasElement) 
     },
     /** 가 본 나라는 왼쪽부터 차례로 밝아지고(lit 0~1 만큼), 나머지는 어둠 속에 윤곽만 남습니다. 움직이는 동안(moving)에는 도 경계와 작은 섬을 덜어 냅니다. */
     map(map: AlbumMap, cam: Camera, lit: number, alpha: number, heat: readonly number[], moving: boolean) {
-      ground.style.opacity = alpha.toFixed(3);
+      ground.parentElement!.style.opacity = alpha.toFixed(3); // 세션 리플레이는 캔버스에 직접 건 모양이 바뀌는 것을 따라가지 못합니다
       if (alpha < 0.005) return;
       const key = [cam.x.toFixed(1), cam.y.toFixed(1), cam.k.toFixed(6), lit.toFixed(2), moving, ...heat.map((v) => v.toFixed(2))].join();
       if (key === drawn) return;

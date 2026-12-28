@@ -4,6 +4,7 @@
  * 세션 리플레이는 연결한 프로젝트에서도 켜야 합니다.
  */
 import type { PostHog } from 'posthog-js';
+import { keepMotions } from './replay';
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 const HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST;
@@ -82,6 +83,7 @@ export async function initAnalytics() {
     return;
   }
   const posthog = sdk.default;
+  keepMotions();
   posthog.init(KEY, {
     api_host: HOST,
     defaults: '2025-05-24',
@@ -97,6 +99,11 @@ export async function initAnalytics() {
     person_profiles: 'identified_only',
     // 공개 본문은 그대로 녹화하고, 입력값은 캔버스의 검색과 편집 칸에서만 보여 줍니다.
     session_recording: {
+      // 캔버스로 그린 그림(첫 화면의 방, 소개 표지와 이야기, 밤 언덕, 사진첩)도 화면 그대로 녹화합니다. 바뀐 장면만 보내고, 방문자의 데이터를 아끼려 1초에 두 장, 조금 줄인 크기로 보냅니다.
+      captureCanvas: { recordCanvas: true, canvasFps: 2, canvasQuality: '0.4' },
+      canvasCapture: { resolutionScale: 0.75 },
+      // 영상의 첫 장면 주소는 녹화기가 온전한 주소로 바꿔 주지 않아 다시 볼 때 까맣게 나옵니다.
+      maskAttributeFn: (name, value) => (name === 'poster' ? new URL(value, location.href).href : value),
       maskAllInputs: true,
       maskInputFn: (text, el) =>
         el?.matches('[data-canvas] :is(input[type="search"], input:not([type]), input[type="text"], input[type="url"], textarea)')

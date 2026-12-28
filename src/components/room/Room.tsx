@@ -108,8 +108,8 @@ export default function Room() {
   };
   return (
     <div ref={room} className={s.room} data-live={live || undefined}>
-      <canvas ref={rear} aria-hidden="true" data-rear="" />
-      <canvas ref={front} aria-hidden="true" data-front="" />
+      <canvas ref={rear} className={s.sheet} aria-hidden="true" data-rear="" />
+      <canvas ref={front} className={s.sheet} aria-hidden="true" data-front="" />
       <div ref={stage} className={s.stage} data-stage="">
         {!live && (
           <img

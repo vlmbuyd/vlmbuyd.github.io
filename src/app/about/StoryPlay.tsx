@@ -476,7 +476,7 @@ export default function StoryPlay({ tale, end, onNext }: Props) {
                             <source media="(max-aspect-ratio: 1/1)" srcSet={`/about/toon/still-${c.name}-s.webp`} />
                             <img src={`/about/toon/still-${c.name}.webp`} data-img="done" alt={c.alt} loading="lazy" decoding="async" />
                           </picture>
-                          <canvas role="img" aria-label={c.alt} />
+                          <canvas className={s.film} role="img" aria-label={c.alt} />
                           {/* 만질 자리의 표시와 같은 순간에 그 바로 곁에 나옵니다. 자리와 짙기는 engine 이 정합니다. */}
                           {c.touch && (
                             <span className={s.cue} data-cue="" aria-hidden="true">

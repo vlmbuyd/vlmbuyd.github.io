@@ -15,14 +15,15 @@
   inset: 0;
   z-index: -1;
 }
-.room > canvas {
+/* 세션 리플레이는 캔버스를 img 로 바꿔 보여 주므로, 캔버스의 모양은 태그 이름이 아니라 클래스로, 켜진 상태는 감싼 요소에 답니다. */
+.sheet {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   color: var(--graphite);
 }
-.room:not([data-live]) > canvas {
+.room:not([data-live]) > .sheet {
   visibility: hidden;
 }
 .stage {

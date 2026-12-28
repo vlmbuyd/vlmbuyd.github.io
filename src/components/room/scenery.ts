@@ -9,6 +9,7 @@ import { versionOf } from '@/app/about/puppet/sheets';
 import { GRID, Pillow } from './pillow';
 import { Reel } from './reel';
 import data from './scenery.json';
+import { GL_BASE } from '@/lib/webgl';
 
 export type Thing = keyof typeof data.pieces;
 export type View = 'night' | 'rain' | 'dawn' | 'day' | 'sunset' | 'snow';
@@ -218,7 +219,7 @@ export class Scenery {
   }
 
   async open(canvas: HTMLCanvasElement) {
-    const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
+    const gl = canvas.getContext('webgl', { ...GL_BASE, antialias: true });
     if (!gl) return false;
     const files: Record<string, string> = { art: `scenery.webp?v=${V}`, order: `scenery-order.webp?v=${V}`, mask: 'view-mask.webp', cloud: 'view-cloud.webp', night: 'view-night.webp' };
     const put = async (name: string, file: string) => {

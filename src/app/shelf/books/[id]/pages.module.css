@@ -663,7 +663,10 @@ svg.thread {
 .count {
   min-width: 5.4em;
   color: var(--text-2);
-  font: 13px var(--font-mono);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: normal;
   font-variant-numeric: tabular-nums;
   text-align: center;
 }

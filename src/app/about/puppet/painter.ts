@@ -9,6 +9,7 @@ import atlas from './atlas.json';
 import type room from '@/components/room/atlas.json';
 import { DUSK_PAPER } from '@ds/tokens';
 import { sheetUrl } from './sheets';
+import { GL_BASE } from '@/lib/webgl';
 
 type Piece = { uv: number[]; box?: number[]; core?: number; on?: number }; // on 이 1이면 물건 장
 /** 조각 이름. 먹그림 인형(atlas.json)과 첫 화면에서 쓰는 물건(components/room/atlas.json) */
@@ -213,7 +214,7 @@ export class Painter {
 
   /** WebGL2 가 없거나 그림을 못 받으면 null 입니다. 그때는 밑에 깔린 멈춘 그림이 보입니다. */
   static async open(canvas: HTMLCanvasElement, { paper = [0.984, 0.972, 0.945] as Tint, ring = 2.4, fall = 0, kit = PUPPETS } = {}) {
-    const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false, alpha: true });
+    const gl = canvas.getContext('webgl2', { ...GL_BASE, antialias: false });
     if (!gl) return null;
     try {
       const images = await Promise.all(kit.sheets.map(image));

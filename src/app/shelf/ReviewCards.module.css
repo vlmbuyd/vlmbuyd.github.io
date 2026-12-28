@@ -16,8 +16,7 @@
   width: calc(var(--w, 100) * 1%);
   margin-left: calc(var(--x, 0) * 1%);
   margin-top: calc(var(--lane, 0px) + var(--y, 0) * 1px);
-  animation: page-rise var(--t-slow) var(--ease) both;
-  animation-delay: calc(var(--order, 0) * 70ms);
+  animation: page-rise var(--t-slow) var(--ease) calc(var(--order, 0) * 70ms) both;
 }
 .grid > li:nth-child(3n + 2) {
   --lane: 74px;

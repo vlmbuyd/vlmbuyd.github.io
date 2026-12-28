@@ -196,12 +196,9 @@
   height: 31%;
   border-radius: 46%;
 }
-.hill canvas {
+.hill:not([data-live]) .wind {
   visibility: hidden;
 }
-.hill canvas[data-on] {
-  visibility: visible;
-}
-.hill:has(canvas[data-on]) img {
+.hill[data-live] img:not(.wind) {
   visibility: hidden;
 }

@@ -307,15 +307,13 @@ main {
   stroke-opacity: 0;
 }
 [data-draw].is-in .draw {
-  animation: pen-draw var(--t-draw) var(--ease) both;
-  animation-delay: calc(var(--i, 0) * 90ms + var(--draw-delay, 0ms));
+  animation: pen-draw var(--t-draw) var(--ease) calc(var(--i, 0) * 90ms + var(--draw-delay, 0ms)) both;
 }
 [data-draw] .fill-in {
   opacity: 0;
 }
 [data-draw].is-in .fill-in {
-  animation: fill-in 600ms var(--ease) forwards;
-  animation-delay: calc(var(--i, 0) * 90ms + var(--draw-delay, 0ms) + 380ms);
+  animation: fill-in 600ms var(--ease) calc(var(--i, 0) * 90ms + var(--draw-delay, 0ms) + 380ms) forwards;
 }
 
 @keyframes pen-draw {
@@ -672,6 +670,12 @@ img[data-img='broken'] {
   background: var(--surface);
   outline: 1px dashed var(--line);
   outline-offset: -1px;
+}
+/* PostHog 세션 리플레이는 스크립트를 끈 채로 화면을 다시 그려, 브라우저가 영상마다 재생 막대를 붙입니다. 실제 화면에 없던 막대이므로 뺍니다. */
+@media (scripting: none) {
+  :root:not(.no-js) video::-webkit-media-controls {
+    display: none !important;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   img[data-img='ready'] {

@@ -147,8 +147,7 @@
   gap: 1px;
 }
 .open .panel li {
-  animation: toc-item-in 380ms var(--ease) both;
-  animation-delay: calc(var(--i, 0) * 18ms + 90ms);
+  animation: toc-item-in 380ms var(--ease) calc(var(--i, 0) * 18ms + 90ms) both;
 }
 @keyframes toc-item-in {
   from {

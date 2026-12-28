@@ -10,6 +10,7 @@
 import { useEffect, useRef } from 'react';
 import hill from './hill.json';
 import s from './night.module.css';
+import { GL_BASE } from '@/lib/webgl';
 
 /** 그림이 바뀌면 주소도 바뀝니다. 브라우저에 남은 옛 언덕과 새 머리, 목도리가 겹쳐 보이지 않게 합니다. */
 const art = (name: string) => `/about/hill${name}.webp?v=${hill.v}`;
@@ -282,7 +283,7 @@ export default function NightHill() {
       if (gap < 200 && heavy <= 40) heavy = Math.max(0, heavy + (gap > 24 ? 1 : -1));
       draw(now, gap / 1000);
       last = now;
-      cv.dataset.on = 'true';
+      host.dataset.live = 'true';
     };
     flick.current = () => tail.flick();
     const wake = () => {
@@ -299,7 +300,7 @@ export default function NightHill() {
       started = true;
       const images = await Promise.all(['', '-wind', '-tail', '-foot', '-scarf', '-hair'].map((name) => load(art(name)))).catch(() => null);
       if (!images || dead) return;
-      gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
+      gl = cv.getContext('webgl', { ...GL_BASE, antialias: true });
       if (!gl) return;
       const g = gl;
       const program = (vert: string, frag: string) => {
@@ -429,7 +430,7 @@ export default function NightHill() {
     // 그래픽 메모리가 부족해 캔버스가 비면 처음 그림을 다시 보여 줍니다.
     const lost = () => {
       ready = false;
-      delete cv.dataset.on;
+      delete host.dataset.live;
     };
     cv.addEventListener('webglcontextlost', lost);
     io.observe(host);

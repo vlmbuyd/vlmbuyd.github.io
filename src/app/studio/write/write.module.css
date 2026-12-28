@@ -511,7 +511,6 @@
   align-items: center;
   gap: 4px;
   font: 14px var(--font-mono);
-  font-weight: 400;
 }
 .slugRow input {
   font: 14px var(--font-mono);

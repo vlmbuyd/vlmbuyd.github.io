@@ -23,7 +23,7 @@
 .dial:active {
   cursor: grabbing;
 }
-.dial canvas {
+.disc {
   position: absolute;
   inset: 0;
   width: 100%;

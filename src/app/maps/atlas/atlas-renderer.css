@@ -683,8 +683,7 @@ svg.atlas-edges {
 .atlas-file-wait {
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, transparent, var(--atlas-surface-2), transparent);
-  background-size: 200% 100%;
+  background: linear-gradient(90deg, transparent, var(--atlas-surface-2), transparent) 0 0 / 200% 100%;
   animation: atlas-wait 1.2s infinite linear;
 }
 @keyframes atlas-wait {
@@ -826,7 +825,10 @@ svg.atlas-edges {
   border-radius: 9px;
   background: none;
   color: var(--atlas-text-2);
-  font: 500 14px var(--atlas-font);
+  font-family: var(--atlas-font);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: normal;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }

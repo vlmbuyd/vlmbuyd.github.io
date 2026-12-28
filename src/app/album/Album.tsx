@@ -279,7 +279,7 @@ export default function Album({ data, text }: { data: AlbumData; text: Text }) {
 
   return (
     <div ref={root} className={s.stage} data-writing-theme="dark" data-mode={mode} data-view={view} data-begun={begun || undefined} data-open={open >= 0 || undefined} data-density={density} data-low={folded || undefined} data-room={room?.kind} data-leaving={leaving || undefined}>
-      <canvas ref={ground} className={s.ground} aria-hidden="true" />
+      <div className={s.ground} aria-hidden="true"><canvas ref={ground} className={s.earth} /></div>
       <div ref={wash} className={s.wash} aria-hidden="true"><svg viewBox="0 0 200 12" preserveAspectRatio="none"><path d="M0 7Q25 -4 50 6T100 7T150 6T200 7V12H0Z" /></svg></div>
       {room && (
         <section ref={title} className={s.room} aria-labelledby="album-room" key={room.kind + room.key}>

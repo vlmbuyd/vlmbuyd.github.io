@@ -383,15 +383,16 @@
   list-style: none;
   line-height: 1.9;
 }
+/* PostHog 세션 리플레이도 스크립트를 끈 채로 화면을 다시 그립니다. 스크립트가 돌 때 layout 이 떼어 내는 no-js 로 진짜 스크립트가 없는 브라우저만 가립니다. */
 @media (scripting: none) {
-  .film:target {
+  :where(:global(.no-js)) .film:target {
     display: block;
     overflow: auto;
   }
-  .film :is(.tools, .close, .end, .screen) {
+  :where(:global(.no-js)) .film :is(.tools, .close, .end, .screen) {
     display: none;
   }
-  .film .script {
+  :where(:global(.no-js)) .film .script {
     display: grid;
     gap: 24px;
     padding: 34px 22px;

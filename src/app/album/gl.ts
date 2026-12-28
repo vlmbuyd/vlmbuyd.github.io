@@ -2,6 +2,7 @@
  * 사진 종이 한 장씩을 그리는 작은 WebGL 붓. 라이브러리 없이 이 페이지에 필요한 것만 둡니다.
  * 좌표는 화면 px 이고 가운데가 (0, 0), 아래가 +y 입니다. z 는 보는 사람 쪽이 + 입니다.
  */
+import { GL_BASE } from '@/lib/webgl';
 export type Sheet = {
   x: number;
   y: number;
@@ -251,7 +252,7 @@ export type World = { /** 화면 가운데의 지도 자리(0~1)와 지도 전�
 
 export function createBrush(canvas: HTMLCanvasElement) {
   // 계단 없애기와 깊이 셈을 화면 전체에 켜 두면 사진이 많을 때 느려집니다. 가장자리는 붓이 직접 다듬고, 깊이는 말리는 종이에만 씁니다.
-  const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'high-performance' });
+  const gl = canvas.getContext('webgl2', { ...GL_BASE, antialias: false, powerPreference: 'high-performance' });
   if (!gl) return null;
   const build = (vert: string, frag: string) => {
     const program = gl.createProgram();

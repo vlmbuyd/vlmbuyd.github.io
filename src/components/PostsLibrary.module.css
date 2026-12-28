@@ -1020,8 +1020,7 @@
   animation-delay: 60ms;
 }
 .shelves[data-phase='in'] .cell {
-  animation: rise 680ms var(--ease) backwards;
-  animation-delay: calc(60ms + max(0, var(--i, 4)) * 60ms);
+  animation: rise 680ms var(--ease) calc(60ms + max(0, var(--i, 4)) * 60ms) backwards;
 }
 @keyframes rise {
   from {
@@ -1188,8 +1187,7 @@
   position: relative;
 }
 .chips[data-phase='in'] .chip {
-  animation: chipIn 520ms var(--ease) backwards;
-  animation-delay: calc(80ms + var(--i, 0) * 60ms);
+  animation: chipIn 520ms var(--ease) calc(80ms + var(--i, 0) * 60ms) backwards;
 }
 @keyframes chipIn {
   from {
