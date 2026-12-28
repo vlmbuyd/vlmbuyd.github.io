@@ -94,7 +94,7 @@ void main(){
   float al=seen*.93;
   gl_FragColor=vec4(c*al,al);
 }`;
-/* 스크린에 비친 필름(reel.ts). 상영관 그림처럼 가장자리가 떨리는 연필 선과 오돌토돌한 결을 입힙니다. */
+/* 스크린에 비친 필름(reel.ts). 서재 상영관처럼 가장자리가 떨리는 연필 선과 오돌토돌한 결을 입힙니다. */
 const FILM = `precision highp float;varying vec2 v,q;uniform sampler2D reel;uniform float on,off,t;${NOISE}
 void main(){
   float n=rub(q*vec2(1.,1.2)+q.yx*.4),at=(q.x+q.y*.7)/1.7;
