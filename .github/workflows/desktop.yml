@@ -38,6 +38,8 @@ jobs:
         working-directory: desktop
       - run: xvfb-run -a npm run smoke -- --no-sandbox
         working-directory: desktop
+      - run: xvfb-run -a -s "-screen 0 1600x1000x24" npm run smoke:tabs -- --no-sandbox
+        working-directory: desktop
 
   release:
     needs: check

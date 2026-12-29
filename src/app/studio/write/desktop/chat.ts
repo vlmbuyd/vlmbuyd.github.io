@@ -2,6 +2,7 @@
  * 채팅창의 상태 (앱 전용). 글, 홈, 블로그 화면을 오가거나 창을 닫아도 이야기와 진행 중인 요청은 여기서 이어집니다.
  * 이야기는 페이지마다 따로 있고, 홈과 블로그 화면은 자유로운 이야기 하나를 함께 씁니다.
  */
+import { sheetOpen } from './sheets';
 import { useSyncExternalStore } from 'react';
 import { AIError, currentAI, type AIId, type AITrouble } from '@/lib/desktop';
 import { assist, type AssistInput, type AssistReply, type Turn } from '../lib/assist';
@@ -130,7 +131,7 @@ export const chatClosed = () => !shown.open;
 export const openChat = () => {
   if (!shown.open) openedAt = performance.now();
   // 검색이나 설정 창이 떠 있을 때 부르면 그 위에 보입니다.
-  shown = { open: true, focus: shown.focus + 1, top: !!document.querySelector('[aria-modal="true"]') };
+  shown = { open: true, focus: shown.focus + 1, top: sheetOpen() };
   tell();
 };
 export const closeChat = () => {

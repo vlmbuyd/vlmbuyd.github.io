@@ -1,6 +1,7 @@
 import type { IconName } from './icons';
+import type { To } from './useDesk';
 
-export type Entry = { id: string; icon: IconName; title: string; hint?: string; text?: string; run: () => void };
+export type Entry = { id: string; icon: IconName; title: string; hint?: string; text?: string; run: (to?: To) => void };
 
 const flat = (v: string) => v.normalize('NFC').toLowerCase().replace(/\s+/g, '');
 

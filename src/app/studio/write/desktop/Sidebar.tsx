@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { CATEGORY_META } from '@/data/site';
 import { CATEGORIES } from '@/lib/schema';
@@ -13,6 +13,7 @@ import { useLeave } from '../lib/leave';
 import type { PostIndex } from '../Writer';
 import type { Place } from '../lib/place';
 import { grow, type Branch, type Tree } from './tree';
+import { toOf, type To } from './useDesk';
 import { vars } from '@/lib/css';
 import Icon, { type IconName } from './icons';
 import s from './workspace.module.css';
@@ -46,13 +47,18 @@ type Props = {
   on: {
     hide: () => void;
     update: () => void;
-    home: () => void;
+    home: (to?: To) => void;
     search: () => void;
-    create: (preset?: Record<string, string>, parent?: string) => void;
-    draft: (d: Draft) => void;
-    post: (path: string) => void;
-    repo: (path: string) => void;
-    site: (to: string) => void;
+    create: (preset?: Record<string, string>, parent?: string, to?: To) => void;
+    draft: (d: Draft, to?: To) => void;
+    post: (path: string, to?: To) => void;
+    repo: (path: string, to?: To) => void;
+    site: (path: string, to?: To) => void;
+    /** 탭 줄이나 글 위로 끌어다 놓을 수 있게 붙잡습니다. */
+    holdDraft: (e: DragEvent, d: Draft) => void;
+    holdPost: (e: DragEvent, path: string) => void;
+    holdRepo: (e: DragEvent, path: string) => void;
+    holdSite: (e: DragEvent, path: string) => void;
     favorite: (id: string) => void;
     fold: (id: string) => void;
     move: (id: string, to?: string) => void;
@@ -63,11 +69,12 @@ type Props = {
   };
 };
 
-function Row({ icon, label, on, depth = 0, onClick, before, after, title, dot }: { icon?: IconName; label: string; on?: boolean; depth?: number; onClick: () => void; before?: ReactNode; after?: ReactNode; title?: string; dot?: boolean }) {
+/** ⌘ 나 가운데 단추로 누르면 새 탭에서, ⌥ 를 누르고 누르면 옆에 나란히 엽니다. */
+function Row({ icon, label, on, depth = 0, onClick, onHold, before, after, title, dot }: { icon?: IconName; label: string; on?: boolean; depth?: number; onClick: (to?: To) => void; onHold?: (e: DragEvent) => void; before?: ReactNode; after?: ReactNode; title?: string; dot?: boolean }) {
   return (
-    <div className={clsx(s.row, on && s.on)} style={{ paddingLeft: 6 + depth * 14 }}>
+    <div className={clsx(s.row, on && s.on)} style={{ paddingLeft: 6 + depth * 14 }} draggable={!!onHold || undefined} onDragStart={onHold}>
       {before ?? (icon && <span className={s.rowIcon}><Icon name={icon} size={16} /></span>)}
-      <button type="button" className={s.rowName} onClick={onClick} title={title ?? label} aria-current={on ? 'page' : undefined}>
+      <button type="button" className={s.rowName} onClick={(e) => onClick(toOf(e))} onAuxClick={(e: MouseEvent) => e.button === 1 && onClick('tab')} title={title ?? label} aria-current={on ? 'page' : undefined}>
         <span>{label}</span>
         {dot && <i className={s.dot} aria-label="올리지 않은 수정이 있어요" />}
       </button>
@@ -125,12 +132,12 @@ export default function Sidebar({ pages, editing, index, places, tree, current, 
     const label = titleOf(d);
     return (
       <li key={d.id} data-page={d.id}>
-        <div className={clsx(over === d.id && s.over)} draggable onDragStart={(e) => (e.stopPropagation(), e.dataTransfer.setData('application/x-page', d.id))} {...drop(d.id)}>
+        <div className={clsx(over === d.id && s.over)} draggable onDragStart={(e) => (e.dataTransfer.setData('application/x-page', d.id), on.holdDraft(e, d))} {...drop(d.id)}>
           <Row
             label={label}
             depth={depth}
             on={current.id === d.id}
-            onClick={() => on.draft(d)}
+            onClick={(to) => on.draft(d, to)}
             before={d.children.length ? <Fold open={open} label={label} onClick={() => on.fold(d.id)} /> : <span className={s.rowIcon}><Icon name="page" size={16} /></span>}
             after={
               <span className={clsx(s.tools, menu === d.id && s.open)}>
@@ -143,6 +150,8 @@ export default function Sidebar({ pages, editing, index, places, tree, current, 
             <>
               <div className={s.scrim} onClick={() => setMenu('')} />
               <Pop className={s.menu} role="menu" onClick={() => setMenu('')}>
+                <button type="button" role="menuitem" onClick={() => on.draft(d, 'tab')}>새 탭에서 열기</button>
+                <button type="button" role="menuitem" onClick={() => on.draft(d, 'side')}>옆에 나란히 열기</button>
                 <button type="button" role="menuitem" onClick={() => on.favorite(d.id)}>{tree.favorites.includes(d.id) ? '즐겨찾기에서 빼기' : '즐겨찾기'}</button>
                 <button type="button" role="menuitem" onClick={() => on.create(undefined, d.id)}>안에 새 페이지</button>
                 {tree.parent[d.id] && <button type="button" role="menuitem" onClick={() => on.move(d.id)}>맨 위로 옮기기</button>}
@@ -164,7 +173,8 @@ export default function Sidebar({ pages, editing, index, places, tree, current, 
         depth={depth}
         on={current.path === p.path}
         dot={dirty.has(p.path) || busy === p.path}
-        onClick={() => on.post(p.path)}
+        onClick={(to) => on.post(p.path, to)}
+        onHold={(e) => on.holdPost(e, p.path)}
         after={
           <span className={s.tools}>
             <button type="button" aria-label={`${p.title} ${tree.favorites.includes(p.path) ? '즐겨찾기에서 빼기' : '즐겨찾기'}`} onClick={() => on.favorite(p.path)}><Icon name="star" size={15} fill={tree.favorites.includes(p.path)} /></button>
@@ -214,7 +224,7 @@ export default function Sidebar({ pages, editing, index, places, tree, current, 
       <div className={s.top}>
         <Row icon="search" label="찾아서 열기" onClick={on.search} after={<kbd>⌘K</kbd>} />
         <Row icon="home" label="홈" on={current.home} onClick={on.home} />
-        <Row icon="plus" label="새 페이지" onClick={() => on.create()} after={<kbd>⌘N</kbd>} />
+        <Row icon="plus" label="새 페이지" onClick={(to) => on.create(undefined, undefined, to)} after={<kbd>⌘N</kbd>} />
       </div>
 
       <div className={s.scroll}>
@@ -222,7 +232,7 @@ export default function Sidebar({ pages, editing, index, places, tree, current, 
           <ul>
             {favorites.map(({ id, page: d, post: p }) => (
               <li key={id}>
-                <Row icon="star" label={d ? titleOf(d) : p!.title} on={d ? current.id === id : current.path === id} onClick={() => (d ? on.draft(d) : on.post(id))}
+                <Row icon="star" label={d ? titleOf(d) : p!.title} on={d ? current.id === id : current.path === id} onClick={(to) => (d ? on.draft(d, to) : on.post(id, to))} onHold={(e) => (d ? on.holdDraft(e, d) : on.holdPost(e, id))}
                   after={<span className={s.tools}><button type="button" aria-label="즐겨찾기에서 빼기" onClick={() => on.favorite(id)}><Icon name="star" size={15} fill /></button></span>} />
               </li>
             ))}
@@ -238,7 +248,7 @@ export default function Sidebar({ pages, editing, index, places, tree, current, 
 
         {editing.length > 0 && section('edit', '고치는 중', (
           <ul>
-            {editing.map((d) => <li key={d.id}><Row icon="page" label={titleOf(d)} dot on={current.id === d.id} onClick={() => on.draft(d)} /></li>)}
+            {editing.map((d) => <li key={d.id}><Row icon="page" label={titleOf(d)} dot on={current.id === d.id} onClick={(to) => on.draft(d, to)} onHold={(e) => on.holdDraft(e, d)} /></li>)}
           </ul>
         ))}
 
@@ -263,11 +273,11 @@ export default function Sidebar({ pages, editing, index, places, tree, current, 
         ))}
 
         {repo.length > 0 && section('repo', '저장소 초안', (
-          <ul>{repo.map((p) => <li key={p.path}><Row icon="page" label={p.title || p.slug} on={false} dot={busy === p.path} onClick={() => on.repo(p.path)} /></li>)}</ul>
+          <ul>{repo.map((p) => <li key={p.path}><Row icon="page" label={p.title || p.slug} on={false} dot={busy === p.path} onClick={(to) => on.repo(p.path, to)} onHold={(e) => on.holdRepo(e, p.path)} /></li>)}</ul>
         ))}
 
         {section('site', '블로그 화면', (
-          <ul>{SCREENS.map((x) => <li key={x.to}><Row icon="globe" label={x.label} on={current.site === x.to} onClick={() => on.site(x.to)} /></li>)}</ul>
+          <ul>{SCREENS.map((x) => <li key={x.to}><Row icon="globe" label={x.label} on={current.site === x.to} onClick={(to) => on.site(x.to, to)} onHold={(e) => on.holdSite(e, x.to)} /></li>)}</ul>
         ))}
       </div>
 

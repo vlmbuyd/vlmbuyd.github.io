@@ -2,7 +2,7 @@
 export const desktop = process.env.NEXT_PUBLIC_DESKTOP === '1';
 
 export type SiteState = { url: string; title: string; loading: boolean; back: boolean; forward: boolean; failed?: boolean };
-export type SiteAction = 'back' | 'forward' | 'reload' | 'browser';
+export type SiteAction = 'back' | 'forward' | 'reload' | 'browser' | 'focus';
 /** 채팅이 참고하려고 읽은 블로그 화면. 일기를 쓰고 있으면 그 글도 함께 옵니다. */
 export type SitePage = { path: string; title: string; text: string; picked: string; diary: { title: string; body: string; date: string } | null };
 export type AITrouble = 'install' | 'login' | 'key' | 'model' | 'old' | 'limit' | 'timeout' | 'busy' | 'network' | 'stop' | 'other';

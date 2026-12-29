@@ -458,8 +458,8 @@
   gap: var(--space-3);
   text-align: left;
 }
-/* 창이 좁으면 정보 칸을 본문 위에 가로로 놓고 본문 폭을 지킵니다. */
-@media (max-width: 1160px) {
+/* 칸이 좁으면 정보 칸을 본문 위에 가로로 놓고 본문 폭을 지킵니다. */
+@container pane (max-width: 896px) {
   .laid .laidHead {
     grid-template-columns: 1fr;
   }
@@ -1996,6 +1996,64 @@
   }
 }
 
+/* 앱에서 글을 나란히 놓으면 창은 넓어도 칸이 좁습니다. 위의 좁은 화면 규칙을 칸의 폭으로 다시 적용합니다. */
+@container pane (max-width: 860px) {
+  .writer .laidHead {
+    padding-top: 32px;
+  }
+  .writer .bodyWrap,
+  .writer .head {
+    max-width: min(100% - 40px, var(--wrap-text));
+  }
+}
+@container pane (max-width: 640px) {
+  .bar,
+  .barRight {
+    gap: 5px;
+  }
+  :global(html[data-desktop]) .bar {
+    padding-inline: 10px;
+  }
+  .bar .fullLabel,
+  .bar :global(#editor-counts),
+  .saveState:not(.bad) {
+    display: none;
+  }
+  .bar .backBtn,
+  .bar .more > button {
+    min-width: 34px;
+  }
+  .bar .ghost,
+  .bar .primary {
+    padding: 6px 9px;
+    min-height: 34px;
+    font-size: 13.5px;
+  }
+  .writer .laidHead > * > :has(> .titleInput) {
+    font-size: clamp(28px, 7cqw, 40px);
+  }
+}
+/* 아주 좁은 칸에서는 글 정보와 썸네일을 더 보기 메뉴로 옮깁니다. */
+.moreMenu .inNarrow {
+  display: none;
+}
+@container pane (max-width: 440px) {
+  .bar :is(:global(#editor-info), :global(#editor-thumbnail)) {
+    display: none;
+  }
+  .moreMenu .inNarrow {
+    display: revert;
+  }
+  .bar .savedCount {
+    display: none;
+  }
+  .bar .ghost,
+  .bar .primary {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+}
+
 /* ───────── 처음 설정 ───────── */
 .setupNotice {
   margin-block: 4px 20px;
@@ -2893,7 +2951,7 @@
   accent-color: var(--accent);
 }
 
-/* ── Mac 앱에서만. 제목 막대가 창의 손잡이를 겸합니다. ── */
+/* ── Mac 앱에서만 ── */
 
 .deploy {
   font-size: 13px;
@@ -2903,24 +2961,20 @@
 .deploy.good a {
   color: var(--accent);
 }
+:global(html[data-desktop]) .writer {
+  --bar-h: 48px;
+  min-height: 100%;
+}
 :global(html[data-desktop]) .bar {
-  -webkit-app-region: drag;
   padding-inline: 18px 14px;
-}
-:global(html[data-desktop]) .bar :is(button, a, input, .moreMenu, .scrim) {
-  -webkit-app-region: no-drag;
-}
-/* 사이드바를 접으면 신호등 단추와 사이드바 단추 자리를 비워 둡니다. */
-:global(html[data-desktop='wide']) .bar {
-  padding-left: 126px;
 }
 /* 채팅과 퇴고는 오른쪽 아래에 작게 떠서 글을 밀어내지 않습니다. */
 :global(html[data-desktop]) .panel {
-  inset: auto 18px 18px auto;
+  inset: auto calc(var(--pane-right, 0px) + 18px) 18px auto;
   z-index: 36;
   width: 372px;
-  max-width: calc(100vw - 36px);
-  height: min(540px, calc(100dvh - var(--bar-h) - 36px));
+  max-width: calc(var(--pane-width, 100vw) - 36px);
+  height: min(540px, calc(100dvh - 136px));
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   overflow: hidden;
@@ -3362,7 +3416,7 @@
     animation: come 340ms var(--ease) backwards;
   }
   :global(html[data-desktop]) .bar {
-    transition: top 420ms var(--ease), padding-left 340ms var(--ease-unfold);
+    transition: none;
   }
   :global(html[data-covering]) :is(.sheet, .sheetCard, .panel) {
     animation-play-state: paused;

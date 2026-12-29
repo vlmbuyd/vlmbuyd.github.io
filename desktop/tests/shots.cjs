@@ -120,6 +120,11 @@ app.once('browser-window-created', (_, win) => {
       // 단축키 창과 커서가 남지 않은 화면으로, 밝은 색에서 찍습니다.
       await click('nav footer button:last-of-type');
       await still('app-write.webp');
+      // 올라간 글을 보면서 새 글을 쓰는 모습
+      await js(`document.querySelector('nav [title="글 쓰는 자리를 옮기며"]').dispatchEvent(new MouseEvent('click', { bubbles: true, altKey: true }))`);
+      await wait(`document.querySelectorAll('[data-box]:not([hidden]) .ProseMirror').length === 2`);
+      await js(`document.activeElement?.blur()`);
+      await still('app-split.webp');
       clearTimeout(timer);
       app.exit(0);
     } catch (error) {

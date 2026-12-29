@@ -10,6 +10,7 @@ import { BubbleMenu } from '@tiptap/react/menus';
 import clsx from 'clsx';
 import { BlockSelection } from './blockSelection';
 import { keyLabel } from './keys';
+import { paneOf } from '../lib/scroller';
 import s from '../write.module.css';
 
 type Actions = { onRevise: () => void; onKeep: () => void; onImage: () => void; onSketch: () => void };
@@ -56,6 +57,9 @@ export function BubbleBar({
   const m = useMarks(editor);
   const [href, setHref] = useState('');
   const input = useRef<HTMLInputElement>(null);
+  // 도구 막대는 이 글의 본문 안에서만 옆으로 밀리고, 글이 스크롤되는 칸을 따라 움직입니다.
+  const [area, setArea] = useState<HTMLElement | null>(null);
+  useEffect(() => setArea(editor.view.dom.closest<HTMLElement>('[data-editor-area]')), [editor]);
   useEffect(() => {
     if (linkOpen) {
       setHref(m.href);
@@ -81,7 +85,7 @@ export function BubbleBar({
   return (
     <BubbleMenu
       editor={editor}
-      options={{ placement: 'top', offset: 8, flip: true, shift: { padding: 8, boundary: document.querySelector('[data-editor-area]') ?? undefined } }}
+      options={{ placement: 'top', offset: 8, flip: true, shift: { padding: 8, boundary: area ?? undefined }, scrollTarget: (area && paneOf(area)) ?? undefined }}
       shouldShow={({ editor: e, state }) => {
         if (!e.isEditable || state.selection.empty) return false;
         if (state.selection.$from.parent.type.spec.code) return false;

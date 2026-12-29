@@ -3,6 +3,7 @@ import type { EditorView } from '@tiptap/pm/view';
 import { edgeSpeed, unitAtPoint } from './blocks';
 import { BlockSelection, pick } from './blockSelection';
 import { enterUnit } from './pick';
+import { frameOf, paneOf, scrolledIn, scrollIn } from '../lib/scroller';
 import s from '../write.module.css';
 
 export function bindMarquee(view: EditorView) {
@@ -11,7 +12,10 @@ export function bindMarquee(view: EditorView) {
   /** 단추나 글자가 아닌, 본문과 같은 높이의 양옆 여백인지 */
   const onMargin = (e: PointerEvent) => {
     const el = e.target;
-    if (!(el instanceof Element) || !el.contains(view.dom) || e.clientX >= document.documentElement.clientWidth) return false;
+    if (!(el instanceof Element) || !el.contains(view.dom) || e.clientX >= frameOf(view.dom).inner) return false;
+    // 나란히 놓인 다른 칸이나 칸 사이를 누른 것은 이 글의 여백이 아닙니다.
+    const pane = paneOf(view.dom);
+    if (pane && !pane.contains(el)) return false;
     const box = view.dom.getBoundingClientRect();
     const { paddingLeft, paddingRight } = getComputedStyle(view.dom);
     const last = view.dom.lastElementChild?.getBoundingClientRect().bottom ?? box.bottom;
@@ -23,7 +27,7 @@ export function bindMarquee(view: EditorView) {
     const anchor = unitAtPoint(view, e.clientY, true)?.unit.pos;
     if (anchor == null) return;
     const { doc } = view.state;
-    const from = { x: e.clientX, y: e.clientY + scrollY };
+    const from = { x: e.clientX, y: e.clientY + scrolledIn(view.dom) };
     const at = { x: e.clientX, y: e.clientY };
     const listeners = new AbortController();
     const options = { signal: listeners.signal, capture: true };
@@ -41,10 +45,11 @@ export function bindMarquee(view: EditorView) {
     const draw = (now: number) => {
       frame = 0;
       if (!box || view.isDestroyed || view.state.doc !== doc) return stop();
-      const speed = edgeSpeed(at.y, 60, innerHeight);
-      if (speed) scrollBy({ top: (speed * Math.min(40, now - time)) / 1000, behavior: 'instant' });
+      const { top, bottom } = frameOf(view.dom);
+      const speed = edgeSpeed(at.y, top + 60, bottom);
+      if (speed) scrollIn(view.dom, (speed * Math.min(40, now - time)) / 1000);
       time = now;
-      const y = from.y - scrollY;
+      const y = from.y - scrolledIn(view.dom);
       box.style.transform = `translate(${Math.min(from.x, at.x)}px, ${Math.min(y, at.y)}px)`;
       box.style.width = `${Math.abs(at.x - from.x)}px`;
       box.style.height = `${Math.abs(at.y - y)}px`;
@@ -59,7 +64,7 @@ export function bindMarquee(view: EditorView) {
       at.x = m.clientX;
       at.y = m.clientY;
       if (!box) {
-        if (Math.hypot(at.x - from.x, at.y - (from.y - scrollY)) < 5) return;
+        if (Math.hypot(at.x - from.x, at.y - (from.y - scrolledIn(view.dom))) < 5) return;
         box = document.createElement('div');
         box.className = s.marquee;
         box.setAttribute('aria-hidden', 'true');

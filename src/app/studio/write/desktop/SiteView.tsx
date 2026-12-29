@@ -10,7 +10,16 @@ import type { SiteState } from '@/lib/desktop';
 import Icon from './icons';
 import s from './workspace.module.css';
 
-export default function SiteView({ path, covered, onBack }: { path: { to: string; at: number }; covered: boolean; onBack: () => void }) {
+export function pathOf(url = '') {
+  try {
+    return url && decodeURI(new URL(url).pathname);
+  } catch {
+    return '';
+  }
+}
+
+/** shown 은 이 칸이 있는 탭을 보고 있는지. 다른 탭을 볼 때는 블로그 화면을 창에서 떼어 두고, 보던 자리는 그대로 남깁니다. */
+export default function SiteView({ path, shown, active, covered, onBack }: { path: { to: string; at?: number }; shown: boolean; active: boolean; covered: boolean; onBack: () => void }) {
   const slot = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<SiteState | null>(null);
 
@@ -18,13 +27,18 @@ export default function SiteView({ path, covered, onBack }: { path: { to: string
   const [live, setLive] = useState(true);
 
   useEffect(() => window.studio.site.onState(setState), []);
-  useEffect(() => window.studio.site.open(path.to), [path]);
+  useEffect(() => window.studio.site.open(path.to), [path.to, path.at]);
+  useEffect(() => {
+    if (active && !covered) window.studio.site.go('focus');
+    // 채팅이나 설정 창을 닫을 때는 커서를 옮기지 않습니다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, path.to, path.at]);
   const shot = () => {
     const r = slot.current!.getBoundingClientRect();
     return window.studio.site.shot({ x: r.x, y: r.y, width: r.width, height: r.height });
   };
   useEffect(() => {
-    if (live && !covered) return;
+    if (!shown || (live && !covered)) return;
     if (!covered) {
       // 위에 뜬 창이 접히는 동안은 사진을 그대로 둡니다.
       const t = setTimeout(() => setLive(true), 220);
@@ -45,10 +59,10 @@ export default function SiteView({ path, covered, onBack }: { path: { to: string
       delete root.dataset.covering;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [covered]);
+  }, [covered, shown]);
   // 채팅을 열어 둔 채 다른 화면으로 옮기거나 일기를 바꾸면, 덮어 둔 사진도 새로 찍습니다.
   useEffect(() => {
-    if (!covered || live) return;
+    if (!shown || !covered || live) return;
     let on = true;
     let wait: ReturnType<typeof setTimeout>;
     const again = () => {
@@ -63,29 +77,33 @@ export default function SiteView({ path, covered, onBack }: { path: { to: string
       off();
       window.removeEventListener('desktop:site-changed', again);
     };
-  }, [covered, live]);
+  }, [covered, live, shown]);
   useEffect(() => {
     const el = slot.current;
-    if (!el || !live) return;
+    if (!el || !live || !shown) return;
+    let on = true;
     const place = () => {
+      if (!on) return;
       const { x, y, width, height } = el.getBoundingClientRect();
       window.studio.site.bounds({ x, y, width, height });
     };
     place();
     const watch = new ResizeObserver(place);
     watch.observe(el);
+    // 나란히 놓은 칸의 차례를 바꾸면 폭은 그대로여도 자리가 바뀝니다.
+    const slide = () => requestAnimationFrame(place);
+    window.addEventListener('desktop:arranged', slide);
     window.addEventListener('resize', place);
     return () => {
+      on = false;
       watch.disconnect();
       window.removeEventListener('resize', place);
+      window.removeEventListener('desktop:arranged', slide);
       window.studio.site.bounds(null);
     };
-  }, [live]);
+  }, [live, shown]);
 
-  let here = '';
-  try {
-    here = state?.url ? decodeURI(new URL(state.url).pathname) : '';
-  } catch {}
+  const here = pathOf(state?.url);
   // 이 화면에서 무엇을 어떻게 고치는지. 연필 단추는 블로그 화면 오른쪽 아래에 있습니다.
   const how = here.startsWith('/diary') ? '새 일기는 오른쪽 아래 연필에서 일기 쓰기를 눌러요.'
     : here.startsWith('/posts/') && here.length > 8 && !here.startsWith('/posts/all') ? '글은 오른쪽 아래 연필에서 이 글 고치기를 누르면 편집기에서 열려요.'

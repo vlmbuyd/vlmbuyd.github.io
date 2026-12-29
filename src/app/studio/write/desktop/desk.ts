@@ -1,0 +1,205 @@
+/**
+ * 탭과 나란히 보기의 규칙. 탭 하나에 칸을 옆으로 넷까지 놓고, 칸마다 페이지나 화면 하나를 엽니다.
+ * 그리는 일은 Workspace.tsx 와 TabStrip.tsx 가 하고, 여기서는 어디에 무엇이 열려 있는지만 다룹니다.
+ */
+export type View =
+  | { kind: 'home' }
+  | { kind: 'page'; draft: string; path?: string }
+  /** 올라간 글을 고치던 내용이 있어, 이어 쓸지 묻는 화면 */
+  | { kind: 'resume'; path: string }
+  /** at 이 바뀌면 같은 주소라도 다시 엽니다. */
+  | { kind: 'site'; to: string; at?: number };
+export type Pane = { id: string; view: View; size: number };
+export type Tab = { id: string; panes: Pane[]; /** 커서가 있는 칸 */ on: string };
+export type Desk = { tabs: Tab[]; on: string; closed: { at: number; tab: Tab }[] };
+export type Side = 'left' | 'right';
+/** 끌어 온 것: 사이드바의 페이지나 화면, 탭, 나란히 놓인 칸 */
+export type Held = { view: View } | { tab: string } | { pane: string };
+export type Spot = { pane: string; side: Side | 'here' } | { strip: number };
+
+export const MOST_PANES = 4;
+const MOST_CLOSED = 12;
+const HOME: View = { kind: 'home' };
+
+let last = 0;
+const id = () => `${Date.now().toString(36)}${(last++).toString(36)}`;
+const pane = (view: View): Pane => ({ id: id(), view, size: 1 });
+const tabOf = (panes: Pane[], on = panes[0].id): Tab => ({ id: id(), panes, on });
+/** 칸이 들고 날 때는 폭을 똑같이 나눕니다. */
+const even = (panes: Pane[]) => panes.map((p) => (p.size === 1 ? p : { ...p, size: 1 }));
+const swap = (d: Desk, tab: Tab): Desk => ({ ...d, tabs: d.tabs.map((t) => (t.id === tab.id ? tab : t)) });
+const put = <T,>(list: T[], at: number, ...items: T[]) => [...list.slice(0, at), ...items, ...list.slice(at)];
+
+export function start(view: View = HOME): Desk {
+  const tab = tabOf([pane(view)]);
+  return { tabs: [tab], on: tab.id, closed: [] };
+}
+export const tabNow = (d: Desk) => d.tabs.find((t) => t.id === d.on)!;
+export const paneNow = (d: Desk) => {
+  const tab = tabNow(d);
+  return tab.panes.find((p) => p.id === tab.on)!;
+};
+export const panesOf = (d: Desk) => d.tabs.flatMap((t) => t.panes);
+export const tabWith = (d: Desk, paneId: string) => d.tabs.find((t) => t.panes.some((p) => p.id === paneId));
+export const seek = (d: Desk, test: (v: View) => boolean) => panesOf(d).find((p) => test(p.view));
+
+export const pickTab = (d: Desk, tab: string): Desk => (d.tabs.some((t) => t.id === tab) && d.on !== tab ? { ...d, on: tab } : d);
+export function focusPane(d: Desk, paneId: string): Desk {
+  const tab = tabWith(d, paneId);
+  if (!tab || (d.on === tab.id && tab.on === paneId)) return d;
+  return { ...swap(d, { ...tab, on: paneId }), on: tab.id };
+}
+/** 앞뒤 탭으로. 끝에서는 반대쪽 끝으로 돌아갑니다. */
+export function stepTab(d: Desk, by: number): Desk {
+  const at = d.tabs.findIndex((t) => t.id === d.on);
+  return pickTab(d, d.tabs[(at + by + d.tabs.length) % d.tabs.length].id);
+}
+/** ⌘1 부터 ⌘8 은 그 자리의 탭, ⌘9 는 마지막 탭 */
+export const nthTab = (d: Desk, n: number): Desk => pickTab(d, (n === 9 ? d.tabs.at(-1) : d.tabs[n - 1])?.id ?? d.on);
+
+/** 칸에 다른 것을 엽니다. 칸을 적지 않거나 그 사이 닫혔으면 지금 칸에 엽니다. */
+export function show(d: Desk, view: View, paneId?: string): Desk {
+  const target = (paneId && panesOf(d).find((p) => p.id === paneId)) || paneNow(d);
+  const tab = tabWith(d, target.id)!;
+  return swap(d, { ...tab, panes: tab.panes.map((p) => (p.id === target.id ? { ...p, view } : p)) });
+}
+/** 새 탭. 자리를 적지 않으면 지금 탭 바로 오른쪽에 놓습니다. */
+export function addTab(d: Desk, view: View = HOME, at = d.tabs.findIndex((t) => t.id === d.on) + 1): Desk {
+  const tab = tabOf([pane(view)]);
+  return { ...d, tabs: put(d.tabs, at, tab), on: tab.id };
+}
+
+/** 칸들을 지금 자리에서 뗍니다. 비게 된 탭은 닫은 탭으로 남기지 않고 없앱니다. */
+function lift(d: Desk, ids: string[]): Desk {
+  const tabs = d.tabs.flatMap((t) => {
+    const panes = t.panes.filter((p) => !ids.includes(p.id));
+    if (panes.length === t.panes.length) return [t];
+    if (!panes.length) return [];
+    const at = t.panes.findIndex((p) => p.id === t.on);
+    return [{ ...t, panes: even(panes), on: panes.some((p) => p.id === t.on) ? t.on : panes[Math.min(at, panes.length - 1)].id }];
+  });
+  return { ...d, tabs };
+}
+
+/** 그 자리에 놓을 수 있는지. 놓아도 달라지지 않는 자리면 거짓입니다. */
+export function fits(d: Desk, held: Held, spot: Spot): boolean {
+  if ('strip' in spot) return !('pane' in held) || (tabWith(d, held.pane)?.panes.length ?? 0) > 1;
+  const tab = tabWith(d, spot.pane);
+  if (!tab) return false;
+  if ('tab' in held && held.tab === tab.id) return false;
+  if ('pane' in held && held.pane === spot.pane) return false;
+  if (spot.side === 'here') return 'view' in held;
+  if ('pane' in held && tab.panes.some((p) => p.id === held.pane)) {
+    const at = tab.panes.findIndex((p) => p.id === spot.pane);
+    return tab.panes[at + (spot.side === 'left' ? -1 : 1)]?.id !== held.pane;
+  }
+  const more = 'tab' in held ? (d.tabs.find((t) => t.id === held.tab)?.panes.length ?? 0) : 1;
+  return more > 0 && tab.panes.length + more <= MOST_PANES;
+}
+
+/** 끌어 온 것을 놓습니다. 놓을 수 없으면 그대로 둡니다. */
+export function place(d: Desk, held: Held, spot: Spot): Desk {
+  if (!fits(d, held, spot)) return d;
+  if ('strip' in spot) {
+    if ('view' in held) return addTab(d, held.view, spot.strip);
+    if ('tab' in held) {
+      const from = d.tabs.findIndex((t) => t.id === held.tab);
+      if (from < 0) return d;
+      const rest = d.tabs.filter((t) => t.id !== held.tab);
+      return { ...d, tabs: put(rest, spot.strip > from ? spot.strip - 1 : spot.strip, d.tabs[from]) };
+    }
+    const moved = panesOf(d).find((p) => p.id === held.pane)!;
+    const tab = tabOf(even([moved]));
+    return { ...d, tabs: put(lift(d, [moved.id]).tabs, spot.strip, tab), on: tab.id };
+  }
+  if (spot.side === 'here') return 'view' in held ? focusPane(show(d, held.view, spot.pane), spot.pane) : d;
+  const moved = 'view' in held ? [pane(held.view)] : 'tab' in held ? d.tabs.find((t) => t.id === held.tab)!.panes : panesOf(d).filter((p) => p.id === held.pane);
+  const focus = 'tab' in held ? d.tabs.find((t) => t.id === held.tab)!.on : moved[0].id;
+  const base = 'view' in held ? d : lift(d, moved.map((p) => p.id));
+  const tab = tabWith(base, spot.pane)!;
+  const at = tab.panes.findIndex((p) => p.id === spot.pane) + (spot.side === 'right' ? 1 : 0);
+  return { ...swap(base, { ...tab, panes: even(put(tab.panes, at, ...moved)), on: focus }), on: tab.id };
+}
+
+export function closeTab(d: Desk, tab: string): Desk {
+  const at = d.tabs.findIndex((t) => t.id === tab);
+  if (at < 0) return d;
+  const gone = d.tabs[at];
+  const tabs = d.tabs.filter((t) => t.id !== tab);
+  // 아무것도 열지 않은 탭은 되살릴 것이 없습니다.
+  const closed = gone.panes.some((p) => p.view.kind !== 'home') ? [...d.closed, { at, tab: gone }].slice(-MOST_CLOSED) : d.closed;
+  if (!tabs.length) return { ...start(), closed };
+  return { tabs, on: d.on === tab ? tabs[Math.min(at, tabs.length - 1)].id : d.on, closed };
+}
+/** 칸을 닫습니다. 그 탭의 마지막 칸이면 탭을 닫습니다. */
+export function closePane(d: Desk, paneId: string): Desk {
+  const tab = tabWith(d, paneId);
+  if (!tab) return d;
+  if (tab.panes.length < 2) return closeTab(d, tab.id);
+  const at = tab.panes.findIndex((p) => p.id === paneId);
+  const gone = tab.panes[at];
+  const closed = gone.view.kind === 'home' ? d.closed : [...d.closed, { at: d.tabs.indexOf(tab) + 1, tab: tabOf([{ ...gone, size: 1 }]) }].slice(-MOST_CLOSED);
+  return { ...lift(d, [paneId]), closed };
+}
+/** 마지막으로 닫은 탭을 있던 자리에 되살립니다. 그 사이 다른 곳에 열린 페이지는 빼고, 남는 것이 없으면 그 앞의 탭을 봅니다. */
+export function reopen(d: Desk): Desk {
+  const back = d.closed.at(-1);
+  if (!back) return d;
+  const rest = { ...d, closed: d.closed.slice(0, -1) };
+  const panes = back.tab.panes.filter((p) => p.view.kind === 'home' || !seek(d, (v) => same(v, p.view)));
+  if (!panes.some((p) => p.view.kind !== 'home')) return reopen(rest);
+  const fresh = panes.map((p) => ({ ...p, id: id() }));
+  const at = panes.findIndex((p) => p.id === back.tab.on);
+  const tab = tabOf(even(fresh), fresh[Math.max(0, at)].id);
+  // 빈 홈만 남아 있었으면 그 자리에 엽니다.
+  const empty = d.tabs.length === 1 && d.tabs[0].panes.every((p) => p.view.kind === 'home');
+  return { ...rest, tabs: empty ? [tab] : put(d.tabs, Math.min(back.at, d.tabs.length), tab), on: tab.id };
+}
+/** 같은 글이나 화면인지. 블로그 화면은 앱에 하나뿐이라 주소가 달라도 같습니다. */
+export function same(a: View, b: View) {
+  if (a.kind === 'site' || b.kind === 'site') return a.kind === b.kind;
+  const path = 'path' in a && a.path;
+  if (path && 'path' in b && path === b.path) return true;
+  return a.kind === 'page' && b.kind === 'page' && a.draft === b.draft;
+}
+
+/** 경계를 끌어 양옆 두 칸의 폭만 바꿉니다. share 는 두 칸을 더한 폭에서 왼쪽 칸의 몫입니다. */
+export function resize(d: Desk, left: string, share: number): Desk {
+  const tab = tabWith(d, left);
+  const at = tab?.panes.findIndex((p) => p.id === left) ?? -1;
+  if (!tab || !tab.panes[at + 1]) return d;
+  const both = tab.panes[at].size + tab.panes[at + 1].size;
+  const size = both * Math.min(0.85, Math.max(0.15, share));
+  return swap(d, { ...tab, panes: tab.panes.map((p, i) => (i === at ? { ...p, size } : i === at + 1 ? { ...p, size: both - size } : p)) });
+}
+
+/** 저장해 둔 것을 읽습니다. 모양이 어긋난 칸은 버리고, 남는 것이 없으면 없다고 답합니다. */
+export function load(raw: string | null): Desk | null {
+  const str = (v: unknown): v is string => typeof v === 'string' && !!v;
+  const readView = (v: Partial<Record<string, unknown>> | undefined): View | null => {
+    if (v?.kind === 'home') return HOME;
+    if (v?.kind === 'page' && str(v.draft)) return { kind: 'page', draft: v.draft, ...(str(v.path) ? { path: v.path } : {}) };
+    if (v?.kind === 'resume' && str(v.path)) return { kind: 'resume', path: v.path };
+    if (v?.kind === 'site' && str(v.to) && v.to.startsWith('/')) return { kind: 'site', to: v.to };
+    return null;
+  };
+  const seen: View[] = [];
+  const readTab = (t: Tab, unique: boolean): Tab[] => {
+    const panes = (Array.isArray(t?.panes) ? t.panes : []).slice(0, MOST_PANES).flatMap((p): Pane[] => {
+      const view = readView(p?.view);
+      if (!view || !str(p.id) || (unique && view.kind !== 'home' && seen.some((x) => same(x, view)))) return [];
+      if (unique) seen.push(view);
+      return [{ id: p.id, view, size: p.size > 0 && p.size < 100 ? p.size : 1 }];
+    });
+    return panes.length && str(t.id) ? [{ id: t.id, panes, on: panes.some((p) => p.id === t.on) ? t.on : panes[0].id }] : [];
+  };
+  try {
+    const v = JSON.parse(raw ?? '') as Desk;
+    const tabs = v.tabs.flatMap((t) => readTab(t, true));
+    if (!tabs.length) return null;
+    const closed = (Array.isArray(v.closed) ? v.closed : []).flatMap((c) => readTab(c?.tab, false).map((tab) => ({ at: Number(c.at) || 0, tab })));
+    return { tabs, on: tabs.some((t) => t.id === v.on) ? v.on : tabs[0].id, closed };
+  } catch {
+    return null;
+  }
+}

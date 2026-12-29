@@ -67,7 +67,7 @@ function createSite({ win, send, guard }) {
   function ensure() {
     if (view) return view;
     view = new WebContentsView({
-      webPreferences: { partition: PARTITION, preload: path.join(__dirname, 'site-preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false },
+      webPreferences: { partition: PARTITION, preload: path.join(__dirname, 'site-preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false, focusOnNavigation: false },
     });
     view.setBackgroundColor('#121110');
     const wc = view.webContents;
@@ -95,6 +95,7 @@ function createSite({ win, send, guard }) {
     wc.on('will-prevent-unload', (event) => {
       if (leave()) event.preventDefault();
     });
+    wc.on('focus', () => send('command', 'site-focus'));
     for (const name of ['did-start-loading', 'did-stop-loading', 'did-navigate', 'page-title-updated']) wc.on(name, () => state());
     wc.on('did-fail-load', (_event, code, _why, _url, main) => { if (main && code !== -3) state({ failed: true }); });
     return view;
@@ -116,7 +117,13 @@ function createSite({ win, send, guard }) {
     bounds(rect) {
       if (!view && !rect) return;
       const it = ensure();
-      if (!rect) return void win.contentView.removeChildView(it);
+      if (!rect) {
+        // 블로그 화면에서 ⌘1 처럼 다른 탭으로 가면, 눌러 주지 않아도 앱에서 이어 쓸 수 있게 합니다.
+        const typing = it.webContents.isFocused();
+        win.contentView.removeChildView(it);
+        if (typing) win.webContents.focus();
+        return;
+      }
       const at = place(rect);
       if (!at) return;
       win.contentView.addChildView(it);
@@ -125,7 +132,9 @@ function createSite({ win, send, guard }) {
     go(action) {
       if (!view) return;
       const { navigationHistory } = view.webContents;
-      if (action === 'back') navigationHistory.goBack();
+      // 옆 칸에서 글을 쓰는 동안 블로그 화면이 새로 열려도 커서를 뺏지 않고, 그 칸을 보고 있을 때만 커서를 줍니다.
+      if (action === 'focus') view.webContents.focus();
+      else if (action === 'back') navigationHistory.goBack();
       else if (action === 'forward') navigationHistory.goForward();
       else if (action === 'reload') view.webContents.reload();
       else if (action === 'browser') void shell.openExternal(siteTarget(view.webContents.getURL()).kind === 'site' ? view.webContents.getURL() : site);

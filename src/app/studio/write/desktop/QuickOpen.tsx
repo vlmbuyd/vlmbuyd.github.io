@@ -6,6 +6,7 @@ import clsx from 'clsx';
 import { useLeave } from '../lib/leave';
 import Icon from './icons';
 import { search, type Entry } from './search';
+import { toOf, type To } from './useDesk';
 import s from './workspace.module.css';
 
 export type { Entry };
@@ -21,10 +22,10 @@ export default function QuickOpen({ entries, onClose }: { entries: Entry[]; onCl
   useEffect(() => {
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [at, found]);
-  const pick = (entry?: Entry) => {
+  const pick = (entry?: Entry, to?: To) => {
     if (!entry) return;
     onClose();
-    entry.run();
+    entry.run(to);
   };
   return (
     <div ref={root} className={s.quick} role="dialog" aria-modal="true" aria-label="찾아서 열기" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -46,7 +47,7 @@ export default function QuickOpen({ entries, onClose }: { entries: Entry[]; onCl
               const n = found.length;
               if (e.key === 'ArrowDown' && n) setAt((at + 1) % n);
               else if (e.key === 'ArrowUp' && n) setAt((at - 1 + n) % n);
-              else if (e.key === 'Enter') pick(found[at]);
+              else if (e.key === 'Enter') pick(found[at], toOf(e));
               else if (e.key === 'Escape') onClose();
               else return;
               e.preventDefault();
@@ -56,7 +57,7 @@ export default function QuickOpen({ entries, onClose }: { entries: Entry[]; onCl
         </label>
         <ul id="quick-list" ref={list} role="listbox" aria-label="찾은 것">
           {found.map((e, i) => (
-            <li key={e.id} id={`quick-${i}`} role="option" aria-selected={i === at} className={clsx(i === at && s.on)} onMouseMove={() => i !== at && setAt(i)} onClick={() => pick(e)}>
+            <li key={e.id} id={`quick-${i}`} role="option" aria-selected={i === at} className={clsx(i === at && s.on)} onMouseMove={() => i !== at && setAt(i)} onClick={(click) => pick(e, toOf(click))}>
               <Icon name={e.icon} />
               <b>{e.title}</b>
               {e.hint && <span>{e.hint}</span>}

@@ -14,7 +14,7 @@ import { PlainCode } from './codeTools';
 
 /** 편집기 밖(Edit.tsx)에서 본문 그림 창을 열 때 쓰는 이벤트 */
 export const SKETCH_EVENT = 'blog-writer:sketch';
-export type SketchEventDetail = { pos: number; source: string };
+export type SketchEventDetail = { pos: number; source: string; /** 여러 글을 함께 열었을 때 어느 글에서 눌렀는지 */ editor: Editor };
 
 const isSketch = (n: PMNode) => n.attrs.language === 'sketch';
 
@@ -53,7 +53,7 @@ class SketchCode implements NodeView {
     const redraw = this.button('다시 그리기', () => {
       const pos = this.getPos();
       if (pos == null) return;
-      window.dispatchEvent(new CustomEvent<SketchEventDetail>(SKETCH_EVENT, { detail: { pos, source: this.node.textContent } }));
+      window.dispatchEvent(new CustomEvent<SketchEventDetail>(SKETCH_EVENT, { detail: { pos, source: this.node.textContent, editor: this.editor } }));
     });
     const remove = this.button('지우기', () => {
       const pos = this.getPos();

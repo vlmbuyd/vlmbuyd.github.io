@@ -12,7 +12,8 @@
   --accent-soft: color-mix(in srgb, var(--text) 9%, transparent);
   --on-accent: var(--bg);
   --side: 264px;
-  min-height: 100dvh;
+  --strip: 46px;
+  height: 100dvh;
   padding-left: var(--side);
 }
 .wideOpen {
@@ -20,6 +21,9 @@
 }
 .main {
   min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 .error {
   margin: var(--space-3) var(--space-4) 0;
@@ -56,7 +60,7 @@
   outline-offset: -1px;
 }
 .drag {
-  height: 52px;
+  height: var(--strip);
   flex: none;
   display: flex;
   align-items: center;
@@ -88,7 +92,7 @@
 }
 .show {
   position: fixed;
-  top: 12px;
+  top: 8px;
   left: 82px;
   z-index: 34;
 }
@@ -366,20 +370,230 @@
   color: color-mix(in srgb, var(--pencil-ochre) 60%, var(--text));
 }
 
+/* ── 탭 줄. 비어 있는 곳은 창을 옮기는 손잡이입니다. ── */
+
+.strip {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--strip);
+  /* 탭이 가득해도 창을 잡을 자리를 오른쪽에 남깁니다. */
+  padding: 0 56px 0 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--text-3);
+  font-size: 13px;
+  user-select: none;
+  -webkit-app-region: drag;
+}
+.wideOpen .strip {
+  padding-left: 122px;
+}
+/* 창을 옮기는 자리에는 끌어 온 것을 놓을 수 없어서, 끄는 동안은 풀어 둡니다. */
+.holding,
+.tab {
+  -webkit-app-region: no-drag;
+}
+.tabs {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tab {
+  flex: 0 1 auto;
+  width: 180px;
+  min-width: 92px;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding-right: 4px;
+  border-radius: 8px;
+}
+.tab:hover {
+  background: var(--accent-soft);
+}
+.tab.on {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.tabName {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  align-self: stretch;
+  padding: 0 2px 0 10px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: default;
+}
+.tabName svg {
+  flex: none;
+}
+.tabName span,
+.paneHead span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tabName small {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.tabClose {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.tab:not(.on, :hover, :focus-within) .tabClose {
+  opacity: 0;
+}
+.tabClose:hover {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.strip .icon {
+  flex: none;
+  cursor: pointer;
+}
+.strip button:focus-visible,
+.paneHead button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+.tabMark {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 2px;
+  height: 24px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* ── 탭 하나에 나란히 놓은 칸 ── */
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.pane {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pane[hidden] {
+  display: none;
+}
+/* 칸마다 따로 스크롤하고, 안의 글은 창이 아니라 칸의 폭에 맞춥니다. */
+.view {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: var(--line-strong) transparent;
+  container: pane / inline-size;
+}
+.paneHead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 5px 0 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--text-3);
+  user-select: none;
+  cursor: grab;
+}
+.paneHead svg {
+  flex: none;
+}
+.paneHead span {
+  flex: 1;
+}
+.pane.on > .paneHead {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.divider {
+  flex: none;
+  position: relative;
+  width: 1px;
+  background: var(--line-strong);
+}
+.divider::after {
+  content: '';
+  position: absolute;
+  inset: 0 -4px;
+  z-index: 31;
+  cursor: col-resize;
+  touch-action: none;
+}
+.divider:is(:hover, :active, :focus-visible) {
+  outline: 1px solid var(--text-3);
+}
+.dropLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 33;
+}
+.dropHint {
+  position: absolute;
+  inset-block: 0;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  pointer-events: none;
+}
+.dropHint::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1.5px dashed var(--text-3);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--text) 11%, transparent);
+}
+.dropHint span {
+  position: relative;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* ── 홈 ── */
 
 .homePage {
   max-width: 820px;
   margin: 0 auto;
-  padding: 76px var(--space-6) var(--space-9);
+  padding: 52px var(--space-6) var(--space-9);
   display: grid;
   gap: var(--space-6);
-}
-.homeDrag {
-  position: fixed;
-  inset: 0 0 auto var(--side);
-  height: 44px;
-  -webkit-app-region: drag;
 }
 .homePage h1 {
   font: normal 46px/1.1 var(--font-hand);
@@ -478,6 +692,17 @@
 .links span {
   color: var(--text-2);
 }
+@container pane (max-width: 560px) {
+  .homePage {
+    padding-inline: var(--space-4);
+  }
+  .links li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .links span {
+    grid-area: 2 / 1 / auto / span 2;
+  }
+}
 
 /* ── 찾아서 열기 ── */
 
@@ -556,22 +781,18 @@
 /* ── 블로그 화면 ── */
 
 .site {
-  height: 100dvh;
+  height: 100%;
   display: flex;
   flex-direction: column;
 }
 .siteBar {
   flex: none;
-  height: 52px;
+  height: 46px;
   display: flex;
   align-items: center;
   gap: 4px;
   padding-inline: 12px;
   border-bottom: 1px solid var(--line);
-  -webkit-app-region: drag;
-}
-.wideOpen .siteBar {
-  padding-left: 122px;
 }
 /* 블로그 화면 위에는 아무것도 얹을 수 없어서, 채팅 단추가 놓일 자리를 아래에 비워 둡니다. */
 .siteHow {
@@ -600,9 +821,10 @@
   flex: 1;
   background: top left / 100% auto no-repeat;
 }
+/* 채팅 단추와 창은 커서가 있는 칸의 구석에 놓입니다. 자리는 Stage.tsx 가 잽니다. */
 .chatOpen {
   position: fixed;
-  right: 18px;
+  right: calc(var(--pane-right, 0px) + 18px);
   bottom: 18px;
   z-index: 34;
   display: grid;
@@ -671,6 +893,9 @@
 /* 창과 메뉴의 움직임은 write.module.css 의 '창과 메뉴의 움직임'과 같은 값입니다. */
 .side button,
 .row,
+.tab,
+.tabClose,
+.paneHead,
 .homePage button,
 .chatOpen {
   transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
@@ -747,6 +972,11 @@
     --from: 0 -8px;
     --small: 1;
     animation: come 300ms var(--ease) backwards;
+  }
+  .dropHint {
+    transition: left 200ms var(--ease), width 200ms var(--ease);
+    animation: come 200ms var(--ease) backwards;
+    --from: 0 0;
   }
   /* 창이 접히는 끝에 맞춰 단추가 자리로 돌아옵니다. */
   .chatOpen {

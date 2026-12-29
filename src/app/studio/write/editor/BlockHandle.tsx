@@ -21,6 +21,7 @@ import { useDropdown } from './useDropdown';
 import { EDIT_BOX, isBox } from './boxView';
 import { bindBlockDrag } from './blockDrag';
 import { bindMarquee } from './marquee';
+import { paneOf } from '../lib/scroller';
 import { BlockSelection } from './blockSelection';
 import { firstLineBox, unitAtPoint, unitEnd, unitLeft } from './blocks';
 import { isTurnId, turnSelection, turnTo } from './nest';
@@ -81,6 +82,9 @@ function Handle({ editor, onRevise }: Props) {
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || menuOpen || dragging.current) return;
       if (e.target instanceof Element && e.target.closest('[data-box-menu]')) return;
+      // 나란히 놓인 옆 칸 위에서는 따라가지 않습니다.
+      const pane = paneOf(root);
+      if (pane && !(e.target instanceof Node && pane.contains(e.target))) return;
       // 글 칸 왼쪽의 손잡이 자리(약 120px)까지는 그 줄의 블록으로 봅니다.
       const r = root.getBoundingClientRect();
       if (e.clientX < r.left - 120 || e.clientX > r.right + 40 || e.clientY < r.top - 8 || e.clientY > r.bottom + 8) return;

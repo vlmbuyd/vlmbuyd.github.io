@@ -3,6 +3,8 @@ const { app, Menu, shell } = require('electron');
 /** 단축키는 편집기와 겹치지 않는 것만 메뉴가 받습니다. 나머지는 알려 주기만 하고 편집기가 처리합니다. */
 function template(send, releases) {
   const command = (label, name, accelerator, shown) => ({ label, accelerator, registerAccelerator: !shown, click: () => send(name) });
+  /** 메뉴에는 보이지 않고 단축키만 받습니다. */
+  const hidden = (name, accelerator) => ({ ...command(name, name, accelerator), visible: false });
   const mac = process.platform === 'darwin';
   return [
     ...(mac ? [{
@@ -22,6 +24,7 @@ function template(send, releases) {
       label: '파일',
       submenu: [
         command('새 페이지', 'new', 'CommandOrControl+N'),
+        command('새 탭', 'tab-new', 'CommandOrControl+T'),
         command('찾아서 열기', 'search', 'CommandOrControl+K', true),
         { type: 'separator' },
         command('마크다운이나 노션에서 가져오기', 'import'),
@@ -29,7 +32,9 @@ function template(send, releases) {
         { type: 'separator' },
         command('발행', 'publish', 'CommandOrControl+Shift+Enter', true),
         { type: 'separator' },
-        { role: 'close', label: '창 닫기' },
+        command('탭 닫기', 'tab-close', 'CommandOrControl+W'),
+        command('닫은 탭 다시 열기', 'tab-reopen', 'CommandOrControl+Shift+T'),
+        { role: 'close', label: '창 닫기', accelerator: 'CommandOrControl+Shift+W' },
       ],
     },
     {
@@ -56,7 +61,13 @@ function template(send, releases) {
         ...(app.isPackaged ? [] : [{ role: 'toggleDevTools', label: '개발자 도구' }]),
       ],
     },
-    { label: '윈도우', submenu: [{ role: 'minimize', label: '최소화' }, { role: 'zoom', label: '확대/축소' }, ...(mac ? [{ role: 'front', label: '앞으로 가져오기' }] : [])] },
+    { label: '윈도우', submenu: [
+      { role: 'minimize', label: '최소화' }, { role: 'zoom', label: '확대/축소' }, { type: 'separator' },
+      command('다음 탭', 'tab-next', 'Control+Tab'), command('이전 탭', 'tab-back', 'Control+Shift+Tab'),
+      hidden('tab-next', 'CommandOrControl+Shift+]'), hidden('tab-back', 'CommandOrControl+Shift+['),
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => hidden(`tab-${n}`, `CommandOrControl+${n}`)),
+      ...(mac ? [{ type: 'separator' }, { role: 'front', label: '앞으로 가져오기' }] : []),
+    ] },
     { label: '도움말', submenu: [command('단축키와 쓰는 법', 'help', 'Shift+CommandOrControl+/', true), { label: '바뀐 점 보기', click: () => void shell.openExternal(releases) }] },
   ];
 }

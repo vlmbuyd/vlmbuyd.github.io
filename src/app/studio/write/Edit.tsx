@@ -44,6 +44,7 @@ import { BubbleBar, MobileBar } from './editor/Toolbars';
 import { Toast } from './editor/Motion';
 import RevisePanel, { type ReviseRun } from './editor/RevisePanel';
 import AssistPanel from './editor/AssistPanel';
+import { beforeQuit } from './lib/quit';
 import { askAbout, closeChat, moveTalk, onEdits, useChat, useTalk, type AssistTurn } from './desktop/chat';
 import { insertPiece, removePiece } from './editor/piece';
 import type { WorkbenchResult } from './editor/Workbench';
@@ -90,8 +91,8 @@ import s from './write.module.css';
 const MapSheet = dynamic(() => import('./editor/MapSheet'), { ssr: false });
 
 /** 제목과 설명 칸 사이를 노션처럼 오갑니다. */
-function focusField(id: string, at: 'start' | 'end') {
-  const el = document.getElementById(id) as HTMLTextAreaElement | null;
+function focusField(root: HTMLElement | null, id: string, at: 'start' | 'end') {
+  const el = root?.querySelector<HTMLTextAreaElement>(`#${id}`);
   if (!el) return;
   el.focus();
   const n = at === 'end' ? el.value.length : 0;
@@ -141,6 +142,7 @@ export default function Edit({
   backLabel = '← 글 목록',
   places = [],
   posts = [],
+  active = true,
 }: {
   initial: Draft;
   onBack: () => void;
@@ -150,7 +152,12 @@ export default function Edit({
   places?: Place[];
   /** 글 링크에서 고를 글 목록 */
   posts?: PostIndex[];
+  /** 앱에서 여러 글을 함께 열었을 때, 단축키와 채팅을 받을 글인지 */
+  active?: boolean;
 }) {
+  const root = useRef<HTMLDivElement>(null);
+  const activeRef = useRef(active);
+  activeRef.current = active;
   const draft = useRef<Draft>(initial);
   const [meta, setMetaState] = useState<Meta>(() => readMeta(initial.frontMatter));
   const metaRef = useRef(meta);
@@ -360,9 +367,10 @@ export default function Edit({
   useEffect(() => {
     const onRedraw = (e: Event) => {
       const ed = editorRef.current;
-      const { pos, source } = (e as CustomEvent<SketchEventDetail>).detail;
-      const node = ed?.state.doc.nodeAt(pos);
-      if (!ed || !node) return;
+      const { pos, source, editor: from } = (e as CustomEvent<SketchEventDetail>).detail;
+      if (!ed || from !== ed) return;
+      const node = ed.state.doc.nodeAt(pos);
+      if (!node) return;
       setSketch({ target: { context: contextAround(ed, pos), source }, at: pos, replace: { from: pos, to: pos + node.nodeSize } });
       setPanel('sketch');
     };
@@ -467,9 +475,10 @@ export default function Edit({
 
   useEffect(() => {
     const onOpen = (e: Event) => {
-      const { pos, ai } = (e as CustomEvent<MapEventDetail>).detail;
-      if (!ai) return openMap(pos);
+      const { pos, ai, editor: from } = (e as CustomEvent<MapEventDetail>).detail;
       const ed = editorRef.current;
+      if (from !== ed) return;
+      if (!ai) return openMap(pos);
       const found = ed && findMapBlock(ed.state.doc, pos);
       if (!ed || !found) return;
       const source = found.node.textContent;
@@ -577,14 +586,14 @@ export default function Edit({
           if (!sel.empty || view.composing || event.isComposing || event.keyCode === 229 || isSlashOpen() || event.metaKey || event.ctrlKey || event.altKey || sel.$from.index(0) !== 0) return false;
           if (event.key === 'ArrowUp' && !event.shiftKey && view.endOfTextblock('up')) {
             event.preventDefault();
-            focusField('desc-input', 'end');
+            focusField(root.current, 'desc-input', 'end');
             return true;
           }
           const first = view.state.doc.firstChild;
           if (event.key === 'Backspace' && sel.$from.depth === 1 && sel.$from.parentOffset === 0 && first && first.isTextblock && first.content.size === 0) {
             event.preventDefault();
             if (view.state.doc.childCount > 1) view.dispatch(view.state.tr.delete(0, first.nodeSize));
-            focusField('desc-input', 'end');
+            focusField(root.current, 'desc-input', 'end');
             return true;
           }
           return false;
@@ -651,7 +660,7 @@ export default function Edit({
   useEffect(() => {
     const hide = () => document.visibilityState === 'hidden' && flush();
     const leave = () => { void flush(); };
-    const stop = desktop ? window.studio.onClose(async () => (await flush()) !== false) : undefined;
+    const stop = desktop ? beforeQuit(async () => (await flush()) !== false) : undefined;
     document.addEventListener('visibilitychange', hide);
     window.addEventListener('pagehide', leave);
     let ch: BroadcastChannel | null = null;
@@ -838,7 +847,7 @@ export default function Edit({
     const review = category === 'review';
     const to = (id: string) => () => {
       setPanel(null);
-      setTimeout(() => (id === 'body' ? editorRef.current?.commands.focus('start') : focusField(id, 'end')), 80);
+      setTimeout(() => (id === 'body' ? editorRef.current?.commands.focus('start') : focusField(root.current, id, 'end')), 80);
     };
     const body = panel === 'publish' && editorRef.current ? docToMarkdown(editorRef.current.getJSON()) : null;
     if (owner.status !== 'owner') list.push({ id: 'github', label: 'GitHub 연결', tip: desktop ? '설정에서 토큰을 연결하면 발행할 수 있어요.' : '작업실에서 GitHub 를 연결해야 발행할 수 있어요.', ok: false, need: true, fix: desktop ? { label: '연결하기', run: () => setPanel('settings') } : undefined });
@@ -853,7 +862,7 @@ export default function Edit({
     const info = (label = '채우기') => ({ label, run: () => goPanel('info', 'publish') });
     if (review) list.push({ id: 'work', label: '작품 정보', tip: meta.review?.title.trim() ? `${meta.review.title}${meta.review.rating != null ? `, ${meta.review.rating}점` : ''}` : meta.review ? '작품 제목을 비워 두면 글 제목이 대신 보여요.' : '작품의 종류와 제목을 정해 주세요.', ok: !!meta.review?.title.trim(), need: isNew && !meta.review, fix: info() });
     list.push({ id: 'desc', label: review ? '한 줄 감상' : '한 줄 설명', tip: meta.description.trim() || '목록 카드와 검색 결과에서 제목 아래에 보여요.', ok: !!meta.description.trim(), fix: { label: '쓰기', run: to('desc-input') } });
-    list.push({ id: 'tags', label: '태그 두 개', tip: meta.tags.length ? `${meta.tags.map((t) => '#' + t).join(' ')}. 앞의 두 개가 카드에 보여요.` : '앞의 두 개가 카드에 보여요. 무엇에 관한 글인지 알 수 있는 말로 적어요.', ok: meta.tags.length >= 2, fix: { label: '쓰기', run: () => (setPanel(null), setTimeout(() => document.getElementById('tag-input')?.focus(), 80)) } });
+    list.push({ id: 'tags', label: '태그 두 개', tip: meta.tags.length ? `${meta.tags.map((t) => '#' + t).join(' ')}. 앞의 두 개가 카드에 보여요.` : '앞의 두 개가 카드에 보여요. 무엇에 관한 글인지 알 수 있는 말로 적어요.', ok: meta.tags.length >= 2, fix: { label: '쓰기', run: () => (setPanel(null), setTimeout(() => root.current?.querySelector<HTMLElement>('#tag-input')?.focus(), 80)) } });
     if (review || category === 'journal') list.push({ id: 'photo', label: '대표 사진', tip: meta.photo ? '카드와 글 머리에 보여요.' : '없으면 카드와 글 머리에 낙서가 보여요.', ok: !!meta.photo, fix: info('고르기') });
     list.push({ id: 'thumb', label: '썸네일 낙서', tip: meta.motif ? '아래 카드에서 확인해 보세요.' : '고르지 않으면 태그에 맞춰 저절로 정해져요.', ok: !!meta.motif, fix: { label: meta.motif ? '바꾸기' : '고르기', run: () => goPanel('thumb', 'publish') } });
     return list;
@@ -939,6 +948,7 @@ export default function Edit({
   useEffect(() => {
     if (!desktop) return;
     const run = (e: Event) => {
+      if (!activeRef.current) return;
       const name = (e as CustomEvent<string>).detail;
       if (name === 'publish') void publishRef.current();
       if (name === 'help') setPanel('help');
@@ -963,7 +973,7 @@ export default function Edit({
   const talk = useTalk(talkKey);
   // 퇴고 창과 같은 자리에 뜨므로 하나만 둡니다. 나중에 연 쪽이 남습니다.
   useEffect(() => {
-    if (chat.open) setPanel((p) => (p === 'revise' ? null : p));
+    if (chat.open && activeRef.current) setPanel((p) => (p === 'revise' ? null : p));
   }, [chat]);
   useEffect(() => {
     if (panel === 'revise') closeChat();
@@ -981,7 +991,7 @@ export default function Edit({
   const [previewPick, setPreviewPick] = useState('');
   useEffect(() => {
     setPreviewPick('');
-    if (!desktop || panel !== 'preview') return;
+    if (!desktop || !active || panel !== 'preview') return;
     const read = () => {
       const sel = getSelection();
       const at = sel?.anchorNode instanceof Element ? sel.anchorNode : sel?.anchorNode?.parentElement;
@@ -990,7 +1000,7 @@ export default function Edit({
     };
     document.addEventListener('selectionchange', read);
     return () => document.removeEventListener('selectionchange', read);
-  }, [panel]);
+  }, [active, panel]);
   const [unpicked, setUnpicked] = useState('');
   const livePick = panel === 'preview' ? previewPick : editorPick;
   const picked = talk.field.pin || (livePick !== unpicked ? livePick : '');
@@ -1159,6 +1169,7 @@ export default function Edit({
   openFindRef.current = openFind;
 
   useEffect(() => {
+    if (!active) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
       // Mac에서 Option을 누르면 글자가 달라져서 자판의 자리로 봅니다. 미리보기에서는 브라우저의 찾기를 씁니다.
@@ -1201,7 +1212,7 @@ export default function Edit({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [flush, panel, startRevise]);
+  }, [active, flush, panel, startRevise]);
 
   const addTag = (raw: string) => {
     const list = raw
@@ -1284,7 +1295,7 @@ export default function Edit({
     </ul>
   );
   const reviewField = (
-    <ReviewFields meta={meta} draftId={draft.current.id} onChange={setMeta} onError={flash} onNext={() => focusField('title-input', 'start')} />
+    <ReviewFields meta={meta} draftId={draft.current.id} onChange={setMeta} onError={flash} onNext={() => focusField(root.current, 'title-input', 'start')} />
   );
   const titleField = (
     <textarea
@@ -1300,7 +1311,7 @@ export default function Edit({
         const el = e.currentTarget;
         if (e.key === 'Enter' || (e.key === 'ArrowDown' && atLastLine(el))) {
           e.preventDefault();
-          focusField('desc-input', e.key === 'Enter' ? 'end' : 'start');
+          focusField(root.current, 'desc-input', e.key === 'Enter' ? 'end' : 'start');
         }
       }}
     />
@@ -1322,7 +1333,7 @@ export default function Edit({
           editor?.chain().focus('start').run();
         } else if ((e.key === 'ArrowUp' && atFirstLine(el)) || (e.key === 'Backspace' && !el.value && el.selectionStart === 0)) {
           e.preventDefault();
-          focusField('title-input', 'end');
+          focusField(root.current, 'title-input', 'end');
         }
       }}
     />
@@ -1420,7 +1431,7 @@ export default function Edit({
   );
 
   return (
-    <div className={clsx(s.writer, !desktop && panel === 'revise' && s.withPanel)}>
+    <div ref={root} className={clsx(s.writer, !desktop && panel === 'revise' && s.withPanel)}>
       <header className={s.bar}>
         {!desktop && <>
         <button type="button" className={clsx(s.ghost, s.backBtn)} aria-label={backLabel} onClick={async () => (await flush(), onBack())}>
@@ -1481,6 +1492,10 @@ export default function Edit({
                   <button type="button" role="menuitem" onClick={() => (setMenuOpen(false), openFind(false))}>
                     본문에서 찾기 <kbd>{keyLabel('⌘F')}</kbd>
                   </button>
+                  {desktop && <>
+                    <button type="button" className={s.inNarrow} role="menuitem" onClick={menu('info')}>글 정보</button>
+                    <button type="button" className={s.inNarrow} role="menuitem" onClick={menu('thumb')}>썸네일</button>
+                  </>}
                   {desktop && <button type="button" id="editor-sketch" role="menuitem" onClick={() => (setMenuOpen(false), openSketch())}>본문 그림 넣기</button>}
                   {!desktop && <>
                   <button type="button" id="editor-info" role="menuitem" onClick={menu('info')}>
@@ -1568,8 +1583,8 @@ export default function Edit({
         </article>
       )}
 
-      {editor && <SlashMenu />}
-      {editor && panel !== 'preview' && <MobileBar editor={editor} onRevise={startRevise} onImage={() => fileInput.current?.click()} />}
+      {editor && active && <SlashMenu />}
+      {editor && active && panel !== 'preview' && <MobileBar editor={editor} onRevise={startRevise} onImage={() => fileInput.current?.click()} />}
       <input
         ref={fileInput}
         type="file"
@@ -1582,7 +1597,7 @@ export default function Edit({
         }}
       />
 
-      {panel === 'revise' && editor && (
+      {panel === 'revise' && editor && active && (
         <RevisePanel
           editor={editor}
           run={run}
@@ -1601,7 +1616,7 @@ export default function Edit({
           onClose={() => setPanel(null)}
         />
       )}
-      {desktop && chat.open && panel !== 'revise' && editor && (
+      {desktop && active && chat.open && panel !== 'revise' && editor && (
         <AssistPanel
           editor={editor}
           talk={talk}

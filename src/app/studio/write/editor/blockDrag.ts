@@ -2,6 +2,7 @@ import { NodeSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { currentUnit, dropAt, edgeSpeed, moveUnit, photoUnit, type Unit } from './blocks';
 import { BlockSelection } from './blockSelection';
+import { frameOf, scrolledIn, scrollIn } from '../lib/scroller';
 import { clearDetachedCarousel, photoRowState, placeBeside } from './photoRows';
 import s from '../write.module.css';
 
@@ -84,7 +85,7 @@ export function bindBlockDrag(view: EditorView, area: HTMLElement, onHold: (held
     const doc = view.state.doc;
     const listeners = new AbortController();
     const options = { capture: true, signal: listeners.signal };
-    const startScroll = window.scrollY;
+    const startScroll = scrolledIn(view.dom);
     let x = startX;
     let y = startY;
     let frame = 0;
@@ -112,10 +113,11 @@ export function bindBlockDrag(view: EditorView, area: HTMLElement, onHold: (held
     const measure = () => {
       const vv = window.visualViewport;
       const offset = vv?.offsetTop ?? 0;
+      const frame = frameOf(view.dom);
       const top = Math.max(offset, bar?.getBoundingClientRect().bottom ?? 0);
       const bottom = Math.min(offset + (vv?.height ?? innerHeight), mobile?.getBoundingClientRect().top || innerHeight);
       const rect = view.dom.getBoundingClientRect();
-      const near = x >= rect.left - 160 && x <= rect.right + 60 && x >= 0 && x < innerWidth && y >= 0 && y < innerHeight;
+      const near = x >= rect.left - 160 && x <= rect.right + 60 && x >= frame.left && x < frame.right && y >= frame.top && y < frame.bottom;
       const targetY = Math.min(bottom - 2, Math.max(top + 2, y));
       const beside = near && from != null ? besideAt(view, from, x, targetY) : null;
       const drop = !beside && near && targetY >= rect.top - 40 && targetY <= rect.bottom + 40 ? dropAt(view, x, targetY, units) : null;
@@ -132,9 +134,9 @@ export function bindBlockDrag(view: EditorView, area: HTMLElement, onHold: (held
       const amount = Math.trunc(delta);
       remainder = velocity ? delta - amount : 0;
       const step = Math.max(Math.min(0, Math.ceil(rect.top - top - 24)), Math.min(Math.max(0, Math.floor(rect.bottom - bottom)), amount));
-      const before = window.scrollY;
-      if (step) window.scrollBy({ top: step, behavior: 'instant' });
-      const scrolled = window.scrollY - before;
+      const before = scrolledIn(view.dom);
+      if (step) scrollIn(view.dom, step);
+      const scrolled = scrolledIn(view.dom) - before;
       const lineTop = drop ? drop.top - scrolled : null;
 
       // 미리보기와 파란 선이 겹치면 미리보기를 포인터 반대쪽에 둡니다.
@@ -164,7 +166,7 @@ export function bindBlockDrag(view: EditorView, area: HTMLElement, onHold: (held
     };
     const track = () => {
       if (!ghost) {
-        if (Math.hypot(x - startX, y - startY) < 5 && Math.abs(scrollY - startScroll) < 5) return;
+        if (Math.hypot(x - startX, y - startY) < 5 && Math.abs(scrolledIn(view.dom) - startScroll) < 5) return;
         area.setPointerCapture(pointerId);
         area.classList.add(s.dragging);
         ghost = preview(view, units, photoPos);
@@ -209,7 +211,7 @@ export function bindBlockDrag(view: EditorView, area: HTMLElement, onHold: (held
     }, options);
     window.addEventListener('pointercancel', e => { if (e.pointerId === pointerId) stop(); }, options);
     area.addEventListener('lostpointercapture', e => { if (e.target === area && e.pointerId === pointerId) stop(); }, options);
-    window.addEventListener('scroll', track, { signal: listeners.signal, passive: true });
+    window.addEventListener('scroll', track, { ...options, passive: true });
     window.addEventListener('blur', stop, { signal: listeners.signal });
     window.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;

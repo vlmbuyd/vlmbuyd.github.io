@@ -11,7 +11,7 @@ import { CANVAS_LANG, conceptMapHtml, mapFromElement } from '@/lib/conceptMap';
 /** 편집기 밖(Edit.tsx)에서 전체 화면 지도 편집기를 열 때 쓰는 이벤트 */
 export const MAP_EVENT = 'blog-writer:concept-map';
 /** ai 면 전체 화면 편집기 대신 'AI 로 고치기' 창을 엽니다. */
-export type MapEventDetail = { pos: number; ai?: boolean };
+export type MapEventDetail = { pos: number; ai?: boolean; /** 여러 글을 함께 열었을 때 어느 글에서 눌렀는지 */ editor: Editor };
 
 export const isMapBlock = (n: PMNode) => n.type.name === 'codeBlock' && n.attrs.language === CANVAS_LANG;
 
@@ -107,7 +107,7 @@ export class MapCode implements NodeView {
   private open(ai = false) {
     const pos = this.getPos();
     if (pos == null) return;
-    window.dispatchEvent(new CustomEvent<MapEventDetail>(MAP_EVENT, { detail: { pos, ai } }));
+    window.dispatchEvent(new CustomEvent<MapEventDetail>(MAP_EVENT, { detail: { pos, ai, editor: this.editor } }));
   }
 
   /** 원본을 펼쳐 두었거나 커서가 블록 안으로 들어오면 JSON 을 보여 줍니다. 보이지 않는 곳에 글자가 들어가지 않게 합니다. */

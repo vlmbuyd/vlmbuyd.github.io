@@ -3,7 +3,7 @@
   "productName": "블로그",
   "description": "Mac에서 쓰는 블로그 글쓰기 앱",
   "author": "vlmbuyd",
-  "version": "0.9.2",
+  "version": "0.10.0",
   "private": true,
   "main": "main.cjs",
   "scripts": {
@@ -13,6 +13,7 @@
     "package": "npm run prepare:ui && npm run bundle",
     "bundle": "node -e \"require('electron')\" && electron-builder --mac dmg --arm64 --publish never && node relay.cjs",
     "smoke": "electron tests/smoke.cjs",
+    "smoke:tabs": "electron tests/tabs.cjs",
     "shots": "electron tests/shots.cjs"
   },
   "devDependencies": {
