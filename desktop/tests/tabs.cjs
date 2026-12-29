@@ -87,6 +87,7 @@ app.once('browser-window-created', (_, win) => {
     assert.equal(await js(`!!document.querySelector('[class*="dropLayer"]')`), false, '놓은 뒤에는 놓을 자리 표시가 사라집니다.');
   };
   const typeIn = async (at_, text) => {
+    await wait(`${pane(at_)}?.querySelector('.ProseMirror')?.editor`);
     await js(`(() => { const e = ${pane(at_)}.querySelector('.ProseMirror').editor; e.view.focus(); e.commands.setTextSelection(e.state.doc.content.size - 1); })()`);
     await wc.insertText(text);
   };

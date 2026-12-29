@@ -41,9 +41,11 @@ type Props = {
   onPick: (tab: string) => void;
   onClose: (tab: string) => void;
   onNew: () => void;
+  /** 사이드바를 접어 두었을 때만 있습니다. */
+  onSide?: () => void;
 };
 
-export default function TabStrip({ desk, named, holding, fits, onDrop, onHold, onPick, onClose, onNew }: Props) {
+export default function TabStrip({ desk, named, holding, fits, onDrop, onHold, onPick, onClose, onNew, onSide }: Props) {
   const strip = useGlide(desk.tabs.map((t) => t.id).join());
   const [mark, setMark] = useState<{ strip: number; left: number } | null>(null);
   const spotAt = (e: DragEvent) => {
@@ -81,6 +83,8 @@ export default function TabStrip({ desk, named, holding, fits, onDrop, onHold, o
         onDrop({ strip: spotAt(e).strip });
       }}
     >
+      {/* 창을 옮기는 자리(app-region: drag)는 문서에서 뒤에 있는 것이 이깁니다. 단추가 탭 줄보다 앞에 있으면 눌러도 창만 움직입니다. */}
+      {onSide && <button type="button" id="show-sidebar" className={clsx(s.icon, s.show)} aria-label="사이드바 보이기" title={`사이드바 보이기 ${keyLabel('⌘\\')}`} onClick={onSide}><Icon name="sidebar" /></button>}
       <div ref={strip} className={s.tabs} role="tablist" aria-label="탭">
         {desk.tabs.map((t) => {
           const { label, icon } = named(t.panes.find((p) => p.id === t.on)!.view);

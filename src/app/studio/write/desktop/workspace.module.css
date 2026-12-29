@@ -390,8 +390,9 @@
 .wideOpen .strip {
   padding-left: 122px;
 }
-/* 창을 옮기는 자리에는 끌어 온 것을 놓을 수 없어서, 끄는 동안은 풀어 둡니다. */
+/* 창을 옮기는 자리에는 끌어 온 것을 놓을 수 없어서, 끄는 동안은 풀어 둡니다. 접히는 사이드바의 남은 모습도 단추를 덮지 않게 풉니다. */
 .holding,
+.side[data-leaving] .drag,
 .tab {
   -webkit-app-region: no-drag;
 }
@@ -836,6 +837,13 @@
   background: var(--surface);
   color: var(--text-2);
   cursor: pointer;
+}
+/* 글을 쓰는 동안에는 막대와 함께 물러나고, 새 답이 있으면 남아 있습니다. */
+.chatOpen {
+  transition: opacity 260ms var(--ease);
+}
+.space:has([data-quiet]) .chatOpen:not([data-news], :hover, :focus-visible) {
+  opacity: 0;
 }
 .chatOpen:hover {
   border-color: var(--accent);

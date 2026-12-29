@@ -44,6 +44,7 @@ import { BubbleBar, MobileBar } from './editor/Toolbars';
 import { Toast } from './editor/Motion';
 import RevisePanel, { type ReviseRun } from './editor/RevisePanel';
 import AssistPanel from './editor/AssistPanel';
+import { useQuiet } from './lib/quiet';
 import { beforeQuit } from './lib/quit';
 import { askAbout, closeChat, moveTalk, onEdits, useChat, useTalk, type AssistTurn } from './desktop/chat';
 import { insertPiece, removePiece } from './editor/piece';
@@ -121,7 +122,14 @@ function costOf(model: string, u: Usage) {
 /** 기본 틀이 달라지는 갈래. 서평과 감상평은 분류가 같아도 틀이 다릅니다. */
 const templateId = (m: Meta) => (m.category === 'review' ? reviewLabel(m.review) : m.category);
 
-type SaveState = { kind: 'saved'; at: number } | { kind: 'saving' } | { kind: 'error'; message: string };
+/** 저장하지 못한 까닭을 글쓴이가 할 일로 옮깁니다. */
+function whyUnsaved(e: unknown) {
+  const name = e instanceof Error ? e.name : '';
+  if (name === 'QuotaExceededError') return `${desktop ? '이 Mac' : '이 기기'}의 저장 공간이 부족해요. 공간을 비워 주세요.`;
+  if (name === 'InvalidStateError' || name === 'UnknownError') return `저장소가 닫혔어요. ${desktop ? '글을 복사해 두고 앱을' : '글을 복사해 두고 페이지를'} 다시 열어 주세요.`;
+  return e instanceof Error ? e.message : String(e);
+}
+type SaveState = { kind: 'saved'; at: number } | { kind: 'saving' } | { kind: 'error' };
 type Panel = null | 'info' | 'revise' | 'settings' | 'preview' | 'history' | 'source' | 'publish' | 'help' | 'thumb' | 'sketch' | 'place' | 'saved';
 type PublishState =
   | { phase: 'idle' }
@@ -168,6 +176,9 @@ export default function Edit({
   const [unplaced, setUnplacedState] = useState(!!initial.unplaced && !initial.path);
   const unplacedRef = useRef(unplaced);
   const slugManual = useRef(!!initial.path || (!!initial.slug && initial.slug !== autoSlug(meta.title)));
+  // 잘 저장되고 있을 때는 아무것도 알리지 않고, 못 했거나 오래 걸릴 때만 다시 저장될 때까지 알립니다.
+  const [trouble, setTrouble] = useState('');
+  const retry = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [save, setSave] = useState<SaveState>({ kind: 'saved', at: initial.updatedAt });
   const [panel, setPanel] = useState<Panel>(null);
   const [skill, setSkill] = useState<Skill | null>(null);
@@ -252,6 +263,8 @@ export default function Edit({
     };
     draft.current = next;
     setSave({ kind: 'saving' });
+    clearTimeout(retry.current);
+    const slow = setTimeout(() => setTrouble('아직 저장하지 못했어요. 저장이 평소보다 오래 걸리고 있어요.'), 6000);
     try {
       await putDraft(next);
       if (label || (changed && Date.now() - lastSnap.current > 5 * 60_000)) {
@@ -259,9 +272,14 @@ export default function Edit({
         await addSnapshot({ draftId: next.id, at: Date.now(), label, frontMatter, body });
       }
       setSave({ kind: 'saved', at: Date.now() });
+      setTrouble('');
     } catch (e) {
-      setSave({ kind: 'error', message: e instanceof Error ? e.message : String(e) });
+      setSave({ kind: 'error' });
+      setTrouble(`저장하지 못했어요. ${whyUnsaved(e)}`);
+      if (editorRef.current && !editorRef.current.isDestroyed) retry.current = setTimeout(() => void flush(), 5000);
       return false;
+    } finally {
+      clearTimeout(slow);
     }
     return true;
   }, []);
@@ -1229,6 +1247,7 @@ export default function Edit({
 
   const [menuOpen, setMenuOpen] = useState(false);
   const dropdown = useDropdown(menuOpen);
+  useQuiet(root, !desktop || menuOpen || !!trouble || (!!panel && panel !== 'revise'), pub.phase);
   const menu = (p: Panel) => () => {
     setMenuOpen(false);
     setPanel(p);
@@ -1432,7 +1451,7 @@ export default function Edit({
 
   return (
     <div ref={root} className={clsx(s.writer, !desktop && panel === 'revise' && s.withPanel)}>
-      <header className={s.bar}>
+      <header className={s.bar} data-tools="">
         {!desktop && <>
         <button type="button" className={clsx(s.ghost, s.backBtn)} aria-label={backLabel} onClick={async () => (await flush(), onBack())}>
           ←<span className={s.fullLabel}> {backLabel.replace(/^←\s*/, '')}</span>
@@ -1441,10 +1460,6 @@ export default function Edit({
           임시 저장{savedCount > 0 && <span className={s.savedCount}>{savedCount}</span>}
         </button>
         </>}
-        <span className={clsx(s.saveState, save.kind === 'error' && s.bad)} title={save.kind === 'error' ? save.message : undefined} aria-live="polite">
-          {saveText}
-        </span>
-        {editor && !fresh && panel !== 'preview' && <Counts editor={editor} minutes={minutesOf(draft.current.body)} />}
         <div className={s.barRight}>
           {desktop && panel !== 'publish' && (pub.phase === 'running' || pub.phase === 'waiting' || pub.phase === 'live' || pub.phase === 'slow') && (
             <span className={clsx(s.deploy, pub.phase === 'live' && s.good)} role="status">
@@ -1454,14 +1469,10 @@ export default function Edit({
           <button type="button" id="editor-preview" className={clsx(s.ghost, panel === 'preview' && s.on)} onClick={() => setPanel(panel === 'preview' ? null : 'preview')} title={`미리보기 ${keyLabel('⌘P')}`} aria-label={panel === 'preview' ? '쓰기로 돌아가기' : '미리보기'} aria-pressed={panel === 'preview'}>
             {panel === 'preview' ? '쓰기' : '미리보기'}
           </button>
-          <button type="button" id="editor-revise" className={clsx(s.ghost, panel === 'revise' && s.on)} onClick={() => (panel === 'revise' ? setPanel(null) : startReviseOpen())} title={`퇴고 ${keyLabel('⌘J')}`} aria-label="퇴고" aria-pressed={panel === 'revise'}>
-            퇴고
-          </button>
-          {desktop && (
-            <>
-              <button type="button" id="editor-info" className={clsx(s.ghost, panel === 'info' && s.on)} title="시리즈, 키워드, 대표 사진, 날짜 같은 칸을 채워요" onClick={() => goPanel('info')}>글 정보</button>
-              <button type="button" id="editor-thumbnail" className={s.ghost} onClick={() => goPanel('thumb')}>썸네일</button>
-            </>
+          {!desktop && (
+            <button type="button" id="editor-revise" className={clsx(s.ghost, panel === 'revise' && s.on)} onClick={() => (panel === 'revise' ? setPanel(null) : startReviseOpen())} title={`퇴고 ${keyLabel('⌘J')}`} aria-label="퇴고" aria-pressed={panel === 'revise'}>
+              퇴고
+            </button>
           )}
           <button type="button" id="editor-publish" className={s.primary} onClick={() => void publishNow()} disabled={pub.phase === 'running'} title={`발행 ${keyLabel('⌘⇧↵')}`} aria-label={draft.current.path ? '다시 발행' : '발행'}>
             {draft.current.path && <span className={s.fullLabel}>다시 </span>}발행
@@ -1474,6 +1485,49 @@ export default function Edit({
               <>
                 {menuOpen && <div className={s.scrim} onClick={() => setMenuOpen(false)} />}
                 <div ref={dropdown.ref} inert={!menuOpen} className={s.moreMenu} role="menu">
+                  <button type="button" id="editor-info" role="menuitem" onClick={() => (setMenuOpen(false), goPanel('info'))}>
+                    글 정보
+                  </button>
+                  <button type="button" id="editor-thumbnail" role="menuitem" onClick={() => (setMenuOpen(false), goPanel('thumb'))}>
+                    썸네일
+                  </button>
+                  {desktop && (
+                    <button type="button" id="editor-revise" role="menuitem" onClick={() => (setMenuOpen(false), startReviseOpen())}>
+                      퇴고 <kbd>{keyLabel('⌘J')}</kbd>
+                    </button>
+                  )}
+                  <hr />
+                  <button type="button" role="menuitem" onClick={() => (setMenuOpen(false), openFind(false))}>
+                    본문에서 찾기 <kbd>{keyLabel('⌘F')}</kbd>
+                  </button>
+                  <button type="button" role="menuitem" onClick={menu('history')}>
+                    지난 판
+                  </button>
+                  <button type="button" role="menuitem" onClick={menu('source')}>
+                    마크다운 원문
+                  </button>
+                  {/* 앱에서는 / 메뉴, 사이드바, 메뉴 막대에 있는 것을 여기에 또 두지 않습니다. */}
+                  {!desktop && <>
+                    <hr />
+                    {!draft.current.path && (
+                      <button type="button" id="editor-menu-place" role="menuitem" onClick={() => (setMenuOpen(false), openPlace())}>
+                        어디에 올릴까
+                      </button>
+                    )}
+                    <button type="button" id="editor-menu-sketch" role="menuitem" onClick={() => (setMenuOpen(false), openSketch())}>
+                      본문 그림 넣기
+                    </button>
+                    <button type="button" id="editor-menu-map" role="menuitem" onClick={() => (setMenuOpen(false), openMapAI())}>
+                      AI 컨셉 맵 넣기
+                    </button>
+                    <button type="button" role="menuitem" onClick={menu('settings')}>
+                      설정
+                    </button>
+                    <button type="button" role="menuitem" onClick={menu('help')}>
+                      단축키와 쓰는 법 <kbd>{keyLabel('⌘⇧/')}</kbd>
+                    </button>
+                  </>}
+                  {(!draft.current.path || draft.current.repoDraft) && <hr />}
                   {!draft.current.path && (
                     <button type="button" role="menuitem" onClick={sendToAI} disabled={!!ai}>
                       {desktop ? '공개 저장소에 초안 올리기' : ai === 'sending' ? 'AI에게 보내는 중' : 'AI에게 보내기 (정리 부탁)'}
@@ -1484,48 +1538,10 @@ export default function Edit({
                       {ai === 'pulling' ? '받는 중' : 'AI 정리본 받기'}
                     </button>
                   )}
-                  {!draft.current.path && (
-                    <button type="button" id="editor-menu-place" role="menuitem" onClick={() => (setMenuOpen(false), openPlace())}>
-                      어디에 올릴까
-                    </button>
-                  )}
-                  <button type="button" role="menuitem" onClick={() => (setMenuOpen(false), openFind(false))}>
-                    본문에서 찾기 <kbd>{keyLabel('⌘F')}</kbd>
-                  </button>
-                  {desktop && <>
-                    <button type="button" className={s.inNarrow} role="menuitem" onClick={menu('info')}>글 정보</button>
-                    <button type="button" className={s.inNarrow} role="menuitem" onClick={menu('thumb')}>썸네일</button>
-                  </>}
-                  {desktop && <button type="button" id="editor-sketch" role="menuitem" onClick={() => (setMenuOpen(false), openSketch())}>본문 그림 넣기</button>}
-                  {!desktop && <>
-                  <button type="button" id="editor-info" role="menuitem" onClick={menu('info')}>
-                    글 정보
-                  </button>
-                  <button type="button" id="editor-menu-thumbnail" role="menuitem" onClick={menu('thumb')}>
-                    썸네일
-                  </button>
-                  <button type="button" id="editor-menu-sketch" role="menuitem" onClick={() => (setMenuOpen(false), openSketch())}>
-                    본문 그림 넣기
-                  </button>
-                  <button type="button" id="editor-menu-map" role="menuitem" onClick={() => (setMenuOpen(false), openMapAI())}>
-                    AI 컨셉 맵 넣기
-                  </button>
-                  </>}
-                  <button type="button" role="menuitem" onClick={menu('history')}>
-                    지난 판
-                  </button>
-                  <button type="button" role="menuitem" onClick={menu('source')}>
-                    마크다운 원문
-                  </button>
-                  <button type="button" role="menuitem" onClick={() => (setMenuOpen(false), exportMd())}>
-                    .md 로 내보내기
-                  </button>
-                  <button type="button" role="menuitem" onClick={menu('settings')}>
-                    설정
-                  </button>
-                  <button type="button" role="menuitem" onClick={menu('help')}>
-                    단축키와 쓰는 법 <kbd>{keyLabel('⌘⇧/')}</kbd>
-                  </button>
+                  <p className={s.moreFoot}>
+                    {editor && !fresh && <Counts editor={editor} minutes={minutesOf(draft.current.body)} />}
+                    <span>{saveText}</span>
+                  </p>
                 </div>
               </>
             )}
@@ -1541,6 +1557,12 @@ export default function Edit({
           <button type="button" className={s.linkBtn} onClick={pullFromRepo} disabled={!!ai}>
             정리본 받기
           </button>
+        </p>
+      )}
+      {trouble && (
+        <p id="save-trouble" className={clsx(s.warn, s.trouble)} role="alert">
+          {trouble} 쓴 글은 이 화면에 남아 있으니 저장될 때까지 닫지 마세요.{' '}
+          <button type="button" className={s.linkBtn} onClick={() => void flush()}>다시 저장</button>
         </p>
       )}
       {twoTabs && <p className={s.warn}>다른 탭에서도 이 글을 열고 있어요. 한쪽에서만 고쳐야 내용이 섞이지 않아요.</p>}
@@ -1794,6 +1816,7 @@ export default function Edit({
             <button type="button" onClick={() => navigator.clipboard?.writeText(source).then(() => flash('복사했어요'))}>
               복사
             </button>
+            <button type="button" onClick={exportMd}>.md 파일로 저장</button>
           </div>
         </Sheet>
       )}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addTab, closePane, closeTab, fits, focusPane, load, nthTab, paneNow, pickTab, place, reopen, resize, show, start, stepTab, tabNow } from '../../src/app/studio/write/desktop/desk.ts';
+import { addTab, closePane, closeTab, fits, focusPane, load, nthTab, paneNow, pickTab, place, reopen, resize, show, start, stepTab, tabNow, travel } from '../../src/app/studio/write/desktop/desk.ts';
 
 const page = (draft, path) => ({ kind: 'page', draft, ...(path ? { path } : {}) });
 /** 탭은 띄어쓰기로, 나란히 놓인 칸은 | 로. 지금 탭에는 *, 커서가 있는 칸에는 ' */
@@ -89,6 +89,23 @@ test('경계를 끌면 양옆 두 칸의 폭만 바뀌고, 칸을 더하면 다�
   assert.equal(tabNow(resize(d, paneOf(d, 'a'), 0)).panes[0].size, 0.3);
   assert.equal(resize(d, paneOf(d, 'c'), 0.5), d);
   assert.deepEqual(tabNow(closePane(d, paneOf(d, 'b'))).panes.map((p) => p.size), [1, 1]);
+});
+
+test('칸에서 앞서 본 글로 돌아가고 다시 앞으로 간다', () => {
+  let d = start(page('a'));
+  assert.equal(travel(d, -1), d);
+  for (const x of ['b', 'c']) d = show(d, page(x));
+  assert.equal(draw((d = travel(d, -1))), "*b'");
+  assert.equal(draw((d = travel(d, -1))), "*a'");
+  assert.equal(draw((d = travel(d, 1))), "*b'");
+  // 새 글을 열면 앞으로 갈 길은 사라집니다.
+  d = show(d, page('e'));
+  assert.equal(travel(d, 1), d);
+  // 그 사이 다른 칸에 열린 글은 건너뜁니다.
+  d = addTab(d, page('b'));
+  d = pickTab(d, d.tabs[0].id);
+  assert.equal(draw(travel(d, -1)), "*a' b'");
+  assert.equal(load(JSON.stringify(d)).tabs[0].panes[0].past, undefined);
 });
 
 test('저장해 둔 탭을 다시 열고, 어긋난 것은 버린다', () => {

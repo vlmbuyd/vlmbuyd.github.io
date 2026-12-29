@@ -25,9 +25,9 @@ function useDraft(find: () => Promise<Draft | undefined>, onGone: () => void) {
   return draft;
 }
 
-type Props = { places: Place[]; posts: PostIndex[]; active: boolean; onOpen: (d: Draft) => void; onHome: () => void };
-export default function PagePane({ id, places, posts, active, onOpen, onHome }: Props & { id: string }) {
-  const draft = useDraft(() => getDraft(id), onHome);
+type Props = { places: Place[]; posts: PostIndex[]; active: boolean; onOpen: (d: Draft) => void; onHome: () => void; /** 저장된 글이 없을 때 */ onGone: () => void };
+export default function PagePane({ id, places, posts, active, onOpen, onHome, onGone }: Props & { id: string }) {
+  const draft = useDraft(() => getDraft(id), onGone);
   if (!draft || !desktop) return <div className={w.opening} aria-busy="true" />;
   return <Edit initial={draft} places={places} posts={posts} active={active} onOpen={onOpen} onBack={onHome} />;
 }

@@ -23,13 +23,14 @@ import type { PostIndex, SeriesNext } from '../Writer';
 import Sidebar, { SCREENS, titleOf, type UpdateState } from './Sidebar';
 import QuickOpen, { type Entry } from './QuickOpen';
 import ImportSheet from './ImportSheet';
+import { toggleTheme } from '@/scripts/site';
 import { sheetOpen } from './sheets';
 import SiteView, { pathOf } from './SiteView';
 import HomePage, { KINDS } from './HomePage';
 import PagePane, { ResumePane } from './PagePane';
 import Stage from './Stage';
 import TabStrip from './TabStrip';
-import { closePane, closeTab, fits, focusPane, nthTab, paneNow, panesOf, pickTab, place, reopen, resize, seek, show, stepTab, tabNow, type Held, type Spot, type View } from './desk';
+import { closePane, closeTab, fits, focusPane, nthTab, paneNow, panesOf, pickTab, place, reopen, resize, seek, show, stepTab, tabNow, travel, type Held, type Spot, type View } from './desk';
 import { toOf, useDesk, type To } from './useDesk';
 import HomeChat from './HomeChat';
 import { closeChat, dropPage, HOME, loadTalks, openChat, toggleChat, useChat, useChatNews } from './chat';
@@ -246,6 +247,13 @@ export default function Workspace({ posts, repoDrafts = [], seriesNext = {}, pla
     } else if (name === 'new') void create();
     else if (name === 'home') goHome();
     else if (name === 'sidebar') toggleSide();
+    else if (name === 'theme') toggleTheme();
+    else if (name === 'back' || name === 'forward') {
+      // 블로그 화면에서는 그 안에서 지나온 길을 먼저 되짚습니다.
+      if (sheetOpen()) return;
+      if (here.kind === 'site' && seen?.[name]) window.studio.site.go(name);
+      else change((d) => travel(d, name === 'back' ? -1 : 1));
+    }
     else if (name === 'chat') toggleChat();
     else if (name === 'update') void install();
     else if (name === 'vault') void window.studio.vault.open();
@@ -355,9 +363,7 @@ export default function Workspace({ posts, repoDrafts = [], seriesNext = {}, pla
 
   return (
     <div ref={root} className={clsx(s.space, hidden && s.wideOpen, slid && s.sliding)}>
-      {hidden ? (
-        <button type="button" className={clsx(s.icon, s.show)} aria-label="사이드바 보이기" title="사이드바 보이기 ⌘\" onClick={toggleSide}><Icon name="sidebar" /></button>
-      ) : (
+      {!hidden && (
         <Sidebar
           pages={pages} editing={editing} index={index.items} places={places} tree={tree} busy={busy} release={release}
           current={{ id: here.kind === 'page' ? here.draft : undefined, path: 'path' in here ? here.path : undefined, site: onSite ? sitePath || here.to : undefined, home: here.kind === 'home' }}
@@ -399,6 +405,7 @@ export default function Workspace({ posts, repoDrafts = [], seriesNext = {}, pla
           onPick={(tab) => change((d) => pickTab(d, tab))}
           onClose={(tab) => change((d) => closeTab(d, tab))}
           onNew={() => goHome('tab')}
+          onSide={hidden ? toggleSide : undefined}
         />
         {work.error && <p className={clsx(w.callout, w.bad, s.error)} role="alert">{work.error}</p>}
         {vaultError && <p className={clsx(w.warn)} role="status">{vaultError}</p>}
@@ -416,7 +423,7 @@ export default function Workspace({ posts, repoDrafts = [], seriesNext = {}, pla
           {({ id, view }, shown, active) => {
             const inside = { pane: id };
             if (view.kind === 'site') return <SiteView path={view} shown={shown} active={active} covered={!!sheet || !!held || (chat.open && active)} onBack={closeChat} />;
-            if (view.kind === 'page') return <PagePane key={view.draft} id={view.draft} places={places} posts={posts} active={active} onOpen={(d) => openDraft(d, inside)} onHome={() => goHome(inside)} />;
+            if (view.kind === 'page') return <PagePane key={view.draft} id={view.draft} places={places} posts={posts} active={active} onOpen={(d) => openDraft(d, inside)} onHome={() => goHome(inside)} onGone={() => (view.path ? void work.openPost(view.path, inside, true) : goHome(inside))} />;
             if (view.kind === 'resume') return <ResumePane key={view.path} path={view.path} busy={!!busy} onOpen={(d) => openDraft(d, inside)} onFresh={() => void work.openPost(view.path, inside, true)} />;
             return (
               <HomePage

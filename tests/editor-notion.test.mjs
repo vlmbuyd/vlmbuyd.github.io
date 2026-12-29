@@ -312,6 +312,48 @@ test('Enter: 인용은 한 줄이고 콜아웃과 들여쓰기는 안에서 이�
   key('- 가|', enterKey, null);
 });
 
+test('인용 안에서 목록을 만들면 인용은 남고 그 줄만 바뀐다', () => {
+  key('q |', type('ul'), 'q\n  - |');
+  key('q |가', type('ol'), 'q\n  1. |가');
+  key('q |가\n  p 나', type('task'), 'q\n  [ ] |가\n  p 나');
+  key('q 가\n  p |나', type('ul'), 'q 가\n  - |나');
+  key('q 가\n  - 나\n  p |다', type('ul'), 'q 가\n  - 나\n  - |다');
+  key('q 가|', (s) => turnSelection(s, 'ul'), 'q\n  - 가|');
+  key('q 가|', [(s) => turnSelection(s, 'ul'), (s) => turnSelection(s, 'ul')], 'q 가|');
+  key('q |', (s) => chooseBlock(s, 'ul', false), 'q\n  - |');
+  key('q |가', [type('ul'), backspaceKey], 'q |가');
+  key('q 가\n  - 나|\n  - 다', tab, null);
+  key('q\n  - 가\n  p |', enterKey, 'q\n  - 가\np |');
+  key('q 가\n  p |\n  p 나', enterKey, 'q 가\n  p\n  p |\n  p 나');
+
+  // Shift-Enter 로 나눈 줄도 한 줄씩 목록이 됩니다.
+  const lines = (from, to = from) => {
+    const [ga, na, da] = ['가', '나나', '다'].map((t) => schema.text(t));
+    const br = () => schema.nodes.softBreak.create();
+    const doc = schema.nodes.doc.create(null, schema.nodes.blockquote.create(null, schema.nodes.paragraph.create(null, [ga, br(), na, br(), da])));
+    return EditorState.create({ doc, selection: TextSelection.create(doc, from, to) });
+  };
+  const after = (state, tr) => { const next = apply(state, tr); return show(next.doc, next.selection); };
+  let s = lines(4);
+  assert.equal(after(s, turnHere(s.tr, 'ul')), 'q 가\n  - |나나\n  p 다');
+  s = lines(2);
+  assert.equal(after(s, turnHere(s.tr, 'ul')), 'q\n  - |가\n  p 나나⏎다');
+  s = lines(5, 8);
+  assert.equal(after(s, turnSelection(s, 'ul')), 'q 가\n  - 나|나\n  - 다|');
+});
+
+test('인용 안의 목록은 저장하고 다시 열어도, 블로그에서 읽어도 그대로다', async () => {
+  for (const source of ['q\n  - 가\n  - 나', 'q 가\n  - 나\n  - 다\n  p 라', 'q\n  1. 가\n  1. 나', 'q 가\n  [ ] 나']) for (const color of [null, 'sage']) {
+    const { doc } = stateOf(source);
+    const quote = schema.nodes.doc.create(null, schema.nodes.blockquote.create({ color }, doc.firstChild.content));
+    const md = docToMarkdown(quote.toJSON());
+    const back = schema.nodeFromJSON(markdownToDoc(md));
+    assert.equal(show(back), source, md);
+    assert.equal(back.firstChild.attrs.color, color, md);
+    assert.match((await renderMarkdown(md)).html, /<blockquote[^>]*>[\s\S]*<li[\s\S]*<\/blockquote>/, md);
+  }
+});
+
 test('Backspace: 먼저 본문이 되고, 바깥으로 나온 다음, 앞줄과 이어진다', () => {
   key('h2 |가', backspaceKey, 'p |가');
   key('p 가\nh2 |나', backspaceKey, 'p 가\np |나');

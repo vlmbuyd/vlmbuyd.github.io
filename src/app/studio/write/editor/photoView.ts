@@ -6,6 +6,7 @@ import { closeHistory } from '@tiptap/pm/history';
 import { applyPhotoLayout, type PhotoOptions } from '@/lib/photoLayout';
 import { imageURL } from '../lib/store';
 import { photoParagraphs, removeFromRow } from './photoRows';
+import { deleteUnits } from './pick';
 
 const multiRow = '.img-row:not([data-count="1"])';
 
@@ -82,7 +83,8 @@ export const BlogImage = Image.extend({
       const { state, view } = this.editor;
       const sel = state.selection;
       if (!(sel instanceof NodeSelection) || sel.node.type.name !== 'image') return false;
-      const tr = removeFromRow(state, sel.from);
+      // 사진만 있는 줄이면 빈 줄을 남기지 않고 블록째 지웁니다.
+      const tr = sel.$from.parent.childCount === 1 ? deleteUnits(state) : removeFromRow(state, sel.from);
       if (!tr) return false;
       view.dispatch(tr);
       return true;

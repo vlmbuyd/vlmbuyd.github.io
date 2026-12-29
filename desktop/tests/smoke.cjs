@@ -127,6 +127,7 @@ app.once('browser-window-created', (_, win) => {
     await click('#template-clear');
     await wait(`!document.querySelector('.ProseMirror .ed-guide')`);
     await fill('title-input', 'TEST-TOOLS');
+    await click('#editor-more');
     await click('#editor-info');
     await wait(`document.getElementById('info-keywords')`);
     await fill('info-keywords', 'TEST-KEYWORD, 두 번째');
@@ -222,6 +223,26 @@ app.once('browser-window-created', (_, win) => {
     await wait(`${count('TEST-PIPE')} === 1 && ${count('TEST-AFTER')} === 1`);
     step('여러 블록을 골라 복제하고 지우기');
 
+    // 인용 안에서 - 를 치면 인용은 남고 그 안에 목록이 생깁니다. Shift-Enter 로 나눈 줄에서도 같습니다.
+    const quoted = `[...document.querySelectorAll('.ProseMirror blockquote')].find(q => q.innerText.includes('TEST-QUOTE'))`;
+    const keys = async (...all) => { for (const text of all) await wc.insertText(text); };
+    await js(`${ed}.chain().focus('end').splitBlock().run()`);
+    await keys('|', ' ', 'TEST-QUOTE');
+    await press('Enter', true);
+    await keys('-', ' ', 'TEST-DOT');
+    await press('Enter');
+    await keys('TEST-SECOND');
+    await wait(`${quoted}?.querySelectorAll('ul > li').length === 2 && ${quoted}.querySelector('p').innerText.trim() === 'TEST-QUOTE'`);
+    await shot('quote-list');
+    // 빈 항목에서 Enter 를 누르면 인용 속 문단이 되고, 한 번 더 누르면 인용 밖으로 나옵니다.
+    for (let i = 0; i < 3; i++) await press('Enter');
+    await keys('TEST-OUT');
+    await wait(`${quoted}.querySelectorAll('li').length === 2 && !${quoted}.innerText.includes('TEST-OUT')`);
+    await js(`${ed}.chain().focus('end').splitBlock().run()`);
+    await keys('"', ' ', '-', ' ', 'TEST-FIRST');
+    await wait(`[...document.querySelectorAll('.ProseMirror blockquote > .ed-quote-body > ul li, .ProseMirror blockquote > ul li')].some(li => li.innerText.trim() === 'TEST-FIRST')`);
+    step('인용 안의 목록');
+
     await js(`${ed}.chain().focus('end').splitBlock().run()`);
     await wc.insertText('[[Debounce');
     await wait(`[...document.querySelectorAll('[role="option"]')].some(o => o.innerText.includes('Debounce'))`);
@@ -250,7 +271,39 @@ app.once('browser-window-created', (_, win) => {
     await hoverClick('.ProseMirror > h2', '[aria-label^="블록 메뉴"]');
     await menuItem('삭제');
     await wait(`[...document.querySelectorAll('.ProseMirror > h2')].filter(h => h.innerText.includes('첫 제목')).length === 1`);
-    await wait(`/자/.test(document.getElementById('editor-counts').innerText)`);
+    await click('#editor-more');
+    await wait(`/자/.test(document.getElementById('editor-counts')?.innerText)`);
+    await shot('more-menu');
+    await click('#editor-more');
+    await wait(`!document.getElementById('editor-counts')`);
+    // 손잡이를 누르면 블록이 골라지고, 메뉴가 떠 있어도 지우기 한 번에 사라집니다.
+    await js(`${ed}.chain().focus('end').insertContentAt(${ed}.state.doc.content.size, '<p>TEST-PICK</p>').run()`);
+    await hoverClick('.ProseMirror > p:last-of-type', '[aria-label^="블록 메뉴"]');
+    await wait(`document.querySelectorAll('[data-picked-area]').length === 1 && document.activeElement?.classList.contains('ProseMirror')`);
+    await shot('picked');
+    await press('Backspace');
+    await wait(`!document.querySelector('.ProseMirror').innerText.includes('TEST-PICK') && !document.querySelector('[data-picked-area]')`);
+    step('손잡이로 고른 블록 바로 지우기');
+
+    // 글을 쓰면 위쪽 막대와 손잡이가 물러나고, 마우스를 움직이면 돌아옵니다.
+    const bar = `getComputedStyle(document.querySelector('header[data-tools]')).opacity`;
+    await js(`${ed}.chain().focus('end').run()`);
+    await wc.insertText('TEST-QUIET');
+    await wait(`${bar} === '0'`);
+    await shot('quiet');
+    for (const x of [700, 720]) wc.sendInputEvent({ type: 'mouseMove', x, y: 400 });
+    await wait(`${bar} === '1'`);
+    assert.equal(await js(`!!document.getElementById('save-trouble')`), false);
+    // 저장하지 못하면 까닭을 알리고, 다시 되면 스스로 저장하고 물러납니다.
+    await js(`(() => { const put = IDBObjectStore.prototype.put; window.__put = put; IDBObjectStore.prototype.put = function () { throw new DOMException('full', 'QuotaExceededError'); }; })()`);
+    await wc.insertText('!');
+    await wait(`document.getElementById('save-trouble')?.innerText.includes('저장 공간')`);
+    assert(await js(`(() => { const r = document.getElementById('save-trouble').getBoundingClientRect(); return r.top >= 0 && r.bottom < innerHeight / 2; })()`));
+    await shot('save-trouble');
+    await js(`void (IDBObjectStore.prototype.put = window.__put)`);
+    await wait(`!document.getElementById('save-trouble')`);
+    step('저장하지 못했을 때만 알리기');
+    step('쓰는 동안 물러나는 도구들');
     assert((await body()).includes('포도'));
     step('블록 메뉴와 글자 수');
   }
@@ -511,6 +564,7 @@ app.once('browser-window-created', (_, win) => {
       await wait(`document.querySelector('nav').innerText.includes('TEST-FROM-CHAT')`);
       step('어디서든 여는 채팅창에서 새 페이지 만들기');
 
+      await click('#editor-more');
       await click('#editor-thumbnail');
       await sees('Claude로 그려요');
       wc.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
@@ -615,7 +669,17 @@ app.once('browser-window-created', (_, win) => {
 
       command('sidebar');
       await wait(`!document.querySelector('nav[aria-label="작업 공간"]')`);
-      command('sidebar');
+      // 창을 옮기는 자리에 깔린 단추는 Mac에서 눌리지 않습니다. 문서에서 가장 뒤에 있는 app-region 이 이깁니다.
+      const stuck = await js(`(() => {
+        const zones = [...document.querySelectorAll('*')].map((el) => ({ kind: getComputedStyle(el).getPropertyValue('-webkit-app-region'), r: el.getBoundingClientRect() })).filter((z) => z.kind === 'drag' || z.kind === 'no-drag');
+        if (!zones.some((z) => z.kind === 'drag')) return ['끌 자리를 찾지 못했습니다'];
+        return [...document.querySelectorAll('button')].filter((b) => b.offsetWidth).filter((b) => {
+          const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+          return zones.filter((z) => x >= z.r.left && x <= z.r.right && y >= z.r.top && y <= z.r.bottom).at(-1)?.kind === 'drag';
+        }).map((b) => b.getAttribute('aria-label') || b.innerText);
+      })()`);
+      assert.deepEqual(stuck, []);
+      await click('#show-sidebar');
       await click('nav [title="TEST-NEW-TITLE"]');
       await wait(`document.getElementById('title-input')?.value === 'TEST-NEW-TITLE'`);
       await delay(300);

@@ -52,9 +52,12 @@ function template(send, releases) {
       label: '보기',
       submenu: [
         command('사이드바', 'sidebar', 'CommandOrControl+\\'),
+        command('뒤로', 'back', 'CommandOrControl+['),
+        command('앞으로', 'forward', 'CommandOrControl+]'),
         command('홈', 'home', 'CommandOrControl+Shift+H'),
         command('AI와 이야기하기', 'chat', 'CommandOrControl+Shift+J'),
         { type: 'separator' },
+        command('테마 바꾸기', 'theme', 'CommandOrControl+Shift+L'),
         { role: 'resetZoom', label: '원래 크기' }, { role: 'zoomIn', label: '크게' }, { role: 'zoomOut', label: '작게' },
         { type: 'separator' },
         { role: 'togglefullscreen', label: '전체 화면' },

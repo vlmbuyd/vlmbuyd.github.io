@@ -9,7 +9,7 @@ export type View =
   | { kind: 'resume'; path: string }
   /** at 이 바뀌면 같은 주소라도 다시 엽니다. */
   | { kind: 'site'; to: string; at?: number };
-export type Pane = { id: string; view: View; size: number };
+export type Pane = { id: string; view: View; size: number; /** 이 칸에서 앞서 본 것과, 뒤로 갔을 때 다시 앞으로 갈 것. 앱을 끄면 잊습니다. */ past?: View[]; next?: View[] };
 export type Tab = { id: string; panes: Pane[]; /** 커서가 있는 칸 */ on: string };
 export type Desk = { tabs: Tab[]; on: string; closed: { at: number; tab: Tab }[] };
 export type Side = 'left' | 'right';
@@ -19,6 +19,7 @@ export type Spot = { pane: string; side: Side | 'here' } | { strip: number };
 
 export const MOST_PANES = 4;
 const MOST_CLOSED = 12;
+const MOST_PAST = 30;
 const HOME: View = { kind: 'home' };
 
 let last = 0;
@@ -57,11 +58,28 @@ export function stepTab(d: Desk, by: number): Desk {
 /** ⌘1 부터 ⌘8 은 그 자리의 탭, ⌘9 는 마지막 탭 */
 export const nthTab = (d: Desk, n: number): Desk => pickTab(d, (n === 9 ? d.tabs.at(-1) : d.tabs[n - 1])?.id ?? d.on);
 
+/** 같은 글의 주소만 바뀌거나 잠깐 묻고 지나가는 화면은 지나온 길에 남기지 않습니다. */
+const moved = (p: Pane, view: View): Pane =>
+  p.view.kind === 'resume' || (p.view.kind === 'home' && view.kind === 'home') || same(p.view, view) ? { ...p, view } : { ...p, view, past: [...(p.past ?? []), p.view].slice(-MOST_PAST), next: undefined };
+/** 지금 칸에서 앞서 본 것으로 돌아가거나(-1) 다시 앞으로 갑니다(1). 그 사이 다른 칸에 열린 글은 건너뜁니다. */
+export function travel(d: Desk, by: 1 | -1): Desk {
+  const now = paneNow(d);
+  const back = [...(now.past ?? [])];
+  const ahead = [...(now.next ?? [])];
+  const [from, to] = by < 0 ? [back, ahead] : [ahead, back];
+  let view: View | undefined;
+  while ((view = from.pop()) && view.kind !== 'home' && panesOf(d).some((p) => p.id !== now.id && same(p.view, view!)));
+  if (!view) return d;
+  to.push(now.view);
+  const tab = tabNow(d);
+  return swap(d, { ...tab, panes: tab.panes.map((p) => (p.id === now.id ? { ...p, view, past: back, next: ahead } : p)) });
+}
+
 /** 칸에 다른 것을 엽니다. 칸을 적지 않거나 그 사이 닫혔으면 지금 칸에 엽니다. */
 export function show(d: Desk, view: View, paneId?: string): Desk {
   const target = (paneId && panesOf(d).find((p) => p.id === paneId)) || paneNow(d);
   const tab = tabWith(d, target.id)!;
-  return swap(d, { ...tab, panes: tab.panes.map((p) => (p.id === target.id ? { ...p, view } : p)) });
+  return swap(d, { ...tab, panes: tab.panes.map((p) => (p.id === target.id ? moved(p, view) : p)) });
 }
 /** 새 탭. 자리를 적지 않으면 지금 탭 바로 오른쪽에 놓습니다. */
 export function addTab(d: Desk, view: View = HOME, at = d.tabs.findIndex((t) => t.id === d.on) + 1): Desk {

@@ -22,7 +22,7 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { currentUnit, unitAt, unitAtPoint } from './blocks';
 import { BlockSelection, isPicked, pick } from './blockSelection';
 import { checkUnits, deleteUnits, duplicateUnits, enterUnit, extendPick, pickAll, pickHere, shiftUnits, stepUnit } from './pick';
-import { backspaceKey, deleteKey, enterKey, shiftCode, shiftSelection, turnHere, turnSelection, type TurnId } from './nest';
+import { inQuote, backspaceKey, deleteKey, enterKey, shiftCode, shiftSelection, turnHere, turnSelection, type TurnId } from './nest';
 import { switchAll, switchCurrent, Toggles } from './toggles';
 import { isMac } from './keys';
 import { boxColor, boxKind, boxSpec, boxView } from './boxView';
@@ -386,13 +386,13 @@ const BlockKeys = Extension.create({
   },
   addInputRules() {
     /** 줄 맨 앞에서 치면 그 블록이 통째로 바뀌는 규칙 */
-    const rule = (find: RegExp, id: TurnId | ((match: RegExpMatchArray) => TurnId), when: (own: string) => boolean, opts?: (match: RegExpMatchArray) => { language?: string | null; checked?: boolean }) =>
+    const rule = (find: RegExp, id: TurnId | ((match: RegExpMatchArray) => TurnId), when: (own: string, $from: ResolvedPos) => boolean, opts?: (match: RegExpMatchArray) => { language?: string | null; checked?: boolean }) =>
       new InputRule({
         find,
         handler: ({ state, range, match }) => {
           const { tr } = state;
           const unit = unitAt(tr.selection.$from);
-          if (!unit || !when(unit.node.type.name)) return null;
+          if (!unit || !when(unit.node.type.name, tr.selection.$from)) return null;
           tr.delete(range.from, range.to);
           if (!turnHere(tr, typeof id === 'string' ? id : id(match), opts?.(match))) return null;
         },
@@ -403,6 +403,7 @@ const BlockKeys = Extension.create({
     // 제목이나 토글 앞에서 쳐도 노션처럼 그 블록이 바뀝니다.
     const boxed = (name: string) => own(name) || name === 'accordion' || name === 'heading';
     const any = (name: string) => boxed(name) || name === 'paragraph';
+    const quoted = (_: string, $from: ResolvedPos) => inQuote($from);
     return [
       // 노션에서 > 는 토글이고 " 와 | 가 인용입니다. 제목 앞에서도 > 를 치면 그 제목이 토글이 됩니다.
       rule(/^>\s$/, 'accordion', (name) => line(name) || name === 'heading'),
@@ -412,6 +413,10 @@ const BlockKeys = Extension.create({
       rule(/^(#{1,4})\s$/, (m) => `h${m[1].length}` as TurnId, own),
       rule(/^[-*+]\s$/, 'ul', boxed),
       rule(/^(?:1|a|i)[.)]\s$/, 'ol', boxed),
+      // 인용 안에서 Shift-Enter 로 나눈 줄의 맨 앞에서도 목록이 시작됩니다.
+      rule(/(?<=\n|%leaf%)[-*+]\s$/, 'ul', quoted),
+      rule(/(?<=\n|%leaf%)(?:1|a|i)[.)]\s$/, 'ol', quoted),
+      rule(/(?<=\n|%leaf%)\[( |x)?\]\s$/i, 'task', quoted, (m) => ({ checked: m[1]?.toLowerCase() === 'x' })),
       rule(/^```([a-z0-9+#-]+)?[\s\n]$/, 'code', own, (m) => ({ language: m[1] ?? null })),
     ];
   },
@@ -479,10 +484,10 @@ const NotionKeys = Extension.create({
           if (digit == null || editor.isActive('rawBlock')) return false;
           return editor.commands.turnInto(turnByDigit[digit]);
         },
-        // 여러 블록을 골랐을 때의 표시
+        // 고른 블록이라는 표시. 덮어 보이는 색은 PickedArea 가 그립니다.
         decorations({ doc, selection }) {
-          if (!(selection instanceof BlockSelection)) return null;
-          return DecorationSet.create(doc, selection.units.map((u) => Decoration.node(u.pos, u.pos + u.node.nodeSize, { class: 'ed-picked' })));
+          const units = selection instanceof BlockSelection ? selection.units : selection instanceof NodeSelection && selection.node.isBlock ? [{ pos: selection.from, node: selection.node }] : null;
+          return units && DecorationSet.create(doc, units.map((u) => Decoration.node(u.pos, u.pos + u.node.nodeSize, { class: 'ed-picked' })));
         },
         handleDOMEvents: {
           mousedown(view, event) {
@@ -494,6 +499,15 @@ const NotionKeys = Extension.create({
               if (!hit) return false;
               event.preventDefault();
               view.dispatch(state.tr.setSelection(pick(state.doc, state.selection.anchor, hit.unit.pos)));
+              return true;
+            }
+            // 노션처럼 ⌘ 와 Shift 를 함께 누르고 클릭하면 커서 대신 그 블록을 통째로 고릅니다.
+            if (event.shiftKey && (event.metaKey || event.ctrlKey)) {
+              const hit = unitAtPoint(view, event.clientY, true);
+              if (!hit) return false;
+              event.preventDefault();
+              view.dispatch(state.tr.setSelection(pick(state.doc, hit.unit.pos)));
+              view.focus();
               return true;
             }
             // 글 아래의 빈 곳을 누르면 맨 끝에 새 줄을 시작합니다. 이미 빈 줄이면 그 줄로 갑니다.
@@ -641,7 +655,7 @@ export function blogExtensions(opts: { placeholder?: string } = {}) {
       addAttributes() {
         return { ...this.parent?.(), align: { default: null, rendered: false } };
       },
-    }).configure({ resizable: false, HTMLAttributes: { class: 'ed-table' } }),
+    }).configure({ resizable: false, allowTableNodeSelection: true, HTMLAttributes: { class: 'ed-table' } }),
     TableRow,
     TableHeader,
     TableCell,

@@ -4,10 +4,11 @@
  *   Tab         앞 블록의 하위로. 목록은 마지막 항목 아래, 토글과 콜아웃과 인용은 그 안, 문단은 들여쓰기 묶음(indent) 안.
  *   Shift-Tab   한 단계 바깥으로. 뒤따르던 하위 블록은 보이던 순서 그대로 이 블록 아래에 남습니다.
  *   Enter       토글 제목에서는 펼쳐져 있으면 안으로, 접혀 있으면 새 토글. 인용에서는 인용 밖의 새 문단.
- *               안쪽의 빈 줄에서는 밖으로 나가지 않고 한 줄 더 생깁니다.
+ *               안쪽의 빈 줄에서는 밖으로 나가지 않고 한 줄 더 생깁니다. 인용만은 마지막 빈 줄에서 밖으로 나옵니다.
+ *   - 와 1.     인용 안에서는 인용을 둔 채로 그 줄만 목록이 됩니다. Shift-Enter 로 나눈 줄도 한 줄로 봅니다.
  *   Backspace   맨 앞에서 누르면 먼저 본문이 되고, 들여 쓴 마지막 줄이면 한 단계 바깥으로, 그다음에 앞줄과 이어집니다.
  */
-import { Fragment, type Node as PMNode, type Schema } from '@tiptap/pm/model';
+import { Fragment, type Node as PMNode, type ResolvedPos, type Schema } from '@tiptap/pm/model';
 import { AllSelection, NodeSelection, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import { allUnits, currentUnit, insertBetweenItems, isHolder, isIndent, isItem, isList, isPanel, keepOpen, listLike, removeUnit, topsIn, unitAt, unitEnd, type Unit } from './blocks';
 import { BlockSelection, isPicked, pick } from './blockSelection';
@@ -192,6 +193,39 @@ export function topUnits(state: EditorState): Unit[] {
   return units;
 }
 
+const isBreak = (n?: PMNode | null) => n?.type.name === 'softBreak' || n?.type.name === 'hardBreak';
+/** 커서가 인용에 바로 놓인 문단에 있는지. 인용 안의 목록이나 콜아웃 속 글은 아닙니다. */
+export const inQuote = ($pos: ResolvedPos) => $pos.depth > 1 && isParagraph($pos.parent) && $pos.node(-1).type.name === 'blockquote';
+
+/** 인용은 그대로 두고 고른 줄만 목록으로 바꿉니다. 한 문단 안에서 줄바꿈으로 나눈 줄마다 항목 하나가 됩니다. */
+function listInQuote(tr: Transaction, id: TurnId, opts?: { checked?: boolean }): Transaction | null {
+  const { $from, $to } = tr.selection;
+  if (!LISTS.includes(id) || !$from.sameParent($to) || !inQuote($from)) return null;
+  const { parent } = $from;
+  const { schema } = tr.doc.type;
+  const lines: { from: number; to: number }[] = [{ from: 0, to: parent.content.size }];
+  parent.forEach((child, offset) => {
+    if (!isBreak(child)) return;
+    lines.at(-1)!.to = offset;
+    lines.push({ from: offset + child.nodeSize, to: parent.content.size });
+  });
+  const first = lines.findIndex((l) => l.to >= $from.parentOffset);
+  const last = lines.findLastIndex((l) => l.from <= $to.parentOffset);
+  const made = lines.slice(first, last + 1).map((l) => compose(schema, id, parent.content.cut(l.from, l.to), [], opts)[0]);
+  const list = made[0].copy(Fragment.from(made.map((l) => l.firstChild!)));
+  const before = first ? [parent.copy(parent.content.cut(0, lines[first - 1].to))] : [];
+  const after = lines[last + 1] ? [parent.copy(parent.content.cut(lines[last + 1].from))] : [];
+  const start = $from.parentOffset - lines[first].from;
+  const end = $to.parentOffset - lines[last].from;
+  const pos = $from.before();
+  tr.replaceWith(pos, $from.after(), [...before, list, ...after]);
+  let at = joinAround(tr, pos + (before[0]?.nodeSize ?? 0));
+  const from = putCaret(tr, at, start).selection.from;
+  for (let i = first; i < last; i++) at += tr.doc.nodeAt(at)!.nodeSize;
+  const to = putCaret(tr, at, end).selection.from;
+  return tr.setSelection(TextSelection.create(tr.doc, from, to));
+}
+
 /** 콜아웃은 여러 줄을 담는 상자라 첫 줄에서 제목이나 목록을 골라도 상자는 두고 그 줄만 바꿉니다. */
 function lineUnit(tr: Transaction, pos: number, id: TurnId) {
   const node = tr.doc.nodeAt(pos)!;
@@ -202,6 +236,7 @@ function lineUnit(tr: Transaction, pos: number, id: TurnId) {
 export function turnSelection(state: EditorState, id: TurnId, keep = false): Transaction | null {
   const { tr } = state;
   const { selection: sel } = state;
+  if (sel instanceof TextSelection && listInQuote(tr, id)) return tr;
   const units = unitsIn(state);
   if (!units.length) return null;
   const to = !keep && units.every((u) => idOf(tr, lineUnit(tr, u.pos, id)) === id) ? 'p' : id;
@@ -505,6 +540,12 @@ export function enterKey(state: EditorState): Transaction | null {
     return putCaret(tr.insert(after, paragraph(rest)), after);
   }
 
+  // 인용은 짧은 상자라, 안에 목록이나 줄을 더 적은 뒤 마지막 빈 줄에서 Enter 를 누르면 밖으로 나옵니다.
+  if (inQuote($from) && !line.childCount && index > 0 && index === holder.childCount - 1) {
+    const pos = outdentUnit(tr, $from.before());
+    return pos == null ? null : putCaret(tr, pos);
+  }
+
   // 토글, 콜아웃, 들여쓰기 안의 빈 줄은 밖으로 나가지 않습니다. 목록 항목에 들여 쓴 문단은 새 항목이 아니라 문단으로 이어집니다.
   if ((isParagraph(line) && isHolder(holder) && !line.childCount) || (isItem(holder) && index > 0 && !line.type.spec.code)) {
     return tr.split(tr.selection.from, 1, at === line.content.size ? [{ type: schema.nodes.paragraph }] : undefined);
@@ -632,6 +673,8 @@ export function shiftCode(state: EditorState, dir: 1 | -1): Transaction | null {
 
 /** 커서가 든 블록을 id 로 바꾸고 커서를 글 맨 앞에 둡니다. */
 export function turnHere(tr: Transaction, id: TurnId, opts?: { language?: string | null; checked?: boolean }) {
+  const listed = listInQuote(tr, id, opts);
+  if (listed) return listed;
   const unit = unitAt(tr.selection.$from);
   const at = unit && turnUnit(tr, unit.pos, id, opts);
   return at == null ? null : putCaret(tr, at);
@@ -643,6 +686,9 @@ export function chooseBlock(state: EditorState, id: TurnId, turn: boolean): Tran
   const { $from } = tr.selection;
   const unit = unitAt($from);
   if (!unit) return null;
+  // 인용의 빈 줄에서 목록을 고르면 인용 안에 생깁니다.
+  const blank = (!$from.nodeBefore || isBreak($from.nodeBefore)) && (!$from.nodeAfter || isBreak($from.nodeAfter));
+  if ((turn || blank) && listInQuote(tr, id)) return tr;
   const pos = lineUnit(tr, unit.pos, id);
   if (turn || !$from.parent.childCount) {
     const at = idOf(tr, pos) === id ? pos : turnUnit(tr, pos, id);

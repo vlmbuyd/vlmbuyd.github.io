@@ -5,24 +5,27 @@
  *   - 마우스가 올라간 줄에서 가장 안쪽 블록을 잡습니다. 줄 왼쪽 빈자리에 있어도 그 줄의 블록입니다.
  *   - 손잡이는 그 블록의 첫 줄 가운데, 목록 항목이면 글머리표 바로 앞에 붙습니다. 그래서 들여 쓴 만큼 함께 들어갑니다.
  *   - 끌면 놓일 자리에 파란 선이 그려집니다. 목록 항목 아래에서 오른쪽으로 끌면 선이 안으로 들어가고, 놓으면 하위로 들어갑니다.
- *   - 누르면 종류 바꾸기, 위아래에 넣기, 복제, 옮기기, 삭제를 모은 메뉴. 종류를 바꿔도 하위 블록은 그대로 따라갑니다.
+ *   - 누르면 그 블록이 골라지고, 지우기나 ⌘D 같은 단축키가 메뉴가 떠 있어도 바로 통합니다. Shift 를 누르고 누르면 그 사이의 블록을 모두 고릅니다.
+ *   - 함께 뜨는 메뉴에는 종류 바꾸기, 복제, 퇴고, 삭제만 둡니다. 넣기는 + 와 / 로, 옮기기는 끌기와 ⌘⇧↑↓ 로 합니다. 종류를 바꿔도 하위 블록은 그대로 따라갑니다.
  *   - ⌘/ 를 누르면 커서가 있는 블록에서 같은 메뉴가 열리고, 방향키와 Enter 로 고릅니다.
  * 휴대폰에서는 손잡이를 누르면 메뉴가 열리고, 끌면 블록을 옮깁니다.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import type { Node as PMNode } from '@tiptap/pm/model';
-import { NodeSelection, TextSelection } from '@tiptap/pm/state';
+import { NodeSelection, TextSelection, type Transaction } from '@tiptap/pm/state';
 import clsx from 'clsx';
 import { BLOCKS } from './slash';
 import { currentBlock } from './extensions';
 import BoxSettings from './boxSettings';
+import PickedArea from './PickedArea';
 import { useDropdown } from './useDropdown';
 import { EDIT_BOX, isBox } from './boxView';
 import { bindBlockDrag } from './blockDrag';
 import { bindMarquee } from './marquee';
+import { Unfold } from './Motion';
 import { paneOf } from '../lib/scroller';
-import { BlockSelection } from './blockSelection';
+import { BlockSelection, isPicked, pick } from './blockSelection';
 import { firstLineBox, unitAtPoint, unitEnd, unitLeft } from './blocks';
 import { isTurnId, turnSelection, turnTo } from './nest';
 import { foldedAt, sectionOf, toggleFold, wrapSection } from './fold';
@@ -40,6 +43,7 @@ type Props = { editor: Editor; onRevise: () => void };
 
 export default function BlockHandle(props: Props) {
   return <>
+    <PickedArea editor={props.editor} />
     <Handle {...props} />
     <BoxSettings editor={props.editor} />
   </>;
@@ -48,13 +52,18 @@ export default function BlockHandle(props: Props) {
 function Handle({ editor, onRevise }: Props) {
   const [target, setTarget] = useState<Target | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [turning, setTurning] = useState(false);
+  if (!menuOpen && turning) setTurning(false);
   const dropdown = useDropdown(menuOpen);
   const wrap = useRef<HTMLDivElement>(null);
   const coarse = useRef(false);
   const dragging = useRef(false);
 
+  /** 지금 손잡이가 붙은 블록. 화면을 다시 그리기 전에도 가장 최근 자리를 알 수 있게 따로 둡니다. */
+  const spot = useRef<number | null>(null);
   const locate = useCallback(
     (pos: number | null) => {
+      spot.current = pos;
       const host = wrap.current?.offsetParent as HTMLElement | null;
       if (pos == null || !host || editor.isDestroyed) return setTarget(null);
       const node = editor.state.doc.nodeAt(pos);
@@ -116,6 +125,22 @@ function Handle({ editor, onRevise }: Props) {
 
   useEffect(() => bindMarquee(editor.view), [editor]);
 
+  // 사진이 뜨거나 글이 바뀌어 블록이 밀리면 손잡이도 같은 블록을 따라갑니다.
+  useEffect(() => {
+    const follow = ({ transaction: tr }: { transaction: Transaction }) => {
+      if (!tr.docChanged || spot.current == null) return;
+      const { pos, deleted } = tr.mapping.mapResult(spot.current, 1);
+      locate(deleted ? null : pos);
+    };
+    const watch = new ResizeObserver(() => spot.current != null && locate(spot.current));
+    editor.on('transaction', follow);
+    watch.observe(editor.view.dom);
+    return () => {
+      editor.off('transaction', follow);
+      watch.disconnect();
+    };
+  }, [editor, locate]);
+
   // 손가락으로 쓸 때와 키보드로 옮길 때는 커서가 있는 블록에 붙습니다.
   useEffect(() => {
     const follow = () => {
@@ -140,7 +165,8 @@ function Handle({ editor, onRevise }: Props) {
   };
   const select = () => {
     if (!target) return false;
-    if (many()) return true;
+    const { selection: sel } = editor.state;
+    if (many() || (isPicked(editor.state) && sel.from === target.pos)) return true;
     const node = editor.state.doc.nodeAt(target.pos);
     if (!node) return false;
     const inside = node.isTextblock ? target.pos + 1 : target.pos + 2;
@@ -166,6 +192,51 @@ function Handle({ editor, onRevise }: Props) {
       locate(b ? b.pos : null);
     });
   };
+
+  /** 손잡이를 누르면 블록을 고르고 메뉴를 엽니다. 이미 고른 여러 블록 가운데 하나면 고른 것을 그대로 둡니다. */
+  const press = (e: React.MouseEvent) => {
+    if (!target) return;
+    const { state, view } = editor;
+    const extend = e.shiftKey && isPicked(state);
+    if (extend || !many()) view.dispatch(state.tr.setSelection(pick(state.doc, extend ? state.selection.anchor : target.pos, target.pos)));
+    // 휴대폰에서는 자판이 올라오지 않게 초점을 옮기지 않습니다.
+    if (!coarse.current) view.focus();
+    setMenuOpen(!extend && !menuOpen);
+  };
+
+  // 메뉴가 떠 있어도 커서는 편집기에 있습니다. 방향키만 메뉴로 보내고, 지우기와 단축키는 고른 블록에 그대로 듣습니다.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.isComposing || ['Shift', 'Meta', 'Control', 'Alt'].includes(e.key)) return;
+      const menu = dropdown.ref.current;
+      const inMenu = !!menu?.contains(document.activeElement);
+      const plain = !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey;
+      if (inMenu) {
+        const own = plain ? !['Backspace', 'Delete'].includes(e.key) : e.code === 'Slash';
+        if (own) return;
+        // 메뉴의 항목에 가 있을 때 누른 지우기와 ⌘D 도 고른 블록에 합니다.
+        select();
+        editor.view.focus();
+        e.preventDefault();
+        e.stopPropagation();
+        setMenuOpen(false);
+        editor.view.dom.dispatchEvent(new KeyboardEvent('keydown', { key: e.key, code: e.code, keyCode: e.keyCode, metaKey: e.metaKey, ctrlKey: e.ctrlKey, altKey: e.altKey, shiftKey: e.shiftKey, bubbles: true, cancelable: true }));
+        return;
+      }
+      if (!editor.view.hasFocus()) return;
+      const into = plain && (e.key === 'ArrowDown' || e.key === 'ArrowUp');
+      if (into || (plain && (e.key === 'Escape' || e.key === 'Tab')) || ((e.metaKey || e.ctrlKey) && e.code === 'Slash')) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      if (!into) return setMenuOpen(false);
+      const items = menu?.querySelectorAll<HTMLElement>('[role="menuitem"]');
+      items?.[e.key === 'ArrowDown' ? 0 : items.length - 1]?.focus();
+    };
+    window.addEventListener('keydown', key, true);
+    return () => window.removeEventListener('keydown', key, true);
+  });
 
   /** 위나 아래에 빈 블록을 넣고 바로 블록 고르기 메뉴를 엽니다. */
   const add = (where: 'above' | 'below') => {
@@ -244,14 +315,26 @@ function Handle({ editor, onRevise }: Props) {
     (next ?? items.at(step > 0 ? 0 : -1))?.focus();
   };
 
-  // 화면 아래에서 열면 메뉴가 잘리지 않게 그만큼 올립니다.
+  // 고른 블록을 가리지 않게 왼쪽에 자리가 있으면 손잡이 왼쪽에 둡니다. 화면 아래에서 열면 메뉴가 잘리지 않게 그만큼 올립니다.
   useLayoutEffect(() => {
     const el = dropdown.ref.current;
-    if (!dropdown.shown || !el) return;
+    if (!dropdown.shown || !el || !target) return;
     el.style.marginTop = '';
+    el.style.marginLeft = '';
+    const beside = el.offsetWidth + (wrap.current?.querySelector<HTMLElement>('[data-block-handle]')?.offsetWidth ?? 0) + 16;
+    const edge = paneOf(editor.view.dom)?.getBoundingClientRect().left ?? 0;
+    if (!coarse.current && el.offsetParent!.getBoundingClientRect().left + target.left - beside >= edge + 8) {
+      el.style.marginLeft = `${-beside}px`;
+      el.style.marginTop = '-32px';
+    } else {
+      // 왼쪽이 좁으면 고른 블록 아래에 둡니다.
+      const below = [...(wrap.current?.parentElement?.querySelectorAll('[data-picked-area]') ?? [])].at(-1)?.getBoundingClientRect().bottom;
+      const top = el.getBoundingClientRect().top;
+      if (below && below > top - 12 && below + el.offsetHeight + 24 < innerHeight) el.style.marginTop = `${below + 8 - top}px`;
+    }
     const over = el.getBoundingClientRect().top + el.offsetHeight - innerHeight + 16;
-    if (over > 0) el.style.marginTop = `${-Math.min(over, el.getBoundingClientRect().top - 64)}px`;
-  }, [dropdown.shown, dropdown.ref, target]);
+    if (over > 0) el.style.marginTop = `${(parseFloat(el.style.marginTop) || 0) - Math.min(over, el.getBoundingClientRect().top - 64)}px`;
+  }, [dropdown.shown, dropdown.ref, target, editor]);
 
   if (!target) return <div ref={wrap} className={s.handleHost} />;
   const menuNode = dropdown.shown && target.pos < editor.state.doc.content.size ? editor.state.doc.nodeAt(target.pos) : null;
@@ -276,7 +359,7 @@ function Handle({ editor, onRevise }: Props) {
           aria-label="블록 메뉴. 끌어서 옮길 수도 있어요"
           title={`끌어서 옮기기, ${keyLabel('⌥')}끌기로 복제, 눌러서 메뉴`}
           aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((v) => !v)}
+          onClick={press}
         >
           ⋮⋮
         </button>
@@ -287,16 +370,17 @@ function Handle({ editor, onRevise }: Props) {
           <div ref={dropdown.ref} inert={!menuOpen} className={s.blockMenu} style={{ top: target.top + 16, left: Math.max(0, target.left) }} role="menu" onKeyDown={walk} onMouseDown={(e) => e.preventDefault()}>
             {canTurn && (
               <>
-                <p className={s.menuLabel}>종류 바꾸기</p>
-                <div className={s.turnGrid}>
+                <button type="button" role="menuitem" className={s.turnOpen} aria-expanded={turning} onClick={() => setTurning((v) => !v)}>
+                  종류 바꾸기 <i aria-hidden="true">›</i>
+                </button>
+                <Unfold open={turning}>{() => <div className={s.turnGrid}>
                   {BLOCKS.filter((b) => TURN_INTO.includes(b.id)).map((b) => (
                     <button key={b.id} type="button" role="menuitem" className={clsx(s.turn)} title={b.label} onClick={() => turn(b.id)}>
                       <span>{b.icon}</span>
                       {b.label}
                     </button>
                   ))}
-                </div>
-                <hr />
+                </div>}</Unfold>
               </>
             )}
             {box && menuNode && (
@@ -306,7 +390,6 @@ function Handle({ editor, onRevise }: Props) {
                   editor.view.dom.dispatchEvent(new CustomEvent(EDIT_BOX, { detail: target.pos }));
                 }}>{menuNode.type.name === 'blockquote' ? '색 바꾸기' : menuNode.type.name === 'accordion' ? '이름표와 색 바꾸기' : '제목과 색 바꾸기'}</button>
                 <button type="button" role="menuitem" onClick={() => (setMenuOpen(false), unwrap(target.pos, menuNode))}>상자 풀고 글만 남기기</button>
-                <hr />
               </>
             )}
             {!!section?.count && (
@@ -321,21 +404,9 @@ function Handle({ editor, onRevise }: Props) {
                 })}>
                   토글로 묶기 <small>글에서도 접혀요</small>
                 </button>
-                <hr />
               </>
             )}
-            <div className={s.menuRow}>
-              <button type="button" role="menuitem" onClick={() => add('above')}>위에 넣기</button>
-              <button type="button" role="menuitem" onClick={() => add('below')}>아래에 넣기</button>
-            </div>
-            <div className={s.menuRow}>
-              <button type="button" role="menuitem" title={keyLabel('⌘⇧↑')} onClick={() => run(() => editor.commands.moveBlock(-1))}>
-                위로 옮기기
-              </button>
-              <button type="button" role="menuitem" title={keyLabel('⌘⇧↓')} onClick={() => run(() => editor.commands.moveBlock(1))}>
-                아래로 옮기기
-              </button>
-            </div>
+            <hr />
             <button type="button" role="menuitem" onClick={() => run(() => editor.commands.duplicateBlock())}>
               복제 <kbd>{keyLabel('⌘D')}</kbd>
             </button>
@@ -345,7 +416,7 @@ function Handle({ editor, onRevise }: Props) {
               </button>
             )}
             <button type="button" role="menuitem" className={s.danger} onClick={() => run(() => editor.commands.deleteBlock())}>
-              삭제
+              삭제 <kbd>{keyLabel('⌫')}</kbd>
             </button>
           </div>
         </>

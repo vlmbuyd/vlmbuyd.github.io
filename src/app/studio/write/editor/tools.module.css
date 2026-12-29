@@ -208,11 +208,6 @@
   font-weight: 600;
 }
 
-@media (max-width: 1080px) {
-  .counts {
-    display: none;
-  }
-}
 @media (max-width: 480px) {
   .findRow [aria-label='대소문자 맞추기'] {
     display: none;

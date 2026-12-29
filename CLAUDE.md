@@ -150,6 +150,8 @@
 
 - 앱은 웹 편집기(`/studio/write`)와 같은 코드를 쓰고, 앱에만 있는 화면은 `src/app/studio/write/desktop` 에 둡니다. 편집기를 고치면 `npm --prefix desktop run prepare:ui` 다음에 `npm --prefix desktop run smoke` 로 앱에서도 확인합니다.
 - 글 종류의 화면 틀(`src/app/posts/[slug]`)을 바꾸면 앱의 편집 화면도 같은 틀인지 확인합니다(`Edit.tsx` 의 `layout`).
+- 위쪽 막대에는 미리보기, 발행, 더 보기만 두고, 글자 수나 저장 상태를 늘어놓지 않습니다. 저장은 못 했을 때만 알립니다. 막대와 손잡이는 글을 쓰는 동안 물러났다가 움직이면 돌아옵니다(`lib/quiet.ts`). 메뉴에는 `/`, 사이드바, 메뉴 막대에 이미 있는 것을 또 넣지 않습니다.
+- 창을 옮기는 자리(`app-region: drag`)는 문서에서 뒤에 있는 것이 이기므로, 그 위의 단추는 그 요소 안에 둡니다.
 - 앱의 단추와 선택 표시는 무채색으로 두고, 글 속에서만 블로그의 포인트 색을 씁니다. 채팅과 퇴고는 오른쪽 아래의 작은 창으로 두고 글을 밀어내지 않습니다. 채팅의 이야기와 진행 중인 요청은 화면이 아니라 `desktop/chat.ts` 에 두어, 화면을 옮겨도 이어집니다.
 - 탭과 나란히 보기의 규칙은 `desktop/desk.ts` 한 곳에 두고 `desktop/tests/desk.test.mjs` 로 확인합니다. 같은 글은 한 칸에만 열리고, 블로그 화면은 앱에 하나뿐입니다. 열어 둔 편집기가 여럿이므로 창 전체에 다는 단축키와 메뉴는 `active` 인 글만 받게 하고, 스크롤은 `window` 대신 `lib/scroller.ts` 를 씁니다. 글의 폭에 따라 바뀌는 모양은 창(`@media`)이 아니라 칸(`@container pane`)으로 맞춥니다. 고친 뒤에는 `npm --prefix desktop run smoke:tabs` 도 돌립니다.
 - 앱 파일 이름(`desktop/package.json` 의 `build.productName`)은 영문과 숫자로만 둡니다(지금은 `6log`). 한글이면 Mac에서 켜지자마자 꺼집니다. 맨 위의 `productName`(`블로그`)은 화면에 보이지 않지만 초안 폴더와 0.6.0까지 쓰던 토큰 열쇠가 이 이름에 묶여 있으니 바꾸지 않습니다.

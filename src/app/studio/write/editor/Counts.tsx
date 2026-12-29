@@ -1,6 +1,6 @@
 'use client';
 
-/** 위쪽 막대의 글자 수, 단어 수, 읽는 시간. 글자를 골랐으면 고른 만큼만 셉니다. */
+/** 더 보기 메뉴 아래의 글자 수, 단어 수, 읽는 시간. 글자를 골랐으면 고른 만큼만 셉니다. */
 import { useEditorState, type Editor } from '@tiptap/react';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import s from './tools.module.css';

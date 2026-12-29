@@ -164,6 +164,12 @@
 .warn {
   color: color-mix(in srgb, #f5a524 70%, var(--text));
 }
+/* 글 아래쪽을 쓰고 있어도 보이게 막대 바로 아래에 붙여 둡니다. */
+.trouble {
+  position: sticky;
+  top: calc(var(--header-h, 0px) + var(--bar-h));
+  z-index: 29;
+}
 .working {
   font-size: 14px;
   color: var(--text-2);
@@ -298,13 +304,38 @@
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
 }
-.saveState {
+.moreMenu hr {
+  width: calc(100% - 20px);
+  margin: 5px 10px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+:global(html[data-desktop]) :is(.moreMenu, .blockMenu) button {
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 13.5px;
+}
+:global(html[data-desktop]) :is(.moreMenu, .blockMenu) kbd {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.turnOpen i {
+  font-style: normal;
+  color: var(--text-3);
+  transition: rotate 220ms var(--ease);
+}
+.turnOpen[aria-expanded='true'] i {
+  rotate: 90deg;
+}
+.moreFoot {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 10px 12px 6px;
+  border-top: 1px solid var(--line);
   font-size: 12.5px;
   color: var(--text-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
 }
 .barRight {
   margin-left: auto;
@@ -641,16 +672,39 @@
   outline-offset: 3px;
   border-radius: 4px;
 }
-/* 여러 블록을 통째로 고르면 블록마다 옅은 빛을 칠하고, 글자 선택 표시는 감춥니다. */
+/* 블록을 통째로 고르면 하위 블록까지 옅은 색으로 덮고(PickedArea), 글자 선택 표시와 테두리는 감춥니다. */
 .editor:global(.ProseMirror-hideselection) ::selection {
   color: currentcolor;
   background: transparent;
 }
-.editor :global(.ed-picked) {
-  border-radius: 4px;
-  /* 토글과 콜아웃은 바탕이 따로 있어서 바탕색이 아니라 안쪽 그림자로 칠합니다. */
-  --picked: color-mix(in srgb, var(--accent) 16%, transparent);
-  box-shadow: 0 0 0 3px var(--picked), inset 0 0 0 100vmax var(--picked);
+.editor :global(.ed-picked.ProseMirror-selectednode) {
+  outline: none;
+}
+.pickedHost {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.pickedArea {
+  position: absolute;
+  margin: -3px -6px;
+  padding: 3px 6px;
+  box-sizing: content-box;
+  border-radius: 5px;
+  background: color-mix(in srgb, #7d9bf0 24%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pickedArea {
+    animation: picked 130ms var(--ease) backwards;
+  }
+}
+@keyframes picked {
+  from {
+    opacity: 0;
+  }
 }
 .marquee {
   position: fixed;
@@ -1974,9 +2028,6 @@
     min-height: 36px;
     font-size: 13.5px;
   }
-  .saveState {
-    display: none;
-  }
 }
 @media (max-width: 365px) {
   .bar {
@@ -2014,9 +2065,7 @@
   :global(html[data-desktop]) .bar {
     padding-inline: 10px;
   }
-  .bar .fullLabel,
-  .bar :global(#editor-counts),
-  .saveState:not(.bad) {
+  .bar .fullLabel {
     display: none;
   }
   .bar .backBtn,
@@ -2033,17 +2082,7 @@
     font-size: clamp(28px, 7cqw, 40px);
   }
 }
-/* 아주 좁은 칸에서는 글 정보와 썸네일을 더 보기 메뉴로 옮깁니다. */
-.moreMenu .inNarrow {
-  display: none;
-}
 @container pane (max-width: 440px) {
-  .bar :is(:global(#editor-info), :global(#editor-thumbnail)) {
-    display: none;
-  }
-  .moreMenu .inNarrow {
-    display: revert;
-  }
   .bar .savedCount {
     display: none;
   }
@@ -2524,9 +2563,6 @@
   color: var(--bg);
 }
 @media (max-width: 600px) {
-  .writer .bar .saveState {
-    display: none;
-  }
 }
 .saved {
   display: grid;
@@ -2967,6 +3003,48 @@
 }
 :global(html[data-desktop]) .bar {
   padding-inline: 18px 14px;
+  border-bottom-color: transparent;
+  background: var(--bg);
+}
+/* 본문과 다른 띠로 보이지 않게 화면 바탕과 같은 종이 결을 얹습니다. (global.css 의 body::before) */
+:global(html[data-desktop]) .bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--grain-screen);
+  background-image: var(--screen-grain);
+}
+/* 테두리 없이 글자만 두고, 발행만 색을 채웁니다. */
+:global(html[data-desktop]) .barRight :is(.ghost, .primary) {
+  min-height: 30px;
+  padding: 4px 11px;
+  border-color: transparent;
+  border-radius: 7px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+:global(html[data-desktop]) .barRight .ghost {
+  background: none;
+  color: var(--text-2);
+}
+:global(html[data-desktop]) .barRight .ghost:is(:hover, .on, [aria-expanded='true']) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+/* 글을 쓰는 동안에는 막대와 손잡이를 거두고, 마우스나 스크롤을 움직이면 다시 보입니다. (lib/quiet.ts) */
+:global(html[data-desktop]) .writer :is(.bar, .handle) {
+  transition: opacity 260ms var(--ease), translate 320ms var(--ease);
+}
+.writer[data-quiet] .bar {
+  opacity: 0;
+  translate: 0 -10px;
+  pointer-events: none;
+}
+.writer[data-quiet] .handle {
+  opacity: 0;
+  pointer-events: none;
 }
 /* 채팅과 퇴고는 오른쪽 아래에 작게 떠서 글을 밀어내지 않습니다. */
 :global(html[data-desktop]) .panel {
@@ -3162,12 +3240,15 @@
   padding-top: 38px;
 }
 .blockMenu {
-  width: 288px;
+  width: 248px;
   grid-template-columns: minmax(0, 1fr);
   overflow-x: hidden;
   max-height: calc(100dvh - 76px);
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+.blockMenu > hr:first-child {
+  display: none;
 }
 .blockMenu hr {
   width: 100%;
@@ -3415,7 +3496,7 @@
     --small: 1;
     animation: come 340ms var(--ease) backwards;
   }
-  :global(html[data-desktop]) .bar {
+  :global(html[data-desktop]) .writer :is(.bar, .handle) {
     transition: none;
   }
   :global(html[data-covering]) :is(.sheet, .sheetCard, .panel) {

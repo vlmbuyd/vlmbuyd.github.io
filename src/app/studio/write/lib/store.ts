@@ -62,8 +62,18 @@ function open() {
       db.createObjectStore('snapshots', { keyPath: 'id', autoIncrement: true }).createIndex('draftId', 'draftId');
       db.createObjectStore('kv');
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    // 열지 못했거나 브라우저가 닫았으면, 다음에 저장할 때 새로 엽니다.
+    const again = () => {
+      dbp = undefined;
+    };
+    req.onsuccess = () => {
+      req.result.onclose = again;
+      resolve(req.result);
+    };
+    req.onerror = () => {
+      again();
+      reject(req.error);
+    };
   });
   return dbp;
 }
