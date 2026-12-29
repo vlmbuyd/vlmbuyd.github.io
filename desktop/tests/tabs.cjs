@@ -109,14 +109,22 @@ app.once('browser-window-created', (_, win) => {
       await send('Input.setInterceptDrags', { enabled: true });
       await wait(`document.querySelector('nav[aria-label="작업 공간"]')`);
       await js(`window.studio.token(${JSON.stringify(TOKEN)})`);
-      await shows('*홈');
+      await shows('*글쓰기');
 
       /* ── 탭 ── */
       for (const x of ['가', '나', '다', '라']) await page(x, `${x} 본문`);
+      // 새 페이지는 보던 탭을 바꾸지 않고 옆에 쌓입니다. 빈 글쓰기 탭만 그 자리에서 바뀝니다.
+      await shows('가 / 나 / 다 / *라');
+      for (let i = 0; i < 3; i++) {
+        command('tab-1');
+        await delay(80);
+        command('tab-close');
+        await delay(80);
+      }
       await shows('*라');
-      await press(row('가'), META);
+      await press(row('가'));
       await shows('라 / *가');
-      await press(row('나'), 0, 'middle');
+      await press(row('나'), META);
       await shows('라 / 가 / *나');
       // 이미 열어 둔 페이지는 하나 더 열지 않고 그 탭으로 갑니다.
       await press(row('라'));
@@ -131,13 +139,28 @@ app.once('browser-window-created', (_, win) => {
       command('tab-9');
       await shows('라 / 가 / *나');
       command('tab-new');
-      await shows('라 / 가 / 나 / *홈');
+      await shows('라 / 가 / 나 / *글쓰기');
       await shot('tabs-new');
       command('tab-close');
       await shows('라 / 가 / *나');
       command('tab-close');
       await shows('라 / *가');
       command('tab-reopen');
+      await shows('라 / 가 / *나');
+      // 글쓰기 화면도 하나만 두고, 거기서 고른 것은 그 탭에서 열립니다.
+      await press(row('글쓰기'));
+      await shows('라 / 가 / 나 / *글쓰기');
+      command('tab-1');
+      await press(row('글쓰기'));
+      await shows('라 / 가 / 나 / *글쓰기');
+      command('tab-close');
+      await shows('라 / 가 / *나');
+      command('tab-others');
+      await shows('*나');
+      command('tab-reopen');
+      command('tab-reopen');
+      await shows('라 / *가 / 나');
+      command('tab-3');
       await shows('라 / 가 / *나');
       step('탭 열기, 옮겨 다니기, 닫기, 되살리기');
 
@@ -170,7 +193,7 @@ app.once('browser-window-created', (_, win) => {
       await drag(tab('가'), await at(pane(2), 0.9));
       await shows("*라|나|다|가'");
       // 넷이 찼으면 놓을 자리를 보여 주지 않습니다.
-      await drag(row('생각들'), await at(pane(1), 0.95), () => wait(`!document.querySelector('[class*="dropHint"]')`));
+      await drag(row('홈'), await at(pane(1), 0.95), () => wait(`!document.querySelector('[class*="dropHint"]')`));
       await shows("*라|나|다|가'");
       assert.deepEqual(await js(`[...document.querySelectorAll('[data-box]:not([hidden]) [data-pane]')].filter(v => v.scrollWidth > v.clientWidth).length`), 0, '좁은 칸에서도 옆으로 넘치지 않습니다.');
       await shot('split-four');
@@ -246,10 +269,10 @@ app.once('browser-window-created', (_, win) => {
       step('칸마다 따로 스크롤');
 
       /* ── 블로그 글과 화면 ── */
-      await press(row('생각들'), ALT);
-      await shows("*라|다|생각들' / 나");
+      await press(row('홈'), ALT);
+      await shows("*라|다|홈' / 나");
       let site;
-      await until('블로그 화면', () => (site = webContents.getAllWebContents().find((c) => c.getURL().startsWith('https://vlmbuyd.github.io/diary'))));
+      await until('블로그 화면', () => (site = webContents.getAllWebContents().find((c) => c.getURL().startsWith('https://vlmbuyd.github.io/'))));
       const laid = () => win.contentView.children.find((v) => v.webContents === site);
       await until('블로그 화면이 칸 안에', async () => {
         const b = laid()?.getBounds();
@@ -260,8 +283,8 @@ app.once('browser-window-created', (_, win) => {
       await until('다른 탭에서는 블로그 화면을 떼기', () => !laid());
       command('tab-1');
       await until('돌아오면 다시 얹기', () => laid());
-      await drag(head('생각들'), await at(pane(0), 0.1), () => until('끄는 동안은 사진으로', () => !laid()));
-      await shows("*생각들'|라|다 / 나");
+      await drag(head('홈'), await at(pane(0), 0.1), () => until('끄는 동안은 사진으로', () => !laid()));
+      await shows("*홈'|라|다 / 나");
       await until('옮긴 자리에 얹기', async () => Math.abs((laid()?.getBounds().x ?? -99) - (await js(`${pane(0)}.getBoundingClientRect().left`))) < 3);
       await shot('split-site');
       step('블로그 화면을 글 옆에');
@@ -269,11 +292,11 @@ app.once('browser-window-created', (_, win) => {
       await js(`[...document.querySelectorAll('nav [class*="rowName"]')].find(b => b.innerText.trim() === '개발').click()`);
       const post = await js(`(async () => { for (let i = 0; i < 60; i++) { const b = document.querySelector('nav li li [draggable] button[title]'); if (b) return b.title; await new Promise(r => setTimeout(r, 50)); } })()`);
       await drag(row(post), await js(`(() => { const r = document.querySelector('#new-tab').getBoundingClientRect(); return [r.right + 30, r.top + 12]; })()`));
-      await shows(`생각들, 라, 다 / 나 / *${post}`);
+      await shows(`홈, 라, 다 / 나 / *${post}`);
       await wait(`${pane(0)}.querySelector('#title-input')?.value === ${JSON.stringify(post)}`);
       await press(row('나'));
       await press(row(post));
-      await shows(`생각들, 라, 다 / 나 / *${post}`);
+      await shows(`홈, 라, 다 / 나 / *${post}`);
       await shot('tab-post');
       step('블로그 글을 탭 줄로 끌어 열기');
 
@@ -288,20 +311,20 @@ app.once('browser-window-created', (_, win) => {
       await delay(150);
       await js(`document.querySelector('[aria-label="설정 닫기"]').click()`);
       await wait(`!document.querySelector('[aria-modal="true"]')`);
-      await shows(`생각들, 라, 다 / 나 / *${post}`);
+      await shows(`홈, 라, 다 / 나 / *${post}`);
       await press(`document.querySelector('nav [class*="search"], nav [title="찾아서 열기"]')`);
       await wait(`document.getElementById('quick-open')`);
       await js(`(() => { const f = document.getElementById('quick-open'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(f, '가 본문'); f.dispatchEvent(new Event('input', { bubbles: true })); })()`);
       await wait(`document.querySelector('#quick-list li')?.innerText.startsWith('가')`);
       await js(`document.getElementById('quick-open').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', metaKey: true, bubbles: true, cancelable: true }))`);
-      await shows(`생각들, 라, 다 / 나 / ${post} / *가`);
+      await shows(`홈, 라, 다 / 나 / ${post} / *가`);
       step('찾아서 새 탭으로 열기, 설정 창 뒤의 탭 지키기');
 
       // 지운 페이지는 열려 있던 칸에서도 사라집니다.
       await js(`window.confirm = () => true; 0`);
       await js(`document.querySelector('nav [aria-label="나 더 보기"]').click()`);
       await js(`[...document.querySelectorAll('nav [role="menuitem"]')].find(b => b.innerText === '지우기').click()`);
-      await shows(`생각들, 라, 다 / ${post} / *가`);
+      await shows(`홈, 라, 다 / ${post} / *가`);
       await delay(500);
       assert.equal(await js(`!!${row('나')}`), false);
       step('지운 페이지의 탭 닫기');
@@ -309,25 +332,25 @@ app.once('browser-window-created', (_, win) => {
       // 보고 있지 않은 탭의 글도 닫기 전에 저장하고, 다시 켜면 탭과 칸이 그대로입니다.
       await typeIn(0, '마지막');
       command('tab-1');
-      await shows(`*생각들'|라|다 / ${post} / 가`);
+      await shows(`*홈'|라|다 / ${post} / 가`);
       await press(`${pane(2)}.querySelector('.ProseMirror')`);
-      await shows(`*생각들|라|다' / ${post} / 가`);
+      await shows(`*홈|라|다' / ${post} / 가`);
       await typeIn(2, '끝');
       const quit = new Promise((done) => win.webContents.ipc.once('studio:saved', (_e, ok) => done(ok)));
       wc.send('studio:save');
       assert.equal(await Promise.race([quit, delay(5000, 'late')]), true);
       wc.reload();
       await delay(600);
-      await shows(`*생각들|라|다' / ${post} / 가`);
+      await shows(`*홈|라|다' / ${post} / 가`);
       await wait(`${pane(2)}.querySelector('.ProseMirror')?.innerText.includes('끝')`);
       command('tab-9');
       await wait(`${pane(0)}.querySelector('.ProseMirror')?.innerText.includes('마지막')`);
       step('다시 켜도 그대로인 탭과 칸, 모두 저장');
 
       assert.equal(repo.commits.length, 0, '아무 글도 발행하지 않았습니다.');
-      // 빈 홈 하나만 남으면 창을 닫습니다.
+      // 빈 글쓰기 탭 하나만 남으면 창을 닫습니다.
       await until('탭을 모두 닫기', async () => {
-        if ((await tabs()) === '*홈') return true;
+        if ((await tabs()) === '*글쓰기') return true;
         command('tab-close');
         await delay(120);
       });

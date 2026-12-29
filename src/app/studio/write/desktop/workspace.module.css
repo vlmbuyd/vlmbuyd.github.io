@@ -160,6 +160,16 @@
   background: var(--accent-soft);
   color: var(--text);
 }
+/* 방금 올린 글은 새 자리에서 한 번 물들었다가 가라앉습니다. */
+.row[data-fresh] {
+  animation: settle 2.4s var(--ease);
+}
+@keyframes settle {
+  from,
+  40% {
+    background: color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+}
 .over > .row,
 .section.over {
   background: var(--accent-soft);
@@ -407,7 +417,7 @@
 .tab {
   flex: 0 1 auto;
   width: 180px;
-  min-width: 92px;
+  min-width: 120px;
   display: flex;
   align-items: center;
   height: 32px;
@@ -463,8 +473,11 @@
   color: var(--text-3);
   cursor: pointer;
 }
+/* 닫는 단추가 보이지 않는 탭은 그 자리까지 제목을 보여 줍니다. */
 .tab:not(.on, :hover, :focus-within) .tabClose {
+  margin-left: -22px;
   opacity: 0;
+  pointer-events: none;
 }
 .tabClose:hover {
   background: var(--accent-soft);

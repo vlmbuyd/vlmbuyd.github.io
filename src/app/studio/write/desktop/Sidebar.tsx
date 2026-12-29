@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { CATEGORY_META } from '@/data/site';
 import { CATEGORIES } from '@/lib/schema';
@@ -9,7 +9,7 @@ import type { Release } from '@/lib/desktop';
 import type { Draft } from '../lib/store';
 import { readMeta } from '../lib/frontmatter';
 import { Pop, Unfold } from '../editor/Motion';
-import { useLeave } from '../lib/leave';
+import { calm, useLeave } from '../lib/leave';
 import type { PostIndex } from '../Writer';
 import type { Place } from '../lib/place';
 import { grow, type Branch, type Tree } from './tree';
@@ -22,7 +22,7 @@ export const titleOf = (d: Draft) => d.title.trim() || readMeta(d.frontMatter).r
 
 /** 블로그에서 보면서 고칠 수 있는 화면들 */
 export const SCREENS = [
-  { to: '/', label: '처음 화면' },
+  { to: '/', label: '홈' },
   { to: '/projects/', label: '프로젝트' },
   { to: '/posts/', label: '글' },
   { to: '/shelf/', label: '서재' },
@@ -40,6 +40,8 @@ type Props = {
   places: Place[];
   tree: Tree;
   current: { id?: string; path?: string; site?: string; home?: boolean };
+  /** 방금 올린 글. 자리를 펼쳐 보이고 잠깐 물들입니다. */
+  fresh: string;
   busy: string;
   status: { github: string; ai: string; name: string; ok: boolean; list: string; loading: boolean };
   release: Release | null;
@@ -47,7 +49,7 @@ type Props = {
   on: {
     hide: () => void;
     update: () => void;
-    home: (to?: To) => void;
+    write: (to?: To) => void;
     search: () => void;
     create: (preset?: Record<string, string>, parent?: string, to?: To) => void;
     draft: (d: Draft, to?: To) => void;
@@ -69,10 +71,10 @@ type Props = {
   };
 };
 
-/** ⌘ 나 가운데 단추로 누르면 새 탭에서, ⌥ 를 누르고 누르면 옆에 나란히 엽니다. */
-function Row({ icon, label, on, depth = 0, onClick, onHold, before, after, title, dot }: { icon?: IconName; label: string; on?: boolean; depth?: number; onClick: (to?: To) => void; onHold?: (e: DragEvent) => void; before?: ReactNode; after?: ReactNode; title?: string; dot?: boolean }) {
+/** 누르면 새 탭으로 쌓이고, ⌥ 를 누르고 누르면 옆에 나란히 엽니다. */
+function Row({ icon, label, on, fresh, depth = 0, onClick, onHold, before, after, title, dot }: { icon?: IconName; label: string; on?: boolean; fresh?: boolean; depth?: number; onClick: (to?: To) => void; onHold?: (e: DragEvent) => void; before?: ReactNode; after?: ReactNode; title?: string; dot?: boolean }) {
   return (
-    <div className={clsx(s.row, on && s.on)} style={{ paddingLeft: 6 + depth * 14 }} draggable={!!onHold || undefined} onDragStart={onHold}>
+    <div className={clsx(s.row, on && s.on)} style={{ paddingLeft: 6 + depth * 14 }} draggable={!!onHold || undefined} onDragStart={onHold} data-fresh={fresh || undefined}>
       {before ?? (icon && <span className={s.rowIcon}><Icon name={icon} size={16} /></span>)}
       <button type="button" className={s.rowName} onClick={(e) => onClick(toOf(e))} onAuxClick={(e: MouseEvent) => e.button === 1 && onClick('tab')} title={title ?? label} aria-current={on ? 'page' : undefined}>
         <span>{label}</span>
@@ -91,11 +93,17 @@ function Fold({ open, label, onClick }: { open: boolean; label: string; onClick:
   );
 }
 
-export default function Sidebar({ pages, editing, index, places, tree, current, busy, status, release, update, on }: Props) {
+export default function Sidebar({ pages, editing, index, places, tree, current, fresh, busy, status, release, update, on }: Props) {
   const [menu, setMenu] = useState('');
   const root = useRef<HTMLElement>(null);
   useLeave(root);
   const [over, setOver] = useState('');
+  // 묶음이 다 펼쳐진 다음에 그 글이 보이는 데까지 넘깁니다.
+  useEffect(() => {
+    if (!fresh) return;
+    const t = setTimeout(() => root.current?.querySelector('[data-fresh]')?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }), 360);
+    return () => clearTimeout(t);
+  }, [fresh]);
   const roots = useMemo(() => grow(pages, tree), [pages, tree]);
   const posts = useMemo(() => index.filter((p) => p.path.startsWith('content/posts/')), [index]);
   const repo = index.filter((p) => p.path.startsWith('content/drafts/'));
@@ -150,7 +158,6 @@ export default function Sidebar({ pages, editing, index, places, tree, current, 
             <>
               <div className={s.scrim} onClick={() => setMenu('')} />
               <Pop className={s.menu} role="menu" onClick={() => setMenu('')}>
-                <button type="button" role="menuitem" onClick={() => on.draft(d, 'tab')}>새 탭에서 열기</button>
                 <button type="button" role="menuitem" onClick={() => on.draft(d, 'side')}>옆에 나란히 열기</button>
                 <button type="button" role="menuitem" onClick={() => on.favorite(d.id)}>{tree.favorites.includes(d.id) ? '즐겨찾기에서 빼기' : '즐겨찾기'}</button>
                 <button type="button" role="menuitem" onClick={() => on.create(undefined, d.id)}>안에 새 페이지</button>
@@ -172,6 +179,7 @@ export default function Sidebar({ pages, editing, index, places, tree, current, 
         label={p.title || p.slug}
         depth={depth}
         on={current.path === p.path}
+        fresh={fresh === p.path}
         dot={dirty.has(p.path) || busy === p.path}
         onClick={(to) => on.post(p.path, to)}
         onHold={(e) => on.holdPost(e, p.path)}
@@ -223,7 +231,8 @@ export default function Sidebar({ pages, editing, index, places, tree, current, 
       </div>
       <div className={s.top}>
         <Row icon="search" label="찾아서 열기" onClick={on.search} after={<kbd>⌘K</kbd>} />
-        <Row icon="home" label="홈" on={current.home} onClick={on.home} />
+        <Row icon="home" label="홈" on={current.site === '/'} onClick={(to) => on.site('/', to)} onHold={(e) => on.holdSite(e, '/')} />
+        <Row icon="pen" label="글쓰기" on={current.home} onClick={on.write} />
         <Row icon="plus" label="새 페이지" onClick={(to) => on.create(undefined, undefined, to)} after={<kbd>⌘N</kbd>} />
       </div>
 
@@ -239,7 +248,7 @@ export default function Sidebar({ pages, editing, index, places, tree, current, 
           </ul>
         ))}
 
-        {section('pages', '내 페이지', roots.length ? <ul>{roots.map((d) => page(d, 0))}</ul> : <p className={s.empty}>이 Mac에만 저장되는 페이지예요. ⌘N을 누르면 바로 쓸 수 있어요.</p>, (
+        {section('pages', '내 페이지', roots.length ? <ul>{roots.map((d) => page(d, 0))}</ul> : <p className={s.empty}>아직 올리지 않은 글을 두는 곳이에요. ⌘N을 누르면 바로 쓸 수 있고, 발행하면 블로그 글의 알맞은 자리로 옮겨 가요.</p>, (
           <span className={s.tools}>
             <button type="button" aria-label="마크다운이나 노션에서 가져오기" title="마크다운이나 노션에서 가져오기" onClick={on.bring}><Icon name="inbox" size={15} /></button>
             <button type="button" aria-label="새 페이지" title="새 페이지" onClick={() => on.create()}><Icon name="plus" size={15} /></button>
@@ -274,10 +283,6 @@ export default function Sidebar({ pages, editing, index, places, tree, current, 
 
         {repo.length > 0 && section('repo', '저장소 초안', (
           <ul>{repo.map((p) => <li key={p.path}><Row icon="page" label={p.title || p.slug} on={false} dot={busy === p.path} onClick={(to) => on.repo(p.path, to)} onHold={(e) => on.holdRepo(e, p.path)} /></li>)}</ul>
-        ))}
-
-        {section('site', '블로그 화면', (
-          <ul>{SCREENS.map((x) => <li key={x.to}><Row icon="globe" label={x.label} on={current.site === x.to} onClick={(to) => on.site(x.to, to)} onHold={(e) => on.holdSite(e, x.to)} /></li>)}</ul>
         ))}
       </div>
 

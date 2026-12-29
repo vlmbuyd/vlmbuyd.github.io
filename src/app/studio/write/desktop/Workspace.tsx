@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } fro
 import clsx from 'clsx';
 import { keyLabel } from '../editor/keys';
 import { useOwner } from '@/app/maps/github';
+import { CATEGORY_META } from '@/data/site';
 import type { Release, SiteState } from '@/lib/desktop';
 import { deleteDraft, DRAFTS_CHANGED, listDrafts, type Draft } from '../lib/store';
 import { excerptOf, isSaved } from '../lib/drafts';
@@ -30,15 +31,15 @@ import HomePage, { KINDS } from './HomePage';
 import PagePane, { ResumePane } from './PagePane';
 import Stage from './Stage';
 import TabStrip from './TabStrip';
-import { closePane, closeTab, fits, focusPane, nthTab, paneNow, panesOf, pickTab, place, reopen, resize, seek, show, stepTab, tabNow, travel, type Held, type Spot, type View } from './desk';
+import { closeOthers, closePane, closeTab, fits, focusPane, nthTab, paneNow, panesOf, pickTab, place, reopen, resize, seek, stepTab, tabNow, travel, type Held, type Spot, type View } from './desk';
 import { toOf, useDesk, type To } from './useDesk';
 import HomeChat from './HomeChat';
 import { closeChat, dropPage, HOME, loadTalks, openChat, toggleChat, useChat, useChatNews } from './chat';
 import Icon, { type IconName } from './icons';
 import { takeReceived } from './received';
-import { useIndex } from './useIndex';
+import { useIndex, type Published } from './useIndex';
 import { watchVault } from './vault';
-import { EMPTY_TREE, move, readTree, saveTree, toggleClosed, toggleFavorite, type Tree } from './tree';
+import { EMPTY_TREE, move, publish, readTree, reveal, saveTree, toggleClosed, toggleFavorite, type Tree } from './tree';
 import w from '../write.module.css';
 import s from './workspace.module.css';
 
@@ -176,6 +177,30 @@ export default function Workspace({ posts, repoDrafts = [], seriesNext = {}, pla
     return () => clearTimeout(t);
   }, [notice]);
 
+  // 올린 글은 내 페이지에서 나와 블로그 글의 제자리로 들어갑니다. 목록을 다시 받거나 배포를 기다리지 않습니다.
+  const [fresh, setFresh] = useState('');
+  const { put } = index;
+  useEffect(() => {
+    const done = (e: Event) => {
+      const { id, post, gone, first } = (e as CustomEvent<Published>).detail;
+      put(post, gone);
+      const moved = publish(treeRef.current, id, post.path);
+      if (!first && gone === post.path) return setTree(moved);
+      const series = places.find((p) => p.kind === 'series' && p.series === post.series);
+      setTree(reveal(moved, post.category, series?.series));
+      setFresh(post.path);
+      const category = CATEGORY_META[post.category as keyof typeof CATEGORY_META]?.label;
+      setNotice(`올린 글을 블로그 글의 '${[category, series?.label].filter(Boolean).join(', ')}' 자리로 옮겼어요.`);
+    };
+    window.addEventListener('desktop:published', done);
+    return () => window.removeEventListener('desktop:published', done);
+  }, [places, put, setTree]);
+  useEffect(() => {
+    if (!fresh) return;
+    const t = setTimeout(() => setFresh(''), 3000);
+    return () => clearTimeout(t);
+  }, [fresh]);
+
   // 창을 닫을 때는 탭마다 열어 둔 글을 모두 저장한 뒤에 한 번만 답합니다.
   useEffect(() => window.studio.onClose(saveAll), []);
   useEffect(() => window.studio.site.onState(setSeen), []);
@@ -195,7 +220,7 @@ export default function Workspace({ posts, repoDrafts = [], seriesNext = {}, pla
   }, [hidden]);
   const openSite = (to: string, where?: To) => work.open({ kind: 'site', to, at: Date.now() }, where);
   const openDraft = (d: Draft, where?: To) => work.open({ kind: 'page', draft: d.id, ...(d.path ? { path: d.path } : {}) }, where);
-  const goHome = (where?: To) => work.open({ kind: 'home' }, where);
+  const goWrite = (where?: To) => work.open({ kind: 'home' }, where);
   const create = async (preset?: Record<string, string> | URLSearchParams, parent?: string, where?: To) => {
     const d = await work.create(preset && new URLSearchParams(preset), where);
     if (parent) setTree(move(treeRef.current, d.id, parent));
@@ -206,11 +231,10 @@ export default function Workspace({ posts, repoDrafts = [], seriesNext = {}, pla
     await deleteDraft(d.id);
     dropPage(d.id);
     setTree(move({ ...treeRef.current, favorites: treeRef.current.favorites.filter((x) => x !== d.id) }, d.id));
-    // 지운 페이지가 열려 있었으면, 하나뿐인 칸은 홈으로 바꾸고 나머지는 닫습니다.
+    // 지운 페이지가 열려 있었으면 그 칸을 닫고, 되살릴 탭에도 남기지 않습니다.
     change((x) => {
       const p = seek(x, (v) => v.kind === 'page' && v.draft === d.id);
-      if (!p) return x;
-      return tabNow(x).panes.length === 1 && paneNow(x).id === p.id ? show(x, { kind: 'home' }, p.id) : { ...closePane(x, p.id), closed: x.closed };
+      return p ? { ...closePane(x, p.id), closed: x.closed } : x;
     });
   };
   const install = async () => {
@@ -233,11 +257,12 @@ export default function Workspace({ posts, repoDrafts = [], seriesNext = {}, pla
       // 설정이나 발행 창이 떠 있을 때는 그 뒤의 탭을 건드리지 않습니다.
       if (sheetOpen()) return;
       const what = name.slice(4);
-      if (what === 'new') goHome('tab');
+      if (what === 'new') goWrite('tab');
       else if (what === 'reopen') change(reopen);
+      else if (what === 'others') change(closeOthers);
       else if (what === 'next' || what === 'back') change((d) => stepTab(d, what === 'next' ? 1 : -1));
       else if (what !== 'close') change((d) => nthTab(d, Number(what)));
-      // 빈 홈 하나만 남았을 때는 다른 앱처럼 창을 닫습니다.
+      // 빈 탭 하나만 남았을 때는 다른 앱처럼 창을 닫습니다.
       else if (desk.tabs.length === 1 && tabNow(desk).panes.length === 1 && here.kind === 'home') window.close();
       else change((d) => closePane(d, paneNow(d).id));
     } else if (name === 'site-focus') {
@@ -245,7 +270,8 @@ export default function Workspace({ posts, repoDrafts = [], seriesNext = {}, pla
       const p = tabNow(desk).panes.find((x) => x.view.kind === 'site');
       if (p) change((d) => focusPane(d, p.id));
     } else if (name === 'new') void create();
-    else if (name === 'home') goHome();
+    else if (name === 'home') openSite('/');
+    else if (name === 'compose') goWrite();
     else if (name === 'sidebar') toggleSide();
     else if (name === 'theme') toggleTheme();
     else if (name === 'back' || name === 'forward') {
@@ -286,7 +312,7 @@ export default function Workspace({ posts, repoDrafts = [], seriesNext = {}, pla
 
   // 채팅의 이야기 목록에서 그 이야기를 나눈 페이지를 엽니다.
   const openTalk = (key: string) => {
-    if (key === HOME) return goHome();
+    if (key === HOME) return goWrite();
     if (key.startsWith('content/posts/')) return void work.openPost(key);
     const d = drafts.find((x) => x.id === key);
     if (d) openDraft(d);
@@ -303,9 +329,10 @@ export default function Workspace({ posts, repoDrafts = [], seriesNext = {}, pla
   const entries = (): Entry[] => [
     ...pages.concat(editing).sort((a, b) => b.updatedAt - a.updatedAt).map((d): Entry => ({ id: d.id, icon: 'page', title: titleOf(d), hint: d.path ? '고치는 중' : '내 페이지', text: excerptOf(d), run: (to) => openDraft(d, to) })),
     ...KINDS.map((k): Entry => ({ id: `new:${k.label}`, icon: 'plus', title: `새 ${k.label}`, hint: '만들기', run: (to) => void create(k.preset, undefined, to) })),
+    { id: 'write', icon: 'pen', title: '글쓰기', hint: '종류를 골라 새로 쓰기', run: goWrite },
     ...index.items.filter((p) => p.path.startsWith('content/posts/')).map((p): Entry => ({ id: p.path, icon: 'page', title: p.title || p.slug, hint: '블로그 글', text: p.slug, run: (to) => void work.openPost(p.path, to) })),
     { id: 'diary:write', icon: 'plus', title: '일기 쓰기', hint: '생각들', run: (to) => openSite('/diary/?write', to) },
-    ...SCREENS.map((x): Entry => ({ id: x.to, icon: 'globe', title: x.label, hint: '블로그 화면', run: (to) => openSite(x.to, to) })),
+    ...SCREENS.map((x): Entry => ({ id: x.to, icon: x.to === '/' ? 'home' : 'globe', title: x.label, hint: '블로그 화면', run: (to) => openSite(x.to, to) })),
     { id: 'chat', icon: 'chat', title: 'AI와 이야기하기', text: AIS.map((x) => x.name).join(' '), run: openChat },
     { id: 'settings', icon: 'gear', title: '설정', run: () => setSheet('settings') },
     { id: 'import', icon: 'inbox', title: '노션이나 마크다운에서 가져오기', run: () => setSheet('import') },
@@ -322,11 +349,11 @@ export default function Workspace({ posts, repoDrafts = [], seriesNext = {}, pla
 
   const sitePath = pathOf(seen?.url);
   const named = (view: View): { label: string; icon: IconName } => {
-    if (view.kind === 'home') return { label: '홈', icon: 'home' };
+    if (view.kind === 'home') return { label: '글쓰기', icon: 'pen' };
     if (view.kind === 'site') {
       const path = sitePath || view.to.split('?')[0];
       const post = /^\/posts\/([^/]+)\/$/.exec(path)?.[1];
-      return { label: SCREENS.find((x) => x.to === path)?.label ?? index.items.find((p) => p.slug === post)?.title ?? (seen?.title.split(/ [|:] /)[0] || '블로그'), icon: 'globe' };
+      return { label: SCREENS.find((x) => x.to === path)?.label ?? index.items.find((p) => p.slug === post)?.title ?? (seen?.title.split(/ [|:] /)[0] || '블로그'), icon: path === '/' ? 'home' : 'globe' };
     }
     const d = view.kind === 'page' ? drafts.find((x) => x.id === view.draft) : undefined;
     const p = view.path ? index.items.find((x) => x.path === view.path) : undefined;
@@ -365,14 +392,14 @@ export default function Workspace({ posts, repoDrafts = [], seriesNext = {}, pla
     <div ref={root} className={clsx(s.space, hidden && s.wideOpen, slid && s.sliding)}>
       {!hidden && (
         <Sidebar
-          pages={pages} editing={editing} index={index.items} places={places} tree={tree} busy={busy} release={release}
+          pages={pages} editing={editing} index={index.items} places={places} tree={tree} fresh={fresh} busy={busy} release={release}
           current={{ id: here.kind === 'page' ? here.draft : undefined, path: 'path' in here ? here.path : undefined, site: onSite ? sitePath || here.to : undefined, home: here.kind === 'home' }}
           update={update}
           status={{ github, ai: helper, name: label, ok: ready, list: index.message, loading: index.busy }}
           on={{
             hide: toggleSide,
             update: () => void install(),
-            home: goHome,
+            write: goWrite,
             search: () => setSheet('search'),
             create: (preset, parent, to) => void create(preset, parent, to),
             draft: openDraft,
@@ -404,7 +431,7 @@ export default function Workspace({ posts, repoDrafts = [], seriesNext = {}, pla
           onHold={(e, tab) => carry({ tab })(e)}
           onPick={(tab) => change((d) => pickTab(d, tab))}
           onClose={(tab) => change((d) => closeTab(d, tab))}
-          onNew={() => goHome('tab')}
+          onNew={() => goWrite('tab')}
           onSide={hidden ? toggleSide : undefined}
         />
         {work.error && <p className={clsx(w.callout, w.bad, s.error)} role="alert">{work.error}</p>}
@@ -423,7 +450,7 @@ export default function Workspace({ posts, repoDrafts = [], seriesNext = {}, pla
           {({ id, view }, shown, active) => {
             const inside = { pane: id };
             if (view.kind === 'site') return <SiteView path={view} shown={shown} active={active} covered={!!sheet || !!held || (chat.open && active)} onBack={closeChat} />;
-            if (view.kind === 'page') return <PagePane key={view.draft} id={view.draft} places={places} posts={posts} active={active} onOpen={(d) => openDraft(d, inside)} onHome={() => goHome(inside)} onGone={() => (view.path ? void work.openPost(view.path, inside, true) : goHome(inside))} />;
+            if (view.kind === 'page') return <PagePane key={view.draft} id={view.draft} places={places} posts={posts} active={active} onOpen={(d) => openDraft(d, inside)} onHome={() => goWrite(inside)} onGone={() => (view.path ? void work.openPost(view.path, inside, true) : goWrite(inside))} />;
             if (view.kind === 'resume') return <ResumePane key={view.path} path={view.path} busy={!!busy} onOpen={(d) => openDraft(d, inside)} onFresh={() => void work.openPost(view.path, inside, true)} />;
             return (
               <HomePage

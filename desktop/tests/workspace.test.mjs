@@ -8,7 +8,7 @@ import path from 'node:path';
 import vault from '../vault.cjs';
 import update from '../update.cjs';
 import dock from '../dock.cjs';
-import { EMPTY_TREE, grow, inside, move, toggleFavorite } from '../../src/app/studio/write/desktop/tree.ts';
+import { EMPTY_TREE, grow, inside, move, publish, reveal, toggleClosed, toggleFavorite } from '../../src/app/studio/write/desktop/tree.ts';
 import { planImport } from '../../src/app/studio/write/desktop/importPages.ts';
 import { search } from '../../src/app/studio/write/desktop/search.ts';
 import { assistPrompt, parseAssist } from '../../src/app/studio/write/lib/assist.ts';
@@ -28,6 +28,17 @@ test('페이지를 다른 페이지 안에 넣고, 자기 안으로는 옮기지
   assert.deepEqual(grow(pages.slice(0, 2), loop).map((p) => p.id).sort(), ['a', 'b']);
   tree = toggleFavorite(tree, 'c');
   assert.deepEqual(toggleFavorite(tree, 'c').favorites, []);
+});
+
+test('페이지를 올리면 즐겨찾기는 올라간 글을 가리키고, 안의 페이지는 한 단계 바깥에 남는다', () => {
+  const tree = toggleFavorite(move(move(move(EMPTY_TREE, 'b', 'a'), 'c', 'b'), 'x', 'a'), 'b');
+  const after = publish(tree, 'b', 'content/posts/article/b.md');
+  assert.deepEqual(after.parent, { c: 'a', x: 'a' });
+  assert.deepEqual(after.favorites, ['content/posts/article/b.md']);
+  assert.deepEqual(publish(after, 'a', 'content/posts/article/a.md').parent, {});
+  // 접어 둔 묶음도 그 글이 놓인 자리까지 펼칩니다.
+  const shut = toggleClosed(tree, 's:blog');
+  assert.deepEqual(reveal(shut, 'article', 'js').closed, ['open:article', 'open:series:js']);
 });
 
 test('노션에서 내보낸 폴더의 제목, 하위 페이지, 그림을 옮긴다', () => {

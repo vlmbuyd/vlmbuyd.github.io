@@ -80,6 +80,7 @@ import { emptyDoc, hasGuides, templateFor } from './lib/templates';
 import { DOODLES } from '@/lib/doodles';
 import { knownPosts } from './desktop/useIndex';
 import type { PostIndex } from './Writer';
+import type { Published } from './desktop/useIndex';
 import { keptPages } from './desktop/tree';
 import { startersFor } from './lib/starters';
 import { cachedSkill, lint, modeFor, type Finding, type Mode, type Skill } from './lib/skill';
@@ -896,6 +897,7 @@ export default function Edit({
     publishing.current = true;
     await flush();
     const before = draft.current.published;
+    const gone = draft.current.path ?? draft.current.repoDraft;
     const metaAtStart = metaRef.current;
     const docAtStart = ed.state.doc;
     const m = { ...metaRef.current };
@@ -929,6 +931,10 @@ export default function Edit({
       slugManual.current = true;
       if (desktop) keepTalk(r.path);
       await putDraft(draft.current);
+      if (desktop) {
+        const post: PostIndex = { path: r.path.normalize('NFC'), sha, slug: slugRef.current, title: live.title, category: live.category, date: live.date ?? '', series: seriesOf(live.extra).series };
+        window.dispatchEvent(new CustomEvent<Published>('desktop:published', { detail: { id: draft.current.id, post, gone, first } }));
+      }
       if (!stillSame) await flush();
       await addSnapshot({ draftId: draft.current.id, at: Date.now(), label: '발행', frontMatter: parts.frontMatter, body: parts.body });
       setSave({ kind: 'saved', at: Date.now() });

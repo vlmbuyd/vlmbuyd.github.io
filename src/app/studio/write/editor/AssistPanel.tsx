@@ -186,7 +186,7 @@ function TurnView({ t, p, last }: { t: AssistTurn; p?: Props; last?: boolean }) 
   );
 }
 
-const nameOf = (t: Thread) => (t.key === HOME || t.of === HOME ? '홈에서 나눈 이야기' : t.title || '제목 없는 페이지');
+const nameOf = (t: Thread) => (t.key === HOME || t.of === HOME ? '글쓰기에서 나눈 이야기' : t.title || '제목 없는 페이지');
 const when = (at: number) => new Date(at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const openPage = (key: string) => window.dispatchEvent(new CustomEvent('desktop:open-page', { detail: key }));
 
@@ -226,7 +226,7 @@ function Threads({ current, view, setView }: { current: string; view: string; se
       <div className={s.threadHead}>
         <b>{nameOf(t)}</b>
         <span>
-          <button type="button" className={s.ghost} onClick={resume}>{t.of === current ? '이어서 이야기하기' : home ? '홈에서 이어 하기' : '페이지를 열고 이어 하기'}</button>
+          <button type="button" className={s.ghost} onClick={resume}>{t.of === current ? '이어서 이야기하기' : home ? '글쓰기에서 이어 하기' : '페이지를 열고 이어 하기'}</button>
           <button type="button" className={s.linkBtn} onClick={() => confirm('이 이야기를 지울까요? 글은 지워지지 않아요.') && (dropTalk(t.key), setView('list'))}>지우기</button>
         </span>
       </div>

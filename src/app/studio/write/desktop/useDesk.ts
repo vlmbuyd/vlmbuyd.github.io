@@ -5,15 +5,15 @@ import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } fr
 import { newDraft, postDraft, repoDraftOf, type SeriesNext } from '../lib/begin';
 import { isSaved } from '../lib/drafts';
 import { askPersist, listDrafts, type Draft } from '../lib/store';
-import { addTab, fits, focusPane, load, paneNow, place, same, seek, show, start, tabWith, type Desk, type Spot, type View } from './desk';
+import { addTab, fits, focusPane, load, paneNow, place, same, seek, show, stack, start, tabWith, type Desk, type Spot, type View } from './desk';
 
 const KEY = 'desktop:tabs';
 /** 탭이 없던 0.9 까지 마지막에 쓰던 페이지를 적어 둔 자리 */
 const LAST = 'desktop:last';
 
-/** 어디에 열지. 적지 않으면 지금 칸입니다. */
+/** 어디에 열지. 적지 않으면 새 탭으로 옆에 쌓습니다. */
 export type To = 'tab' | 'side' | { pane: string } | Spot;
-/** 노션처럼 ⌘ 를 누르거나 가운데 단추로 누르면 새 탭, ⌥ 를 누르면 오른쪽에 나란히 */
+/** ⌘ 를 누르거나 가운데 단추로 누르면 빈 칸에서도 새 탭, ⌥ 를 누르면 오른쪽에 나란히 */
 export const toOf = (e: Pick<MouseEvent | KeyboardEvent, 'metaKey' | 'ctrlKey' | 'altKey'> & { button?: number }): To | undefined =>
   e.metaKey || e.ctrlKey || e.button === 1 ? 'tab' : e.altKey ? 'side' : undefined;
 
@@ -28,7 +28,8 @@ function first(): Desk {
 }
 
 /** 이미 열려 있으면 그리로 가고, 아니면 부탁한 자리에 엽니다. 같은 글을 두 곳에서 고치면 내용이 섞입니다. */
-export function land(d: Desk, view: View, to: To): Desk {
+export function land(d: Desk, view: View, to?: To, from?: string): Desk {
+  if (!to) return stack(d, view, from);
   const spot: Spot | null = to === 'side' ? { pane: paneNow(d).id, side: 'right' } : typeof to === 'object' && ('side' in to || 'strip' in to) ? to : null;
   const there = view.kind === 'home' ? undefined : seek(d, (v) => same(v, view));
   if (there) {
@@ -59,26 +60,33 @@ export function useDesk(seriesNext: Record<string, SeriesNext>) {
   }, [desk]);
   useEffect(() => void askPersist(), []);
 
-  // 한 칸에서 잇달아 누르면 마지막에 누른 글만 엽니다.
+  // 한 칸에서 잇달아 누르면 마지막에 누른 글만 엽니다. 탭으로 여는 글은 모두 열되, 늦게 받은 글이 화면을 뺏지 않습니다.
   const turns = useRef(new Map<string, number>());
   /** 글을 받는 동안 다른 탭으로 옮겨 가도 누른 칸에서 열리게, 누른 순간의 칸을 잡아 둡니다. */
   const aim = useCallback((to?: To) => {
-    const at: To = to ?? { pane: paneNow(now.current).id };
-    const slot = typeof at === 'object' && 'pane' in at && !('side' in at) ? at.pane : '';
+    const slot = typeof to === 'object' && 'pane' in to && !('side' in to) ? to.pane : '';
     const turn = (turns.current.get(slot) ?? 0) + 1;
-    if (slot) turns.current.set(slot, turn);
+    turns.current.set(slot, turn);
+    const from = paneNow(now.current).id;
     setError('');
     return (view: View) => {
-      if (!slot || turns.current.get(slot) === turn) change((d) => land(d, view, at));
+      const late = turns.current.get(slot) !== turn;
+      if (!late) change((d) => land(d, view, to, from));
+      else if (!slot) change((d) => ({ ...land(d, view, to), on: d.on }));
     };
   }, [change]);
+  // 받는 동안 한 번 더 눌러도 같은 글을 두 번 받지 않습니다.
+  const going = useRef(new Set<string>());
   const fetching = useCallback(async (path: string, get: () => Promise<Draft>) => {
+    if (going.current.has(path)) return;
+    going.current.add(path);
     setBusy(path);
     try {
       return await get();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
+      going.current.delete(path);
       setBusy((b) => (b === path ? '' : b));
     }
   }, []);

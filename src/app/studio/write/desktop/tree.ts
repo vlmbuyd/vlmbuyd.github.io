@@ -41,6 +41,19 @@ export function move(tree: Tree, id: string, to?: string): Tree {
   return { ...tree, parent, closed: tree.closed.filter((x) => x !== to) };
 }
 
+/** 페이지를 올리면 블로그 글이 됩니다. 즐겨찾기는 올라간 글을 가리키게 하고, 안에 두었던 페이지는 한 단계 바깥에 남깁니다. */
+export function publish(tree: Tree, id: string, path: string): Tree {
+  const { [id]: up, ...rest } = tree.parent;
+  const parent = Object.fromEntries(Object.entries(rest).flatMap(([page, at]) => (at !== id ? [[page, at]] : up ? [[page, up]] : [])));
+  return { ...tree, parent, favorites: [...new Set(tree.favorites.map((x) => (x === id ? path : x)))] };
+}
+
+/** 그 글이 놓인 묶음까지 펼칩니다. */
+export function reveal(tree: Tree, category: string, series?: string): Tree {
+  const open = [`open:${category}`, ...(series ? [`open:series:${series}`] : [])];
+  return { ...tree, closed: [...new Set([...tree.closed.filter((x) => x !== 's:blog'), ...open])] };
+}
+
 const flip = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 export const toggleClosed = (tree: Tree, id: string): Tree => ({ ...tree, closed: flip(tree.closed, id) });
 export const toggleFavorite = (tree: Tree, id: string): Tree => ({ ...tree, favorites: flip(tree.favorites, id) });

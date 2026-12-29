@@ -1,19 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addTab, closePane, closeTab, fits, focusPane, load, nthTab, paneNow, pickTab, place, reopen, resize, show, start, stepTab, tabNow, travel } from '../../src/app/studio/write/desktop/desk.ts';
+import { addTab, closeOthers, closePane, closeTab, fits, focusPane, load, nthTab, paneNow, pickTab, place, reopen, resize, show, stack, start, stepTab, tabNow, travel } from '../../src/app/studio/write/desktop/desk.ts';
 
 const page = (draft, path) => ({ kind: 'page', draft, ...(path ? { path } : {}) });
 /** 탭은 띄어쓰기로, 나란히 놓인 칸은 | 로. 지금 탭에는 *, 커서가 있는 칸에는 ' */
-const draw = (d) => d.tabs.map((t) => (t.id === d.on ? '*' : '') + t.panes.map((p) => (p.view.draft ?? p.view.path ?? p.view.to ?? '홈') + (p.id === t.on ? "'" : '')).join('|')).join(' ');
+const draw = (d) => d.tabs.map((t) => (t.id === d.on ? '*' : '') + t.panes.map((p) => (p.view.draft ?? p.view.path ?? p.view.to ?? '빈') + (p.id === t.on ? "'" : '')).join('|')).join(' ');
 const paneOf = (d, name) => d.tabs.flatMap((t) => t.panes).find((p) => p.view.draft === name).id;
 const tabOf = (d, name) => d.tabs.find((t) => t.panes.some((p) => p.view.draft === name)).id;
 const three = () => addTab(addTab(start(page('a')), page('b')), page('c'));
 
-test('사이드바에서 고르면 지금 칸이 바뀌고, 새 탭은 지금 탭 오른쪽에 생긴다', () => {
+test('고를 때마다 새 탭으로 옆에 쌓이고, 이미 열린 것은 그 탭으로 간다', () => {
+  let d = stack(start(), page('a'));
+  assert.equal(draw(d), "*a'", '빈 탭에서는 그 자리에 엽니다.');
+  d = stack(stack(d, page('b')), page('c'));
+  assert.equal(draw(d), "a' b' *c'");
+  d = stack(d, page('a'));
+  assert.equal(draw(d), "*a' b' c'");
+  // 앞쪽 탭을 보다가 열어도 맨 오른쪽에 쌓입니다.
+  assert.equal(draw(stack(d, page('e'))), "a' b' c' *e'");
+  // 블로그 화면은 하나뿐이라 그 탭의 주소만 바뀝니다.
+  d = stack(stack(d, { kind: 'site', to: '/' }), page('a'));
+  assert.equal(draw(stack(d, { kind: 'site', to: '/shelf/' })), "a' b' c' */shelf/'");
+  // 글쓰기 화면도 있으면 그리로 갑니다.
+  d = pickTab(addTab(d), d.tabs[0].id);
+  assert.equal(draw(stack(d, { kind: 'home' })), "a' b' c' /' *빈'");
+  assert.equal(draw(stack(d, page('e'))), "a' b' c' /' 빈' *e'");
+  // 글을 받는 동안 다른 탭으로 옮겨 가도, 누른 빈 칸에 엽니다.
+  assert.equal(draw(stack(d, page('e'), d.tabs.at(-1).panes[0].id)), "a' b' c' /' *e'");
+});
+
+test('칸을 짚어 열면 그 칸이 바뀐다', () => {
   let d = show(start(), page('a'));
   assert.equal(draw(d), "*a'");
   d = pickTab(addTab(d, page('b')), d.on);
-  assert.equal(draw(addTab(d, page('c'))), "a' *c' b'");
+  assert.equal(draw(d), "*a' b'");
   // 부탁한 칸이 그 사이 닫혔으면 지금 칸에 엽니다.
   assert.equal(draw(show(d, page('z'), 'gone')), "*z' b'");
 });
@@ -75,9 +95,13 @@ test('칸을 닫으면 옆 칸으로, 탭을 닫으면 옆 탭으로 가고, 닫
   assert.equal(draw(reopen(d)), "*a' b' c'");
   // 그 사이 다른 곳에서 연 페이지는 두 번 열지 않습니다.
   assert.equal(draw(reopen(show(d, page('a')))), "a' c' *x'");
-  // 마지막 탭을 닫으면 홈이 남습니다.
+  // 다른 탭을 한꺼번에 닫아도 왼쪽부터 하나씩 되살립니다.
+  const only = closeOthers(nthTab(three(), 2));
+  assert.equal(draw(only), "*b'");
+  assert.equal(draw(reopen(reopen(only))), "a' b' *c'");
+  // 마지막 탭을 닫으면 빈 탭이 남습니다.
   const one = start(page('a'));
-  assert.equal(draw(closeTab(one, one.on)), "*홈'");
+  assert.equal(draw(closeTab(one, one.on)), "*빈'");
   assert.equal(draw(reopen(closeTab(one, one.on))), "*a'");
 });
 

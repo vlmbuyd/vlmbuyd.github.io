@@ -3,6 +3,7 @@
  * 그리는 일은 Workspace.tsx 와 TabStrip.tsx 가 하고, 여기서는 어디에 무엇이 열려 있는지만 다룹니다.
  */
 export type View =
+  /** 글쓰기 화면. 아무것도 열지 않은 새 탭이기도 합니다. */
   | { kind: 'home' }
   | { kind: 'page'; draft: string; path?: string }
   /** 올라간 글을 고치던 내용이 있어, 이어 쓸지 묻는 화면 */
@@ -81,10 +82,21 @@ export function show(d: Desk, view: View, paneId?: string): Desk {
   const tab = tabWith(d, target.id)!;
   return swap(d, { ...tab, panes: tab.panes.map((p) => (p.id === target.id ? moved(p, view) : p)) });
 }
-/** 새 탭. 자리를 적지 않으면 지금 탭 바로 오른쪽에 놓습니다. */
-export function addTab(d: Desk, view: View = HOME, at = d.tabs.findIndex((t) => t.id === d.on) + 1): Desk {
+/** 새 탭. 자리를 적지 않으면 맨 오른쪽에 쌓습니다. */
+export function addTab(d: Desk, view: View = HOME, at = d.tabs.length): Desk {
   const tab = tabOf([pane(view)]);
   return { ...d, tabs: put(d.tabs, at, tab), on: tab.id };
+}
+
+/**
+ * 이미 열려 있으면 그리로 가고, 아니면 새 탭으로 옆에 쌓습니다. 보던 글을 다른 글로 바꾸지 않습니다.
+ * 아무것도 열지 않은 칸(from)에서 골랐을 때만 그 칸에 엽니다.
+ */
+export function stack(d: Desk, view: View, from = paneNow(d).id): Desk {
+  const there = view.kind === 'home' ? d.tabs.find((t) => t.panes.length === 1 && t.panes[0].view.kind === 'home')?.panes[0] : seek(d, (v) => same(v, view));
+  if (there) return focusPane(there.view.kind === 'page' ? d : show(d, view, there.id), there.id);
+  const blank = panesOf(d).find((p) => p.id === from && p.view.kind === 'home');
+  return blank && view.kind !== 'home' ? focusPane(show(d, view, blank.id), blank.id) : addTab(d, view);
 }
 
 /** 칸들을 지금 자리에서 뗍니다. 비게 된 탭은 닫은 탭으로 남기지 않고 없앱니다. */
@@ -149,6 +161,8 @@ export function closeTab(d: Desk, tab: string): Desk {
   if (!tabs.length) return { ...start(), closed };
   return { tabs, on: d.on === tab ? tabs[Math.min(at, tabs.length - 1)].id : d.on, closed };
 }
+/** 지금 탭만 남깁니다. 닫은 탭은 하나씩 되살릴 수 있습니다. */
+export const closeOthers = (d: Desk): Desk => d.tabs.filter((t) => t.id !== d.on).reduceRight((x, t) => closeTab(x, t.id), d);
 /** 칸을 닫습니다. 그 탭의 마지막 칸이면 탭을 닫습니다. */
 export function closePane(d: Desk, paneId: string): Desk {
   const tab = tabWith(d, paneId);
@@ -169,7 +183,7 @@ export function reopen(d: Desk): Desk {
   const fresh = panes.map((p) => ({ ...p, id: id() }));
   const at = panes.findIndex((p) => p.id === back.tab.on);
   const tab = tabOf(even(fresh), fresh[Math.max(0, at)].id);
-  // 빈 홈만 남아 있었으면 그 자리에 엽니다.
+  // 빈 탭만 남아 있었으면 그 자리에 엽니다.
   const empty = d.tabs.length === 1 && d.tabs[0].panes.every((p) => p.view.kind === 'home');
   return { ...rest, tabs: empty ? [tab] : put(d.tabs, Math.min(back.at, d.tabs.length), tab), on: tab.id };
 }

@@ -58,9 +58,11 @@ export default function TabStrip({ desk, named, holding, fits, onDrop, onHold, o
     const last = tabs.at(-1)!;
     return { strip: index, left: tabs[index] ? tabs[index].offsetLeft - 2 : last.offsetLeft + last.offsetWidth + 1 };
   };
-  // 고른 탭이 가려져 있으면 보이는 데까지 넘깁니다.
+  // 고른 탭이 가려져 있으면 닫는 단추까지 보이게 넘깁니다. 탭이 미끄러지는 중이라 화면이 아니라 놓일 자리로 셉니다.
   useLayoutEffect(() => {
-    strip.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const row = strip.current;
+    const tab = row?.querySelector<HTMLElement>(`[data-tab="${desk.on}"]`);
+    if (row && tab) row.scrollLeft = Math.min(tab.offsetLeft, Math.max(row.scrollLeft, tab.offsetLeft + tab.offsetWidth - row.clientWidth));
   }, [desk.on, desk.tabs.length, strip]);
 
   return (
@@ -85,7 +87,7 @@ export default function TabStrip({ desk, named, holding, fits, onDrop, onHold, o
     >
       {/* 창을 옮기는 자리(app-region: drag)는 문서에서 뒤에 있는 것이 이깁니다. 단추가 탭 줄보다 앞에 있으면 눌러도 창만 움직입니다. */}
       {onSide && <button type="button" id="show-sidebar" className={clsx(s.icon, s.show)} aria-label="사이드바 보이기" title={`사이드바 보이기 ${keyLabel('⌘\\')}`} onClick={onSide}><Icon name="sidebar" /></button>}
-      <div ref={strip} className={s.tabs} role="tablist" aria-label="탭">
+      <div ref={strip} className={s.tabs} role="tablist" aria-label="탭" onWheel={(e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }}>
         {desk.tabs.map((t) => {
           const { label, icon } = named(t.panes.find((p) => p.id === t.on)!.view);
           const names = t.panes.map((p) => named(p.view).label).join(', ');

@@ -12,11 +12,12 @@ const sections: Section[] = [
     title: '페이지와 창',
     rows: [
       ['⌘N', '빈 페이지를 바로 열어요.'],
-      ['⌘K', '페이지와 블로그 글, 할 일을 찾아서 열어요. ⌘Enter 를 누르면 새 탭에서 열려요.'],
+      ['⌘K', '페이지와 블로그 글, 할 일을 찾아서 열어요.'],
       ['끌어다 놓기', '사이드바의 글이나 탭을 글의 왼쪽, 오른쪽에 놓으면 나란히 보여요. 탭 줄에 놓으면 새 탭이 돼요.'],
-      ['⌘ + 클릭', '새 탭에서 열어요. ⌥ 를 누르고 클릭하면 오른쪽에 나란히 열려요.'],
-      ['⌘T', '새 탭을 열어요.'],
-      ['⌘W', '커서가 있는 칸이나 탭을 닫아요. ⌘⇧T 를 누르면 되살아나요.'],
+      ['글을 누르기', '새 탭으로 옆에 쌓여요. 이미 열린 글이면 그 탭으로 가요.'],
+      ['⌥ + 클릭', '보던 글 오른쪽에 나란히 열어요.'],
+      ['⌘T', '글쓰기 화면을 새 탭으로 열어요.'],
+      ['⌘W', '커서가 있는 칸이나 탭을 닫아요. ⌘⇧T 를 누르면 되살아나요. ⌘⌥W 는 지금 탭만 두고 모두 닫아요.'],
       ['⌃Tab', '다음 탭으로 가요. ⌃⇧Tab 은 이전 탭, ⌘1 부터 ⌘9 는 그 자리의 탭이에요.'],
       ['⌘\\', '사이드바를 접고 펼쳐요.'],
       ['⌘[ / ⌘]', '이 칸에서 앞서 보던 글로 돌아가고, 다시 앞으로 가요.'],
@@ -166,7 +167,7 @@ export default function ShortcutHelp() {
     const close = dialog?.querySelector('button');
     if (!field || !close) return;
     const previous = document.activeElement;
-    const target = previous instanceof HTMLElement && previous !== document.body ? previous : document.getElementById('editor-more');
+    const target = previous instanceof HTMLElement && previous !== document.body ? previous : [...document.querySelectorAll<HTMLElement>('#editor-more')].find((el) => el.getClientRects().length);
     // 휴대폰에서 내용이 가려지지 않도록 검색을 누르기 전까지 키보드를 열지 않습니다.
     if (window.matchMedia('(pointer: coarse)').matches) close.focus();
     else field.focus();

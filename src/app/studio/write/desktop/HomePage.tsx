@@ -1,6 +1,6 @@
 'use client';
 
-/** 새 탭과 홈의 첫 화면. 쓸 글의 종류를 고르고, 쓰던 페이지를 이어서 엽니다. */
+/** 글쓰기 화면이자 새 탭의 첫 화면. 쓸 글의 종류를 고르고, 쓰던 페이지를 이어서 엽니다. */
 import type { MouseEvent } from 'react';
 import Doodle from '@/components/Doodle';
 import type { useOwner } from '@/app/maps/github';

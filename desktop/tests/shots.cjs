@@ -38,7 +38,13 @@ app.whenReady().then(() => {
 app.once('browser-window-created', (_, win) => {
   win.setContentSize(1360, 873);
   const wc = win.webContents;
-  const js = (expr) => wc.executeJavaScript(expr, true);
+  // 여는 글마다 탭이 쌓이고 가려진 탭의 편집기도 문서에 남아 있어서, 지금 보이는 탭에서만 찾습니다.
+  const FRONT = `globalThis.front ??= {
+    querySelectorAll: (s) => [...document.querySelectorAll(s)].filter((el) => !el.closest('[data-box][hidden]')),
+    querySelector: (s) => front.querySelectorAll(s)[0] ?? null,
+    getElementById: (id) => front.querySelector('#' + CSS.escape(id)),
+  };`;
+  const js = (expr) => wc.executeJavaScript(FRONT + expr.replace(/\bdocument\.(querySelectorAll|querySelector|getElementById)\(/g, 'front.$1('), true);
   const wait = async (expr) => {
     for (const end = Date.now() + 12_000; Date.now() < end; await delay(80)) if (await js(`Boolean(${expr})`)) return;
     throw new Error(`기다리다 멈췄습니다: ${expr}`);

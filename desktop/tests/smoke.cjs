@@ -43,7 +43,13 @@ app.whenReady().then(() => {
 app.once('browser-window-created', (_, win) => {
   const wc = win.webContents;
   wc.on('console-message', (d) => d.level === 'error' && console.log('콘솔:', d.message.slice(0, 300)));
-  const js = (expr) => wc.executeJavaScript(expr, true);
+  // 여는 글마다 탭이 쌓이고 가려진 탭의 편집기도 문서에 남아 있어서, 지금 보이는 탭에서만 찾습니다.
+  const FRONT = `globalThis.front ??= {
+    querySelectorAll: (s) => [...document.querySelectorAll(s)].filter((el) => !el.closest('[data-box][hidden]')),
+    querySelector: (s) => front.querySelectorAll(s)[0] ?? null,
+    getElementById: (id) => front.querySelector('#' + CSS.escape(id)),
+  };`;
+  const js = (expr) => wc.executeJavaScript(FRONT + expr.replace(/\bdocument\.(querySelectorAll|querySelector|getElementById)\(/g, 'front.$1('), true);
   const until = async (what, test, ms = 9_000) => {
     for (const end = Date.now() + ms; Date.now() < end; await delay(80)) if (await test()) return;
     await shot('failed');
@@ -72,6 +78,15 @@ app.once('browser-window-created', (_, win) => {
     fs.writeFileSync(path.join(process.env.STUDIO_CAPTURE, `${name}.png`), (await wc.capturePage()).toPNG());
   };
   const step = (text) => console.log('통과', text);
+  /** 찾아서 열기로 블로그 화면을 엽니다. */
+  const visit = async (name) => {
+    command('search');
+    await wait(`document.getElementById('quick-open')`);
+    await fill('quick-open', name);
+    const find = `[...document.querySelectorAll('#quick-list li')].find((b) => b.innerText.includes(${JSON.stringify(name)}) && b.innerText.includes('블로그 화면'))`;
+    await wait(find);
+    await js(`${find}.click()`);
+  };
 
   /* 노션처럼 쓰는 도구들과 종류별 틀. 편집기 안쪽 상태는 화면의 단추로 바꾸고 마크다운과 화면으로 확인합니다. */
   const ed = `document.querySelector('.ProseMirror').editor`;
@@ -100,7 +115,7 @@ app.once('browser-window-created', (_, win) => {
   const body = () => js(`document.querySelector('.ProseMirror').innerText`);
 
   const kind = async (name) => {
-    command('home');
+    command('compose');
     const find = `[...document.querySelectorAll('button')].find(b => b.querySelector('b')?.innerText === ${JSON.stringify(name)})`;
     await wait(find);
     await js(`${find}.click()`);
@@ -437,7 +452,7 @@ app.once('browser-window-created', (_, win) => {
       await click('aside form button[type="submit"]');
       await sees('TEST-PARTIAL');
       await shot('streaming');
-      command('home');
+      command('compose');
       await sees('무엇을 쓸까요');
       await wait(`document.querySelector('[data-chat]') && document.querySelector('[data-chip="list"]')`);
       await shot('chat-home');
@@ -453,7 +468,7 @@ app.once('browser-window-created', (_, win) => {
       await button('페이지를 열고 이어 하기', '[data-chat]');
       await wait(`document.getElementById('title-input')?.value === 'TEST-NEW-TITLE' && document.querySelector('[data-chat]').innerText.includes('HOLD-ANSWER')`);
       assert.equal(await js(`document.getElementById('open-chat') && document.getElementById('open-chat').dataset.news || ''`), '');
-      await button('본문에 표시하기', '[data-chat]');
+      // 글이 탭에 열려 있었으므로, 다른 화면을 보는 동안 온 답도 본문에 이미 표시되어 있습니다.
       await wait(`document.querySelector('.ProseMirror .rv-ins')?.innerText.includes('TEST-LATER')`);
       step('답을 기다리다 다른 화면으로 가도 이어지기, 이야기 목록');
 
@@ -549,7 +564,7 @@ app.once('browser-window-created', (_, win) => {
       assert.equal(await js(`document.querySelectorAll('nav [title="TEST-FROM-MCP"]').length`), 1);
       step('다른 AI 프로그램에서 글을 읽고 새 초안 보내기');
 
-      command('home');
+      command('compose');
       await sees('무엇을 쓸까요');
       command('chat');
       await wait(`document.activeElement?.id === 'assist-ask'`);
@@ -581,6 +596,29 @@ app.once('browser-window-created', (_, win) => {
 
       await tools();
 
+      // 새 글을 올리면 내 페이지에서 나와 블로그 글의 제자리로 바로 들어갑니다.
+      await kind('개발 글');
+      await click('#template-clear');
+      await fill('title-input', 'TEST-PUBLISHED');
+      await fill('desc-input', '내 페이지에서 블로그 글로 옮겨 가는 글');
+      await type('올리면 제자리로 갑니다.');
+      const mine = `[...document.querySelectorAll('nav section')].find((x) => x.querySelector('header')?.innerText.includes('내 페이지'))`;
+      await wait(`${mine}?.innerText.includes('TEST-PUBLISHED')`);
+      await click('#editor-publish');
+      await delay(400);
+      await shot('publish-new');
+      await click('#publish-confirm:not([disabled])');
+      await until('새 글 커밋', () => repo.commits.length === 1);
+      const fresh = [...repo.files.keys()].find((n) => n.startsWith('content/posts/article/') && repo.blobs.get(repo.files.get(n))?.toString().includes('올리면 제자리로 갑니다.'));
+      assert(fresh, '개발 글의 자리에 파일이 생깁니다.');
+      await wait(`document.querySelector('nav [data-fresh] [title="TEST-PUBLISHED"][aria-current="page"]')`);
+      assert.equal(await js(`${mine}.innerText.includes('TEST-PUBLISHED')`), false);
+      await delay(700);
+      assert(await js(`(() => { const r = document.querySelector('nav [title="TEST-PUBLISHED"]').getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; })()`), '새 자리가 보이는 데까지 넘깁니다.');
+      await shot('published-place');
+      repo.commits.length = 0;
+      step('새 글을 올리면 블로그 글의 제자리로');
+
       // 올라간 글을 고쳐 확인 창 없이 바로 올립니다.
       const target = [...repo.files.keys()].find((n) => /^content\/posts\/article\/.+\.md$/.test(n) && !path.basename(n).startsWith('_'));
       command('write', `?open=${encodeURIComponent(target)}`);
@@ -604,20 +642,22 @@ app.once('browser-window-created', (_, win) => {
       assert(repo.seen.some((r) => r.auth === `Bearer ${TOKEN}`) && !repo.seen.some((r) => r.auth?.includes('desktop-session')));
       step('고친 글을 바로 발행하고 배포까지 확인');
 
-      await click('nav [title="생각들"]');
+      await visit('생각들');
       let site;
       await until('블로그 화면', () => (site = webContents.getAllWebContents().find((c) => c.getURL().startsWith('https://vlmbuyd.github.io/diary'))));
       await until('블로그 화면 그리기', () => site.executeJavaScript(`document.readyState === 'complete' && localStorage.getItem('site-editor:github-token') === 'desktop-session'`).catch(() => false));
       const covered = `document.querySelector('[data-chat]') && document.querySelector('section[aria-label="블로그 화면"] > div').style.backgroundImage.startsWith('url("data:image/jpeg')`;
       command('chat');
       await wait(covered);
-      assert.equal(win.contentView.children.some((v) => v.webContents === site), false);
+      await until('블로그 화면을 사진으로 바꾸기', () => !win.contentView.children.some((v) => v.webContents === site));
       await wait(`document.querySelector('[data-chip="screen"]')?.innerText.includes('생각들')`);
       await shot('chat-diary');
       await click('[aria-label="채팅창 닫기"]');
       await until('블로그 화면이 돌아오기', () => win.contentView.children.some((v) => v.webContents === site));
       await delay(300);
       await shot('site-bar');
+      const edge = await js(`(() => { const r = document.querySelector('[role="tablist"]').getBoundingClientRect(); const x = document.querySelector('[role="tab"][aria-selected="true"]').nextElementSibling.getBoundingClientRect(); return [x.left >= r.left, x.right <= r.right + 1]; })()`);
+      assert.deepEqual(edge, [true, true], '탭이 가득 쌓여도 지금 탭의 닫는 단추까지 보입니다.');
       step('블로그 화면에서 열고 닫기');
 
       // 쓰던 일기를 다듬어 넣고 되돌립니다. 올리지는 않습니다.
@@ -655,11 +695,11 @@ app.once('browser-window-created', (_, win) => {
       assert.equal(repo.commits.length, count);
       step('쓰던 일기를 다듬어 넣고 되돌리기');
 
-      await click('nav [title="서재"]');
+      await visit('서재');
       await wait(`document.querySelector('[data-chip="screen"]')?.innerText.includes('서재') && document.querySelector('[data-chat]').innerText.includes('TEST-DIARY-REPLY')`, 15_000);
       await delay(1500);
       await shot('chat-shelf');
-      assert.equal(win.contentView.children.some((v) => v.webContents === site), false);
+      await until('블로그 화면을 사진으로 바꾸기', () => !win.contentView.children.some((v) => v.webContents === site));
       await click('[aria-label="채팅창 닫기"]');
       await until('블로그 화면이 돌아오기', () => win.contentView.children.some((v) => v.webContents === site));
       step('서재로 옮겨도 이어지는 이야기');
