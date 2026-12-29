@@ -606,10 +606,16 @@ export function blogExtensions(opts: { placeholder?: string } = {}) {
     BlogCodeBlock,
     // 기존 글의 굵은 글자나 손 밑줄 안에 있는 인라인 코드도 서식을 보존합니다.
     Code.extend({ excludes: '' }),
-    // 한국어 바로 옆에서도 **굵게** 가 되도록 앞에 빈칸이 없어도 받는 규칙을 더합니다.
+    // 한국어 바로 옆에서도 **굵게** 와 *기울임* 이 되도록 앞에 빈칸이 없어도 받는 규칙을 더합니다.
     Bold.extend({
       addInputRules() {
         return [...(this.parent?.() ?? []), markInputRule({ find: /(?<![*\\\s])\*\*(?![\s*])([^*\n]+?)(?<!\s)\*\*$/, type: this.type })];
+      },
+    }),
+    Extension.create({
+      name: 'italicAnywhere',
+      addInputRules() {
+        return [markInputRule({ find: /(?<![*\\\s])\*(?![\s*])([^*\n]+?)(?<![\s*])\*$/, type: this.editor.schema.marks.italic })];
       },
     }),
     BulletList.extend({ addAttributes: () => ({ ...tightAttr }) }),

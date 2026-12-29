@@ -9,6 +9,7 @@ import { withoutGuides } from './templates';
 import { Marked, type Token, type Tokens } from 'marked';
 import type { JSONContent } from '@tiptap/core';
 import { blogInlineExtensions } from '@/lib/markdown-inline';
+import { untangle } from '@/lib/inlineMarks';
 import { photoComment, readPhotoComment } from '@/lib/photoLayout';
 import { calloutMarker, foldBlocks, foldMarker, INDENT_CLOSE, INDENT_OPEN, legacyTag, quoteColor, readCallout, readQuote } from '@/lib/writingBoxes';
 
@@ -338,6 +339,14 @@ function normalize(nodes: JSONContent[]) {
     if (n.type === 'text' && last?.type === 'text' && sameMarks(marksOf(last), marksOf(n))) last.text = (last.text ?? '') + (n.text ?? '');
     else merged.push(n.type === 'text' ? { ...n, marks: marksOf(n) } : n);
   }
+  // 별표가 글자로 새지 않게, 어긋나게 겹친 굵게와 기울임을 풀고 마침표 하나만 기울인 자리는 걷습니다.
+  const inked = merged.filter((n) => n.type !== 'softBreak' && n.type !== 'hardBreak');
+  const wears = (n: JSONContent, type: string) => n.type === 'text' && marksOf(n).some((m) => m.type === type);
+  const stars = inked.map((n) => (wears(n, 'bold') ? 1 : 0) | (wears(n, 'italic') ? 2 : 0));
+  untangle(stars).forEach((on, i, now) => {
+    const alone = on & 2 && !(now[i - 1] & 2) && !(now[i + 1] & 2) && !/[\p{L}\p{N}]/u.test(inked[i].text ?? '');
+    if (on !== stars[i] || alone) inked[i].marks = marksOf(inked[i]).filter((m) => m.type !== 'italic');
+  });
   const has = (n: JSONContent | undefined, m: MarkJSON) => !!n && marksOf(n).some((x) => sameMark(x, m));
   const out: JSONContent[] = [];
   merged.forEach((n, i) => {
@@ -450,6 +459,12 @@ export function inlineToMarkdown(nodes: JSONContent[] | undefined, opts: InlineO
     while (keep < active.length && marks.some((m) => sameMark(m, active[keep]))) keep++;
     while (active.length > keep) out += close(active.pop()!);
     const opening = marks.filter((m) => !active.some((a) => sameMark(a, m))).sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
+    // 굵게보다 기울임이 더 길게 이어지면 기울임을 바깥에 둡니다.
+    const [bold, italic] = ['bold', 'italic'].map((type) => opening.findIndex((m) => m.type === type));
+    if (bold >= 0 && italic > bold) {
+      const after = list.slice(i + 1).find((n) => n.type !== 'softBreak' && n.type !== 'hardBreak' && !(['bold', 'italic'].every((type) => marksOf(n).some((m) => m.type === type))));
+      if (after && marksOf(after).some((m) => m.type === 'italic')) opening.splice(bold, 0, ...opening.splice(italic, 1));
+    }
     for (const m of opening) {
       out += open(m);
       active.push(m);

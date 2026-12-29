@@ -44,7 +44,7 @@ function prepareDiaryLines(main: HTMLElement) {
   };
 }
 
-const inkMarks = 'strong, del, .hand-mark';
+const inkMarks = 'strong, em, del, .hand-mark';
 const blockTags = 'p,ul,ol,li,h1,h2,h3,h4,h5,h6,blockquote,pre,table,figure,div,hr,details,section';
 
 /** 글자와 표시로만 된 줄이면 한 칸으로 묶습니다. 원문을 읽는 쪽(markdownPieces 의 whole)과 같은 기준입니다. */

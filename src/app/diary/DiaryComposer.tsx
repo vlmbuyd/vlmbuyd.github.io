@@ -106,7 +106,9 @@ export default function DiaryComposer({ onClose }: { onClose: () => void }) {
     const { selectionStart: a, selectionEnd: b, value } = el;
     const ps = !end;
     const prefix = ps && a > 0 ? (value.slice(0, a).endsWith('\n\n') ? '' : value[a - 1] === '\n' ? '\n' : '\n\n') : '';
-    const undo = !ps && value.slice(0, a).endsWith(open) && value.slice(b).startsWith(end);
+    // 굵은 글의 별표 두 개를 기울임의 별표로 잘못 걷지 않습니다.
+    const stars = value.slice(0, a).match(/\*+$/)?.[0].length ?? 0;
+    const undo = !ps && value.slice(0, a).endsWith(open) && value.slice(b).startsWith(end) && (open !== '*' || stars % 2 === 1);
     const start = undo ? a - open.length : a + prefix.length + open.length;
     el.focus({ preventScroll: true });
     if (undo) el.setRangeText(value.slice(a, b), start, b + end.length);
@@ -157,7 +159,8 @@ export default function DiaryComposer({ onClose }: { onClose: () => void }) {
         if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229 || reading || busy || (!e.metaKey && !e.ctrlKey)) return;
         if (e.key === 'Enter') { e.preventDefault(); void check(); }
         if (e.target !== text.current) return;
-        if (e.code === 'KeyB' || e.code === 'KeyU') { e.preventDefault(); mark(e.code === 'KeyB' ? '**' : '=='); }
+        const key = { KeyB: '**', KeyI: '*', KeyU: '==' }[e.code];
+        if (key) { e.preventDefault(); mark(key); }
       }}>
       <header className={s.header}>
         <h2 id="diary-heading">{result ? '일기를 저장했어요' : reading ? '미리보기' : '일기 쓰기'}</h2>
@@ -195,6 +198,7 @@ export default function DiaryComposer({ onClose }: { onClose: () => void }) {
           ) : (
             <div className={s.tools} role="group" aria-label="일기 꾸미기" onMouseDown={e => e.preventDefault()}>
               <button type="button" disabled={busy} onClick={() => mark('**')}><b>굵게</b></button>
+              <button type="button" disabled={busy} onClick={() => mark('*')}><i>기울임</i></button>
               <button type="button" disabled={busy} onClick={() => mark('{{', '}}')}><span className={s.shade}>색연필</span></button>
               <button type="button" disabled={busy} onClick={() => mark('==')}><span className={s.under}>밑줄</span></button>
               <button type="button" disabled={busy} onClick={() => mark('((', '))')}><span className={s.circle}>동그라미</span></button>

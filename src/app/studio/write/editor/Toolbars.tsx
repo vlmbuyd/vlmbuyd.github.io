@@ -117,7 +117,7 @@ export function BubbleBar({
             <b>B</b>
           </B>
           <B on={m.italic} label="기울임" keys="⌘I" run={() => editor.chain().focus().toggleItalic().run()}>
-            <i>I</i>
+            <i className={s.bbItalic}>기울임</i>
           </B>
           <B on={m.strike} label="취소선" keys="⌘⇧S" run={() => editor.chain().focus().toggleStrike().run()}>
             <s>S</s>
@@ -200,6 +200,9 @@ export function MobileBar({ editor, onRevise, onImage }: Pick<Actions, 'onRevise
       </button>
       <button type="button" className={clsx(m.bold && s.on)} onClick={run(() => editor.chain().focus().toggleBold().run())} aria-label="굵게">
         <b>B</b>
+      </button>
+      <button type="button" className={clsx(m.italic && s.on)} onClick={run(() => editor.chain().focus().toggleItalic().run())} aria-label="기울임">
+        <i className={s.bbItalic}>기울임</i>
       </button>
       <button type="button" className={clsx(m.shade && s.on)} onClick={run(() => editor.chain().focus().toggleHandShade().run())} aria-label="색연필로 칠하기">
         <span className={s.bbShade}>색연필</span>

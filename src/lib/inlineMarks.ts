@@ -4,16 +4,16 @@
  * 그래서 원문 비교, 임시 저장, 합치기는 지금처럼 글자만 견주면 됩니다.
  */
 // 차례가 곧 저장해 둔 글의 글자 번호이므로, 새 표시는 맨 뒤에만 더합니다.
-export const MARKS = ['bold', 'strike', 'under', 'circle', 'bracket', 'shade'] as const;
+export const MARKS = ['bold', 'strike', 'under', 'circle', 'bracket', 'shade', 'italic'] as const;
 export type Mark = (typeof MARKS)[number];
 /** 겹친 표시를 바깥부터 두르는 차례. 길게 칠한 색연필이 밑줄이나 동그라미 때문에 토막 나지 않게 앞에 둡니다. */
-const NEST: readonly Mark[] = ['bold', 'strike', 'shade', 'under', 'circle', 'bracket'];
+const NEST: readonly Mark[] = ['bold', 'italic', 'strike', 'shade', 'under', 'circle', 'bracket'];
 /** 글자 하나와 그 글자에 입힌 표시들(MARKS 차례의 비트) */
 export type Ink = { ch: string; on: number };
 
-const SYNTAX: Record<Mark, [string, string]> = { bold: ['**', '**'], strike: ['~~', '~~'], under: ['==', '=='], circle: ['((', '))'], bracket: ['<<', '>>'], shade: ['{{', '}}'] };
+const SYNTAX: Record<Mark, [string, string]> = { bold: ['**', '**'], italic: ['*', '*'], strike: ['~~', '~~'], under: ['==', '=='], circle: ['((', '))'], bracket: ['<<', '>>'], shade: ['{{', '}}'] };
 // markdown-inline.ts 가 알아보는 범위. 넘치면 기호가 글자로 새어 나오므로 표시를 입히지 않습니다.
-const FITS: Record<Mark, RegExp> = { bold: /^[^*\n]+$/, strike: /^[^~\n]+$/, under: /^[^=\n]+$/, circle: /^[^()\n]{1,24}$/, bracket: /^[^<>\n]{1,40}$/, shade: /^[^{}\n]+$/ };
+const FITS: Record<Mark, RegExp> = { bold: /^(?:[^*\n]|\*[^*\n]+\*)+$/, italic: /^(?=.*[\p{L}\p{N}])(?:[^*\n]|\*\*[^*\n]+\*\*)+$/u, strike: /^[^~\n]+$/, under: /^[^=\n]+$/, circle: /^[^()\n]{1,24}$/, bracket: /^[^<>\n]{1,40}$/, shade: /^[^{}\n]+$/ };
 const OPEN = 0xe010;
 const CLOSE = 0xe018;
 // 동그라미와 밑줄 안, 표시의 바로 옆, 두 번 잇달아 적은 기호
@@ -36,19 +36,52 @@ export function readInk(text: string): Ink[] {
   return out;
 }
 
-/** 같은 표시가 이어지는 동안을 한 번에 감쌉니다. 겹치면 늘 NEST 차례로 바깥부터 두릅니다. */
-export function nestInk<I extends { on: number }, T>(inks: I[], leaf: (inks: I[]) => T, wrap: (mark: Mark, inner: T[], inks: I[]) => T, from = 0): T[] {
+/**
+ * 굵게(1)와 기울임(2)은 기호가 같은 별표라서, 앞뒤로 어긋나게 겹치면 어느 별표가 닫는 것인지 알 수 없습니다.
+ * 굵게로 들어가 기울임으로 나오는(또는 그 반대인) 겹친 자리는 굵게만 남깁니다.
+ */
+export function untangle(stars: number[]) {
+  const out = [...stars];
+  for (let i = 0; i < out.length; i++) {
+    if (out[i] !== 3) continue;
+    let end = i;
+    while (out[end] === 3) end++;
+    if (out[i - 1] && out[end] && out[i - 1] !== out[end]) out.fill(1, i, end);
+    i = end - 1;
+  }
+  return out;
+}
+
+/** 별표를 쓰는 두 표시는 이어진 자리마다 더 길게 입힌 쪽을 바깥에 둡니다. */
+function byStars<I extends { on: number }>(inks: I[]): [I[], readonly Mark[]][] {
+  const both = bit('bold') | bit('italic');
+  const stars = untangle(inks.map(({ on }) => (on & bit('bold') ? 1 : 0) | (on & bit('italic') ? 2 : 0)));
+  const out: [I[], readonly Mark[]][] = [];
+  for (let i = 0; i < inks.length;) {
+    let end = i + 1;
+    while (end < inks.length && !stars[end] === !stars[i] && (!stars[i] || stars[end] & stars[end - 1])) end++;
+    const part = inks.slice(i, end).map((ink, n) => (stars[i + n] === 1 && (ink.on & both) === both ? { ...ink, on: ink.on & ~bit('italic') } : ink));
+    const wide = stars.slice(i, end).every((x) => x & 1) ? NEST : (['italic', 'bold', ...NEST.slice(2)] as const);
+    out.push([part, wide]);
+    i = end;
+  }
+  return out;
+}
+
+/** 같은 표시가 이어지는 동안을 한 번에 감쌉니다. 겹치면 NEST 차례로 바깥부터 두릅니다. */
+export function nestInk<I extends { on: number }, T>(inks: I[], leaf: (inks: I[]) => T, wrap: (mark: Mark, inner: T[], inks: I[]) => T, nest?: readonly Mark[], from = 0): T[] {
   if (!inks.length) return [];
-  if (from === NEST.length) return [leaf(inks)];
-  const own = bit(NEST[from]);
+  if (!nest) return byStars(inks).flatMap(([part, order]) => nestInk(part, leaf, wrap, order));
+  if (from === nest.length) return [leaf(inks)];
+  const own = bit(nest[from]);
   const out: T[] = [];
   for (let i = 0; i < inks.length;) {
     const has = inks[i].on & own;
     let end = i;
     while (end < inks.length && (inks[end].on & own) === has) end++;
     const part = inks.slice(i, end);
-    const inner = nestInk(part, leaf, wrap, from + 1);
-    if (has) out.push(wrap(NEST[from], inner, part));
+    const inner = nestInk(part, leaf, wrap, nest, from + 1);
+    if (has) out.push(wrap(nest[from], inner, part));
     else out.push(...inner);
     i = end;
   }

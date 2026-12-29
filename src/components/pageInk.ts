@@ -9,7 +9,7 @@ import { circleImage, handMarkHtml, underlineImage } from '@/lib/handmark';
 type Atom = { ch: string; on: number; node?: Node };
 type Shot = { atoms: Atom[]; from: number; to: number };
 
-const TAGS: Partial<Record<Mark, string>> = { bold: 'strong', strike: 'del' };
+const TAGS: Partial<Record<Mark, string>> = { bold: 'strong', italic: 'em', strike: 'del' };
 export const isBreak = (node: Node | null | undefined) =>
   node?.nodeName === 'BR' || (node instanceof HTMLElement && node.hasAttribute('data-page-break'));
 
@@ -18,6 +18,7 @@ function markOf(el: Element) {
   const own = (el as HTMLElement).dataset?.ink as Mark | undefined;
   if (own) return bit(own);
   if (el.matches('strong')) return bit('bold');
+  if (el.matches('em')) return bit('italic');
   if (el.matches('del')) return bit('strike');
   const kind = (['under', 'circle', 'bracket', 'shade'] as const).find(k => el.classList.contains('hand-mark--' + k));
   return kind ? bit(kind) : 0;
@@ -121,6 +122,7 @@ export type Pen = ReturnType<typeof inkInput>;
 /** 마크다운에 익숙한 손을 위해, 칸 안에서 `==말==` 처럼 치면 그 자리에서 표시로 바꿉니다. */
 const TYPED: [Mark, RegExp][] = [
   ['bold', /\*\*(?![\s*])([^*\n]+?)(?<!\s)\*\*$/],
+  ['italic', /(?<!\*)\*(?![\s*])([^*\n]+?)(?<![\s*])\*$/],
   ['under', /(?<!=)==(?![\s=])([^=\n]+?)(?<!\s)==$/],
   ['circle', /\(\((?![\s(])([^()\n]{1,24}?)(?<!\s)\)\)$/],
   ['bracket', /<<(?![\s<])([^<>\n]{1,40}?)(?<!\s)>>$/],
@@ -247,10 +249,11 @@ export function inkInput(input: HTMLElement, changed: () => void) {
       const found = line.match(rule);
       if (!found) continue;
       const start = from - found[0].length;
-      const inner = atoms.slice(start + 2, from - 2).map(a => ({ ...a, on: a.on | bit(mark) }));
+      const size = mark === 'italic' ? 1 : 2;
+      const inner = atoms.slice(start + size, from - size).map(a => ({ ...a, on: a.on | bit(mark) }));
       record('');
       past.push(now);
-      now = { atoms: [...atoms.slice(0, start), ...inner, ...atoms.slice(from)], from: from - 4, to: from - 4 };
+      now = { atoms: [...atoms.slice(0, start), ...inner, ...atoms.slice(from)], from: from - size * 2, to: from - size * 2 };
       [next, kind] = [[], ''];
       draw(now);
       return;

@@ -26,7 +26,7 @@ function locate(source: string, raw: string, cursor: number, end: number) {
   return { start, end: cursor };
 }
 
-const marks: Record<string, Mark> = { strong: 'bold', cjkStrong: 'bold', del: 'strike', handUnder: 'under', handCircle: 'circle', handBracket: 'bracket', handShade: 'shade' };
+const marks: Record<string, Mark> = { strong: 'bold', cjkStrong: 'bold', em: 'italic', del: 'strike', handUnder: 'under', handCircle: 'circle', handBracket: 'bracket', handShade: 'shade' };
 const isPage = (raw: string) => /^\*\*\d[\dp~\-,]*\*\*$/.test(raw); // 서평의 인용 쪽수
 
 /** 글자와 표시로만 된 문단이면 표시까지 함께 읽습니다. 링크, 코드, 사진이 섞였으면 null 입니다. */
