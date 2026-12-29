@@ -622,7 +622,7 @@ app.once('browser-window-created', (_, win) => {
       // 올라간 글을 고쳐 확인 창 없이 바로 올립니다.
       const target = [...repo.files.keys()].find((n) => /^content\/posts\/article\/.+\.md$/.test(n) && !path.basename(n).startsWith('_'));
       command('write', `?open=${encodeURIComponent(target)}`);
-      await wait(`document.getElementById('title-input')?.value && document.getElementById('title-input').value !== 'TEST-CHILD' && document.getElementById('editor-publish')?.innerText.includes('다시')`);
+      await wait(`document.getElementById('title-input')?.value && document.getElementById('title-input').value !== 'TEST-PUBLISHED' && document.getElementById('editor-publish')?.innerText.includes('다시')`);
       await shot('article');
       const before = repo.files.get(target);
       await js(`document.querySelector('.ProseMirror').focus()`);
