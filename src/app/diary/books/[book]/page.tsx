@@ -7,7 +7,6 @@ import { vars } from '@/lib/css';
 import { daysOf, getDiaryBooks } from '@/lib/diary';
 import { circleImage, underlineImage } from '@/lib/handmark';
 import BookCover from '../../BookCover';
-import DiaryStory, { StoryButton } from '../../DiaryStory';
 import DiaryBrowser, { type Album } from '../../DiaryBrowser';
 import ScrollTop from '../../ScrollTop';
 import { diaryItems } from '../../items';
@@ -43,7 +42,6 @@ export default async function DiaryBookPage({ params }: Params) {
               <span className={clsx(s.count, 'hand')}>{items.length}장의 일기{!book.until && ', 지금 쓰는 중'}</span>
               <p className={s.yearLead} data-page-copy="/diary" data-page-field={book.name + ' 제목'}>{lineBreaks(book.title)}</p>
               <p data-page-copy="/diary" data-page-field={book.name + ' 소개'}>{lineBreaks(book.note)}</p>
-              <StoryButton book={book.id} />
             </div>
             <div className={b.first}>
               <BookCover book={book} />
@@ -52,7 +50,6 @@ export default async function DiaryBookPage({ params }: Params) {
         </DiaryBrowser>
         <ScrollTop />
       </div>
-      <DiaryStory book={book.id} />
     </>
   );
 }
