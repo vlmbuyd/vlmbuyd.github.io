@@ -69,6 +69,7 @@ export default function Room() {
           view.step(dt);
         },
         draw(p) {
+          scenery.scale = p.scale;
           scenery.draw({ x: at!.x + view.v.x, y: at!.y + view.v.y, k: at!.k });
           // 나와 고양이가 어디에 있든 누를 수 있게 단추가 따라다닙니다.
           for (const [button, [u, v]] of [[hi, show.where.me], [spot, show.where.cat]] as const)

@@ -6,9 +6,10 @@
  * - 천칭자리는 실제 별 자리와 밝기대로 놓고, 흩뿌린 별 가루로 옅게 이어 은하수에 묻어나게 합니다. 다가가면 별이 하나씩 깨어나고,
  *   흩어져 있던 가루가 모여 저울이 되어 바람에 살짝 흔들리고, 그 아래 손글씨로 이름이 떠오릅니다. 떠나면 다시 가루로 흩어집니다.
  * - 유성은 이따금 하나씩 떨어지고, 드물게 몇 개가 잇달아 떨어집니다. 하늘을 누르면 그 자리에서 하나가 떨어집니다.
- * 화면 밖이거나 탭이 가려지거나 화면을 옮기는 동안에는 쉬고, 움직임 줄이기 설정에서는 한 장만 그립니다.
+ * 화면 밖이거나 탭이 가려지거나 화면을 옮기는 동안(느린 기기에서는 스크롤하는 동안에도)에는 쉬고, 움직임 줄이기 설정에서는 한 장만 그립니다.
  */
 import { useEffect, useRef } from 'react';
+import { weak, yields } from '@/lib/pace';
 import { seeded } from './Torn';
 import s from './night.module.css';
 
@@ -87,8 +88,9 @@ export default function NightSky() {
       const v = (430 + Math.random() * 260) * big;
       meteors.push({ x, y, vx: -Math.cos(a) * v * Math.sign(a), vy: Math.abs(Math.sin(a)) * v, age: 0, life: 0.85 + Math.random() * 0.5, w: 1.1 + Math.random() * 0.9 * big });
     };
+    let fine = 2; // 벅찬 기기에서는 성기게 그립니다
     const size = () => {
-      const k = Math.min(devicePixelRatio || 1, 2);
+      const k = Math.min(devicePixelRatio || 1, fine);
       [w, h] = [cv.clientWidth, cv.clientHeight];
       [cv.width, cv.height] = [Math.round(w * k), Math.round(h * k)];
       c.setTransform(k, 0, 0, k, 0, 0);
@@ -263,6 +265,11 @@ export default function NightSky() {
     };
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
+      if (yields(now)) return void (last = now);
+      if (weak() && fine > 1.25) {
+        fine = 1.25;
+        size();
+      }
       const busy = meteors.length > 0 || Math.abs(mouse.goal - mouse.on) > 0.02 || mouse.on > 0.02 || pen > 0;
       if (now - last < (busy ? 12 : 32) || document.querySelector('[data-settling]')) return;
       dt = Math.min((now - last) / 1000, 0.05);

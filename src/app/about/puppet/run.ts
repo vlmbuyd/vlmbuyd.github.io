@@ -1,10 +1,11 @@
+import { yields } from '@/lib/pace';
 import { Painter, type Box, type Kit, type Tint } from './painter';
 
 export type Show = { step(dt: number): void; draw(p: Painter): void };
 type Setup = { canvas: HTMLCanvasElement; frame: () => Box | null; show: () => Show | null; ready?: () => void; lost?: () => void; paper?: Tint; ring?: number; fall?: number; kit?: Kit };
 
 /**
- * 장면을 화면 주사율에 맞춰 돌립니다. 화면 밖이거나 탭이 가려지면 쉬고, 느린 기기에서는 그림을 조금 성기게 그려 매끄러움을 지킵니다.
+ * 장면을 화면 주사율에 맞춰 돌립니다. 화면 밖이거나 탭이 가려지면 쉬고, 느린 기기에서는 그림을 조금 성기게 그리고 스크롤하는 동안 쉬어 매끄러움을 지킵니다.
  * 그림은 캔버스가 처음 보일 때 받습니다. open 을 부르면 미리 받아 둡니다.
  */
 export function play({ canvas, frame, show, ready, lost, ...look }: Setup) {
@@ -31,8 +32,9 @@ export function play({ canvas, frame, show, ready, lost, ...look }: Setup) {
     if (!s || !box || !painter) return;
     const gap = last ? now - last : 16;
     last = now;
+    if (yields(now)) return;
     // 한동안 초당 40장에 못 미치면 해상도를 한 단계 낮춥니다.
-    slow = gap < 200 ? slow + (gap > 25 ? 1 : -1.5) : slow;
+    slow = gap < 200 ? slow + (gap > 25 ? gap / 25 : -1.5) : slow;
     slow = Math.max(0, slow);
     if (slow > 45 && painter.scale > 0.6) {
       painter.scale *= 0.8;

@@ -158,6 +158,8 @@ export class Scenery {
   private programs: Record<string, { prog: WebGLProgram; at: (name: string) => WebGLUniformLocation | null }> = {};
   private maps: Record<string, WebGLTexture> = {};
   private size = [1, 1];
+  /** 앞의 나와 고양이(Painter)와 함께 성기게 그리는 정도 */
+  scale = 1;
   readonly pillow = new Pillow(data.pieces.pillow.box);
   private net: { at: WebGLBuffer | null; moved: WebGLBuffer | null; quad: WebGLBuffer | null; count: number } = { at: null, moved: null, quad: null, count: 0 };
   private ink: [number, number, number] = [0.81, 0.784, 0.722];
@@ -282,7 +284,7 @@ export class Scenery {
     if (!gl) return;
     const cv = gl.canvas as HTMLCanvasElement;
     const [w, h] = [cv.clientWidth, cv.clientHeight];
-    const r = Math.min(devicePixelRatio || 1, 2, 2400 / Math.max(w, h, 1));
+    const r = Math.min(devicePixelRatio || 1, 2, 2400 / Math.max(w, h, 1)) * this.scale;
     const [W, H] = [Math.round(w * r), Math.round(h * r)];
     if (cv.width !== W || cv.height !== H) [cv.width, cv.height] = this.size = [W, H];
     gl.viewport(0, 0, W, H);

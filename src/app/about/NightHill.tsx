@@ -5,11 +5,13 @@
  * - 풀은 그림 위에 한 올씩 심은 가는 잎(plant)이고, 뿌리는 박힌 채 끝만 눕습니다. 색은 그 자리의 그림에서 떠 옵니다. 바람이 지나는 자리는 잎이 뒤집히듯 밝아집니다.
  * - 머리는 따로 뽑은 그림(hill-hair.webp)을 결대로 가늘게 나눈 가닥(comb)입니다. 새로 그린 올은 없고, 풀처럼 뿌리는 박힌 채 끝만 저마다 조금씩 늦게 흔들립니다. 헤드셋과 목도리 뒤에 그립니다.
  * - 목도리 자락과 고양이 꼬리는 곧게 편 그림(hill-scarf.webp, hill-tail.webp)을 마디마다 스프링이 달린 줄에 입힌 것입니다. 고양이에 손을 대면 귀를 털며 꼬리를 홱 뿌리칩니다.
- * 그림은 처음부터 <img> 로 보이고, 준비되면 같은 자리에 캔버스를 겹칩니다. 화면 밖, 화면을 옮기는 동안, 움직임 줄이기 설정에서는 그리지 않습니다.
+ * 그림은 처음부터 <img> 로 보이고, 스크롤이 멎은 사이에 조금씩 준비해, 다 되면 같은 자리에 캔버스를 겹칩니다. 화면 밖, 화면을 옮기는 동안, 움직임 줄이기 설정에서는 그리지 않습니다.
  */
 import { useEffect, useRef } from 'react';
 import hill from './hill.json';
 import s from './night.module.css';
+import { bitmap } from '@/lib/bitmap';
+import { calm, yields } from '@/lib/pace';
 import { GL_BASE } from '@/lib/webgl';
 
 /** 그림이 바뀌면 주소도 바뀝니다. 브라우저에 남은 옛 언덕과 새 머리, 목도리가 겹쳐 보이지 않게 합니다. */
@@ -92,20 +94,30 @@ const STRIDE = 11;
 
 /** 풀을 뒤에서 앞으로 심습니다. look 은 그 자리에 칠해진 색, free 는 풀이 난 자리인지 알려 줍니다. */
 function plant(look: (x: number, y: number) => [number, number, number], free: (x: number, y: number) => boolean) {
-  const data: number[] = [];
-  const index: number[] = [];
-  let count = 0;
+  const data = new Float32Array(BLADES * (STEM * 2 + 1) * STRIDE);
+  const index = new Uint16Array(BLADES * (STEM * 2 - 1) * 3);
+  let [count, at, n] = [0, 0, 0];
   const add = (x: number, y: number, long: number, wide: number, lean: number, flex: number, root: number[], tip: number[]) => {
     const [first, beat] = [count, Math.random()];
     for (let i = 0; i <= STEM; i++) {
       const u = i / STEM;
-      const tint = root.map((v, k) => v + (tip[k] - v) * u);
-      for (const side of i < STEM ? [-1, 1] : [0]) {
-        data.push(x, y, u, side * wide, long, lean, flex, beat, ...tint);
+      for (let side = i < STEM ? -1 : 0; side <= (i < STEM ? 1 : 0); side += 2) {
+        data[at++] = x;
+        data[at++] = y;
+        data[at++] = u;
+        data[at++] = side * wide;
+        data[at++] = long;
+        data[at++] = lean;
+        data[at++] = flex;
+        data[at++] = beat;
+        for (let k = 0; k < 3; k++) data[at++] = root[k] + (tip[k] - root[k]) * u;
         count++;
       }
-      if (i) index.push(first + i * 2 - 2, first + i * 2 - 1, first + i * 2);
-      if (i && i < STEM) index.push(first + i * 2 - 1, first + i * 2, first + i * 2 + 1);
+      for (let k = i ? first + i * 2 - 2 : count; k < first + i * 2 - (i < STEM ? 0 : 1); k++) {
+        index[n++] = k;
+        index[n++] = k + 1;
+        index[n++] = k + 2;
+      }
     }
   };
   const roots = Array.from({ length: BLADES }, () => {
@@ -122,7 +134,7 @@ function plant(look: (x: number, y: number) => [number, number, number], free: (
     const v = 0.8 + Math.random() * 0.75;
     add(x, y + 4, long, 1.3 + near * 1.1 + Math.random() * 0.8, 0.2 + (Math.random() - 0.4) * 0.7, 0.62 + Math.random() * 0.5, c.map((q) => q * 0.62), [c[0] * v * 1.24, c[1] * v * 1.18, c[2] * v]);
   }
-  return { data: new Float32Array(data), index: new Uint16Array(index) };
+  return { data: data.subarray(0, at), index: index.subarray(0, n) };
 }
 
 /** 머리 그림을 가마에서 목덜미로 흐르는 결대로 가닥가닥 나눕니다. 결은 hill.py 의 hair 와 같은 식입니다. */
@@ -243,14 +255,6 @@ function makeTail() {
   };
 }
 
-const load = (src: string) =>
-  new Promise<HTMLImageElement>((ok, fail) => {
-    const im = new Image();
-    im.onload = () => ok(im);
-    im.onerror = fail;
-    im.src = src;
-  });
-
 export default function NightHill() {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -270,17 +274,24 @@ export default function NightHill() {
     let draw = (_now: number, _dt: number) => {};
     const [tail, scarf] = [makeTail(), makeScarf()];
     let nextFlick = 0;
-    let heavy = 0; // 느린 기기에서는 한 장씩 걸러 그립니다
+    let heavy = 0; // 느린 기기에서는 성기게 그리고, 그래도 벅차면 한 장씩 걸러 그립니다
+    let fine = 1;
 
     const frame = (now: number) => {
       raf = seen && ready && !dead ? requestAnimationFrame(frame) : 0;
+      if (yields(now)) return void (last = now);
       if ((heavy > 40 && now - last < 32) || !gl || document.querySelector('[data-settling]')) return;
       if (now > nextFlick) {
         if (nextFlick) tail.flick();
         nextFlick = now + 9000 + Math.random() * 8000;
       }
       const gap = now - last;
-      if (gap < 200 && heavy <= 40) heavy = Math.max(0, heavy + (gap > 24 ? 1 : -1));
+      if (gap < 200 && heavy <= 40) heavy = Math.max(0, heavy + (gap > 24 ? gap / 24 : -1));
+      if (heavy > 40 && fine > 0.6) {
+        fine *= 0.8;
+        heavy = 0;
+        size();
+      }
       draw(now, gap / 1000);
       last = now;
       host.dataset.live = 'true';
@@ -290,7 +301,7 @@ export default function NightHill() {
       if (!raf && seen && ready) raf = requestAnimationFrame(frame);
     };
     const size = () => {
-      const w = Math.min(2400, Math.round(host.clientWidth * Math.min(devicePixelRatio, 1.5)));
+      const w = Math.min(2400, Math.round(host.clientWidth * Math.min(devicePixelRatio, 1.5) * fine));
       if (!gl || cv.width === w) return;
       cv.width = w;
       cv.height = Math.round((w * H) / W);
@@ -298,12 +309,13 @@ export default function NightHill() {
     };
     const start = async () => {
       started = true;
-      const images = await Promise.all(['', '-wind', '-tail', '-foot', '-scarf', '-hair'].map((name) => load(art(name)))).catch(() => null);
+      const images = await Promise.all(['', '-wind', '-tail', '-foot', '-scarf', '-hair'].map((name) => bitmap(art(name)))).catch(() => null);
+      await calm();
       if (!images || dead) return;
       gl = cv.getContext('webgl', { ...GL_BASE, antialias: true });
       if (!gl) return;
       const g = gl;
-      const program = (vert: string, frag: string) => {
+      const made = (vert: string, frag: string) => {
         const prog = g.createProgram()!;
         for (const [type, code] of [[g.VERTEX_SHADER, vert], [g.FRAGMENT_SHADER, frag]] as const) {
           const sh = g.createShader(type)!;
@@ -312,24 +324,29 @@ export default function NightHill() {
           g.attachShader(prog, sh);
         }
         g.linkProgram(prog);
-        return g.getProgramParameter(prog, g.LINK_STATUS) ? prog : null;
+        return prog;
       };
-      const hill = program(VERT, FRAG);
-      const strip = program(STRIP_VERT, STRIP_FRAG);
-      const blade = program(BLADE_VERT, BLADE_FRAG);
-      const lock = program(LOCK_VERT, LOCK_FRAG);
-      if (!hill || !strip || !blade || !lock) return;
+      // 모두 맡겨 두고, 다 만들어질 때까지 묻기만 합니다. 바로 결과를 물으면 그동안 화면이 멈춥니다.
+      const programs = [made(VERT, FRAG), made(STRIP_VERT, STRIP_FRAG), made(BLADE_VERT, BLADE_FRAG), made(LOCK_VERT, LOCK_FRAG)];
+      const later = g.getExtension('KHR_parallel_shader_compile');
+      do await calm();
+      while (later && !dead && !g.isContextLost() && programs.some((p) => !g.getProgramParameter(p, later.COMPLETION_STATUS_KHR)));
+      if (dead || programs.some((p) => !g.getProgramParameter(p, g.LINK_STATUS))) return;
+      const [hill, strip, blade, lock] = programs;
       const [sheet, ribbon, field, order, mane] = Array.from({ length: 5 }, () => g.createBuffer());
       g.bindBuffer(g.ARRAY_BUFFER, sheet);
       g.bufferData(g.ARRAY_BUFFER, new Float32Array([0, H, W * 2, H, 0, -H]), g.STATIC_DRAW);
-      images.forEach((im, i) => {
+      for (const [i, im] of images.entries()) {
+        await calm();
+        if (dead) return;
         g.activeTexture(g.TEXTURE0 + i);
         g.bindTexture(g.TEXTURE_2D, g.createTexture());
-        g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, i !== 1);
         g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, im);
         for (const wrap of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, wrap, g.CLAMP_TO_EDGE);
         g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
-      });
+      }
+      await calm();
+      if (dead) return;
       g.useProgram(hill);
       g.uniform1i(g.getUniformLocation(hill, 'img'), 0);
       g.uniform1i(g.getUniformLocation(hill, 'wind'), 1);
@@ -339,13 +356,15 @@ export default function NightHill() {
       const small = document.createElement('canvas');
       [small.width, small.height] = [W / 4, H / 4];
       const pen = small.getContext('2d', { willReadFrequently: true })!;
-      const read = (...layers: [HTMLImageElement, number, number][]) => {
+      const read = (...layers: [ImageBitmap, number, number][]) => {
         pen.clearRect(0, 0, W / 4, H / 4);
         for (const [im, y, h] of layers) pen.drawImage(im, 0, y, W / 4, h);
         return pen.getImageData(0, 0, W / 4, H / 4).data;
       };
       const looks = read([images[0], 0, 300], [images[3], 250, 175]);
       const map = read([images[1], 0, 300]);
+      await calm();
+      if (dead) return;
       const spot = (v: number, end: number) => Math.min(end / 4 - 1, Math.max(0, Math.round(v / 4)));
       const find = (x: number, y: number) => (spot(y, H) * (W / 4) + spot(x, W)) * 4;
       const { data, index } = plant(
@@ -414,6 +433,8 @@ export default function NightHill() {
         blades(t);
         band(tail.advance(dt), 2);
       };
+      await calm();
+      if (dead) return;
       ready = true;
       size();
       wake();
@@ -421,11 +442,12 @@ export default function NightHill() {
     const io = new IntersectionObserver(
       ([e]) => {
         seen = e.isIntersecting;
-        if (seen && !started) start();
         wake();
       },
       { rootMargin: '200px' },
     );
+    // 가까워지면 미리 준비해 둡니다. 보이는 순간에 준비하면 스크롤이 걸립니다.
+    const near = new IntersectionObserver(([e]) => e.isIntersecting && !started && start(), { rootMargin: '1400px 0px' });
     const ro = new ResizeObserver(size);
     // 그래픽 메모리가 부족해 캔버스가 비면 처음 그림을 다시 보여 줍니다.
     const lost = () => {
@@ -434,11 +456,13 @@ export default function NightHill() {
     };
     cv.addEventListener('webglcontextlost', lost);
     io.observe(host);
+    near.observe(host);
     ro.observe(host);
     return () => {
       dead = true;
       cancelAnimationFrame(raf);
       io.disconnect();
+      near.disconnect();
       ro.disconnect();
       cv.removeEventListener('webglcontextlost', lost);
       gl?.getExtension('WEBGL_lose_context')?.loseContext();
