@@ -6,6 +6,7 @@
  * - 천칭자리는 실제 별 자리와 밝기대로 놓고, 흩뿌린 별 가루로 옅게 이어 은하수에 묻어나게 합니다. 다가가면 별이 하나씩 깨어나고,
  *   흩어져 있던 가루가 모여 저울이 되어 바람에 살짝 흔들리고, 그 아래 손글씨로 이름이 떠오릅니다. 떠나면 다시 가루로 흩어집니다.
  * - 유성은 이따금 하나씩 떨어지고, 드물게 몇 개가 잇달아 떨어집니다. 하늘을 누르면 그 자리에서 하나가 떨어집니다.
+ * 느린 기기에서는 은하수와 구름이 제자리에 멈춥니다(rest).
  * 화면 밖이거나 탭이 가려지거나 화면을 옮기는 동안(느린 기기에서는 스크롤하는 동안에도)에는 쉬고, 움직임 줄이기 설정에서는 한 장만 그립니다.
  */
 import { useEffect, useRef } from 'react';
@@ -88,11 +89,13 @@ export default function NightSky() {
       const v = (430 + Math.random() * 260) * big;
       meteors.push({ x, y, vx: -Math.cos(a) * v * Math.sign(a), vy: Math.abs(Math.sin(a)) * v, age: 0, life: 0.85 + Math.random() * 0.5, w: 1.1 + Math.random() * 0.9 * big });
     };
+    let melt = 300;
     let fine = 2; // 벅찬 기기에서는 성기게 그립니다
     const size = () => {
       const k = Math.min(devicePixelRatio || 1, fine);
-      [w, h] = [cv.clientWidth, cv.clientHeight];
-      [cv.width, cv.height] = [Math.round(w * k), Math.round(h * k)];
+      [w, h] = [cv.clientWidth, night.clientHeight]; // 캔버스는 풀이 덮는 자리에서 먼저 끝나지만, 별은 구역의 높이에 맞춰 놓습니다
+      [cv.width, cv.height] = [Math.round(w * k), Math.round(cv.clientHeight * k)];
+      melt = parseFloat(getComputedStyle(night).getPropertyValue('--melt')) || 300;
       c.setTransform(k, 0, 0, k, 0, 0);
       if (still || !raf) draw();
     };
@@ -262,9 +265,42 @@ export default function NightSky() {
         c.fill();
       }
       c.globalAlpha = 1;
+      // 위 가장자리를 하늘(night.module.css 의 --rise)과 같은 자리에서 지웁니다
+      const edge = c.createLinearGradient(0, 0, 0, melt);
+      [100, 93, 74, 50, 26, 7, 0].forEach((a, i) => edge.addColorStop(i / 6, `rgb(0 0 0 / ${a}%)`));
+      c.globalCompositeOperation = 'destination-out';
+      c.fillStyle = edge;
+      c.fillRect(0, 0, w, melt);
+      c.globalCompositeOperation = 'source-over';
+    };
+    /**
+     * 흐르는 하늘 두 장은 매 화면 따로 겹쳐야 해서 느린 기기의 스크롤을 붙잡습니다. 벅차면 지금 자리에 멈춰 바탕과 한 장이 되게 하고,
+     * 여유가 생기면 멈춘 자리에서 이어 흐릅니다. 멈췄다 흐르기를 되풀이하지 않게, 두 번째로 멈추면 그대로 둡니다.
+     */
+    const skies = [...night.querySelectorAll<HTMLElement>('[data-drift]')];
+    let held: number[][] | null = null;
+    let stops = 0;
+    const rest = () => {
+      if (weak() === !!held || (held && stops > 1)) return;
+      if (held) {
+        skies.forEach((el, i) => {
+          el.removeAttribute('style');
+          el.getAnimations().forEach((a, j) => (a.currentTime = held![i][j] ?? 0));
+        });
+        held = null;
+        return;
+      }
+      stops++;
+      held = skies.map((el) => {
+        const times = el.getAnimations().map((a) => Number(a.currentTime));
+        const { transform, opacity } = getComputedStyle(el);
+        Object.assign(el.style, { transform, opacity, animation: 'none' });
+        return times;
+      });
     };
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
+      rest();
       if (yields(now)) return void (last = now);
       if (weak() && fine > 1.25) {
         fine = 1.25;
@@ -345,8 +381,8 @@ export default function NightSky() {
 
   return (
     <>
-      <div className={s.sky} aria-hidden="true" />
-      <div className={s.galaxy} aria-hidden="true" />
+      <div className={s.sky} data-drift="" aria-hidden="true" />
+      <div className={s.galaxy} data-drift="" aria-hidden="true" />
       <canvas ref={ref} className={s.stars} aria-hidden="true" />
     </>
   );

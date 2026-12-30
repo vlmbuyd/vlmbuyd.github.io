@@ -1,8 +1,20 @@
+/* 캔버스가 px 로 읽어 갈 수 있게 길이로 등록합니다. */
+@property --melt {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 300px;
+}
+@property --sink {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 300px;
+}
 /* 맺음 구역. 소개 페이지와 첫 화면의 맨 끝이 함께 씁니다(NightClosing.tsx). */
 .night {
   --hill-w: max(100vw, 880px);
   --melt: clamp(220px, 24vw, 380px); /* 위 구역이 하늘로 바뀌는 길이 */
   --sink: clamp(190px, 21vw, 340px); /* 풀밭이 바닥글로 녹는 길이 */
+  --rise: linear-gradient(rgb(0 0 0 / 0%) calc(var(--melt) * 0), rgb(0 0 0 / 7%) calc(var(--melt) * 0.167), rgb(0 0 0 / 26%) calc(var(--melt) * 0.333), rgb(0 0 0 / 50%) calc(var(--melt) * 0.5), rgb(0 0 0 / 74%) calc(var(--melt) * 0.667), rgb(0 0 0 / 93%) calc(var(--melt) * 0.833), rgb(0 0 0 / 100%) calc(var(--melt) * 1));
   position: relative;
   margin-block: -40px -100px;
   padding-top: calc(var(--melt) * 0.5);
@@ -10,19 +22,38 @@
   isolation: isolate;
   overflow: hidden;
   color: var(--hill-text);
-  background: linear-gradient(var(--hill-sky), var(--hill-mid) calc(100% - var(--hill-w) * 0.52), var(--hill-low) calc(100% - var(--hill-w) * 0.26));
-  mask-image: linear-gradient(rgb(0 0 0 / 0%) calc(var(--melt) * 0.000), rgb(0 0 0 / 7%) calc(var(--melt) * 0.167), rgb(0 0 0 / 26%) calc(var(--melt) * 0.333), rgb(0 0 0 / 50%) calc(var(--melt) * 0.500), rgb(0 0 0 / 74%) calc(var(--melt) * 0.667), rgb(0 0 0 / 93%) calc(var(--melt) * 0.833), rgb(0 0 0 / 100%) calc(var(--melt) * 1.000), rgb(0 0 0 / 100%) calc(100% - var(--sink) * 1.000), rgb(0 0 0 / 93%) calc(100% - var(--sink) * 0.833), rgb(0 0 0 / 74%) calc(100% - var(--sink) * 0.667), rgb(0 0 0 / 50%) calc(100% - var(--sink) * 0.500), rgb(0 0 0 / 26%) calc(100% - var(--sink) * 0.333), rgb(0 0 0 / 7%) calc(100% - var(--sink) * 0.167), rgb(0 0 0 / 0%) calc(100% - var(--sink) * 0.000));
+}
+/*
+ * 위는 하늘이 위 구역에서 스며 나오고(--rise), 아래는 풀밭이 바닥글로 녹습니다(--fall).
+ * 구역 전체에 mask-image 를 씌우면 안에서 움직이는 하늘과 캔버스를 매 화면 통째로 다시 합쳐야 해서 스크롤이 끊깁니다.
+ * 그래서 층마다 제 가장자리를 녹입니다. 움직이는 층은 안쪽의 ::before 에 마스크를 주어 처음 한 번만 칠하고, 캔버스는 그릴 때 스스로 녹습니다.
+ * 하늘 쪽 층은 풀이 빈틈없이 덮는 자리(--sink 의 시작)에서 끝나, 녹는 풀 사이로 비치지 않습니다.
+ */
+.night::before {
+  content: '';
+  position: absolute;
+  z-index: -4;
+  inset: 0 0 var(--sink);
+  background: linear-gradient(var(--hill-sky), var(--hill-mid) calc(100% - var(--hill-w) * 0.52), var(--hill-low) calc(100% - var(--hill-w) * 0.26)) 0 0 / 100% calc(100% + var(--sink)) no-repeat;
+  mask-image: var(--rise);
 }
 /* 옅은 구름. 한 장이 이어지는 무늬라 한 칸만큼 흐르면 처음과 같습니다. */
 .sky {
   --tile: max(100vw, 1200px);
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0 auto var(--sink) 0;
   z-index: -3;
   width: calc(100% + var(--tile));
   opacity: 0.5;
+}
+.sky::before,
+.galaxy::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   background: url('/about/sky.webp') left top / var(--tile) auto;
-  mask-image: linear-gradient(transparent, #000 220px);
+  mask-image: linear-gradient(transparent, #000 220px), var(--rise);
+  mask-composite: intersect;
 }
 .galaxy {
   position: absolute;
@@ -30,15 +61,18 @@
   inset: -4% -8% auto;
   height: min(88%, 76vw + 220px);
   opacity: 0.92;
+}
+/* 은하수는 구역보다 조금 위에서 시작해 기울며 흐르므로, 가장자리에 닿지 않게 60px 안쪽부터 녹입니다. */
+.galaxy::before {
   background: url('/about/galaxy.webp') center / cover;
-  mask-image: linear-gradient(transparent, #000 26%, #000 66%, transparent);
+  mask-image: linear-gradient(transparent, #000 26%, #000 66%, transparent), linear-gradient(transparent calc(4.5% + 60px), rgb(0 0 0 / 50%) calc(4.5% + 30px + var(--melt) * 0.5), #000 calc(4.5% + var(--melt)));
 }
 .stars {
   position: absolute;
   inset: 0;
   z-index: -1;
   width: 100%;
-  height: 100%;
+  height: calc(100% - var(--sink));
 }
 @media (prefers-reduced-motion: no-preference) {
   .sky {
@@ -67,7 +101,10 @@
   z-index: 1;
   display: grid;
   justify-items: center;
-  padding: clamp(40px, 5vw, 76px) 20px 0;
+  /* 구역의 맨 위에서 시작해 --rise 가 하늘과 같은 자리에서 녹습니다. 아래 30px 은 글자의 그림자가 잘리지 않게 둔 여유입니다. */
+  margin-top: calc(var(--melt) * -0.5);
+  padding: calc(var(--melt) * 0.5 + clamp(40px, 5vw, 76px)) 20px 30px;
+  mask-image: var(--rise);
   text-align: center;
   text-shadow: 0 1px 12px #0b132299;
 }
@@ -129,13 +166,23 @@
   height: auto;
   pointer-events: none;
 }
+/* 움직이기 전의 그림들. 투명한 테두리는 언덕 아래의 풀밭까지 한 장으로 녹이려고 둔 자리입니다. */
+.still {
+  --below: calc(var(--hill-w) * 0.14);
+  position: absolute;
+  inset: 0 0 calc(var(--hill-w) * -0.3);
+  border-bottom: calc(var(--hill-w) * 0.3) solid transparent;
+  pointer-events: none;
+  mask: linear-gradient(rgb(0 0 0 / 100%) calc(100% - var(--below) - var(--sink) * 1), rgb(0 0 0 / 93%) calc(100% - var(--below) - var(--sink) * 0.833), rgb(0 0 0 / 74%) calc(100% - var(--below) - var(--sink) * 0.667), rgb(0 0 0 / 50%) calc(100% - var(--below) - var(--sink) * 0.5), rgb(0 0 0 / 26%) calc(100% - var(--below) - var(--sink) * 0.333), rgb(0 0 0 / 7%) calc(100% - var(--below) - var(--sink) * 0.167), rgb(0 0 0 / 0%) calc(100% - var(--below) - var(--sink) * 0)) border-box;
+}
 /* 언덕은 가운데 앉은 둘이 늘 보이도록, 좁은 화면에서는 양옆을 자릅니다. */
 .hill {
   position: relative;
-  left: 50%;
+  /* 왼쪽 끝이 비지 않게, 언덕이 화면을 채우는 만큼만 옮깁니다. */
+  left: min(50%, var(--hill-w) * 0.467);
   width: var(--hill-w);
   aspect-ratio: 2;
-  margin-top: calc(var(--hill-w) * -0.075);
+  margin-top: calc(var(--hill-w) * -0.075 - 30px);
   transform: translateX(-46.7%);
 }
 @media (min-width: 981px) {
@@ -199,7 +246,7 @@
 .hill:not([data-live]) .wind {
   visibility: hidden;
 }
-.hill[data-live] img:not(.wind) {
+.hill[data-live] .still img {
   visibility: hidden;
 }
 /* 세션 리플레이에서 첫 장면이 도착해 캔버스가 img 로 바뀌기 전까지는 준비해 둔 그림을 보여 줍니다. */

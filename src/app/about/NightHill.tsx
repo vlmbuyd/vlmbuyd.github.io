@@ -64,6 +64,11 @@ void main(){
 }`;
 const BLADE_FRAG = 'precision mediump float;varying vec3 c;void main(){gl_FragColor=vec4(min(c,1.),1.);}';
 
+/** 풀밭이 바닥글로 녹는 자리. 이미 그린 그림에 투명도만 곱합니다. */
+const SINK_VERT = `attribute vec3 e;varying float a;void main(){a=e.z;vec2 p=e.xy;${PLACE}}`;
+const SINK_FRAG = 'precision mediump float;varying float a;void main(){gl_FragColor=vec4(a);}';
+const FLOOR = W * 0.66; // 구역이 끝나는 자리. night.module.css 의 .night padding-bottom 과 같은 0.16 입니다
+
 const STRIP_VERT = `attribute vec4 q;varying vec2 v;void main(){v=q.zw;vec2 p=q.xy;${PLACE}}`;
 /* 머리 한 가닥. at 은 그림 속 제자리, as 는 [뿌리에서 끝까지, 가로지른 자리, 옆머리 쪽(-1..1), 저마다의 박자] */
 const LOCK_VERT = `attribute vec2 at;attribute vec4 as;uniform float t;varying vec2 v;varying vec3 k;
@@ -271,6 +276,7 @@ export default function NightHill() {
     let raf = 0;
     let last = 0;
     let gl: WebGLRenderingContext | null = null;
+    let melt = () => {};
     let draw = (_now: number, _dt: number) => {};
     const [tail, scarf] = [makeTail(), makeScarf()];
     let nextFlick = 0;
@@ -306,6 +312,7 @@ export default function NightHill() {
       cv.width = w;
       cv.height = Math.round((w * H) / W);
       gl.viewport(0, 0, cv.width, cv.height);
+      melt();
     };
     const start = async () => {
       started = true;
@@ -327,13 +334,13 @@ export default function NightHill() {
         return prog;
       };
       // 모두 맡겨 두고, 다 만들어질 때까지 묻기만 합니다. 바로 결과를 물으면 그동안 화면이 멈춥니다.
-      const programs = [made(VERT, FRAG), made(STRIP_VERT, STRIP_FRAG), made(BLADE_VERT, BLADE_FRAG), made(LOCK_VERT, LOCK_FRAG)];
+      const programs = [made(VERT, FRAG), made(STRIP_VERT, STRIP_FRAG), made(BLADE_VERT, BLADE_FRAG), made(LOCK_VERT, LOCK_FRAG), made(SINK_VERT, SINK_FRAG)];
       const later = g.getExtension('KHR_parallel_shader_compile');
       do await calm();
       while (later && !dead && !g.isContextLost() && programs.some((p) => !g.getProgramParameter(p, later.COMPLETION_STATUS_KHR)));
       if (dead || programs.some((p) => !g.getProgramParameter(p, g.LINK_STATUS))) return;
-      const [hill, strip, blade, lock] = programs;
-      const [sheet, ribbon, field, order, mane] = Array.from({ length: 5 }, () => g.createBuffer());
+      const [hill, strip, blade, lock, sink] = programs;
+      const [sheet, ribbon, field, order, mane, shore] = Array.from({ length: 6 }, () => g.createBuffer());
       g.bindBuffer(g.ARRAY_BUFFER, sheet);
       g.bufferData(g.ARRAY_BUFFER, new Float32Array([0, H, W * 2, H, 0, -H]), g.STATIC_DRAW);
       for (const [i, im] of images.entries()) {
@@ -420,6 +427,19 @@ export default function NightHill() {
         wire(field, parts, STRIDE);
         g.drawElements(g.TRIANGLES, index.length, g.UNSIGNED_SHORT, 0);
       };
+      melt = () => {
+        const deep = ((parseFloat(getComputedStyle(host).getPropertyValue('--sink')) || 300) / host.clientWidth) * W;
+        const rows = [100, 93, 74, 50, 26, 7, 0].map((a, i) => [FLOOR - deep * (1 - i / 6), a / 100]);
+        g.bindBuffer(g.ARRAY_BUFFER, shore);
+        g.bufferData(g.ARRAY_BUFFER, new Float32Array([...rows, [H, 0]].flatMap(([y, a]) => [0, y, a, W, y, a])), g.STATIC_DRAW);
+      };
+      const ashore = () => {
+        g.useProgram(sink);
+        g.blendFunc(g.ZERO, g.SRC_ALPHA);
+        wire(shore, [[g.getAttribLocation(sink, 'e'), 3]], 3);
+        g.drawArrays(g.TRIANGLE_STRIP, 0, 16);
+        g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
+      };
       draw = (now, dt) => {
         const t = (now / 1000) % 3600;
         g.clear(g.COLOR_BUFFER_BIT);
@@ -432,6 +452,7 @@ export default function NightHill() {
         g.drawArrays(g.TRIANGLES, 0, 3);
         blades(t);
         band(tail.advance(dt), 2);
+        ashore();
       };
       await calm();
       if (dead) return;
@@ -471,12 +492,14 @@ export default function NightHill() {
 
   return (
     <div ref={box} className={s.hill}>
-      <img src={art('-back-rest')} data-img="done" width={772} height={453} alt="" className={s.restBack} loading="lazy" decoding="async" />
-      <img src={art('')} data-img="done" width={2400} height={1200} alt="밤 언덕에 노란 목도리를 두르고 앉아 별을 보는 사람과 같은 목도리를 두른 작은 검은 고양이의 뒷모습. 사람은 회색 헤드셋을 썼고, 옆에는 사과가 빛나는 검은 노트북과 야구공이 놓여 있습니다." loading="lazy" decoding="async" />
-      <img src={art('-tail-rest')} data-img="done" width={380} height={320} alt="" className={s.restTail} loading="lazy" decoding="async" />
+      <div className={s.still}>
+        <img src={art('-back-rest')} data-img="done" width={772} height={453} alt="" className={s.restBack} loading="lazy" decoding="async" />
+        <img src={art('')} data-img="done" width={2400} height={1200} alt="밤 언덕에 노란 목도리를 두르고 앉아 별을 보는 사람과 같은 목도리를 두른 작은 검은 고양이의 뒷모습. 사람은 회색 헤드셋을 썼고, 옆에는 사과가 빛나는 검은 노트북과 야구공이 놓여 있습니다." loading="lazy" decoding="async" />
+        <img src={art('-tail-rest')} data-img="done" width={380} height={320} alt="" className={s.restTail} loading="lazy" decoding="async" />
+        <img src={art('-foot')} data-img="done" width={1800} height={525} alt="" className={s.foot} loading="lazy" decoding="async" />
+      </div>
       <canvas ref={canvas} className={s.wind} aria-hidden="true" />
       <span className={s.apple} aria-hidden="true" />
-      <img src={art('-foot')} data-img="done" width={1800} height={525} alt="" className={s.foot} loading="lazy" decoding="async" />
       <span className={s.pet} onPointerEnter={() => flick.current()} onPointerDown={() => flick.current()} aria-hidden="true" />
     </div>
   );
