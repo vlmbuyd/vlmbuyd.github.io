@@ -110,8 +110,9 @@ export function writeInk(inks: Ink[]): string {
       }
     });
     return nestInk<Ink, string>(line, part => part.map(p => p.ch).join(''), (mark, inner) => {
-      const text = inner.join('');
-      return FITS[mark].test(inkMarkdown(sign(mark, text)).slice(2, -2)) ? sign(mark, text) : text;
+      // 바깥 표시 때문에 칠이 나뉘면 그 자리의 빈칸이 안쪽 끝에 남습니다. 빈칸을 물고 있으면 기호가 글자로 새므로 밖으로 뺍니다.
+      const [, before, text, after] = /^(\s*)([\s\S]*?)(\s*)$/.exec(inner.join(''))!;
+      return before + (FITS[mark].test(inkMarkdown(sign(mark, text)).slice(2, -2)) ? sign(mark, text) : text) + after;
     }).join('');
   }).join('\n');
 }

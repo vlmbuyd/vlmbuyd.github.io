@@ -150,6 +150,12 @@
   word-break: keep-all;
   text-wrap: pretty;
 }
+.stanza {
+  display: block;
+}
+.stanza + .stanza {
+  margin-top: 0.7em;
+}
 /* 여기서는 글자 뒤를 덮지 않고, 같은 색연필로 글자 바로 아래에만 굵은 획을 긋습니다. 질감은 scripts/paint/shade.py 가 만듭니다. */
 .passage :global(.hand-mark--shade > .hand-mark-text) {
   --h: 0.56em;
@@ -160,6 +166,7 @@
     url('/textures/shade-under.webp') 100% 100% / auto var(--h) no-repeat padding-box,
     url('/textures/shade-under-start.webp') 0 100% / 10px var(--h) no-repeat border-box;
   animation-name: stroke-in;
+  animation-delay: calc(180ms + var(--n, 0) * 420ms);
 }
 @keyframes stroke-in {
   from {

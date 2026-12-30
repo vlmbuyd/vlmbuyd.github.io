@@ -55,6 +55,24 @@ test('페이지에서 고칠 때 칠한 구절은 줄마다 칠해 저장하고,
   assert.equal(shaded((await renderMarkdown(inkMarkdown(writeInk([...'a}}b'].map((ch) => ({ ch, on: bit('shade') })))))).html), 0 + 1);
 });
 
+test('칠한 말의 일부만 굵어도 빈칸이 기호 안에 남지 않는다', async () => {
+  const inks = (text, ...on) => [...text].map((ch) => ({ ch, on: on.reduce((all, m) => all | bit(m), 0) }));
+  const node = (text, ...marks) => ({ type: 'text', text, marks: marks.map((type) => ({ type })) });
+  const write = (...content) => docToMarkdown({ type: 'doc', content: [{ type: 'paragraph', content }] }).trimEnd();
+  const cases = [
+    [inkMarkdown(writeInk([...inks('앞 '), ...inks('듯이. ', 'shade'), ...inks('이것이다.', 'shade', 'bold')])), '앞 {{듯이.}} **{{이것이다.}}**'],
+    [inkMarkdown(writeInk([...inks('굵고. ', 'shade', 'bold'), ...inks('아니다.', 'shade')])), '**{{굵고.}}** {{아니다.}}'],
+    [write(node('굵고. ', 'bold', 'handShade'), node('아니다.', 'handShade')), '**{{굵고.}}** {{아니다.}}'],
+    [write(node('굵고.', 'bold', 'handShade'), node(' ', 'handShade'), node('굵다.', 'bold', 'handShade')), '**{{굵고.}}** **{{굵다.}}**'],
+    [write(node('듯이. ', 'handShade'), node('이것이다.', 'bold', 'handShade')), '{{듯이. **이것이다.**}}'],
+  ];
+  for (const [md, want] of cases) {
+    assert.equal(md, want);
+    assert.doesNotMatch((await renderMarkdown(md)).html, /[{}]/);
+    assert.equal(save(md), md);
+  }
+});
+
 test('전에 저장해 둔 고치던 글의 표시 번호는 바뀌지 않는다', () => {
   assert.deepEqual(['bold', 'strike', 'under', 'circle', 'bracket', 'shade'].map(bit), [1, 2, 4, 8, 16, 32]);
 });

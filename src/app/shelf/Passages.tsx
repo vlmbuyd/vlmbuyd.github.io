@@ -1,6 +1,7 @@
 'use client';
 /**
  * 서평에서 색연필로 칠해 둔 구절({{ }})을 순서를 섞어 한 구절씩 보여 줍니다.
+ * - 한 카드에 칠한 구절은 문단이 떨어져 있어도 한 번에 보여 줍니다.
  * - 가만히 두면 저절로 다음 구절로 넘어가고, 손을 올리거나 초점을 두면 멈춥니다. 움직임을 줄인 화면에서는 누를 때만 바뀝니다.
  * - 구절마다 길이가 달라도 아래 책장이 밀리지 않게, 모든 구절을 같은 자리에 겹쳐 가장 긴 구절만큼 자리를 잡습니다.
  * - 칠한 구절이 아직 없으면 방문한 사람에게는 아무것도 보이지 않고, 글쓴이에게만 칠하는 방법을 알려 줍니다.
@@ -11,11 +12,15 @@ import { useEffect, useState } from 'react';
 import { useOwner } from '@/app/maps/github';
 import HandMark from '@/components/HandMark';
 import { lineBreaks } from '@/components/Lines';
+import { vars } from '@/lib/css';
 import s from './reading.module.css';
 
 export type Passage = { text: string; title: string; author?: string; href: string; page?: string };
 
 const STAY = 11000;
+
+/** '하다.' 같은 짧은 끝말만 다음 줄로 떨어지지 않게 앞말에 붙입니다. 줄마다 긋는 칠에는 text-wrap 이 듣지 않습니다. */
+const tied = (text: string) => text.replace(/ (?=\S{1,4}$)/gm, '\u00a0');
 
 const Pencil = () => (
   <svg viewBox="0 0 34 30" aria-hidden="true">
@@ -64,7 +69,12 @@ export default function Passages({ passages }: { passages: Passage[] }) {
         {passages.map((p, i) => (
           <figure key={i === now ? `${i}-now` : i} className={clsx(s.passage, i === now && s.now)} inert={i !== now} aria-hidden={i !== now}>
             <blockquote>
-              {i === now ? <HandMark kind="shade" seed={p.text}>{lineBreaks(p.text)}</HandMark> : lineBreaks(p.text)}
+              {/* 떨어져 있던 문단은 조금 띄우고, 앞 문단을 그은 다음에 이어 긋습니다. */}
+              {tied(p.text).split('\n\n').map((part, n) => (
+                <span key={n} className={s.stanza} style={vars({ '--n': n })}>
+                  {i === now ? <HandMark kind="shade" seed={part}>{lineBreaks(part)}</HandMark> : lineBreaks(part)}
+                </span>
+              ))}
             </blockquote>
             <figcaption>
               <Link href={p.href} data-ph="book_passage">

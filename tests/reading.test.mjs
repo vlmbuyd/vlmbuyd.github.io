@@ -20,8 +20,18 @@ test('색연필로 칠한 구절만 꺼내고 파란 밑줄은 꺼내지 않는�
 });
 
 test('줄마다 나뉜 칠은 한 구절로 잇는다', () => {
-  assert.deepEqual(texts('{{첫 줄}}\n{{둘째 줄}}\n\n{{다음 문단}} 사이 {{다른 구절}}'), ['첫 줄\n둘째 줄\n다음 문단', '다른 구절']);
+  assert.deepEqual(texts('{{첫 줄}}\n{{둘째 줄}}\n\n{{다음 문단}} 사이 {{다른 구절}}'), ['첫 줄\n둘째 줄\n\n다음 문단', '다른 구절']);
   assert.deepEqual(texts('**{{앞}}** {{뒤}}'), ['앞 뒤']);
+});
+
+test('한 카드에 떨어져 칠한 구절은 줄을 바꿔 한 구절로 묶는다', () => {
+  const quote = '**{{첫 문단.}}**\n\n그냥 둔 말. {{이어서.}} **{{굵은 말.}}** 사이 말 {{끝말.}}';
+  const one = [{ text: '첫 문단.\n\n이어서. 굵은 말.\n끝말.', mark: 0 }];
+  assert.deepEqual(shadedPassages(quote, true), one);
+  // 글에서는 이어진 인용 줄이 카드 하나다.
+  const post = quote.split('\n').map((line) => ('> ' + line).trim()).join('\n');
+  assert.deepEqual(shadedPassages(post), one);
+  assert.deepEqual(shadedPassages(post + '\n\n> {{다른 카드}}\n\n본문 {{하나}} 와 {{둘}}').map((p) => [p.text, p.mark]), [[one[0].text, 0], ['다른 카드', 4], ['하나', 5], ['둘', 6]]);
 });
 
 test('구절의 주소는 글에 그려진 칠의 차례와 같다', () => {

@@ -450,20 +450,34 @@ export function inlineToMarkdown(nodes: JSONContent[] | undefined, opts: InlineO
   let out = '';
   let lineStart = true;
   const active: MarkJSON[] = [];
+  // 표시의 안쪽 끝에 빈칸이 있으면 기호가 글자로 새므로, 닫을 때 빈칸을 밖으로 뺍니다.
+  const shut = () => {
+    const m = active.pop()!;
+    const gap = DELIMITER.has(m.type) ? /[ \t]*$/.exec(out)![0] : '';
+    out = out.slice(0, out.length - gap.length) + close(m) + gap;
+  };
   const outer = (n: JSONContent | undefined) => (n && n.type !== 'softBreak' && n.type !== 'hardBreak' ? marksOf(n).filter((m) => m.type !== 'code') : []);
   list.forEach((node, i) => {
     // 줄바꿈은 앞뒤에 함께 걸린 표시 안에 그대로 둡니다. 줄 끝에서 표시를 닫으면 다음 줄에서 다시 열 수 없습니다.
     const isBreak = node.type === 'softBreak' || node.type === 'hardBreak';
+    const blank = node.type === 'text' && !node.text?.trim();
     const marks = isBreak ? outer(list[i - 1]).filter((m) => outer(list[i + 1]).some((x) => sameMark(x, m))) : outer(node);
     let keep = 0;
     while (keep < active.length && marks.some((m) => sameMark(m, active[keep]))) keep++;
-    while (active.length > keep) out += close(active.pop()!);
-    const opening = marks.filter((m) => !active.some((a) => sameMark(a, m))).sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
+    while (active.length > keep) shut();
+    // 빈칸만 있는 자리에는 표시를 새로 열지 않습니다.
+    const opening = marks.filter((m) => !(blank && DELIMITER.has(m.type)) && !active.some((a) => sameMark(a, m))).sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
     // 굵게보다 기울임이 더 길게 이어지면 기울임을 바깥에 둡니다.
     const [bold, italic] = ['bold', 'italic'].map((type) => opening.findIndex((m) => m.type === type));
     if (bold >= 0 && italic > bold) {
       const after = list.slice(i + 1).find((n) => n.type !== 'softBreak' && n.type !== 'hardBreak' && !(['bold', 'italic'].every((type) => marksOf(n).some((m) => m.type === type))));
       if (after && marksOf(after).some((m) => m.type === 'italic')) opening.splice(bold, 0, ...opening.splice(italic, 1));
+    }
+    let text = node.text ?? '';
+    if (!blank && opening.some((m) => DELIMITER.has(m.type)) && !marksOf(node).some((m) => m.type === 'code')) {
+      const gap = /^[ \t]*/.exec(text)![0];
+      if (!lineStart) out += gap;
+      text = text.slice(gap.length);
     }
     for (const m of opening) {
       out += open(m);
@@ -473,7 +487,7 @@ export function inlineToMarkdown(nodes: JSONContent[] | undefined, opts: InlineO
     switch (node.type) {
       case 'text': {
         const isCode = marksOf(node).some((m) => m.type === 'code');
-        out += isCode ? codeSpan(node.text ?? '', opts) : escapeText(node.text ?? '', lineStart, opts);
+        out += isCode ? codeSpan(text, opts) : escapeText(text, lineStart, opts);
         lineStart = false;
         break;
       }
@@ -516,7 +530,7 @@ export function inlineToMarkdown(nodes: JSONContent[] | undefined, opts: InlineO
         if (node.text) out += escapeText(node.text, lineStart, opts);
     }
   });
-  while (active.length) out += close(active.pop()!);
+  while (active.length) shut();
   return out.replace(/[ \t]+$/, '');
 }
 

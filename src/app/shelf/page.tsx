@@ -145,7 +145,7 @@ export default function ShelfPage() {
   const passages: Passage[] = [
     ...books.flatMap((b) =>
       b.blocks.flatMap((block, i) =>
-        block.type === 'heading' ? [] : shadedPassages(block.paras.join('\n\n')).map(({ text, mark }) => ({ text, title: b.title, author: b.author, href: `/shelf/books/${b.id}#shade-${i}-${mark}`, page: block.type === 'quote' ? block.page.replace(/p/g, '') : undefined })),
+        block.type === 'heading' ? [] : shadedPassages(block.paras.join('\n\n'), true).map(({ text, mark }) => ({ text, title: b.title, author: b.author, href: `/shelf/books/${b.id}#shade-${i}-${mark}`, page: block.type === 'quote' ? block.page.replace(/p/g, '') : undefined })),
       ),
     ),
     ...bookReviews.flatMap((p) => shadedPassages(p.body).map(({ text, mark }) => ({ text, title: p.data.review!.title, href: `/posts/${p.id}#shade-${mark}` }))),
