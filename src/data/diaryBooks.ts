@@ -22,11 +22,11 @@ export type DiaryBook = {
 const text = copy['/diary'];
 
 export const DIARY_BOOKS: DiaryBook[] = [
-  { id: 'military', name: '군대 일기', title: text['군대 일기 제목'], note: text['군대 일기 소개'], from: '2021-03-09', until: '2022-07-31', paper: '#bcc4a2', accent: '#6d7d4b' },
+  { id: 'military', name: '군대', title: text['군대 제목'], note: text['군대 소개'], from: '2021-03-09', until: '2022-07-31', paper: '#bcc4a2', accent: '#6d7d4b' },
   // 프리코스 과제를 하던 때부터 레벨 4가 끝난 날까지
   { id: 'woowacourse', name: '우아한테크코스', title: text['우아한테크코스 제목'], note: text['우아한테크코스 소개'], from: '2025-10-16', until: '2026-11-13', paper: '#aecbd3', accent: '#2f7d86' },
   // 레벨 4가 끝난 다음 월요일부터
-  { id: 'jobhunt', name: '취준 일기', title: text['취준 일기 제목'], note: text['취준 일기 소개'], from: '2026-11-16', paper: '#e3c79b', accent: '#b8603f' },
+  { id: 'jobhunt', name: '취준', title: text['취준 제목'], note: text['취준 소개'], from: '2026-11-16', paper: '#e3c79b', accent: '#b8603f' },
 ];
 
 /** 파일 이름(2026-11-13-2)만 보고 어느 책의 일기인지 정합니다. */

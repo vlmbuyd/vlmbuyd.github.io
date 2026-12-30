@@ -32,7 +32,7 @@ export default function DiaryPage() {
     href: `/diary/${year}/`,
     title: cover.title,
     label: `${year}년`,
-    meta: [`기록 ${entries.length}편`],
+    meta: [`${daysOf(entries)}장`],
     excerpt: cover.note,
     cover: !cover.photo,
     // 접힌 책등은 사진을 채워 자르고, 펼친 해는 사진 전체를 비율 그대로 보여 줍니다.
@@ -65,13 +65,13 @@ export default function DiaryPage() {
           </IntroNote>
         )}
         <div className={lib.shelfHead}>
-          <h2>연도별 일기</h2>
-          <p data-page-field="연도별 일기">{lineBreaks(copy['/diary']['연도별 일기'])}</p>
+          <h2>연도별</h2>
+          <p data-page-field="연도별">{lineBreaks(copy['/diary']['연도별'])}</p>
         </div>
         <DiaryShelf albums={albums} />
         <div className={lib.shelfHead}>
-          <h2>시기별 일기</h2>
-          <p data-page-field="시기별 일기">{lineBreaks(copy['/diary']['시기별 일기'])}</p>
+          <h2>시기별</h2>
+          <p data-page-field="시기별">{lineBreaks(copy['/diary']['시기별'])}</p>
         </div>
         <ul className={b.shelf}>
           {books.map((book) => (
@@ -82,7 +82,7 @@ export default function DiaryPage() {
                   <h3>{book.title}</h3>
                   <p>{lineBreaks(book.note)}</p>
                   <span className={b.meta}>
-                    {daysOf(book.entries)}장의 일기{!book.until && <span className={b.now}>, 지금 쓰는 중</span>}
+                    {daysOf(book.entries)}장{!book.until && <span className={b.now}>, 지금 쓰는 중</span>}
                   </span>
                 </span>
               </Link>

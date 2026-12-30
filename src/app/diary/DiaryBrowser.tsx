@@ -43,8 +43,8 @@ const WORDS = {
   year: { one: '연도', prev: '이전 해', next: '다음 해', other: '다른 해' },
   book: { one: '시기', prev: '앞 책', next: '다음 책', other: '다른 시기' },
 };
-/** 이 일기장을 부르는 말. 해는 '2021년의 일기', 책은 '군대 일기' */
-const nameOf = (a: Album, kind: keyof typeof WORDS) => (kind === 'year' ? a.label + '년의 일기' : a.label);
+/** 이 일기장을 부르는 말. 해는 '2021년', 책은 '군대' */
+const nameOf = (a: Album, kind: keyof typeof WORDS) => (kind === 'year' ? a.label + '년' : a.label);
 
 const monthOf = (item: DiaryItem) => Number(item.iso.slice(5, 7));
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
@@ -261,7 +261,7 @@ export default function DiaryBrowser({ kind, here, prev, next, albums, items, ch
         className={clsx(s.turnBtn, dir === 'next' && s.turnNext)}
         rel={dir}
         onClick={turnTo(y)}
-        aria-label={`${words[dir]} ${nameOf(y, kind)}로 넘기기`}
+        aria-label={`${words[dir]}, ${nameOf(y, kind)}`}
       >
         <span className={s.turnArrow} aria-hidden="true">{dir === 'prev' ? '←' : '→'}</span>
         <span className={s.turnText}>
@@ -294,7 +294,7 @@ export default function DiaryBrowser({ kind, here, prev, next, albums, items, ch
         className={clsx(cls, dir === 'next' ? s.isNext : s.isPrev)}
         rel={dir}
         onClick={turnTo(y)}
-        aria-label={`${words[dir]} ${nameOf(y, kind)}로 넘기기`}
+        aria-label={`${words[dir]}, ${nameOf(y, kind)}`}
       >
         <span className={s.floatArrow} aria-hidden="true">{dir === 'prev' ? '←' : '→'}</span>
         <span className={clsx(s.floatYear, 'hand')}>{y.label}</span>
@@ -353,7 +353,7 @@ export default function DiaryBrowser({ kind, here, prev, next, albums, items, ch
               index={index}
               total={items.length}
               marks={months.slice(1).map((g) => g.start)}
-              label={`${name} 중 읽고 있는 자리`}
+              label={`${name}, 읽고 있는 자리`}
               valueText={`${items.length}장 중 ${index + 1}번째 장, ${now ? monthOf(now) : ''}월`}
             />
           </nav>
@@ -378,7 +378,7 @@ export default function DiaryBrowser({ kind, here, prev, next, albums, items, ch
         )}
       </aside>
       <div className={s.main}>
-        <nav ref={turnBarRef} className={s.turnBar} aria-label={`${words.other}의 일기장`}>
+        <nav ref={turnBarRef} className={s.turnBar} aria-label={words.other}>
           {yearButton(prev, 'prev')}
           {yearButton(next, 'next')}
         </nav>
@@ -411,7 +411,7 @@ export default function DiaryBrowser({ kind, here, prev, next, albums, items, ch
                 <span className={s.endHint}>{a === prev ? `← ${words.prev}` : `${words.next} →`}</span>
                 <span className={clsx(s.endYear, 'hand')}>{a.label}</span>
                 {a.title && <span className={s.endTitle}>{a.title}</span>}
-                <span className={s.endCount}>{a.count}장의 일기</span>
+                <span className={s.endCount}>{a.count}장</span>
               </a>
             ) : null,
           )}

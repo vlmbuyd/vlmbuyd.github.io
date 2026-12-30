@@ -39,7 +39,7 @@ export default async function DiaryBookPage({ params }: Params) {
           <header className={s.yearStart}>
             <div>
               <h1 className={clsx(s.yearBig, 'hand')}>{book.name}</h1>
-              <span className={clsx(s.count, 'hand')}>{items.length}장의 일기{!book.until && ', 지금 쓰는 중'}</span>
+              <span className={clsx(s.count, 'hand')}>{items.length}장{!book.until && ', 지금 쓰는 중'}</span>
               <p className={s.yearLead} data-page-copy="/diary" data-page-field={book.name + ' 제목'}>{lineBreaks(book.title)}</p>
               <p data-page-copy="/diary" data-page-field={book.name + ' 소개'}>{lineBreaks(book.note)}</p>
             </div>
