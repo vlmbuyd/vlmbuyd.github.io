@@ -2,13 +2,15 @@
 
 /**
  * 고른 AI와 이야기하는 작은 창 (앱 전용). 화면 오른쪽 아래에 떠서 글을 밀어내지 않습니다.
- * 고칠 곳은 본문에 제안으로 표시하고, 새로 쓴 글과 제목은 여기서 먼저 견주어 보여 줍니다. 누르기 전에는 글이 바뀌지 않습니다.
+ * 문장을 다듬은 곳은 본문에 제안으로 표시하고, 새로 쓴 글과 제목은 여기서 먼저 견주어 보여 줍니다.
+ * 블록과 그림에 한 일은 바로 글에 넣고, 무엇을 했는지와 되돌리기 단추를 여기에 남깁니다.
  */
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import clsx from 'clsx';
 import { CLAUDE_MODELS } from '@/lib/desktop';
 import { chatClosed, closeChat, dropTalk, HOME, justOpened, lookAt, resumeTalk, threadOf, useChat, useThreads, wantsFocus, type AssistTurn, type MetaPatch, type Talk, type Thread } from '../desktop/chat';
+import { imageURL } from '../lib/store';
 import { josa, nameOfAI, useAI, useAIState, useModel } from '../lib/ai';
 import { wordDiff } from '../lib/diff';
 import { calm, useLeave } from '../lib/leave';
@@ -39,6 +41,8 @@ type Props = {
   now?: MetaPatch;
   onMeta?: (patch: MetaPatch) => Done | Promise<Done>;
   onEdits?: (turn: AssistTurn) => void;
+  /** AI가 한 일을 글에 넣거나 되돌립니다. 못 했으면 까닭을 돌려줍니다. */
+  onWork?: (turn: AssistTurn, back: boolean) => Done;
 };
 
 const LABEL = { title: '제목', description: '설명', tags: '태그' } as const;
@@ -53,6 +57,29 @@ const QUICK: [string, string][] = [
   ['쉽게 풀기', '고른 부분을 처음 읽는 사람도 알기 쉽게 풀어 줘'],
   ['근거 보강', '고른 부분에서 근거가 부족한 곳을 짚어 줘. 글 안에 있는 내용으로 보강하고, 없는 사실은 나한테 물어봐 줘'],
 ];
+
+type Kind = 'picture' | 'draw' | 'code' | 'table' | 'text';
+const IMAGE = /!\[[^\]]*\]\([^)]*\)(<!--photo:.*?-->)?/g;
+/** 고른 것이 무엇인지. 마크다운 기호 대신 사람이 읽는 말로 보여 줍니다. */
+function aboutPick(text: string): { kind: Kind; label: string } {
+  const images = text.match(IMAGE)?.length ?? 0;
+  if (images && !text.replace(IMAGE, '').trim()) return { kind: 'picture', label: images > 1 ? `그림 ${images}장` : '그림' };
+  if (/^```(sketch|canvas)/.test(text)) return { kind: 'draw', label: '도표' };
+  if (/^```/.test(text)) return { kind: 'code', label: '코드' };
+  if (/^\|.*\|\n\|[\s:|-]+\|/.test(text)) return { kind: 'table', label: '표' };
+  return { kind: 'text', label: text.replace(IMAGE, '[그림]').replace(/<!--.*?-->|^#+ /gm, '').replace(/\s+/g, ' ').trim() };
+}
+const QUICK_FOR: Record<Kind, [string, string][]> = {
+  text: QUICK,
+  picture: [
+    ['민감한 정보 가리기', '이 그림에서 회사 이름, 사람 이름, 연락처 같은 민감한 정보를 찾아서 가려 줘'],
+    ['중요한 곳 표시', '이 그림에서 글과 이어지는 중요한 곳에 표시해 줘'],
+    ['설명 쓰기', '이 그림에 화면을 읽어 주는 기기에 들려줄 설명을 써 줘'],
+  ],
+  draw: [['더 쉽게 그리기', '이 도표를 처음 보는 사람도 알기 쉽게 다시 그려 줘'], ['설명 붙이기', '이 도표 아래에 짧은 설명을 붙여 줘']],
+  code: [['설명 붙이기', '이 코드 아래에 짧은 설명을 붙여 줘'], ['틀린 곳 찾기', '이 코드에 틀린 곳이 있는지 봐 줘'], ['짧게 줄이기', '이 코드에서 글을 이해하는 데 필요한 부분만 남겨 줘']],
+  table: [['보기 쉽게', '이 표를 한눈에 들어오게 정리해 줘'], ['목록으로', '이 표를 목록으로 바꿔 줘'], ['칸 더하기', '이 표에 빠진 비교 기준이 있으면 알려 줘']],
+};
 
 function Clock({ since }: { since: number }) {
   const [, tick] = useState(0);
@@ -145,6 +172,56 @@ function Piece({ t, p }: { t: AssistTurn; p?: Props }) {
   );
 }
 
+/** 고친 그림. 원래 그림과 번갈아 볼 수 있어, 가릴 곳을 빠뜨리지 않았는지 확인합니다. */
+function Retouched({ from, to }: { from: string; to: string }) {
+  const [old, setOld] = useState(false);
+  const [url, setUrl] = useState<string>();
+  const src = old ? from : to;
+  useEffect(() => {
+    let gone = false;
+    void (src.startsWith('draft-image:') ? imageURL(src.slice(12)) : Promise.resolve(src)).then((x) => !gone && setUrl(x));
+    return () => void (gone = true);
+  }, [src]);
+  return (
+    <figure className={s.retouched}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {url && <img src={url} alt={old ? '원래 그림' : '고친 그림'} />}
+      <button type="button" className={s.linkBtn} onClick={() => setOld((v) => !v)}>{old ? '고친 그림 보기' : '원래 그림 보기'}</button>
+    </figure>
+  );
+}
+
+function WorkCard({ t, p }: { t: AssistTurn; p?: Props }) {
+  const [note, setNote] = useState('');
+  const w = t.work!;
+  const real = w.after.length > 0 || w.before.length > 0 || !!w.thumb;
+  const run = (back: boolean) => {
+    const why = p!.onWork!(t, back);
+    setNote(why || '');
+    if (!why) p!.talk.mark(t, { work: !back });
+  };
+  const missed = [...new Set(w.pictures.flatMap((x) => x.missed))];
+  const left = [...new Set(w.pictures.flatMap((x) => x.left))];
+  return (
+    <div className={s.piece} data-work={t.used?.work ? 'on' : 'off'}>
+      {real && <b>{[w.changed ? `글 ${w.changed}곳` : '', w.pictures.length ? `그림 ${w.pictures.length}장` : '', w.thumb ? '썸네일' : ''].filter(Boolean).join(', ')}을 {t.used?.work ? '고쳤어요.' : '고쳐 두었어요.'}</b>}
+      {w.pictures.map((x) => <Retouched key={x.to} from={x.from} to={x.to} />)}
+      {missed.length > 0 && <p className={s.hint}>자리를 찾지 못해 그대로인 것: {missed.join(', ')}</p>}
+      {left.length > 0 && <p className={s.hint}>아직 읽힐 수 있는 글자: {left.join(', ')}</p>}
+      {w.pictures.some((x) => x.rough) && <p className={s.hint}>AI가 눈으로 짚은 자리가 있어요. 가릴 곳이 다 가려졌는지 한번 봐 주세요.</p>}
+      {w.notes.map((x) => <p key={x} className={s.hint}>{x}</p>)}
+      {real && p?.onWork && (
+        <div className={s.pieceActions}>
+          {t.used?.work
+            ? <button type="button" className={s.linkBtn} onClick={() => run(true)}>되돌리기</button>
+            : <button type="button" className={s.ghost} onClick={() => run(false)}>글에 적용하기</button>}
+        </div>
+      )}
+      {note && <p className={s.hint} role="status">{note}</p>}
+    </div>
+  );
+}
+
 function TurnView({ t, p, last }: { t: AssistTurn; p?: Props; last?: boolean }) {
   const waiting = !t.reply && !t.error;
   const ai = useAI();
@@ -154,7 +231,7 @@ function TurnView({ t, p, last }: { t: AssistTurn; p?: Props; last?: boolean }) 
   return (
     <div className={clsx(s.talk, fresh && s.rising)} data-turn={t.id}>
       <p className={s.mine}>
-        {t.picked && <small>{t.picked.replace(/\s+/g, ' ').slice(0, 60)}</small>}
+        {t.picked && <small>{aboutPick(t.picked).label.slice(0, 60)}</small>}
         {t.ask}
       </p>
       {waiting && t.partial && (t.partial.reply || t.partial.insert) && (
@@ -163,12 +240,13 @@ function TurnView({ t, p, last }: { t: AssistTurn; p?: Props; last?: boolean }) 
           {t.partial.insert && <div className={s.piece}><pre>{t.partial.insert}</pre></div>}
         </div>
       )}
-      {waiting && p && <Clock since={t.id} />}
+      {waiting && p && (t.step ? <p className={s.working}>{t.step}</p> : <Clock since={t.id} />)}
       {t.error && <Trouble {...t.error} ai={t.ai} onRetry={again} />}
       {t.reply && (
         <div className={s.reply}>
           {t.ai && t.ai !== ai && <small className={s.hint}>{josa(nameOfAI(t.ai), ['이', '가'])} 쓴 답</small>}
           {t.reply.reply && <p>{t.reply.reply}</p>}
+          {t.work && <WorkCard t={t} p={p} />}
           {t.reply.edits.length > 0 && (
             <div className={s.hint}>
               고칠 곳 {t.reply.edits.length}개를 {t.used?.edits ? '본문에 표시했어요.' : '찾았어요.'}
@@ -176,7 +254,7 @@ function TurnView({ t, p, last }: { t: AssistTurn; p?: Props; last?: boolean }) 
               {p?.onEdits && !t.used?.edits && <> <button type="button" className={s.linkBtn} onClick={() => (p.onEdits!(t), p.talk.mark(t, { edits: true }))}>본문에 표시하기</button></>}
             </div>
           )}
-          {!t.reply.edits.length && t.reply.dropped > 0 && <p className={s.hint}>원문에 없거나 지키기로 한 문장을 건드린 제안 {t.reply.dropped}개는 뺐어요.</p>}
+          {!t.reply.edits.length && t.reply.dropped > 0 && <p className={s.hint}>알아볼 수 없거나 지키기로 한 문장을 건드린 제안 {t.reply.dropped}개는 뺐어요.</p>}
           {t.reply.insert && <Piece t={t} p={p} />}
           {p ? <MetaRows t={t} p={p} /> : <MetaText t={t} />}
           {again && <button type="button" className={clsx(s.linkBtn, s.again)} onClick={again}>다시 답 받기</button>}
@@ -240,6 +318,7 @@ export default function AssistPanel(p: Props) {
   const { focus, top } = useChat();
   const [view, setView] = useState('');
   const [fresh] = useState(justOpened);
+  const about = p.picked ? aboutPick(p.picked) : undefined;
   const root = useRef<HTMLElement>(null);
   // 화면을 옮기며 창을 다시 그릴 때는 접히는 모습을 남기지 않습니다.
   useLeave(root, chatClosed);
@@ -347,14 +426,14 @@ export default function AssistPanel(p: Props) {
             ))}
             {p.picked && (
               <span className={s.pickedChip} data-chip="picked">
-                <span title={p.picked}>고른 글: {p.picked.replace(/\s+/g, ' ')}</span>
+                <span title={about!.kind === 'text' ? p.picked : undefined}>{about!.kind === 'text' ? '고른 글' : '고른 블록'}: {about!.label}</span>
                 <button type="button" onClick={p.onUnpick} aria-label="고른 글 빼기">✕</button>
               </span>
             )}
           </div>
           {p.picked && (
             <div className={s.quickAsks} role="group" aria-label="고른 글로 부탁하기">
-              {QUICK.map(([label, text]) => <button key={label} type="button" disabled={busy} onClick={() => send(text)}>{label}</button>)}
+              {QUICK_FOR[about!.kind].map(([label, text]) => <button key={label} type="button" disabled={busy} onClick={() => send(text)}>{label}</button>)}
             </div>
           )}
           <textarea

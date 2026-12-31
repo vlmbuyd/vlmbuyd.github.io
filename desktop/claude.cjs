@@ -91,8 +91,8 @@ async function status(signal, command = executable()) {
   return LOGIN;
 }
 
-/** onText 를 주면 답이 오는 대로 지금까지의 글을 넘깁니다. */
-async function ask(prompt, signal, model = 'sonnet', onText, command = executable()) {
+/** onText 를 주면 답이 오는 대로 지금까지의 글을 넘깁니다. pictures 는 함께 보여 줄 그림 [{ type, bytes }] 입니다. */
+async function ask(prompt, signal, model = 'sonnet', onText, command = executable(), pictures = []) {
   if (!MODELS.includes(model)) throw trouble('other', '고를 수 없는 모델이에요.');
   if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 500000) throw trouble('other', '보낼 글의 길이를 확인해 주세요.');
   const state = await status(signal, command);
@@ -100,16 +100,22 @@ async function ask(prompt, signal, model = 'sonnet', onText, command = executabl
   const base = ['-p', '--model', model, '--safe-mode', '--tools', '', '--strict-mcp-config', '--no-session-persistence', '--output-format'];
   const whole = () => run(command, [...base, 'json'], prompt, signal, 240000);
   let text = '';
-  const data = await (onText
-    ? run(command, [...base, 'stream-json', '--include-partial-messages', '--verbose'], prompt, signal, 240000, { onLine: event => {
+  // 그림은 글과 함께 한 덩어리로 표준 입력에 넣습니다. 파일을 읽는 도구는 여전히 꺼 둡니다.
+  const input = pictures.length ? JSON.stringify({ type: 'user', message: { role: 'user', content: [
+    ...pictures.flatMap((p, i) => [{ type: 'text', text: `그림 ${p.id ?? i + 1}` }, { type: 'image', source: { type: 'base64', media_type: p.type, data: Buffer.from(p.bytes).toString('base64') } }]),
+    { type: 'text', text: prompt },
+  ] } }) + '\n' : prompt;
+  const data = await (onText || pictures.length
+    ? run(command, [...base, 'stream-json', '--include-partial-messages', '--verbose', ...(pictures.length ? ['--input-format', 'stream-json'] : [])], input, signal, 240000, { onLine: event => {
       const part = event?.type === 'stream_event' ? event.event : null;
       if (part?.type === 'message_start') text = '';
       if (part?.type !== 'content_block_delta' || part.delta?.type !== 'text_delta') return;
       text += part.delta.text;
-      onText(text);
+      onText?.(text);
     } }).catch(error => {
       // 오래된 Claude Code 는 조각으로 주지 못합니다. 다 쓴 뒤 한 번에 받습니다.
       if (error.code !== 'option') throw error;
+      if (pictures.length) throw trouble('old', 'Claude Code가 오래되어 그림을 보내지 못했어요.');
       return whole();
     })
     : whole());

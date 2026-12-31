@@ -5,11 +5,11 @@
  * 입력할 때마다 이 기기(IndexedDB)에 저장하고, 발행을 눌렀을 때만 저장소로 올립니다.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { desktop, quickUpdate } from '@/lib/desktop';
+import { canSee, currentAI, desktop, quickUpdate } from '@/lib/desktop';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import clsx from 'clsx';
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
+import { EditorContent, getMarkRange, useEditor, useEditorState } from '@tiptap/react';
 import type { EditorView } from '@tiptap/pm/view';
 import type { Slice } from '@tiptap/pm/model';
 import { TextSelection } from '@tiptap/pm/state';
@@ -50,6 +50,10 @@ import { useQuiet } from './lib/quiet';
 import { beforeQuit } from './lib/quit';
 import { askAbout, closeChat, moveTalk, onEdits, useChat, useTalk, type AssistTurn } from './desktop/chat';
 import { insertPiece, removePiece } from './editor/piece';
+import { pickedBlocks, pickedText, putWork } from './editor/putWork';
+import { blocksOf, picturesOf, wantedPictures } from './lib/blockPlan';
+import { doWork } from './lib/doWork';
+import { lookAtPictures } from './lib/pictures';
 import type { WorkbenchResult } from './editor/Workbench';
 import Settings from './editor/Settings';
 import Preview, { minutesOf } from './editor/Preview';
@@ -72,12 +76,14 @@ import { Revision, revisionKey, startRevision, plainOf, sentencesOf, type Sugges
 import { keyLabel, mod } from './editor/keys';
 import { docToMarkdown, looksLikeMarkdown, markdownToDoc, restoreEditorDoc } from './lib/markdown';
 import { checkFrontMatter, joinPost, nowISO, readMeta, reviewForPost, reviewLabel, splitPost, writeMeta, type Meta } from './lib/frontmatter';
+import { joinOpen, type OpenPage } from './lib/openPages';
 import { addSnapshot, deleteDraft, DRAFTS_CHANGED, getDraft, listSnapshots, newId, putDraft, type Draft, type Snapshot } from './lib/store';
 import { draftImageIds, storeImage } from './lib/images';
 import { ConflictError, fetchPost, publish, saveRepoDraft } from './lib/publish';
 import { liveAfterEdit, waitForLive } from '@/lib/waitForLive';
 import { slugify } from './lib/slug';
-import { oneUrl } from './lib/linkInfo';
+import { loadPages } from '@/lib/pageIndex';
+import { oneUrl, ownPage, ownPages } from './lib/linkInfo';
 import { emptyDoc, hasGuides, templateFor } from './lib/templates';
 import { DOODLES } from '@/lib/doodles';
 import { knownPosts } from './desktop/useIndex';
@@ -193,6 +199,7 @@ export default function Edit({
   const [find, setFind] = useState<FindOpen | null>(null);
   const [pasted, setPasted] = useState<Pasted | null>(null);
   const closePasted = useCallback(() => setPasted(null), []);
+  const askLook = useCallback((from: number, to: number, url: string, link: 'new' | 'old') => setPasted({ from, to, url, link }), []);
   const [toast, setToast] = useState('');
   const [twoTabs, setTwoTabs] = useState(false);
   const abort = useRef<AbortController | null>(null);
@@ -204,6 +211,7 @@ export default function Edit({
 
   useEffect(() => {
     cachedSkill().then((k) => k && setSkill(k));
+    void loadPages();
   }, []);
 
   // 앱은 방금 발행한 글까지 든 새 목록을 쓰고, 웹은 빌드할 때의 목록을 씁니다.
@@ -543,7 +551,7 @@ export default function Edit({
   const editor = useEditor(
     {
       immediatelyRender: false,
-      extensions: [...blogExtensions(), SlashCommand.configure({ onImage: () => fileInput.current?.click(), onSketch: () => openSketchRef.current(), onMap: () => insertMapRef.current(), onMapAI: () => openMapAIRef.current(), onHelp: () => setPanel('help') }), PostLink.configure({ posts: allPosts }), Revision],
+      extensions: [...blogExtensions(), SlashCommand.configure({ onImage: () => fileInput.current?.click(), onSketch: () => openSketchRef.current(), onMap: () => insertMapRef.current(), onMapAI: () => openMapAIRef.current(), onHelp: () => setPanel('help') }), PostLink.configure({ pages: () => ownPages(allPosts()), onPlaced: ({ from, to, href }) => askLook(from, to, href, 'new') }), Revision],
       content: initialDoc,
       editorProps: {
         attributes: { class: clsx('prose', s.editor), role: 'textbox', 'aria-label': '본문', 'aria-multiline': 'true', 'aria-describedby': 'editor-body-hint', spellcheck: 'false', autocapitalize: 'off' },
@@ -618,6 +626,14 @@ export default function Edit({
             focusField(root.current, 'desc-input', 'end');
             return true;
           }
+          return false;
+        },
+        handleClick: (view: EditorView, pos: number, event: MouseEvent) => {
+          // 글 속의 내 페이지 링크를 누르면 카드로 바꿀 수 있는 메뉴를 엽니다.
+          if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || !view.state.selection.empty) return false;
+          const href = (event.target as HTMLElement).closest?.('a[href]')?.getAttribute('href');
+          const range = href && getMarkRange(view.state.doc.resolve(pos), view.state.schema.marks.link);
+          if (range && ownPage(href, ownPages(allPosts()))) askLook(range.from, range.to, href, 'old');
           return false;
         },
         handleDrop: (view: EditorView, event: DragEvent, _slice: Slice, moved: boolean) => {
@@ -704,11 +720,12 @@ export default function Edit({
       ch?.close();
       // 나갈 때 마지막까지 저장하고, 아무것도 쓰지 않은 빈 글은 목록에 남기지 않습니다.
       // 빈 새 글과 고친 것 없는 발행 글은 임시 저장에 남기지 않습니다.
-      flush().then(async () => {
+      const saving = flush().then(async () => {
         if (removed.current || isSaved(draft.current)) return;
         if (desktop && (await keptPages()).has(draft.current.id)) return;
         await deleteDraft(draft.current.id);
       });
+      unlist.current?.(saving);
     };
   }, [flush, initial.id]);
 
@@ -1010,9 +1027,7 @@ export default function Edit({
   const editorPick = useEditorState({
     editor,
     selector: ({ editor: ed }) => {
-      if (!desktop || !ed || ed.state.selection.empty) return '';
-      const { from, to } = ed.state.selection;
-      return ed.state.doc.textBetween(from, to, '\n').trim();
+      return desktop && ed ? pickedText(ed.state) : '';
     },
   }) ?? '';
   const [previewPick, setPreviewPick] = useState('');
@@ -1032,16 +1047,91 @@ export default function Edit({
   const livePick = panel === 'preview' ? previewPick : editorPick;
   const picked = talk.field.pin || (livePick !== unpicked ? livePick : '');
   const askHere = () => {
-    if (editorPick) askAbout(talkKey, editorPick);
+    // 블록 메뉴에서 부르면 방금 고른 블록이 아직 화면에 다시 그려지기 전이라 편집기에서 바로 읽습니다.
+    const text = editorRef.current && pickedText(editorRef.current.state);
+    if (text) askAbout(talkKey, text);
   };
+
+  /** AI가 한 일을 글에 넣거나 되돌립니다. 못 했으면 까닭을 돌려줍니다. */
+  const applyWork = (t: AssistTurn, back: boolean): string | void => {
+    const ed = editorRef.current;
+    const w = t.work;
+    if (!ed || ed.isDestroyed || !w) return;
+    if (panel === 'source') return '원문 보기를 닫은 뒤에 눌러 주세요.';
+    if (panel === 'preview') setPanel(null);
+    if (w.before.length || w.after.length) {
+      void flush(back ? 'AI가 고친 것을 되돌리기 전' : 'AI가 고치기 전');
+      const [from, to] = back ? [w.after, w.before] : [w.before, w.after];
+      const { done, missed } = putWork(ed, from, to);
+      if (!done && missed) return back ? '그 뒤에 고친 곳이라 되돌리지 않았어요. 지난 판에서 고치기 전으로 돌아갈 수 있어요.' : '그 사이에 글이 바뀌어 넣지 않았어요. 한 번 더 부탁해 주세요.';
+      if (missed) flash(`그 사이에 고친 ${missed}곳은 그대로 뒀어요.`);
+    }
+    if (w.thumb) {
+      const { was, name, color, entry } = w.thumb;
+      draft.current = { ...draft.current, doodle: back ? was?.doodle : { name, entry } };
+      setMeta(back ? { motif: was?.motif, color: was?.color ?? metaRef.current.color } : { motif: name, color: color ?? metaRef.current.color });
+    }
+  };
+
+  /* ── 다른 AI가 MCP로 고칠 때 (앱) ── */
+
+  const unlist = useRef<ReturnType<typeof joinOpen>>(undefined);
+  const outside: OpenPage = {
+    read: () => {
+      const ed = editorRef.current!;
+      return { draft: draft.current, meta: metaRef.current, blocks: blocksOf(ed.getJSON()) };
+    },
+    put: async (before, after, label) => {
+      const ed = editorRef.current!;
+      if (panel === 'source') throw new Error('글쓴이가 이 글의 마크다운 원문을 열어 고치고 있습니다. 닫은 뒤에 다시 해 주세요.');
+      if (label) await flush(label);
+      // 한글을 조합하는 도중에 글이 바뀌면 글자가 깨질 수 있어 잠깐 기다립니다.
+      for (const end = Date.now() + 3000; ed.view.composing && Date.now() < end; ) await new Promise((done) => setTimeout(done, 60));
+      const r = putWork(ed, before, after, true);
+      if ((await flush()) === false) throw new Error('고친 글이 화면에는 들어갔지만 저장하지 못했습니다. 6log에 뜬 안내를 확인해 달라고 글쓴이에게 알려 주세요.');
+      return r;
+    },
+    info: async (patch, label) => {
+      if (panel === 'source') throw new Error('글쓴이가 이 글의 마크다운 원문을 열어 고치고 있습니다. 닫은 뒤에 다시 해 주세요.');
+      if (label) await flush(label);
+      setMeta(patch);
+      await flush();
+    },
+  };
+  const outsideRef = useRef(outside);
+  outsideRef.current = outside;
+  useEffect(() => {
+    if (!desktop || !editor) return;
+    unlist.current = joinOpen(initial.id, { read: () => outsideRef.current.read(), put: (...a) => outsideRef.current.put(...a), info: (...a) => outsideRef.current.info(...a) });
+    return () => unlist.current?.();
+  }, [editor, initial.id]);
 
   const showEdits = (t: AssistTurn) => {
     const ed = editorRef.current;
     if (ed && !ed.isDestroyed) startRevision(ed.view, 0, ed.state.doc.content.size, t.reply!.edits.map((e) => ({ id: newId(), ...e, status: 'pending' })));
   };
-  const showEditsRef = useRef(showEdits);
-  showEditsRef.current = showEdits;
-  useEffect(() => (desktop && editor ? onEdits(talkKey, (t) => showEditsRef.current(t)) : undefined), [talkKey, editor]);
+  /** 답이 오면 한 일을 먼저 글에 넣고, 문장 제안은 그 위에 표시합니다. */
+  const receive = (t: AssistTurn): AssistTurn['used'] => {
+    let work = false;
+    if (t.work && (t.work.after.length || t.work.before.length || t.work.thumb)) {
+      try {
+        const why = applyWork(t, false);
+        if (why) flash(why);
+        else work = true;
+      } catch (e) {
+        console.error(e);
+        flash('고친 것을 글에 넣지 못했어요. 채팅창에서 다시 눌러 주세요.');
+      }
+    }
+    if (t.reply!.edits.length) showEdits(t);
+    const { open } = t.reply!;
+    if (open === 'place') openPlace();
+    else if (open) goPanel(open);
+    return work ? { work } : {};
+  };
+  const receiveRef = useRef(receive);
+  receiveRef.current = receive;
+  useEffect(() => (desktop && editor ? onEdits(talkKey, (t) => receiveRef.current(t)) : undefined), [talkKey, editor]);
 
   const askAssist = (text: string, again?: AssistTurn) => {
     const ed = editorRef.current;
@@ -1049,12 +1139,28 @@ export default function Edit({
     const noPost = talk.field.off.includes('post');
     const body = noPost ? '' : docToMarkdown(ed.getJSON());
     const m = metaRef.current;
+    const about = (again ? again.picked : picked) || undefined;
+    const blocks = noPost ? undefined : blocksOf(ed.getJSON());
+    const pictures = blocks && picturesOf(blocks);
+    const noPictures = talk.field.off.includes('pictures');
+    const pickedAt = about && blocks ? pickedBlocks(ed.state, about, blocks) : undefined;
+    const draftId = draft.current.id;
+    const blind = !canSee(currentAI().id);
     void talk.ask({
       text,
       again: again?.id,
-      picked: (again ? again.picked : picked) || undefined,
+      picked: about,
       title: m.title,
-      input: async () => ({ category: unplacedRef.current ? undefined : m.category, kind: m.review?.kind === 'book' ? 'book' : undefined, title: m.title, description: m.description, tags: m.tags, body, noPost, keep: keepList(body), skill: skill ?? (await cachedSkill()) }),
+      look: async (ids, input, signal) => {
+        const { seen, files } = await lookAtPictures(input.pictures!.filter((x) => ids.includes(x.id)), signal);
+        return { seen, files: blind ? [] : files };
+      },
+      work: async (reply, input, signal, step) => {
+        const done = await doWork(reply, input, draftId, signal, step);
+        if (done?.thumb) done.thumb.was = { motif: metaRef.current.motif, color: metaRef.current.color, doodle: draft.current.doodle };
+        return done;
+      },
+      input: async () => ({ blocks, pictures, pickedAt, noPictures, blind, wants: pictures && !noPictures ? wantedPictures(pictures, text, about) : [], category: unplacedRef.current ? undefined : m.category, kind: m.review?.kind === 'book' ? 'book' : undefined, title: m.title, description: m.description, tags: m.tags, body, noPost, keep: keepList(body), skill: skill ?? (await cachedSkill()) }),
     });
     if (again) return;
     // 한 번 물은 글은 앞선 이야기에 남으므로 붙여 둔 것을 풉니다.
@@ -1062,7 +1168,12 @@ export default function Edit({
     setUnpicked(livePick);
   };
   const letters = useEditorState({ editor, selector: ({ editor: ed }) => (desktop && ed ? Math.min(ed.state.doc.textContent.trim().length, 1500) : 0) }) ?? 0;
-  const starters = useMemo(() => startersFor({ kind: unplaced ? 'none' : meta.category, letters, titled: !!meta.title.trim() && !!meta.description.trim() }), [unplaced, meta.category, meta.title, meta.description, letters]);
+  const pictureCount = useEditorState({ editor, selector: ({ editor: ed }) => {
+    let n = 0;
+    if (desktop && ed) ed.state.doc.descendants((node) => void (n += node.type.name === 'image' || /<img\b/i.test(node.attrs.html ?? '') ? 1 : 0));
+    return n;
+  } }) ?? 0;
+  const starters = useMemo(() => startersFor({ pictures: pictureCount, kind: unplaced ? 'none' : meta.category, letters, titled: !!meta.title.trim() && !!meta.description.trim() }), [unplaced, meta.category, meta.title, meta.description, letters, pictureCount]);
 
   /* ── 지난 판과 원문 ── */
 
@@ -1380,11 +1491,11 @@ export default function Edit({
         </p>
       )}
       <div className={clsx(post.main, s.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(slug || 'draft') })} data-editor-area="">
-        {editor && <BlockHandle editor={editor} onRevise={startRevise} />}
+        {editor && <BlockHandle editor={editor} onRevise={startRevise} onAsk={desktop ? askHere : undefined} />}
         <EditorContent editor={editor} />
         {editor && <TableBar editor={editor} />}
-        {editor && !panel && <PhotoTools editor={editor} draftId={draft.current.id} flash={flash} />}
-        {editor && <BubbleBar editor={editor} onRevise={startRevise} onKeep={keepSelection} onSketch={openSketch} onMap={openMapAI} onAsk={desktop ? askHere : undefined} linkOpen={linkOpen} setLinkOpen={setLinkOpen} />}
+        {editor && !panel && <PhotoTools editor={editor} draftId={draft.current.id} flash={flash} onAsk={desktop ? askHere : undefined} />}
+        {editor && <BubbleBar editor={editor} onRevise={startRevise} onKeep={keepSelection} onSketch={openSketch} onMap={openMapAI} onAsk={desktop ? askHere : undefined} linkOpen={linkOpen} setLinkOpen={setLinkOpen} pages={() => ownPages(allPosts())} onPlaced={(from, to, url) => askLook(from, to, url, 'old')} />}
       </div>
     </>
   );
@@ -1558,7 +1669,7 @@ export default function Edit({
         </div>
         {editor && find && panel !== 'preview' && <FindBar editor={editor} open={find} onReplace={(replace) => setFind({ ...find, replace })} onClose={() => setFind(null)} flash={flash} />}
       </header>
-      {editor && pasted && <LinkPaste key={pasted.from + pasted.url} editor={editor} pasted={pasted} posts={allPosts} draftId={draft.current.id} onClose={closePasted} flash={flash} />}
+      {editor && pasted && <LinkPaste key={pasted.from + pasted.url + (pasted.link ?? '')} editor={editor} pasted={pasted} posts={allPosts} draftId={draft.current.id} onClose={closePasted} flash={flash} />}
 
       {newer && (
         <p className={s.info}>
@@ -1653,13 +1764,14 @@ export default function Edit({
           editor={editor}
           talk={talk}
           starters={starters}
-          hint="지금 쓰는 글을 보고 답해요. 글을 골라 두면 그 부분을 먼저 봐요. 받기 전에는 글이 바뀌지 않아요."
-          placeholder={picked ? '고른 글에 대해 부탁하기' : '이 글에 대해 부탁하기'}
-          chips={[{ id: 'post', label: `${panel === 'preview' ? '보고 있는 글' : '이 글'}: ${meta.title.trim() || '제목 없음'}`, title: '제목, 설명, 태그와 본문을 함께 보여 줘요.' }]}
+          hint="지금 쓰는 글과 그림을 보고 시킨 일을 해요. 글이나 블록을 골라 두면 그 부분만 봐요. 바꾼 것은 한 번에 되돌릴 수 있어요."
+          placeholder={picked ? '고른 부분에 대해 부탁하기' : '이 글에 대해 부탁하기'}
+          chips={[{ id: 'post', label: `${panel === 'preview' ? '보고 있는 글' : '이 글'}: ${meta.title.trim() || '제목 없음'}`, title: '제목, 설명, 태그와 본문을 함께 보여 줘요.' }, ...(pictureCount && !talk.field.off.includes('post') ? [{ id: 'pictures', label: `그림 ${pictureCount}장`, title: '그림을 봐야 하는 부탁일 때만 함께 보여 줘요.' }] : [])]}
           picked={picked}
           onUnpick={() => (talk.set({ pin: '' }), setUnpicked(livePick))}
           onAsk={askAssist}
           onEdits={showEdits}
+          onWork={applyWork}
           insert={() => ({
             label: '커서 자리에 넣기',
             run: (t) => {

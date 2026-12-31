@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { vars } from '@/lib/css';
 import { flipSign } from '@/lib/flipSign';
 import { circleImage, underlineImage } from '@/lib/handmark';
+import { findPage, loadPages } from '@/lib/pageIndex';
 import { diaryRenderer } from '@/lib/diaryMarkdown';
 import { publishDiary, type DiaryDraft } from '@/lib/diaryWrite';
 import { waitForLive } from '@/lib/waitForLive';
@@ -124,7 +125,8 @@ export default function DiaryComposer({ onClose }: { onClose: () => void }) {
     setError('');
     try {
       const [{ renderMarkdown }, { default: purify }] = await Promise.all([import('@/lib/markdown-shared'), import('dompurify')]);
-      const { html } = await renderMarkdown(draft.body, { breaks: true, renderer: diaryRenderer });
+      if (draft.body.includes('<!--link:')) await loadPages();
+      const { html } = await renderMarkdown(draft.body, { breaks: true, renderer: diaryRenderer, findPage });
       setPreview(purify.sanitize(html, {
         FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'iframe', 'object', 'embed'],
         FORBID_ATTR: ['style', 'autofocus'],

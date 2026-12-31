@@ -11,6 +11,7 @@ import type { JSONContent } from '@tiptap/core';
 import { blogInlineExtensions } from '@/lib/markdown-inline';
 import { untangle } from '@/lib/inlineMarks';
 import { photoComment, readPhotoComment } from '@/lib/photoLayout';
+import { lookMark, readPageLinks, type PageLook } from '@/lib/pageLinks';
 import { calloutMarker, foldBlocks, foldMarker, INDENT_CLOSE, INDENT_OPEN, legacyTag, quoteColor, readCallout, readQuote } from '@/lib/writingBoxes';
 
 type MarkJSON = { type: string; attrs?: Record<string, unknown> };
@@ -134,9 +135,12 @@ function blocks(tokens: Token[]): JSONContent[] {
       case 'def':
         break;
       case 'paragraph':
-      case 'text':
-        out.push(paragraph('tokens' in t && t.tokens ? t.tokens : [{ type: 'text', raw: t.raw, text: t.text } as Token]));
+      case 'text': {
+        const cards = 'tokens' in t ? readPageLinks(t.tokens) : null;
+        if (cards) out.push(...cards.map((attrs) => ({ type: 'pageLink', attrs: { ...attrs, title: decodeEntities(attrs.title) } })));
+        else out.push(paragraph('tokens' in t && t.tokens ? t.tokens : [{ type: 'text', raw: t.raw, text: t.text } as Token]));
         break;
+      }
       case 'heading': {
         const content = inline(t.tokens);
         out.push({ type: 'heading', attrs: { level: t.depth }, ...(content.length ? { content } : {}) });
@@ -536,6 +540,8 @@ export function inlineToMarkdown(nodes: JSONContent[] | undefined, opts: InlineO
 
 const indent = (text: string, pad: string) => text.replace(/\n(?!\n|$)/g, '\n' + pad);
 
+const onlyPhotos = (md = '') => /^(?:!\[[^\]\n]*\]\([^)\n]*\)(?:<!--photo:[^>]*-->)?\s*)+$/.test(md);
+
 function list(node: JSONContent, marker: string) {
   // 목록 안의 인용은 다음 문단도 자신의 일부로 읽습니다. 상자가 있으면 블록 사이를 한 줄씩 띄웁니다.
   const hasBox = node.content?.some(item => item.content?.some((child, i, siblings) =>
@@ -549,7 +555,8 @@ function list(node: JSONContent, marker: string) {
     const check = item.attrs?.checked == null ? '' : item.attrs.checked ? '[x] ' : '[ ] ';
     const parts = (item.content ?? []).map((c) => block(c)).filter((x): x is string => x !== null);
     const firstEmpty = item.content?.[0]?.type === 'paragraph' && block(item.content[0]) === null;
-    const body = parts.join(tight ? '\n' : '\n\n');
+    // 줄을 나눠 놓은 사진은 빈 줄로 띄웁니다. 붙여 적으면 글 화면에서 한 줄에 나란히 놓입니다.
+    const body = !parts.length ? '' : parts.reduce((all, part, k) => all + (tight && !(onlyPhotos(parts[k - 1]) && onlyPhotos(part)) ? '\n' : '\n\n') + part);
     const pad = ' '.repeat(head.length + 1);
     if (!body) return head + (check ? ' ' + check.trimEnd() : '');
     if (firstEmpty && !check) return head + '\n' + pad + indent(body, pad);
@@ -558,6 +565,9 @@ function list(node: JSONContent, marker: string) {
   return items.join(tight ? '\n' : '\n\n');
 }
 
+const pageLink = ({ attrs }: JSONContent, opts?: InlineOpts) =>
+  inlineToMarkdown([{ type: 'text', text: String(attrs?.title || attrs?.href), marks: [{ type: 'link', attrs: { href: attrs?.href } }] }], opts);
+
 // 마크다운 표의 한 칸에는 블록을 넣을 수 없어 붙여 넣은 접기와 콜아웃은 제목과 본문을 차례로 남깁니다.
 function tableBlock(node: JSONContent): string {
   if (['accordion', 'questionCallout', 'blockquote', 'bulletList', 'orderedList', 'listItem', 'indent'].includes(node.type ?? '')) {
@@ -565,6 +575,7 @@ function tableBlock(node: JSONContent): string {
     const title = labels.filter(Boolean).map(s => escapeText(String(s).replace(/\r?\n/g, ' '), false, { table: true }));
     return [...title, ...(node.type === 'accordion' ? toggleBody(node) : node.content ?? []).map(tableBlock)].filter(Boolean).join('<br>');
   }
+  if (node.type === 'pageLink') return pageLink(node, { table: true });
   return inlineToMarkdown(node.content, { table: true }).replace(/\r?\n/g, '<br>');
 }
 
@@ -660,6 +671,8 @@ function block(node: JSONContent, marker?: string, topLevel = false, next?: JSON
     }
     case 'image':
       return inlineToMarkdown([node]);
+    case 'pageLink':
+      return pageLink(node) + lookMark(node.attrs?.look as PageLook);
     default:
       return node.content ? children(node.content) || null : null;
   }

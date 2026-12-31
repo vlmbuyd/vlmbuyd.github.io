@@ -20,6 +20,7 @@ import { CATEGORY_META } from '@/data/site';
 import { underlineImage } from '@/lib/handmark';
 import { formatDate } from '@/lib/format';
 import { vars } from '@/lib/css';
+import { findPage, loadPages } from '@/lib/pageIndex';
 import { attachPhotoReader } from '@/scripts/photoReader';
 import { imageURL } from '../lib/store';
 import { DRAFT_IMAGE } from '../lib/images';
@@ -53,7 +54,8 @@ export default function Preview({ meta, body, slug, art, series }: { meta: Meta;
     const t = setTimeout(async () => {
       try {
         const { renderMarkdown } = await import('@/lib/markdown-shared');
-        const out = await renderMarkdown(body, { breaks: true, parts });
+        if (body.includes('<!--link:')) await loadPages();
+        const out = await renderMarkdown(body, { breaks: true, parts, findPage });
         if (!alive) return;
         setHtml(
           DOMPurify.sanitize(out.html, {
@@ -144,7 +146,7 @@ export default function Preview({ meta, body, slug, art, series }: { meta: Meta;
       <div className="wrap">
         <PluckLine tone="quiet" />
       </div>
-      <div className={clsx('wrap', post.body, isReview && post.solo)}>
+      <div className={clsx('wrap', post.body, s.previewBody, isReview && post.solo)}>
         {!isReview && (
           <aside className={post.meta}>
             <dl>

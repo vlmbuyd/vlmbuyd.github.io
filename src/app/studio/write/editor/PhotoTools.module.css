@@ -161,7 +161,11 @@
 .photoEditor :global(p.img-row.ed-carousel .photo-frame[data-carousel]) {
   counter-increment: slide;
 }
-.photoEditor :global(p.img-row.ed-carousel .photo-frame[data-carousel]::before) {
+/* 순서 표시는 사진 위에 둡니다. 세로 사진은 칸보다 좁습니다. */
+.photoEditor :global(p.img-row.ed-carousel .photo-frame[data-carousel] > .photo-clip) {
+  position: relative;
+}
+.photoEditor :global(p.img-row.ed-carousel .photo-frame[data-carousel] > .photo-clip::before) {
   content: "캐러셀  " counter(slide);
   position: absolute;
   z-index: 1;

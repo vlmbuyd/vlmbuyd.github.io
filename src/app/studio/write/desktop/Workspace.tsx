@@ -25,6 +25,7 @@ import Sidebar, { SCREENS, titleOf, type UpdateState } from './Sidebar';
 import QuickOpen, { type Entry } from './QuickOpen';
 import ImportSheet from './ImportSheet';
 import { toggleTheme } from '@/scripts/site';
+import { watchImages } from '@/scripts/images';
 import { sheetOpen } from './sheets';
 import SiteView, { pathOf } from './SiteView';
 import HomePage, { KINDS } from './HomePage';
@@ -36,6 +37,7 @@ import { toOf, useDesk, type To } from './useDesk';
 import HomeChat from './HomeChat';
 import { closeChat, dropPage, HOME, loadTalks, openChat, toggleChat, useChat, useChatNews } from './chat';
 import Icon, { type IconName } from './icons';
+import { answerCall } from './outside';
 import { takeReceived } from './received';
 import { useIndex, type Published } from './useIndex';
 import { watchVault } from './vault';
@@ -93,6 +95,9 @@ export default function Workspace({ posts, repoDrafts = [], seriesNext = {}, pla
   }, []);
 
   /* ── 처음 켤 때 ── */
+
+  // 앱의 틀에는 SiteEffects 가 없습니다. 미리보기의 사진도 블로그처럼 실제 비율로 칸을 맞추게 여기서 켭니다.
+  useEffect(watchImages, []);
 
   useEffect(() => {
     const saved = read('desktop:theme');
@@ -325,6 +330,12 @@ export default function Workspace({ posts, repoDrafts = [], seriesNext = {}, pla
     window.addEventListener('desktop:open-page', open);
     return () => window.removeEventListener('desktop:open-page', open);
   }, []);
+
+  // 다른 AI 프로그램이 MCP로 부탁한 일은 화면을 옮기지 않고 뒤에서 합니다.
+  const sitePost = (path: string) => index.items.find((p) => p.slug === /^\/posts\/([^/]+)\/?$/.exec(path)?.[1] && p.path.startsWith('content/posts/'))?.path;
+  const hereRef = useRef<() => string | undefined>(() => undefined);
+  hereRef.current = () => (here.kind === 'page' ? here.draft : here.kind === 'resume' ? here.path : here.kind === 'site' ? sitePost(pathOf(seen?.url) || here.to) : undefined);
+  useEffect(() => window.studio.mcp.onCall((call) => answerCall(call, { here: () => hereRef.current(), tell: setNotice })), []);
 
   const entries = (): Entry[] => [
     ...pages.concat(editing).sort((a, b) => b.updatedAt - a.updatedAt).map((d): Entry => ({ id: d.id, icon: 'page', title: titleOf(d), hint: d.path ? '고치는 중' : '내 페이지', text: excerptOf(d), run: (to) => openDraft(d, to) })),

@@ -42,6 +42,27 @@ async function lines(name, command, args, prompt, signal, onText, read) {
   return text;
 }
 
+/** 그림을 이 앱만 읽을 수 있는 자리에 잠시 두고, 일이 끝나면 지웁니다. */
+async function withFiles(pictures, use) {
+  if (!pictures.length) return use([]);
+  const dir = fs.mkdtempSync(path.join(tmpdir(), '6log-ask-'));
+  try {
+    return await use(pictures.map((p, i) => {
+      const file = path.join(dir, `${p.id ?? i + 1}.${p.type.slice(6)}`);
+      fs.writeFileSync(file, p.bytes, { mode: 0o600 });
+      return file;
+    }));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** 함께 보낼 그림의 모양을 확인합니다. */
+function checkPictures(pictures) {
+  const ok = Array.isArray(pictures) && pictures.length <= 8 && pictures.every(p => /^image\/(png|jpeg|webp)$/.test(p?.type) && p.bytes instanceof Uint8Array && p.bytes.length > 0 && p.bytes.length < 8_000_000 && (p.id === undefined || /^\w{1,12}$/.test(p.id)));
+  if (!ok) throw trouble('other', '함께 보낼 그림을 확인해 주세요.');
+}
+
 const OFF = ['shell_tool', 'apps', 'plugins', 'hooks', 'goals', 'multi_agent', 'view_image', 'image_generation', 'browser_use', 'computer_use', 'tool_suggest', 'sleep_tool'];
 const codex = {
   name: 'Codex', kind: 'account',
@@ -53,14 +74,14 @@ const codex = {
     const list = JSON.parse(await run(command, ['debug', 'models'], '', signal, 15_000, { name: 'Codex', plain: true })).models;
     return list.filter(m => m.visibility === 'list').sort((a, b) => a.priority - b.priority).slice(0, 8).map(m => ({ value: m.slug, label: m.display_name || m.slug }));
   },
-  // codex exec 은 답을 조각으로 주지 않고 다 쓴 뒤 한 번에 줍니다.
-  ask: (command, prompt, signal, model, onText) => lines('Codex', command,
-    ['exec', '--json', '--ephemeral', '--skip-git-repo-check', '--ignore-user-config', '--ignore-rules', '--web-search', 'disabled', '-s', 'read-only', ...OFF.flatMap(x => ['--disable', x]), ...(model ? ['-m', model] : []), '-'],
+  // codex exec 은 답을 조각으로 주지 않고 다 쓴 뒤 한 번에 줍니다. 그림은 파일로만 받아서 잠시 두었다가 지웁니다.
+  ask: (command, prompt, signal, model, onText, pictures = []) => withFiles(pictures, files => lines('Codex', command,
+    ['exec', ...files.flatMap(file => ['-i', file]), '--json', '--ephemeral', '--skip-git-repo-check', '--ignore-user-config', '--ignore-rules', '--web-search', 'disabled', '-s', 'read-only', ...OFF.flatMap(x => ['--disable', x]), ...(model ? ['-m', model] : []), '-'],
     prompt, signal, onText, e => {
       if (e.type === 'item.completed' && e.item?.type === 'agent_message') return { whole: e.item.text };
       if (e.type === 'turn.failed') return { error: e.error?.message ?? 'failed' };
       if (e.type === 'error') return { error: e.message ?? 'error' };
-    }),
+    })),
 };
 
 const grok = {
@@ -208,10 +229,11 @@ function create({ store, config, ways }) {
       if (id === 'custom') fs.writeFileSync(config, JSON.stringify({ custom: to }), { mode: 0o600 });
       return { models, first: pick(id, models) };
     },
-    async ask(id, prompt, signal, model, onText) {
+    async ask(id, prompt, signal, model, onText, pictures = []) {
       check(id);
+      checkPictures(pictures);
       if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 500_000) throw trouble('other', '보낼 글의 길이를 확인해 주세요.');
-      if (id === 'claude') return claude.ask(prompt, signal, model || 'sonnet', onText);
+      if (id === 'claude') return claude.ask(prompt, signal, model || 'sonnet', onText, undefined, pictures);
       // 모델 이름이 명령의 다른 옵션으로 읽히지 않게 합니다.
       if (model && !/^[\w][\w.:/@+-]{0,120}$/.test(model)) throw trouble('model', '모델 이름을 확인해 주세요.');
       const name = nameOf(id);
@@ -219,7 +241,7 @@ function create({ store, config, ways }) {
         const one = { codex, grok }[id];
         const now = await state(id, signal);
         if (!now.ok) throw trouble(now.code, now.code === 'install' ? `이 Mac에서 ${josa(name, ['을', '를'])} 찾지 못했어요.` : `${name}에 로그인해 주세요.`);
-        return one.ask(one.command(), prompt, signal, model, onText);
+        return one.ask(one.command(), prompt, signal, model, onText, pictures);
       }
       const url = urlOf(id);
       const key = await keyOf(id).catch(() => { throw trouble('key', '저장해 둔 키를 읽지 못했어요.'); });
@@ -228,13 +250,17 @@ function create({ store, config, ways }) {
       const limit = AbortSignal.timeout(LONG);
       const both = AbortSignal.any([limit, signal]);
       try {
-        const res = await send(ways, url + '/chat/completions', { method: 'POST', headers: headers(key), signal: both, body: JSON.stringify({ model: use, stream: true, messages: [{ role: 'user', content: prompt }] }) }, name);
+        const res = await send(ways, url + '/chat/completions', { method: 'POST', headers: headers(key), signal: both, body: JSON.stringify({ model: use, stream: true, messages: [{ role: 'user', content: !pictures.length ? prompt : [
+          ...pictures.flatMap((p, i) => [{ type: 'text', text: `그림 ${p.id ?? i + 1}` }, { type: 'image_url', image_url: { url: `data:${p.type};base64,${Buffer.from(p.bytes).toString('base64')}` } }]),
+          { type: 'text', text: prompt },
+        ] }] }) }, name);
         const text = await collect(res, name, onText);
         if (!text.trim()) throw trouble('other', `${name}의 답이 비어 있어요.`);
         return text;
       } catch (error) {
         if (signal.aborted) throw trouble('stop', '요청을 멈췄어요.');
         if (limit.aborted) throw trouble('timeout', '답이 너무 길거나 오래 걸려서 멈췄어요.');
+        if (pictures.length && error.code === 'other' && /image|vision|multimodal|modalit/i.test(error.message)) throw trouble('model', `${name}에서 고른 모델은 그림을 보지 못해요.`);
         throw error.friendly ? error : Object.assign(trouble('network', `${name}와의 연결이 끊겼어요.`), { cause: error });
       }
     },

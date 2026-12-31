@@ -7,6 +7,8 @@ export type SiteAction = 'back' | 'forward' | 'reload' | 'browser' | 'focus';
 export type SitePage = { path: string; title: string; text: string; picked: string; diary: { title: string; body: string; date: string } | null };
 export type AITrouble = 'install' | 'login' | 'key' | 'model' | 'old' | 'limit' | 'timeout' | 'busy' | 'network' | 'stop' | 'other';
 export type AIId = 'claude' | 'codex' | 'grok' | 'gemini' | 'muse' | 'custom';
+/** 단추 하나로 6log를 등록해 주는 프로그램 */
+export type MCPProgram = 'desktop' | 'codex' | 'claude';
 export type AIModel = { value: string; label: string };
 export type AIState = { ok: boolean; code?: 'install' | 'login' | 'key' | 'store'; url?: string };
 /** AI에게 함께 보여 줄 그림. id 는 부탁하는 글에서 부르는 이름입니다. */
@@ -29,6 +31,11 @@ declare global {
       /** 다른 AI 프로그램이 MCP 로 6log에 이어지는 방법과, 그 프로그램이 남긴 새 초안 */
       mcp: {
         setup(): Promise<Record<'claude' | 'codex' | 'grok' | 'json', string>>;
+        /** 이 Mac에서 찾은 프로그램과, 6log가 등록되어 있는지 */
+        state(): Promise<Record<MCPProgram, { found: boolean; linked: boolean }>>;
+        connect(id: MCPProgram): Promise<{ error?: string }>;
+        /** 다른 AI가 MCP로 부탁한 일. run 이 돌려준 것이 답으로 갑니다. */
+        onCall(run: (call: { id: string; tool: string; args: Record<string, unknown>; client: string }) => Promise<unknown>): () => void;
         received(): Promise<{ name: string; id: string; title: string; body: string }[]>;
         taken(name: string): Promise<void>;
       };

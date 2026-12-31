@@ -5,6 +5,7 @@ import { useEditorState, type Editor } from '@tiptap/react';
 import { NodeSelection, type Transaction } from '@tiptap/pm/state';
 import { closeHistory } from '@tiptap/pm/history';
 import { applyPhotoLayout, normalizePhoto, type PhotoOptions } from '@/lib/photoLayout';
+import { useAIName } from '../lib/ai';
 import { storeImage } from '../lib/images';
 import { addPhotos, arrangePhotos, photoRowState, removeFromRow, rowLimit, type PhotoAction } from './photoRows';
 import { photoWidth } from './photoView';
@@ -12,7 +13,7 @@ import PhotoCropper from './PhotoCropper';
 import s from './PhotoTools.module.css';
 import write from '../write.module.css';
 
-type Props = { editor: Editor; draftId: string; flash: (message: string) => void };
+type Props = { editor: Editor; draftId: string; flash: (message: string) => void; /** 이 사진을 붙여 AI에게 부탁합니다. */ onAsk?: () => void };
 type Upload = 'replace' | 'add' | 'carousel';
 type Panel = 'layout' | 'crop' | 'description' | 'more';
 const alignments = [['left', '왼쪽'], ['center', '가운데'], ['right', '오른쪽']] as const;
@@ -36,8 +37,9 @@ export default function PhotoTools(props: Props) {
 
 type Selected = { pos: number; attrs: Record<string, unknown>; row: ReturnType<typeof photoRowState> };
 
-function Tools({ editor, draftId, flash, pos, attrs, row }: Props & Selected) {
+function Tools({ editor, draftId, flash, onAsk, pos, attrs, row }: Props & Selected) {
   const photo = attrs.photo as PhotoOptions | null;
+  const name = useAIName();
   const [panel, setPanel] = useState<Panel | null>(null);
   const [cropSrc, setCropSrc] = useState('');
   const [width, setWidth] = useState(() => photo?.width ?? 100);
@@ -219,6 +221,7 @@ function Tools({ editor, draftId, flash, pos, attrs, row }: Props & Selected) {
           <button type="button" aria-expanded={panel === 'layout'} onClick={() => toggle('layout')}><i className={s.columns} />여러 장 놓기</button>
           {row.carousel && <button type="button" disabled={busy} onClick={() => choose('carousel')}>＋ 추가</button>}
           <button type="button" onClick={openCrop}><i className={s.crop} />자르기</button>
+          {onAsk && <button type="button" title="가리기, 표시하기, 설명 쓰기처럼 이 사진에 할 일을 부탁해요" onClick={onAsk}>{name}에게 부탁</button>}
           <button type="button" aria-label="사진 더보기" aria-expanded={panel === 'more'} onClick={() => toggle('more')}>•••</button>
         </div>
         {panel === 'layout' && (

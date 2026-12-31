@@ -14,6 +14,7 @@ import { Mark, fromFile, plain, toAtlas, type Sync } from './canvas';
 import ExecutionExample from './ExecutionExample';
 import ConceptCard from './ConceptCard';
 import type { Concept } from './concepts';
+import { glideCamera, look } from './glide';
 import { innerLabels } from './sections';
 import { NARROW, readRoad, regionAt, regionCamera, roadCamera, roadStyle, stopScale } from './road';
 import { studiedCards, studiedPlace, studiedStyle } from './studied';
@@ -45,8 +46,6 @@ const name = (n: Node) => plain(n).split('\n')[0].slice(0, 64) || '그림';
 const stopName = (n: Node) => name(n).replace(/^\d+\. */, '');
 const readable = (n: Node) => n.type === 'text' || !!n.label;
 const isStep = (n: Node) => n.type === 'group' && /^\d\d$/.test(plain(n));
-/** 이 점이 화면 가운데에 오는 카메라 */
-const look = (view: View, p: { x: number; y: number }, k: number): Camera => ({ k, x: view.width / 2 - p.x * k, y: view.height / 2 - p.y * k });
 
 /** 단계 그룹이 위쪽에 오고 그 아래 설명이 보이도록 맞춥니다. */
 function stepCamera(view: View, n: Node): Camera {
@@ -173,29 +172,7 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
   const toStep = (n?: Node) => n && { id: n.id, title: concepts![n.id].title };
 
   /** 카메라를 부드럽게 옮깁니다. 지도를 직접 만지면 바로 멈춥니다. */
-  function glide(to: Camera, far = false) {
-    cancelAnimationFrame(gliding.current);
-    const handle = view.current;
-    if (!handle) return;
-    const v = handle.view();
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return handle.setCamera(to);
-    const from = handle.camera();
-    // 화면 가운데가 가리키는 지도 위의 점과 배율을 따로 옮겨야 흔들리지 않습니다.
-    const at = (c: Camera) => ({ x: (v.width / 2 - c.x) / c.k, y: (v.height / 2 - c.y) / c.k });
-    const a = at(from);
-    const b = at(to);
-    const start = performance.now();
-    const time = far ? 850 : 380;
-    const tick = (now: number) => {
-      const t = Math.min(1, Math.max(0, now - start) / time);
-      const e = far ? (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2) : 1 - (1 - t) ** 3;
-      // 멀리 갈 때는 살짝 물러났다가 다가가, 어디에서 어디로 가는지 보이게 합니다.
-      const k = from.k * (to.k / from.k) ** e * (far ? 1 - 0.22 * Math.sin(Math.PI * e) : 1);
-      view.current?.setCamera(t === 1 ? to : look(v, { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e }, k));
-      if (t < 1) gliding.current = requestAnimationFrame(tick);
-    };
-    gliding.current = requestAnimationFrame(tick);
-  }
+  const glide = (to: Camera, far = false) => void (view.current && glideCamera(view.current, to, gliding, far));
   useEffect(() => () => cancelAnimationFrame(gliding.current), []);
 
   /** 큰 개념의 구역으로 들어갑니다. */
@@ -525,7 +502,8 @@ export default function ConceptCanvas({ canvas: published, id, title, series, bo
                 fit();
               } else if (e.key === 'Escape') {
                 if (road && !opened && region !== undefined) fit();
-                else fold();
+                else if (opened || !embed?.onBack) fold();
+                else embed.onBack();
               } else if (road && !opened && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
                 e.preventDefault();
                 enter(region === undefined ? 0 : region + (e.key === 'ArrowRight' ? 1 : -1));

@@ -164,13 +164,17 @@
 - 앱 파일 이름(`desktop/package.json` 의 `build.productName`)은 영문과 숫자로만 둡니다(지금은 `6log`). 한글이면 Mac에서 켜지자마자 꺼집니다. 맨 위의 `productName`(`블로그`)은 화면에 보이지 않지만 초안 폴더와 0.6.0까지 쓰던 토큰 열쇠가 이 이름에 묶여 있으니 바꾸지 않습니다.
 - 앱의 비밀 값은 `desktop/token.cjs`의 키체인에 둡니다. 배포하는 앱에서 `safeStorage`로 새 값을 저장하면 업데이트할 때마다 Mac이 암호를 묻습니다.
 - 앱의 AI 요청은 모두 `src/lib/desktop.ts`의 `askAI` 하나로 나가고, 어느 AI에 맡길지는 `desktop/ai.cjs`가 나눕니다. 새 AI는 여기와 `src/app/studio/write/lib/ai.ts`의 목록에 더합니다. 문구에 Claude를 못 박지 않고 `useAIName` 을 씁니다. 명령줄 프로그램은 도구를 모두 끄고 빈 폴더에서 부르고, 글은 표준 입력으로만 넘깁니다. 프로그램 옵션이 바뀌면 실제 프로그램으로 다시 확인합니다.
-- 바깥 AI가 켜는 MCP 서버(`desktop/mcp.cjs`)에는 읽기와 새 초안 만들기만 둡니다. 있는 글을 고치거나 지우거나 발행하는 도구는 넣지 않습니다.
+- 채팅의 AI는 시킨 일을 직접 합니다. 문장을 다듬은 것만 제안으로 두고, 블록(`lib/blockPlan.ts`)과 그림(`lib/retouch.ts`)에 한 일은 바로 글에 넣은 뒤 채팅에 되돌리기를 남깁니다. 부탁한 뒤에 글쓴이가 고친 블록은 건드리지 않습니다. 새로 할 수 있는 일이 생기면 `lib/assist.ts`의 `WORK`에 적습니다. 발행의 마지막 단추만은 사람이 누릅니다.
+- 그림에서 무엇을 가릴지는 AI가, 어디인지는 Mac의 글자 인식(`desktop/look.cjs`)이 정합니다. AI가 짚은 자리는 어긋날 때가 있어 글자를 찾지 못했을 때만 씁니다. 가린 자리에는 원래 글자를 흐리거나 뭉갠 색을 남기지 않고, 원래 그림은 지우지 않습니다.
+- 바깥 AI는 화면을 조작하지 않고 MCP 서버(`desktop/mcp.cjs`)로 글을 읽고 고칩니다. 부탁은 소켓 파일(`desktop/bridge.cjs`)을 거쳐 켜져 있는 앱의 `src/app/studio/write/desktop/outside.ts`가 합니다. 열린 글은 꼭 그 편집기(`lib/openPages.ts`)를 거치고, 탭, 커서, 스크롤, 초점을 움직이지 않습니다. 하나라도 맞지 않는 부탁이면 아무것도 고치지 않습니다. 글을 지우거나 발행하는 도구는 넣지 않습니다. 다른 프로그램의 설정 파일은 글쓴이가 연결 단추를 눌렀을 때만, 6log 칸만 고칩니다(`desktop/connect.cjs`).
 - 앱의 창, 메뉴, 알림은 열릴 때와 닫힐 때 모두 움직입니다. `write.module.css`의 `come`과 `away`를 쓰고, 닫힐 때는 `useLeave`(`lib/leave.ts`)나 `Pop`, 접히는 목록은 `Unfold`(`editor/Motion.tsx`)를 씁니다. 자리를 잡는 `transform` 과 겹치지 않게 `translate`와 `scale` 로 움직입니다.
 - 앱은 사이드바의 업데이트 단추로 새 릴리즈를 받아 스스로 바꿔 끼웁니다(`desktop/update.cjs`). 릴리즈 태그(`desktop-v버전`), 압축 파일 이름(`blog-editor-버전-arm64.zip`), 함께 올리는 `update.json`, zip 안의 폴더 이름(`Blog.app`), 앱 ID를 바꾸면 이미 설치한 앱이 업데이트를 받지 못합니다. 0.4.7까지의 앱이 `Blog.app` 만 찾으므로 zip 은 `desktop/relay.cjs` 가 그 이름으로 담고, 새 앱이 처음 켜질 때 `6log.app` 으로 이름을 바꿉니다(`update.cjs` 의 `settle`). 독에 고정한 자리는 `desktop/dock.cjs` 가 바꿉니다. 이 길을 고치면 GitHub Actions의 Mac에서 `desktop/tests/mac-update.mjs` 로 지난 릴리즈부터 업데이트해 봅니다.
 - 글 종류의 기본 틀과 흐린 안내(`src/app/studio/write/lib/templates.ts`)는 편집기에만 있습니다. 손대지 않은 칸은 저장할 때 빠지므로 글 파일의 형식은 그대로입니다. 틀을 고치면 `tests/editor-tools.test.mjs` 를 돌립니다.
 - 편집기의 키 동작은 노션과 같게 둡니다. `>` 는 토글, `"` 와 `|` 는 인용입니다. Tab, Enter, Backspace 의 규칙은 `editor/nest.ts` 에, 블록을 통째로 골라 옮기고 복제하고 지우는 규칙은 `editor/pick.ts` 에 모으고 `tests/editor-notion.test.mjs` 로 하나씩 확인합니다. 단축키를 바꾸면 `/` 메뉴, 단축키 창(`ShortcutHelp.tsx`), `desktop/README.md` 의 표도 함께 고칩니다.
 - 문단 아래로 들여 쓴 블록은 글 파일에 `<!--indent-->` 와 `<!--/indent-->` 사이로 저장합니다.
-- 편집기에는 블로그 렌더러가 그릴 수 있는 형식만 넣습니다. 링크 카드는 인용 상자이고, 제목 아래 접어 두기는 쓰는 동안만 접히는 화면 기능이라 글에 남지 않습니다. 수식, 각주, 여러 단은 렌더러가 받쳐 주기 전에는 넣지 않습니다.
+- 편집기에는 블로그 렌더러가 그릴 수 있는 형식만 넣습니다. 다른 사이트의 링크 카드는 인용 상자이고, 제목 아래 접어 두기는 쓰는 동안만 접히는 화면 기능이라 글에 남지 않습니다. 수식, 각주, 여러 단은 렌더러가 받쳐 주기 전에는 넣지 않습니다.
+- 내 블로그의 페이지(글, 컨셉 맵, 시리즈, 프로젝트, 활동)로 가는 링크 카드는 보통 링크 뒤에 주석을 붙여 `[제목](/posts/주소/)<!--link:small-->` 처럼 한 문단에 적습니다. `small` 은 작은 카드, `big` 은 큰 카드, 컨셉 맵 주소의 `map` 은 글 안에서 움직여 보는 지도입니다. 설명과 그림은 글에 옮겨 적지 않고 `src/lib/pages.ts` 의 목록에서 읽습니다. 그리는 코드는 `src/lib/pageLinks.ts` 한 곳에 두고, 카드 그림은 빌드할 때 `src/app/link-art` 가 블로그 낙서로 만듭니다.
+- 글과 편집기의 사진 칸은 사진 비율에 맞춥니다. 남는 자리에 종이색 띠를 남기지 않습니다. 캐러셀을 넘기는 단추는 사진 양옆에 둡니다. 편집기, 미리보기, 올라간 글의 사진은 크기와 비율이 똑같아야 합니다. 사진 모양을 고치면 웹만 보지 말고 앱의 `smoke` 까지 돌려 확인합니다.
 - 머리말에서 편집기가 모르는 칸은 원문 그대로 둡니다. `글 정보` 에서 고치는 칸도 그 줄만 바꿉니다(`lib/fields.ts`).
 - 앱 아이콘 원본은 `desktop/icon/icon.svg` 입니다. 블로그 사이트의 아이콘(`public/`)과 따로 둡니다.
 - 앱에 보이는 변화가 있으면 `desktop/CHANGELOG.md` 와 `desktop/package.json` 버전을 함께 올립니다. `main` 에 올라가면 릴리즈가 저절로 만들어집니다.

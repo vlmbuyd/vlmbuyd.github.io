@@ -25,7 +25,9 @@ const joinBoxes = (boxes: Box[]): Box => [Math.min(...boxes.map((b) => b[0])), M
  * 그 글자가 나오는 곳을 모두 찾습니다. 줄이 바뀌며 나뉜 말도 찾고, 긴 말은 글자 인식이 한두 글자를 잘못 읽었어도 찾습니다.
  * 낱말의 일부만 맞아도 낱말째 돌려주므로 모자라게 가리지 않습니다.
  */
-export function findText(lines: SeenLine[], text: string): Box[] {
+export const findText = (lines: SeenLine[], text: string): Box[] => findWords(lines, text).map((w) => w.box);
+
+function findWords(lines: SeenLine[], text: string): { box: Box; said: string }[] {
   const want = [...plain(text)];
   if (!want.length) return [];
   const chars: { c: string; line: number; word: number }[] = [];
@@ -45,7 +47,7 @@ export function findText(lines: SeenLine[], text: string): Box[] {
     // 한 줄에서 이어진 낱말은 하나로, 떨어진 낱말은 따로 가립니다.
     const runs: number[][] = [];
     for (const w of [...words].sort((a, b) => a - b)) (runs.at(-1)?.at(-1) === w - 1 ? runs.at(-1)! : (runs.push([]), runs.at(-1)!)).push(w);
-    return runs.map((run) => joinBoxes(run.map((w) => lines[line].words[w].box)));
+    return runs.map((run) => ({ box: joinBoxes(run.map((w) => lines[line].words[w].box)), said: run.map((w) => lines[line].words[w].text).join(' ') }));
   });
 }
 
@@ -54,16 +56,16 @@ const clip = (v: number) => Math.min(1, Math.max(0, v));
 export const fromAsk = (b: readonly number[]): Box => [clip(Math.min(b[0], b[2]) / 1000), clip(Math.min(b[1], b[3]) / 1000), clip(Math.max(b[0], b[2]) / 1000), clip(Math.max(b[1], b[3]) / 1000)];
 const overlaps = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
-export type Place = { box: Box; /** AI가 눈으로 짚은 자리라 조금 넉넉하게 잡습니다 */ rough: boolean };
+export type Place = { box: Box; /** AI가 눈으로 짚은 자리라 조금 넉넉하게 잡습니다 */ rough: boolean; /** 그 자리의 낱말 그대로 (조사까지) */ said?: string };
 /**
  * 한 가지 일을 할 자리들. 비어 있으면 찾지 못한 것입니다.
  * AI가 짚은 자리는 한 줄쯤 어긋날 때가 있어, 글자 인식이 같은 글자를 AI가 짚은 수(marked)만큼 찾았으면 그것만 믿습니다.
  */
 export function placesOf(op: { text?: string; box?: readonly number[] }, lines: SeenLine[] | null, marked = 1): Place[] {
-  const read = op.text && lines ? findText(lines, op.text) : [];
+  const read = op.text && lines ? findWords(lines, op.text) : [];
   const seen = op.box && fromAsk(op.box);
   const usable = seen && seen[2] > seen[0] && seen[3] > seen[1];
-  return [...read.map((box) => ({ box, rough: false })), ...(usable && read.length < marked && !read.some((b) => overlaps(b, seen)) ? [{ box: seen, rough: true }] : [])];
+  return [...read.map((w) => ({ ...w, rough: false })), ...(usable && read.length < marked && !read.some((w) => overlaps(w.box, seen)) ? [{ box: seen, rough: true }] : [])];
 }
 
 /* ── 그리기 ── */
@@ -101,6 +103,37 @@ function settle(ctx: Ctx, p: Px, W: number, H: number): Px {
   for (let n = 0; n < most && x > 0 && !clean(ctx, x, y, 1, h); n++) (x--, w++);
   for (let n = 0; n < most && x + w < W && !clean(ctx, x + w - 1, y, 1, h); n++) w++;
   return { x, y, w, h };
+}
+
+/**
+ * 글자 인식이 준 낱말의 좌우는 몇 픽셀씩 어긋납니다. 옆 낱말과의 빈틈을 찾아 거기까지 맞춰, 가릴 글자가 삐져나오거나 옆 글자가 잘리지 않게 합니다.
+ * 안쪽으로 줄이는 것은 낱말 사이만큼 넓은 빈틈이 있을 때만 합니다. 글자 사이의 좁은 틈에서 멈추면 가릴 글자가 드러납니다.
+ */
+function fitWord(ctx: Ctx, p: Px, W: number, H: number): Px {
+  const rows = within({ ...p, y: p.y + p.h * 0.1, h: p.h * 0.8 }, W, H);
+  const edge = (x: number, out: 1 | -1) => {
+    const blank = (d: number) => {
+      const at = Math.round(x + out * d);
+      return at < 0 || at >= W || clean(ctx, at, rows.y, 1, rows.h);
+    };
+    const wide = Math.max(2, p.h * 0.14);
+    const far = p.h * 0.8;
+    let best: number | undefined;
+    for (let d = -Math.round(p.h * 0.35), start = d; d <= far + wide; d++) {
+      if (!blank(d)) {
+        start = d + 1;
+        continue;
+      }
+      if (d - start + 1 < wide) continue;
+      const near = Math.min(Math.max(1, start + 1), d - 1);
+      if (best === undefined || Math.abs(near) < Math.abs(best)) best = near;
+      if (d > 0) break;
+    }
+    return x + out * (best ?? p.h * 0.2);
+  };
+  const x = edge(p.x, -1);
+  const pad = p.h * 0.1;
+  return within({ x, y: p.y - pad, w: edge(p.x + p.w, 1) - x, h: p.h + pad * 2 }, W, H);
 }
 
 type Rgb = [number, number, number];
@@ -152,7 +185,7 @@ function write(ctx: Ctx, p: Px, W: number, H: number, text: string) {
   const { paper, ink } = colors(ctx, p, W, H);
   ctx.fillStyle = css(paper);
   ctx.fillRect(p.x, p.y, p.w, p.h);
-  let size = p.h * 0.8;
+  let size = p.h * 0.68;
   ctx.font = `500 ${size}px ${FONT}`;
   const wide = ctx.measureText(text).width;
   if (wide > p.w) ctx.font = `500 ${(size *= p.w / wide)}px ${FONT}`;
@@ -216,7 +249,7 @@ export async function retouch(image: CanvasImageSource & { width: number; height
   const area = (place: Place) => {
     rough ||= place.rough;
     const p = toPx(place.box, W, H);
-    return place.rough ? settle(ctx, p, W, H) : within(grow(p, Math.max(2, p.h * 0.12), Math.max(2, p.h * 0.1)), W, H);
+    return place.rough ? settle(ctx, p, W, H) : fitWord(ctx, p, W, H);
   };
   const spots = (op: { text?: string; box?: readonly number[]; what?: string }) => {
     const found = placesOf(op, lines, ops.filter((o) => 'text' in o && o.text === op.text && o.box).length || 1);
@@ -225,7 +258,8 @@ export async function retouch(image: CanvasImageSource & { width: number; height
   };
   const hides = ops.filter((o) => o.op === 'hide');
   for (const op of hides) for (const p of spots(op).map(area)) cover(ctx, p, W, H, op.style ?? 'mosaic');
-  for (const op of ops) if (op.op === 'write') for (const p of spots(op).map(area)) write(ctx, p, W, H, op.to);
+  // 이름만 바꾸고 붙어 있던 조사는 남깁니다.
+  for (const op of ops) if (op.op === 'write') for (const place of spots(op)) write(ctx, area(place), W, H, op.text && place.said?.includes(op.text) ? place.said.replaceAll(op.text, op.to) : op.to);
 
   // 가린 뒤에 다시 읽어 보고, 아직 읽히는 곳이 있으면 거기도 가립니다.
   const secret = [...hides.map((o) => o.text), ...ops.flatMap((o) => (o.op === 'write' && o.text && !findText([{ box: [0, 0, 1, 1], words: [{ text: o.to, box: [0, 0, 1, 1] }] }], o.text).length ? [o.text] : []))].filter((t): t is string => !!t && plain(t).length > 1);

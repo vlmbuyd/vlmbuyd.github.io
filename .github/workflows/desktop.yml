@@ -1,15 +1,22 @@
-name: Mac app
+name: Mac update check
 on:
-  workflow_dispatch:
+  push:
+    branches: [look-check]
 permissions:
   contents: read
 jobs:
-  look:
+  mac:
     runs-on: macos-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm ci --ignore-scripts
-      - run: node --experimental-transform-types --import ./skills/blog-visuals/scripts/register.mjs --test desktop/tests/look.test.mjs
+        with: { node-version: 22 }
+      - run: npm ci && npm ci --prefix desktop && npm --prefix desktop run package
+      - run: gh release download desktop-v0.16.2 --pattern '*.dmg' --output old.dmg
+      - run: node desktop/tests/mac-update.mjs "$PWD/old.dmg" "$PWD/shots"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: shots, path: shots }

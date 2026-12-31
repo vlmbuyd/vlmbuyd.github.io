@@ -1515,7 +1515,34 @@
   gap: 6px;
   width: min(360px, 80vw);
 }
+.linkForm:has(.linkFound) {
+  flex-wrap: wrap;
+}
+.linkFound {
+  flex: 1 0 100%;
+  max-height: 260px;
+  overflow: auto;
+}
+.linkForm .linkFound button {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  background: none;
+  text-align: left;
+  white-space: normal;
+}
+.linkForm .linkFound button[aria-selected='true'] {
+  background: var(--surface-2);
+}
+.linkFound small {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--text-3);
+}
 .linkForm input {
+  flex: 1 1 0;
   padding: 6px 9px;
   font-size: 14px;
 }
@@ -2080,6 +2107,16 @@
     max-width: min(100% - 40px, var(--wrap-text));
   }
 }
+/* 좁은 칸의 미리보기는 좁은 화면의 글처럼 정보 칸을 위로 올려, 본문과 사진의 폭을 편집기와 맞춥니다. */
+@container pane (max-width: 860px) {
+  .preview .previewBody {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .preview .previewBody > aside {
+    position: static;
+  }
+}
 @container pane (max-width: 640px) {
   .bar,
   .barRight {
@@ -2387,6 +2424,63 @@
 .editor :global(.ed-sketch-bar span) {
   margin-right: auto;
   font-weight: 600;
+}
+.editor :global(.ed-page) {
+  margin-block: 1.1em;
+}
+.editor :global(.ed-page .ed-sketch-figure > *) {
+  margin-block: 0;
+}
+/* 카드의 단추는 카드 안 오른쪽 위에 떠서 글 사이의 간격을 바꾸지 않습니다. */
+.editor :global(.ed-page .ed-sketch-bar) {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 8px;
+  max-width: calc(100% - 16px);
+  justify-content: flex-end;
+  margin: 0;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  pointer-events: none;
+}
+.editor :global(.ed-page .ed-sketch-bar span) {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.editor :global(.ed-page .ed-sketch-bar button) {
+  border-color: transparent;
+  background: none;
+}
+.editor :global(.ed-page.ProseMirror-selectednode .ed-sketch-bar),
+.editor :global(.ed-page:hover .ed-sketch-bar),
+.editor :global(.ed-page:focus-within .ed-sketch-bar) {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none) {
+  .editor :global(.ed-page:not(.ProseMirror-selectednode) .ed-sketch-bar) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+.editor :global(.ed-page .concept-map-tools) {
+  display: none;
+}
+.editor :global(.ed-page-looks) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.editor :global(.ed-page .ed-page-looks button[aria-pressed='true']) {
+  background: var(--accent-soft, var(--surface-2));
+  color: var(--accent);
 }
 .editor :global(.ed-sketch-bar button) {
   padding: 5px 10px;
@@ -2812,6 +2906,25 @@
   overflow: auto;
   white-space: pre-wrap;
 }
+.piece[data-work] {
+  justify-items: stretch;
+}
+.piece[data-work] b {
+  font-weight: 600;
+}
+.retouched {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin: 0;
+}
+.retouched img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
 .pieceActions {
   display: flex;
   align-items: center;
@@ -2842,6 +2955,51 @@
 }
 .metaText dd {
   margin: 0;
+}
+/* 다른 AI 프로그램을 잇는 줄. 이름은 왼쪽, 단추나 상태는 오른쪽 */
+.programs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.programs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 54px;
+  padding: 8px 0;
+}
+.programs li + li {
+  border-top: 1px solid var(--line);
+}
+.programs span {
+  display: grid;
+}
+.programs :is(small, em) {
+  font-size: 13px;
+  font-style: normal;
+}
+.programs :is(small, em:not(.goodText)) {
+  color: var(--text-3);
+}
+.programs button {
+  padding: 7px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.programs button:enabled:hover {
+  border-color: var(--accent);
+}
+.programs button:disabled {
+  opacity: 0.5;
+}
+.programs p {
+  grid-column: 1 / -1;
 }
 .command {
   display: flex;

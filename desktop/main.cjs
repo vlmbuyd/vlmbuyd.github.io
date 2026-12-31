@@ -6,7 +6,10 @@ const { pathToFileURL } = require('node:url');
 const { page, site, SESSION, isEditor, localFile, githubRoute, siteRoute } = require('./access.cjs');
 const { create: createAI } = require('./ai.cjs');
 const link = require('./link.cjs');
+const look = require('./look.cjs');
 const dock = require('./dock.cjs');
+const bridge = require('./bridge.cjs');
+const connect = require('./connect.cjs');
 const mcp = require('./mcp.cjs');
 const menu = require('./menu.cjs');
 const { createSite } = require('./site.cjs');
@@ -24,6 +27,10 @@ let secret = '';
 let staged = null;
 let updating = false;
 const pending = new Map();
+/** 다른 AI가 뒤에서 켠 앱이면, 글쓴이가 부를 때까지 창을 띄우지 않습니다. */
+let hush = process.argv.includes(bridge.QUIET);
+/** 다른 AI 프로그램의 부탁이 들어오는 길 */
+let outside;
 // package.json 의 productName('블로그')은 사람 눈에 보이지 않는 이름입니다. 초안이 든 폴더와 0.6.0까지 쓰던 토큰 열쇠가
 // 이 이름으로 묶여 있어 그대로 둡니다. 보이는 이름은 build.productName(6log)이 정합니다.
 app.setAboutPanelOptions({ applicationName: '6log', applicationVersion: app.getVersion(), copyright: '' });
@@ -88,10 +95,21 @@ function installBridge() {
   handle('ai-key', async (id, value, url) => {
     try { return await ai.key(id, value, url); } catch (error) { return { error: error.friendly ? error.message : '키를 저장하지 못했어요. 다시 눌러 주세요.' }; }
   });
-  handle('mcp-setup', () => mcp.setup(process.execPath, path.join(__dirname, 'mcp.cjs'), { vault: vaultPath(), inbox }));
+  const mine = make => make(process.execPath, path.join(__dirname, 'mcp.cjs'), { vault: vaultPath(), inbox });
+  handle('mcp-setup', () => mine(mcp.setup));
+  handle('mcp-state', () => connect.state(mine(mcp.server)));
+  handle('mcp-connect', async id => {
+    try { await connect.connect(id, mine(mcp.server)); } catch (error) {
+      if (!error.friendly) console.error('다른 AI에 등록하지 못했습니다.', error);
+      return { error: error.friendly ? error.message : '설정 파일을 고치지 못했어요. 아래의 다른 프로그램에서 내용을 복사해 직접 넣어 주세요.' };
+    }
+    return {};
+  });
+  listen('mcp-ready', () => outside?.ready());
+  listen('mcp-answer', (id, answer) => outside?.answer(id, answer));
   handle('mcp-received', () => mcp.received(inbox));
   handle('mcp-taken', name => mcp.taken(inbox, String(name)));
-  handle('ask', async (id, prompt, who, model) => {
+  handle('ask', async (id, prompt, who, model, pictures) => {
     if (typeof id !== 'string' || pending.has(id) || pending.size >= 3) return { error: '먼저 부탁한 일이 끝난 뒤 다시 눌러 주세요.', code: 'busy' };
     const ctl = new AbortController();
     pending.set(id, ctl);
@@ -102,10 +120,11 @@ function installBridge() {
       last = Date.now();
       send('ask-part', id, text);
     };
-    try { return { text: await ai.ask(who, prompt, ctl.signal, model, part) }; }
+    try { return { text: await ai.ask(who, prompt, ctl.signal, model, part, pictures ?? []) }; }
     catch (error) { return { error: error.message, code: error.code }; }
     finally { pending.delete(id); }
   });
+  handle('look', bytes => look.read(bytes));
   listen('cancel', id => pending.get(id)?.abort());
   handle('writing', async () => {
     const dir = path.join(app.getPath('home'), '.local/share/agent-skills/writing');
@@ -211,9 +230,12 @@ function createWindow() {
     if (!isEditor(url)) { event.preventDefault(); external(url); }
   });
   win.webContents.on('will-attach-webview', event => event.preventDefault());
-  win.webContents.on('did-start-navigation', (_event, _url, inPlace) => {
-    if (!inPlace) for (const ctl of pending.values()) ctl.abort();
+  win.webContents.on('did-start-navigation', (_event, _url, inPlace, mainFrame) => {
+    if (inPlace) return;
+    for (const ctl of pending.values()) ctl.abort();
+    if (mainFrame) outside?.lost();
   });
+  win.webContents.on('render-process-gone', () => outside?.lost());
   let closing = false;
   const stay = () => {
     closing = false;
@@ -247,20 +269,27 @@ function createWindow() {
   });
   win.on('closed', () => {
     for (const ctl of pending.values()) ctl.abort();
+    outside?.lost();
     blog?.destroy();
     blog = null;
     win = null;
   });
-  win.once('ready-to-show', () => win?.show());
+  win.once('ready-to-show', () => { if (!hush) win?.show(); });
   void win.loadURL(page);
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on('second-instance', () => {
+  const appear = () => {
+    hush = false;
     if (win?.isMinimized()) win.restore();
     win?.show();
-  });
+  };
+  app.on('second-instance', (_event, args) => { if (!args.includes(bridge.QUIET)) appear(); });
+  // 독이나 Finder에서 부르면, 뒤에서 켜져 있던 창을 보여 줍니다.
+  // 두 AI가 거의 함께 깨우면 켜지는 도중에도 이 알림이 오므로, 막 켜진 동안에는 듣지 않습니다.
+  const born = Date.now();
+  app.on('activate', () => { if (win && !win.isVisible() && !(hush && Date.now() - born < 4000)) appear(); });
   app.whenReady().then(async () => {
     // 예전 이름(Blog.app)으로 켜졌으면 6log.app 으로 바꾸고 다시 켭니다.
     if (app.isPackaged) {
@@ -276,6 +305,8 @@ else {
     installBridge();
     // 블로그 화면에 커서가 있어도 메뉴로 연 창에 바로 쓸 수 있게 초점을 옮깁니다.
     menu.install((...args) => { if (win) { win.webContents.focus(); send('command', ...args); } else createWindow(); }, releases);
+    outside = bridge.serve(bridge.socketOf(inbox), ask => send('mcp-call', ask));
+    app.on('will-quit', () => outside.close());
     createWindow();
     // 지난 업데이트가 남긴 이전 앱을 치웁니다.
     try { void update.clear(update.bundleOf(process.execPath)).catch(() => {}); } catch {}

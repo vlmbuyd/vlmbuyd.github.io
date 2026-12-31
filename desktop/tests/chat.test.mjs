@@ -48,7 +48,7 @@ function studio(t) {
   const calls = [];
   const parts = new Set();
   globalThis.window = { studio: {
-    ask: (id, prompt) => new Promise((done) => calls.push({ id, prompt, done: (reply) => done({ text: JSON.stringify(reply) }), fail: (error, code) => done({ error, code }), part: (text) => parts.forEach((run) => run(id, text)) })),
+    ask: (id, prompt, _ai, _model, pictures) => new Promise((done) => calls.push({ id, prompt, pictures, done: (reply) => done({ text: JSON.stringify(reply) }), fail: (error, code) => done({ error, code }), part: (text) => parts.forEach((run) => run(id, text)) })),
     onPart: (run) => (parts.add(run), () => parts.delete(run)),
     cancel: () => {},
   } };
@@ -99,6 +99,32 @@ test('열려 있는 편집기에는 고칠 곳을 바로 표시하고, 다시 �
   assert.deepEqual(turns[0].error, { code: 'limit', message: '한도' });
 });
 
+test('그림을 보여 달라고 하면 붙여서 한 번 더 묻고, 한 일을 편집기에 넘긴다', async (t) => {
+  const calls = studio(t);
+  const got = [];
+  const off = chat.onEdits('page-3', (turn) => (got.push(turn.work), { work: true }));
+  const shown = [{ id: 'g1', src: 'draft-image:abc', alt: '', block: 1 }];
+  const wait = chat.ask('page-3', {
+    text: '하나', title: 'T',
+    input: async () => ({ ...(await input()), blocks: ['![](draft-image:abc)'], pictures: shown }),
+    look: async (ids) => ({ seen: ids.map(() => ({ ...shown[0], width: 9, height: 9, lines: [] })), files: [{ id: 'g1', type: 'image/png', bytes: new Uint8Array([1]) }] }),
+    work: async (reply) => ({ before: ['a'], after: ['b'], changed: 1, pictures: [], notes: reply.images.map((x) => x.image) }),
+  });
+  await tick();
+  assert.equal(calls[0].pictures.length, 0);
+  calls[0].done({ reply: '볼게요', look: ['g1'] });
+  await tick();
+  assert.equal(calls[1].pictures[0].id, 'g1');
+  assert(calls[1].prompt.includes('함께 보냄'));
+  // 두 번째에도 보여 달라고 하면 더 묻지 않고 답으로 둡니다.
+  calls[1].done({ reply: '가렸어요', look: ['g1'], images: [{ image: 'g1', do: [{ op: 'hide', text: '이름' }] }] });
+  await wait;
+  off();
+  assert.equal(calls.length, 2);
+  const [turn] = chat.threadOf('page-3').turns;
+  assert.deepEqual([got[0].notes, turn.used.work, turn.reply.reply, turn.step], [['g1'], true, '가렸어요', undefined]);
+});
+
 /** 진짜 Claude Code 처럼 답하는 스크립트 */
 function cli(body) {
   const file = path.join(mkdtempSync(path.join(tmpdir(), 'cli-')), 'claude');
@@ -115,6 +141,11 @@ test('답을 조각으로 받고, 조각을 모르는 Claude Code에서는 한 �
   assert.deepEqual(seen, ['안', '안녕']);
   const old = cli(`if (args.includes('--include-partial-messages')) { console.error("error: unknown option '--include-partial-messages'"); process.exit(1); }\nsay({ result: '한 번에' });`);
   assert.equal(await claude.ask('q', undefined, 'sonnet', () => {}, old), '한 번에');
+});
+
+test('그림은 글과 함께 표준 입력으로만 보낸다', async () => {
+  const command = cli(`let t = ''; process.stdin.on('data', (c) => { t += c; }).on('end', () => { const { message } = JSON.parse(t); say({ type: 'result', result: JSON.stringify([args.includes('--input-format'), args[args.indexOf('--tools') + 1], message.content.map((c) => c.text ?? c.source.data)]) }); });`);
+  assert.deepEqual(JSON.parse(await claude.ask('q', undefined, 'sonnet', undefined, command, [{ id: 'g1', type: 'image/png', bytes: new Uint8Array([1, 2]) }])), [true, '', ['그림 g1', 'AQI=', 'q']]);
 });
 
 test('안 되는 까닭을 나눠서 알려 준다', async () => {

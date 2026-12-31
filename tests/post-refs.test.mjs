@@ -9,6 +9,7 @@ const walk = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes:
 const posts = new Map(
   walk('content/posts').filter((f) => f.endsWith('.md')).map((f) => [path.basename(f, '.md').normalize('NFC'), matter(fs.readFileSync(f, 'utf8')).data]),
 );
+const maps = new Set(fs.readdirSync('content/maps').filter((f) => f.endsWith('.canvas')).map((f) => f.slice(0, -7)));
 
 test('글 주소를 바꾸면 글을 가리키는 자리만 바꾸고 문장 속 같은 낱말은 그대로 둔다', () => {
   const md = "---\ntitle: 묶음\nposts: ['다녀오겠습니다', \"다녀오겠습니다\"]\n---\n문을 열며 \"다녀오겠습니다\" 하고 나섰다. [다시 보기](/posts/다녀오겠습니다/)\n![](/images/다녀오겠습니다/a.png) [원문](https://velog.io/@vlmbuyd/다녀오겠습니다)\n";
@@ -53,6 +54,8 @@ test('다른 파일이 가리키는 글 주소는 모두 실제 글이다', () =
       try { id = decodeURIComponent(id); } catch {}
       if (!posts.has(id.normalize('NFC'))) missing.push(`${file}: /posts/${m[1]}`);
     }
+    // 글에 끼운 컨셉 맵과 지도 카드가 가리키는 지도도 실제로 있어야 합니다.
+    if (file.startsWith('content')) for (const m of text.matchAll(/\]\(\/maps\/([^/)#?\s]+)/g)) if (!maps.has(m[1])) missing.push(`${file}: /maps/${m[1]}`);
   }
   assert.equal(posts.has('all'), false, "글 주소 all 은 전체 글(/posts/all) 자리라 쓸 수 없습니다.");
   for (const file of walk('content/series')) {

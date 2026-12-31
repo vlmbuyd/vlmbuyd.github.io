@@ -12,6 +12,9 @@ import { BlockSelection } from './blockSelection';
 import { hasInk, isInked } from './ink';
 import { keyLabel } from './keys';
 import { paneOf } from '../lib/scroller';
+import { loadPages } from '@/lib/pageIndex';
+import type { PageInfo } from '@/lib/pageLinks';
+import { findPages } from '../lib/linkInfo';
 import PlainMark from '@/components/PlainMark';
 import s from '../write.module.css';
 
@@ -55,10 +58,16 @@ export function BubbleBar({
   onAsk,
   linkOpen,
   setLinkOpen,
-}: Omit<Actions, 'onImage'> & { onMap: () => void; onAsk?: () => void; editor: Editor; linkOpen: boolean; setLinkOpen: (v: boolean) => void }) {
+  pages,
+  onPlaced,
+}: Omit<Actions, 'onImage'> & { pages: () => PageInfo[]; onPlaced: (from: number, to: number, href: string) => void; onMap: () => void; onAsk?: () => void; editor: Editor; linkOpen: boolean; setLinkOpen: (v: boolean) => void }) {
   const name = useAIName();
   const m = useMarks(editor);
   const [href, setHref] = useState('');
+  const [at, setAt] = useState(-1);
+  // 주소가 아니라 낱말을 적으면 내 글과 컨셉 맵에서 찾아 줍니다.
+  const word = href.trim();
+  const found = linkOpen && word && word !== m.href && !/^([a-z]+:|[/#]|www\.|[^\s]+@|[^\s]+\.[a-z]{2,}(\/|$))/i.test(word) ? findPages(word, pages(), 6) : [];
   const input = useRef<HTMLInputElement>(null);
   // 도구 막대는 이 글의 본문 안에서만 옆으로 밀리고, 글이 스크롤되는 칸을 따라 움직입니다.
   const [area, setArea] = useState<HTMLElement | null>(null);
@@ -66,7 +75,15 @@ export function BubbleBar({
   useEffect(() => {
     if (linkOpen) {
       setHref(m.href);
-      requestAnimationFrame(() => input.current?.focus());
+      setAt(-1);
+      void loadPages();
+      // 글자를 고르자마자 ⌘K 를 누르면 막대가 조금 뒤에 뜨므로, 칸이 보일 때까지 기다렸다가 옮깁니다.
+      let left = 40;
+      let frame = requestAnimationFrame(function go() {
+        input.current?.focus();
+        if (document.activeElement !== input.current && left--) frame = requestAnimationFrame(go);
+      });
+      return () => cancelAnimationFrame(frame);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkOpen]);
@@ -77,6 +94,13 @@ export function BubbleBar({
     if (url) chain.setLink({ href: url }).run();
     else chain.unsetLink().run();
     setLinkOpen(false);
+  };
+
+  const choose = (page: PageInfo) => {
+    editor.chain().focus().extendMarkRange('link').setLink({ href: page.href }).run();
+    const { from, to, $from, $to } = editor.state.selection;
+    setLinkOpen(false);
+    if ($from.sameParent($to)) onPlaced(from, to, page.href);
   };
 
   const B = (p: { on: boolean; label: string; keys?: string; run: () => void; children: React.ReactNode; className?: string; off?: boolean }) => (
@@ -102,10 +126,15 @@ export function BubbleBar({
           className={s.linkForm}
           onSubmit={(e) => {
             e.preventDefault();
-            setLink();
+            if (found.length) choose(found[Math.max(at, 0)]);
+            else setLink();
           }}
         >
-          <input ref={input} value={href} onChange={(e) => setHref(e.target.value)} placeholder="주소를 붙여 넣으세요" aria-label="링크 주소" onKeyDown={(e) => {
+          <input ref={input} value={href} onChange={(e) => (setHref(e.target.value), setAt(-1))} placeholder="주소나 내 글 제목을 적으세요" aria-label="링크 주소" onKeyDown={(e) => {
+            if (found.length && !e.nativeEvent.isComposing && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+              e.preventDefault();
+              setAt((i) => (e.key === 'ArrowDown' ? (i + 1) % found.length : i <= 0 ? found.length - 1 : i - 1));
+            }
             if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
               e.preventDefault();
               setLinkOpen(false);
@@ -113,6 +142,16 @@ export function BubbleBar({
             }
           }} />
           <button type="submit">{href ? '넣기' : '빼기'}</button>
+          {found.length > 0 && (
+            <div className={s.linkFound} role="listbox" aria-label="내 페이지">
+              {found.map((p, i) => (
+                <button key={p.href} type="button" role="option" aria-selected={i === at} onMouseDown={(e) => e.preventDefault()} onMouseMove={() => setAt(i)} onClick={() => choose(p)}>
+                  <b>{p.title}</b>
+                  <small>{[p.label, p.date].filter(Boolean).join(', ')}</small>
+                </button>
+              ))}
+            </div>
+          )}
         </form>
       ) : (
         <>

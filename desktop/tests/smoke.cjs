@@ -20,8 +20,13 @@ const claude = require('../claude.cjs');
 const asked = [];
 claude.status = async () => '연결됨';
 let hold = null;
-claude.ask = async (prompt, _signal, model, onText) => {
-  asked.push({ prompt, model });
+// 그림 속 글자 읽기도 가짜로 답합니다. 가린 뒤에 다시 읽으면 아무 글자도 남지 않은 것으로 합니다.
+let looks = 0;
+require('../look.cjs').read = async () => (looks++ ? [] : [{ box: [0.1, 0.11, 0.64, 0.15], words: [{ text: 'TEST-COMPANY에서', box: [229 / 900, 57 / 520, 392 / 900, 76 / 520] }] }]);
+claude.ask = async (prompt, _signal, model, onText, _command, pictures = []) => {
+  asked.push({ prompt, model, pictures });
+  if (prompt.includes('<ask>\nHIDE-PICTURE')) return JSON.stringify({ reply: 'TEST-HIDDEN', images: [{ image: 'g1', do: [{ op: 'hide', text: 'TEST-COMPANY', what: '회사 이름' }, { op: 'hide', box: [31, 58, 84, 150], what: '프로필 사진' }] }] });
+  if (prompt.includes('<ask>\nTURN-BLOCK')) return JSON.stringify({ reply: 'TEST-TURNED', blocks: [{ do: 'replace', block: Number(/<picked blocks="(\d+)/.exec(prompt)[1]), markdown: '| TEST-HEAD |\n| --- |\n| TEST-CELL |' }] });
   if (prompt.includes('<ask>\nHOLD-ANSWER')) {
     onText?.('{"reply":"TEST-PARTIAL');
     await new Promise((done) => { hold = done; });
@@ -36,7 +41,7 @@ claude.ask = async (prompt, _signal, model, onText) => {
 // 붙여 넣은 링크의 제목은 가짜로 답합니다. 실제 사이트에는 묻지 않습니다.
 require('../link.cjs').info = async (url) => ({ url, title: 'TEST-LINK-TITLE', description: 'TEST-LINK-DESC', site: 'example.com', image: null });
 
-const timer = setTimeout(() => (console.error('시간이 다 됐습니다.'), app.exit(1)), 200_000);
+const timer = setTimeout(() => (console.error('시간이 다 됐습니다.'), app.exit(1)), 230_000);
 app.whenReady().then(() => {
   if (process.platform === 'linux') safeStorage.setUsePlainTextEncryption(true);
 });
@@ -294,7 +299,24 @@ app.once('browser-window-created', (_, win) => {
     await shot('post-link');
     await press('Enter');
     await wait(`[...document.querySelectorAll('.ProseMirror a')].some(a => a.getAttribute('href').startsWith('/posts/') && a.innerText.includes('Debounce'))`);
-    step('내 글로 가는 링크');
+    // 넣자마자 카드로 바꾸고, 카드의 단추로 큰 카드와 글자 링크로 다시 바꿉니다.
+    await js(`document.querySelector('#link-paste [data-choice="small"]').click()`);
+    await wait(`!!document.querySelector('.ProseMirror .ed-page [data-page-link="small"] img')`);
+    await js(`document.querySelector('.ProseMirror .ed-page [data-look="big"]').click()`);
+    await wait(`${ed}.getJSON().content.some(n => n.type === 'pageLink' && n.attrs.look === 'big' && n.attrs.href.startsWith('/posts/'))`);
+    await shot('page-card');
+    await js(`document.querySelector('.ProseMirror .ed-page [data-look="text"]').click()`);
+    await wait(`!document.querySelector('.ProseMirror .ed-page') && [...document.querySelectorAll('.ProseMirror p > a')].some(a => a.innerText.includes('Debounce'))`);
+    step('내 글로 가는 링크와 카드');
+
+    await js(`${ed}.chain().focus('end').splitBlock().run()`);
+    await wc.insertText('[[컨셉맵');
+    await wait(`[...document.querySelectorAll('[role="option"]')].some(o => o.id.includes('maps') || o.innerText.includes('컨셉 맵'))`);
+    await press('Enter');
+    await js(`document.querySelector('#link-paste [data-choice="map"]').click()`);
+    await wait(`!!document.querySelector('.ProseMirror .ed-page .concept-map-view[data-live] .atlas-node')`);
+    await shot('page-map');
+    step('컨셉 맵 끼우기');
 
     await js(`${ed}.chain().focus('end').splitBlock().insertContent('<pre><code class="language-ts">const a = 1;</code></pre><table><tbody><tr><th><p>가</p></th><th><p>나</p></th></tr><tr><td><p>1</p></td><td><p>2</p></td></tr></tbody></table><p></p>').run()`);
     await js(`(() => { const f = document.querySelector('.ProseMirror .ed-code select'); f.value = 'python'; f.dispatchEvent(new Event('change', { bubbles: true })); })()`);
@@ -424,7 +446,7 @@ app.once('browser-window-created', (_, win) => {
       await button('다듬기', '[data-chat]');
       await sees('TEST-REPLY');
       assert.equal(asked.at(-1).model, 'sonnet');
-      assert.match(asked.at(-1).prompt, /<picked>\nTEST-PARAGRAPH\n<\/picked>/);
+      assert.match(asked.at(-1).prompt, /<picked blocks="1">\nTEST-PARAGRAPH\n<\/picked>/);
       assert.equal(await js(`!!document.querySelector('[data-chip="picked"]')`), false);
       await wait(`document.querySelector('.ProseMirror .rv-ins')`);
       assert((await body()).includes('TEST-PARAGRAPH'));
@@ -527,6 +549,68 @@ app.once('browser-window-created', (_, win) => {
       await click('[aria-label="채팅창 닫기"]');
       step('검색과 설정 창 위에서도 같은 단축키');
 
+      // 그림 하나를 골라 가려 달라고 하면 새 그림으로 바꿔 넣고, 한 번에 되돌립니다.
+      const kept = await js(`JSON.stringify(${ed}.getJSON())`);
+      const talk = fs.readFileSync(path.join(__dirname, 'talk.png')).toString('base64');
+      await js(`(() => { const e = ${ed}; e.commands.focus('end'); const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob('${talk}'), (c) => c.charCodeAt(0))], 'talk.png', { type: 'image/png' })); e.view.dom.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); })()`);
+      const sources = `(() => { const out = []; ${ed}.state.doc.descendants((n) => void (n.type.name === 'image' && out.push(n.attrs.src))); return out; })()`;
+      await wait(`${sources}.length === 1 && document.querySelector('.ProseMirror .photo-frame img')?.naturalWidth`);
+      const [first] = await js(sources);
+      /** 그림의 한 부분이 얼마나 어두운지. 글자가 있던 자리와 그대로여야 하는 자리를 견줍니다. */
+      const shade = (x, y, w, h) => js(`(() => { const i = document.querySelector('.ProseMirror .photo-frame img'); const c = document.createElement('canvas'); [c.width, c.height] = [i.naturalWidth, i.naturalHeight]; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return [...g.getImageData(${x}, ${y}, ${w}, ${h}).data].reduce((a, b) => a + b, 0) / ${w * h * 4}; })()`);
+      const [name, face, rest] = [await shade(232, 60, 150, 14), await shade(40, 40, 24, 24), await shade(104, 160, 260, 20)];
+      // 사진을 누르면 나오는 도구에서도, 블록 메뉴에서도 부탁할 수 있습니다.
+      await js(`(() => { const e = ${ed}; let at = 0; e.state.doc.descendants((n, pos) => void (n.type.name === 'image' && (at = pos))); e.commands.focus(); e.commands.setNodeSelection(at); })()`);
+      await wait(`document.querySelector('[data-photo-tools]')`);
+      await shot('photo-ask');
+      await button('Claude에게 부탁', '[data-photo-tools]');
+      await wait(`document.querySelector('[data-chip="picked"]')?.innerText.includes('고른 블록: 그림')`);
+      await click('[aria-label="고른 글 빼기"]');
+      await click('[aria-label="채팅창 닫기"]');
+      await js(`document.activeElement?.blur()`);
+      await hoverClick('.ProseMirror .photo-frame img', '[aria-label^="블록 메뉴"]');
+      await wait(`document.querySelector('[role="menu"]')`);
+      await shot('block-ask');
+      await menuItem('Claude에게 부탁');
+      await wait(`document.querySelector('[data-chip="picked"]')?.innerText.includes('고른 블록: 그림') && document.activeElement?.id === 'assist-ask'`);
+      await wait(`document.querySelector('[data-chip="pictures"]')?.innerText === '그림 1장'`);
+      await shot('ask-picture');
+      await fill('assist-ask', 'HIDE-PICTURE');
+      await click('aside form button[type="submit"]');
+      await wait(`document.querySelector('[data-work="on"] img')?.naturalWidth && ${sources}[0] !== ${JSON.stringify(first)}`);
+      assert.equal(asked.at(-1).pictures[0].type, 'image/jpeg');
+      assert(asked.at(-1).pictures[0].bytes.length > 3000 && asked.at(-1).prompt.includes('TEST-COMPANY에서'));
+      await wait(`document.querySelector('.ProseMirror .photo-frame img')?.naturalWidth === 900`);
+      // 새 그림을 받는 동안에는 예전 그림이 그대로 보입니다.
+      await until('가릴 자리가 바뀌기', async () => Math.abs((await shade(232, 60, 150, 14)) - name) > 8 && Math.abs((await shade(40, 40, 24, 24)) - face) > 8);
+      assert(Math.abs((await shade(104, 160, 260, 20)) - rest) < 2, '가리지 않을 자리가 바뀌었습니다.');
+      await js(`document.querySelector('[data-work]').scrollIntoView({ block: 'center' })`);
+      await shot('picture-hidden');
+      await button('되돌리기', '[data-work]');
+      await wait(`${sources}[0] === ${JSON.stringify(first)} && document.querySelector('[data-work="off"]')`);
+      await button('글에 적용하기', '[data-work]');
+      await wait(`${sources}[0] !== ${JSON.stringify(first)}`);
+      step('그림을 보여 주고 가려서 바꿔 넣기, 되돌리기');
+
+      // 블록 하나만 부탁하면 그 블록만 바뀝니다.
+      await js(`(() => { const e = ${ed}; e.commands.insertContentAt(0, [{ type: 'paragraph', content: [{ type: 'text', text: 'TEST-BLOCK' }] }]); })()`);
+      await click('[aria-label="채팅창 닫기"]');
+      await hoverClick('.ProseMirror > p', '[aria-label^="블록 메뉴"]');
+      await menuItem('Claude에게 부탁');
+      await wait(`document.querySelector('[data-chip="picked"]')?.innerText.includes('TEST-BLOCK')`);
+      await fill('assist-ask', 'TURN-BLOCK');
+      await click('aside form button[type="submit"]');
+      await wait(`document.querySelector('.ProseMirror table')?.innerText.includes('TEST-CELL') && !document.querySelector('.ProseMirror').innerText.includes('TEST-BLOCK')`);
+      await shot('block-turned');
+      await js(`(() => { const e = ${ed}; e.commands.insertContentAt(e.state.doc.content.size, [{ type: 'paragraph', content: [{ type: 'text', text: 'TEST-AFTER' }] }]); })()`);
+      await js(`[...document.querySelectorAll('[data-work="on"]')].at(-1).querySelector('[class*="pieceActions"] button').click()`);
+      await wait(`!document.querySelector('.ProseMirror table') && document.querySelector('.ProseMirror').innerText.includes('TEST-BLOCK') && document.querySelector('.ProseMirror').innerText.includes('TEST-AFTER')`);
+      await js(`${ed}.commands.undo()`);
+      await wait(`document.querySelector('.ProseMirror table')`);
+      await js(`${ed}.commands.setContent(${kept})`);
+      await click('[aria-label="채팅창 닫기"]');
+      step('블록 하나만 부탁하기, 그 뒤에 쓴 글은 두고 되돌리기');
+
       // 채팅창 위의 이름을 눌러 다른 AI를 잇고, 그 AI의 답을 받은 뒤 Claude로 돌아옵니다.
       const heard = [];
       const other = require('node:http').createServer((q, r) => {
@@ -574,29 +658,94 @@ app.once('browser-window-created', (_, win) => {
       other.close();
       step('다른 AI를 잇고 모델을 바꿔 묻고 Claude로 돌아오기');
 
-      // 다른 AI 프로그램이 하듯 앱을 MCP 서버로 켜서 글을 읽고 새 초안을 남깁니다.
+      // 설정에서 이을 프로그램을 보여 줍니다. 단추는 이 컴퓨터의 진짜 설정을 고치므로 누르지 않습니다(tests/connect.test.mjs).
+      command('settings');
+      await wait(`document.querySelectorAll('[data-program]').length === 3`);
+      await js(`document.querySelector('[data-program="codex"]').scrollIntoView({ block: 'center' })`);
+      await wait(`[...document.querySelectorAll('[data-program]')].every((x) => /연결|설치되어/.test(x.innerText))`);
+      await delay(400);
+      await shot('mcp-settings');
+      await click('[aria-label="설정 닫기"]');
+
+      // 다른 AI 프로그램이 하듯 앱을 MCP 서버로 켜서 글을 읽고 고칩니다.
       const mcp = JSON.parse(await js(`window.studio.mcp.setup().then(x => x.json)`)).mcpServers['blog-6log'];
-      // 보관함 사본은 저장하고 2초 뒤에 생깁니다.
-      await until('보관함 사본', async () => fs.readdirSync(mcp.args[1]).some(n => n.startsWith('TEST-NEW-TITLE ')));
       const child = require('node:child_process').spawn(mcp.command, mcp.args, { env: { ...process.env, ...mcp.env }, stdio: ['pipe', 'pipe', 'ignore'] });
-      const rows = [];
+      const answers = new Map();
       let half = '';
-      child.stdout.setEncoding('utf8').on('data', t => { const all = (half + t).split('\n'); half = all.pop(); rows.push(...all.map(x => JSON.parse(x))); });
-      const tell = (id, method, params) => child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
-      tell(1, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
-      tell(2, 'tools/call', { name: 'list_pages', arguments: { query: 'test-new' } });
-      tell(3, 'tools/call', { name: 'add_page', arguments: { title: 'TEST-FROM-MCP', body: '## TEST-HEADING\n\nTEST-MCP-BODY' } });
-      await until('MCP의 답', async () => rows.length === 3);
-      child.kill();
-      assert.match(rows[1].result.content[0].text, /TEST-NEW-TITLE/);
-      await js(`window.dispatchEvent(new Event('focus'))`);
+      child.stdout.setEncoding('utf8').on('data', t => { const all = (half + t).split('\n'); half = all.pop(); for (const x of all) { const row = JSON.parse(x); answers.set(row.id, row); } });
+      const rpc = async (method, params) => {
+        const id = answers.size + 1;
+        child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+        await until(`MCP의 답 (${params.name ?? method})`, async () => answers.has(id), 20_000);
+        return answers.get(id).result;
+      };
+      const ask = async (name, args = {}, fails = false) => {
+        const r = await rpc('tools/call', { name, arguments: args });
+        assert.equal(!!r.isError, fails, `${name}: ${r.content[0].text}`);
+        return r.content.map((c) => c.text ?? c.mimeType).join('\n');
+      };
+      const at = (text) => /version: (\S+)/.exec(text)[1];
+      const written = () => js(`document.querySelector('.ProseMirror').innerText`);
+      await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'claude-ai', version: '1' } });
+      assert.match(await ask('list_pages', { query: 'test-new' }), /TEST-NEW-TITLE.*내 페이지/);
+      const added = await ask('add_page', { title: 'TEST-FROM-MCP', body: '## TEST-HEADING\n\nTEST-MCP-BODY\n\n' + Array.from({ length: 40 }, (_, i) => `TEST-LINE-${i}.`).join('\n\n') });
       await wait(`document.querySelector('nav [title="TEST-FROM-MCP"]')`);
-      await shot('mcp-received');
-      await js(`window.dispatchEvent(new Event('focus'))`);
+      const page = /id: (\S+)/.exec(added)[1];
+      // 열지 않은 글을 고칩니다.
+      let seen = await ask('edit_page', { version: at(added), edits: [{ do: 'text', old: 'TEST-MCP-BODY', new: 'TEST-CLOSED-EDIT' }] });
+      await sees('Claude가 \'TEST-FROM-MCP\' 글에서 1곳을 고쳤어요');
       await click('nav [title="TEST-FROM-MCP"]');
-      await wait(`document.getElementById('title-input')?.value === 'TEST-FROM-MCP' && document.querySelector('.ProseMirror h2')?.innerText.includes('TEST-HEADING')`);
-      assert.equal(await js(`document.querySelectorAll('nav [title="TEST-FROM-MCP"]').length`), 1);
-      step('다른 AI 프로그램에서 글을 읽고 새 초안 보내기');
+      await wait(`document.getElementById('title-input')?.value === 'TEST-FROM-MCP' && document.querySelector('.ProseMirror').innerText.includes('TEST-CLOSED-EDIT')`);
+      step('다른 AI 프로그램에서 글을 읽고 새 초안을 쓰고 닫힌 글 고치기');
+
+      // 글쓴이가 쓰는 중인 글을 고쳐도 커서, 초점, 스크롤, 쓰던 글자는 그대로입니다.
+      await js(`(() => { const e = ${ed}; let at = 0; e.state.doc.descendants((n, pos) => { if (n.isText && n.text.startsWith('TEST-LINE-20')) at = pos + 5; }); e.commands.focus(); e.commands.setTextSelection(at); e.commands.scrollIntoView(); })()`);
+      await delay(700);
+      const spot = () => js(`(() => { const e = ${ed}; const a = e.state.selection.$from; return JSON.stringify([a.parent.textContent, a.parentOffset, Math.round(e.view.coordsAtPos(a.pos).top), document.activeElement === e.view.dom]); })()`);
+      const stay = await spot();
+      assert.match(await ask('read_page'), /제목: TEST-FROM-MCP[\s\S]*⟦2⟧\nTEST-CLOSED-EDIT/);
+      seen = await ask('edit_page', { version: at(seen), edits: [{ do: 'text', old: 'TEST-LINE-0.', new: 'TEST-OPEN-EDIT' }, { do: 'insert', after: 42, markdown: '- TEST-LIST\n- 둘' }, { do: 'delete', block: 41 }] });
+      const edited = await written();
+      assert(edited.includes('TEST-OPEN-EDIT') && edited.includes('TEST-LIST') && !edited.includes('TEST-LINE-38.'), edited);
+      assert.equal(await spot(), stay, '고치는 동안 커서나 화면이 움직였습니다.');
+      await shot('mcp-edited');
+      // 그 사이에 글쓴이가 고친 블록은 두고, 맞지 않는 부탁은 하나도 하지 않습니다.
+      await wc.insertText('MINE');
+      const both = await ask('edit_page', { version: at(seen), edits: [{ do: 'text', old: 'TEST-LINE-20.', new: 'TEST-LOST' }, { do: 'text', old: 'TEST-LINE-3.', new: 'TEST-THIRD' }] });
+      assert.match(both, /글쓴이가 고친 1곳은 건드리지 않았습니다/);
+      assert.match(await written(), /TEST-THIRD[\s\S]*TEST-MINELINE-20/);
+      await ask('edit_page', { version: at(both), edits: [{ do: 'text', old: 'TEST-LINE-5.', new: 'x' }, { do: 'text', old: '없는 말', new: 'x' }] }, true);
+      assert((await written()).includes('TEST-LINE-5.'));
+      await ask('undo_edit');
+      await ask('undo_edit');
+      const back = await written();
+      assert(back.includes('TEST-LINE-0.') && back.includes('TEST-LINE-38.') && !back.includes('TEST-LIST') && back.includes('TEST-MINELINE-20'), back);
+      await ask('edit_info', { title: 'TEST-MCP-TITLE', description: '새 설명', tags: ['캐시', '#브라우저'] });
+      await wait(`document.getElementById('title-input').value === 'TEST-MCP-TITLE' && document.querySelector('nav [title="TEST-MCP-TITLE"]')`);
+      assert.match(await ask('read_page', { id: page }), /설명: 새 설명\n태그: 캐시, 브라우저/);
+      step('다른 AI가 열린 글을 고쳐도 커서와 화면은 그대로, 되돌리기');
+
+      // 그림을 넣고, 보고, 가립니다.
+      const shown = await ask('add_picture', { version: at(await ask('read_page')), after: 1, file: path.join(__dirname, 'talk.png'), alt: 'TEST-TALK' });
+      assert.match(await ask('view_picture', { version: at(shown), picture: 'g1' }), /image\/[\s\S]*g1, 2번 블록/);
+      const hidden = await ask('edit_picture', { version: at(shown), picture: 'g1', jobs: [{ op: 'hide', box: [0, 0, 300, 300], what: '얼굴' }] });
+      assert.match(hidden, /바꿔 넣었습니다[\s\S]*image\//);
+      await ask('undo_edit');
+      step('다른 AI가 그림을 넣고 보고 가리기');
+
+      // 올라간 글은 이 Mac의 사본만 바뀌고 블로그에는 아무것도 올라가지 않습니다.
+      const live = [...repo.files.keys()].filter((n) => /^content\/posts\/article\/[^_].*\.md$/.test(n))[1];
+      const commits = repo.commits.length;
+      const post = await ask('read_page', { id: `https://vlmbuyd.github.io/posts/${encodeURIComponent(path.basename(live, '.md'))}/` });
+      assert.match(post, /상태: 블로그에 올라간 글/);
+      assert.match(await ask('edit_page', { version: at(post), edits: [{ do: 'insert', after: 0, markdown: 'TEST-LIVE-EDIT' }] }), /글쓴이가 6log에서 발행하면/);
+      await wait(`document.querySelector('nav').innerText.includes('고치는 중')`);
+      assert.match(await ask('list_pages', { limit: 5 }), /올라간 글을 고치는 중/);
+      await ask('undo_edit', { id: live });
+      assert.doesNotMatch(await ask('read_page', { id: live }), /TEST-LIVE-EDIT/);
+      assert.equal(repo.commits.length, commits);
+      child.kill();
+      step('다른 AI가 올라간 글의 사본만 고치기');
 
       command('compose');
       await sees('무엇을 쓸까요');
@@ -629,6 +778,55 @@ app.once('browser-window-created', (_, win) => {
       step('찾아서 열기');
 
       await tools();
+
+      // 편집기에서 본 사진과 미리보기의 사진은 자리, 크기, 보이는 부분이 같아야 합니다.
+      await kind('개발 글');
+      await click('#template-clear');
+      await fill('title-input', 'TEST-PHOTOS');
+      await js(`(async () => {
+        const db = await new Promise((ok, no) => { const r = indexedDB.open('blog-writer', 1); r.onsuccess = () => ok(r.result); r.onerror = no; });
+        const id = { tall: 'aaaaaaaaaaa1', wide: 'aaaaaaaaaaa2' };
+        for (const [name, w, h] of [['tall', 900, 1600], ['wide', 1600, 900]]) {
+          const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+          c.getContext('2d').fillRect(0, 0, w, h);
+          const blob = await new Promise((ok) => c.toBlob(ok, 'image/webp'));
+          await new Promise((ok, no) => { const t = db.transaction('images', 'readwrite'); t.objectStore('images').put({ id: id[name], draftId: 'TEST', name, blob, width: w, height: h }); t.oncomplete = ok; t.onabort = no; });
+        }
+        const photo = (name, photo = null) => ({ type: 'image', attrs: { src: 'draft-image:' + id[name], alt: name, photo } });
+        const row = (...content) => ({ type: 'paragraph', content });
+        const text = { type: 'paragraph', content: [{ type: 'text', text: '사이 글' }] };
+        const film = { carousel: true };
+        document.querySelector('.ProseMirror').editor.commands.setContent({ type: 'doc', content: [
+          row(photo('tall')), text, row(photo('wide', { align: 'left' })), text, row(photo('tall'), photo('wide')), text,
+          row(photo('tall'), photo('wide')), row(photo('wide')), text, row(photo('tall', film), photo('wide', film)), text,
+          row(photo('wide', { width: 50, ratio: 16 / 9, crop: { x: 10, y: 10, width: 50, height: 80 } })), text,
+        ] });
+      })()`);
+      const photos = (root) => js(`(() => {
+        const root = document.querySelector(${JSON.stringify(root)}), style = getComputedStyle(root), left = root.getBoundingClientRect().left + parseFloat(style.paddingLeft);
+        return [...root.querySelectorAll('img:not(.ProseMirror-separator)')].map((img) => {
+          const a = img.getBoundingClientRect(), b = (img.closest('.photo-clip') ?? img).getBoundingClientRect();
+          return [b.left - left, b.width, b.height, a.width, a.height, img.naturalWidth && 100 * a.width / a.height / (img.naturalWidth / img.naturalHeight)].map(Math.round);
+        });
+      })()`);
+      const still = async (root) => {
+        let last = '';
+        await until('사진 자리 잡기', async () => {
+          const now = JSON.stringify(await photos(root));
+          const same = now === last && !now.includes(',0]') && JSON.parse(now).length === 10;
+          last = now;
+          return same;
+        });
+        return JSON.parse(last);
+      };
+      const inEditor = await still('.ProseMirror');
+      await click('#editor-preview');
+      await wait(`document.querySelectorAll('[aria-label="미리보기"] .prose img').length === 10`);
+      await js(`document.querySelectorAll('[aria-label="미리보기"] .prose img').forEach((img) => { img.loading = 'eager'; })`);
+      const inPreview = await still('[aria-label="미리보기"] .prose');
+      inEditor.forEach((a, i) => assert.ok(a.every((v, k) => Math.abs(v - inPreview[i][k]) <= 2), `${i + 1}번째 사진이 다릅니다: 편집기 ${a}, 미리보기 ${inPreview[i]}`));
+      await click('#editor-preview');
+      step('편집기와 미리보기의 사진이 같은 크기로 보이기');
 
       // 새 글을 올리면 내 페이지에서 나와 블로그 글의 제자리로 바로 들어갑니다.
       await kind('개발 글');

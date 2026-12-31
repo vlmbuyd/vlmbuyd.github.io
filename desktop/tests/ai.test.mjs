@@ -35,6 +35,14 @@ test('Grok: 오는 대로 이어 붙인다', async () => {
   assert.deepEqual(parts, ['안', '안녕']);
   assert.ok(!log(file).args.includes('-m'));
 });
+test('Codex: 그림은 잠시 파일로 두었다가 지운다', async () => {
+  const file = program('codex-i', [{ type: 'item.completed', item: { type: 'agent_message', text: '봤어요' } }]);
+  assert.equal(await codex.ask(file, '글', never(), '', undefined, [{ id: 'g1', type: 'image/png', bytes: new Uint8Array([1]) }]), '봤어요');
+  const { args } = log(file);
+  assert.equal(path.basename(args[args.indexOf('-i') + 1]), 'g1.png');
+  assert.equal(args.at(-1), '-');
+  assert(!fs.existsSync(args[args.indexOf('-i') + 1]));
+});
 test('실패한 까닭을 나눈다', async () => {
   const code = async (run) => { try { await run; } catch (e) { return [e.code, e.message]; } };
   const limit = program('c1', [{ type: 'turn.failed', error: { message: "You've hit your usage limit." } }], 1);
@@ -114,6 +122,15 @@ test('멈추면 멈췄다고 하고, 한도와 없는 모델을 나눠 알린다
   await assert.rejects(ai.ask('custom', '글', never(), 'm1'), { code: 'model' });
   s.close();
   await assert.rejects(ai.ask('custom', '글', never(), 'm1'), { code: 'network' });
+});
+test('서버에는 그림과 글을 함께 보내고, 그림이 아닌 것은 보내지 않는다', async () => {
+  const s = await server((q, r) => r.end(q.url.endsWith('/models') ? '{"data":[{"id":"m1"}]}' : JSON.stringify({ choices: [{ message: { content: '봤어요' } }] })));
+  const { ai } = app();
+  await ai.key('custom', '', s.url);
+  assert.equal(await ai.ask('custom', '글', never(), 'm1', undefined, [{ id: 'g1', type: 'image/jpeg', bytes: new Uint8Array([1, 2]) }]), '봤어요');
+  assert.deepEqual(s.asked.at(-1).body.messages[0].content, [{ type: 'text', text: '그림 g1' }, { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,AQI=' } }, { type: 'text', text: '글' }]);
+  for (const bad of [[{ type: 'image/svg+xml', bytes: new Uint8Array([1]) }], [{ type: 'image/png', bytes: '../secret' }], [{ id: '../../x', type: 'image/png', bytes: new Uint8Array([1]) }], 'x']) await assert.rejects(ai.ask('custom', '글', never(), 'm1', undefined, bad), /그림을 확인/);
+  s.close();
 });
 test('모르는 AI와 옵션처럼 생긴 모델은 받지 않는다', async () => {
   const { ai } = app();

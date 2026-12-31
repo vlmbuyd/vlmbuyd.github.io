@@ -13,6 +13,7 @@ import { groupAsks, groupQuestions, type Ask, type QuestionBlock } from './quest
 import { blogInlineExtensions } from './markdown-inline';
 import { sketchBlockHtml } from '@ds/visuals/sketch';
 import { CANVAS_LANG, conceptMapHtml } from './conceptMap';
+import { pageLinkHtml, readPageLinks, type PageInfo, type PageLinkAttrs } from './pageLinks';
 
 function urlAttribute(url: string) {
   if (/^(?:javascript|vbscript|data):/i.test(url.replace(/[\u0000-\u0020]+/g, ''))) return '';
@@ -62,8 +63,23 @@ type MarkdownOptions = {
   parts?: boolean;
   /** 프로젝트 사례의 질문을 묶음별 상자로 보여 줍니다(questionBlocks.ts 의 groupAsks). */
   asks?: boolean;
+  /** 링크 카드에 넣을 설명과 그림을 주소로 찾습니다(pageLinks.ts). 없으면 제목만 있는 카드가 됩니다. */
+  findPage?: (href: string) => PageInfo | undefined;
   renderer?: RendererObject;
 };
+
+/** 카드로 보일 링크만 있는 문단을 카드로 바꿉니다. 목록과 인용 안쪽도 같이 봅니다. */
+function pageCards(tokens: Token[]): Token[] {
+  return tokens.flatMap((token) => {
+    if (token.type === 'list') for (const item of token.items) item.tokens = pageCards(item.tokens);
+    else if (token.type === 'blockquote') token.tokens = pageCards(token.tokens ?? []);
+    else if (token.type === 'paragraph' || (token.type === 'text' && 'tokens' in token)) {
+      const links = readPageLinks(token.tokens);
+      if (links) return links.map((link) => ({ type: 'pageLink', raw: token.raw, link }) as Token);
+    }
+    return [token];
+  });
+}
 
 function foldTokens(tokens: Token[], root = false): Token[] {
   for (const token of tokens) {
@@ -119,8 +135,15 @@ export async function renderMarkdown(md: string, opts: MarkdownOptions = {}) {
 
   marked.use({
     async: true,
-    hooks: { processAllTokens: (tokens) => openMine(groupQuestions(foldTokens(opts.asks ? groupAsks(tokens) : tokens, true)), opts.parts) },
+    hooks: { processAllTokens: (tokens) => openMine(groupQuestions(foldTokens(pageCards(opts.asks ? groupAsks(tokens) : tokens), true)), opts.parts) },
     extensions: [{
+      name: 'pageLink',
+      renderer(token) {
+        const link = token.link as PageLinkAttrs;
+        const href = opts.resolveLink ? opts.resolveLink(link.href) : link.href;
+        return pageLinkHtml({ ...link, href }, opts.findPage?.(href));
+      },
+    }, {
       name: 'accordion',
       renderer(token) {
         const attrs = token.attrs as Fold;

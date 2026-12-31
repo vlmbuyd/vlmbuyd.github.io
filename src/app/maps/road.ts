@@ -78,6 +78,16 @@ export function roadCamera(view: View, { stops }: Road): Camera {
   return { k, x: k > whole ? 130 - mid(stops[0]).x * k : view.width / 2 - mid(box).x * k, y: top + (view.height - top - bottom) / 2 - mid(box).y * k };
 }
 
+/** 글 속의 작은 칸에서 길 전체가 보이는 자리. 휴대폰처럼 좁은 칸에서는 처음 두세 개념부터 보여 줍니다. */
+export function smallRoadCamera(view: View, { stops }: Road): Camera {
+  const box = boxOf(stops);
+  const narrow = view.width < 560;
+  const [side, top, bottom] = [80, 52, 78];
+  const tall = Math.max(80, view.height - top - bottom) / box.height;
+  const k = Math.min(tall, narrow ? (view.width - 110) / ((box.width / (stops.length - 1)) * 2) : (view.width - side * 2) / box.width);
+  return { k, x: narrow ? 76 - mid(stops[0]).x * k : view.width / 2 - mid(box).x * k, y: top + (view.height - top - bottom) / 2 - mid(box).y * k };
+}
+
 /** 한 구역이 화면에 차는 자리. 좁은 화면에서는 길목과 바로 이어진 카드가 잘리지 않는 자리입니다. */
 export function regionCamera(view: View, { box, near }: Pick<Region, 'box' | 'near'>): Camera {
   const narrow = view.width <= NARROW;
@@ -89,8 +99,8 @@ export function regionCamera(view: View, { box, near }: Pick<Region, 'box' | 'ne
 }
 
 /** 카메라가 들어가 있는 구역. 길 전체를 보고 있으면 없습니다. */
-export function regionAt(view: View, camera: Camera, road: Road): number | undefined {
-  if (camera.k < Math.min(0.55, roadCamera(view, road).k * 1.4)) return;
+export function regionAt(view: View, camera: Camera, road: Road, home = roadCamera(view, road)): number | undefined {
+  if (camera.k < Math.min(0.55, home.k * 1.4)) return;
   const p = { x: (view.width / 2 - camera.x) / camera.k, y: (view.height / 2 - camera.y) / camera.k };
   const far = ({ box, stop }: Region) => {
     const dx = Math.max(box.x - p.x, 0, p.x - box.x - box.width);
