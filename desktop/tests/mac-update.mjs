@@ -199,11 +199,18 @@ step('AI의 API 키를 키체인에 넣고 지우기');
 
 /* 설치한 앱을 다른 AI 프로그램이 하듯 MCP 서버로 켭니다. */
 const mcp = JSON.parse(await app.js(`window.studio.mcp.setup().then((x) => x.json)`)).mcpServers['blog-6log'];
-const tool = (id, name, args) => JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } });
-const answers = execFileSync(mcp.command, mcp.args, { encoding: 'utf8', timeout: 30_000, env: { ...process.env, ...mcp.env }, input: `${tool(1, 'add_page', { title: 'TEST-FROM-MCP', body: 'TEST-BODY' })}\n` }).trim().split('\n').map((x) => JSON.parse(x));
-assert.ok(!answers[0].result.isError, JSON.stringify(answers));
+/** 다른 AI 프로그램처럼 MCP 서버를 켜서 도구 하나를 씁니다. */
+const tool = (name, args = {}) => {
+  const out = execFileSync(mcp.command, mcp.args, { encoding: 'utf8', timeout: 60_000, env: { ...process.env, ...mcp.env }, input: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) + '\n' });
+  const { result } = JSON.parse(out);
+  assert.ok(!result.isError, out);
+  return result.content[0].text;
+};
+const from6log = (text, key) => new RegExp(`^${key}: (\\S+)`, 'm').exec(text)[1];
+const sent = tool('add_page', { title: 'TEST-FROM-MCP', body: 'TEST-BODY' });
 await until('MCP로 보낸 초안', () => app.js(`!!document.querySelector('nav [title="TEST-FROM-MCP"]')`));
-step('다른 AI 프로그램이 보낸 초안 받기');
+tool('edit_page', { version: from6log(sent, 'version'), edits: [{ do: 'text', old: 'TEST-BODY', new: 'TEST-EDITED' }] });
+step('다른 AI 프로그램이 새 초안을 쓰고 고치기');
 
 /* 새 앱을 직접 받아 옮긴 경우: 옆에 남은 Blog.app 은 휴지통으로 갑니다. */
 if (from === 'Blog.app') {
@@ -233,9 +240,20 @@ shot('7-write');
 assert.match(pinned(), /6log\.app/);
 assert.doesNotMatch(pinned(), /Blog\.app/);
 step('독에 고정한 자리도 6log로 바뀜');
+await quit(NEW);
+
+/* 앱이 꺼져 있을 때 다른 AI가 부르면, 창을 띄우지 않고 뒤에서 켜져 답합니다. */
+const read = tool('read_page', { id: from6log(sent, 'id') });
+assert.match(read, /TEST-EDITED/);
+assert.doesNotMatch(read, /보관함 사본/);
+assert.equal(alive(NEW).length > 0, true);
+await delay(2500);
+shot('8-quiet');
+assert.doesNotMatch(run('/usr/bin/lsappinfo', 'info', '-only', 'name', run('/usr/bin/lsappinfo', 'front')), /6log/);
+step('꺼져 있던 앱을 뒤에서 켜서 답하기');
+await quit(NEW);
 assert.deepEqual(crashes(), []);
 step('멈춘 기록 없음');
-await quit(NEW);
 
 /* 이 검사가 암호 창을 알아보는지: safeStorage 를 쓰던 앱은 파일이 바뀌면 창을 띄우고 기다립니다. */
 if (process.env.PROVE) {

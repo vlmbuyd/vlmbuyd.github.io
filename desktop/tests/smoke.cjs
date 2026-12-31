@@ -658,29 +658,94 @@ app.once('browser-window-created', (_, win) => {
       other.close();
       step('다른 AI를 잇고 모델을 바꿔 묻고 Claude로 돌아오기');
 
-      // 다른 AI 프로그램이 하듯 앱을 MCP 서버로 켜서 글을 읽고 새 초안을 남깁니다.
+      // 설정에서 이을 프로그램을 보여 줍니다. 단추는 이 컴퓨터의 진짜 설정을 고치므로 누르지 않습니다(tests/connect.test.mjs).
+      command('settings');
+      await wait(`document.querySelectorAll('[data-program]').length === 3`);
+      await js(`document.querySelector('[data-program="codex"]').scrollIntoView({ block: 'center' })`);
+      await wait(`[...document.querySelectorAll('[data-program]')].every((x) => /연결|설치되어/.test(x.innerText))`);
+      await delay(400);
+      await shot('mcp-settings');
+      await click('[aria-label="설정 닫기"]');
+
+      // 다른 AI 프로그램이 하듯 앱을 MCP 서버로 켜서 글을 읽고 고칩니다.
       const mcp = JSON.parse(await js(`window.studio.mcp.setup().then(x => x.json)`)).mcpServers['blog-6log'];
-      // 보관함 사본은 저장하고 2초 뒤에 생깁니다.
-      await until('보관함 사본', async () => fs.readdirSync(mcp.args[1]).some(n => n.startsWith('TEST-NEW-TITLE ')));
       const child = require('node:child_process').spawn(mcp.command, mcp.args, { env: { ...process.env, ...mcp.env }, stdio: ['pipe', 'pipe', 'ignore'] });
-      const rows = [];
+      const answers = new Map();
       let half = '';
-      child.stdout.setEncoding('utf8').on('data', t => { const all = (half + t).split('\n'); half = all.pop(); rows.push(...all.map(x => JSON.parse(x))); });
-      const tell = (id, method, params) => child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
-      tell(1, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
-      tell(2, 'tools/call', { name: 'list_pages', arguments: { query: 'test-new' } });
-      tell(3, 'tools/call', { name: 'add_page', arguments: { title: 'TEST-FROM-MCP', body: '## TEST-HEADING\n\nTEST-MCP-BODY' } });
-      await until('MCP의 답', async () => rows.length === 3);
-      child.kill();
-      assert.match(rows[1].result.content[0].text, /TEST-NEW-TITLE/);
-      await js(`window.dispatchEvent(new Event('focus'))`);
+      child.stdout.setEncoding('utf8').on('data', t => { const all = (half + t).split('\n'); half = all.pop(); for (const x of all) { const row = JSON.parse(x); answers.set(row.id, row); } });
+      const rpc = async (method, params) => {
+        const id = answers.size + 1;
+        child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+        await until(`MCP의 답 (${params.name ?? method})`, async () => answers.has(id), 20_000);
+        return answers.get(id).result;
+      };
+      const ask = async (name, args = {}, fails = false) => {
+        const r = await rpc('tools/call', { name, arguments: args });
+        assert.equal(!!r.isError, fails, `${name}: ${r.content[0].text}`);
+        return r.content.map((c) => c.text ?? c.mimeType).join('\n');
+      };
+      const at = (text) => /version: (\S+)/.exec(text)[1];
+      const written = () => js(`document.querySelector('.ProseMirror').innerText`);
+      await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'claude-ai', version: '1' } });
+      assert.match(await ask('list_pages', { query: 'test-new' }), /TEST-NEW-TITLE.*내 페이지/);
+      const added = await ask('add_page', { title: 'TEST-FROM-MCP', body: '## TEST-HEADING\n\nTEST-MCP-BODY\n\n' + Array.from({ length: 40 }, (_, i) => `TEST-LINE-${i}.`).join('\n\n') });
       await wait(`document.querySelector('nav [title="TEST-FROM-MCP"]')`);
-      await shot('mcp-received');
-      await js(`window.dispatchEvent(new Event('focus'))`);
+      const page = /id: (\S+)/.exec(added)[1];
+      // 열지 않은 글을 고칩니다.
+      let seen = await ask('edit_page', { version: at(added), edits: [{ do: 'text', old: 'TEST-MCP-BODY', new: 'TEST-CLOSED-EDIT' }] });
+      await sees('Claude가 \'TEST-FROM-MCP\' 글에서 1곳을 고쳤어요');
       await click('nav [title="TEST-FROM-MCP"]');
-      await wait(`document.getElementById('title-input')?.value === 'TEST-FROM-MCP' && document.querySelector('.ProseMirror h2')?.innerText.includes('TEST-HEADING')`);
-      assert.equal(await js(`document.querySelectorAll('nav [title="TEST-FROM-MCP"]').length`), 1);
-      step('다른 AI 프로그램에서 글을 읽고 새 초안 보내기');
+      await wait(`document.getElementById('title-input')?.value === 'TEST-FROM-MCP' && document.querySelector('.ProseMirror').innerText.includes('TEST-CLOSED-EDIT')`);
+      step('다른 AI 프로그램에서 글을 읽고 새 초안을 쓰고 닫힌 글 고치기');
+
+      // 글쓴이가 쓰는 중인 글을 고쳐도 커서, 초점, 스크롤, 쓰던 글자는 그대로입니다.
+      await js(`(() => { const e = ${ed}; let at = 0; e.state.doc.descendants((n, pos) => { if (n.isText && n.text.startsWith('TEST-LINE-20')) at = pos + 5; }); e.commands.focus(); e.commands.setTextSelection(at); e.commands.scrollIntoView(); })()`);
+      await delay(700);
+      const spot = () => js(`(() => { const e = ${ed}; const a = e.state.selection.$from; return JSON.stringify([a.parent.textContent, a.parentOffset, Math.round(e.view.coordsAtPos(a.pos).top), document.activeElement === e.view.dom]); })()`);
+      const stay = await spot();
+      assert.match(await ask('read_page'), /제목: TEST-FROM-MCP[\s\S]*⟦2⟧\nTEST-CLOSED-EDIT/);
+      seen = await ask('edit_page', { version: at(seen), edits: [{ do: 'text', old: 'TEST-LINE-0.', new: 'TEST-OPEN-EDIT' }, { do: 'insert', after: 42, markdown: '- TEST-LIST\n- 둘' }, { do: 'delete', block: 41 }] });
+      const edited = await written();
+      assert(edited.includes('TEST-OPEN-EDIT') && edited.includes('TEST-LIST') && !edited.includes('TEST-LINE-38.'), edited);
+      assert.equal(await spot(), stay, '고치는 동안 커서나 화면이 움직였습니다.');
+      await shot('mcp-edited');
+      // 그 사이에 글쓴이가 고친 블록은 두고, 맞지 않는 부탁은 하나도 하지 않습니다.
+      await wc.insertText('MINE');
+      const both = await ask('edit_page', { version: at(seen), edits: [{ do: 'text', old: 'TEST-LINE-20.', new: 'TEST-LOST' }, { do: 'text', old: 'TEST-LINE-3.', new: 'TEST-THIRD' }] });
+      assert.match(both, /글쓴이가 고친 1곳은 건드리지 않았습니다/);
+      assert.match(await written(), /TEST-THIRD[\s\S]*TEST-MINELINE-20/);
+      await ask('edit_page', { version: at(both), edits: [{ do: 'text', old: 'TEST-LINE-5.', new: 'x' }, { do: 'text', old: '없는 말', new: 'x' }] }, true);
+      assert((await written()).includes('TEST-LINE-5.'));
+      await ask('undo_edit');
+      await ask('undo_edit');
+      const back = await written();
+      assert(back.includes('TEST-LINE-0.') && back.includes('TEST-LINE-38.') && !back.includes('TEST-LIST') && back.includes('TEST-MINELINE-20'), back);
+      await ask('edit_info', { title: 'TEST-MCP-TITLE', description: '새 설명', tags: ['캐시', '#브라우저'] });
+      await wait(`document.getElementById('title-input').value === 'TEST-MCP-TITLE' && document.querySelector('nav [title="TEST-MCP-TITLE"]')`);
+      assert.match(await ask('read_page', { id: page }), /설명: 새 설명\n태그: 캐시, 브라우저/);
+      step('다른 AI가 열린 글을 고쳐도 커서와 화면은 그대로, 되돌리기');
+
+      // 그림을 넣고, 보고, 가립니다.
+      const shown = await ask('add_picture', { version: at(await ask('read_page')), after: 1, file: path.join(__dirname, 'talk.png'), alt: 'TEST-TALK' });
+      assert.match(await ask('view_picture', { version: at(shown), picture: 'g1' }), /image\/[\s\S]*g1, 2번 블록/);
+      const hidden = await ask('edit_picture', { version: at(shown), picture: 'g1', jobs: [{ op: 'hide', box: [0, 0, 300, 300], what: '얼굴' }] });
+      assert.match(hidden, /바꿔 넣었습니다[\s\S]*image\//);
+      await ask('undo_edit');
+      step('다른 AI가 그림을 넣고 보고 가리기');
+
+      // 올라간 글은 이 Mac의 사본만 바뀌고 블로그에는 아무것도 올라가지 않습니다.
+      const live = [...repo.files.keys()].filter((n) => /^content\/posts\/article\/[^_].*\.md$/.test(n))[1];
+      const commits = repo.commits.length;
+      const post = await ask('read_page', { id: `https://vlmbuyd.github.io/posts/${encodeURIComponent(path.basename(live, '.md'))}/` });
+      assert.match(post, /상태: 블로그에 올라간 글/);
+      assert.match(await ask('edit_page', { version: at(post), edits: [{ do: 'insert', after: 0, markdown: 'TEST-LIVE-EDIT' }] }), /글쓴이가 6log에서 발행하면/);
+      await wait(`document.querySelector('nav').innerText.includes('고치는 중')`);
+      assert.match(await ask('list_pages', { limit: 5 }), /올라간 글을 고치는 중/);
+      await ask('undo_edit', { id: live });
+      assert.doesNotMatch(await ask('read_page', { id: live }), /TEST-LIVE-EDIT/);
+      assert.equal(repo.commits.length, commits);
+      child.kill();
+      step('다른 AI가 올라간 글의 사본만 고치기');
 
       command('compose');
       await sees('무엇을 쓸까요');

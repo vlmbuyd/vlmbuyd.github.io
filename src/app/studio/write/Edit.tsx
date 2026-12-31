@@ -76,6 +76,7 @@ import { Revision, revisionKey, startRevision, plainOf, sentencesOf, type Sugges
 import { keyLabel, mod } from './editor/keys';
 import { docToMarkdown, looksLikeMarkdown, markdownToDoc, restoreEditorDoc } from './lib/markdown';
 import { checkFrontMatter, joinPost, nowISO, readMeta, reviewForPost, reviewLabel, splitPost, writeMeta, type Meta } from './lib/frontmatter';
+import { joinOpen, type OpenPage } from './lib/openPages';
 import { addSnapshot, deleteDraft, DRAFTS_CHANGED, getDraft, listSnapshots, newId, putDraft, type Draft, type Snapshot } from './lib/store';
 import { draftImageIds, storeImage } from './lib/images';
 import { ConflictError, fetchPost, publish, saveRepoDraft } from './lib/publish';
@@ -719,11 +720,12 @@ export default function Edit({
       ch?.close();
       // 나갈 때 마지막까지 저장하고, 아무것도 쓰지 않은 빈 글은 목록에 남기지 않습니다.
       // 빈 새 글과 고친 것 없는 발행 글은 임시 저장에 남기지 않습니다.
-      flush().then(async () => {
+      const saving = flush().then(async () => {
         if (removed.current || isSaved(draft.current)) return;
         if (desktop && (await keptPages()).has(draft.current.id)) return;
         await deleteDraft(draft.current.id);
       });
+      unlist.current?.(saving);
     };
   }, [flush, initial.id]);
 
@@ -1070,6 +1072,39 @@ export default function Edit({
       setMeta(back ? { motif: was?.motif, color: was?.color ?? metaRef.current.color } : { motif: name, color: color ?? metaRef.current.color });
     }
   };
+
+  /* ── 다른 AI가 MCP로 고칠 때 (앱) ── */
+
+  const unlist = useRef<ReturnType<typeof joinOpen>>(undefined);
+  const outside: OpenPage = {
+    read: () => {
+      const ed = editorRef.current!;
+      return { draft: draft.current, meta: metaRef.current, blocks: blocksOf(ed.getJSON()) };
+    },
+    put: async (before, after, label) => {
+      const ed = editorRef.current!;
+      if (panel === 'source') throw new Error('글쓴이가 이 글의 마크다운 원문을 열어 고치고 있습니다. 닫은 뒤에 다시 해 주세요.');
+      if (label) await flush(label);
+      // 한글을 조합하는 도중에 글이 바뀌면 글자가 깨질 수 있어 잠깐 기다립니다.
+      for (const end = Date.now() + 3000; ed.view.composing && Date.now() < end; ) await new Promise((done) => setTimeout(done, 60));
+      const r = putWork(ed, before, after, true);
+      if ((await flush()) === false) throw new Error('고친 글이 화면에는 들어갔지만 저장하지 못했습니다. 6log에 뜬 안내를 확인해 달라고 글쓴이에게 알려 주세요.');
+      return r;
+    },
+    info: async (patch, label) => {
+      if (panel === 'source') throw new Error('글쓴이가 이 글의 마크다운 원문을 열어 고치고 있습니다. 닫은 뒤에 다시 해 주세요.');
+      if (label) await flush(label);
+      setMeta(patch);
+      await flush();
+    },
+  };
+  const outsideRef = useRef(outside);
+  outsideRef.current = outside;
+  useEffect(() => {
+    if (!desktop || !editor) return;
+    unlist.current = joinOpen(initial.id, { read: () => outsideRef.current.read(), put: (...a) => outsideRef.current.put(...a), info: (...a) => outsideRef.current.info(...a) });
+    return () => unlist.current?.();
+  }, [editor, initial.id]);
 
   const showEdits = (t: AssistTurn) => {
     const ed = editorRef.current;

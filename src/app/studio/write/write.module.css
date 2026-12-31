@@ -2956,6 +2956,51 @@
 .metaText dd {
   margin: 0;
 }
+/* 다른 AI 프로그램을 잇는 줄. 이름은 왼쪽, 단추나 상태는 오른쪽 */
+.programs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.programs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 54px;
+  padding: 8px 0;
+}
+.programs li + li {
+  border-top: 1px solid var(--line);
+}
+.programs span {
+  display: grid;
+}
+.programs :is(small, em) {
+  font-size: 13px;
+  font-style: normal;
+}
+.programs :is(small, em:not(.goodText)) {
+  color: var(--text-3);
+}
+.programs button {
+  padding: 7px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.programs button:enabled:hover {
+  border-color: var(--accent);
+}
+.programs button:disabled {
+  opacity: 0.5;
+}
+.programs p {
+  grid-column: 1 / -1;
+}
 .command {
   display: flex;
   align-items: center;

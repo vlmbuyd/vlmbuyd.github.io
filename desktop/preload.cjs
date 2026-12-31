@@ -13,6 +13,14 @@ if (process.isMainFrame && location.protocol === 'yuwol:' && location.host === '
     },
     mcp: {
       setup: () => ipcRenderer.invoke('studio:mcp-setup'),
+      state: () => ipcRenderer.invoke('studio:mcp-state'),
+      connect: id => ipcRenderer.invoke('studio:mcp-connect', id),
+      /** 다른 AI의 부탁을 받을 준비가 됐다고 알리고, 부탁마다 run 이 돌려준 것을 답으로 보냅니다. */
+      onCall: run => {
+        const stop = on('mcp-call', ask => run(ask).then(content => ({ content }), error => ({ error: error?.message || '마치지 못했습니다.' })).then(answer => ipcRenderer.send('studio:mcp-answer', ask.id, answer)));
+        ipcRenderer.send('studio:mcp-ready');
+        return stop;
+      },
       received: () => ipcRenderer.invoke('studio:mcp-received'),
       taken: name => ipcRenderer.invoke('studio:mcp-taken', name),
     },
