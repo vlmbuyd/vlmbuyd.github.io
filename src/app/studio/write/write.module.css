@@ -647,6 +647,21 @@
   color: var(--accent);
 }
 
+/* 쓰는 글의 목차. 높이 없는 띠를 화면 한가운데에 붙여 두고, 목차는 그 오른쪽 끝에 매답니다. */
+.outline {
+  position: sticky;
+  z-index: 20;
+  top: 50%;
+  height: 0;
+}
+.editor :global(:is(h2, h3)) {
+  scroll-margin-top: var(--bar-h);
+}
+/* 앱의 칸에는 창 전체에 거는 scroll-padding-top 이 듣지 않습니다. */
+:global(html[data-desktop]) .editor :global(:is(h2, h3)) {
+  scroll-margin-top: calc(var(--bar-h) + 24px);
+}
+
 /* ── 본문 편집기. 글 화면 .prose 위에 편집기에만 필요한 것을 얹습니다. ── */
 
 .editor {

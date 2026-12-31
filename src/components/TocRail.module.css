@@ -440,6 +440,98 @@
   }
 }
 
+/* ───── 글쓰기 편집기: 자리는 감싸는 쪽이 정하고, 여백이 넉넉하면 제목을 늘 펼쳐 둡니다. ───── */
+.write {
+  position: absolute;
+  right: 10px;
+  top: 0;
+}
+/* 감춰 둔 상자가 오른쪽으로 삐져나오면 글이 놓인 칸에 가로 스크롤이 생깁니다. */
+.write:not(.open) .panel {
+  transform: translateY(-50%);
+}
+.write .scroll {
+  max-height: calc(var(--frame-h, 100vh) - 160px);
+}
+.write[data-show='none'] {
+  display: none;
+}
+.write[data-show='list'] {
+  right: 14px;
+  width: var(--list-w, 210px);
+}
+.write[data-show='list'] :is(.ticks, .panelFrame) {
+  display: none;
+}
+.write[data-show='list'] .pinLine {
+  display: block;
+  --sketch-ink: color-mix(in srgb, var(--text-3) 60%, transparent);
+  --sketch-width: 1.3;
+  --sketch-draw: 900ms;
+}
+.write[data-show='list'] .panel,
+.write[data-show='list']:not(.open) .panel {
+  position: relative;
+  inset: auto;
+  width: auto;
+  box-shadow: none;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: none;
+}
+.write[data-show='list'] .panel li {
+  animation: none;
+}
+.write[data-show='list'] .scroll {
+  padding: 4px 0 4px 15px;
+  scrollbar-width: none;
+}
+.write[data-show='list'] .panelTitle {
+  margin: 0 0 6px 6px;
+  font-size: 19px;
+}
+.write[data-show='list'] .panel a {
+  padding: 4px 6px;
+  font-size: 13px;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+.write[data-show='list'] .topItem a {
+  color: var(--text-3);
+}
+.write[data-show='list'] .panel a:is(:hover, .currentPart, .current) {
+  color: var(--text);
+}
+.write[data-show='list'] .subItem a {
+  padding-left: 16px;
+  font-size: 12.5px;
+}
+/* 세로 선 위에 지금 쓰는 자리만 파랗게 덧긋습니다. */
+.write[data-show='list'] .mark {
+  left: -15px;
+  top: 4px;
+  height: calc(100% - 8px);
+}
+@media (max-width: 960px) {
+  .write,
+  .write[data-show] {
+    position: fixed;
+    display: block;
+    top: auto;
+    right: 18px;
+    width: auto;
+  }
+  .write:not(.open) .panel {
+    transform: translateY(10px);
+  }
+  /* 키보드 위에 도구 막대가 뜨거나 퇴고 창이 열려 있는 동안에는 비켜섭니다. 앱의 이 자리에는 채팅 단추가 있습니다. */
+  .write[data-away],
+  :global(html[data-desktop]) .write {
+    display: none;
+  }
+}
+
 /* ───── 손글씨 목차: 일기장처럼 펜으로 적은 목록 ───── */
 .hand .panel a {
   font-family: var(--font-hand);

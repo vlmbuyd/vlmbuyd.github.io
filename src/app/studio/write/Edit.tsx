@@ -26,6 +26,7 @@ import { formatDate } from '@/lib/format';
 import { journalPhotoStyle } from '@/lib/journalPhoto';
 import ReviewHero from '../../posts/[slug]/ReviewHero';
 import post from '../../posts/[slug]/post.module.css';
+import Outline from './editor/Outline';
 import { cleanPasted } from './editor/pasted';
 import { blogExtensions } from './editor/extensions';
 import { isPicked } from './editor/blockSelection';
@@ -1580,6 +1581,7 @@ export default function Edit({
         <Preview meta={meta} body={editor ? docToMarkdown(editor.getJSON()) : initial.body} slug={slug} art={art} series={here.series && `${currentPlace?.label ?? here.series}${here.seriesOrder ? ` ${here.seriesOrder}` : ''}`} />
       ) : (
         <article className={clsx(s.page, laid && s.laid)}>
+          {editor && <Outline editor={editor} quiet={!!panel} />}
           {layout || (
           <>
           <header className={clsx('wrap-text', s.head, meta.category !== 'review' && post.writingColumn)}>

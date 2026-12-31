@@ -6,6 +6,7 @@
  * pinned를 주면 화면이 넓을 때 오른쪽 여백에 목차를 늘 펼쳐 둡니다. 긴 페이지에서 바로 옮겨 다니기 좋습니다.
  * side를 주면 화면이 넓을 때 글 왼쪽 여백에 붙어 글과 함께 시작하고 끝납니다. 제목이 없는 자리(data-toc-span="")를 읽는 동안에는 아무 제목도 켜지 않습니다.
  * 제목이 속한 묶음에 data-toc-span="제목 id" 를 달아 두면, 위로 거슬러 읽을 때도 그 묶음의 제목이 켜집니다.
+ * place를 주면 지금 자리와 옮겨 가는 방법, 펼쳐 둘지를 부르는 쪽이 정합니다. 글쓰기 편집기의 목차(editor/Outline.tsx)가 씁니다.
  *
  * 지금 읽는 제목에는 펜으로 밑줄을 긋고, 옆에 짧은 세로 획을 남깁니다.
  * 키보드로는 '목차' 버튼에서 열고, Esc 로 닫습니다.
@@ -27,10 +28,12 @@ type Props = {
   hand?: boolean;
   /** 'top' 이면 오른쪽 끝 획을 큰 제목에만 긋습니다. 항목이 아주 많은 페이지에서 획이 화면을 넘지 않게. */
   ticks?: 'all' | 'top';
+  place?: { at: string; go: (slug: string, byKey: boolean) => void; show: 'list' | 'ticks' | 'none'; /** 휴대폰에서 단추를 잠시 감춤 */ away: boolean };
 };
 
-export default function TocRail({ headings, pinned, side, title = '이 글의 흐름', hand, ticks = 'all' }: Props) {
-  const [active, setActive] = useState(side ? '' : headings[0]?.slug);
+export default function TocRail({ headings, pinned, side, title = '이 글의 흐름', hand, ticks = 'all', place }: Props) {
+  const [reading, setActive] = useState(side ? '' : headings[0]?.slug);
+  const active = place ? place.at : reading;
   const [open, setOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -59,7 +62,9 @@ export default function TocRail({ headings, pinned, side, title = '이 글의 �
     return () => window.removeEventListener('hashchange', followHash);
   }, [headings, pinned]);
 
+  const placed = !!place;
   useEffect(() => {
+    if (placed) return;
     const els = headings
       .map((h) => document.querySelector<HTMLElement>(`[data-toc-span="${CSS.escape(h.slug)}"]`) ?? document.getElementById(h.slug))
       .filter((e): e is HTMLElement => !!e)
@@ -72,7 +77,7 @@ export default function TocRail({ headings, pinned, side, title = '이 글의 �
     );
     els.forEach((e) => io.observe(e));
     return () => io.disconnect();
-  }, [headings]);
+  }, [headings, placed]);
 
   // 열려 있을 때 바깥을 누르면 닫습니다. 휴대폰에서 목차를 덮어 두고 본문으로 돌아가기 쉽게.
   useEffect(() => {
@@ -97,7 +102,7 @@ export default function TocRail({ headings, pinned, side, title = '이 글의 �
     box.scrollTo({ top: box.scrollTop + c.top - b.top - (b.height - c.height) / 2, behavior: glide ? 'smooth' : 'auto' });
   }, [active, open]);
 
-  if (headings.length < 2) return null;
+  if (headings.length < (place ? 1 : 2)) return null;
   // 지금 읽는 자리가 속한 큰 제목도 함께 표시해, 펼친 목차에서 어디쯤인지 바로 보이게 합니다.
   const at = headings.findIndex((h) => h.slug === active);
   const top = Math.min(...headings.map((h) => h.depth));
@@ -106,6 +111,10 @@ export default function TocRail({ headings, pinned, side, title = '이 글의 �
   const now = side ? headings.find((h) => h.slug === part) : pinned ? headings[at] : undefined;
   const go = (slug: string) => (e: React.MouseEvent) => {
     e.preventDefault();
+    if (place) {
+      setOpen(false);
+      return place.go(slug, e.detail === 0);
+    }
     const target = document.getElementById(slug);
     target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     history.replaceState(history.state, '', `#${slug}`);
@@ -121,9 +130,12 @@ export default function TocRail({ headings, pinned, side, title = '이 글의 �
   return (
     <nav
       ref={navRef}
-      className={clsx(s.rail, open && s.open, pinned && s.pinned, side && s.side, hand && s.hand)}
+      className={clsx(s.rail, open && s.open, pinned && s.pinned, side && s.side, hand && s.hand, place && s.write)}
+      data-show={place?.show}
+      data-away={place?.away || undefined}
       aria-label="목차"
-      onMouseLeave={() => setOpen(false)}
+      // 손가락으로 눌러 연 상자는 마우스가 벗어났다는 신호로 닫지 않습니다. 바깥을 누르면 닫힙니다.
+      onMouseLeave={() => { if (matchMedia('(hover: hover)').matches) setOpen(false); }}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && open) {
           setOpen(false);

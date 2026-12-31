@@ -57,7 +57,17 @@ app.once('browser-window-created', (_, win) => {
   const head = (title) => `[...document.querySelectorAll('[data-box]:not([hidden]) > header')].find(h => h.innerText.trim() === ${JSON.stringify(title)})`;
   const pane = (at) => `[...document.querySelectorAll('[data-box]:not([hidden])')].sort((a, b) => a.style.order - b.style.order)[${at}]`;
   /** 칸이나 탭 줄 안의 자리. x, y 는 0 부터 1 */
-  const at = (find, x, y = 0.5) => js(`(() => { const r = ${find}.getBoundingClientRect(); return [r.left + r.width * ${x}, r.top + r.height * ${y}]; })()`);
+  /** 탭과 칸이 미끄러지는 동안에는 자리가 달라지므로, 움직임이 멈춘 뒤의 자리를 잽니다. */
+  const at = (find, x, y = 0.5) => js(`(async () => {
+    let r, was;
+    for (let i = 0; i < 40; i++) {
+      r = ${find}.getBoundingClientRect();
+      if (was && was.left === r.left && was.width === r.width && was.top === r.top) break;
+      was = r;
+      await new Promise((ok) => setTimeout(ok, 60));
+    }
+    return [r.left + r.width * ${x}, r.top + r.height * ${y}];
+  })()`);
   const send = (method, params) => wc.debugger.sendCommand(method, params);
   const mouse = (type, [x, y], extra = {}) => send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...extra });
   const press = async (find, modifiers = 0, button = 'left') => {

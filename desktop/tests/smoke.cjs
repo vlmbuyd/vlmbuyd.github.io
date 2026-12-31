@@ -203,6 +203,22 @@ app.once('browser-window-created', (_, win) => {
     await wait(`!${mine}[1].querySelector('strong, [data-hand]')`);
     step('화면에서 복사한 글 붙여 넣기와 밑줄 지우기');
 
+    // 쓰는 글의 목차: 제목을 적으면 따라 늘고, 누르면 그 제목이 위쪽 막대 아래에 섭니다.
+    const toc = `[...document.querySelectorAll('[data-editor-toc] a')]`;
+    await wait(`${toc}.length >= 2`);
+    const before = await js(`${toc}.length`);
+    await js(`${ed}.chain().focus('end').splitBlock().run()`);
+    await wc.insertText('##');
+    await wc.insertText(' ');
+    await wc.insertText('TEST-OUTLINE');
+    await wait(`${toc}.length === ${before} + 1 && ${toc}.at(-1).textContent.trim() === 'TEST-OUTLINE'`);
+    await js(`${toc}[0].click()`);
+    await wait(`${toc}[0].hasAttribute('aria-current')`);
+    await wait(`(() => { const h = document.querySelector('.ProseMirror h2').getBoundingClientRect(); return h.top > 90 && h.bottom < innerHeight; })()`);
+    await wait(`(() => { const p = document.querySelector('.ProseMirror').closest('[data-pane]'); return p.scrollWidth <= p.clientWidth; })()`);
+    await shot('outline');
+    step('쓰는 글의 목차');
+
     await js(`${ed}.chain().focus('end').splitBlock().run()`);
     await paste('https://example.com/a');
     await wait(`document.querySelector('#link-paste [data-choice="card"]')`);
