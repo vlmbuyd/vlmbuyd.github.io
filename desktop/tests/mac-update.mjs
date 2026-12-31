@@ -114,7 +114,8 @@ await app.js(`document.querySelector('nav[aria-label="작업 공간"]') && [...d
 await until('새 글', () => app.js(`!!document.querySelector('.ProseMirror')`));
 await app.js(`document.querySelector('.ProseMirror').focus()`);
 await app.send('Input.insertText', { text: '업데이트 전에 쓴 초안' });
-await until('저장', () => app.js(`document.body.innerText.includes('이 Mac에 저장됨')`));
+// 저장은 조용히 되므로 화면 대신 저장소를 봅니다.
+await until('저장', () => app.js(`new Promise((ok, no) => { const r = indexedDB.open('blog-writer'); r.onerror = no; r.onsuccess = () => { const all = r.result.transaction('drafts').objectStore('drafts').getAll(); all.onsuccess = () => { r.result.close(); ok(all.result.some((d) => d.body.includes('업데이트 전에 쓴 초안'))); }; }; })`));
 await delay(1500);
 shot('1-before');
 step(`${from} ${was} 설치, 토큰과 초안 저장`);
@@ -229,8 +230,8 @@ quiet('/usr/bin/open', '-R', NEW);
 await delay(2500);
 shot('5-finder');
 quiet('/usr/bin/open', NEW);
-await app.js(`document.querySelector('nav [title="홈"]').click()`);
-await until('홈', () => app.js(`document.body.innerText.includes('무엇을 쓸까요')`));
+await app.js(`[...document.querySelectorAll('nav button')].find(b => b.innerText.trim().startsWith('글쓰기')).click()`);
+await until('글쓰기 화면', () => app.js(`document.body.innerText.includes('무엇을 쓸까요')`));
 await delay(1500);
 shot('6-home');
 await app.js(`[...document.querySelectorAll('button')].find(b => b.innerText.includes('개발 글')).click()`);
