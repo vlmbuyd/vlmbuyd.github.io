@@ -280,7 +280,14 @@ function createWindow() {
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
+  // 뒤에서 켤 때는 독에도 나타나지 않고, 글쓴이가 쓰던 앱의 초점을 가져오지 않습니다.
+  if (hush && process.platform === 'darwin') app.setActivationPolicy('accessory');
   const appear = () => {
+    if (hush && process.platform === 'darwin') {
+      app.setActivationPolicy('regular');
+      app.show();
+      app.focus({ steal: true });
+    }
     hush = false;
     if (win?.isMinimized()) win.restore();
     win?.show();
@@ -308,6 +315,7 @@ else {
     outside = bridge.serve(bridge.socketOf(inbox), ask => send('mcp-call', ask));
     app.on('will-quit', () => outside.close());
     createWindow();
+    if (hush && process.platform === 'darwin') app.hide();
     // 지난 업데이트가 남긴 이전 앱을 치웁니다.
     try { void update.clear(update.bundleOf(process.execPath)).catch(() => {}); } catch {}
   });
