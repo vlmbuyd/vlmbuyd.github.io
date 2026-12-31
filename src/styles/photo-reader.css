@@ -63,6 +63,12 @@
   /* 양옆의 단추로 넘기므로 스크롤 막대는 감춥니다. 쓸어 넘기기는 그대로 됩니다. */
   scrollbar-width: none;
 }
+/* 한 번에 한 장만 보입니다. 안쪽 여백을 바깥 여백으로 바꿔, 사진의 크기는 그대로 두고 옆 사진이 비치지 않게 합니다. */
+.prose .film-stage > .img-row[data-film]:not([data-expanded]) {
+  width: auto;
+  margin-inline: var(--film-gutter);
+  padding-inline: 0;
+}
 .film-side {
   grid-area: 1 / 1;
   align-self: center;
