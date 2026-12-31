@@ -5,6 +5,7 @@
 import { sheetOpen } from './sheets';
 import { useSyncExternalStore } from 'react';
 import { AIError, currentAI, type AIId, type AITrouble } from '@/lib/desktop';
+import type { Work } from '../lib/doWork';
 import { assist, type AssistInput, type AssistReply, type Turn } from '../lib/assist';
 import { partialReply } from '../lib/partial';
 import { eraseThread, readThreads, writeThread } from './talks';
@@ -20,9 +21,13 @@ export type AssistTurn = {
   diary?: string;
   /** 답이 오는 동안 먼저 읽을 수 있는 말 */
   partial?: { reply: string; insert: string };
+  /** 지금 하고 있는 일 (그림 보기, 가리기) */
+  step?: string;
+  /** 부탁받아 한 일. 바꾸기 전과 뒤를 함께 두어 언제든 되돌립니다. */
+  work?: Work;
   reply?: AssistReply;
   error?: { code: AITrouble; message: string };
-  used?: { insert?: boolean; edits?: boolean; meta?: MetaPatch };
+  used?: { insert?: boolean; edits?: boolean; work?: boolean; meta?: MetaPatch };
   /** 바꾸기 전의 제목, 설명, 태그. 되돌릴 때 씁니다. */
   was?: MetaPatch;
 };
@@ -37,7 +42,7 @@ export type Thread = {
   fresh?: boolean;
 };
 type Field = { ask: string; off: string[]; pin: string };
-type Input = Omit<AssistInput, 'history' | 'ask' | 'picked'>;
+export type Input = Omit<AssistInput, 'history' | 'ask' | 'picked'>;
 
 /** 열어 둔 페이지가 없을 때 쓰는 이야기 자리 */
 export const HOME = 'home';
@@ -55,7 +60,7 @@ let list: Thread[] = [];
 const threads = new Map<string, Thread>();
 const fields = new Map<string, Field>();
 const running = new Map<number, AbortController>();
-const editors = new Map<string, (turn: AssistTurn) => void>();
+const editors = new Map<string, (turn: AssistTurn) => AssistTurn['used'] | void>();
 const watchers = new Set<() => void>();
 const tell = () => {
   list = [...threads.values()].filter((t) => t.turns.length).sort((a, b) => b.updatedAt - a.updatedAt);
@@ -76,7 +81,7 @@ function keep(key: string) {
   waiting.set(key, setTimeout(() => {
     waiting.delete(key);
     const t = threads.get(key);
-    const save = t?.turns.length ? writeThread({ ...t, turns: t.turns.map(({ partial: _, ...turn }) => turn) }) : eraseThread(key);
+    const save = t?.turns.length ? writeThread({ ...t, turns: t.turns.map(({ partial: _, step: __, ...turn }) => turn) }) : eraseThread(key);
     void save.catch(() => {});
   }, 200));
 }
@@ -115,7 +120,7 @@ function change(id: number, patch: Partial<AssistTurn>) {
     const turns = t.turns.map((x) => (x.id === id ? { ...x, ...patch } : x));
     // 오는 중인 말은 저장하지 않고 화면에만 보입니다.
     threads.set(t.key, { ...t, turns });
-    if (!('partial' in patch) || Object.keys(patch).length > 1) keep(t.key);
+    if (Object.keys(patch).some((k) => k !== 'partial' && k !== 'step')) keep(t.key);
     tell();
     return threads.get(t.key);
   }
@@ -207,8 +212,8 @@ export function askAbout(key: string, text: string) {
   openChat();
 }
 
-/** 이 이야기의 글이 편집기에 열려 있는 동안, 고칠 곳이 오면 본문에 바로 표시합니다. */
-export function onEdits(key: string, show: (turn: AssistTurn) => void) {
+/** 이 이야기의 글이 편집기에 열려 있는 동안, 고칠 곳이 오면 본문에 바로 표시하고 한 일은 글에 넣습니다. 넣은 것을 돌려줍니다. */
+export function onEdits(key: string, show: (turn: AssistTurn) => AssistTurn['used'] | void) {
   editors.set(key, show);
   return () => {
     if (editors.get(key) === show) editors.delete(key);
@@ -224,12 +229,15 @@ export function lookAt(key: string) {
   };
 }
 
+/** 한 일을 짧게. 이야기에도 보이고, 이어서 부탁할 때 AI에게도 알려 줍니다. */
+export const workText = (w: Work) => [w.changed ? `글 ${w.changed}곳을 고침` : '', w.pictures.length ? `그림 ${w.pictures.length}장을 고침` : '', w.thumb ? '썸네일을 그림' : ''].filter(Boolean).join(', ') || '바뀐 곳 없음';
+
 const said = (t: AssistTurn): Turn[] => [
   { role: 'me', text: t.picked ? `(고른 글: ${t.picked.slice(0, 400)}) ${t.ask}` : t.ask },
-  ...(t.reply ? [{ role: 'ai' as const, text: [t.reply.reply, t.reply.insert && `(써 준 글)\n${t.reply.insert.slice(0, 3000)}`, t.reply.edits.length ? `(고칠 곳 ${t.reply.edits.length}개를 제안했다)` : ''].filter(Boolean).join('\n') }] : []),
+  ...(t.reply ? [{ role: 'ai' as const, text: [t.reply.reply, t.reply.insert && `(써 준 글)\n${t.reply.insert.slice(0, 3000)}`, t.reply.edits.length ? `(고칠 곳 ${t.reply.edits.length}개를 제안했다)` : '', t.work && `(${t.used?.work ? '글에 넣었다' : '했지만 글쓴이가 글에 넣지 않았다'}: ${workText(t.work)})`].filter(Boolean).join('\n') }] : []),
 ];
 
-export type Ask = { text: string; picked?: string; title: string; input: () => Promise<Input>; diary?: string; /** 이 부탁의 답을 다시 받습니다. */ again?: number };
+export type Ask = { text: string; picked?: string; title: string; input: () => Promise<Input>; /** 그림을 보고 답하겠다고 하면 그 그림을 붙입니다. */ look?: (ids: string[], input: Input, signal: AbortSignal) => Promise<Partial<Input>>; /** 답에 적힌 일을 합니다. */ work?: (reply: AssistReply, input: Input, signal: AbortSignal, step: (text: string) => void) => Promise<Work | undefined>; diary?: string; /** 이 부탁의 답을 다시 받습니다. */ again?: number };
 
 export async function ask(key: string, a: Ask) {
   const all = threads.get(key)?.turns ?? NONE;
@@ -241,18 +249,35 @@ export async function ask(key: string, a: Ask) {
   running.set(id, ctl);
   put(key, [...before, { id, ai: currentAI().id, ask: a.text, picked: a.picked, diary: a.diary }], { title: a.title });
   try {
-    const input = await a.input();
-    const reply = await assist({ ...input, picked: a.picked, history: before.filter((t) => t.reply).flatMap(said), ask: a.text }, ctl.signal, (text) => change(id, { partial: partialReply(text) }));
+    const step = (text?: string) => void change(id, { step: text });
+    let input = await a.input();
+    if (input.pictures?.length && input.seen === undefined && input.wants?.length && a.look) {
+      step('그림을 보고 있어요');
+      input = { ...input, ...(await a.look(input.wants, input, ctl.signal)) };
+    }
+    const send = () => {
+      step();
+      return assist({ ...input, picked: a.picked, history: before.filter((t) => t.reply).flatMap(said), ask: a.text }, ctl.signal, (text) => change(id, { partial: partialReply(text) }));
+    };
+    let { look, ...reply } = await send();
+    if (look?.length && !input.seen && a.look) {
+      step('그림을 보고 있어요');
+      input = { ...input, ...(await a.look(look, input, ctl.signal)) };
+      ({ look, ...reply } = await send());
+    }
     ctl.signal.throwIfAborted();
-    const t = change(id, { reply, partial: undefined });
-    const show = t && reply.edits.length ? editors.get(t.key) : undefined;
+    if (reply.reply) change(id, { partial: { reply: reply.reply, insert: '' } });
+    const work = await a.work?.(reply, input, ctl.signal, step);
+    ctl.signal.throwIfAborted();
+    const t = change(id, { reply, work, partial: undefined, step: undefined });
+    const show = t && (reply.edits.length || work || reply.open) ? editors.get(t.key) : undefined;
     if (show) {
-      show(t!.turns.find((x) => x.id === id)!);
-      change(id, { used: { ...t!.turns.find((x) => x.id === id)!.used, edits: true } });
+      const done = show(t!.turns.find((x) => x.id === id)!);
+      change(id, { used: { ...(reply.edits.length ? { edits: true } : {}), ...done } });
     }
   } catch (e) {
     const error = ctl.signal.aborted ? { code: 'stop' as const, message: '멈췄어요.' } : { code: e instanceof AIError ? e.code : ('other' as const), message: e instanceof Error ? e.message : String(e) };
-    change(id, { error, partial: undefined });
+    change(id, { error, partial: undefined, step: undefined });
   } finally {
     running.delete(id);
     const t = [...threads.values()].find((x) => x.turns.some((y) => y.id === id));

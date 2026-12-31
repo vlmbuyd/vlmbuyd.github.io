@@ -6,7 +6,7 @@
  *   - 손잡이는 그 블록의 첫 줄 가운데, 목록 항목이면 글머리표 바로 앞에 붙습니다. 그래서 들여 쓴 만큼 함께 들어갑니다.
  *   - 끌면 놓일 자리에 파란 선이 그려집니다. 목록 항목 아래에서 오른쪽으로 끌면 선이 안으로 들어가고, 놓으면 하위로 들어갑니다.
  *   - 누르면 그 블록이 골라지고, 지우기나 ⌘D 같은 단축키가 메뉴가 떠 있어도 바로 통합니다. Shift 를 누르고 누르면 그 사이의 블록을 모두 고릅니다.
- *   - 함께 뜨는 메뉴에는 종류 바꾸기, 복제, 퇴고, 삭제만 둡니다. 넣기는 + 와 / 로, 옮기기는 끌기와 ⌘⇧↑↓ 로 합니다. 종류를 바꿔도 하위 블록은 그대로 따라갑니다.
+ *   - 함께 뜨는 메뉴에는 종류 바꾸기, 복제, AI에게 부탁, 퇴고, 삭제만 둡니다. 넣기는 + 와 / 로, 옮기기는 끌기와 ⌘⇧↑↓ 로 합니다. 종류를 바꿔도 하위 블록은 그대로 따라갑니다.
  *   - ⌘/ 를 누르면 커서가 있는 블록에서 같은 메뉴가 열리고, 방향키와 Enter 로 고릅니다.
  * 휴대폰에서는 손잡이를 누르면 메뉴가 열리고, 끌면 블록을 옮깁니다.
  */
@@ -24,6 +24,7 @@ import { EDIT_BOX, isBox } from './boxView';
 import { bindBlockDrag } from './blockDrag';
 import { bindMarquee } from './marquee';
 import { Unfold } from './Motion';
+import { useAIName } from '../lib/ai';
 import { paneOf } from '../lib/scroller';
 import { BlockSelection, isPicked, pick } from './blockSelection';
 import { firstLineBox, unitAtPoint, unitEnd, unitLeft } from './blocks';
@@ -39,7 +40,7 @@ export const OPEN_BLOCK_MENU = 'blog-writer:block-menu';
 
 const TURN_INTO = ['p', 'h1', 'h2', 'h3', 'h4', 'ul', 'ol', 'task', 'quote', 'question', 'accordion', 'code'];
 
-type Props = { editor: Editor; onRevise: () => void };
+type Props = { editor: Editor; onRevise: () => void; /** 고른 블록을 붙여 AI에게 부탁합니다. 앱에서만 있습니다. */ onAsk?: () => void };
 
 export default function BlockHandle(props: Props) {
   return <>
@@ -49,7 +50,8 @@ export default function BlockHandle(props: Props) {
   </>;
 }
 
-function Handle({ editor, onRevise }: Props) {
+function Handle({ editor, onRevise, onAsk }: Props) {
+  const name = useAIName();
   const [target, setTarget] = useState<Target | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [turning, setTurning] = useState(false);
@@ -410,6 +412,16 @@ function Handle({ editor, onRevise }: Props) {
             <button type="button" role="menuitem" onClick={() => run(() => editor.commands.duplicateBlock())}>
               복제 <kbd>{keyLabel('⌘D')}</kbd>
             </button>
+            {onAsk && (
+              <button type="button" role="menuitem" title="이 블록을 붙여 채팅창을 열어요. 바꾸기, 옮기기, 그림 가리기까지 부탁할 수 있어요" onClick={() => {
+                const held = many() || isPicked(editor.state);
+                if (!held) editor.view.dispatch(editor.state.tr.setSelection(pick(editor.state.doc, target.pos)));
+                setMenuOpen(false);
+                onAsk();
+              }}>
+                {name}에게 부탁
+              </button>
+            )}
             {!box && (
               <button type="button" role="menuitem" onClick={() => run(onRevise)}>
                 이 블록 퇴고 <kbd>{keyLabel('⌘J')}</kbd>

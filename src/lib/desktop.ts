@@ -9,6 +9,11 @@ export type AITrouble = 'install' | 'login' | 'key' | 'model' | 'old' | 'limit' 
 export type AIId = 'claude' | 'codex' | 'grok' | 'gemini' | 'muse' | 'custom';
 export type AIModel = { value: string; label: string };
 export type AIState = { ok: boolean; code?: 'install' | 'login' | 'key' | 'store'; url?: string };
+/** AI에게 함께 보여 줄 그림. id 는 부탁하는 글에서 부르는 이름입니다. */
+export type Picture = { id: string; type: string; bytes: Uint8Array };
+/** [왼쪽, 위, 오른쪽, 아래] 그림의 왼쪽 위에서 잰 0~1 */
+export type Box = [number, number, number, number];
+export type SeenLine = { box: Box; words: { text: string; box: Box }[] };
 export type Release = { version: string; url: string };
 
 declare global {
@@ -27,7 +32,9 @@ declare global {
         received(): Promise<{ name: string; id: string; title: string; body: string }[]>;
         taken(name: string): Promise<void>;
       };
-      ask(id: string, text: string, ai: AIId, model: string): Promise<{ error: string; code?: AITrouble } | { text: string }>;
+      ask(id: string, text: string, ai: AIId, model: string, pictures?: Picture[]): Promise<{ error: string; code?: AITrouble } | { text: string }>;
+      /** 그림(png) 속 글자와 그 자리를 이 Mac에서 읽습니다. 읽지 못하면 null */
+      look(bytes: Uint8Array): Promise<SeenLine[] | null>;
       /** 답이 오는 동안 지금까지 온 글 */
       onPart(run: (id: string, text: string) => void): () => void;
       cancel(id: string): void;
@@ -108,6 +115,9 @@ export function setAI(id: AIId, model?: string) {
 export const quickUpdate = () => read(QUICK) !== '1';
 export const setQuickUpdate = (on: boolean) => write(QUICK, on ? '0' : '1');
 
+/** 그림을 받지 못하는 AI. 이 Mac에서 읽은 글자와 그 자리만 보냅니다. */
+export const canSee = (ai: AIId) => ai !== 'grok';
+
 export class AIError extends Error {
   readonly code: AITrouble;
   constructor(message: string, code: AITrouble) {
@@ -117,7 +127,7 @@ export class AIError extends Error {
 }
 
 /** onText 를 주면 답이 오는 동안 지금까지 온 글을 받습니다. */
-export async function askAI(text: string, signal?: AbortSignal, onText?: (text: string) => void) {
+export async function askAI(text: string, signal?: AbortSignal, onText?: (text: string) => void, pictures: Picture[] = []) {
   signal?.throwIfAborted();
   const id = crypto.randomUUID();
   const { id: ai, model } = currentAI();
@@ -125,7 +135,7 @@ export async function askAI(text: string, signal?: AbortSignal, onText?: (text: 
   signal?.addEventListener('abort', cancel, { once: true });
   const quiet = onText && window.studio.onPart((from, part) => from === id && !signal?.aborted && onText(part));
   try {
-    const answer = await window.studio.ask(id, text, ai, model);
+    const answer = await window.studio.ask(id, text, ai, model, pictures);
     signal?.throwIfAborted();
     if ('error' in answer) throw new AIError(answer.error, answer.code ?? 'other');
     return answer.text;

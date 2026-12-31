@@ -50,7 +50,19 @@ app.once('browser-window-created', (_, win) => {
     await wait(find);
     // 자리를 옮기는 움직임이 끝난 뒤에 누릅니다.
     await wait(`![...document.querySelectorAll('[data-box], [data-tab]')].some(x => x.getAnimations().length)`);
-    return js(`(() => { const el = ${find}; el.scrollIntoView({ block: 'nearest' }); const r = el.getBoundingClientRect(); return [r.left + Math.min(r.width / 2, 60), r.top + r.height / 2]; })()`);
+    // 폴더가 펼쳐지는 동안에는 그 안의 글도 함께 밀리므로, 자리가 멈춘 뒤에 잽니다.
+    return js(`(async () => {
+      let r, was;
+      for (let i = 0; i < 40; i++) {
+        const el = ${find};
+        el.scrollIntoView({ block: 'nearest' });
+        r = el.getBoundingClientRect();
+        if (was && was.left === r.left && was.top === r.top && was.width === r.width && was.height === r.height) break;
+        was = r;
+        await new Promise((ok) => setTimeout(ok, 60));
+      }
+      return [r.left + Math.min(r.width / 2, 60), r.top + r.height / 2];
+    })()`);
   };
   const row = (title) => `document.querySelector('nav [title=${JSON.stringify(title)}]')`;
   const tab = (title) => `[...document.querySelectorAll('[data-tab] [role=tab]')].find(t => t.title === ${JSON.stringify(title)})`;

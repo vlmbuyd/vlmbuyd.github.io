@@ -73,6 +73,9 @@ jobs:
           npm ci
           npm ci --prefix desktop
           npm --prefix desktop run package
+      # 그림 속 글자 읽기는 macOS에서만 되므로 여기서 확인합니다.
+      - if: steps.version.outputs.new == 'yes'
+        run: node --experimental-transform-types --import ./skills/blog-visuals/scripts/register.mjs --test desktop/tests/look.test.mjs
       # 서명이 깨지거나 파일이 빠진 앱이 올라가지 않도록, 만든 앱을 실제로 켜 봅니다.
       - if: steps.version.outputs.new == 'yes'
         run: |

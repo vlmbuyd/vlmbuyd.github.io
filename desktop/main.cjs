@@ -6,6 +6,7 @@ const { pathToFileURL } = require('node:url');
 const { page, site, SESSION, isEditor, localFile, githubRoute, siteRoute } = require('./access.cjs');
 const { create: createAI } = require('./ai.cjs');
 const link = require('./link.cjs');
+const look = require('./look.cjs');
 const dock = require('./dock.cjs');
 const mcp = require('./mcp.cjs');
 const menu = require('./menu.cjs');
@@ -91,7 +92,7 @@ function installBridge() {
   handle('mcp-setup', () => mcp.setup(process.execPath, path.join(__dirname, 'mcp.cjs'), { vault: vaultPath(), inbox }));
   handle('mcp-received', () => mcp.received(inbox));
   handle('mcp-taken', name => mcp.taken(inbox, String(name)));
-  handle('ask', async (id, prompt, who, model) => {
+  handle('ask', async (id, prompt, who, model, pictures) => {
     if (typeof id !== 'string' || pending.has(id) || pending.size >= 3) return { error: '먼저 부탁한 일이 끝난 뒤 다시 눌러 주세요.', code: 'busy' };
     const ctl = new AbortController();
     pending.set(id, ctl);
@@ -102,10 +103,11 @@ function installBridge() {
       last = Date.now();
       send('ask-part', id, text);
     };
-    try { return { text: await ai.ask(who, prompt, ctl.signal, model, part) }; }
+    try { return { text: await ai.ask(who, prompt, ctl.signal, model, part, pictures ?? []) }; }
     catch (error) { return { error: error.message, code: error.code }; }
     finally { pending.delete(id); }
   });
+  handle('look', bytes => look.read(bytes));
   listen('cancel', id => pending.get(id)?.abort());
   handle('writing', async () => {
     const dir = path.join(app.getPath('home'), '.local/share/agent-skills/writing');

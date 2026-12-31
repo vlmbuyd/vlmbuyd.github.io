@@ -20,8 +20,13 @@ const claude = require('../claude.cjs');
 const asked = [];
 claude.status = async () => '연결됨';
 let hold = null;
-claude.ask = async (prompt, _signal, model, onText) => {
-  asked.push({ prompt, model });
+// 그림 속 글자 읽기도 가짜로 답합니다. 가린 뒤에 다시 읽으면 아무 글자도 남지 않은 것으로 합니다.
+let looks = 0;
+require('../look.cjs').read = async () => (looks++ ? [] : [{ box: [0.1, 0.11, 0.64, 0.15], words: [{ text: 'TEST-COMPANY에서', box: [229 / 900, 57 / 520, 392 / 900, 76 / 520] }] }]);
+claude.ask = async (prompt, _signal, model, onText, _command, pictures = []) => {
+  asked.push({ prompt, model, pictures });
+  if (prompt.includes('<ask>\nHIDE-PICTURE')) return JSON.stringify({ reply: 'TEST-HIDDEN', images: [{ image: 'g1', do: [{ op: 'hide', text: 'TEST-COMPANY', what: '회사 이름' }, { op: 'hide', box: [31, 58, 84, 150], what: '프로필 사진' }] }] });
+  if (prompt.includes('<ask>\nTURN-BLOCK')) return JSON.stringify({ reply: 'TEST-TURNED', blocks: [{ do: 'replace', block: Number(/<picked blocks="(\d+)/.exec(prompt)[1]), markdown: '| TEST-HEAD |\n| --- |\n| TEST-CELL |' }] });
   if (prompt.includes('<ask>\nHOLD-ANSWER')) {
     onText?.('{"reply":"TEST-PARTIAL');
     await new Promise((done) => { hold = done; });
@@ -36,7 +41,7 @@ claude.ask = async (prompt, _signal, model, onText) => {
 // 붙여 넣은 링크의 제목은 가짜로 답합니다. 실제 사이트에는 묻지 않습니다.
 require('../link.cjs').info = async (url) => ({ url, title: 'TEST-LINK-TITLE', description: 'TEST-LINK-DESC', site: 'example.com', image: null });
 
-const timer = setTimeout(() => (console.error('시간이 다 됐습니다.'), app.exit(1)), 200_000);
+const timer = setTimeout(() => (console.error('시간이 다 됐습니다.'), app.exit(1)), 230_000);
 app.whenReady().then(() => {
   if (process.platform === 'linux') safeStorage.setUsePlainTextEncryption(true);
 });
@@ -424,7 +429,7 @@ app.once('browser-window-created', (_, win) => {
       await button('다듬기', '[data-chat]');
       await sees('TEST-REPLY');
       assert.equal(asked.at(-1).model, 'sonnet');
-      assert.match(asked.at(-1).prompt, /<picked>\nTEST-PARAGRAPH\n<\/picked>/);
+      assert.match(asked.at(-1).prompt, /<picked blocks="1">\nTEST-PARAGRAPH\n<\/picked>/);
       assert.equal(await js(`!!document.querySelector('[data-chip="picked"]')`), false);
       await wait(`document.querySelector('.ProseMirror .rv-ins')`);
       assert((await body()).includes('TEST-PARAGRAPH'));
@@ -526,6 +531,67 @@ app.once('browser-window-created', (_, win) => {
       }
       await click('[aria-label="채팅창 닫기"]');
       step('검색과 설정 창 위에서도 같은 단축키');
+
+      // 그림 하나를 골라 가려 달라고 하면 새 그림으로 바꿔 넣고, 한 번에 되돌립니다.
+      const kept = await js(`JSON.stringify(${ed}.getJSON())`);
+      const talk = fs.readFileSync(path.join(__dirname, 'talk.png')).toString('base64');
+      await js(`(() => { const e = ${ed}; e.commands.focus('end'); const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob('${talk}'), (c) => c.charCodeAt(0))], 'talk.png', { type: 'image/png' })); e.view.dom.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); })()`);
+      const sources = `(() => { const out = []; ${ed}.state.doc.descendants((n) => void (n.type.name === 'image' && out.push(n.attrs.src))); return out; })()`;
+      await wait(`${sources}.length === 1 && document.querySelector('.ProseMirror .photo-frame img')?.naturalWidth`);
+      const [first] = await js(sources);
+      /** 그림의 한 부분이 얼마나 어두운지. 글자가 있던 자리와 그대로여야 하는 자리를 견줍니다. */
+      const shade = (x, y, w, h) => js(`(() => { const i = document.querySelector('.ProseMirror .photo-frame img'); const c = document.createElement('canvas'); [c.width, c.height] = [i.naturalWidth, i.naturalHeight]; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return [...g.getImageData(${x}, ${y}, ${w}, ${h}).data].reduce((a, b) => a + b, 0) / ${w * h * 4}; })()`);
+      const [name, face, rest] = [await shade(232, 60, 150, 14), await shade(40, 40, 24, 24), await shade(104, 160, 260, 20)];
+      // 사진을 누르면 나오는 도구에서도, 블록 메뉴에서도 부탁할 수 있습니다.
+      await js(`(() => { const e = ${ed}; let at = 0; e.state.doc.descendants((n, pos) => void (n.type.name === 'image' && (at = pos))); e.commands.focus(); e.commands.setNodeSelection(at); })()`);
+      await wait(`document.querySelector('[data-photo-tools]')`);
+      await shot('photo-ask');
+      await button('Claude에게 부탁', '[data-photo-tools]');
+      await wait(`document.querySelector('[data-chip="picked"]')?.innerText.includes('고른 블록: 그림')`);
+      await click('[aria-label="고른 글 빼기"]');
+      await click('[aria-label="채팅창 닫기"]');
+      await js(`document.activeElement?.blur()`);
+      await hoverClick('.ProseMirror .photo-frame img', '[aria-label^="블록 메뉴"]');
+      await wait(`document.querySelector('[role="menu"]')`);
+      await shot('block-ask');
+      await menuItem('Claude에게 부탁');
+      await wait(`document.querySelector('[data-chip="picked"]')?.innerText.includes('고른 블록: 그림') && document.activeElement?.id === 'assist-ask'`);
+      await wait(`document.querySelector('[data-chip="pictures"]')?.innerText === '그림 1장'`);
+      await shot('ask-picture');
+      await fill('assist-ask', 'HIDE-PICTURE');
+      await click('aside form button[type="submit"]');
+      await wait(`document.querySelector('[data-work="on"] img')?.naturalWidth && ${sources}[0] !== ${JSON.stringify(first)}`);
+      assert.equal(asked.at(-1).pictures[0].type, 'image/jpeg');
+      assert(asked.at(-1).pictures[0].bytes.length > 3000 && asked.at(-1).prompt.includes('TEST-COMPANY에서'));
+      await wait(`document.querySelector('.ProseMirror .photo-frame img')?.naturalWidth === 900`);
+      assert(Math.abs((await shade(232, 60, 150, 14)) - name) > 8 && Math.abs((await shade(40, 40, 24, 24)) - face) > 8, '가릴 자리가 그대로입니다.');
+      assert(Math.abs((await shade(104, 160, 260, 20)) - rest) < 2, '가리지 않을 자리가 바뀌었습니다.');
+      await js(`document.querySelector('[data-work]').scrollIntoView({ block: 'center' })`);
+      await shot('picture-hidden');
+      await button('되돌리기', '[data-work]');
+      await wait(`${sources}[0] === ${JSON.stringify(first)} && document.querySelector('[data-work="off"]')`);
+      await button('글에 적용하기', '[data-work]');
+      await wait(`${sources}[0] !== ${JSON.stringify(first)}`);
+      step('그림을 보여 주고 가려서 바꿔 넣기, 되돌리기');
+
+      // 블록 하나만 부탁하면 그 블록만 바뀝니다.
+      await js(`(() => { const e = ${ed}; e.commands.insertContentAt(0, [{ type: 'paragraph', content: [{ type: 'text', text: 'TEST-BLOCK' }] }]); })()`);
+      await click('[aria-label="채팅창 닫기"]');
+      await hoverClick('.ProseMirror > p', '[aria-label^="블록 메뉴"]');
+      await menuItem('Claude에게 부탁');
+      await wait(`document.querySelector('[data-chip="picked"]')?.innerText.includes('TEST-BLOCK')`);
+      await fill('assist-ask', 'TURN-BLOCK');
+      await click('aside form button[type="submit"]');
+      await wait(`document.querySelector('.ProseMirror table')?.innerText.includes('TEST-CELL') && !document.querySelector('.ProseMirror').innerText.includes('TEST-BLOCK')`);
+      await shot('block-turned');
+      await js(`(() => { const e = ${ed}; e.commands.insertContentAt(e.state.doc.content.size, [{ type: 'paragraph', content: [{ type: 'text', text: 'TEST-AFTER' }] }]); })()`);
+      await js(`[...document.querySelectorAll('[data-work="on"]')].at(-1).querySelector('[class*="pieceActions"] button').click()`);
+      await wait(`!document.querySelector('.ProseMirror table') && document.querySelector('.ProseMirror').innerText.includes('TEST-BLOCK') && document.querySelector('.ProseMirror').innerText.includes('TEST-AFTER')`);
+      await js(`${ed}.commands.undo()`);
+      await wait(`document.querySelector('.ProseMirror table')`);
+      await js(`${ed}.commands.setContent(${kept})`);
+      await click('[aria-label="채팅창 닫기"]');
+      step('블록 하나만 부탁하기, 그 뒤에 쓴 글은 두고 되돌리기');
 
       // 채팅창 위의 이름을 눌러 다른 AI를 잇고, 그 AI의 답을 받은 뒤 Claude로 돌아옵니다.
       const heard = [];

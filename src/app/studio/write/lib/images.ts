@@ -8,7 +8,7 @@ const MAX = 1600;
 
 export const DRAFT_IMAGE = 'draft-image:';
 
-async function decode(file: Blob) {
+export async function decode(file: Blob) {
   if ('createImageBitmap' in window) {
     try {
       return await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -27,7 +27,7 @@ async function decode(file: Blob) {
   }
 }
 
-function toBlob(canvas: HTMLCanvasElement, type: string, quality: number) {
+export function toBlob(canvas: HTMLCanvasElement, type: string, quality: number) {
   return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
