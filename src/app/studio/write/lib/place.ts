@@ -31,7 +31,15 @@ export type Place = {
   slugPrefix?: string;
   motif?: string;
   color?: string;
+  /** 장마다 그린 그림이 있는 회차. 이 회차의 글은 장의 그림이 보입니다. */
+  drawn?: { from?: number; to?: number; orders?: number[] }[];
 };
+
+/** 이 회차가 이미 그림이 있는 장에 드는지 (src/lib/content.ts 의 chapterArt 와 같은 규칙) */
+export function chapterDrawn(place: Place, order?: number) {
+  if (order === undefined || (place.category !== 'study' && place.category !== 'review')) return false;
+  return !!place.drawn?.some((c) => (c.orders ? c.orders.includes(order) : order >= (c.from ?? Infinity) && order <= (c.to ?? -Infinity)));
+}
 
 /** 머리말의 extra(아는 칸 밖의 줄)에서 시리즈와 회차를 읽습니다. */
 export function seriesOf(extra: string) {

@@ -76,6 +76,7 @@ function places(next: Record<string, SeriesNext>): Place[] {
       const p = seriesPreset(series);
       const n = next[series.id];
       return {
+        drawn: series.data.chapters.filter((c) => c.art).map(({ from, to, orders }) => ({ from, to, orders })),
         id: `series-${series.id}`,
         kind: 'series',
         label: series.data.title,

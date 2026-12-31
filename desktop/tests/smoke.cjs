@@ -883,6 +883,12 @@ app.once('browser-window-created', (_, win) => {
       await until('새 글 커밋', () => repo.commits.length === 1);
       const fresh = [...repo.files.keys()].find((n) => n.startsWith('content/posts/article/') && repo.blobs.get(repo.files.get(n))?.toString().includes('올리면 제자리로 갑니다.'));
       assert(fresh, '개발 글의 자리에 파일이 생깁니다.');
+      // 썸네일을 정하지 않고 올려도 이 글만의 일러스트가 같은 커밋에 함께 올라갑니다.
+      const doodles = () => JSON.parse(repo.blobs.get(repo.files.get('src/data/doodles.json')).toString());
+      const drawn = /^motif: (\S+)$/m.exec(repo.blobs.get(repo.files.get(fresh)).toString())?.[1];
+      assert(drawn && /^color: \S+$/m.test(repo.blobs.get(repo.files.get(fresh)).toString()), '머리말에 새 낙서와 색이 적힙니다.');
+      assert(doodles()[drawn]?.strokes.length >= 3, '낙서 모음에도 같은 이름으로 들어갑니다.');
+      const drawings = Object.keys(doodles()).length;
       await wait(`document.querySelector('nav [data-fresh] [title="TEST-PUBLISHED"][aria-current="page"]')`);
       assert.equal(await js(`${mine}.innerText.includes('TEST-PUBLISHED')`), false);
       await delay(700);
@@ -912,6 +918,7 @@ app.once('browser-window-created', (_, win) => {
       await sees('블로그에 올라갔어요', 25_000);
       await shot('published');
       assert(repo.seen.some((r) => r.auth === `Bearer ${TOKEN}`) && !repo.seen.some((r) => r.auth?.includes('desktop-session')));
+      assert.equal(Object.keys(doodles()).length, drawings, '이미 그림이 있는 글은 다시 그리지 않습니다.');
       step('고친 글을 바로 발행하고 배포까지 확인');
 
       // 고치는 사이 다른 곳에서 같은 글이 먼저 올라가도 양쪽에서 고친 것이 모두 남습니다.

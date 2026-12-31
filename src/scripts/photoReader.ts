@@ -20,31 +20,53 @@ function counter() {
   return el;
 }
 
+/** 이야기 맛보기(StoryTaster)와 같은 손그림 화살표 */
 const ARROW = {
-  prev: 'M14.6 5.2C12.3 7.6 10.4 9.6 8.7 12c1.9 2.3 3.8 4.4 6.1 6.7',
-  next: 'M9.4 5.2c2.3 2.4 4.2 4.4 5.9 6.8-1.9 2.3-3.8 4.4-6.1 6.7',
+  prev: 'M37 13q-15-5-34 0m9-10-9 10 10 8',
+  next: 'M2 14q11-6 34-2M26 4l10 8-12 7',
 };
 /** 사진 양옆에 놓는 넘기기 단추 */
 function side(to: 'prev' | 'next', click: () => void) {
   const el = button(to === 'prev' ? '이전 사진' : '다음 사진', '', click);
   el.className = 'film-side';
   el.dataset.to = to;
-  el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ARROW[to]}"/></svg>`;
+  el.innerHTML = `<svg viewBox="0 0 40 24" aria-hidden="true"><path d="${ARROW[to]}"/></svg>`;
   return el;
 }
 
-/** 넘기는 단추는 사진 양옆에, 몇 번째 사진인지와 모두 펼치기는 사진 아래에 둡니다. */
+/** 넘기는 단추는 사진 양옆에, 몇 번째 사진인지와 모두 펼치기는 사진 바로 아래 한 줄에 둡니다. */
 function carousel(row: HTMLElement, signal: AbortSignal) {
   const slides = Array.from(row.children) as HTMLElement[];
   const stage = document.createElement('span');
   stage.className = 'film-stage';
+  const pane = document.createElement('span');
+  pane.className = 'film-window';
   const controls = document.createElement('span');
   controls.className = 'film-nav';
   const total = slides.length;
   const count = counter();
   let index = 0;
+  /** 화살표로 넘어가는 중인 사진. 도착하기 전에 또 눌러도 한 장을 놓치지 않습니다. */
+  let goal: number | undefined;
+  /**
+   * 창의 높이를 지금 보이는 사진에 맞춥니다. 넘기는 동안에는 두 사진의 높이 사이를 넘긴 만큼 따라갑니다.
+   * 스크롤되는 줄이 아니라 바깥 창의 높이만 바꿔, 넘기는 도중에 스크롤이 다시 맞춰지지 않게 합니다.
+   */
+  function fit() {
+    if (row.hasAttribute('data-expanded')) return pane.style.removeProperty('height');
+    const center = row.scrollLeft + row.clientWidth / 2;
+    const middle = (el: HTMLElement) => el.offsetLeft + el.offsetWidth / 2;
+    const after = slides.findIndex((el) => middle(el) >= center);
+    const b = slides[after < 0 ? total - 1 : after];
+    const a = slides[Math.max(0, (after < 0 ? total : after) - 1)];
+    const span = middle(b) - middle(a);
+    const part = span > 0 ? Math.min(1, Math.max(0, (center - middle(a)) / span)) : 1;
+    const height = a.offsetHeight + (b.offsetHeight - a.offsetHeight) * part;
+    if (height > 0) pane.style.height = `${height.toFixed(1)}px`;
+  }
   function show(i: number, smooth = true) {
     index = Math.min(total - 1, Math.max(0, i));
+    goal = index;
     const slide = slides[index];
     const left = slide.offsetLeft + (slide.offsetWidth - row.clientWidth) / 2;
     row.scrollTo({ left, behavior: smooth ? behavior() : 'instant' });
@@ -59,13 +81,15 @@ function carousel(row: HTMLElement, signal: AbortSignal) {
     expand.setAttribute('aria-label', full ? '사진 한 장씩 보기' : '사진 모두 펼치기');
     expand.setAttribute('aria-expanded', String(full));
     if (!full) show(index, false);
+    fit();
     // 펼친 동안에는 이 단추가 화면 아래에 붙어 따라오고, 접으면 누른 자리에 그대로 남습니다.
     if (!full) window.scrollBy({ top: expand.getBoundingClientRect().top - top, behavior: 'instant' });
   });
   expand.setAttribute('aria-expanded', 'false');
   controls.append(count, expand);
   row.replaceWith(stage);
-  stage.append(prev, row, next, controls);
+  pane.append(row);
+  stage.append(prev, pane, next, controls);
   row.tabIndex = 0;
   row.setAttribute('role', 'region');
   row.setAttribute('aria-label', '사진 ' + total + '장');
@@ -81,13 +105,22 @@ function carousel(row: HTMLElement, signal: AbortSignal) {
     if (count.textContent !== text) count.textContent = text;
   }
   refresh();
+  fit();
+  // 사진을 받거나 창의 폭이 바뀌면 사진의 높이도 바뀝니다.
+  const sizes = new ResizeObserver(fit);
+  for (const slide of slides) sizes.observe(slide);
   row.addEventListener('scroll', () => {
     if (row.hasAttribute('data-expanded')) return;
+    fit();
     const center = row.scrollLeft + row.clientWidth / 2;
     const distance = (el: HTMLElement) => Math.abs(el.offsetLeft + el.offsetWidth / 2 - center);
+    if (goal !== undefined && distance(slides[goal]) > 2) return;
+    goal = undefined;
     index = slides.reduce((best, slide, i) => distance(slide) < distance(slides[best]) ? i : best, 0);
     refresh();
   }, { signal, passive: true });
+  // 넘어가는 도중에 손으로 쓸면 그때부터는 손을 따릅니다.
+  for (const type of ['pointerdown', 'touchstart', 'wheel']) row.addEventListener(type, () => { goal = undefined; }, { signal, passive: true });
   row.addEventListener('keydown', e => {
     if (row.hasAttribute('data-expanded') || e.altKey || e.ctrlKey || e.metaKey) return;
     const i = ({ ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: total - 1 } as Record<string, number>)[e.key];
@@ -97,6 +130,7 @@ function carousel(row: HTMLElement, signal: AbortSignal) {
     if (e.target !== row) slides[index].querySelector<HTMLElement>('img')?.focus({ preventScroll: true });
   }, { signal });
   signal.addEventListener('abort', () => {
+    sizes.disconnect();
     stage.replaceWith(row);
     for (const key of ['data-expanded','tabindex','role','aria-label','aria-roledescription']) row.removeAttribute(key);
   });

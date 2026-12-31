@@ -82,6 +82,7 @@ import { addSnapshot, deleteDraft, DRAFTS_CHANGED, getDraft, listSnapshots, newI
 import { metaPhoto } from './lib/fields';
 import { draftImageIds, storeImage } from './lib/images';
 import { ConflictError, fetchPost, publish, saveRepoDraft } from './lib/publish';
+import { drawForPublish, needsDoodle } from './lib/publishDoodle';
 import type { PostClash } from './lib/mergePost';
 import { liveAfterEdit, waitForLive } from '@/lib/waitForLive';
 import { slugify } from './lib/slug';
@@ -925,7 +926,8 @@ export default function Edit({
     if (review) list.push({ id: 'work', label: '작품 정보', tip: meta.review?.title.trim() ? `${meta.review.title}${meta.review.rating != null ? `, ${meta.review.rating}점` : ''}` : meta.review ? '작품 제목을 비워 두면 글 제목이 대신 보여요.' : '작품의 종류와 제목을 정해 주세요.', ok: !!meta.review?.title.trim(), need: isNew && !meta.review, fix: info() });
     list.push({ id: 'desc', label: review ? '한 줄 감상' : '한 줄 설명', tip: meta.description.trim() || '목록 카드와 검색 결과에서 제목 아래에 보여요.', ok: !!meta.description.trim(), fix: { label: '쓰기', run: to('desc-input') } });
     list.push({ id: 'tags', label: '태그 두 개', tip: meta.tags.length ? `${meta.tags.map((t) => '#' + t).join(' ')}. 앞의 두 개가 카드에 보여요.` : '앞의 두 개가 카드에 보여요. 무엇에 관한 글인지 알 수 있는 말로 적어요.', ok: meta.tags.length >= 2, fix: { label: '쓰기', run: () => (setPanel(null), setTimeout(() => root.current?.querySelector<HTMLElement>('#tag-input')?.focus(), 80)) } });
-    list.push({ id: 'thumb', label: '썸네일', tip: metaPhoto(meta) ? '올린 사진이 카드와 글 머리에 보여요.' : meta.motif ? '고른 낙서가 카드와 글 머리에 보여요.' : '사진을 올리거나 낙서를 고를 수 있어요. 그대로 두면 태그에 맞는 낙서가 보여요.', ok: !!(metaPhoto(meta) || meta.motif), fix: { label: metaPhoto(meta) || meta.motif ? '바꾸기' : '고르기', run: () => goPanel('thumb', 'publish') } });
+    const undrawn = needsDoodle(meta, { first: isNew && !draft.current.publishedAt, own: draft.current.doodle?.name, place: currentPlace });
+    list.push({ id: 'thumb', label: '썸네일', tip: metaPhoto(meta) ? '올린 사진이 카드와 글 머리에 보여요.' : undrawn ? '그대로 두면 올릴 때 글에 맞는 일러스트를 그려 함께 올려요.' : '정해 둔 낙서가 카드와 글 머리에 보여요.', ok: true, fix: { label: metaPhoto(meta) || meta.motif ? '바꾸기' : '고르기', run: () => goPanel('thumb', 'publish') } });
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meta, slug, owner.status, panel, unplaced]);
@@ -938,13 +940,26 @@ export default function Edit({
     if (ed.getText().includes(PLACEHOLDER)) return setPanel('publish');
     publishing.current = true;
     await flush();
+    const first = !draft.current.publishedAt && !draft.current.path;
+    const drew = needsDoodle(metaRef.current, { first, own: draft.current.doodle?.name, place: currentPlace });
+    if (drew) {
+      setPub({ phase: 'running', step: '일러스트를 준비하는 중' });
+      const { title, description, category, tags, review } = metaRef.current;
+      // 그림을 못 그려도 글은 올라갑니다.
+      const d = await drawForPublish({ title, description, category, tags, body: docToMarkdown(ed.getJSON()), slug: slugRef.current, book: review?.kind === 'book' }, (step) => setPub({ phase: 'running', step })).catch(() => undefined);
+      if (d) {
+        draft.current = { ...draft.current, doodle: { name: d.name, entry: d.entry } };
+        DOODLES[d.name] ??= d.entry.strokes;
+        setMeta({ motif: d.name, color: metaRef.current.color ?? d.color });
+        await flush();
+      }
+    }
     const before = draft.current.published;
     const gone = draft.current.path ?? draft.current.repoDraft;
     const metaAtStart = metaRef.current;
     const docAtStart = ed.state.doc;
     const m = { ...metaRef.current };
     m.review = reviewForPost(m);
-    const first = !draft.current.publishedAt && !draft.current.path;
     if (first && !m.date) m.date = nowISO();
     if (!first) m.updated = nowISO();
     const frontMatter = writeMeta(m, draft.current.frontMatter);
@@ -984,6 +999,7 @@ export default function Edit({
       await addSnapshot({ draftId: draft.current.id, at: Date.now(), label: '발행', frontMatter: parts.frontMatter, body: parts.body });
       setSave({ kind: 'saved', at: Date.now() });
       if (r.sent) flash('다른 곳에서 먼저 고친 내용도 함께 담아 올렸어요.');
+      else if (drew) flash('글에 맞는 일러스트를 그려 함께 올렸어요. 썸네일에서 바꿀 수 있어요.');
       setPub({ phase: 'waiting', url: r.url });
       liveAbort.current?.abort();
       const ctl = new AbortController();
