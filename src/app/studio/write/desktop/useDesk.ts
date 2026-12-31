@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } fr
 import { newDraft, postDraft, repoDraftOf, type SeriesNext } from '../lib/begin';
 import { isSaved } from '../lib/drafts';
 import { askPersist, listDrafts, type Draft } from '../lib/store';
-import { addTab, fits, focusPane, load, paneNow, place, same, seek, show, stack, start, tabWith, type Desk, type Spot, type View } from './desk';
+import { addTab, fill, fits, focusPane, load, paneNow, place, same, seek, show, stack, start, trail, type Desk, type Spot, type View } from './desk';
 
 const KEY = 'desktop:tabs';
 /** 탭이 없던 0.9 까지 마지막에 쓰던 페이지를 적어 둔 자리 */
@@ -34,9 +34,12 @@ export function land(d: Desk, view: View, to?: To, from?: string): Desk {
   const there = view.kind === 'home' ? undefined : seek(d, (v) => same(v, view));
   if (there) {
     const now = there.view.kind === 'page' ? d : show(d, view, there.id);
-    const alone = tabWith(d, there.id)!.panes.length === 1;
-    const held = alone ? { tab: tabWith(d, there.id)!.id } : { pane: there.id };
-    return focusPane(spot && fits(now, held, spot) ? place(now, held, spot) : now, there.id);
+    if (spot && fits(now, { view }, spot)) {
+      // 짝이 없어 빈 칸이 생겼으면 커서는 고를 칸에 둡니다.
+      const next = place(now, { view }, spot);
+      return paneNow(next).view.kind === 'home' ? next : focusPane(next, there.id);
+    }
+    return (typeof to === 'object' && !spot && 'pane' in to && fill(now, view, to.pane)) || focusPane(now, there.id);
   }
   if (spot) return fits(d, { view }, spot) ? place(d, { view }, spot) : addTab(d, view);
   if (to === 'tab') return addTab(d, view);
@@ -47,7 +50,7 @@ export function useDesk(seriesNext: Record<string, SeriesNext>) {
   const [desk, setDesk] = useState(first);
   const now = useRef(desk);
   const change = useCallback((run: (d: Desk) => Desk) => {
-    now.current = run(now.current);
+    now.current = trail(now.current, run(now.current));
     setDesk(now.current);
   }, []);
   const [busy, setBusy] = useState('');

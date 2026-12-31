@@ -425,11 +425,14 @@ export default function Workspace({ posts, repoDrafts = [], seriesNext = {}, pla
         <TabStrip
           desk={desk}
           named={named}
-          holding={!!held}
+          held={held?.what ?? null}
           fits={(spot) => !!held && fits(desk, held.what, spot)}
           onDrop={letGo}
           onHold={(e, tab) => carry({ tab })(e)}
-          onPick={(tab) => change((d) => pickTab(d, tab))}
+          onPick={(tab, beside) => change((d) => {
+            const next = beside ? place(d, { tab }, { pane: paneNow(d).id, side: 'right' }) : d;
+            return next === d ? pickTab(d, tab) : next;
+          })}
           onClose={(tab) => change((d) => closeTab(d, tab))}
           onNew={() => goWrite('tab')}
           onSide={hidden ? toggleSide : undefined}

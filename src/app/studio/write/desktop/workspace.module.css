@@ -589,6 +589,12 @@
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--text) 11%, transparent);
 }
+/* 보고 있는 탭을 나눌 때 반대쪽에 설 글. 놓을 자리보다 옅게 둡니다. */
+.beside::before {
+  border-style: solid;
+  border-color: var(--line, var(--text-3));
+  background: color-mix(in srgb, var(--bg) 62%, transparent);
+}
 .dropHint span {
   position: relative;
   padding: 6px 12px;
@@ -920,6 +926,14 @@
 .homePage button,
 .chatOpen {
   transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.beside span {
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  background: var(--surface-2);
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 @keyframes dim {
   from {

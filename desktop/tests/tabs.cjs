@@ -67,6 +67,7 @@ app.once('browser-window-created', (_, win) => {
   };
   const ALT = 1, META = 4;
   let dragged = null;
+  const move = (type, [x, y]) => send('Input.dispatchDragEvent', { type, x, y, data: dragged });
   const drag = async (find, to, look) => {
     const from = await center(find);
     dragged = null;
@@ -75,7 +76,6 @@ app.once('browser-window-created', (_, win) => {
     await mouse('mouseMoved', [from[0] + 14, from[1] + 6]);
     await until('끌기 시작', () => dragged);
     await delay(60);
-    const move = (type, [x, y]) => send('Input.dispatchDragEvent', { type, x, y, data: dragged });
     await move('dragEnter', to);
     await move('dragOver', to);
     await delay(40);
@@ -180,6 +180,41 @@ app.once('browser-window-created', (_, win) => {
       await shows('*나 / 라 / 가');
       step('탭을 끌어 순서 바꾸기');
 
+      // 보고 있는 탭을 제 화면에 놓으면 바로 앞에 보던 탭과 나란히 섭니다.
+      await drag(tab('나'), await at(pane(0), 0.9), async () => {
+        await wait(`[...document.querySelectorAll('[class*="dropHint"]')].map(x => x.innerText).join() === '라,오른쪽에 나란히'`);
+        await shot('split-self');
+      });
+      await shows("*라|나' / 가");
+      await drag(head('나'), await at(tab('라, 나'), 0.2));
+      await shows('*나 / 라 / 가');
+      await drag(row('나'), await at(pane(0), 0.4), () => wait(`[...document.querySelectorAll('[class*="dropHint"]')].map(x => x.innerText).join() === '라,왼쪽에 나란히'`));
+      await shows("*나'|라 / 가");
+      await drag(head('나'), await at(tab('나, 라'), 0.2));
+      await shows('*나 / 라 / 가');
+      // 끌던 채로 다른 탭 위에 멈추면 그 탭이 펼쳐집니다. 지나가기만 하면 그대로입니다.
+      const over = await at(tab('가'), 0.5);
+      const side = await at(pane(0), 0.9);
+      await drag(tab('나'), side, async () => {
+        for (let i = 0; i < 9; i++) await move('dragOver', [over[0] - 45 + i * 10, over[1]]), await delay(90);
+        assert.equal(await tabs(), '*나 / 라 / 가');
+        for (let i = 0; i < 9; i++) await move('dragOver', over), await delay(90);
+        await shows('나 / 라 / *가');
+        // 자리를 옮긴 첫 신호는 떠나고 들어왔다는 것뿐이라 한 번 더 보냅니다.
+        for (let i = 0; i < 2; i++) await move('dragOver', side), await delay(60);
+        await wait(`document.querySelector('[class*="dropHint"]')?.innerText === '오른쪽에 나란히'`);
+      });
+      await shows("라 / *가|나'");
+      await drag(head('나'), await at(tab('라'), 0.2));
+      await shows('*나 / 라 / 가');
+      await press(tab('가'), ALT);
+      await shows("*나|가' / 라");
+      await drag(head('가'), await js(`(() => { const r = document.querySelector('#new-tab').getBoundingClientRect(); return [r.right + 30, r.top + 12]; })()`));
+      await shows('나 / 라 / *가');
+      command('tab-1');
+      await shows('*나 / 라 / 가');
+      step('보고 있는 탭과 이미 열린 글을 끌어 나란히 보기');
+
       /* ── 나란히 보기 ── */
       await drag(row('다'), await at(pane(0), 0.9), async () => {
         await wait(`document.querySelector('[class*="dropHint"]')?.innerText === '오른쪽에 나란히'`);
@@ -204,6 +239,8 @@ app.once('browser-window-created', (_, win) => {
       await drag(head('나'), await js(`(() => { const r = document.querySelector('#new-tab').getBoundingClientRect(); return [r.right + 30, r.top + 12]; })()`));
       await shows('가, 라, 다 / *나');
       await drag(tab('나'), await at(pane(0), 0.95));
+      await shows("*가|라|다|나'");
+      await drag(head('나'), await js(`(() => { const r = document.querySelector('#new-tab').getBoundingClientRect(); return [r.right + 30, r.top + 12]; })()`));
       await shows('가, 라, 다 / *나');
       command('tab-1');
       await shows("*가|라|다' / 나");

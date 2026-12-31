@@ -1,11 +1,11 @@
 'use client';
 
-/** 창 맨 위의 탭 줄. 탭을 끌어 순서를 바꾸고, 사이드바의 글이나 나란히 놓인 칸을 끌어다 놓으면 그 자리에 새 탭이 생깁니다. */
-import { useLayoutEffect, useRef, useState, type DragEvent } from 'react';
+/** 창 맨 위의 탭 줄. 탭을 끌어 순서를 바꾸거나 화면에 놓아 나란히 보고, 사이드바의 글이나 나란히 놓인 칸을 끌어다 놓으면 그 자리에 새 탭이 생깁니다. */
+import { useEffect, useLayoutEffect, useRef, useState, type DragEvent } from 'react';
 import clsx from 'clsx';
 import { keyLabel } from '../editor/keys';
 import { calm } from '../lib/leave';
-import type { Desk, Spot, View } from './desk';
+import type { Desk, Held, Spot, View } from './desk';
 import Icon, { type IconName } from './icons';
 import s from './workspace.module.css';
 
@@ -33,21 +33,37 @@ function useGlide(order: string) {
 type Props = {
   desk: Desk;
   named: Named;
-  /** 무언가를 끌고 있는지, 그 자리에 놓을 수 있는지 */
-  holding: boolean;
+  /** 끌고 있는 것과, 그 자리에 놓을 수 있는지 */
+  held: Held | null;
   fits: (spot: Spot) => boolean;
   onDrop: (spot: Spot) => void;
   onHold: (e: DragEvent, tab: string) => void;
-  onPick: (tab: string) => void;
+  /** beside 면 지금 칸의 오른쪽에 나란히 놓습니다. */
+  onPick: (tab: string, beside?: boolean) => void;
   onClose: (tab: string) => void;
   onNew: () => void;
   /** 사이드바를 접어 두었을 때만 있습니다. */
   onSide?: () => void;
 };
 
-export default function TabStrip({ desk, named, holding, fits, onDrop, onHold, onPick, onClose, onNew, onSide }: Props) {
+/** 탭 위에서 이만큼 멈추면 펼칩니다. */
+const PAUSE = 600;
+
+export default function TabStrip({ desk, named, held, fits, onDrop, onHold, onPick, onClose, onNew, onSide }: Props) {
   const strip = useGlide(desk.tabs.map((t) => t.id).join());
   const [mark, setMark] = useState<{ strip: number; left: number } | null>(null);
+  const holding = !!held;
+  // 끌던 것을 다른 탭 위에 잠깐 멈추면 그 탭을 펼쳐, 그 화면에 바로 놓을 수 있게 합니다. 지나가는 동안에는 펼치지 않습니다.
+  const rest = useRef({ tab: '', x: 0, timer: 0 });
+  const pause = (tab = '', x = 0) => {
+    const r = rest.current;
+    if (tab && tab === r.tab && Math.abs(x - r.x) < 5) return;
+    clearTimeout(r.timer);
+    rest.current = { tab, x, timer: tab ? window.setTimeout(() => onPick(tab), PAUSE) : 0 };
+  };
+  useEffect(() => {
+    if (!holding) pause();
+  });
   const spotAt = (e: DragEvent) => {
     const tabs = [...strip.current!.querySelectorAll<HTMLElement>('[data-tab]')];
     const at = tabs.findIndex((el) => {
@@ -70,6 +86,8 @@ export default function TabStrip({ desk, named, holding, fits, onDrop, onHold, o
       className={clsx(s.strip, holding && s.holding)}
       onDragOver={(e) => {
         if (!holding) return;
+        const over = (e.target as Element).closest<HTMLElement>('[data-tab]')?.dataset.tab;
+        pause(over !== desk.on && !('tab' in held && held.tab === over) ? over : '', e.clientX);
         const at = spotAt(e);
         const ok = fits(at);
         setMark(ok ? at : null);
@@ -77,9 +95,10 @@ export default function TabStrip({ desk, named, holding, fits, onDrop, onHold, o
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
       }}
-      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setMark(null)}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && (setMark(null), pause())}
       onDrop={(e) => {
         setMark(null);
+        pause();
         if (!holding) return;
         e.preventDefault();
         onDrop({ strip: spotAt(e).strip });
@@ -100,7 +119,7 @@ export default function TabStrip({ desk, named, holding, fits, onDrop, onHold, o
               onDragStart={(e) => onHold(e, t.id)}
               onAuxClick={(e) => e.button === 1 && onClose(t.id)}
             >
-              <button type="button" role="tab" aria-selected={t.id === desk.on} className={s.tabName} title={names} onClick={() => onPick(t.id)}>
+              <button type="button" role="tab" aria-selected={t.id === desk.on} className={s.tabName} title={names} onClick={(e) => onPick(t.id, e.altKey)}>
                 <Icon name={t.panes.length > 1 ? 'split' : icon} size={15} />
                 <span>{label}</span>
                 {t.panes.length > 1 && <small aria-label={`${t.panes.length}개를 나란히 보고 있어요`}>{t.panes.length}</small>}

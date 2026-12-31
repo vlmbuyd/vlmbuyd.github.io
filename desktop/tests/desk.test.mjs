@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addTab, closeOthers, closePane, closeTab, fits, focusPane, load, nthTab, paneNow, pickTab, place, reopen, resize, show, stack, start, stepTab, tabNow, travel } from '../../src/app/studio/write/desktop/desk.ts';
+import { land } from '../../src/app/studio/write/desktop/useDesk.ts';
+import { addTab, closeOthers, closePane, closeTab, fits, focusPane, load, nthTab, paneNow, pickTab, place, reopen, resize, show, stack, start, stepTab, tabNow, trail, travel } from '../../src/app/studio/write/desktop/desk.ts';
 
 const page = (draft, path) => ({ kind: 'page', draft, ...(path ? { path } : {}) });
 /** 탭은 띄어쓰기로, 나란히 놓인 칸은 | 로. 지금 탭에는 *, 커서가 있는 칸에는 ' */
@@ -46,13 +47,63 @@ test('끌어다 양옆에 놓으면 나란히, 가운데에 놓으면 그 칸에
   assert.equal(draw(place(d, { view: page('b') }, at('here'))), "*b'");
 });
 
-test('탭을 끌어다 나란히 놓으면 그 탭은 합쳐지고, 지금 탭은 자기 옆에 놓이지 않는다', () => {
+test('탭을 끌어다 나란히 놓으면 그 탭은 합쳐진다', () => {
   const d = nthTab(three(), 1);
   const right = { pane: paneOf(d, 'a'), side: 'right' };
   assert.equal(draw(place(d, { tab: tabOf(d, 'c') }, right)), "*a|c' b'");
-  assert.equal(fits(d, { tab: d.on }, right), false);
-  assert.equal(place(d, { tab: d.on }, right), d);
   assert.equal(fits(d, { tab: tabOf(d, 'c') }, { ...right, side: 'here' }), false);
+});
+
+test('보고 있는 탭을 제 화면에 놓으면 바로 앞에 보던 탭과 나란히 선다', () => {
+  let d = three();
+  const own = (x, side) => ({ pane: paneNow(x).id, side });
+  // 앞서 본 탭을 모르면 가까운 탭과 섭니다.
+  assert.equal(draw(place(d, { tab: d.on }, own(d, 'right'))), "a' *b|c'");
+  d = trail(d, nthTab(d, 1));
+  assert.equal(draw(d), "*a' b' c'");
+  assert.equal(draw(place(d, { tab: d.on }, own(d, 'right'))), "*c|a' b'");
+  assert.equal(draw(place(d, { tab: d.on }, own(d, 'left'))), "*a'|c b'");
+  // 사이드바에서 같은 글을 끌어도 같습니다.
+  assert.equal(draw(land(d, page('a'), own(d, 'left'))), "*a'|c b'");
+  // 짝이 될 탭이 없으면 빈 칸을 두고, 거기서 고르면 그 자리에 열립니다.
+  const one = start(page('a'));
+  const half = place(one, { tab: one.on }, own(one, 'right'));
+  assert.equal(draw(half), "*빈'|a");
+  assert.equal(draw(land(one, page('a'), 'side')), "*빈'|a");
+  assert.equal(draw(stack(half, page('b'))), "*b'|a");
+  // 빈 탭 하나뿐이면 나눌 것이 없고, 이미 나뉜 탭은 제 화면에 놓지 않습니다.
+  assert.equal(fits(start(), { tab: start().on }, own(start(), 'right')), false);
+  const blank = start();
+  assert.equal(fits(blank, { tab: blank.on }, own(blank, 'right')), false);
+  assert.equal(fits(half, { tab: half.on }, own(half, 'right')), false);
+});
+
+test('이미 열린 글을 사이드바에서 끌면 그 탭이나 칸이 놓은 자리로 온다', () => {
+  const d = nthTab(three(), 1);
+  const at = (side) => ({ pane: paneOf(d, 'a'), side });
+  const c = paneOf(d, 'c');
+  assert.equal(draw(land(d, page('c'), at('right'))), "*a|c' b'");
+  // 가운데에 놓으면 그 칸으로 옮겨 오고, 비켜난 글은 뒤로 가면 다시 나옵니다.
+  const here = land(d, page('c'), at('here'));
+  assert.equal(draw(here), "*c' b'");
+  assert.equal(paneNow(here).id, c, '쓰던 편집기가 그대로 옮겨 옵니다.');
+  assert.equal(draw(travel(here, -1)), "*a' b'");
+  assert.equal(draw(land(d, page('c'), { strip: 0 })), "*c' a' b'");
+  assert.equal(fits(d, { view: page('a') }, at('here')), false);
+  // 같은 탭 안에서는 자리만 바꿉니다.
+  const split = place(d, { tab: tabOf(d, 'c') }, at('right'));
+  assert.equal(fits(split, { view: page('c') }, { pane: paneOf(split, 'a'), side: 'here' }), false);
+  assert.equal(draw(land(split, page('c'), { pane: paneOf(split, 'a'), side: 'left' })), "*c'|a b'");
+});
+
+test('나란히 놓인 빈 칸에서 고르면 다른 탭에 열린 글도 그 칸으로 온다', () => {
+  let d = nthTab(three(), 1);
+  d = place(d, { view: { kind: 'home' } }, { pane: paneOf(d, 'a'), side: 'right' });
+  assert.equal(draw(d), "*a|빈' b' c'");
+  assert.equal(draw(stack(d, page('c'))), "*a|c' b'");
+  assert.equal(draw(land(d, page('b'), { pane: paneNow(d).id })), "*a|b' c'");
+  // 혼자 있는 빈 탭에서는 열려 있는 탭으로 갑니다.
+  assert.equal(draw(stack(addTab(three()), page('a'))), "*a' b' c' 빈'");
 });
 
 test('칸은 넷까지 놓는다', () => {

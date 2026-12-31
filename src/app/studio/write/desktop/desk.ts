@@ -12,7 +12,7 @@ export type View =
   | { kind: 'site'; to: string; at?: number };
 export type Pane = { id: string; view: View; size: number; /** 이 칸에서 앞서 본 것과, 뒤로 갔을 때 다시 앞으로 갈 것. 앱을 끄면 잊습니다. */ past?: View[]; next?: View[] };
 export type Tab = { id: string; panes: Pane[]; /** 커서가 있는 칸 */ on: string };
-export type Desk = { tabs: Tab[]; on: string; closed: { at: number; tab: Tab }[] };
+export type Desk = { tabs: Tab[]; on: string; /** 바로 앞에 보던 탭 */ was?: string; closed: { at: number; tab: Tab }[] };
 export type Side = 'left' | 'right';
 /** 끌어 온 것: 사이드바의 페이지나 화면, 탭, 나란히 놓인 칸 */
 export type Held = { view: View } | { tab: string } | { pane: string };
@@ -45,6 +45,8 @@ export const panesOf = (d: Desk) => d.tabs.flatMap((t) => t.panes);
 export const tabWith = (d: Desk, paneId: string) => d.tabs.find((t) => t.panes.some((p) => p.id === paneId));
 export const seek = (d: Desk, test: (v: View) => boolean) => panesOf(d).find((p) => test(p.view));
 
+/** 탭을 옮겨 갔으면 떠나온 탭을 적어 둡니다. */
+export const trail = (from: Desk, to: Desk): Desk => (from.on === to.on ? to : { ...to, was: from.on });
 export const pickTab = (d: Desk, tab: string): Desk => (d.tabs.some((t) => t.id === tab) && d.on !== tab ? { ...d, on: tab } : d);
 export function focusPane(d: Desk, paneId: string): Desk {
   const tab = tabWith(d, paneId);
@@ -94,9 +96,20 @@ export function addTab(d: Desk, view: View = HOME, at = d.tabs.length): Desk {
  */
 export function stack(d: Desk, view: View, from = paneNow(d).id): Desk {
   const there = view.kind === 'home' ? d.tabs.find((t) => t.panes.length === 1 && t.panes[0].view.kind === 'home')?.panes[0] : seek(d, (v) => same(v, view));
-  if (there) return focusPane(there.view.kind === 'page' ? d : show(d, view, there.id), there.id);
+  if (there) {
+    const now = there.view.kind === 'page' ? d : show(d, view, there.id);
+    return fill(now, view, from) ?? focusPane(now, there.id);
+  }
   const blank = panesOf(d).find((p) => p.id === from && p.view.kind === 'home');
   return blank && view.kind !== 'home' ? focusPane(show(d, view, blank.id), blank.id) : addTab(d, view);
+}
+
+/** 나란히 놓인 빈 칸에서 고른 글이 다른 탭에 열려 있으면, 그 탭으로 떠나지 않고 이 칸으로 가져옵니다. */
+export function fill(d: Desk, view: View, paneId: string): Desk | null {
+  const tab = tabWith(d, paneId);
+  const spot: Spot = { pane: paneId, side: 'here' };
+  if (!tab || tab.panes.length < 2 || tab.panes.find((p) => p.id === paneId)!.view.kind !== 'home' || view.kind === 'home') return null;
+  return seek(d, (v) => same(v, view)) && fits(d, { view }, spot) ? place(d, { view }, spot) : null;
 }
 
 /** 칸들을 지금 자리에서 뗍니다. 비게 된 탭은 닫은 탭으로 남기지 않고 없앱니다. */
@@ -111,14 +124,42 @@ function lift(d: Desk, ids: string[]): Desk {
   return { ...d, tabs };
 }
 
+/** 끌어 온 글이 이미 열려 있으면 하나 더 열지 않고, 열려 있는 칸이나 탭을 끄는 것으로 봅니다. */
+function grip(d: Desk, held: Held, spot: Spot): Held {
+  const there = 'view' in held && seek(d, (v) => same(v, held.view));
+  if (!there) return held;
+  const tab = tabWith(d, there.id)!;
+  return tab.panes.length === 1 && ('strip' in spot || spot.side !== 'here') ? { tab: tab.id } : { pane: there.id };
+}
+
+/**
+ * 보고 있는 탭을 그 탭의 화면에 놓을 때, 반대쪽에 설 탭. 바로 앞에 보던 탭, 없으면 왼쪽부터 가까운 탭입니다.
+ * 설 탭이 없으면 고를 수 있게 빈 칸을 둡니다. 자기 화면에 놓는 것이 아니거나 나눌 수 없으면 null 입니다.
+ */
+export function mate(d: Desk, held: Held, spot: Spot): Pane[] | null {
+  if ('strip' in spot || spot.side === 'here') return null;
+  const self = tabWith(d, spot.pane);
+  const what = grip(d, held, spot);
+  if (!self || self.panes.length > 1 || !('tab' in what) || what.tab !== self.id) return null;
+  const at = d.tabs.indexOf(self);
+  const near = d.tabs.filter((t) => t !== self && t.panes.length < MOST_PANES).sort((a, b) => Math.abs(d.tabs.indexOf(a) - at) - Math.abs(d.tabs.indexOf(b) - at));
+  const other = near.find((t) => t.id === d.was) ?? near[0];
+  if (other) return other.panes;
+  return self.panes[0].view.kind === 'home' ? null : [BLANK];
+}
+/** 아직 놓지 않은 빈 칸. 놓을 때 새로 만듭니다. */
+const BLANK: Pane = { id: '', view: HOME, size: 1 };
+
 /** 그 자리에 놓을 수 있는지. 놓아도 달라지지 않는 자리면 거짓입니다. */
-export function fits(d: Desk, held: Held, spot: Spot): boolean {
+export function fits(d: Desk, from: Held, spot: Spot): boolean {
+  if (mate(d, from, spot)) return true;
+  const held = grip(d, from, spot);
   if ('strip' in spot) return !('pane' in held) || (tabWith(d, held.pane)?.panes.length ?? 0) > 1;
   const tab = tabWith(d, spot.pane);
   if (!tab) return false;
   if ('tab' in held && held.tab === tab.id) return false;
   if ('pane' in held && held.pane === spot.pane) return false;
-  if (spot.side === 'here') return 'view' in held;
+  if (spot.side === 'here') return 'view' in held || ('view' in from && 'pane' in held && !tab.panes.some((p) => p.id === held.pane));
   if ('pane' in held && tab.panes.some((p) => p.id === held.pane)) {
     const at = tab.panes.findIndex((p) => p.id === spot.pane);
     return tab.panes[at + (spot.side === 'left' ? -1 : 1)]?.id !== held.pane;
@@ -128,8 +169,19 @@ export function fits(d: Desk, held: Held, spot: Spot): boolean {
 }
 
 /** 끌어 온 것을 놓습니다. 놓을 수 없으면 그대로 둡니다. */
-export function place(d: Desk, held: Held, spot: Spot): Desk {
-  if (!fits(d, held, spot)) return d;
+export function place(d: Desk, from: Held, spot: Spot): Desk {
+  if (!fits(d, from, spot)) return d;
+  const beside = mate(d, from, spot);
+  if (beside && 'side' in spot) {
+    // 보던 탭은 제자리에 남고, 짝이 된 탭이 그리로 들어옵니다.
+    const self = tabWith(d, spot.pane)!;
+    const others = beside[0] === BLANK ? [pane(HOME)] : beside;
+    const panes = even(spot.side === 'right' ? [...others, ...self.panes] : [...self.panes, ...others]);
+    const tabs = d.tabs.filter((t) => t === self || !t.panes.some((p) => others.includes(p)));
+    // 빈 칸이 생기면 바로 고를 수 있게 커서를 그리로 옮깁니다.
+    return swap({ ...d, tabs, on: self.id }, { ...self, panes, on: (others.find((p) => p.view.kind === 'home') ?? self.panes[0]).id });
+  }
+  const held = grip(d, from, spot);
   if ('strip' in spot) {
     if ('view' in held) return addTab(d, held.view, spot.strip);
     if ('tab' in held) {
@@ -142,7 +194,17 @@ export function place(d: Desk, held: Held, spot: Spot): Desk {
     const tab = tabOf(even([moved]));
     return { ...d, tabs: put(lift(d, [moved.id]).tabs, spot.strip, tab), on: tab.id };
   }
-  if (spot.side === 'here') return 'view' in held ? focusPane(show(d, held.view, spot.pane), spot.pane) : d;
+  if (spot.side === 'here') {
+    if ('view' in held) return focusPane(show(d, held.view, spot.pane), spot.pane);
+    // 열려 있던 칸을 되돌리기 기록까지 그대로 옮겨 오고, 비켜난 글은 뒤로 가기에 남깁니다.
+    const moved = panesOf(d).find((p) => 'pane' in held && p.id === held.pane);
+    if (!moved) return d;
+    const base = lift(d, [moved.id]);
+    const tab = tabWith(base, spot.pane)!;
+    const old = tab.panes.find((p) => p.id === spot.pane)!;
+    const past = [...(old.past ?? []), ...(old.view.kind === 'home' || old.view.kind === 'resume' ? [] : [old.view])].slice(-MOST_PAST);
+    return { ...swap(base, { ...tab, panes: tab.panes.map((p) => (p === old ? { ...moved, size: old.size, past, next: undefined } : p)), on: moved.id }), on: tab.id };
+  }
   const moved = 'view' in held ? [pane(held.view)] : 'tab' in held ? d.tabs.find((t) => t.id === held.tab)!.panes : panesOf(d).filter((p) => p.id === held.pane);
   const focus = 'tab' in held ? d.tabs.find((t) => t.id === held.tab)!.on : moved[0].id;
   const base = 'view' in held ? d : lift(d, moved.map((p) => p.id));

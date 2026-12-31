@@ -8,7 +8,7 @@ import { useLayoutEffect, useRef, useState, type DragEvent, type ReactNode, type
 import clsx from 'clsx';
 import { calm } from '../lib/leave';
 import { sheetOpen } from './sheets';
-import { fits, tabNow, type Desk, type Held, type Pane, type Side, type Spot } from './desk';
+import { fits, mate, tabNow, type Desk, type Held, type Pane, type Side, type Spot } from './desk';
 import type { Named } from './TabStrip';
 import Icon from './icons';
 import s from './workspace.module.css';
@@ -107,8 +107,8 @@ export default function Stage({ desk, named, held, root, onDrop, onHold, onFocus
     const p = tab.panes.find((x_) => x < box(x_.id)!.getBoundingClientRect().right) ?? tab.panes.at(-1)!;
     const r = box(p.id)!.getBoundingClientRect();
     const share = (x - r.left) / r.width;
-    // 글은 가운데에 놓으면 그 칸에서 열리고, 탭과 칸은 늘 양옆 가운데 가까운 쪽에 놓입니다.
-    const edge = held && 'view' in held ? 0.3 : 0.5;
+    // 글은 가운데에 놓으면 그 칸에서 열리고, 탭과 칸, 이미 이 탭에 있는 글은 늘 양옆 가운데 가까운 쪽에 놓입니다.
+    const edge = held && fits(desk, held, { pane: p.id, side: 'here' }) ? 0.3 : 0.5;
     return { pane: p.id, side: share < edge ? 'left' as const : share >= 1 - edge ? 'right' as const : 'here' as const };
   };
   const hint = () => {
@@ -118,6 +118,9 @@ export default function Stage({ desk, named, held, root, onDrop, onHold, onFocus
     return { left: el.offsetLeft + (spot.side === 'right' ? el.offsetWidth / 2 : 0), width: el.offsetWidth * half };
   };
   const mark = hint();
+  /** 보고 있는 탭을 제 화면에 놓을 때 반대쪽에 설 글 */
+  const beside = mark && mate(desk, held!, spot!);
+  const besideName = beside && (beside[0].id ? beside.map((p) => named(p.view).label).join(', ') : '함께 볼 글 고르기');
 
   /* ── 경계 끌기 ── */
 
@@ -220,7 +223,8 @@ export default function Stage({ desk, named, held, root, onDrop, onHold, onFocus
             if (fits(desk, held, at)) onDrop(at);
           }}
         >
-          {mark && <div className={s.dropHint} style={mark}><span>{WORDS[spot!.side]}</span></div>}
+          {mark && beside && <div className={clsx(s.dropHint, s.beside)} style={{ ...mark, left: spot!.side === 'right' ? mark.left - mark.width : mark.left + mark.width }}><span>{besideName}</span></div>}
+          {mark && <div className={s.dropHint} data-to={spot!.side} style={mark}><span>{WORDS[spot!.side]}</span></div>}
         </div>
       )}
     </div>
