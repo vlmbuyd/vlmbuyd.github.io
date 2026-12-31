@@ -28,6 +28,14 @@ function sheetOf(src: string) {
   return ((h >>> 0) % SHEETS) + 1;
 }
 
+/**
+ * 카드와 글 머리에 낙서 대신 놓을 썸네일 사진. 어느 화면이든 여기서 정합니다.
+ * 벨로그에서 옮겨 온 개발 글의 표지(velogThumbnail)는 본문 첫머리에 두므로 썸네일로 세지 않습니다.
+ */
+export function thumbPhoto(d: { category: string; photo?: string; velogThumbnail?: string }) {
+  return d.category === 'journal' || d.category === 'review' || d.photo !== d.velogThumbnail ? d.photo : undefined;
+}
+
 export function journalPhotoStyle(src: string) {
   const photo = photos[src];
   const sheet = photo?.sheet ?? sheetOf(src);

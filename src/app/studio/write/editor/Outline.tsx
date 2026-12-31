@@ -30,6 +30,7 @@ export default function Outline({ editor, quiet }: { editor: Editor; /** 휴대�
     if (!el || !count) return;
     const body = editor.view.dom;
     const pane = paneOf(el);
+    const page = el.parentElement;
     let raf = 0;
     const measure = () => {
       raf = 0;
@@ -40,10 +41,13 @@ export default function Outline({ editor, quiet }: { editor: Editor; /** 휴대�
       const room = Math.min(el.getBoundingClientRect().right, frame.inner) - right;
       const middle = frame.top + height / 2;
       const half = Math.min(height - 160, count * 30 + 50) / 2;
-      const crowded = [...body.querySelectorAll('img, table, pre')].some((x) => {
+      const meets = (x: Element) => {
         const r = x.getBoundingClientRect();
         return r.right > right + 12 && r.bottom > middle - half && r.top < middle + half;
-      });
+      };
+      const crowded = [...body.querySelectorAll('img, table, pre')].some(meets);
+      // 글 머리의 썸네일 사진이 지나갈 때까지는 사진 위에 겹치지 않게 비켜 있습니다.
+      const head = [...(page?.querySelectorAll('[data-head-photo]') ?? [])].some(meets);
       // 화면 위쪽 3분의 1을 지난 마지막 제목이 지금 쓰는 자리입니다. 끝까지 내리면 보이는 마지막 제목입니다.
       const box = pane ?? document.documentElement;
       const ended = box.scrollTop > 0 && box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
@@ -55,7 +59,7 @@ export default function Outline({ editor, quiet }: { editor: Editor; /** 휴대�
         if (r.top > line) break;
         at = slug;
       }
-      const next = { at: aim.current || at, show: room >= LIST && !crowded ? 'list' as const : room >= TICKS ? 'ticks' as const : 'none' as const, height: Math.round(height), width: Math.min(220, Math.round(room - 32)) };
+      const next = { at: aim.current || at, show: head ? 'none' as const : room >= LIST && !crowded ? 'list' as const : room >= TICKS ? 'ticks' as const : 'none' as const, height: Math.round(height), width: Math.min(220, Math.round(room - 32)) };
       setView((old) => (Object.keys(next) as (keyof typeof next)[]).every((k) => old[k] === next[k]) ? old : next);
     };
     const soon = () => { raf ||= requestAnimationFrame(measure); };
@@ -70,6 +74,7 @@ export default function Outline({ editor, quiet }: { editor: Editor; /** 휴대�
     const sizes = new ResizeObserver(soon);
     sizes.observe(el);
     sizes.observe(body);
+    if (page) sizes.observe(page);
     soon();
     return () => {
       abort.abort();

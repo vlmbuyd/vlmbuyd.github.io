@@ -4,6 +4,7 @@ import type { Node as PMNode } from '@tiptap/pm/model';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import { closeHistory } from '@tiptap/pm/history';
 import { applyPhotoLayout, type PhotoOptions } from '@/lib/photoLayout';
+import { keptId } from '../lib/images';
 import { imageURL } from '../lib/store';
 import { photoParagraphs, removeFromRow } from './photoRows';
 import { deleteUnits } from './pick';
@@ -164,6 +165,9 @@ export const BlogImage = Image.extend({
           });
         } else {
           img.src = next;
+          // 막 발행한 사진은 사이트에 올라가기 전이라, 받지 못하면 이 기기에 있는 원본을 보여 줍니다.
+          const id = keptId(next);
+          img.onerror = id ? () => { img.onerror = null; void imageURL(id).then(url => { if (url && src === next) img.src = url; }); } : null;
         }
       };
       set(node);

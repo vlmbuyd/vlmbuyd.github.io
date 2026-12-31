@@ -5,14 +5,14 @@ import PostCard from '@/components/PostCard';
 import type { Art } from '@/lib/art';
 import { cardTags } from '@/lib/cardTags';
 import { CATEGORY_META } from '@/data/site';
-import { readFields } from '../lib/fields';
+import { metaPhoto, readFields } from '../lib/fields';
 import { reviewForPost, type Meta } from '../lib/frontmatter';
 import { useReviewPhoto } from './ReviewFields';
 import s from './info.module.css';
 
 export default function CardPreview({ meta, slug, art, compact }: { meta: Meta; slug: string; art: Art; compact?: boolean }) {
   const { alsoIn } = readFields(meta.extra);
-  const photo = useReviewPhoto(meta.photo);
+  const photo = useReviewPhoto(metaPhoto(meta));
   const alsoPhoto = useReviewPhoto(alsoIn?.photo);
   const title = meta.title || '제목 없음';
   const card = {

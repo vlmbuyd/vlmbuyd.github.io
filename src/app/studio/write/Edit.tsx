@@ -57,6 +57,7 @@ import { lookAtPictures } from './lib/pictures';
 import type { WorkbenchResult } from './editor/Workbench';
 import Settings from './editor/Settings';
 import Preview, { minutesOf } from './editor/Preview';
+import { useThumbDrop } from './editor/ThumbPhoto';
 import ReviewFields, { useReviewPhoto } from './editor/ReviewFields';
 import Sheet from './editor/Sheet';
 import ShortcutHelp from './editor/ShortcutHelp';
@@ -78,6 +79,7 @@ import { docToMarkdown, looksLikeMarkdown, markdownToDoc, restoreEditorDoc } fro
 import { checkFrontMatter, joinPost, nowISO, readMeta, reviewForPost, reviewLabel, splitPost, writeMeta, type Meta } from './lib/frontmatter';
 import { joinOpen, type OpenPage } from './lib/openPages';
 import { addSnapshot, deleteDraft, DRAFTS_CHANGED, getDraft, listSnapshots, newId, putDraft, type Draft, type Snapshot } from './lib/store';
+import { metaPhoto } from './lib/fields';
 import { draftImageIds, storeImage } from './lib/images';
 import { ConflictError, fetchPost, publish, saveRepoDraft } from './lib/publish';
 import { liveAfterEdit, waitForLive } from '@/lib/waitForLive';
@@ -922,8 +924,7 @@ export default function Edit({
     if (review) list.push({ id: 'work', label: '작품 정보', tip: meta.review?.title.trim() ? `${meta.review.title}${meta.review.rating != null ? `, ${meta.review.rating}점` : ''}` : meta.review ? '작품 제목을 비워 두면 글 제목이 대신 보여요.' : '작품의 종류와 제목을 정해 주세요.', ok: !!meta.review?.title.trim(), need: isNew && !meta.review, fix: info() });
     list.push({ id: 'desc', label: review ? '한 줄 감상' : '한 줄 설명', tip: meta.description.trim() || '목록 카드와 검색 결과에서 제목 아래에 보여요.', ok: !!meta.description.trim(), fix: { label: '쓰기', run: to('desc-input') } });
     list.push({ id: 'tags', label: '태그 두 개', tip: meta.tags.length ? `${meta.tags.map((t) => '#' + t).join(' ')}. 앞의 두 개가 카드에 보여요.` : '앞의 두 개가 카드에 보여요. 무엇에 관한 글인지 알 수 있는 말로 적어요.', ok: meta.tags.length >= 2, fix: { label: '쓰기', run: () => (setPanel(null), setTimeout(() => root.current?.querySelector<HTMLElement>('#tag-input')?.focus(), 80)) } });
-    if (review || category === 'journal') list.push({ id: 'photo', label: '대표 사진', tip: meta.photo ? '카드와 글 머리에 보여요.' : '없으면 카드와 글 머리에 낙서가 보여요.', ok: !!meta.photo, fix: info('고르기') });
-    list.push({ id: 'thumb', label: '썸네일 낙서', tip: meta.motif ? '아래 카드에서 확인해 보세요.' : '고르지 않으면 태그에 맞춰 저절로 정해져요.', ok: !!meta.motif, fix: { label: meta.motif ? '바꾸기' : '고르기', run: () => goPanel('thumb', 'publish') } });
+    list.push({ id: 'thumb', label: '썸네일', tip: metaPhoto(meta) ? '올린 사진이 카드와 글 머리에 보여요.' : meta.motif ? '고른 낙서가 카드와 글 머리에 보여요.' : '사진을 올리거나 낙서를 고를 수 있어요. 그대로 두면 태그에 맞는 낙서가 보여요.', ok: !!(metaPhoto(meta) || meta.motif), fix: { label: metaPhoto(meta) || meta.motif ? '바꾸기' : '고르기', run: () => goPanel('thumb', 'publish') } });
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meta, slug, owner.status, panel, unplaced]);
@@ -1414,8 +1415,12 @@ export default function Edit({
   });
   const laid = desktop && !unplaced;
   const isReview = meta.category === 'review';
-  // 발행된 화면처럼 회고와 감상평만 머리에 사진을 놓습니다.
-  const photo = useReviewPhoto(isReview || meta.category === 'journal' ? meta.photo : undefined);
+  const photo = useReviewPhoto(metaPhoto(meta));
+  const setThumbPhoto = (src?: string) => {
+    setMeta({ photo: src });
+    flash(src ? '썸네일 사진을 정했어요. 발행할 때 글과 함께 올라가요' : '사진을 뺐어요. 썸네일에는 낙서가 보여요');
+  };
+  const thumbDrop = useThumbDrop(draft.current.id, setThumbPhoto, flash);
   const categoryField = (
     <Choice
       id="post-category"
@@ -1542,15 +1547,16 @@ export default function Edit({
             <div className={post.title}>{titleField}</div>
             <div className={clsx(post.desc, 'muted')}>{descField}</div>
           </div>
-          <button type="button" className={s.laidArt} onClick={() => goPanel('thumb')} title="썸네일 고치기" aria-label="썸네일 고치기">
+          <button type="button" className={s.laidArt} onClick={() => goPanel('thumb')} title="사진을 끌어다 놓아도 돼요" aria-label="썸네일 바꾸기" {...thumbDrop.drop}>
             {photo ? (
-              <span className={post.photo} style={journalPhotoStyle(photo)}>
+              <span className={post.photo} style={journalPhotoStyle(photo)} data-head-photo="">
                 <span className={post.tape} aria-hidden="true" />
                 <img src={photo} alt="" />
               </span>
             ) : (
               <span className={post.bareArt}><Thumbnail art={art} shape="wide" bare /></span>
             )}
+            <span className={s.artLabel}>{thumbDrop.busy ? '불러오는 중' : '썸네일 바꾸기'}</span>
           </button>
         </header>
       )}
@@ -1733,6 +1739,10 @@ export default function Edit({
                 </>
               )}
               {tagField}
+              <button type="button" id="editor-thumb" className={s.thumbTile} onClick={() => goPanel('thumb')} title="썸네일. 사진을 끌어다 놓아도 돼요" aria-label="썸네일 바꾸기" {...thumbDrop.drop}>
+                {photo ? <img src={photo} alt="" style={journalPhotoStyle(photo)} /> : !unplaced && <Thumbnail art={art} boil="none" />}
+                <span>{thumbDrop.busy ? '불러오는 중' : '썸네일'}</span>
+              </button>
             </div>
             {meta.category === 'review' && !unplaced && reviewField}
             {titleField}
@@ -1914,6 +1924,10 @@ export default function Edit({
           slug={slug}
           body={() => (editorRef.current ? docToMarkdown(editorRef.current.getJSON()) : initial.body)}
           own={draft.current.doodle}
+          art={art}
+          draftId={draft.current.id}
+          onPhoto={(photo) => setMeta({ photo })}
+          onError={flash}
           onClose={leavePanel}
           onPick={(d, entry) => {
             draft.current = { ...draft.current, doodle: { name: d.name, entry } };

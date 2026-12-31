@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { REVIEW_KIND_LABEL } from '@/data/site';
-import { DRAFT_IMAGE, storeImage } from '../lib/images';
+import { DRAFT_IMAGE, keptId, storeImage } from '../lib/images';
 import { imageURL } from '../lib/store';
 import type { Meta, Review } from '../lib/frontmatter';
 import Choice from './Choice';
@@ -12,14 +12,17 @@ const kinds = (Object.keys(REVIEW_KIND_LABEL) as Review['kind'][]).map(value => 
 
 export function useReviewPhoto(value?: string) {
   const [resolved, setResolved] = useState<{ id: string; url?: string }>();
-  const id = value?.startsWith(DRAFT_IMAGE) ? value.slice(DRAFT_IMAGE.length) : '';
+  // 막 발행한 사진은 사이트에 올라가기 전이라, 이 기기에 있는 원본을 먼저 찾습니다.
+  const id = keptId(value);
   useEffect(() => {
     if (!id) return;
     let current = true;
-    imageURL(id).then(url => { if (current) setResolved({ id, url }); }).catch(() => {});
+    imageURL(id).catch(() => undefined).then(url => { if (current) setResolved({ id, url }); });
     return () => { current = false; };
   }, [id]);
-  return !id ? value : resolved?.id === id ? resolved.url : undefined;
+  if (!id) return value;
+  if (resolved?.id !== id) return undefined;
+  return resolved.url ?? (value!.startsWith(DRAFT_IMAGE) ? undefined : value);
 }
 
 type Props = {

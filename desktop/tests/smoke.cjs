@@ -764,10 +764,33 @@ app.once('browser-window-created', (_, win) => {
 
       await click('#editor-more');
       await click('#editor-thumbnail');
+      await click('#thumb-doodle');
       await sees('Claude로 그려요');
+      // 썸네일로 사진을 올리면 창의 카드와 글 머리에 바로 보이고, 빼면 낙서로 돌아옵니다.
+      await click('#thumb-photo');
+      await js(`(async () => {
+        const c = Object.assign(document.createElement('canvas'), { width: 900, height: 600 });
+        const g = c.getContext('2d'); g.fillStyle = '#c96f4a'; g.fillRect(0, 0, 900, 600);
+        const d = new DataTransfer(); d.items.add(new File([await new Promise((ok) => c.toBlob(ok))], 'thumb.png', { type: 'image/png' }));
+        document.getElementById('thumb-upload').dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, cancelable: true }));
+      })()`);
+      const thumbIn = (at) => `[...document.querySelectorAll('${at} img')].some((i) => i.src.startsWith('blob:') && i.naturalWidth === 900 && i.getBoundingClientRect().width > 60)`;
+      await wait(thumbIn('[data-card-preview]'));
+      await wait(thumbIn('button[aria-label="썸네일 바꾸기"]'));
       wc.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
       wc.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
       await wait(`!document.querySelector('[role="dialog"]')`);
+      await shot('thumb-photo');
+      await click('#editor-preview');
+      await wait(thumbIn('[aria-label="미리보기"] header'));
+      await click('#editor-preview');
+      await click('button[aria-label="썸네일 바꾸기"]');
+      await click('#thumb-remove');
+      await wait(`!document.querySelector('[data-card-preview] img')`);
+      wc.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+      wc.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+      await wait(`!document.querySelector('[role="dialog"]')`);
+      step('썸네일 사진 올리기와 빼기');
 
       command('search');
       await wait(`document.getElementById('quick-open')`);

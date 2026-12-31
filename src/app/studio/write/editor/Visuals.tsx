@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { SKETCH_KINDS, hasErrors, sketchBlockHtml, thumbnailSvg, toEntry, type DoodleDraft, type DoodleEntry, type Issue, type SketchKind, type SketchSpec } from '@/lib/visuals';
 import { DOODLES } from '@/lib/doodles';
-import { artFor } from '@/lib/art';
+import { artFor, type Art } from '@/lib/art';
 import { desktop } from '@/lib/desktop';
 import { josa, useAIName } from '../lib/ai';
 import { ReviseError, API_KEY, readSetting } from '../lib/revise';
@@ -16,6 +16,8 @@ import Setup from './Setup';
 import { checkSketchReply, checkThumbnailReply, drawSketch, drawThumbnail, fixRequest, sketchRequest, thumbnailRequest } from '../lib/visualsAI';
 import Workbench, { type WorkbenchResult } from './Workbench';
 import type { Meta } from '../lib/frontmatter';
+import CardPreview from './CardPreview';
+import ThumbPhoto from './ThumbPhoto';
 import Sheet from './Sheet';
 import s from '../write.module.css';
 
@@ -85,9 +87,17 @@ export function ThumbSheet({
   slug,
   body,
   own,
+  art,
+  draftId,
+  onPhoto,
+  onError,
   onPick,
   onClose,
 }: {
+  art: Art;
+  draftId: string;
+  onPhoto: (src?: string) => void;
+  onError: (message: string) => void;
   meta: Meta;
   slug: string;
   body: () => string;
@@ -96,6 +106,9 @@ export function ThumbSheet({
   onClose: () => void;
 }) {
   const name = useAIName();
+  // 회고와 감상 글은 사진을 올리는 일이 많아 사진 쪽을 먼저 엽니다.
+  const [tab, setTab] = useState<'photo' | 'doodle'>(meta.photo || ((meta.category === 'journal' || meta.category === 'review') && !meta.motif) ? 'photo' : 'doodle');
+  const [text] = useState(body);
   const [hint, setHint] = useState('');
   const [phase, setPhase] = useState<Phase<DoodleDraft & { strokes: DoodleEntry['strokes'] }>>({ kind: 'idle' });
   const abort = useRef<AbortController | null>(null);
@@ -140,9 +153,28 @@ export function ThumbSheet({
   const busy = phase.kind === 'busy';
   return (
     <Sheet title="썸네일" onClose={() => (abort.current?.abort(), onClose())}>
+      <div className={clsx(s.previewTabs, s.thumbTabs)} role="group" aria-label="썸네일 종류">
+        {([['photo', '사진 올리기'], ['doodle', '낙서 그리기']] as const).map(([id, label]) => (
+          <button key={id} type="button" id={`thumb-${id}`} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>
+        ))}
+      </div>
+      {tab === 'photo' ? (
+        <div className={s.visual}>
+          <ThumbPhoto value={meta.photo} draftId={draftId} body={text} onChange={onPhoto} onError={onError} />
+          <section>
+            <h3 className={s.visualHead}>{meta.photo ? '목록에는 이렇게 보여요' : '지금은 낙서가 보여요'}</h3>
+            <CardPreview meta={meta} slug={slug} art={art} compact />
+          </section>
+        </div>
+      ) : (
       <div className={s.visual}>
+        {meta.photo && (
+          <p className={s.hint}>
+            지금은 올린 사진이 썸네일로 보여요. <button type="button" className={s.linkBtn} onClick={() => onPhoto(undefined)}>사진 빼고 낙서 쓰기</button>
+          </p>
+        )}
         <section>
-          <h3 className={s.visualHead}>{now.chosen ? '지금 썸네일' : '지금은 태그로 고른 기본 낙서예요'}</h3>
+          <h3 className={s.visualHead}>{meta.photo ? '이 글의 낙서' : now.chosen ? '지금 썸네일' : '지금은 태그로 고른 기본 낙서예요'}</h3>
           <div className={s.thumbPair}>
             <div className={s.thumbCard} dangerouslySetInnerHTML={{ __html: thumbHtml(meta, slug, now.strokes, 'card') }} />
           </div>
@@ -202,8 +234,8 @@ export function ThumbSheet({
             </details>
           </>
         )}
-        {(meta.category === 'journal' || meta.category === 'review') && meta.photo && <p className={s.hint}>일기와 감상 글은 대표 사진이 있으면 목록에서 사진이 먼저 보여요.</p>}
       </div>
+      )}
     </Sheet>
   );
 }

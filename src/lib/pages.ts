@@ -1,3 +1,4 @@
+import { thumbPhoto } from './journalPhoto';
 import 'server-only';
 /**
  * 글에서 링크로 걸 수 있는 내 블로그의 페이지 목록.
@@ -34,7 +35,7 @@ export function pages(): Page[] {
         'post',
         p.id,
         { href: `/posts/${p.id}/`, label: CATEGORY_META[p.data.category].label, title: p.data.title, description: p.data.description ?? '', date: day(p.data.date) },
-        { art: postArt(p), logo: p.data.logo, photo: p.data.category === 'journal' || p.data.category === 'review' ? p.data.photo : undefined },
+        { art: postArt(p), logo: p.data.logo, photo: thumbPhoto(p.data) },
       ),
     ),
     ...mapList().map((m) => {

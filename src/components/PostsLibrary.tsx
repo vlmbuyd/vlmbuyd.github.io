@@ -37,9 +37,9 @@ const SECTIONS: PostSection[] = ['article', 'journal'];
 const viewLabel = (view: View) => (view === 'all' ? '전체' : CATEGORY_META[view].label);
 const sectionLabel = (post: PostSummary) => CATEGORY_META[post.category as PostSection]?.label ?? '글';
 
-/** 사진이 있는 회고와 감상평은 찢어 낸 인화지처럼, 나머지는 글의 낙서 썸네일을 씁니다. */
+/** 사진을 올린 글은 찢어 낸 인화지처럼, 나머지는 글의 낙서 썸네일을 씁니다. */
 function Media({ post, className }: { post: PostSummary; className?: string }) {
-  const photo = (post.category === 'journal' || post.category === 'review') && post.photo;
+  const { photo } = post;
   return (
     <span className={clsx(s.media, photo && s.mediaPhoto, className)} data-card-part="art" aria-hidden="true">
       {photo ? (
@@ -374,7 +374,7 @@ function Feed({ id, items, label, kindOf, end, staged }: { staged: boolean; id: 
                   kind={kindOf(post)}
                   date={post.date}
                   art={post.art}
-                  photo={post.category === 'journal' ? post.photo : undefined}
+                  photo={post.photo}
                   tags={post.cardTags}
                   size={wide ? 'wide' : 'small'}
                   tone="plain"

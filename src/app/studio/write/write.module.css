@@ -470,6 +470,69 @@
   background: none;
   cursor: pointer;
 }
+.laidArt {
+  position: relative;
+}
+/* 썸네일을 바꿀 수 있다는 말은 손을 올리거나 사진을 끌고 왔을 때만 보입니다. */
+.artLabel {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  translate: -50% 0;
+  padding: 6px 12px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  color: var(--text);
+  font-size: 13.5px;
+  opacity: 0;
+  transition: opacity var(--t-fast) var(--ease);
+}
+.laidArt:is(:hover, :focus-visible, [data-over]) .artLabel {
+  opacity: 1;
+}
+:is(.laidArt, .thumbTile)[data-over] {
+  outline: 2px dashed var(--accent);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+/* 넓은 머리 그림이 없는 화면에서 지금 썸네일을 작게 보여 줍니다. */
+.thumbTile {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.thumbTile:hover {
+  color: var(--text);
+}
+.thumbTile > :is(img, div) {
+  order: 1;
+  width: 92px;
+  aspect-ratio: 16 / 11;
+  border-radius: 8px;
+  object-fit: cover;
+  object-position: var(--photo-focus, center);
+  overflow: hidden;
+}
+.thumbTile > span:only-child {
+  padding: 5px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 999px;
+}
+@media (max-width: 600px) {
+  .thumbTile > span:not(:only-child) {
+    display: none;
+  }
+}
+.previewTabs.thumbTabs {
+  padding: 0 0 16px;
+}
 .laid .laidMeta {
   top: calc(var(--bar-h) + 32px);
 }
@@ -495,7 +558,22 @@
     grid-template-columns: 1fr;
   }
   .laid .laidHead .laidArt {
+    order: -1;
+    width: 150px;
+  }
+  .laidHead .laidArt [class] {
+    --photo-width: 150px;
+  }
+  .laidHead .laidArt > span:has(> img) {
+    padding: 5px 5px 14px;
+  }
+  .laidHead .laidArt > span > span[aria-hidden]:first-child {
     display: none;
+  }
+  .laidHead .artLabel {
+    bottom: 4px;
+    font-size: 12px;
+    white-space: nowrap;
   }
   .laid .laidBody {
     grid-template-columns: minmax(0, 1fr);

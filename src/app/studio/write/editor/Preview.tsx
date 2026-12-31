@@ -11,7 +11,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import Thumbnail from '@/components/Thumbnail';
 import type { Art } from '@/lib/art';
 import { journalPhotoStyle } from '@/lib/journalPhoto';
-import { readFields } from '../lib/fields';
+import { metaPhoto, readFields } from '../lib/fields';
 import CardPreview from './CardPreview';
 import clsx from 'clsx';
 import DOMPurify from 'dompurify';
@@ -120,7 +120,7 @@ export default function Preview({ meta, body, slug, art, series, place, box }: P
 
   const date = meta.date ? new Date(meta.date) : new Date();
   const isReview = meta.category === 'review';
-  const photo = useReviewPhoto(isReview || meta.category === 'journal' ? meta.photo : undefined);
+  const photo = useReviewPhoto(metaPhoto(meta));
   const { keywords } = readFields(meta.extra);
   return (
     <article className={s.preview} aria-label="미리보기" data-kept={place.current?.progress ? (ready || error || tab === 'card' ? 'here' : 'wait') : undefined}>

@@ -4,7 +4,8 @@
  */
 import { load } from 'js-yaml';
 import { CATEGORIES, type Category } from '@/lib/schema';
-import { entries } from './frontmatter';
+import { thumbPhoto } from '@/lib/journalPhoto';
+import { entries, type Meta } from './frontmatter';
 
 const q = (s: string) => JSON.stringify(s);
 const valueOf = (extra: string, key: string): unknown => {
@@ -33,6 +34,9 @@ export function readFields(extra: string): { keywords: string[]; alsoIn?: AlsoIn
     alsoIn: also && CATEGORIES.includes(also.category as Category) ? { category: also.category as Category, photo: also.photo ? String(also.photo) : undefined } : undefined,
   };
 }
+
+/** 카드와 글 머리에 보이는 썸네일 사진. 발행한 글과 같은 규칙으로 정합니다. */
+export const metaPhoto = (meta: Meta) => thumbPhoto({ ...meta, velogThumbnail: valueOf(meta.extra, 'velogThumbnail') as string | undefined });
 
 export function withKeywords(extra: string, words: string[]) {
   const list = [...new Set(words.map((w) => w.replace(/^#/, '').trim()).filter(Boolean))];

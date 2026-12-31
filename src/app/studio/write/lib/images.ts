@@ -8,6 +8,9 @@ const MAX = 1600;
 
 export const DRAFT_IMAGE = 'draft-image:';
 
+/** 이 기기에 담아 둔 그림이면 그 id. 발행한 뒤에는 주소(/images/글/id.webp)에 같은 id 가 남아 있습니다. */
+export const keptId = (src = '') => src.startsWith(DRAFT_IMAGE) ? src.slice(DRAFT_IMAGE.length) : /^\/images\/[^/]+\/([0-9a-f]{12})\.\w+$/.exec(src)?.[1] ?? '';
+
 export async function decode(file: Blob) {
   if ('createImageBitmap' in window) {
     try {

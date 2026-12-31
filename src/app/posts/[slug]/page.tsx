@@ -31,7 +31,7 @@ import { chapterNumber, sharedChapter } from '@/lib/shelf';
 import { POST_VIDEOS } from '@/data/post-videos';
 import { vars } from '@/lib/css';
 import { formatDate } from '@/lib/format';
-import { journalPhotoStyle } from '@/lib/journalPhoto';
+import { journalPhotoStyle, thumbPhoto } from '@/lib/journalPhoto';
 import ReviewHead from './ReviewHead';
 import s from './post.module.css';
 
@@ -64,7 +64,7 @@ const preloadHead = (src?: string) => src?.startsWith('/') && preload(src, { as:
 export default async function PostPage({ params }: Params) {
   const post = getPost((await params).slug);
   if (!post) notFound();
-  const { title, description, date, category, tags, review, spoiler, source, photo, velogThumbnail, logo } = post.data;
+  const { title, description, date, category, tags, review, spoiler, source, velogThumbnail, logo } = post.data;
   const resolve = makeLinkResolver();
   // 벨로그처럼 문단 안의 한 줄 개행도 줄바꿈으로 보여 줍니다. 글쓴이가 엔터 한 번으로 나눈 줄이 한 줄로 붙지 않게 하려는 것입니다.
   const { html: drawn, headings } = await renderMarkdown(post.body, { breaks: true, parts: isNote(post), resolveLink: (href) => resolve(href).href ?? href });
@@ -81,8 +81,8 @@ export default async function PostPage({ params }: Params) {
   const woowa = tags.some((t) => /우아한테크코스|우테코/.test(t));
   const firstLine = post.body.split('\n').find((l) => l.trim()) ?? '';
   const opensWithImage = /^(>\s*)?(!\[|<img|<p[^>]*>\s*<img)/.test(firstLine.trim());
-  // 머리에는 목록 카드와 같은 그림을 바탕 없이 둡니다. 사진은 목록에서도 사진을 쓰는 회고에만 붙입니다.
-  const headPhoto = category === 'journal' || category === 'review' ? photo : undefined;
+  // 머리에는 목록 카드와 같은 그림을 바탕 없이 둡니다. 사진을 올린 글은 카드처럼 사진을 붙입니다.
+  const headPhoto = thumbPhoto(post.data);
   const cover = velogThumbnail && !opensWithImage && velogThumbnail !== headPhoto ? velogThumbnail : undefined;
 
   preloadHead(headPhoto ?? cover);

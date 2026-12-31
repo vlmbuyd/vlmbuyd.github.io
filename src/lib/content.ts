@@ -2,6 +2,7 @@
  * content 폴더의 마크다운을 읽어 오는 곳. 빌드할 때 서버에서만 실행됩니다.
  * 파일 이름(확장자 제외)이 곧 주소입니다. 이름이 _ 로 시작하는 파일은 건너뜁니다.
  */
+import { thumbPhoto } from './journalPhoto';
 import { cardTags } from './cardTags';
 import 'server-only';
 import fs from 'node:fs';
@@ -270,7 +271,7 @@ export function toSummary(post: Post): PostSummary {
     cardTags: cardTags(d.tags, d.title),
     art: postArt(post),
     logo: d.logo,
-    photo: d.photo,
+    photo: thumbPhoto(d),
     review: d.review,
     episode: episodeOf(post),
     order: episodeOf(post) ? d.seriesOrder : undefined,

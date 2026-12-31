@@ -100,14 +100,14 @@ export default function InfoSheet({ meta, draftId, art, place, published, unplac
           </Row>
         )}
 
-        {(category === 'journal' || (meta.photo && category !== 'review')) && !unplaced && (
-          <Row label="대표 사진" hint="목록 카드와 글 머리에 낙서 대신 보여요. 없으면 낙서가 나와요.">
+        {category !== 'review' && !unplaced && (
+          <Row label="썸네일 사진" hint="목록 카드와 글 머리에 낙서 대신 보여요. 없으면 낙서가 나와요.">
             <PhotoPick id="info-photo" label="사진" value={meta.photo} draftId={draftId} onChange={(photo) => onChange({ photo })} onError={onError} />
           </Row>
         )}
 
         {!unplaced && (
-          <Row label="썸네일 낙서와 색" hint={meta.photo && (category === 'journal' || category === 'review') ? '카드에는 대표 사진이 보이고, 책꽂이의 쪽지에는 이 낙서가 보여요.' : '목록 카드와 글 머리에 보이는 그림이에요. 고르지 않으면 태그에 맞춰 정해져요.'}>
+          <Row label="썸네일 낙서와 색" hint={meta.photo ? '카드에는 올린 사진이 보이고, 책꽂이의 쪽지에는 이 낙서가 보여요.' : '목록 카드와 글 머리에 보이는 그림이에요. 고르지 않으면 태그에 맞춰 정해져요.'}>
             <span className={s.thumb}><Thumbnail art={art} boil="none" /></span>
             <button type="button" id="info-thumb" onClick={onThumb}>낙서 바꾸기</button>
             <span className={s.colors} role="group" aria-label="썸네일 색">

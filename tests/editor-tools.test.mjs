@@ -124,3 +124,16 @@ test('링크 카드는 블로그가 그릴 수 있는 인용 상자다', async (
   const { html } = await renderMarkdown(md);
   assert.match(html, /<blockquote[\s\S]*<img src="\/images\/x\.webp"[\s\S]*href="https:\/\/a\.com\/\?a=1&(?:amp;|#x26;)b=2"[\s\S]*제목 \[1\] &lt;b&gt;[\s\S]*설명 \*별\*/);
 });
+
+test('올린 썸네일 사진은 분류와 상관없이 쓰고, 벨로그 표지는 썸네일로 세지 않는다', async () => {
+  const { thumbPhoto } = await import('../src/lib/journalPhoto.ts');
+  const { keptId } = await import('../src/app/studio/write/lib/images.ts');
+  for (const category of ['article', 'study', 'journal', 'review']) assert.equal(thumbPhoto({ category, photo: '/images/a/b.webp' }), '/images/a/b.webp');
+  assert.equal(thumbPhoto({ category: 'article', photo: '/velog/a.webp', velogThumbnail: '/velog/a.webp' }), undefined);
+  assert.equal(thumbPhoto({ category: 'journal', photo: '/velog/a.webp', velogThumbnail: '/velog/a.webp' }), '/velog/a.webp');
+  assert.equal(thumbPhoto({ category: 'article' }), undefined);
+  assert.equal(keptId('draft-image:123abc456def'), '123abc456def');
+  assert.equal(keptId('/images/첫-글/123abc456def.webp'), '123abc456def');
+  assert.equal(keptId('/photos/exam.webp'), '');
+  assert.equal(keptId(), '');
+});
