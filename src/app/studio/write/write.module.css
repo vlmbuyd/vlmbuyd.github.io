@@ -2107,6 +2107,16 @@
     max-width: min(100% - 40px, var(--wrap-text));
   }
 }
+/* 좁은 칸의 미리보기는 좁은 화면의 글처럼 정보 칸을 위로 올려, 본문과 사진의 폭을 편집기와 맞춥니다. */
+@container pane (max-width: 860px) {
+  .preview .previewBody {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .preview .previewBody > aside {
+    position: static;
+  }
+}
 @container pane (max-width: 640px) {
   .bar,
   .barRight {

@@ -157,3 +157,12 @@ test('같은 높이의 사진 중 캐러셀에서 보고 있던 장만 편집기
     assert.equal(takeEditPosition('post.md'), undefined);
   }
 });
+
+test('목록 안에서 줄을 나눠 놓은 사진은 글 화면에서도 나란히 붙지 않는다', async () => {
+  const photo = (src) => ({ type: 'paragraph', content: [{ type: 'image', attrs: { src, alt: '' } }] });
+  const text = { type: 'paragraph', content: [{ type: 'text', text: '하나' }] };
+  const md = docToMarkdown({ type: 'doc', content: [{ type: 'bulletList', content: [{ type: 'listItem', content: [text, photo('/a.png'), photo('/b.png')] }] }] });
+  assert.equal(md, '- 하나\n  ![](/a.png)\n\n  ![](/b.png)\n');
+  assert.doesNotMatch(await html(md), /img-row/);
+  assert.equal(docToMarkdown(markdownToDoc(md)).match(/\n\n  !/g).length, 1);
+});

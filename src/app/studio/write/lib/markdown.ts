@@ -540,6 +540,8 @@ export function inlineToMarkdown(nodes: JSONContent[] | undefined, opts: InlineO
 
 const indent = (text: string, pad: string) => text.replace(/\n(?!\n|$)/g, '\n' + pad);
 
+const onlyPhotos = (md = '') => /^(?:!\[[^\]\n]*\]\([^)\n]*\)(?:<!--photo:[^>]*-->)?\s*)+$/.test(md);
+
 function list(node: JSONContent, marker: string) {
   // 목록 안의 인용은 다음 문단도 자신의 일부로 읽습니다. 상자가 있으면 블록 사이를 한 줄씩 띄웁니다.
   const hasBox = node.content?.some(item => item.content?.some((child, i, siblings) =>
@@ -553,7 +555,8 @@ function list(node: JSONContent, marker: string) {
     const check = item.attrs?.checked == null ? '' : item.attrs.checked ? '[x] ' : '[ ] ';
     const parts = (item.content ?? []).map((c) => block(c)).filter((x): x is string => x !== null);
     const firstEmpty = item.content?.[0]?.type === 'paragraph' && block(item.content[0]) === null;
-    const body = parts.join(tight ? '\n' : '\n\n');
+    // 줄을 나눠 놓은 사진은 빈 줄로 띄웁니다. 붙여 적으면 글 화면에서 한 줄에 나란히 놓입니다.
+    const body = !parts.length ? '' : parts.reduce((all, part, k) => all + (tight && !(onlyPhotos(parts[k - 1]) && onlyPhotos(part)) ? '\n' : '\n\n') + part);
     const pad = ' '.repeat(head.length + 1);
     if (!body) return head + (check ? ' ' + check.trimEnd() : '');
     if (firstEmpty && !check) return head + '\n' + pad + indent(body, pad);

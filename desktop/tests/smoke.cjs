@@ -581,7 +581,8 @@ app.once('browser-window-created', (_, win) => {
       assert.equal(asked.at(-1).pictures[0].type, 'image/jpeg');
       assert(asked.at(-1).pictures[0].bytes.length > 3000 && asked.at(-1).prompt.includes('TEST-COMPANY에서'));
       await wait(`document.querySelector('.ProseMirror .photo-frame img')?.naturalWidth === 900`);
-      assert(Math.abs((await shade(232, 60, 150, 14)) - name) > 8 && Math.abs((await shade(40, 40, 24, 24)) - face) > 8, '가릴 자리가 그대로입니다.');
+      // 새 그림을 받는 동안에는 예전 그림이 그대로 보입니다.
+      await until('가릴 자리가 바뀌기', async () => Math.abs((await shade(232, 60, 150, 14)) - name) > 8 && Math.abs((await shade(40, 40, 24, 24)) - face) > 8);
       assert(Math.abs((await shade(104, 160, 260, 20)) - rest) < 2, '가리지 않을 자리가 바뀌었습니다.');
       await js(`document.querySelector('[data-work]').scrollIntoView({ block: 'center' })`);
       await shot('picture-hidden');
@@ -712,6 +713,55 @@ app.once('browser-window-created', (_, win) => {
       step('찾아서 열기');
 
       await tools();
+
+      // 편집기에서 본 사진과 미리보기의 사진은 자리, 크기, 보이는 부분이 같아야 합니다.
+      await kind('개발 글');
+      await click('#template-clear');
+      await fill('title-input', 'TEST-PHOTOS');
+      await js(`(async () => {
+        const db = await new Promise((ok, no) => { const r = indexedDB.open('blog-writer', 1); r.onsuccess = () => ok(r.result); r.onerror = no; });
+        const id = { tall: 'aaaaaaaaaaa1', wide: 'aaaaaaaaaaa2' };
+        for (const [name, w, h] of [['tall', 900, 1600], ['wide', 1600, 900]]) {
+          const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+          c.getContext('2d').fillRect(0, 0, w, h);
+          const blob = await new Promise((ok) => c.toBlob(ok, 'image/webp'));
+          await new Promise((ok, no) => { const t = db.transaction('images', 'readwrite'); t.objectStore('images').put({ id: id[name], draftId: 'TEST', name, blob, width: w, height: h }); t.oncomplete = ok; t.onabort = no; });
+        }
+        const photo = (name, photo = null) => ({ type: 'image', attrs: { src: 'draft-image:' + id[name], alt: name, photo } });
+        const row = (...content) => ({ type: 'paragraph', content });
+        const text = { type: 'paragraph', content: [{ type: 'text', text: '사이 글' }] };
+        const film = { carousel: true };
+        document.querySelector('.ProseMirror').editor.commands.setContent({ type: 'doc', content: [
+          row(photo('tall')), text, row(photo('wide', { align: 'left' })), text, row(photo('tall'), photo('wide')), text,
+          row(photo('tall'), photo('wide')), row(photo('wide')), text, row(photo('tall', film), photo('wide', film)), text,
+          row(photo('wide', { width: 50, ratio: 16 / 9, crop: { x: 10, y: 10, width: 50, height: 80 } })), text,
+        ] });
+      })()`);
+      const photos = (root) => js(`(() => {
+        const root = document.querySelector(${JSON.stringify(root)}), style = getComputedStyle(root), left = root.getBoundingClientRect().left + parseFloat(style.paddingLeft);
+        return [...root.querySelectorAll('img:not(.ProseMirror-separator)')].map((img) => {
+          const a = img.getBoundingClientRect(), b = (img.closest('.photo-clip') ?? img).getBoundingClientRect();
+          return [b.left - left, b.width, b.height, a.width, a.height, img.naturalWidth && 100 * a.width / a.height / (img.naturalWidth / img.naturalHeight)].map(Math.round);
+        });
+      })()`);
+      const still = async (root) => {
+        let last = '';
+        await until('사진 자리 잡기', async () => {
+          const now = JSON.stringify(await photos(root));
+          const same = now === last && !now.includes(',0]') && JSON.parse(now).length === 10;
+          last = now;
+          return same;
+        });
+        return JSON.parse(last);
+      };
+      const inEditor = await still('.ProseMirror');
+      await click('#editor-preview');
+      await wait(`document.querySelectorAll('[aria-label="미리보기"] .prose img').length === 10`);
+      await js(`document.querySelectorAll('[aria-label="미리보기"] .prose img').forEach((img) => { img.loading = 'eager'; })`);
+      const inPreview = await still('[aria-label="미리보기"] .prose');
+      inEditor.forEach((a, i) => assert.ok(a.every((v, k) => Math.abs(v - inPreview[i][k]) <= 2), `${i + 1}번째 사진이 다릅니다: 편집기 ${a}, 미리보기 ${inPreview[i]}`));
+      await click('#editor-preview');
+      step('편집기와 미리보기의 사진이 같은 크기로 보이기');
 
       // 새 글을 올리면 내 페이지에서 나와 블로그 글의 제자리로 바로 들어갑니다.
       await kind('개발 글');

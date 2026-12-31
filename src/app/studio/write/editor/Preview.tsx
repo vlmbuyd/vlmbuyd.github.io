@@ -146,7 +146,7 @@ export default function Preview({ meta, body, slug, art, series }: { meta: Meta;
       <div className="wrap">
         <PluckLine tone="quiet" />
       </div>
-      <div className={clsx('wrap', post.body, isReview && post.solo)}>
+      <div className={clsx('wrap', post.body, s.previewBody, isReview && post.solo)}>
         {!isReview && (
           <aside className={post.meta}>
             <dl>

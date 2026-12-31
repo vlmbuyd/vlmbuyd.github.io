@@ -25,6 +25,7 @@ import Sidebar, { SCREENS, titleOf, type UpdateState } from './Sidebar';
 import QuickOpen, { type Entry } from './QuickOpen';
 import ImportSheet from './ImportSheet';
 import { toggleTheme } from '@/scripts/site';
+import { watchImages } from '@/scripts/images';
 import { sheetOpen } from './sheets';
 import SiteView, { pathOf } from './SiteView';
 import HomePage, { KINDS } from './HomePage';
@@ -93,6 +94,9 @@ export default function Workspace({ posts, repoDrafts = [], seriesNext = {}, pla
   }, []);
 
   /* ── 처음 켤 때 ── */
+
+  // 앱의 틀에는 SiteEffects 가 없습니다. 미리보기의 사진도 블로그처럼 실제 비율로 칸을 맞추게 여기서 켭니다.
+  useEffect(watchImages, []);
 
   useEffect(() => {
     const saved = read('desktop:theme');

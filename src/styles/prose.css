@@ -637,6 +637,10 @@
   min-width: 0;
   margin: 1.4em auto;
 }
+/* 폭을 정하지 않은 사진은 테두리도 사진만큼만 차지해야, 왼쪽이나 오른쪽으로 보냈을 때 편집기와 같은 자리에 놓입니다. */
+.prose .photo-frame:not([data-width], [data-crop], .img-row *) {
+  max-width: min(100%, 640px);
+}
 .prose .photo-frame[data-align='left'] {
   margin-inline-start: 0;
 }
