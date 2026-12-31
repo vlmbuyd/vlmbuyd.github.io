@@ -9,12 +9,15 @@ const FALLBACK = '/img-fallback.svg';
 
 /** 사진첩(.img-stack)과 캐러셀([data-film]) 속 그림은 받은 뒤 실제 비율을 적어 두어, 줄의 높이나 칸의 폭을 사진에 맞춥니다. */
 function ratio(img: HTMLImageElement) {
-  if (!img.naturalWidth || img.dataset.img === 'broken') return;
+  if (img.dataset.img === 'broken') return;
   if (img.closest('.img-stack, .img-row[data-film]')) {
     const item = img.closest<HTMLElement>('.photo-frame') ?? img;
-    item.style.setProperty('--ar', String(img.naturalWidth / img.naturalHeight));
+    const known = Number(img.style.getPropertyValue('--w')) / Number(img.style.getPropertyValue('--h'));
+    const value = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : known;
+    if (value > 0) item.style.setProperty('--ar', String(value));
     return;
   }
+  if (!img.naturalWidth) return;
   fitRow(img);
 }
 
@@ -42,7 +45,7 @@ let turn = 0;
 let near: IntersectionObserver | undefined;
 
 function mark(img: HTMLImageElement) {
-  if (img.complete) ratio(img);
+  ratio(img);
   if (img.dataset.img) return; // 멈춘 그림처럼 처음부터 done 을 달아 둔 그림에는 기다리는 화면을 깔지 않습니다
   if (img.complete) {
     if (img.naturalWidth === 0 && img.getAttribute('src')) fail(img);

@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 
 const ROOT = new URL('../public/', import.meta.url).pathname;
-const DIRS = ['photos', 'velog', 'archive'];
+const DIRS = ['photos', 'velog', 'archive', 'images'];
 const files = DIRS.flatMap((dir) =>
   readdirSync(join(ROOT, dir), { recursive: true })
     .map((f) => `/${dir}/${String(f).replaceAll('\\', '/')}`)
