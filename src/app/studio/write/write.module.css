@@ -2026,6 +2026,10 @@
 .preview {
   padding-top: 8px;
 }
+/* 읽던 자리에서 이어 볼 때는, 본문이 다 그려져 자리를 맞출 때까지 맨 위를 비치지 않습니다. */
+.preview[data-kept='wait'] {
+  visibility: hidden;
+}
 
 /* ── 좁은 화면 ── */
 
@@ -3676,6 +3680,14 @@
     --from: 0 10px;
     --small: 1;
     animation: come 340ms var(--ease) backwards;
+  }
+  /* 쓰기와 미리보기를 오갈 때는 보던 글이 제자리에 있도록 위아래로 움직이지 않고 옅게만 바뀝니다. */
+  :global(html[data-desktop]) :is(.preview[data-kept], [data-kept] :is(.head, .bodyWrap)) {
+    --from: 0 0;
+    animation-duration: 160ms;
+  }
+  :global(html[data-desktop]) .preview[data-kept='wait'] {
+    animation: none;
   }
   :global(html[data-desktop]) .writer :is(.bar, .handle) {
     transition: none;

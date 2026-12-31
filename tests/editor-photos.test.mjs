@@ -142,10 +142,11 @@ test('같은 높이의 사진 중 캐러셀에서 보고 있던 장만 편집기
   }
   // 앞뒤 장의 가장자리가 함께 보이고 같은 사진이 두 번 나오는 경우입니다.
   const root = {
+    closest: () => null,
     querySelectorAll: () => [new Photo('/a.jpg', -260), new Photo('/a.jpg', 120), new Photo('/b.jpg', 500)],
     getBoundingClientRect: () => ({ top: -100, height: 1500 }),
   };
-  const globals = { HTMLImageElement: Photo, document: { querySelector: () => root }, innerHeight: 800, scrollY: 100 };
+  const globals = { window: globalThis, HTMLImageElement: Photo, document: { querySelector: () => root, documentElement: { clientWidth: 600 } }, innerWidth: 600, innerHeight: 800, scrollY: 100 };
   Object.assign(globalThis, globals);
   t.after(() => { for (const key of Object.keys(globals)) delete globalThis[key]; });
   for (const scroll of [100, 0]) {

@@ -30,6 +30,11 @@
 .prose h4 + * {
   margin-top: 0.7em;
 }
+/* 큰 제목 바로 아래에 작은 제목이 오면, 작은 제목이 제 본문과 묶여 보이도록 본문보다 넓게 띄웁니다. */
+.prose h2 + :is(h3, h4),
+.prose h3 + h4 {
+  margin-top: 1.4em;
+}
 .prose p {
   color: var(--text);
 }

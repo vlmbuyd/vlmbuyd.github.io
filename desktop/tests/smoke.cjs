@@ -828,6 +828,23 @@ app.once('browser-window-created', (_, win) => {
       await click('#editor-preview');
       step('편집기와 미리보기의 사진이 같은 크기로 보이기');
 
+      // 미리보기로 바꾸거나 돌아와도 보던 문단이 화면의 같은 높이에 남습니다.
+      await js(`document.querySelector('.ProseMirror').editor.commands.setContent({ type: 'doc', content: Array.from({ length: 60 }, (_, i) => ({ type: 'paragraph', content: [{ type: 'text', text: 'TEST-PLACE-' + i + '. ' + '읽던 자리를 확인하는 글입니다. '.repeat(9) }] })) })`);
+      const height = (root) => js(`Math.round([...document.querySelectorAll(${JSON.stringify(root + ' p')})].find((p) => p.textContent.startsWith('TEST-PLACE-30.')).getBoundingClientRect().top)`);
+      await js(`(() => { const p = [...document.querySelectorAll('.ProseMirror p')].find((x) => x.textContent.startsWith('TEST-PLACE-30.')); p.closest('[data-pane]').scrollTop += p.getBoundingClientRect().top - 300; })()`);
+      await delay(400);
+      const from = await height('.ProseMirror');
+      await click('#editor-preview');
+      await wait(`document.querySelectorAll('[aria-label="미리보기"] .prose p').length === 60`);
+      await delay(500);
+      const seenAt = await height('[aria-label="미리보기"] .prose');
+      await click('#editor-preview');
+      await wait(`document.querySelector('.ProseMirror')`);
+      await delay(500);
+      const again = await height('.ProseMirror');
+      assert(from > 200 && Math.abs(seenAt - from) <= 2 && Math.abs(again - from) <= 2, `보던 자리가 옮겨졌습니다: ${from}, ${seenAt}, ${again}`);
+      step('미리보기를 오가도 보던 자리 그대로');
+
       // 새 글을 올리면 내 페이지에서 나와 블로그 글의 제자리로 바로 들어갑니다.
       await kind('개발 글');
       await click('#template-clear');

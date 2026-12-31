@@ -17,7 +17,7 @@ import { CATEGORY_META } from '@/data/site';
 import { CATEGORIES } from '@/lib/schema';
 import { underlineImage } from '@/lib/handmark';
 import { vars } from '@/lib/css';
-import { alignEditPosition, takeEditPosition } from '@/lib/editPosition';
+import { alignEditPosition, readPosition, takeEditPosition, type Position } from '@/lib/editPosition';
 import { useOwner } from '@/app/maps/github';
 import PluckLine from '@/components/PluckLine';
 import Thumbnail from '@/components/Thumbnail';
@@ -189,7 +189,22 @@ export default function Edit({
   const [trouble, setTrouble] = useState('');
   const retry = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [save, setSave] = useState<SaveState>({ kind: 'saved', at: initial.updatedAt });
-  const [panel, setPanel] = useState<Panel>(null);
+  const [panel, showPanel] = useState<Panel>(null);
+  const panelRef = useRef<Panel>(null);
+  /** 쓰기와 미리보기를 오갈 때 이어서 볼 자리 */
+  const place = useRef<Position>(undefined);
+  const previewBox = useRef<HTMLDivElement>(null);
+  const setPanel = useCallback((next: Panel | ((now: Panel) => Panel)) => {
+    const now = panelRef.current;
+    const to = typeof next === 'function' ? next(now) : next;
+    if ((now === 'preview') !== (to === 'preview')) {
+      const root = now === 'preview' ? previewBox.current : editorRef.current?.view.dom;
+      // 목록 카드를 보고 있으면 본문이 없으므로, 글 화면에서 마지막으로 읽던 자리를 그대로 씁니다.
+      if (root?.isConnected && root.childElementCount) place.current = readPosition(root);
+    }
+    panelRef.current = to;
+    showPanel(to);
+  }, []);
   const [skill, setSkill] = useState<Skill | null>(null);
   const [mode, setMode] = useState<Mode>(() => modeFor(meta.category));
   const [ask, setAsk] = useState('');
@@ -692,6 +707,11 @@ export default function Edit({
     reading.current ??= takeEditPosition(initial.path);
     if (reading.current) return alignEditPosition(editor.view.dom, reading.current);
   }, [editor, initial.path]);
+  // 미리보기를 닫으면 거기서 읽던 자리로 돌아옵니다.
+  const previewing = panel === 'preview';
+  useLayoutEffect(() => {
+    if (!previewing && place.current && editor && !editor.isDestroyed) return alignEditPosition(editor.view.dom, place.current);
+  }, [editor, previewing]);
 
   /* ── 페이지를 떠날 때와 다른 탭 ── */
 
@@ -1689,9 +1709,9 @@ export default function Edit({
       {draft.current.path && draft.current.dirty && pub.phase === 'idle' && <p className={s.info}>발행한 뒤로 고친 내용이 있어요. 다시 발행하면 사이트에 반영돼요.</p>}
 
       {panel === 'preview' ? (
-        <Preview meta={meta} body={editor ? docToMarkdown(editor.getJSON()) : initial.body} slug={slug} art={art} series={here.series && `${currentPlace?.label ?? here.series}${here.seriesOrder ? ` ${here.seriesOrder}` : ''}`} />
+        <Preview meta={meta} body={editor ? docToMarkdown(editor.getJSON()) : initial.body} slug={slug} art={art} place={place} box={previewBox} series={here.series && `${currentPlace?.label ?? here.series}${here.seriesOrder ? ` ${here.seriesOrder}` : ''}`} />
       ) : (
-        <article className={clsx(s.page, laid && s.laid)}>
+        <article className={clsx(s.page, laid && s.laid)} data-kept={place.current?.progress ? 'here' : undefined}>
           {editor && <Outline editor={editor} quiet={!!panel} />}
           {layout || (
           <>

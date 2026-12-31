@@ -7,7 +7,7 @@
  */
 import HashTags from '@/components/HashTags';
 import SpoilerGate from '@/components/SpoilerGate';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import Thumbnail from '@/components/Thumbnail';
 import type { Art } from '@/lib/art';
 import { journalPhotoStyle } from '@/lib/journalPhoto';
@@ -21,6 +21,7 @@ import { underlineImage } from '@/lib/handmark';
 import { formatDate } from '@/lib/format';
 import { vars } from '@/lib/css';
 import { findPage, loadPages } from '@/lib/pageIndex';
+import { alignEditPosition, readPosition, type Position } from '@/lib/editPosition';
 import { attachPhotoReader } from '@/scripts/photoReader';
 import { imageURL } from '../lib/store';
 import { DRAFT_IMAGE } from '../lib/images';
@@ -42,11 +43,18 @@ export function minutesOf(body: string) {
 /** 창을 닫았다 열어도 마지막에 보던 쪽에서 시작합니다. */
 let lastTab: 'post' | 'card' = 'post';
 
-export default function Preview({ meta, body, slug, art, series }: { meta: Meta; body: string; slug: string; art: Art; series?: string }) {
+type Props = {
+  meta: Meta; body: string; slug: string; art: Art; series?: string;
+  /** 편집기에서 읽던 자리. 미리보기의 같은 자리에서 시작합니다. */
+  place: RefObject<Position | undefined>;
+  /** 그려진 본문. 편집기로 돌아갈 때 읽던 자리를 여기서 찾습니다. */
+  box: RefObject<HTMLDivElement | null>;
+};
+export default function Preview({ meta, body, slug, art, series, place, box }: Props) {
   const [tab, setTab] = useState(lastTab);
   const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const box = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
   const parts = meta.category === 'study';
 
   useEffect(() => {
@@ -68,14 +76,16 @@ export default function Preview({ meta, body, slug, art, series }: { meta: Meta;
       } catch (e) {
         if (alive) setError(e instanceof Error ? e.message : String(e));
       }
-    }, 250);
+      first.current = false;
+    }, first.current ? 0 : 250);
     return () => {
       alive = false;
       clearTimeout(t);
     };
   }, [parts, body]);
 
-  useEffect(() => {
+  // 맨 위가 잠깐 비치지 않도록 화면에 그려지기 전에 본문을 넣고 자리를 맞춥니다.
+  useLayoutEffect(() => {
     const el = box.current;
     if (!el || html == null) return;
     if (!meta.spoiler) el.innerHTML = html;
@@ -97,17 +107,26 @@ export default function Preview({ meta, body, slug, art, series }: { meta: Meta;
       else if (img.dataset.draftImage || src.startsWith(DRAFT_IMAGE)) img.classList.add(s.missing);
     });
     return attachPhotoReader(el);
-  }, [html, slug, meta.spoiler, tab]);
+  }, [html, slug, meta.spoiler, tab, box]);
+
+  const ready = html != null;
+  useLayoutEffect(() => {
+    if (ready && tab === 'post' && box.current && place.current) return alignEditPosition(box.current, place.current);
+  }, [ready, tab, box, place]);
+  const show = (id: typeof tab) => {
+    if (id === 'card' && box.current && ready) place.current = readPosition(box.current);
+    setTab((lastTab = id));
+  };
 
   const date = meta.date ? new Date(meta.date) : new Date();
   const isReview = meta.category === 'review';
   const photo = useReviewPhoto(isReview || meta.category === 'journal' ? meta.photo : undefined);
   const { keywords } = readFields(meta.extra);
   return (
-    <article className={s.preview} aria-label="미리보기">
+    <article className={s.preview} aria-label="미리보기" data-kept={place.current?.progress ? (ready || error || tab === 'card' ? 'here' : 'wait') : undefined}>
       <div className={s.previewTabs} role="group" aria-label="미리 볼 화면">
         {([['post', '글 화면'], ['card', '목록 카드']] as const).map(([id, label]) => (
-          <button key={id} type="button" id={`preview-${id}`} aria-pressed={tab === id} onClick={() => setTab((lastTab = id))}>{label}</button>
+          <button key={id} type="button" id={`preview-${id}`} aria-pressed={tab === id} onClick={() => show(id)}>{label}</button>
         ))}
       </div>
       {tab === 'card' ? <CardPreview meta={meta} slug={slug} art={art} /> : <>
