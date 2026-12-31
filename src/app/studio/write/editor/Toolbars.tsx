@@ -9,8 +9,10 @@ import { useEditorState, type Editor } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
 import clsx from 'clsx';
 import { BlockSelection } from './blockSelection';
+import { hasInk, isInked } from './ink';
 import { keyLabel } from './keys';
 import { paneOf } from '../lib/scroller';
+import PlainMark from '@/components/PlainMark';
 import s from '../write.module.css';
 
 type Actions = { onRevise: () => void; onKeep: () => void; onImage: () => void; onSketch: () => void };
@@ -19,15 +21,16 @@ function useMarks(editor: Editor) {
   return useEditorState({
     editor,
     selector: ({ editor: e }) => ({
-      bold: e.isActive('bold'),
-      italic: e.isActive('italic'),
-      strike: e.isActive('strike'),
-      code: e.isActive('code'),
+      bold: isInked(e.state, 'bold'),
+      italic: isInked(e.state, 'italic'),
+      strike: isInked(e.state, 'strike'),
+      code: isInked(e.state, 'code'),
       link: e.isActive('link'),
-      shade: e.isActive('handShade'),
-      under: e.isActive('handUnder'),
-      circle: e.isActive('handCircle'),
-      bracket: e.isActive('handBracket'),
+      shade: isInked(e.state, 'handShade'),
+      under: isInked(e.state, 'handUnder'),
+      circle: isInked(e.state, 'handCircle'),
+      bracket: isInked(e.state, 'handBracket'),
+      any: hasInk(e.state),
       href: (e.getAttributes('link').href as string | undefined) ?? '',
     }),
   });
@@ -76,8 +79,8 @@ export function BubbleBar({
     setLinkOpen(false);
   };
 
-  const B = (p: { on: boolean; label: string; keys?: string; run: () => void; children: React.ReactNode; className?: string }) => (
-    <button type="button" className={clsx(s.bb, p.on && s.on, p.className)} aria-pressed={p.on} title={p.keys ? `${p.label} ${keyLabel(p.keys)}` : p.label} aria-label={p.label} onClick={p.run}>
+  const B = (p: { on: boolean; label: string; keys?: string; run: () => void; children: React.ReactNode; className?: string; off?: boolean }) => (
+    <button type="button" className={clsx(s.bb, p.on && s.on, p.className)} aria-pressed={p.on} disabled={p.off} title={p.keys ? `${p.label} ${keyLabel(p.keys)}` : p.label} aria-label={p.label} onClick={p.run}>
       {p.children}
     </button>
   );
@@ -139,6 +142,9 @@ export function BubbleBar({
           </B>
           <B on={m.bracket} label="낫표 (작품 이름)" run={() => editor.chain().focus().toggleHandBracket().run()} className={s.bbHand}>
             <span className={s.bbBracket} aria-hidden="true" />
+          </B>
+          <B on={false} off={!m.any} label="서식 지우기" run={() => editor.chain().focus().clearInk().run()}>
+            <PlainMark />
           </B>
           <span className={s.bbSep} />
           {onAsk && <B on={false} label={`고른 글을 붙여 ${name}에게 묻기`} run={onAsk} className={s.bbText}>

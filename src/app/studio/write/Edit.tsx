@@ -26,6 +26,7 @@ import { formatDate } from '@/lib/format';
 import { journalPhotoStyle } from '@/lib/journalPhoto';
 import ReviewHero from '../../posts/[slug]/ReviewHero';
 import post from '../../posts/[slug]/post.module.css';
+import { cleanPasted } from './editor/pasted';
 import { blogExtensions } from './editor/extensions';
 import { isPicked } from './editor/blockSelection';
 import { pasteBelow, typeInto, writeBelow } from './editor/pick';
@@ -554,6 +555,7 @@ export default function Edit({
             return event.isComposing || event.keyCode === 229;
           },
         },
+        transformPastedHTML: cleanPasted,
         handlePaste: (view: EditorView, event: ClipboardEvent, slice: Slice) => {
           // 블록을 고른 채 붙여 넣으면 고른 블록을 지우지 않고 그 아래에 놓습니다.
           if (isPicked(view.state)) {

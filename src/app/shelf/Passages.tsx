@@ -8,7 +8,7 @@
  */
 import Link from 'next/link';
 import clsx from 'clsx';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ClipboardEvent } from 'react';
 import { useOwner } from '@/app/maps/github';
 import HandMark from '@/components/HandMark';
 import { lineBreaks } from '@/components/Lines';
@@ -21,6 +21,14 @@ const STAY = 11000;
 
 /** '하다.' 같은 짧은 끝말만 다음 줄로 떨어지지 않게 앞말에 붙입니다. 줄마다 긋는 칠에는 text-wrap 이 듣지 않습니다. */
 const tied = (text: string) => text.replace(/ (?=\S{1,4}$)/gm, '\u00a0');
+
+/** 이 자리의 굵은 글꼴과 칠은 보여 주기 위한 것이라, 복사하면 문장만 가져가게 합니다. */
+function copyPlain(e: ClipboardEvent) {
+  const text = getSelection()?.toString();
+  if (!text) return;
+  e.preventDefault();
+  e.clipboardData.setData('text/plain', text.replaceAll('\u00a0', ' '));
+}
 
 const Pencil = () => (
   <svg viewBox="0 0 34 30" aria-hidden="true">
@@ -68,7 +76,7 @@ export default function Passages({ passages }: { passages: Passage[] }) {
       <div className={s.deck}>
         {passages.map((p, i) => (
           <figure key={i === now ? `${i}-now` : i} className={clsx(s.passage, i === now && s.now)} inert={i !== now} aria-hidden={i !== now}>
-            <blockquote>
+            <blockquote onCopy={copyPlain}>
               {/* 떨어져 있던 문단은 조금 띄우고, 앞 문단을 그은 다음에 이어 긋습니다. */}
               {tied(p.text).split('\n\n').map((part, n) => (
                 <span key={n} className={s.stanza} style={vars({ '--n': n })}>

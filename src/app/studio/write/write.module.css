@@ -1438,6 +1438,10 @@
   font-size: 14px;
   color: var(--text-2);
 }
+.bb:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
 .bb:hover {
   background: var(--surface-2, var(--bg-soft));
   color: var(--text);

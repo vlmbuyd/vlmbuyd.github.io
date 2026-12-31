@@ -30,6 +30,7 @@ import { FindInBody } from './find';
 import { Guides } from './guides';
 import { HeadingFold } from './fold';
 import { TableAlign } from './tableTools';
+import { clearInk, flipInk } from './ink';
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -38,6 +39,7 @@ declare module '@tiptap/core' {
       toggleHandCircle: () => ReturnType;
       toggleHandBracket: () => ReturnType;
       toggleHandShade: () => ReturnType;
+      clearInk: () => ReturnType;
       turnInto: (id: TurnId) => ReturnType;
       insertRawBlock: () => ReturnType;
       moveBlock: (dir: -1 | 1) => ReturnType;
@@ -57,7 +59,7 @@ const HandUnder = Mark.create({
   parseHTML: () => [{ tag: 'span[data-hand="under"]' }, { tag: 'span.hand-mark--under', contentElement: '.hand-mark-text' }],
   renderHTML: ({ HTMLAttributes }) => ['span', mergeAttributes(HTMLAttributes, { 'data-hand': 'under', class: 'ed-hand ed-hand--under' }), 0],
   addCommands() {
-    return { toggleHandUnder: () => ({ commands }) => commands.toggleMark(this.name) };
+    return { toggleHandUnder: flipInk('handUnder') };
   },
   addKeyboardShortcuts() {
     return { 'Mod-u': () => this.editor.commands.toggleHandUnder(), 'Mod-Shift-h': () => this.editor.commands.toggleHandUnder() };
@@ -75,7 +77,7 @@ const HandCircle = Mark.create({
   parseHTML: () => [{ tag: 'span[data-hand="circle"]' }, { tag: 'span.hand-mark--circle', contentElement: '.hand-mark-text' }],
   renderHTML: ({ HTMLAttributes }) => ['span', mergeAttributes(HTMLAttributes, { 'data-hand': 'circle', class: 'ed-hand ed-hand--circle' }), 0],
   addCommands() {
-    return { toggleHandCircle: () => ({ commands }) => commands.toggleMark(this.name) };
+    return { toggleHandCircle: flipInk('handCircle') };
   },
   addKeyboardShortcuts() {
     return { 'Mod-Shift-o': () => this.editor.commands.toggleHandCircle() };
@@ -93,7 +95,7 @@ const HandBracket = Mark.create({
   parseHTML: () => [{ tag: 'span[data-hand="bracket"]' }, { tag: 'span.hand-mark--bracket', contentElement: '.hand-mark-text' }],
   renderHTML: ({ HTMLAttributes }) => ['span', mergeAttributes(HTMLAttributes, { 'data-hand': 'bracket', class: 'ed-hand ed-hand--bracket' }), 0],
   addCommands() {
-    return { toggleHandBracket: () => ({ commands }) => commands.toggleMark(this.name) };
+    return { toggleHandBracket: flipInk('handBracket') };
   },
   addInputRules() {
     return [markInputRule({ find: /(?<![<\\])<<(?![\s<])([^<>\n]{1,40}?)(?<!\s)>>$/, type: this.type })];
@@ -108,7 +110,7 @@ const HandShade = Mark.create({
   parseHTML: () => [{ tag: 'span[data-hand="shade"]' }, { tag: 'span.hand-mark--shade', contentElement: '.hand-mark-text' }],
   renderHTML: ({ HTMLAttributes }) => ['span', mergeAttributes(HTMLAttributes, { 'data-hand': 'shade', class: 'ed-hand ed-hand--shade' }), 0],
   addCommands() {
-    return { toggleHandShade: () => ({ commands }) => commands.toggleMark(this.name) };
+    return { toggleHandShade: flipInk('handShade') };
   },
   addKeyboardShortcuts() {
     return { 'Mod-Shift-e': () => this.editor.commands.toggleHandShade() };
@@ -293,6 +295,7 @@ const BlockCommands = Extension.create({
       return !!tr;
     };
     return {
+      clearInk,
       moveBlock: (dir: -1 | 1) => run((state) => shiftUnits(state, dir)),
       duplicateBlock: () => run(duplicateUnits),
       deleteBlock: () => run(deleteUnits),
@@ -605,15 +608,25 @@ export function blogExtensions(opts: { placeholder?: string } = {}) {
     }),
     BlogCodeBlock,
     // 기존 글의 굵은 글자나 손 밑줄 안에 있는 인라인 코드도 서식을 보존합니다.
-    Code.extend({ excludes: '' }),
+    Code.extend({
+      excludes: '',
+      addCommands() {
+        return { ...this.parent?.(), toggleCode: flipInk('code') };
+      },
+    }),
     // 한국어 바로 옆에서도 **굵게** 와 *기울임* 이 되도록 앞에 빈칸이 없어도 받는 규칙을 더합니다.
     Bold.extend({
+      addCommands() {
+        return { ...this.parent?.(), toggleBold: flipInk('bold') };
+      },
       addInputRules() {
         return [...(this.parent?.() ?? []), markInputRule({ find: /(?<![*\\\s])\*\*(?![\s*])([^*\n]+?)(?<!\s)\*\*$/, type: this.type })];
       },
     }),
     Extension.create({
       name: 'italicAnywhere',
+      // 기본 명령보다 나중에 등록해 덮어씁니다.
+      addCommands: () => ({ toggleItalic: flipInk('italic'), toggleStrike: flipInk('strike') }),
       addInputRules() {
         return [markInputRule({ find: /(?<![*\\\s])\*(?![\s*])([^*\n]+?)(?<![\s*])\*$/, type: this.editor.schema.marks.italic })];
       },

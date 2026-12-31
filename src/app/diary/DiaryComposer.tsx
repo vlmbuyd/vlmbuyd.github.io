@@ -3,6 +3,7 @@
 import { leave } from '@/scripts/unfold';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { vars } from '@/lib/css';
+import { flipSign } from '@/lib/flipSign';
 import { circleImage, underlineImage } from '@/lib/handmark';
 import { diaryRenderer } from '@/lib/diaryMarkdown';
 import { publishDiary, type DiaryDraft } from '@/lib/diaryWrite';
@@ -104,16 +105,16 @@ export default function DiaryComposer({ onClose }: { onClose: () => void }) {
   function mark(open: string, end = open) {
     const el = text.current!;
     const { selectionStart: a, selectionEnd: b, value } = el;
-    const ps = !end;
-    const prefix = ps && a > 0 ? (value.slice(0, a).endsWith('\n\n') ? '' : value[a - 1] === '\n' ? '\n' : '\n\n') : '';
-    // 굵은 글의 별표 두 개를 기울임의 별표로 잘못 걷지 않습니다.
-    const stars = value.slice(0, a).match(/\*+$/)?.[0].length ?? 0;
-    const undo = !ps && value.slice(0, a).endsWith(open) && value.slice(b).startsWith(end) && (open !== '*' || stars % 2 === 1);
-    const start = undo ? a - open.length : a + prefix.length + open.length;
+    let next: { value: string; a: number; b: number };
+    if (end) next = flipSign(value, a, b, open, end);
+    else {
+      const gap = !a || value.slice(0, a).endsWith('\n\n') ? '' : value[a - 1] === '\n' ? '\n' : '\n\n';
+      const at = a + gap.length + open.length;
+      next = { value: value.slice(0, a) + gap + open + value.slice(a), a: at, b: at + b - a };
+    }
     el.focus({ preventScroll: true });
-    if (undo) el.setRangeText(value.slice(a, b), start, b + end.length);
-    else el.setRangeText(prefix + open + value.slice(a, b) + end, a, b);
-    el.setSelectionRange(start, start + b - a);
+    el.setRangeText(next.value, 0, value.length);
+    el.setSelectionRange(next.a, next.b);
     change({ body: el.value });
   }
 

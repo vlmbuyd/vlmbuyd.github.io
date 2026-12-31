@@ -91,7 +91,7 @@ app.once('browser-window-created', (_, win) => {
   /* 노션처럼 쓰는 도구들과 종류별 틀. 편집기 안쪽 상태는 화면의 단추로 바꾸고 마크다운과 화면으로 확인합니다. */
   const ed = `document.querySelector('.ProseMirror').editor`;
   const press = (key, shiftKey = false) => js(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(key)}, shiftKey: ${shiftKey}, bubbles: true, cancelable: true }))`);
-  const paste = (text) => js(`(() => { const d = new DataTransfer(); d.setData('text/plain', ${JSON.stringify(text)}); document.querySelector('.ProseMirror').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); })()`);
+  const paste = (text, html = '') => js(`(() => { const d = new DataTransfer(); d.setData('text/plain', ${JSON.stringify(text)}); if (${JSON.stringify(html)}) d.setData('text/html', ${JSON.stringify(html)}); document.querySelector('.ProseMirror').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); })()`);
   const menuItem = async (text) => {
     const find = `[...document.querySelectorAll('[role="menu"] button')].find(b => b.innerText.trim().startsWith(${JSON.stringify(text)}) && !b.disabled)`;
     await wait(find);
@@ -188,6 +188,20 @@ app.once('browser-window-created', (_, win) => {
     await js(`${ed}.commands.setTextSelection(1)`);
     await shot('shade');
     step('색연필로 칠하기');
+
+    // 굵은 글꼴로 보이는 화면에서 복사한 두 문단. 굵기는 두고 문단은 나뉘어야 합니다.
+    const look = (text) => `<span style="display: block; font-weight: 700; orphans: 2;">${text}</span>`;
+    const mine = `[...document.querySelectorAll('.ProseMirror p')].filter(p => /TEST-(ONE|TWO)/.test(p.innerText))`;
+    await js(`${ed}.chain().focus('end').splitBlock().run()`);
+    await paste('TEST-ONE TEST-TWO', look('TEST-ONE') + look('TEST-TWO'));
+    await wait(`${mine}.length === 2 && !${mine}.some(p => p.querySelector('strong'))`);
+    // 굵은 글자 밑의 연필 선은 밑줄 단추로 지웁니다.
+    await js(`(() => { const e = ${ed}; const to = e.state.selection.to; e.chain().setTextSelection({ from: to - 8, to }).toggleBold().run(); })()`);
+    await wait(`document.querySelector('[aria-label="손 밑줄"][aria-pressed="true"]') && ${mine}[1].querySelector('strong')`);
+    await shot('under-off');
+    await click('[aria-label="손 밑줄"][aria-pressed="true"]');
+    await wait(`!${mine}[1].querySelector('strong, [data-hand]')`);
+    step('화면에서 복사한 글 붙여 넣기와 밑줄 지우기');
 
     await js(`${ed}.chain().focus('end').splitBlock().run()`);
     await paste('https://example.com/a');

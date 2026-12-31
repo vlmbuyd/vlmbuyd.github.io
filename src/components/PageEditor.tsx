@@ -12,6 +12,7 @@ import { plainText, type Mark } from '@/lib/inlineMarks';
 import { isBreak, pickedLetters, type Pen } from './pageInk';
 import { toast } from './Toast';
 import { applyDeletions, bindBody, matchesField, prepareTargets, renderText, startInput, targetSelector } from './pageTargets';
+import PlainMark from './PlainMark';
 import s from './PageEditor.module.css';
 
 type Status = { count: number; deleted: number; empty: boolean; writing: boolean; loading: boolean; saving: boolean; done: boolean; error: string };
@@ -19,7 +20,7 @@ const initial: Status = { count: 0, deleted: 0, empty: false, writing: false, lo
 const describe = (e: unknown) => e instanceof Error ? e.message : '원본을 확인할 수 없어요. 다시 시도해 주세요.';
 
 /** 고른 글자 곁에 뜨는 막대가 놓일 자리와 켜진 표시 */
-type Tools = { x: number; top: number; bottom: number; on: Mark[] };
+type Tools = { x: number; top: number; bottom: number; on: Mark[]; some: boolean };
 const TOOLS: { mark: Mark; label: string; key?: string; sign: string }[] = [
   { mark: 'bold', label: '굵게', key: 'B', sign: 'B' },
   { mark: 'italic', label: '기울임', key: 'I', sign: '기울임' },
@@ -253,10 +254,10 @@ function editPage(main: HTMLElement, here: string, update: (status: Status) => v
     const range = window.getSelection()!.getRangeAt(0);
     const rects = [...range.getClientRects()].filter(r => r.width);
     const box = rects.length ? { left: Math.min(...rects.map(r => r.left)), right: Math.max(...rects.map(r => r.right)), top: rects[0].top, bottom: rects.at(-1)!.bottom } : range.getBoundingClientRect();
-    show({ x: (box.left + box.right) / 2, top: box.top, bottom: box.bottom, on: state.on });
+    show({ x: (box.left + box.right) / 2, top: box.top, bottom: box.bottom, on: state.on, some: state.some });
   }
 
-  function ink(mark: Mark) {
+  function ink(mark?: Mark) {
     if (!active?.inkable) return;
     if (!active.pen!.toggle(mark)) toast(mark === 'circle' ? '동그라미는 한 줄에 24자까지 두를 수 있어요.' : '낫표는 한 줄에 40자까지 두를 수 있어요.');
     point();
@@ -426,7 +427,7 @@ function flows(el: HTMLElement, side: 'previousSibling' | 'nextSibling') {
 }
 
 /** 글쓰기 편집기의 막대와 같은 자리, 같은 표시입니다. */
-function ToolBar({ tools, onInk }: { tools: Tools; onInk: (mark: Mark) => void }) {
+function ToolBar({ tools, onInk }: { tools: Tools; onInk: (mark?: Mark) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const bar = ref.current!;
@@ -445,6 +446,7 @@ function ToolBar({ tools, onInk }: { tools: Tools; onInk: (mark: Mark) => void }
         <button key={mark} type="button" data-mark={mark} aria-label={label} title={key ? `${label} ${command}${key}` : label}
           aria-pressed={tools.on.includes(mark)} onClick={() => onInk(mark)}><span>{sign}</span></button>
       ))}
+      <button type="button" aria-label="서식 지우기" title="서식 지우기" disabled={!tools.some} onClick={() => onInk()}><PlainMark /></button>
     </div>
   );
 }
