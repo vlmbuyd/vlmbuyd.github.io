@@ -253,6 +253,7 @@ dialog.photo-reader {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+.reader-caption:empty { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   /* 배경만 어두워지고, 사진은 누른 자리에서 커집니다(photoReader.ts 의 fromPlace). 설명과 도구는 사진이 자리를 잡은 뒤에 나타납니다. */
   .photo-reader[open] { animation: photo-in var(--t-base) var(--ease); }

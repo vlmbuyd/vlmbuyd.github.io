@@ -17,6 +17,7 @@ import { calendarPages, grouped } from './formation';
 import { handed } from './edit/draft';
 import { createStage, type Stage } from './stage';
 import { dateLabel, dateMark, GROUPS, VIEWS, type AlbumData, type AlbumPlace, type Density, type GroupBy, type Room, type View } from './types';
+import { visiblePhotoCaption } from '@/lib/photoCaption';
 import s from './album.module.css';
 
 type Text = (typeof copy)['/album'];
@@ -463,7 +464,7 @@ export default function Album({ data, text }: { data: AlbumData; text: Text }) {
               {photoPlace && <p className={s.meta}><i>{photoPlace.country}<span>{degree(photoPlace.at)}</span></i></p>}
             </header>
             {/* 사진 설명(alt)은 화면 읽기 도구가 이 창의 이름으로 읽습니다. 눈에는 코멘트가 없을 때만 작게 보입니다. */}
-            {photo.note ? <blockquote className={s.note}><i>{photo.note}</i></blockquote> : <p className={s.alt}><i>{photo.sketch ? text['자리 그림'] : photo.alt}</i></p>}
+            {photo.note ? <blockquote className={s.note}><i>{photo.note}</i></blockquote> : photo.sketch ? <p className={s.alt}><i>{text['자리 그림']}</i></p> : visiblePhotoCaption('', photo.alt) ? <p className={s.alt}><i>{visiblePhotoCaption('', photo.alt)}</i></p> : null}
             {(photo.link || mine) && (
               <footer className={s.more}>
                 {photo.link && (
