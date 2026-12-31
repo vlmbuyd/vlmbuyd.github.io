@@ -1,6 +1,7 @@
 /**
  * AI 없이 발행할 때 쓰는 썸네일 낙서. 글에 자주 나온 이야기 둘을 골라 사물로 바꾸고, 하나의 장면으로 엮습니다.
  * 같은 이야기를 다룬 글이라도 짝, 자리, 크기, 잇는 선이 달라 글마다 다른 그림이 됩니다. 나온 그림은 AI가 그린 것과 같은 검사(checkDoodle)를 거칩니다.
+ * 사물은 자로 그은 듯한 밑그림이고, byHand 가 손으로 그은 선으로 바꿉니다. 아이콘 두 개를 화살표로 이은 그림이 되지 않게 한 바닥에 놓인 장면으로 엮습니다.
  * 사물은 이 파일에만 있는 새 그림입니다. 선끼리 비쳐 보이므로 한 사물 안에서 면을 겹치지 않습니다.
  */
 import { checkDoodle, hash, rng, type DoodleDraft, type Stroke } from '@/lib/visuals';
@@ -134,20 +135,13 @@ const rectOf = (all: Stroke[]): Rect => {
   return { x0: Math.min(...p.map((q) => q[0])), y0: Math.min(...p.map((q) => q[1])), x1: Math.max(...p.map((q) => q[0])), y1: Math.max(...p.map((q) => q[1])) };
 };
 const midOf = (r: Rect): Point => [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2];
-/** 네모 가운데에서 to 쪽으로 나갈 때 테두리를 지나는 점 */
-const edge = (r: Rect, to: Point, gap: number): Point => {
-  const [cx, cy] = midOf(r);
-  const [dx, dy] = [to[0] - cx, to[1] - cy];
-  const k = Math.min(dx ? ((r.x1 - r.x0) / 2 + gap) / Math.abs(dx) : Infinity, dy ? ((r.y1 - r.y0) / 2 + gap) / Math.abs(dy) : Infinity);
-  return [cx + dx * k, cy + dy * k];
-};
-
 function place(thing: Thing, scale: number, tilt: number, small: boolean): Stroke[] {
   const [sin, cos] = [Math.sin((tilt * Math.PI) / 180) * scale, Math.cos((tilt * Math.PI) / 180) * scale];
   return thing.draw.map(([d, look]) => {
-    const s: Stroke = { d: mapPath(d, ([x, y]) => [x * cos - y * sin, x * sin + y * cos]), ...look };
+    // 테두리도 아이콘처럼 굵지 않게 한 단계 가늘게 긋습니다.
+    const s: Stroke = { w: 0.85, d: mapPath(d, ([x, y]) => [x * cos - y * sin, x * sin + y * cos]), ...look };
     if (small) {
-      s.w = +((s.w ?? 1) * 0.85).toFixed(2);
+      s.w = Math.max(0.5, +((s.w ?? 0.85) * 0.85).toFixed(2));
       delete s.accent;
     }
     return s;
@@ -155,56 +149,124 @@ function place(thing: Thing, scale: number, tilt: number, small: boolean): Strok
 }
 const shift = (all: Stroke[], dx: number, dy: number) => all.map((s) => ({ ...s, d: mapPath(s.d, ([x, y]) => [x + dx, y + dy]) }));
 
-/** 작은 사물이 놓이는 쪽 */
-const SIDES: Point[] = [[1, -0.75], [-1, -0.75], [1, -0.25], [1, 0.6], [-1, 0.45], [0.55, -1]];
+const text = (p: Point) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+const between = (a: Point, b: Point, t: number, off = 0): Point => {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const l = Math.hypot(dx, dy) || 1;
+  return [a[0] + dx * t - (dy / l) * off, a[1] + dy * t + (dx / l) * off];
+};
 
-function link(from: Point, to: Point, kind: number, bend: number): Stroke[] {
-  const at = (t: number, off = 0): Point => {
-    const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
-    return [from[0] + dx * t - dy * off, from[1] + dy * t + dx * off];
-  };
-  const p = (q: Point) => q.map((n) => n.toFixed(1)).join(' ');
-  // 별자리처럼 점 하나를 거쳐 잇기, 점선으로 잇기, 화살표로 잇기
-  if (kind === 0) {
-    const m = at(0.5, bend * 0.6);
-    const toward = (a: Point, b: Point, r: number): Point => {
-      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      return [a[0] + ((b[0] - a[0]) / l) * r, a[1] + ((b[1] - a[1]) / l) * r];
-    };
-    return [{ d: `M${p(from)} L${p(toward(m, from, 5))} M${p(toward(m, to, 5))} L${p(to)}`, w: 0.7 }, { d: ring(+m[0].toFixed(1), +m[1].toFixed(1), 4), accent: true, w: 0.9 }];
-  }
-  const c = at(0.5, bend);
-  const curve = `M${p(from)} Q${p(c)} ${p(to)}`;
-  if (kind === 1) return [{ d: curve, dash: true, w: 0.8 }];
-  const a = Math.atan2(to[1] - c[1], to[0] - c[0]);
-  const wing = (turn: number): Point => [to[0] + Math.cos(a + turn) * 9, to[1] + Math.sin(a + turn) * 9];
-  return [{ d: `${curve} M${p(wing(2.6))} L${p(to)} L${p(wing(-2.6))}`, accent: true, w: 0.95 }];
+/**
+ * 자로 그은 듯한 획을 손으로 그은 획으로 바꿉니다. 꼭짓점이 조금씩 어긋나고, 곧은 선은 가운데가 휘고, 긴 선은 도중에 한 번 더 흔들립니다.
+ * rough 는 얼마나 흔들지, part 는 처음부터 어디까지만 그을지(덧그은 선에 씁니다)입니다.
+ */
+function byHand(d: string, r: () => number, rough = 1, part = 1): string {
+  const off = (n: number) => (r() - 0.5) * 2 * n * rough;
+  const near = (p: Point, n: number): Point => [p[0] + off(n), p[1] + off(n)];
+  return d
+    .split(/(?=M)/)
+    .map((sub) => {
+      const steps = [...sub.matchAll(/([MLCQZ])([^MLCQZ]*)/g)].map((m) => ({ cmd: m[1], pts: pointsOf(m[2]) }));
+      const kept = part < 1 ? steps.slice(0, Math.max(2, Math.ceil(steps.length * part))).filter((x) => x.cmd !== 'Z') : steps;
+      const size = rectOf([{ d: sub }]);
+      // 작은 점과 짧은 표시는 많이 흔들면 뭉개집니다.
+      const loose = Math.min(1.5, Math.max(size.x1 - size.x0, size.y1 - size.y0) / 28);
+      let from: Point = [0, 0];
+      let start: Point = [0, 0];
+      const line = (to: Point) => {
+        const l = Math.hypot(to[0] - from[0], to[1] - from[1]);
+        if (l < 6) return ` L${text(to)}`;
+        const bow = (r() < 0.5 ? -1 : 1) * Math.min(3.2, 0.5 + l * 0.032) * rough;
+        if (l < 34) return ` Q${text(between(from, to, 0.35 + r() * 0.3, bow * 1.5))} ${text(to)}`;
+        const mid = between(from, to, 0.4 + r() * 0.2, bow);
+        return ` Q${text(between(from, mid, 0.5, bow * 0.9))} ${text(mid)} Q${text(between(mid, to, 0.5, -bow * 0.6))} ${text(to)}`;
+      };
+      let out = '';
+      for (const { cmd, pts } of kept) {
+        if (cmd === 'M') {
+          from = start = near(pts[0], loose);
+          out += `M${text(from)}`;
+        } else if (cmd === 'L') {
+          for (const p of pts) {
+            const to = near(p, loose);
+            out += line(to);
+            from = to;
+          }
+        } else if (cmd === 'Z') {
+          if (Math.hypot(start[0] - from[0], start[1] - from[1]) > 6) out += line(start);
+          out += ' Z';
+        } else {
+          const n = cmd === 'C' ? 3 : 2;
+          for (let i = 0; i + n <= pts.length; i += n) {
+            const moved = pts.slice(i, i + n).map((p, k) => near(p, k === n - 1 ? loose * 0.7 : loose));
+            out += ` ${cmd}${moved.map(text).join(' ')}`;
+            from = moved[n - 1];
+          }
+        }
+      }
+      return out;
+    })
+    .join(' ');
 }
 
-function compose(main: Thing, side: Thing, r: () => number): Stroke[] {
-  const big = place(main, 1.12 + r() * 0.12, (r() - 0.5) * 9, false);
-  const small = place(side, 0.6 + r() * 0.12, (r() - 0.5) * 14, true);
-  const dir = SIDES[Math.floor(r() * SIDES.length)];
-  const [b, s] = [rectOf(big), rectOf(small)];
-  // 두 사물 사이에 잇는 선이 들어갈 만큼만 떨어뜨립니다.
-  let moved = small;
-  let ends: [Point, Point] = [[0, 0], [0, 0]];
-  for (let k = 40; k < 200; k += 3) {
-    moved = shift(small, dir[0] * k, dir[1] * k);
-    const at = { x0: s.x0 + dir[0] * k, x1: s.x1 + dir[0] * k, y0: s.y0 + dir[1] * k, y1: s.y1 + dir[1] * k };
-    const apart = Math.max(at.x0 - b.x1, b.x0 - at.x1, at.y0 - b.y1, b.y0 - at.y1);
-    if (apart < 3) continue;
-    ends = [edge(b, midOf(at), 5), edge(at, midOf(b), 5)];
-    if (Math.hypot(ends[1][0] - ends[0][0], ends[1][1] - ends[0][1]) >= 22 && apart >= 8) break;
+/** 한 사물의 획. 가장 큰 테두리는 연필을 한 번 더 대서 일부가 겹쳐 보입니다. */
+function drawn(all: Stroke[], r: () => number): Stroke[] {
+  const area = (s: Stroke) => {
+    const b = rectOf([s]);
+    return (b.x1 - b.x0) * (b.y1 - b.y0);
+  };
+  const outline = all.filter((s) => s.fill && s.fill !== 'ink').sort((a, b) => area(b) - area(a))[0];
+  const again: Stroke[] = outline ? [{ d: byHand(outline.d, r, 1.9, 0.55 + r() * 0.2), w: 0.5 }] : [];
+  return [...all.map((s) => ({ ...s, d: byHand(s.d, r) })), ...again];
+}
+
+/** 두 사물 위로 넘어가는 이야기의 길. 별자리처럼 점을 거치거나, 점선으로 넘어가거나, 실처럼 늘어집니다. */
+function path(from: Point, to: Point, kind: number, r: () => number): Stroke[] {
+  const top = Math.min(from[1], to[1]) - 12 - r() * 12;
+  const peak: Point = [from[0] + (to[0] - from[0]) * (0.45 + r() * 0.2), top];
+  const c1: Point = [from[0] + (peak[0] - from[0]) * 0.25, top + 2];
+  const c2: Point = [to[0] + (peak[0] - to[0]) * 0.2, top + 3];
+  if (kind === 0) {
+    const star = ring(+peak[0].toFixed(1), +peak[1].toFixed(1), 3.6);
+    const side = peak[0] < to[0] ? 6 : -6;
+    return [{ d: `M${text(from)} Q${text(c1)} ${text([peak[0] - side, peak[1] + 1])} M${text([peak[0] + side, peak[1] + 1])} Q${text(c2)} ${text(to)}`, w: 0.6 }, { d: byHand(star, r), accent: true, w: 0.8 }];
   }
-  const lines = link(ends[0], ends[1], Math.floor(r() * 3), (r() < 0.5 ? -1 : 1) * (0.2 + r() * 0.2));
-  // 강조 색은 세 획까지만 씁니다.
-  let all = [...big, ...moved, ...lines];
-  const box = rectOf(all);
-  const k = Math.min(1.25, 168 / Math.max(box.x1 - box.x0, box.y1 - box.y0));
+  if (kind === 1) return [{ d: `M${text(from)} C${text(c1)} ${text(c2)} ${text(to)}`, dash: true, accent: true, w: 0.7 }];
+  const knot: Point = [peak[0], top + 6];
+  return [{ d: `M${text(from)} C${text(c1)} ${text([knot[0] + 9, knot[1] - 9])} ${text(knot)} C${text([knot[0] - 7, knot[1] + 8])} ${text([knot[0] - 9, knot[1] - 9])} ${text([knot[0] + 3, knot[1] - 4])} C${text([knot[0] + 12, knot[1] - 1])} ${text(c2)} ${text(to)}`, accent: true, w: 0.7 }];
+}
+
+/** 두 사물을 한 바닥에 놓습니다. 바닥은 끊어 그은 선 몇 줄과 사물 아래의 짧은 빗금입니다. */
+function compose(main: Thing, side: Thing, r: () => number): Stroke[] {
+  const big = place(main, 1.1 + r() * 0.14, (r() - 0.5) * 8, false);
+  const small = place(side, 0.56 + r() * 0.14, (r() - 0.5) * 16, true);
+  const [b, s] = [rectOf(big), rectOf(small)];
+  const right = r() < 0.5;
+  const gap = 9 + r() * 7;
+  const dx = right ? b.x1 + gap - s.x0 : b.x0 - gap - s.x1;
+  // 작은 사물은 조금 앞이나 뒤에 놓여 바닥선이 나란하지 않습니다.
+  const dy = b.y1 - s.y1 + (r() - 0.6) * 12;
+  const moved = shift(small, dx, dy);
+  const at: Rect = { x0: s.x0 + dx, x1: s.x1 + dx, y0: s.y0 + dy, y1: s.y1 + dy };
+  const floor = Math.max(b.y1, at.y1) + 4;
+  const [x0, x1] = [Math.min(b.x0, at.x0) - 8, Math.max(b.x1, at.x1) + 8];
+  const cut = x0 + (x1 - x0) * (0.42 + r() * 0.2);
+  const wave = (a: number, z: number, y: number) => `M${text([a, y + r() * 2])} C${text([a + (z - a) * 0.3, y - 3 * r()])} ${text([a + (z - a) * 0.65, y + 4 * r()])} ${text([z, y - 1 + r() * 2])}`;
+  const shade = [0, 1, 2, 3].map((i) => {
+    const x = midOf(b)[0] - 10 + i * 8 + r() * 3;
+    return `M${text([x + 5, floor + 4 + r() * 2])} L${text([x, floor + 10 + r() * 3])}`;
+  });
+  const ground: Stroke[] = [
+    { d: `${wave(x0, cut - 5, floor)} ${wave(cut + 4, x1, floor + 1)}`, w: 0.65 },
+    { d: shade.join(' '), w: 0.5 },
+  ];
+  const from: Point = [midOf(b)[0] + (right ? 1 : -1) * (b.x1 - b.x0) * 0.24, b.y0 - 4];
+  const to: Point = [midOf(at)[0], at.y0 - 5];
+  const scene = [...drawn(big, r), ...drawn(moved, r), ...path(from, to, Math.floor(r() * 3), r), ...ground];
+  const box = rectOf(scene);
+  const k = Math.min(1.25, 170 / Math.max(box.x1 - box.x0, box.y1 - box.y0));
   const [cx, cy] = midOf(box);
-  all = all.map((x) => ({ ...x, d: mapPath(x.d, ([px, py]) => [100 + (px - cx) * k, 100 + (py - cy) * k]) }));
-  return all;
+  return scene.map((x) => ({ ...x, d: mapPath(x.d, ([px, py]) => [100 + (px - cx) * k, 100 + (py - cy) * k]) }));
 }
 
 const last = (word: string) => (word.charCodeAt(word.length - 1) - 0xac00) % 28 > 0;

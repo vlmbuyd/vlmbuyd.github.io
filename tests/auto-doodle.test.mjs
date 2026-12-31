@@ -60,3 +60,18 @@ test('그림이 없는 글에만 새로 그린다', () => {
   assert.equal(chapterDrawn(place, 20), true);
   assert.equal(chapterDrawn({ ...place, category: 'article' }, 3), false);
 });
+
+test('자로 그은 듯한 긴 직선을 남기지 않는다', () => {
+  for (const id of Object.keys(THINGS)) {
+    const d = autoDoodle(post({ title: THINGS[id].words.source.split('|')[0].replace(/\\b|\\|\?/g, ''), slug: id }), DOODLES);
+    for (const s of d.strokes) {
+      let at;
+      for (const [, cmd, rest] of s.d.matchAll(/([MLCQZ])([^MLCQZ]*)/g)) {
+        const n = rest.trim().split(/\s+/).map(Number);
+        const to = [n.at(-2), n.at(-1)];
+        if (cmd === 'L') assert.ok(Math.hypot(to[0] - at[0], to[1] - at[1]) < 14, `${id}: ${s.d}`);
+        if (cmd !== 'Z') at = to;
+      }
+    }
+  }
+});
