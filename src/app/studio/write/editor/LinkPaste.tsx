@@ -1,22 +1,31 @@
 'use client';
 
-/** 주소 하나를 붙여 넣은 자리에 뜨는 작은 메뉴. 고르지 않고 이어 쓰면 주소가 그대로 남습니다. */
+/** 링크를 넣은 자리에 뜨는 작은 메뉴. 고르지 않고 이어 쓰면 그대로 남습니다. 내 블로그의 페이지는 글자, 작은 카드, 큰 카드, 끼운 지도 가운데서 고릅니다. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import { TextSelection } from '@tiptap/pm/state';
-import { linkCard, linkInfo, type LinkInfo } from '../lib/linkInfo';
+import { loadPages } from '@/lib/pageIndex';
+import { linkCard, linkInfo, ownPage, ownPages, type LinkInfo } from '../lib/linkInfo';
 import { storeImage } from '../lib/images';
 import { fetchPost } from '../lib/publish';
 import { readMeta, splitPost } from '../lib/frontmatter';
 import type { PostIndex } from '../Writer';
+import { looksFor, placeLink, type LinkLook } from './pageLinkView';
 import s from './tools.module.css';
 
-export type Pasted = { from: number; to: number; url: string };
-const CHOICES = [
+export type Pasted = {
+  from: number;
+  to: number;
+  url: string;
+  /** new 는 방금 골라 넣은 링크, old 는 이미 문장 속에 있던 링크입니다. 없으면 붙여 넣은 주소입니다. */
+  link?: 'new' | 'old';
+};
+type Choice = { id: string; label: string; hint: string };
+const CHOICES: Choice[] = [
   { id: 'url', label: '주소 그대로', hint: '붙여 넣은 주소를 보여 줘요' },
   { id: 'title', label: '제목으로 바꾸기', hint: '페이지 제목에 링크를 걸어요' },
   { id: 'card', label: '링크 카드', hint: '그림, 제목, 설명을 상자에 담아요' },
-] as const;
+];
 
 const read = async (path: string) => {
   const { description, photo } = readMeta(splitPost((await fetchPost(path)).text).frontMatter);
@@ -28,7 +37,18 @@ export default function LinkPaste({ editor, pasted, posts, draftId, onClose, fla
   const [index, setIndex] = useState(-1);
   const [busy, setBusy] = useState(false);
   const working = useRef(false);
-  const choices = editor.isActive('table') ? CHOICES.slice(0, 2) : CHOICES;
+  const [, setReady] = useState(false);
+  const page = ownPage(pasted.url, ownPages(posts()));
+  const table = editor.state.doc.resolve(Math.min(pasted.from, editor.state.doc.content.size)).node(1)?.type.name === 'table';
+  const choices = page
+    ? [...(pasted.link ? [] : CHOICES.slice(0, 1)), ...looksFor(page.href).filter((l) => !table || l.id === 'text')]
+    : CHOICES.slice(0, table ? 2 : 3);
+
+  useEffect(() => {
+    let on = true;
+    void loadPages().then(() => on && setReady(true));
+    return () => void (on = false);
+  }, []);
 
   useLayoutEffect(() => {
     const el = box.current;
@@ -50,8 +70,14 @@ export default function LinkPaste({ editor, pasted, posts, draftId, onClose, fla
     };
   }, [editor, pasted]);
 
-  const pick = async (id: (typeof CHOICES)[number]['id']) => {
+  const pick = async (id: string) => {
     if (working.current) return;
+    if (page && id !== 'url') {
+      working.current = true;
+      // 이미 걸려 있던 글자 링크는 글쓴이가 고른 말이므로 제목으로 바꾸지 않습니다.
+      if (!(pasted.link && id === 'text')) placeLink(editor, pasted, id as LinkLook, page, pasted.link === 'old');
+      return onClose();
+    }
     if (id === 'url') return (onClose(), void editor.commands.focus());
     working.current = true;
     setBusy(true);
@@ -94,6 +120,8 @@ export default function LinkPaste({ editor, pasted, posts, draftId, onClose, fla
     const key = (e: KeyboardEvent) => {
       if (e.isComposing || e.keyCode === 229 || working.current || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       const n = choices.length;
+      // 문장 속의 링크를 눌렀을 때는 글을 고치러 온 것일 수 있어서 방향키와 Enter 를 가로채지 않습니다.
+      if (pasted.link === 'old' && e.key !== 'Escape') return;
       if (e.key === 'ArrowDown') setIndex((i) => (i + 1) % n);
       else if (e.key === 'ArrowUp') setIndex((i) => (i <= 0 ? n - 1 : i - 1));
       else if (e.key === 'Escape') onClose();
@@ -103,17 +131,19 @@ export default function LinkPaste({ editor, pasted, posts, draftId, onClose, fla
       e.stopPropagation();
     };
     editor.on('update', changed);
+    if (pasted.link === 'old') editor.on('selectionUpdate', changed);
     document.addEventListener('pointerdown', down, true);
     document.addEventListener('keydown', key, true);
     return () => {
       editor.off('update', changed);
+      editor.off('selectionUpdate', changed);
       document.removeEventListener('pointerdown', down, true);
       document.removeEventListener('keydown', key, true);
     };
   });
 
   return (
-    <div ref={box} id="link-paste" className={s.linkPaste} role="listbox" aria-label="링크 넣는 방법" aria-busy={busy} onMouseDown={(e) => e.preventDefault()}>
+    <div ref={box} id="link-paste" className={s.linkPaste} role="listbox" aria-label={pasted.link ? '링크 모양' : '링크 넣는 방법'} aria-busy={busy} onMouseDown={(e) => e.preventDefault()}>
       {busy ? <p role="status">페이지를 읽는 중이에요</p> : choices.map((c, i) => (
         <button key={c.id} type="button" role="option" data-choice={c.id} aria-selected={i === index} onMouseMove={() => setIndex(i)} onClick={() => void pick(c.id)}>
           <b>{c.label}</b>

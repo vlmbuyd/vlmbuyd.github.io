@@ -14,6 +14,7 @@ import Code from '@tiptap/extension-code';
 import { BulletList, OrderedList, ListItem } from '@tiptap/extension-list';
 import { CharacterCount } from '@tiptap/extensions';
 import { BlogImage } from './photoView';
+import { PageLink } from './pageLinkView';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import { closeHistory } from '@tiptap/pm/history';
 import { NodeSelection, Plugin, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
@@ -667,6 +668,7 @@ export function blogExtensions(opts: { placeholder?: string } = {}) {
     Accordion,
     Indent,
     RawBlock,
+    PageLink,
     InlineHtml,
     SoftBreak,
     BlogImage,

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * '/' 를 누르면 뜨는 블록 고르기 메뉴와, '[[' 를 누르면 뜨는 내 글 고르기 메뉴.
+ * '/' 를 누르면 뜨는 블록 고르기 메뉴와, '[[' 를 누르면 뜨는 내 페이지 고르기 메뉴.
  * 메뉴 상태는 편집기 플러그인이 바꾸고, 화면은 React 가 그립니다.
  */
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
@@ -12,9 +12,8 @@ import clsx from 'clsx';
 import s from '../write.module.css';
 import { keyLabel } from './keys';
 import { chooseBlock, isTurnId, leaveTitle, type TurnId } from './nest';
-import { CATEGORY_META } from '@/data/site';
-import { oneUrl } from '../lib/linkInfo';
-import type { PostIndex } from '../Writer';
+import { pagePath, type PageInfo } from '@/lib/pageLinks';
+import { findPages, oneUrl } from '../lib/linkInfo';
 
 export type BlockItem = {
   id: string;
@@ -47,7 +46,8 @@ export const BLOCKS: BlockItem[] = [
   { id: 'sketch', label: '본문 그림', hint: '앞뒤 문단을 읽고 손그림 도표를 그려요', icon: '✎', keys: 'sketch diagram figure 그림 도표 다이어그램 도식 시각화', run: () => {} },
   { id: 'map', label: '컨셉 맵', hint: '카드와 선으로 개념을 잇는 지도', icon: '◎', keys: 'map concept canvas mindmap 컨셉맵 개념 지도 캔버스 마인드맵 관계도', run: () => {} },
   { id: 'map-ai', label: 'AI 컨셉 맵', hint: '앞뒤 문단을 읽고 AI 가 지도를 만들어요', icon: '◉', keys: 'ai map concept canvas mindmap 컨셉맵 개념 지도 캔버스 마인드맵 관계도 에이아이 자동', run: () => {} },
-  { id: 'link', label: '글 링크', hint: '내 글 목록에서 골라 넣어요. [[ 를 쳐도 돼요', icon: '↗', keys: 'link post 링크 내글 글링크 다른글 연결 주소', run: (e) => e.chain().focus().insertContent('[[').run() },
+  { id: 'link', label: '내 글 링크', hint: '글, 컨셉 맵, 프로젝트를 글자나 카드로 걸어요. [[ 를 쳐도 돼요', icon: '↗', keys: 'link post card 링크 내글 글링크 다른글 연결 주소 카드 링크카드 북마크 시리즈 프로젝트 활동', run: (e) => e.chain().focus().insertContent('[[').run() },
+  { id: 'map-link', label: '컨셉 맵 끼우기', hint: '올려 둔 컨셉 맵을 글 안에서 움직여 보게 넣어요', icon: '◎', keys: 'map embed concept link 컨셉맵 지도 끼우기 임베드 임베딩 링크', run: (e) => e.chain().focus().insertContent('[[컨셉맵 ').run() },
   { id: 'image', label: '사진', hint: '사진을 골라 넣어요. 붙여 넣기와 끌어 놓기도 돼요', icon: '▣', keys: 'image photo picture 사진 그림 이미지', run: () => {} },
   { id: 'html', label: 'HTML 원문', hint: '마크다운으로 쓸 수 없는 것을 그대로', icon: '</>', keys: 'html raw 원문 태그', run: (e) => e.chain().focus().insertRawBlock().run() },
   { id: 'duplicate', label: '복제', hint: '지금 블록을 아래에 하나 더 놓아요', icon: '⧉', keys: 'duplicate copy 복제 복사', shortcut: '⌘D', run: (e) => e.chain().focus().duplicateBlock().run() },
@@ -109,34 +109,36 @@ const ACTIONS = ['duplicate', 'delete'];
 // 마크다운의 표 안에는 여러 문단을 품은 상자를 넣을 수 없습니다.
 const slashItems = (props: MenuProps) => findBlocks(props.query, props.editor.isActive('table') ? BLOCKS.filter((b) => !['question', 'accordion', ...ACTIONS].includes(b.id)) : BLOCKS);
 
-/* ── 내 글로 가는 링크 ── */
+/* ── 내 글과 컨셉 맵으로 가는 링크 ── */
 
-const bare = (text: string) => text.toLowerCase().replace(/\s+/g, '');
-export function findPosts(query: string, posts: PostIndex[], limit = 30) {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return posts
-    .filter((p) => p.path.startsWith('content/posts/') && p.title && words.every((w) => bare(p.title + p.slug).includes(w)))
-    .slice(0, limit);
-}
-const linkTo = (href: string, text: string) => (e: Editor) => e.chain().focus().insertContent([{ type: 'text', text, marks: [{ type: 'link', attrs: { href } }] }]).unsetMark('link').run();
-const postItem = (p: PostIndex): BlockItem => ({
-  id: `post-${p.slug}`,
+/** 넣은 링크 글자의 자리. 바로 이어서 카드로 볼지 고르게 할 때 씁니다. */
+export type Placed = { from: number; to: number; href: string };
+const linkTo = (href: string, text: string) => (e: Editor): Placed => {
+  e.chain().focus().insertContent([{ type: 'text', text, marks: [{ type: 'link', attrs: { href } }] }]).unsetMark('link').run();
+  const to = e.state.selection.from;
+  return { from: to - text.length, to, href };
+};
+const PAGE_ICON: Record<PageInfo['kind'], string> = { post: '↗', map: '◎', series: '▤', project: '◆', activity: '☆', 'open-source': '⑂' };
+type PageItem = BlockItem & { place: (e: Editor) => Placed };
+const pageItem = (p: PageInfo): PageItem => ({
+  id: `page-${pagePath(p.href).slice(1).replace(/\//g, '-')}`,
   label: p.title,
-  hint: [CATEGORY_META[p.category as keyof typeof CATEGORY_META]?.label, p.date.slice(0, 10)].filter(Boolean).join(', '),
-  icon: '↗',
+  hint: [p.label, p.date].filter(Boolean).join(', '),
+  icon: PAGE_ICON[p.kind],
   keys: '',
-  run: linkTo(`/posts/${p.slug}/`, p.title),
+  run: () => {},
+  place: linkTo(p.href, p.title),
 });
 
-export const PostLink = Extension.create<{ posts: () => PostIndex[] }>({
+export const PostLink = Extension.create<{ pages: () => PageInfo[]; onPlaced: (at: Placed) => void }>({
   name: 'postLink',
   priority: 1190,
-  addOptions: () => ({ posts: () => [] }),
+  addOptions: () => ({ pages: () => [], onPlaced: () => {} }),
   addProseMirrorPlugins() {
-    const items = ({ query }: MenuProps) => {
+    const items = ({ query }: MenuProps): BlockItem[] => {
       const q = query.replace(/]+$/, '');
       const url = oneUrl(q);
-      return url ? [{ id: 'url', label: url, hint: '이 주소로 링크를 걸어요', icon: '↗', keys: '', run: linkTo(url, url) }] : findPosts(q, this.options.posts()).map(postItem);
+      return url ? [{ id: 'url', label: url, hint: '이 주소로 링크를 걸어요', icon: '↗', keys: '', run: linkTo(url, url) }] : findPages(q, this.options.pages()).map(pageItem);
     };
     return [
       Suggestion<BlockItem, BlockItem>({
@@ -149,9 +151,10 @@ export const PostLink = Extension.create<{ posts: () => PostIndex[] }>({
         allow: ({ state, range }) => !state.doc.resolve(range.from).parent.type.spec.code,
         command: ({ editor, range, props }: { editor: Editor; range: Range; props: BlockItem }) => {
           editor.commands.deleteRange(range);
-          props.run(editor);
+          if ('place' in props) this.options.onPlaced((props as PageItem).place(editor));
+          else props.run(editor);
         },
-        render: () => menuOf(items, '맞는 글이 없어요. 제목의 다른 낱말로 찾아보거나 Esc로 닫아 주세요.'),
+        render: () => menuOf(items, '맞는 페이지가 없어요. 제목의 다른 낱말로 찾아보거나 Esc로 닫아 주세요.'),
       }),
     ];
   },

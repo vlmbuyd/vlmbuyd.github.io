@@ -35,13 +35,26 @@
 }
 
 /* map.module.css 의 .stage(position: relative)보다 앞서도록 한 단계 세게 적습니다. */
-.inline.inline {
+.inline,
+.stage.stage {
   position: absolute;
   inset: 0;
-  pointer-events: none;
   user-select: none;
 }
+.stage.stage {
+  display: flex;
+}
+.inline[data-still] {
+  pointer-events: none;
+}
+/* 손가락으로는 지도를 한 번 누르기 전까지 글이 스크롤됩니다. (ConceptMaps.tsx) */
+@media (pointer: coarse) {
+  :global(figure:not([data-map-on])) .inline {
+    pointer-events: none;
+  }
+}
 /* 지도 화면의 바탕색 대신 글 속 칸의 바탕이 비쳐 보이게 합니다. (map.module.css 보다 한 단계 세게) */
-.inline.inline :global(.atlas-root.atlas-viewport) {
+.stage.stage :global(.atlas-root.atlas-viewport) {
   --atlas-bg: transparent;
+  overscroll-behavior: auto;
 }

@@ -299,7 +299,24 @@ app.once('browser-window-created', (_, win) => {
     await shot('post-link');
     await press('Enter');
     await wait(`[...document.querySelectorAll('.ProseMirror a')].some(a => a.getAttribute('href').startsWith('/posts/') && a.innerText.includes('Debounce'))`);
-    step('내 글로 가는 링크');
+    // 넣자마자 카드로 바꾸고, 카드의 단추로 큰 카드와 글자 링크로 다시 바꿉니다.
+    await js(`document.querySelector('#link-paste [data-choice="small"]').click()`);
+    await wait(`!!document.querySelector('.ProseMirror .ed-page [data-page-link="small"] img')`);
+    await js(`document.querySelector('.ProseMirror .ed-page [data-look="big"]').click()`);
+    await wait(`${ed}.getJSON().content.some(n => n.type === 'pageLink' && n.attrs.look === 'big' && n.attrs.href.startsWith('/posts/'))`);
+    await shot('page-card');
+    await js(`document.querySelector('.ProseMirror .ed-page [data-look="text"]').click()`);
+    await wait(`!document.querySelector('.ProseMirror .ed-page') && [...document.querySelectorAll('.ProseMirror p > a')].some(a => a.innerText.includes('Debounce'))`);
+    step('내 글로 가는 링크와 카드');
+
+    await js(`${ed}.chain().focus('end').splitBlock().run()`);
+    await wc.insertText('[[컨셉맵');
+    await wait(`[...document.querySelectorAll('[role="option"]')].some(o => o.id.includes('maps') || o.innerText.includes('컨셉 맵'))`);
+    await press('Enter');
+    await js(`document.querySelector('#link-paste [data-choice="map"]').click()`);
+    await wait(`!!document.querySelector('.ProseMirror .ed-page .concept-map-view[data-live] .atlas-node')`);
+    await shot('page-map');
+    step('컨셉 맵 끼우기');
 
     await js(`${ed}.chain().focus('end').splitBlock().insertContent('<pre><code class="language-ts">const a = 1;</code></pre><table><tbody><tr><th><p>가</p></th><th><p>나</p></th></tr><tr><td><p>1</p></td><td><p>2</p></td></tr></tbody></table><p></p>').run()`);
     await js(`(() => { const f = document.querySelector('.ProseMirror .ed-code select'); f.value = 'python'; f.dispatchEvent(new Event('change', { bubbles: true })); })()`);

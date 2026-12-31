@@ -135,7 +135,7 @@ export class MapCode implements NodeView {
     if (!host || !map?.nodes.length) return;
     import('@/components/ConceptMapView').then(({ mountInlineMap }) => {
       if (!this.alive || this.drawn !== source || !host.isConnected) return;
-      this.unmount = mountInlineMap(host, map);
+      this.unmount = mountInlineMap(host, map, { still: true }).off;
     });
   }
 

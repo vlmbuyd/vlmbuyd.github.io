@@ -33,8 +33,7 @@ const spark = (cx: number, cy: number, r: number) => {
 };
 
 /** 앱 아이콘 원본의 비율과 색을 유지하고 바깥 테두리에 연필 효과를 입힙니다. */
-function HanjariIcon() {
-  const clip = useId();
+function HanjariIcon({ clip }: { clip: string }) {
   const frame = roundSquare(22, 22, 156, 40);
   return (
     <>
@@ -47,13 +46,15 @@ function HanjariIcon() {
   );
 }
 
-function Logo({ id }: { id: LogoId }) {
-  const gradient = useId();
+const Logo = ({ id }: { id: LogoId }) => <LogoDrawing id={id} uid={useId()} />;
+
+/** uid 는 한 화면 안에서 겹치지 않는 이름입니다. 파일로 뽑는 그림(link-art)처럼 훅을 쓸 수 없는 곳에서는 직접 정해 넘깁니다. */
+export function LogoDrawing({ id, uid: gradient }: { id: LogoId; uid: string }) {
   switch (id) {
     case 'knot':
       return <image href="/brand/knot.svg" x="9" y="46" width="182" height="108" />;
     case 'hanjari':
-      return <HanjariIcon />;
+      return <HanjariIcon clip={gradient} />;
     // 랜딩의 손글씨를 진주색 연필로 따라 씁니다.
     case 'knotword':
       return (

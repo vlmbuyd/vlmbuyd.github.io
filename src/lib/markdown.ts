@@ -6,6 +6,7 @@ import 'server-only';
 import sizes from '@/data/photo-sizes.json';
 import remote from '@/data/remote-photos.json';
 import { renderMarkdown as render } from './markdown-shared';
+import { findPage } from './pages';
 
 export * from './markdown-shared';
 
@@ -28,7 +29,7 @@ function reserve(html: string) {
   });
 }
 
-export const renderMarkdown: typeof render = async (...args) => {
-  const out = await render(...args);
+export const renderMarkdown: typeof render = async (md, opts) => {
+  const out = await render(md, { findPage, ...opts });
   return { ...out, html: reserve(out.html) };
 };

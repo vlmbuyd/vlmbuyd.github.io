@@ -9,7 +9,7 @@ import { canSee, currentAI, desktop, quickUpdate } from '@/lib/desktop';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import clsx from 'clsx';
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
+import { EditorContent, getMarkRange, useEditor, useEditorState } from '@tiptap/react';
 import type { EditorView } from '@tiptap/pm/view';
 import type { Slice } from '@tiptap/pm/model';
 import { TextSelection } from '@tiptap/pm/state';
@@ -81,7 +81,8 @@ import { draftImageIds, storeImage } from './lib/images';
 import { ConflictError, fetchPost, publish, saveRepoDraft } from './lib/publish';
 import { liveAfterEdit, waitForLive } from '@/lib/waitForLive';
 import { slugify } from './lib/slug';
-import { oneUrl } from './lib/linkInfo';
+import { loadPages } from '@/lib/pageIndex';
+import { oneUrl, ownPage, ownPages } from './lib/linkInfo';
 import { emptyDoc, hasGuides, templateFor } from './lib/templates';
 import { DOODLES } from '@/lib/doodles';
 import { knownPosts } from './desktop/useIndex';
@@ -197,6 +198,7 @@ export default function Edit({
   const [find, setFind] = useState<FindOpen | null>(null);
   const [pasted, setPasted] = useState<Pasted | null>(null);
   const closePasted = useCallback(() => setPasted(null), []);
+  const askLook = useCallback((from: number, to: number, url: string, link: 'new' | 'old') => setPasted({ from, to, url, link }), []);
   const [toast, setToast] = useState('');
   const [twoTabs, setTwoTabs] = useState(false);
   const abort = useRef<AbortController | null>(null);
@@ -208,6 +210,7 @@ export default function Edit({
 
   useEffect(() => {
     cachedSkill().then((k) => k && setSkill(k));
+    void loadPages();
   }, []);
 
   // 앱은 방금 발행한 글까지 든 새 목록을 쓰고, 웹은 빌드할 때의 목록을 씁니다.
@@ -547,7 +550,7 @@ export default function Edit({
   const editor = useEditor(
     {
       immediatelyRender: false,
-      extensions: [...blogExtensions(), SlashCommand.configure({ onImage: () => fileInput.current?.click(), onSketch: () => openSketchRef.current(), onMap: () => insertMapRef.current(), onMapAI: () => openMapAIRef.current(), onHelp: () => setPanel('help') }), PostLink.configure({ posts: allPosts }), Revision],
+      extensions: [...blogExtensions(), SlashCommand.configure({ onImage: () => fileInput.current?.click(), onSketch: () => openSketchRef.current(), onMap: () => insertMapRef.current(), onMapAI: () => openMapAIRef.current(), onHelp: () => setPanel('help') }), PostLink.configure({ pages: () => ownPages(allPosts()), onPlaced: ({ from, to, href }) => askLook(from, to, href, 'new') }), Revision],
       content: initialDoc,
       editorProps: {
         attributes: { class: clsx('prose', s.editor), role: 'textbox', 'aria-label': '본문', 'aria-multiline': 'true', 'aria-describedby': 'editor-body-hint', spellcheck: 'false', autocapitalize: 'off' },
@@ -622,6 +625,14 @@ export default function Edit({
             focusField(root.current, 'desc-input', 'end');
             return true;
           }
+          return false;
+        },
+        handleClick: (view: EditorView, pos: number, event: MouseEvent) => {
+          // 글 속의 내 페이지 링크를 누르면 카드로 바꿀 수 있는 메뉴를 엽니다.
+          if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || !view.state.selection.empty) return false;
+          const href = (event.target as HTMLElement).closest?.('a[href]')?.getAttribute('href');
+          const range = href && getMarkRange(view.state.doc.resolve(pos), view.state.schema.marks.link);
+          if (range && ownPage(href, ownPages(allPosts()))) askLook(range.from, range.to, href, 'old');
           return false;
         },
         handleDrop: (view: EditorView, event: DragEvent, _slice: Slice, moved: boolean) => {
@@ -1449,7 +1460,7 @@ export default function Edit({
         <EditorContent editor={editor} />
         {editor && <TableBar editor={editor} />}
         {editor && !panel && <PhotoTools editor={editor} draftId={draft.current.id} flash={flash} onAsk={desktop ? askHere : undefined} />}
-        {editor && <BubbleBar editor={editor} onRevise={startRevise} onKeep={keepSelection} onSketch={openSketch} onMap={openMapAI} onAsk={desktop ? askHere : undefined} linkOpen={linkOpen} setLinkOpen={setLinkOpen} />}
+        {editor && <BubbleBar editor={editor} onRevise={startRevise} onKeep={keepSelection} onSketch={openSketch} onMap={openMapAI} onAsk={desktop ? askHere : undefined} linkOpen={linkOpen} setLinkOpen={setLinkOpen} pages={() => ownPages(allPosts())} onPlaced={(from, to, url) => askLook(from, to, url, 'old')} />}
       </div>
     </>
   );
@@ -1623,7 +1634,7 @@ export default function Edit({
         </div>
         {editor && find && panel !== 'preview' && <FindBar editor={editor} open={find} onReplace={(replace) => setFind({ ...find, replace })} onClose={() => setFind(null)} flash={flash} />}
       </header>
-      {editor && pasted && <LinkPaste key={pasted.from + pasted.url} editor={editor} pasted={pasted} posts={allPosts} draftId={draft.current.id} onClose={closePasted} flash={flash} />}
+      {editor && pasted && <LinkPaste key={pasted.from + pasted.url + (pasted.link ?? '')} editor={editor} pasted={pasted} posts={allPosts} draftId={draft.current.id} onClose={closePasted} flash={flash} />}
 
       {newer && (
         <p className={s.info}>

@@ -64,7 +64,7 @@ const IMAGE = /!\[[^\]]*\]\([^)]*\)(<!--photo:.*?-->)?/g;
 function aboutPick(text: string): { kind: Kind; label: string } {
   const images = text.match(IMAGE)?.length ?? 0;
   if (images && !text.replace(IMAGE, '').trim()) return { kind: 'picture', label: images > 1 ? `그림 ${images}장` : '그림' };
-  if (/^```(sketch|conceptmap)/.test(text)) return { kind: 'draw', label: '도표' };
+  if (/^```(sketch|canvas)/.test(text)) return { kind: 'draw', label: '도표' };
   if (/^```/.test(text)) return { kind: 'code', label: '코드' };
   if (/^\|.*\|\n\|[\s:|-]+\|/.test(text)) return { kind: 'table', label: '표' };
   return { kind: 'text', label: text.replace(IMAGE, '[그림]').replace(/<!--.*?-->|^#+ /gm, '').replace(/\s+/g, ' ').trim() };

@@ -15,6 +15,7 @@ import '@/styles/prose.css';
 import '@/styles/photo-reader.css';
 import '@/styles/viewer.css';
 import '@/styles/concept-map.css';
+import '@/styles/page-link.css';
 import PencilDefs from '@/components/PencilDefs';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
