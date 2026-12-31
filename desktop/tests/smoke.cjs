@@ -391,6 +391,10 @@ app.once('browser-window-created', (_, win) => {
       step('하위 페이지와 오가기');
 
       await click('#open-chat');
+      // 열리는 움직임이 끝난 자리를 잽니다. 느린 기계에서는 늦게 시작하기도 합니다.
+      await wait(`document.querySelector('[data-chat]')`);
+      await delay(100);
+      await wait(`!document.querySelector('[data-chat]').getAnimations().some((a) => a.playState === 'running')`);
       const box = await js(`(() => { const r = document.querySelector('[data-chat]').getBoundingClientRect(); return { w: r.width, h: r.height, right: innerWidth - r.right, bottom: innerHeight - r.bottom, full: innerHeight }; })()`);
       assert(box.w < 400 && box.h < box.full * 0.7 && box.right < 40 && box.bottom < 40, JSON.stringify(box));
       await shot('chat-editor');
