@@ -902,6 +902,8 @@ export default function Edit({
   /* ── 발행 ── */
 
   const [pub, setPub] = useState<PublishState>({ phase: 'idle' });
+  /** 이번 발행에서 일러스트를 새로 그렸는지. 발행 창에 알리고 바꿀 길을 함께 둡니다. */
+  const [drewNow, setDrewNow] = useState(false);
   const liveAbort = useRef<AbortController | null>(null);
   const checks = useMemo(() => {
     const list: Check[] = [];
@@ -942,6 +944,7 @@ export default function Edit({
     await flush();
     const first = !draft.current.publishedAt && !draft.current.path;
     const drew = needsDoodle(metaRef.current, { first, own: draft.current.doodle?.name, place: currentPlace });
+    setDrewNow(false);
     if (drew) {
       setPub({ phase: 'running', step: '일러스트를 준비하는 중' });
       const { title, description, category, tags, review } = metaRef.current;
@@ -952,6 +955,7 @@ export default function Edit({
         DOODLES[d.name] ??= d.entry.strokes;
         setMeta({ motif: d.name, color: metaRef.current.color ?? d.color });
         await flush();
+        setDrewNow(true);
       }
     }
     const before = draft.current.published;
@@ -999,7 +1003,7 @@ export default function Edit({
       await addSnapshot({ draftId: draft.current.id, at: Date.now(), label: '발행', frontMatter: parts.frontMatter, body: parts.body });
       setSave({ kind: 'saved', at: Date.now() });
       if (r.sent) flash('다른 곳에서 먼저 고친 내용도 함께 담아 올렸어요.');
-      else if (drew) flash('글에 맞는 일러스트를 그려 함께 올렸어요. 썸네일에서 바꿀 수 있어요.');
+      else if (drew && panelRef.current !== 'publish') flash('글에 맞는 일러스트를 그려 함께 올렸어요. 썸네일에서 바꿀 수 있어요.');
       setPub({ phase: 'waiting', url: r.url });
       liveAbort.current?.abort();
       const ctl = new AbortController();
@@ -1904,6 +1908,11 @@ export default function Edit({
                 {pub.clashes ? '이곳은 내 글로 올리기' : '그래도 이 글로 올리기'}
               </button>
             </div>
+          )}
+          {drewNow && (pub.phase === 'waiting' || pub.phase === 'live' || pub.phase === 'slow') && (
+            <p id="publish-drew" className={s.hint}>
+              글에 맞는 일러스트를 그려 함께 올렸어요. <button type="button" className={s.linkBtn} onClick={() => goPanel('thumb', 'publish')}>다른 그림으로 바꾸기</button>
+            </p>
           )}
           {pub.phase === 'waiting' && <p className={s.working}>올렸어요. 사이트가 다시 만들어지는 중이에요.</p>}
           {pub.phase === 'live' && (

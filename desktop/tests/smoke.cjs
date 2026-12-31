@@ -889,6 +889,7 @@ app.once('browser-window-created', (_, win) => {
       assert(drawn && /^color: \S+$/m.test(repo.blobs.get(repo.files.get(fresh)).toString()), '머리말에 새 낙서와 색이 적힙니다.');
       assert(doodles()[drawn]?.strokes.length >= 3, '낙서 모음에도 같은 이름으로 들어갑니다.');
       const drawings = Object.keys(doodles()).length;
+      await wait(`document.getElementById('publish-drew')`);
       await wait(`document.querySelector('nav [data-fresh] [title="TEST-PUBLISHED"][aria-current="page"]')`);
       assert.equal(await js(`${mine}.innerText.includes('TEST-PUBLISHED')`), false);
       await delay(700);
