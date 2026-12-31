@@ -20,8 +20,24 @@ function counter() {
   return el;
 }
 
+const ARROW = {
+  prev: 'M14.6 5.2C12.3 7.6 10.4 9.6 8.7 12c1.9 2.3 3.8 4.4 6.1 6.7',
+  next: 'M9.4 5.2c2.3 2.4 4.2 4.4 5.9 6.8-1.9 2.3-3.8 4.4-6.1 6.7',
+};
+/** 사진 양옆에 놓는 넘기기 단추 */
+function side(to: 'prev' | 'next', click: () => void) {
+  const el = button(to === 'prev' ? '이전 사진' : '다음 사진', '', click);
+  el.className = 'film-side';
+  el.dataset.to = to;
+  el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ARROW[to]}"/></svg>`;
+  return el;
+}
+
+/** 넘기는 단추는 사진 양옆에, 몇 번째 사진인지와 모두 펼치기는 사진 아래에 둡니다. */
 function carousel(row: HTMLElement, signal: AbortSignal) {
   const slides = Array.from(row.children) as HTMLElement[];
+  const stage = document.createElement('span');
+  stage.className = 'film-stage';
   const controls = document.createElement('span');
   controls.className = 'film-nav';
   const total = slides.length;
@@ -34,8 +50,8 @@ function carousel(row: HTMLElement, signal: AbortSignal) {
     row.scrollTo({ left, behavior: smooth ? behavior() : 'instant' });
     refresh();
   }
-  const prev = button('이전 사진', '‹', () => show(index - 1));
-  const next = button('다음 사진', '›', () => show(index + 1));
+  const prev = side('prev', () => show(index - 1));
+  const next = side('next', () => show(index + 1));
   const expand = button('사진 모두 펼치기', '모두 펼치기', () => {
     const top = expand.getBoundingClientRect().top;
     const full = row.toggleAttribute('data-expanded');
@@ -43,19 +59,24 @@ function carousel(row: HTMLElement, signal: AbortSignal) {
     expand.setAttribute('aria-label', full ? '사진 한 장씩 보기' : '사진 모두 펼치기');
     expand.setAttribute('aria-expanded', String(full));
     if (!full) show(index, false);
-    // 사진이 많아도 다시 접는 버튼을 찾으러 화면을 끝까지 내릴 필요가 없습니다.
+    // 펼친 동안에는 이 단추가 화면 아래에 붙어 따라오고, 접으면 누른 자리에 그대로 남습니다.
     if (!full) window.scrollBy({ top: expand.getBoundingClientRect().top - top, behavior: 'instant' });
   });
   expand.setAttribute('aria-expanded', 'false');
-  controls.append(prev, count, next, expand);
-  row.before(controls);
+  controls.append(count, expand);
+  row.replaceWith(stage);
+  stage.append(prev, row, next, controls);
   row.tabIndex = 0;
   row.setAttribute('role', 'region');
   row.setAttribute('aria-label', '사진 ' + total + '장');
   row.setAttribute('aria-roledescription', '캐러셀');
   function refresh() {
+    // 끝 장에서 누른 단추가 사라져도 키보드 초점은 반대쪽 단추에 남깁니다.
+    const active = document.activeElement;
     prev.disabled = index === 0;
     next.disabled = index === total - 1;
+    if (active === prev && prev.disabled) next.focus({ preventScroll: true });
+    if (active === next && next.disabled) prev.focus({ preventScroll: true });
     const text = (index + 1) + ' / ' + total;
     if (count.textContent !== text) count.textContent = text;
   }
@@ -76,7 +97,7 @@ function carousel(row: HTMLElement, signal: AbortSignal) {
     if (e.target !== row) slides[index].querySelector<HTMLElement>('img')?.focus({ preventScroll: true });
   }, { signal });
   signal.addEventListener('abort', () => {
-    controls.remove();
+    stage.replaceWith(row);
     for (const key of ['data-expanded','tabindex','role','aria-label','aria-roledescription']) row.removeAttribute(key);
   });
 }

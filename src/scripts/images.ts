@@ -7,10 +7,10 @@
  */
 const FALLBACK = '/img-fallback.svg';
 
-/** 사진첩(.img-stack) 속 그림은 받은 뒤 실제 비율을 적어 두어, 줄마다 같은 높이로 나란히 맞춥니다. */
+/** 사진첩(.img-stack)과 캐러셀([data-film]) 속 그림은 받은 뒤 실제 비율을 적어 두어, 줄의 높이나 칸의 폭을 사진에 맞춥니다. */
 function ratio(img: HTMLImageElement) {
   if (!img.naturalWidth || img.dataset.img === 'broken') return;
-  if (img.closest('.img-stack')) {
+  if (img.closest('.img-stack, .img-row[data-film]')) {
     const item = img.closest<HTMLElement>('.photo-frame') ?? img;
     item.style.setProperty('--ar', String(img.naturalWidth / img.naturalHeight));
     return;
