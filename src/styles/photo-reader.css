@@ -31,15 +31,23 @@
 /* 칸의 폭을 사진 비율(--ar, 자른 사진은 --photo-ratio)에 맞춥니다. 칸이 사진보다 넓으면 그림 뒤에 깐 종이색이 양옆에 띠처럼 드러납니다.
    비율은 사진을 받으면 scripts/images.ts 와 편집기(photoView.ts)가 적습니다. */
 .prose .img-row[data-film] .photo-frame > .photo-clip {
+  width: min(100%, calc(var(--photo-ratio, 5) * 62svh));
   max-width: min(100%, calc(var(--photo-ratio, 5) * 62svh));
   margin-inline: auto;
 }
 .prose .img-row[data-film] .photo-frame:not([data-crop]) > .photo-clip {
+  width: min(100%, calc(var(--ar, 5) * 62svh));
   max-width: min(100%, calc(var(--ar, 5) * 62svh));
 }
 .prose .img-row[data-film] .photo-frame:not([data-crop]) .photo-clip img {
   max-height: 62svh;
-  object-fit: cover;
+  object-fit: contain;
+}
+/* 받기 전에도 사진 비율만큼 자리를 잡아, 캐러셀 창 높이가 사진이 뜨는 순간에 뛰지 않게 합니다. */
+.prose .img-row[data-film] .photo-frame:not([data-crop]) .photo-clip > img[data-size]:not([data-img='broken']) {
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--w) / var(--h);
 }
 /* 펼치면 한 줄에 놓인 사진의 높이가 같도록 비율(--ar)대로 폭을 나눕니다. 가로와 세로 사진이 섞여도 짧은 사진 아래가 비지 않습니다. */
 .prose .img-row[data-film][data-expanded] {
@@ -63,15 +71,22 @@
   min-width: 0;
   margin-block: var(--space-2) 1.6em;
 }
-/* 창의 높이는 지금 보이는 사진을 따라갑니다(photoReader.ts 의 fit). */
+/* 창의 높이는 가장 높은 사진에 맞춥니다(photoReader.ts 의 fit). 짧은 사진은 가운데에 두고 자르지 않습니다. */
 .film-window {
   display: block;
   grid-area: 1 / 1;
   min-width: 0;
   margin-inline: var(--film-gutter);
   overflow: clip;
+  background: var(--surface);
+  border-radius: 12px;
 }
-.film-window:has([data-expanded]) { margin-inline: 0; overflow: visible; }
+.film-window:has([data-expanded]) {
+  margin-inline: 0;
+  overflow: visible;
+  background: transparent;
+  border-radius: 0;
+}
 .prose .film-window > .img-row[data-film] {
   width: auto;
   margin: 0;
@@ -80,8 +95,24 @@
   /* 양옆의 화살표로 넘기므로 스크롤 막대는 감춥니다. 쓸어 넘기기는 그대로 됩니다. */
   scrollbar-width: none;
 }
+.prose .film-window > .img-row[data-film]:not([data-expanded]) {
+  min-height: 100%;
+  align-items: stretch;
+}
+.prose .film-window > .img-row[data-film][data-count]:not([data-expanded]) > :is(.photo-frame, a) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  height: auto;
+  width: 100%;
+}
+.prose .film-window > .img-row[data-film]:not([data-expanded]) > a > .photo-frame {
+  margin: 0;
+}
 .film-window > .img-row:focus-visible { outline-offset: -3px; }
-/* 누르는 자리는 사진 높이만큼 길어서, 사진마다 높이가 달라도 같은 곳을 이어서 누를 수 있습니다. */
+/* 누르는 자리는 창 높이만큼 길어서, 사진을 넘겨도 같은 자리에 있습니다. */
 .film-side {
   grid-area: 1 / 1;
   z-index: 1;

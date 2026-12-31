@@ -49,20 +49,26 @@ function carousel(row: HTMLElement, signal: AbortSignal) {
   let index = 0;
   /** 화살표로 넘어가는 중인 사진. 도착하기 전에 또 눌러도 한 장을 놓치지 않습니다. */
   let goal: number | undefined;
+  /** 사진 칸의 본래 높이. 창을 늘린 뒤에는 슬라이드 자체가 창 높이가 되므로 사진과 설명만 잽니다. */
+  function slideBox(slide: HTMLElement) {
+    return slide.matches('.photo-frame') ? slide : slide.querySelector<HTMLElement>('.photo-frame') ?? slide;
+  }
+  function slideHeight(slide: HTMLElement) {
+    const frame = slideBox(slide);
+    const clip = frame.querySelector<HTMLElement>('.photo-clip');
+    const caption = frame.querySelector<HTMLElement>('.photo-caption');
+    const photo = clip?.offsetHeight || frame.offsetHeight;
+    if (!caption) return photo;
+    const gap = parseFloat(getComputedStyle(caption).marginTop) || 0;
+    return photo + caption.offsetHeight + gap;
+  }
   /**
-   * 창의 높이를 지금 보이는 사진에 맞춥니다. 넘기는 동안에는 두 사진의 높이 사이를 넘긴 만큼 따라갑니다.
-   * 스크롤되는 줄이 아니라 바깥 창의 높이만 바꿔, 넘기는 도중에 스크롤이 다시 맞춰지지 않게 합니다.
+   * 창의 높이를 가장 높은 사진에 맞춥니다. 넘길 때마다 창이 늘었다 줄었다 하면 양옆 단추가 위아래로 움직입니다.
+   * 펼친 동안에는 높이를 풀어 사진마다 제 비율로 보여 줍니다.
    */
   function fit() {
     if (row.hasAttribute('data-expanded')) return pane.style.removeProperty('height');
-    const center = row.scrollLeft + row.clientWidth / 2;
-    const middle = (el: HTMLElement) => el.offsetLeft + el.offsetWidth / 2;
-    const after = slides.findIndex((el) => middle(el) >= center);
-    const b = slides[after < 0 ? total - 1 : after];
-    const a = slides[Math.max(0, (after < 0 ? total : after) - 1)];
-    const span = middle(b) - middle(a);
-    const part = span > 0 ? Math.min(1, Math.max(0, (center - middle(a)) / span)) : 1;
-    const height = a.offsetHeight + (b.offsetHeight - a.offsetHeight) * part;
+    const height = Math.max(0, ...slides.map(slideHeight));
     if (height > 0) pane.style.height = `${height.toFixed(1)}px`;
   }
   function show(i: number, smooth = true) {
@@ -109,10 +115,14 @@ function carousel(row: HTMLElement, signal: AbortSignal) {
   fit();
   // 사진을 받거나 창의 폭이 바뀌면 사진의 높이도 바뀝니다.
   const sizes = new ResizeObserver(fit);
-  for (const slide of slides) sizes.observe(slide);
+  for (const slide of slides) {
+    const frame = slideBox(slide);
+    sizes.observe(frame);
+    const clip = frame.querySelector('.photo-clip');
+    if (clip) sizes.observe(clip);
+  }
   row.addEventListener('scroll', () => {
     if (row.hasAttribute('data-expanded')) return;
-    fit();
     const center = row.scrollLeft + row.clientWidth / 2;
     const distance = (el: HTMLElement) => Math.abs(el.offsetLeft + el.offsetWidth / 2 - center);
     if (goal !== undefined && distance(slides[goal]) > 2) return;
