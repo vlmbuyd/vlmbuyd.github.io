@@ -108,7 +108,7 @@ export default function Home() {
             <h2>글</h2>
             <p className="selection hand" data-page-field="글 소개">{lineBreaks(copy['/']['글 소개'])}</p>
           </div>
-          <Link href="/posts" className="arrow-link">
+          <Link href="/posts/all/" className="arrow-link">
             모든 글 <span className="arrow">→</span>
           </Link>
         </div>
