@@ -86,7 +86,6 @@ export default function Planet({ id, width = 120, ink = 'var(--ink)', fill = 'va
  * 여기 없는 글은 아래 planetFor 가 이름으로 늘 같은 행성을 고릅니다.
  */
 const POST_PLANETS: Record<string, PlanetId> = {
-  'ai-시대에-이렇게-죽을-순-없어': 'pair',
   '우아한테크코스-8기-레벨1-회고-우리-모두-각자만의-우테코를-하고-있으니까': 'backpack',
   '우아한테크코스-8기-레벨1-회고-헤맨-만큼-내-땅이다': 'standing',
   '우테코-레벨1-회고-2주차-나를-불안하게-하는-그-일을-하기': 'steam',

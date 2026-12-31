@@ -4,7 +4,7 @@ description: "AI 시대의 개발자 어떻게 살아남을 것인가"
 date: 2026-04-23T10:18:50.405Z
 updated: 2026-12-16T23:32:03.962Z
 category: journal
-tags: ["우아한테크코스", "클로드 원정대", "AI", "에세이"]
+tags: ["회고", "진로", "AI"]
 source: "https://velog.io/@vlmbuyd/AI-시대에-이렇게-죽을-순-없어"
 velogThumbnail: /velog/6b132bf4-844.webp
 photo: /velog/6b132bf4-844.webp
