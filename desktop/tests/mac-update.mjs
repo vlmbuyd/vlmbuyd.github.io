@@ -248,10 +248,20 @@ const read = tool('read_page', { id: from6log(sent, 'id') });
 assert.match(read, /TEST-EDITED/);
 assert.doesNotMatch(read, /보관함 사본/);
 assert.equal(alive(NEW).length > 0, true);
-await delay(2500);
+const front = () => run('/usr/bin/lsappinfo', 'info', '-only', 'name', run('/usr/bin/lsappinfo', 'front'));
+/** 화면에 보이는 6log 창의 수 */
+const windows = () => Number(run('/usr/bin/osascript', '-l', 'JavaScript', '-e', `ObjC.import('CoreGraphics'); ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(17, 0))).filter((w) => w.kCGWindowOwnerName === '6log' && w.kCGWindowLayer === 0).length`));
+for (let i = 0; i < 8; i++, await delay(700)) {
+  console.log('뒤에서 켠 뒤', front(), windows());
+  assert.doesNotMatch(front(), /6log/);
+  assert.equal(windows(), 0);
+}
 shot('8-quiet');
-assert.doesNotMatch(run('/usr/bin/lsappinfo', 'info', '-only', 'name', run('/usr/bin/lsappinfo', 'front')), /6log/);
 step('꺼져 있던 앱을 뒤에서 켜서 답하기');
+run('/usr/bin/open', NEW);
+await until('부르면 앞으로 나온 창', () => /6log/.test(front()) && windows() === 1, 20_000);
+shot('9-called');
+step('뒤에서 켜져 있던 앱을 부르면 창이 나오기');
 await quit(NEW);
 assert.deepEqual(crashes(), []);
 step('멈춘 기록 없음');
