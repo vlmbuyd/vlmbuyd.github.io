@@ -82,6 +82,7 @@ import { addSnapshot, deleteDraft, DRAFTS_CHANGED, getDraft, listSnapshots, newI
 import { metaPhoto } from './lib/fields';
 import { draftImageIds, storeImage } from './lib/images';
 import { ConflictError, fetchPost, publish, saveRepoDraft } from './lib/publish';
+import type { PostClash } from './lib/mergePost';
 import { liveAfterEdit, waitForLive } from '@/lib/waitForLive';
 import { slugify } from './lib/slug';
 import { loadPages } from '@/lib/pageIndex';
@@ -145,7 +146,7 @@ type Panel = null | 'info' | 'revise' | 'settings' | 'preview' | 'history' | 'so
 type PublishState =
   | { phase: 'idle' }
   | { phase: 'running'; step: string }
-  | { phase: 'conflict'; message: string }
+  | { phase: 'conflict'; message: string; at: string; clashes?: PostClash[] }
   | { phase: 'error'; message: string }
   | { phase: 'waiting'; url: string }
   | { phase: 'live'; url: string }
@@ -931,7 +932,7 @@ export default function Edit({
   const problems = checks.filter((c) => c.need && !c.ok);
 
   const publishing = useRef(false);
-  const doPublish = async (force = false) => {
+  const doPublish = async (accept?: string) => {
     const ed = editorRef.current;
     if (!ed || problems.length || publishing.current) return;
     if (ed.getText().includes(PLACEHOLDER)) return setPanel('publish');
@@ -952,17 +953,20 @@ export default function Edit({
     setPub({ phase: 'running', step: '준비하는 중' });
     try {
       const r = await publish(
-        { title: m.title, slug: slugRef.current, category: m.category, path: draft.current.path, sha: draft.current.sha, markdown, imageIds: draftImageIds(markdown), force, removePath: draft.current.repoDraft, removeSha: draft.current.repoSha, doodle: draft.current.doodle && draft.current.doodle.name === m.motif ? draft.current.doodle : undefined },
+        { title: m.title, slug: slugRef.current, category: m.category, path: draft.current.path, sha: draft.current.sha, base: before && joinPost(before.frontMatter, before.body), markdown, imageIds: draftImageIds(markdown), accept, removePath: draft.current.repoDraft, removeSha: draft.current.repoSha, doodle: draft.current.doodle && draft.current.doodle.name === m.motif ? draft.current.doodle : undefined },
         (step) => setPub({ phase: 'running', step }),
       );
-      const parts = splitPost(r.markdown);
-      const sha = r.sha;
       // 올리는 동안 이어 쓴 내용은 그대로 두고, 바뀌지 않은 것만 올라간 판으로 맞춥니다.
       const stillSame = metaRef.current === metaAtStart && ed.state.doc.eq(docAtStart);
+      // 다른 곳에서 고친 것과 합쳐 올리는 사이에 더 썼으면, 합치기 전의 판을 바탕으로 두어 다음 발행 때 다시 합칩니다.
+      const behind = !!r.sent && !stillSame;
+      const parts = splitPost(behind ? r.sent! : r.markdown);
+      const sha = behind ? draft.current.sha : r.sha;
+      if (r.sent) await addSnapshot({ draftId: draft.current.id, at: Date.now(), label: '합치기 전 내 글', ...splitPost(r.sent) });
       const live = readMeta(parts.frontMatter);
       metaRef.current = metaRef.current === metaAtStart ? live : { ...metaRef.current, date: live.date, updated: live.updated };
       setMetaState(metaRef.current);
-      if (stillSame && draftImageIds(markdown).length) {
+      if (stillSame && (r.sent || draftImageIds(markdown).length)) {
         const at = ed.state.selection.from;
         ed.commands.setContent(markdownToDoc(parts.body), { emitUpdate: false });
         ed.commands.setTextSelection(Math.min(at, ed.state.doc.content.size));
@@ -973,12 +977,13 @@ export default function Edit({
       if (desktop) keepTalk(r.path);
       await putDraft(draft.current);
       if (desktop) {
-        const post: PostIndex = { path: r.path.normalize('NFC'), sha, slug: slugRef.current, title: live.title, category: live.category, date: live.date ?? '', series: seriesOf(live.extra).series };
+        const post: PostIndex = { path: r.path.normalize('NFC'), sha: r.sha, slug: slugRef.current, title: live.title, category: live.category, date: live.date ?? '', series: seriesOf(live.extra).series };
         window.dispatchEvent(new CustomEvent<Published>('desktop:published', { detail: { id: draft.current.id, post, gone, first } }));
       }
       if (!stillSame) await flush();
       await addSnapshot({ draftId: draft.current.id, at: Date.now(), label: '발행', frontMatter: parts.frontMatter, body: parts.body });
       setSave({ kind: 'saved', at: Date.now() });
+      if (r.sent) flash('다른 곳에서 먼저 고친 내용도 함께 담아 올렸어요.');
       setPub({ phase: 'waiting', url: r.url });
       liveAbort.current?.abort();
       const ctl = new AbortController();
@@ -992,7 +997,7 @@ export default function Edit({
       const ok = await waitForLive(r.url, expect, ctl.signal);
       if (!ctl.signal.aborted) setPub({ phase: ok ? 'live' : 'slow', url: r.url });
     } catch (e) {
-      if (e instanceof ConflictError) setPub({ phase: 'conflict', message: e.message });
+      if (e instanceof ConflictError) setPub({ phase: 'conflict', message: e.message, at: e.at, clashes: e.clashes });
       else setPub({ phase: 'error', message: e instanceof Error ? e.message : String(e) });
       setPanel('publish');
     } finally {
@@ -1862,9 +1867,25 @@ export default function Edit({
           {pub.phase === 'error' && <p className={clsx(s.callout, s.bad)}>{pub.message}</p>}
           {pub.phase === 'conflict' && (
             <div className={clsx(s.callout, s.bad)}>
-              <p>{pub.message} 지금 글로 덮어쓰면 저장소에서 바뀐 내용은 사라져요.</p>
-              <button type="button" onClick={() => doPublish(true)}>
-                그래도 이 글로 올리기
+              {pub.clashes ? (
+                <>
+                  <p>{pub.message} 아래 {pub.clashes.length}곳만 정해 주세요. 나머지는 양쪽에서 고친 것을 모두 담아 올려요.</p>
+                  <ul className={s.clashes}>
+                    {pub.clashes.map((c, i) => (
+                      <li key={i}>
+                        <strong>{c.where}</strong>
+                        <p><span>먼저 올라간 글</span>{c.theirs.trim() || '지웠어요'}</p>
+                        <p><span>지금 내 글</span>{c.mine.trim() || '지웠어요'}</p>
+                      </li>
+                    ))}
+                  </ul>
+                  <p>먼저 올라간 글이 나으면 이 창을 닫고 그 자리를 똑같이 고친 뒤 다시 올려 주세요.</p>
+                </>
+              ) : (
+                <p>{pub.message} 지금 글로 덮어쓰면 저장소에서 바뀐 내용은 사라져요.</p>
+              )}
+              <button type="button" id="publish-mine" onClick={() => doPublish(pub.at)}>
+                {pub.clashes ? '이곳은 내 글로 올리기' : '그래도 이 글로 올리기'}
               </button>
             </div>
           )}

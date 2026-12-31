@@ -9,6 +9,7 @@ import { GitHubError, OWNER, REPO, token } from '@/app/maps/github';
 import { getImage } from './store';
 import { extOf } from './images';
 import { upsertDoodle, type DoodleEntry } from '@/lib/visuals';
+import { mergePost, type PostClash } from './mergePost';
 import { frontTitle, loadRefIndex, postRefEdits } from '@/lib/postRefs';
 
 const BRANCH = 'main';
@@ -64,7 +65,10 @@ export async function gitBlobSha(text: string) {
 
 type TreeEntry = { path: string; mode: '100644'; type: 'blob'; sha: string | null };
 
-export class ConflictError extends Error {}
+/** 저장소의 글이 그 사이 바뀌어 멈춘 것. at 은 저장소에 있는 판이고, clashes 는 양쪽에서 다르게 고친 자리입니다. */
+export class ConflictError extends Error {
+  constructor(message: string, readonly at = '', readonly clashes?: PostClash[]) { super(message); }
+}
 
 export type PublishInput = {
   title: string;
@@ -73,23 +77,24 @@ export type PublishInput = {
   /** 이미 올라간 글이면 그 경로와, 불러올 때의 sha */
   path?: string;
   sha?: string;
+  /** 불러올 때의 글. 그 사이 저장소에서 바뀌었으면 이것과 견주어 양쪽에서 고친 것을 합칩니다. */
+  base?: string;
   /** 머리말까지 붙인 완성 마크다운. 그림은 아직 draft-image:id 로 적혀 있습니다. */
   markdown: string;
   imageIds: string[];
   /** content/drafts 의 초안에서 시작한 글이면 그 경로. 발행 커밋에서 함께 지웁니다. */
   removePath?: string;
   removeSha?: string;
-  /** 그 사이 바뀐 것을 알면서도 덮어쓸 때 */
-  force?: boolean;
+  /** 글쓴이가 보고 내 글로 정한 저장소의 판(ConflictError.at). 그 뒤에 또 바뀌었으면 다시 묻습니다. */
+  accept?: string;
   /** 편집기에서 새로 그린 썸네일 낙서. 같은 커밋에 src/data/doodles.json 을 고쳐 넣습니다. */
   doodle?: { name: string; entry: DoodleEntry };
 };
 
-export type PublishResult = { path: string; sha: string; commit: string; markdown: string; url: string };
+export type PublishResult = { path: string; sha: string; commit: string; markdown: string; url: string; /** 저장소의 글과 합쳤을 때만, 합치기 전에 내가 올린 글 */ sent?: string };
 
 export async function publish(input: PublishInput, onStep?: (msg: string) => void): Promise<PublishResult> {
   const path = `content/posts/${input.category}/${input.slug}.md`;
-  let markdown = input.markdown;
   // 이미 올라간 글을 고칠 때만, 이 글을 가리키는 다른 파일 목록(빌드 때 만든 것)을 받아 둡니다.
   const refIndex = input.path ? await loadRefIndex() : {};
   if (desktop && input.path && input.path !== path && !Object.keys(refIndex).length) {
@@ -97,6 +102,8 @@ export async function publish(input: PublishInput, onStep?: (msg: string) => voi
   }
 
   for (let attempt = 0; attempt < 3; attempt++) {
+    let markdown = input.markdown;
+    let sent: string | undefined;
     onStep?.('저장소의 최신 상태를 확인하는 중');
     const ref = await gh<{ object: { sha: string } }>(`/git/ref/heads/${BRANCH}`);
     const head = await gh<{ tree: { sha: string } }>(`/git/commits/${ref.object.sha}`);
@@ -108,10 +115,20 @@ export async function publish(input: PublishInput, onStep?: (msg: string) => voi
     const clash = [...files.keys()].find((p) => p !== input.path && p !== path && /^content\/posts\/.+\.md$/.test(p) && p.split('/').pop() === `${input.slug}.md`);
     if (clash) throw new GitHubError(`같은 주소(${input.slug})를 쓰는 글이 이미 있어요: ${clash}`, 422);
     if ((!input.path || (desktop && input.path !== path)) && files.has(path)) throw new GitHubError(`같은 이름의 파일이 이미 있어요: ${path}`, 422);
-    if (input.path && !input.force) {
+    if (input.path) {
       const now = files.get(input.path);
-      if (!now) throw new ConflictError('불러온 뒤로 저장소에서 이 글이 지워졌거나 옮겨졌어요.');
-      if (input.sha && now !== input.sha) throw new ConflictError('불러온 뒤로 저장소에서 이 글이 바뀌었어요.');
+      if (!now) {
+        if (input.accept !== '') throw new ConflictError('불러온 뒤로 저장소에서 이 글이 지워졌거나 옮겨졌어요.');
+      } else if (input.sha && now !== input.sha) {
+        // 다른 곳에서 먼저 고친 글이면 그쪽에서 고친 것도 함께 담아 올립니다.
+        if (input.base) {
+          const theirs = decode((await gh<{ content: string }>(`/git/blobs/${now}`)).content);
+          const both = mergePost(input.base, markdown, theirs);
+          if (both.clashes.length && input.accept !== now) throw new ConflictError('같은 곳을 다른 데서도 다르게 고쳤어요.', now, both.clashes);
+          sent = markdown;
+          markdown = both.text;
+        } else if (input.accept !== now) throw new ConflictError('불러온 뒤로 저장소에서 이 글이 바뀌었어요.', now);
+      }
     }
 
     if (desktop && input.removePath && (!input.removeSha || files.get(input.removePath) !== input.removeSha)) {
@@ -122,7 +139,9 @@ export async function publish(input: PublishInput, onStep?: (msg: string) => voi
       const img = await getImage(id);
       if (!img) throw new GitHubError(`본문의 그림 하나를 이 브라우저에서 찾지 못했어요. (${id})`, 404);
       const file = `public/images/${input.slug}/${id}.${extOf(img.blob.type)}`;
-      markdown = markdown.split(`draft-image:${id}`).join(file.slice('public'.length));
+      const src = file.slice('public'.length);
+      markdown = markdown.replaceAll(`draft-image:${id}`, src);
+      sent = sent?.replaceAll(`draft-image:${id}`, src);
       if (files.has(file)) continue;
       onStep?.(`그림 올리는 중 (${i + 1}/${input.imageIds.length})`);
       const blob = await gh<{ sha: string }>('/git/blobs', {
@@ -170,7 +189,7 @@ export async function publish(input: PublishInput, onStep?: (msg: string) => voi
     onStep?.('글을 커밋하는 중');
     const md = await gh<{ sha: string }>('/git/blobs', { method: 'POST', body: JSON.stringify({ content: markdown, encoding: 'utf-8' }) });
     entries.push({ path, mode: '100644', type: 'blob', sha: md.sha });
-    if (input.path && input.path !== path) entries.push({ path: input.path, mode: '100644', type: 'blob', sha: null });
+    if (input.path && input.path !== path && files.has(input.path)) entries.push({ path: input.path, mode: '100644', type: 'blob', sha: null });
     if (input.removePath && input.removePath !== path && files.has(input.removePath)) entries.push({ path: input.removePath, mode: '100644', type: 'blob', sha: null });
 
     const nextTree = await gh<{ sha: string }>('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: head.tree.sha, tree: entries }) });
@@ -187,7 +206,7 @@ export async function publish(input: PublishInput, onStep?: (msg: string) => voi
       if (e instanceof GitHubError && e.status === 422) continue;
       throw e;
     }
-    return { path, sha: md.sha, commit: commit.sha, markdown, url: `${desktop ? SITE.url : ''}/posts/${encodeURIComponent(input.slug)}/` };
+    return { path, sha: md.sha, commit: commit.sha, markdown, url: `${desktop ? SITE.url : ''}/posts/${encodeURIComponent(input.slug)}/`, sent };
   }
   throw new GitHubError('저장소가 계속 바뀌고 있어서 올리지 못했어요. 잠시 뒤 다시 눌러 주세요.', 409);
 }

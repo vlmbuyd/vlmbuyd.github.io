@@ -79,7 +79,7 @@ test('다른 곳에서 수정한 본문, 이동 대상, 변경된 초안은 덮�
   const path = 'content/drafts/journal/example.md';
   const calls = github(t, [{ path: target, sha: 'web' }, { path, sha: 'new' }]);
   await assert.rejects(publish({ ...post, path: target, sha: 'old' }), ConflictError);
-  await assert.rejects(publish({ ...post, path: 'content/posts/study/old.md', force: true }), /같은 이름/);
+  await assert.rejects(publish({ ...post, path: 'content/posts/study/old.md', accept: '' }), /같은 이름/);
   await assert.rejects(publish({ ...post, slug: 'other', removePath: path, removeSha: 'old' }), /초안이 변경/);
   assert(calls.every(c => c.method === 'GET'));
 });

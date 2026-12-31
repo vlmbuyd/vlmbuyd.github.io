@@ -54,7 +54,7 @@ export function entries(fm: string): Entry[] {
   return out;
 }
 
-function valueOf(e: Entry | undefined): unknown {
+export function valueOf(e: Entry | undefined): unknown {
   if (!e) return undefined;
   try {
     const parsed = load(e.lines.join('\n')) as Record<string, unknown> | null;

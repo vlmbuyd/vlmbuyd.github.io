@@ -20,20 +20,34 @@ function hunks(base: string[], next: string[]): Hunk[] {
   return found;
 }
 
+/** 두 곳에서 서로 다르게 고친 한 자리. 지운 쪽은 빈 글입니다. */
+export type Clash = { mine: string; theirs: string };
+
+/** 서로 다른 줄을 고친 것은 모두 담고, 같은 줄을 다르게 고친 자리에는 내 글을 두면서 어디가 겹쳤는지 알려 줍니다. */
+export function mergeBoth(base: string, mine: string, theirs: string): { text: string; clashes: Clash[] } {
+  if (mine === theirs || theirs === base) return { text: mine, clashes: [] };
+  const lines = base.split('\n');
+  const ours = hunks(lines, mine.split('\n'));
+  const others = hunks(lines, theirs.split('\n')).filter(b => !ours.some(a =>
+    a.start === b.start && a.end === b.end && a.lines.join('\n') === b.lines.join('\n')));
+  const meet = (a: Hunk, b: Hunk) => a.start === a.end || b.start === b.end
+    ? a.start <= b.end && b.start <= a.end
+    : a.start < b.end && b.start < a.end;
+  const clashes: Clash[] = [];
+  const kept = others.filter(b => {
+    const met = ours.filter(a => meet(a, b));
+    if (met.length) clashes.push({ mine: met.flatMap(a => a.lines).join('\n'), theirs: b.lines.join('\n') });
+    return !met.length;
+  });
+  for (const { start, end, lines: next } of [...ours, ...kept].sort((a, b) => b.start - a.start)) lines.splice(start, end - start, ...next);
+  return { text: lines.join('\n'), clashes };
+}
+
 /**
  * 편집하는 동안 다른 곳에서 같은 파일을 고쳤을 때, 서로 다른 줄을 고친 것이면 둘을 합칩니다.
  * 같은 줄을 서로 다르게 고쳤으면 어느 쪽도 잃지 않도록 undefined 를 돌려줍니다.
  */
 export function mergeText(base: string, mine: string, theirs: string): string | undefined {
-  if (mine === theirs || theirs === base) return mine;
-  const lines = base.split('\n');
-  const ours = hunks(lines, mine.split('\n'));
-  const others = hunks(lines, theirs.split('\n')).filter(b => !ours.some(a =>
-    a.start === b.start && a.end === b.end && a.lines.join('\n') === b.lines.join('\n')));
-  for (const a of ours) for (const b of others) {
-    const inserts = a.start === a.end || b.start === b.end;
-    if (inserts ? a.start <= b.end && b.start <= a.end : a.start < b.end && b.start < a.end) return undefined;
-  }
-  for (const { start, end, lines: next } of [...ours, ...others].sort((a, b) => b.start - a.start)) lines.splice(start, end - start, ...next);
-  return lines.join('\n');
+  const { text, clashes } = mergeBoth(base, mine, theirs);
+  return clashes.length ? undefined : text;
 }

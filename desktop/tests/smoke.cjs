@@ -914,6 +914,45 @@ app.once('browser-window-created', (_, win) => {
       assert(repo.seen.some((r) => r.auth === `Bearer ${TOKEN}`) && !repo.seen.some((r) => r.auth?.includes('desktop-session')));
       step('고친 글을 바로 발행하고 배포까지 확인');
 
+      // 고치는 사이 다른 곳에서 같은 글이 먼저 올라가도 양쪽에서 고친 것이 모두 남습니다.
+      const now = () => repo.blobs.get(repo.files.get(target)).toString();
+      const elsewhere = (change) => {
+        const buf = Buffer.from(change(now()));
+        const sha = require('node:crypto').createHash('sha1').update(`blob ${buf.length}\0`).update(buf).digest('hex');
+        repo.blobs.set(sha, buf);
+        repo.files.set(target, sha);
+      };
+      const upload = () => {
+        wc.sendInputEvent({ type: 'keyDown', keyCode: 'Enter', modifiers: mods });
+        wc.sendInputEvent({ type: 'keyUp', keyCode: 'Enter', modifiers: mods });
+      };
+      elsewhere((md) => md.replace(/^title: .*$/m, 'title: "[다른 곳] 먼저 고친 제목"'));
+      await js(`document.querySelector('.ProseMirror').focus()`);
+      await wc.insertText('겹쳐도 남는 고침이에요. ');
+      await delay(300);
+      upload();
+      await until('합친 커밋', () => repo.commits.length === 2);
+      assert(now().includes('title: "[다른 곳] 먼저 고친 제목"') && now().includes('겹쳐도 남는 고침이에요.'), '양쪽에서 고친 것이 모두 올라갑니다.');
+      await wait(`document.getElementById('title-input').value === '[다른 곳] 먼저 고친 제목'`);
+      await sees('다른 곳에서 먼저 고친 내용도 함께 담아 올렸어요');
+      assert(await js(`document.querySelector('.ProseMirror').innerText.includes('겹쳐도 남는 고침이에요.')`));
+
+      // 같은 자리를 다르게 고쳤을 때만 멈춰서 어디인지 보여 줍니다.
+      elsewhere((md) => md.replace(/^title: .*$/m, 'title: "저장소에서 고친 제목"').replace(/^tags: .*$/m, 'tags: ["저장소 태그"]'));
+      await fill('title-input', '내가 고친 제목');
+      await delay(300);
+      upload();
+      await wait(`document.getElementById('publish-mine')`);
+      await sees('저장소에서 고친 제목');
+      assert.equal(repo.commits.length, 2);
+      await delay(300);
+      await shot('publish-clash');
+      await click('#publish-mine');
+      await until('내 글로 정한 커밋', () => repo.commits.length === 3);
+      assert(now().includes('title: "내가 고친 제목"') && now().includes('tags: ["저장소 태그"]'), '겹친 곳만 내 글로 올립니다.');
+      await js(`document.querySelector('[role="dialog"] button[aria-label="닫기"]')?.click()`);
+      step('다른 곳에서 먼저 올라간 글과 합쳐서 발행');
+
       await visit('생각들');
       let site;
       await until('블로그 화면', () => (site = webContents.getAllWebContents().find((c) => c.getURL().startsWith('https://vlmbuyd.github.io/diary'))));

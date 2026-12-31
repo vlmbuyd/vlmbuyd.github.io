@@ -44,7 +44,7 @@ function DesktopSettings() {
           <input type="checkbox" checked={quick} onChange={(e) => (setQuick(e.target.checked), setQuickUpdate(e.target.checked))} />
           <span>이미 올라간 글을 고치면 확인 창 없이 바로 올리기</span>
         </label>
-        <p className={s.hint}>새 글은 늘 확인 창을 거쳐요. 다른 곳에서 먼저 고친 글이면 덮어쓰지 않고 알려 줘요.</p>
+        <p className={s.hint}>새 글은 늘 확인 창을 거쳐요. 다른 곳에서 먼저 고친 글이면 합쳐서 올리고, 같은 자리를 다르게 고쳤을 때만 물어봐요.</p>
       </section>
       <section className={s.group}>
         <h3>보관함</h3>
