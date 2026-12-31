@@ -1,4 +1,5 @@
 import { lockPage, openLayer } from '@/lib/historyLayer';
+import { visiblePhotoCaption } from '@/lib/photoCaption';
 
 const motion = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
 const behavior = () => motion() ? 'smooth' : 'instant';
@@ -252,7 +253,7 @@ function view(group: HTMLImageElement[], selected: HTMLImageElement, signal: Abo
       { opacity: 0, transform: direction ? 'translateX(' + direction * 32 + 'px)' : 'scale(.95)' },
       { opacity: 1, transform: 'none' },
     ], { duration: 270, easing: ease() });
-    caption.textContent = frame?.querySelector('.photo-caption')?.textContent || source.alt || '';
+    caption.textContent = visiblePhotoCaption(frame?.querySelector('.photo-caption')?.textContent, source.alt);
     caption.scrollTop = 0;
     count.textContent = (i + 1) + ' / ' + group.length;
     // 끝 장에서 누른 버튼이 비활성화돼도 키보드 초점은 사진 창에 남깁니다.
@@ -333,7 +334,8 @@ export function attachPhotoReader(root: HTMLElement) {
     img.setAttribute('role','button');
     img.setAttribute('aria-haspopup','dialog');
     img.tabIndex = 0;
-    img.setAttribute('aria-label', (img.alt ? img.alt + ' ' : '') + '사진 크게 보기');
+    const spoken = visiblePhotoCaption('', img.alt);
+    img.setAttribute('aria-label', (spoken ? spoken + ' ' : '') + '사진 크게 보기');
     const open = () => {
       if (!eligible(img) || document.querySelector('dialog.photo-reader')) return;
       // 사진첩에는 여러 줄이 있습니다. 같은 줄의 끝에서도 다음 줄 사진으로 계속 넘깁니다.

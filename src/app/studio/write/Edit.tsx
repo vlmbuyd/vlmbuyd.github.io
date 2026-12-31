@@ -24,6 +24,7 @@ import Thumbnail from '@/components/Thumbnail';
 import { artFor } from '@/lib/art';
 import { formatDate } from '@/lib/format';
 import { journalPhotoStyle } from '@/lib/journalPhoto';
+import { filenameLike } from '@/lib/photoCaption';
 import ReviewHero from '../../posts/[slug]/ReviewHero';
 import post from '../../posts/[slug]/post.module.css';
 import Outline from './editor/Outline';
@@ -552,7 +553,8 @@ export default function Edit({
     for (const file of files.filter((f) => f.type.startsWith('image/'))) {
       try {
         const { src } = await storeImage(file, draft.current.id);
-        const alt = file.name.replace(/\.[^.]+$/, '').replace(/^image$/i, '');
+        const stem = file.name.replace(/\.[^.]+$/, '');
+        const alt = filenameLike(stem) ? '' : stem;
         photos.push({ type: 'paragraph', content: [{ type: 'image', attrs: { src, alt } }] });
       } catch {
         flash('사진을 넣지 못했어요. 다른 형식으로 다시 해 보세요.');
