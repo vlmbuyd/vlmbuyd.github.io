@@ -213,13 +213,13 @@
 .panel {
   padding-bottom: 84px;
 }
-/* 섹션 이름은 연필 황토색으로 칠해, 아래에 놓인 큰 글 제목과 층이 섞이지 않게 합니다. */
+/* 섹션 이름은 프로젝트와 글 탭의 묶음 이름처럼 큰 명조로 씁니다. */
 .panel h2 {
   margin: 72px 0 28px;
+  align-items: baseline;
   gap: 14px;
-  color: color-mix(in srgb, var(--pencil-ochre) 78%, var(--text));
-  font-size: clamp(23px, 2.1vw, 29px);
-  letter-spacing: -0.045em;
+  font: 400 clamp(32px, 3.4vw, 48px) / 1.1 var(--font-serif);
+  letter-spacing: -0.03em;
 }
 .panel small,
 .detail {
@@ -386,13 +386,13 @@
 .shelfHead {
   margin: 64px 0 24px;
 }
-/* 머리 바로 아래 첫 묶음은 첫 화면에 들어오도록 바짝 붙입니다. */
+/* 머리 바로 아래 첫 묶음은 숨 쉴 틈을 두되, 첫 줄의 책이 첫 화면에 들어오는 만큼만 띄웁니다. */
 .panel > header + .shelfHead,
 .panel > header + * + .shelfHead {
-  margin-top: 30px;
+  margin-top: 50px;
 }
 .panel .shelfHead h2 {
-  margin: 0 0 8px;
+  margin: 0 0 12px;
 }
 .shelfHead p {
   max-width: 40em;

@@ -1,4 +1,4 @@
-/* 서재 네 칸의 머리. 칸을 옮길 때 그림이 커졌다 작아졌다 하지 않게, 그림은 모두 폭 200px, 높이 150px 안팎입니다. 첫 화면에 책과 글이 함께 들어오도록 낮게 둡니다. */
+/* 서재 네 칸의 머리. 칸을 옮길 때 그림이 커졌다 작아졌다 하지 않게, 그림은 모두 폭 240px, 높이 180px 안팎입니다. 첫 화면에 책과 글이 함께 들어오도록 낮게 둡니다. */
 .head {
   position: relative;
   isolation: isolate;
@@ -28,11 +28,12 @@
 }
 .art {
   align-self: end;
+  zoom: 1.2;
 }
 /* 개발 칸의 책 선반은 머리 뒤에 옅게 깔립니다. 낮아진 머리에 맞추되, 다른 칸의 그림과 비슷한 크기로 보이게 합니다. */
 .dev {
-  --scene-w: 236px;
-  --scene-top: -14px;
+  --scene-w: 276px;
+  --scene-top: -26px;
   --scene-ink: 0.5;
 }
 
@@ -312,6 +313,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .art {
+    zoom: 1;
     position: absolute;
     top: -16px;
     right: 0;
