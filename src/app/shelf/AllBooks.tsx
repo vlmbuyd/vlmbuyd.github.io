@@ -86,6 +86,8 @@ export default function AllBooks({ volumes, insights, passages, intro, art }: Pr
         </ShelfHead>
       </div>
       <div ref={rest}>
+        {/* 모든 책에서 나온 말이라 해를 고르는 줄보다 위에 둡니다. */}
+        <Passages passages={passages} />
         <h2 className="sr-only">독서 기록</h2>
         <div className={s.shelfTop}>
           <div className={s.ways}>
@@ -147,8 +149,6 @@ export default function AllBooks({ volumes, insights, passages, intro, art }: Pr
             </section>
           ))}
         </div>
-        {/* 모든 책에서 나온 말이라 어느 해에도 넣지 않고, 책장이 끝난 자리에 둡니다. */}
-        <Passages passages={passages} />
       </div>
     </div>
   );

@@ -9,9 +9,10 @@
 }
 .book {
   display: grid;
-  grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
-  gap: clamp(16px, 1.8vw, 26px);
-  align-items: center;
+  /* 표지 아래에 글을 둡니다. 옆에 두면 칸이 좁아 제목과 설명이 잘게 끊기고, 세 권의 시작 높이도 어긋납니다. */
+  justify-items: start;
+  align-content: start;
+  gap: 38px;
   height: 100%;
   color: inherit;
   perspective: 950px;
@@ -19,6 +20,7 @@
 }
 .cover {
   position: relative;
+  width: min(100%, 188px);
   transform-origin: 5% 70%;
   transition: transform var(--t-spring) var(--spring);
 }
@@ -93,14 +95,15 @@
 }
 .about h3 {
   margin: 0;
-  font: 600 clamp(18px, 1.6vw, 21px) / 1.4 var(--font-sans);
+  font: 600 clamp(19px, 1.6vw, 21px) / 1.4 var(--font-sans);
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
 .about p {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.75;
+  text-wrap: pretty;
   color: var(--text-2);
 }
 .about .meta {
@@ -119,11 +122,6 @@
   justify-self: end;
   transform: rotate(3deg);
 }
-@media (max-width: 1100px) {
-  .shelf {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 @media (max-width: 720px) {
   .shelf {
     grid-template-columns: minmax(0, 1fr);
@@ -131,6 +129,7 @@
   }
   .book {
     grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+    align-items: center;
     gap: 20px;
   }
   .first {
