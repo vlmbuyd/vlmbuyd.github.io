@@ -371,8 +371,9 @@
 /* 펼친 해와 접힌 해의 폭 차이를 줄여, 마우스를 옮길 때 사진이 갑자기 커 보이지 않게 합니다. */
 .shelf[data-kind='year'] .strip {
   --rail-height: clamp(236px, 30cqw, 336px);
-  --spine: max(52px, 58cqw / max(1, var(--count) - 1) - var(--gap));
-  --open: 42cqw;
+  /* 펼친 폭은 높이의 1.5배(3:2)로 두어, 가로 사진의 위아래에 빈 띠가 남지 않게 합니다. */
+  --spine: max(52px, 55cqw / max(1, var(--count) - 1) - var(--gap));
+  --open: 45cqw;
   margin-top: var(--space-4);
 }
 .shelf[data-kind='year'] .track {

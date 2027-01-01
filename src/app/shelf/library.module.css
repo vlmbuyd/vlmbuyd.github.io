@@ -17,21 +17,21 @@
   position: sticky;
   top: calc(var(--header-h) + 38px);
   display: grid;
-  gap: 18px;
+  gap: 22px;
   justify-items: start;
 }
 .tabs {
   display: grid;
-  gap: 4px;
+  gap: 14px;
   justify-items: start;
 }
 .tabs a {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 46px;
+  gap: 12px;
+  min-height: 44px;
   color: var(--text-2);
-  font-size: 19.5px;
+  font-size: 18px;
   font-weight: 550;
   letter-spacing: -0.02em;
   text-decoration: none;
@@ -56,14 +56,143 @@
   filter: url(#pencil);
 }
 .icon {
-  width: 32px;
-  height: 32px;
-  transition: transform 420ms var(--spring);
+  width: 28px;
+  height: 28px;
+  overflow: visible;
+  filter: url(#pencil);
 }
-/* 손을 올린 이름은 그림이 기울고 밑줄이 반쯤 그어집니다. 누르면 마저 그어집니다. */
-.tabs a:is(:hover, :focus-visible) .icon {
-  transform: rotate(-8deg) scale(1.08);
+/* 점처럼 작은 획은 저마다 필터를 걸면 사라지므로, 그림 전체에 한 번만 겁니다. */
+.tabs .icon path {
+  filter: none;
 }
+/* 넘어가는 책장은 움직일 때만 보입니다. */
+.icon [data-part='leaf'] {
+  opacity: 0;
+}
+/* 손을 올리거나 고르면 그림이 저마다 그 물건답게 한 번 움직입니다. 움직이는 조각은 Shelves.tsx 에서 이름을 답니다. */
+@media (prefers-reduced-motion: no-preference) {
+  /* 개발: 괄호가 벌어지고 그 사이에 빗금이 다시 그어집니다. */
+  .icon[data-play] [data-part='open'] {
+    --to: -3.5px;
+    animation: tab-spread 760ms var(--ease);
+  }
+  .icon[data-play] [data-part='close'] {
+    --to: 3.5px;
+    animation: tab-spread 760ms var(--ease);
+  }
+  .icon[data-play] [data-part='slash'] {
+    stroke-dasharray: 22 24;
+    animation: tab-write 620ms var(--ease-in-out) 120ms backwards;
+  }
+  /* 서평: 책장 한 장이 왼쪽으로 넘어가고 책갈피가 흔들립니다. */
+  .icon[data-play] [data-part='leaf'] {
+    transform-origin: 16px 16px;
+    animation: tab-leaf 820ms var(--ease-in-out);
+  }
+  .icon[data-play] [data-part='ribbon'] {
+    transform-origin: 21px 5px;
+    animation: tab-ribbon 820ms var(--ease-in-out) 160ms;
+  }
+  /* 감상평: 슬레이트를 열었다가 딱 칩니다. */
+  .icon[data-play] [data-part='clap'] {
+    transform-origin: 4px 13px;
+    animation: tab-clap 700ms;
+  }
+  .icon[data-play] [data-part='play'] {
+    transform-origin: 17px 20px;
+    animation: tab-pop 420ms var(--ease) 400ms;
+  }
+  /* 생각들: 작은 방울부터 차례로 떠올라 구름이 되고, 말줄임표가 톡톡톡 찍힙니다. */
+  .icon[data-play] [data-part^='puff'] {
+    transform-origin: 6px 28px;
+    animation: tab-puff 420ms var(--ease) backwards;
+  }
+  .icon[data-play] [data-part='puff2'] {
+    animation-delay: 110ms;
+  }
+  .icon[data-play] [data-part='cloud'] {
+    transform-origin: 12px 20px;
+    animation: tab-cloud 520ms var(--ease) 200ms;
+  }
+  .icon[data-play] [data-part^='dot'] {
+    animation: tab-dot 380ms var(--ease-in-out) 480ms backwards;
+  }
+  .icon[data-play] [data-part='dot2'] {
+    animation-delay: 610ms;
+  }
+  .icon[data-play] [data-part='dot3'] {
+    animation-delay: 740ms;
+  }
+  @keyframes tab-spread {
+    40% {
+      transform: translateX(var(--to));
+    }
+  }
+  @keyframes tab-write {
+    from {
+      stroke-dashoffset: 23;
+    }
+  }
+  @keyframes tab-leaf {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    50% {
+      transform: scaleX(0.04) skewY(-10deg);
+    }
+    to {
+      opacity: 1;
+      transform: scaleX(-1);
+    }
+  }
+  @keyframes tab-ribbon {
+    35% {
+      transform: rotate(-12deg);
+    }
+    70% {
+      transform: rotate(7deg);
+    }
+  }
+  @keyframes tab-clap {
+    45% {
+      transform: rotate(-24deg);
+      animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6);
+    }
+    62% {
+      transform: rotate(2deg);
+    }
+    76% {
+      transform: rotate(-4deg);
+    }
+  }
+  @keyframes tab-pop {
+    45% {
+      transform: scale(1.4);
+    }
+  }
+  @keyframes tab-puff {
+    from {
+      opacity: 0;
+      transform: translateY(3px) scale(0.3);
+    }
+  }
+  @keyframes tab-cloud {
+    45% {
+      transform: scale(1.08);
+    }
+  }
+  @keyframes tab-dot {
+    from {
+      opacity: 0;
+    }
+    55% {
+      opacity: 1;
+      transform: translateY(-2.6px);
+    }
+  }
+}
+/* 손을 올린 이름에는 밑줄이 반쯤 그어집니다. 누르면 마저 그어집니다. */
 .stroke {
   position: absolute;
   bottom: -8px;

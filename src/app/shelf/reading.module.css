@@ -38,19 +38,22 @@
    낫표는 연필 회색, 밑줄은 색연필이라 서로 섞여 보이지 않습니다. */
 .passages {
   position: relative;
-  max-width: 780px;
-  margin: 56px auto 24px;
-  padding: 34px 48px 26px 44px;
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  max-width: 840px;
+  margin-top: 24px;
+  padding: 12px 20px 10px 22px;
 }
 .opening,
 .closing {
   position: absolute;
-  width: 42px;
+  width: 24px;
   height: auto;
   overflow: visible;
   fill: none;
   stroke: color-mix(in srgb, var(--text-2) 72%, transparent);
-  stroke-width: 2.6;
+  stroke-width: 4;
   stroke-linecap: round;
   stroke-linejoin: round;
   filter: url(#pencil);
@@ -67,16 +70,16 @@
 .turns {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  margin: -32px -6px 0 0;
+  flex: none;
+  gap: 4px;
+  margin: 0 0 -8px auto;
   color: var(--text-2);
   font: 400 12.5px/1 var(--font-mono);
 }
 .turns button {
-  width: 48px;
+  width: 44px;
   height: 44px;
-  padding: 10px 8px;
+  padding: 12px 7px;
   color: var(--accent);
   transition: translate 260ms var(--ease);
 }
@@ -103,7 +106,7 @@
   margin: 0;
   padding-left: 10px;
   color: var(--text);
-  font: 700 clamp(16px, 1.4vw, 19px) / 1.95 var(--font-serif);
+  font: 700 17px / 1.8 var(--font-serif);
   letter-spacing: -0.02em;
   word-break: keep-all;
   text-wrap: pretty;
@@ -136,11 +139,10 @@
   }
 }
 .passage figcaption {
-  /* 오른쪽은 화살표 자리로 비웁니다. */
-  margin: 16px 170px 0 0;
+  margin-top: 7px;
   padding-left: 10px;
   color: var(--text-3);
-  font-size: 14px;
+  font-size: 13.5px;
 }
 .passage a:is(:hover, :focus-visible) {
   color: var(--accent);
@@ -366,6 +368,25 @@
   list-style: none;
 }
 
+/* 넓은 화면에서는 묶는 방법, 눈금자, 완독 표시를 한 줄에 놓아, 구절 아래에서도 책이 첫 화면에 들어오게 합니다. */
+@media (min-width: 1024px) {
+  .shelfTop {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+  }
+  .ways {
+    display: contents;
+  }
+  .ways > :last-child {
+    order: 1;
+  }
+  .ruler {
+    flex: 1;
+    margin: 0;
+  }
+}
+
 /* ── 끈에 끌려 내려오는 머리말 ── */
 .blind {
   position: absolute;
@@ -559,14 +580,16 @@
     height: 100px;
   }
   .passages {
-    margin: 36px 0 12px;
-    padding: 24px 18px 16px 14px;
+    display: block;
+    margin-top: 22px;
+    padding: 14px 12px 8px;
   }
-  .passage figcaption {
-    margin-right: 0;
+  .passage blockquote {
+    font-size: 16px;
   }
   .turns {
-    margin-top: 4px;
+    justify-content: flex-end;
+    margin: -4px 0 0;
   }
   .sheetBody {
     padding: 24px 20px 30px;

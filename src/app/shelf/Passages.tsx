@@ -1,8 +1,9 @@
 'use client';
 /**
- * 서평에서 색연필로 칠해 둔 구절({{ }})을 낫표(「 」) 안에 하나씩 보여 줍니다. 한 해의 책이 아니라 책장 전체에서 꺼낸 말이라, 책장이 끝난 자리에 둡니다.
+ * 서평에서 색연필로 칠해 둔 구절({{ }})을 낫표(「 」) 안에 하나씩 보여 줍니다. 한 해의 책이 아니라 책장 전체에서 꺼낸 말이라, 해를 고르는 줄보다 위에 둡니다.
  * - 연필로 그은 큰 낫표가 구절, 출처, 넘기는 화살표를 함께 감싸, 화살표가 이 구절을 넘기는 것임을 한눈에 알게 합니다.
- * - 들를 때마다 다른 구절로 시작하고, 화살표로 앞뒤 구절을 오갑니다.
+ * - 들를 때마다 다른 구절로 시작합니다. 첫 화면에 책도 함께 보이도록 짧은 구절부터 섞어 내고, 긴 구절은 뒤에서 만납니다.
+ *   넘길 때는 화살표로 앞뒤 구절을 오갑니다.
  *   저절로 넘기지 않습니다. 읽는 빠르기가 저마다 다르기 때문입니다.
  * - 자리는 지금 구절만큼만 차지하고, 넘길 때는 그 높이까지 부드럽게 늘고 줄어듭니다.
  * - 한 카드에 칠한 구절은 문단이 떨어져 있어도 한 번에 보여 줍니다.
@@ -20,6 +21,9 @@ export type Passage = { text: string; title: string; author?: string; href: stri
 
 /** '하다.' 같은 짧은 끝말만 다음 줄로 떨어지지 않게 앞말에 붙입니다. 줄마다 긋는 칠에는 text-wrap 이 듣지 않습니다. */
 const tied = (text: string) => text.replace(/ (?=\S{1,4}$)/gm, '\u00a0');
+
+/** 넓은 화면에서 차지할 줄 수. 한 줄에 마흔여섯 자쯤 들어갑니다. */
+const lines = (text: string) => text.split(/\n+/).reduce((n, line) => n + Math.ceil(line.length / 46), 0);
 
 /** 이 자리의 굵은 글꼴과 칠은 보여 주기 위한 것이라, 복사하면 문장만 가져가게 합니다. */
 function copyPlain(e: ClipboardEvent) {
@@ -49,7 +53,8 @@ export default function Passages({ passages }: { passages: Passage[] }) {
       const k = Math.floor(Math.random() * (i + 1));
       [deck[i], deck[k]] = [deck[k], deck[i]];
     }
-    setOrder(deck);
+    const brief = (i: number) => lines(passages[i].text) <= 3;
+    setOrder([...deck.filter(brief), ...deck.filter((i) => !brief(i))]);
   }, [passages]);
   /** 지금 자리와 넘긴 방향(1 다음, -1 이전, 0 아직 넘기지 않음) */
   const [{ at, way }, setTurn] = useState({ at: 0, way: 0 });
