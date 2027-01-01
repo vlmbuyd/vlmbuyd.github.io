@@ -34,23 +34,63 @@
 }
 
 /* ── 칠한 구절 ── */
+/* 구절, 출처, 화살표를 연필 낫표(「 」) 하나로 묶습니다. 네모 상자로 두르지 않고 마주 보는 두 모서리만 긋습니다. */
 .passages {
   position: relative;
-  display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
-  gap: 0 clamp(20px, 2.4vw, 34px);
+  margin: 2px 0 50px;
+  padding: 26px 40px 20px 34px;
+}
+.opening,
+.closing {
+  position: absolute;
+  width: 42px;
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: color-mix(in srgb, var(--pencil-ochre) 72%, var(--text-2));
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil);
+  pointer-events: none;
+}
+.opening {
+  top: 0;
+  left: 0;
+}
+.closing {
+  right: 0;
+  bottom: 0;
+}
+.turns {
+  display: flex;
   align-items: center;
-  padding: 34px 0 38px;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: -32px -6px 0 0;
+  color: var(--text-2);
+  font: 400 12.5px/1 var(--font-mono);
 }
-/* 책의 띠와 세로줄을 맞춥니다. 이름이 서는 왼쪽 칸에는 넘기는 단추, 책이 서는 칸에는 구절이 옵니다. */
-.passages > .deck {
-  grid-area: 1 / 2;
+.turns button {
+  width: 48px;
+  height: 44px;
+  padding: 10px 8px;
+  color: var(--accent);
+  transition: translate 260ms var(--ease);
 }
-.passages > button {
-  grid-area: 1 / 1;
+.turns button:first-child:is(:hover, :focus-visible) {
+  translate: -3px 0;
 }
-.deck {
-  min-width: 0;
+.turns button:last-child:is(:hover, :focus-visible) {
+  translate: 3px 0;
+}
+.turns svg {
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  filter: url(#pencil);
 }
 .passage {
   margin: 0;
@@ -93,7 +133,8 @@
   }
 }
 .passage figcaption {
-  margin-top: 14px;
+  /* 오른쪽은 화살표 자리로 비웁니다. */
+  margin: 16px 170px 0 0;
   padding-left: 10px;
   color: var(--text-3);
   font-size: 14px;
@@ -101,7 +142,6 @@
 .passage a:is(:hover, :focus-visible) {
   color: var(--accent);
 }
-.another,
 .noPassage {
   display: flex;
   align-items: center;
@@ -109,18 +149,12 @@
   color: var(--text-2);
   font-size: 14px;
 }
-.another {
-  min-height: 44px;
-}
-.another:is(:hover, :focus-visible) {
-  color: var(--text);
-}
 .noPassage {
   margin: 34px 0 0;
   line-height: 1.7;
   word-break: keep-all;
 }
-:is(.another, .noPassage) svg {
+.noPassage svg {
   flex: none;
   width: 32px;
   overflow: visible;
@@ -138,12 +172,6 @@
 .scribble {
   stroke: var(--pencil-ochre);
   stroke-width: 3.4;
-  stroke-dasharray: 1 1.2;
-  stroke-dashoffset: 1.1;
-  transition: stroke-dashoffset 520ms var(--ease);
-}
-.another:is(:hover, :focus-visible) .scribble {
-  stroke-dashoffset: 0;
 }
 
 /* ── 고르기와 책장 ── */
@@ -203,8 +231,7 @@
   height: 6px;
 }
 .board,
-.year > svg,
-.passages > .rule {
+.year > svg {
   overflow: visible;
   fill: none;
   stroke: color-mix(in srgb, var(--text-2) 55%, transparent);
@@ -287,8 +314,7 @@
   gap: 0 clamp(20px, 2.4vw, 34px);
   padding: 30px 0 46px;
 }
-.year > svg,
-.passages > .rule {
+.year > svg {
   position: absolute;
   top: 0;
   left: 0;
@@ -475,11 +501,11 @@
   @keyframes passage-in {
     from {
       opacity: 0;
+      transform: translateX(calc(var(--way, 0) * 22px));
     }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scribble,
   .ruler svg {
     transition: none;
   }
@@ -493,15 +519,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 22px;
     padding: 28px 0 46px;
-  }
-  .passages {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-    padding: 28px 0 32px;
-  }
-  .passages > .deck,
-  .passages > button {
-    grid-area: auto;
   }
   .year header {
     position: static;
@@ -537,6 +554,16 @@
     right: 0;
     height: 100px;
     font-size: 12px;
+  }
+  .passages {
+    margin-bottom: 40px;
+    padding: 20px 20px 14px 12px;
+  }
+  .passage figcaption {
+    margin-right: 0;
+  }
+  .turns {
+    margin-top: 4px;
   }
   .sheetBody {
     padding: 24px 20px 30px;
