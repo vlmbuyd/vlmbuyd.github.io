@@ -6,7 +6,6 @@ import { preload } from 'react-dom';
 import clsx from 'clsx';
 import BrandIcon from '@/components/BrandIcon';
 import { lineBreaks } from '@/components/Lines';
-import Screen from '@/components/Screen';
 import SketchFrame from '@/components/sketch/SketchFrame';
 import { TRAITS } from '@/data/about';
 import copy from '@/data/page-copy.json';
@@ -25,7 +24,7 @@ import ProjectVisual from '@/components/ProjectVisual';
 import Rest from '@/components/room/Rest';
 import RestShelf from './RestShelf';
 import { Moving, Thinking } from './Scenes';
-import Torn, { seeded, tornClip } from './Torn';
+import Torn, { tornClip } from './Torn';
 import s from './about.module.css';
 
 export const metadata: Metadata = {
@@ -37,27 +36,6 @@ export const metadata: Metadata = {
 const text = copy['/about'];
 type Field = keyof typeof text;
 const T = ({ field }: { field: Field }) => <span data-page-field={field}>{lineBreaks(text[field])}</span>;
-
-/** 기능 제안 25건을 쪽지로 붙입니다. 팀원이 쓴 21장은 색이 있고, 나머지는 비어 있습니다. */
-function Notes() {
-  const rnd = seeded(12);
-  return (
-    <svg viewBox="0 0 420 250" className={s.notes} aria-hidden="true">
-      {Array.from({ length: 25 }, (_, i) => {
-        const mine = i > 20;
-        const [x, y] = [14 + (i % 7) * 57 + rnd() * 6, 10 + Math.floor(i / 7) * 60 + rnd() * 6];
-        const [w, h] = [45 + rnd() * 4, 44 + rnd() * 4];
-        const lines = Array.from({ length: 3 }, (_, k) => `M${x + 9} ${y + 14 + k * 9}q${w * 0.2} ${rnd() * 3 - 1.5} ${w * (0.36 + rnd() * 0.26)} ${rnd() * 2 - 1}`).join('');
-        return (
-          <g key={i} className={mine ? undefined : s.theirs} transform={`rotate(${(rnd() * 14 - 7).toFixed(1)} ${x + w / 2} ${y + h / 2})`}>
-            <path d={`M${x} ${y}L${x + w} ${y + 1}L${x + w - 1} ${y + h - 10}L${x + w - 11} ${y + h}L${x + 1} ${y + h - 1}Z`} />
-            <path d={`M${x + w - 1} ${y + h - 10}L${x + w - 10} ${y + h - 9}L${x + w - 11} ${y + h}${lines}`} />
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
 
 type N = keyof typeof TRAITS;
 const PROOFS: Record<N, React.ReactNode> = {
@@ -98,29 +76,18 @@ const PROOFS: Record<N, React.ReactNode> = {
   ),
   5: (
     <>
-      <Notes />
-      <figcaption className={s.note}>
-        <T field="5 숫자" />
-        <strong>
-          <T field="5 팀원" />
-        </strong>
-      </figcaption>
-    </>
-  ),
-  6: (
-    <div className={clsx(s.print, s.tilt)}>
-      <img src="/photos/functional-talk.webp" alt="크루들 앞에서 함수형 프로그래밍 맛보기를 발표하는 모습" loading="lazy" decoding="async" />
-      <figcaption>
-        <T field="6 사진" />
-      </figcaption>
-    </div>
-  ),
-  7: (
-    <>
-      <Screen src="/archive/knot/knot-answer-resume.mp4" alt="AI 답변을 받다가 새로고침해도 받던 자리부터 답변이 이어지는 knot의 탐색 화면" frame="bare" className={s.shot} />
-      <figcaption className={s.note}>
-        <T field="7 숫자" />
-      </figcaption>
+      <div className={clsx(s.print, s.tilt)}>
+        <img src="/archive/falling/picket.webp" width={1064} height={1234} alt="축제 현장에서 주황색 티셔츠를 입고 QR 피켓을 든 채 서비스를 알리는 모습" loading="lazy" decoding="async" />
+        <figcaption>
+          <T field="5 사진" />
+        </figcaption>
+      </div>
+      <p className={s.big}>
+        <span className={s.what}>
+          <T field="5 숫자" />
+        </span>
+        <T field="5 사람" />
+      </p>
     </>
   ),
 };
@@ -154,7 +121,7 @@ function Trait({ n }: { n: N }) {
 }
 
 /** 사진첩으로 들어가는 문에 세워 둘 사진. 사진첩(content/album.yaml)에 있는 사진 가운데서 고릅니다. */
-const TOLD = ['knot', 'hanjari', 'ouch'];
+const TOLD = ['knot', 'hanjari', 'ouch', 'falling'];
 
 export default function AboutPage() {
   preload('/about/still-cover.webp', { as: 'image', fetchPriority: 'high' });
@@ -195,13 +162,9 @@ export default function AboutPage() {
         </div>
         <Trait n={1} />
         <Trait n={4} />
+        <Trait n={5} />
         <Trait n={2} />
         <Trait n={3} />
-        <Trait n={7} />
-        <div className={s.pair}>
-          <Trait n={5} />
-          <Trait n={6} />
-        </div>
 
         <div className={s.more}>
           <h3 data-reveal="">
