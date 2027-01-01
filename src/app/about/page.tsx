@@ -23,6 +23,7 @@ import Story from './Story';
 import Rest from '@/components/room/Rest';
 import RestShelf from './RestShelf';
 import { Moving, Thinking } from './Scenes';
+import SelfStory, { type Shot } from './SelfStory';
 import Torn, { tornClip } from './Torn';
 import WorkBox from './WorkBox';
 import WorkCard from './WorkCard';
@@ -38,18 +39,18 @@ const text = copy['/about'];
 type Field = keyof typeof text;
 const T = ({ field }: { field: Field }) => <span data-page-field={field}>{lineBreaks(text[field])}</span>;
 
-/** 만드는 이야기에 앞서 어떤 사람인지 적은 긴 글. 문단마다 한 칸이고, mark 는 손으로 긋는 말입니다. */
-const SELF: { field: Field; mark?: string; kind?: 'under' | 'circle' }[] = [
-  { field: '말 1' },
-  { field: '말 2', mark: '나만의 한 줄' },
-  { field: '말 3' },
-  { field: '말 4', mark: '저만의 언어' },
-  { field: '말 5', mark: '약한 모습', kind: 'circle' },
-  { field: '말 6' },
+/** 만드는 이야기에 앞서 어떤 사람인지 적은 긴 글. 문단마다 한 칸이고, mark 는 손으로 긋는 말, photo 는 그 문단을 읽는 동안 곁에 놓이는 사진입니다. */
+const SELF: { field: Field; mark?: string; kind?: 'under' | 'circle'; photo: Shot }[] = [
+  { field: '말 1', photo: { src: '/photos/mongolia-ponchos.webp', width: 1024, height: 768, alt: '몽골 초원에 판초를 두르고 나란히 앉은 일행의 뒷모습' } },
+  { field: '말 2', mark: '나만의 한 문장', photo: { src: '/photos/yean-with-camera.webp', width: 768, height: 1024, alt: '공원 광장에서 작은 카메라를 눈에 대고 사진을 찍는 김예안' } },
+  { field: '말 3', photo: { src: '/photos/diary-2023.webp', width: 724, height: 1086, alt: '나무가 우거진 돌계단에 앉아 옆을 바라보는 김예안' } },
+  { field: '말 4', photo: { src: '/photos/diary/2023-05-27.webp', width: 1154, height: 1600, alt: '흐린 날 청보리밭 사이를 걷는 뒷모습' } },
+  { field: '말 5', mark: '약한 모습', kind: 'circle', photo: { src: '/photos/diary-2024.webp', width: 1100, height: 1281, alt: '밤하늘의 달과 그 아래 핀 벚꽃' } },
+  { field: '말 6', photo: { src: '/photos/diary-2025.webp', width: 1182, height: 665, alt: '초원에 선 나무를 휴대폰으로 찍는 뒷모습' } },
 ];
 
 /** 글을 고쳐 그을 말이 사라지면 표시 없이 글만 보입니다. */
-function Marked({ field, mark, kind }: (typeof SELF)[number]) {
+function Marked({ field, mark, kind }: Omit<(typeof SELF)[number], 'photo'>) {
   const at = mark ? text[field].indexOf(mark) : -1;
   if (!mark || at < 0) return <T field={field} />;
   return (
@@ -168,26 +169,19 @@ export default function AboutPage() {
       <OneScroll />
 
       <section className={clsx('wrap', s.me)} id="me" aria-labelledby="me-title">
-        <div className={s.self}>
-          <header data-reveal="">
-            <p className={s.name}>
-              <T field="나 이름" />
-            </p>
-            <h2 id="me-title">
-              <T field="말 제목" />
-            </h2>
-          </header>
-          <div className={s.prose}>
-            {SELF.map((one) => (
-              <p key={one.field} data-reveal="">
-                <Marked {...one} />
+        <SelfStory
+          head={
+            <header className={s.selfHead} data-reveal="">
+              <p className={s.name}>
+                <T field="나 이름" />
               </p>
-            ))}
-          </div>
-          <figure className={clsx(s.print, s.tilt)} data-reveal="">
-            <img src="/photos/yean-with-camera.webp" width={768} height={1024} alt="공원 광장에서 작은 카메라를 눈에 대고 사진을 찍는 김예안" loading="lazy" decoding="async" />
-          </figure>
-        </div>
+              <h2 id="me-title">
+                <T field="말 제목" />
+              </h2>
+            </header>
+          }
+          paragraphs={SELF.map(({ photo, ...one }) => ({ key: one.field, text: <Marked {...one} />, photo }))}
+        />
         <div className={s.meHead} data-reveal="">
           <p className={s.name}>
             <T field="나 시작" />

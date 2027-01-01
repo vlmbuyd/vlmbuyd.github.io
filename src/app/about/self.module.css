@@ -1,0 +1,96 @@
+/* 어떤 사람인지 적은 긴 글과, 읽는 문단을 따라 바뀌는 옆 사진(SelfStory.tsx) */
+.self {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 350px);
+  column-gap: 9%;
+}
+.text {
+  margin-top: clamp(28px, 3vw, 42px);
+  font-size: clamp(16px, 1.36vw, 20px);
+}
+.part p {
+  margin: 0;
+  line-height: 1.95;
+  color: var(--text-2);
+  word-break: keep-all;
+}
+/* 사이를 여백이 아니라 안쪽으로 띄워, 어디를 지나든 읽는 문단이 하나로 정해지게 합니다 */
+.part + .part {
+  padding-top: clamp(44px, 9svh, 84px);
+}
+.deck {
+  position: sticky;
+  top: calc(50svh - 230px);
+  grid-area: 1 / 2 / span 2;
+  height: 460px;
+}
+.print,
+.inline {
+  margin: 0;
+  padding: 9px;
+  background: var(--photo-paper);
+  border-radius: 2px;
+  box-shadow: 0 7px 14px #0003;
+  rotate: var(--tilt);
+}
+.print {
+  position: absolute;
+  inset: 0;
+  width: fit-content;
+  height: fit-content;
+  margin: auto;
+  transition:
+    translate 460ms cubic-bezier(0.2, 0.8, 0.25, 1),
+    rotate 460ms cubic-bezier(0.2, 0.8, 0.25, 1),
+    opacity 240ms ease-out;
+}
+.print img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 440px;
+}
+/* 읽은 사진은 왼쪽 위로 빠지고, 다음 사진은 오른쪽 아래에서 들어옵니다 */
+.print[data-place='past'] {
+  translate: -18% -7%;
+  rotate: -9deg;
+  opacity: 0;
+}
+.print[data-place='next'] {
+  translate: 20% 9%;
+  rotate: 10deg;
+  opacity: 0;
+}
+.inline {
+  display: none;
+}
+@media (max-width: 820px) {
+  .self {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .deck {
+    display: none;
+  }
+  .inline {
+    display: block;
+    width: min(64vw, 270px);
+    margin: 30px 0 6px;
+  }
+  .part:nth-child(even) .inline {
+    margin-left: auto;
+  }
+  .inline img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .part + .part {
+    padding-top: 46px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .print {
+    transition: none;
+  }
+}
