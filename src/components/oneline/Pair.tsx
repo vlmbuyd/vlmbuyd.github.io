@@ -9,8 +9,8 @@ import s from './pair.module.css';
 const HAIR =
   'M-27 -84C-31 -88 -33 -93 -34 -99C-38 -99 -41 -101 -43 -104C-39 -106 -37 -109 -37 -113C-38 -118 -37 -123 -34 -128C-38 -129 -40 -131 -41 -134C-35 -134 -31 -136 -27 -139C-16 -148 0 -149 9 -145C14 -149 21 -150 28 -147C25 -145 24 -143 24 -140C31 -139 37 -134 40 -128C37 -128 36 -127 35 -125C39 -118 40 -110 38 -103C41 -102 43 -100 44 -97C40 -97 37 -95 35 -91C32 -86 28 -83 24 -81C22 -84 19 -85 17 -84C14 -80 10 -78 6 -78C4 -81 1 -83 -2 -82C-5 -79 -9 -77 -13 -78C-14 -82 -17 -84 -20 -83C-22 -82 -25 -82 -27 -84Z';
 
-/** 목도리를 두르고 헤드폰을 쓴 나. yarn 이면 목도리 끝에서 올 한 가닥이 풀려 나옵니다. */
-export function Me({ yarn }: { yarn?: boolean }) {
+/** 목도리를 두르고 헤드폰을 쓴 나. */
+export function Me() {
   return (
     <g className={s.me}>
       <g filter="url(#pencil)">
@@ -19,12 +19,11 @@ export function Me({ yarn }: { yarn?: boolean }) {
         <path className={s.thin} d="M-31 -50C-35 -36 -36 -22 -34 -8M31 -50C35 -36 36 -22 34 -8M-47 -9Q0 -3 47 -9" />
       </g>
       <g className={s.scarf} filter="url(#pencil)">
-        {WAVE.map(({ ribbon, fold, fringe, yarn: loose }, i) => (
+        {WAVE.map(({ ribbon, fold, fringe }, i) => (
           <g key={i} className={s.wave} style={vars({ '--k': i })}>
             <path className={s.wool} d={ribbon} />
             <path className={s.thin} d={fold} />
-            <path d={fringe} />
-            {yarn && <path className={s.yarn} d={loose} />}
+            <path d={fringe } />
           </g>
         ))}
         <path className={s.wool} d="M-24 -86C-10 -78 12 -78 25 -86C31 -81 30 -70 24 -66C10 -59 -10 -59 -23 -66C-29 -71 -29 -81 -24 -86Z" />

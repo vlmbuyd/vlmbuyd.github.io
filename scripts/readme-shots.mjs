@@ -1,7 +1,7 @@
 /**
  * README 의 블로그 그림을 다시 찍습니다. (npm run build 뒤에 npm run readme:shots)
  *
- * 첫 화면의 실 한 가닥이 문장마다 다른 그림이 되는 모습부터 맨 끝의 밤 언덕까지 차례로 담습니다. 화면을 녹화하지 않고 시계를 멈춰 가며 한 장씩 찍습니다(film.mjs).
+ * 첫 화면의 선 한 줄이 문장마다 다른 그림이 되는 모습부터 맨 끝의 밤 언덕까지 차례로 담습니다. 화면을 녹화하지 않고 시계를 멈춰 가며 한 장씩 찍습니다(film.mjs).
  * 컴퓨터가 느려도 장면이 빠지지 않아 끊기지 않습니다. 대신 몇 분 걸립니다.
  * 앱 그림(docs/app*.webp)은 npm --prefix desktop run shots 로 찍습니다.
  */
@@ -112,7 +112,7 @@ async function tour() {
   const cam = await camera();
   await cam.play(HOLD + 1.2);
   for (let i = 0; i < TURNS; i++) {
-    await cam.page.evaluate(() => document.querySelector('button[aria-label="다음 문장"]').click());
+    await cam.page.evaluate(() => document.querySelector('#intro-title ~ button').click());
     await cam.play(2.6 + HOLD);
   }
   await down(cam);

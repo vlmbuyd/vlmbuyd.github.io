@@ -95,10 +95,6 @@ export default function StoryTaster() {
       <h2 id="story-title" data-page-field="이야기 제목">
         {home['이야기 제목']}
       </h2>
-      {/* 첫 화면의 언덕에서 내려온 실. 그림을 매달아 두 화면을 잇습니다. */}
-      <svg className={s.thread} viewBox="0 0 120 300" aria-hidden="true">
-        <path pathLength="1" d="M60 2C52 40 74 66 62 104C52 138 22 128 30 106C38 86 80 100 76 142C72 184 52 206 60 250L60 284" />
-      </svg>
       <div className={s.book} data-back={(was !== null && was > index) || undefined}>
         {PAGES.map(({ object, tint, key, link }, i) => {
           const n = (i + 1) as N;
@@ -132,7 +128,7 @@ export default function StoryTaster() {
                   else if (Math.abs(dx) < 8) go(last ? 0 : index + 1, 'turn');
                 }}
               >
-                <Doodle name={object} strokes={OBJECTS[object]} ink="var(--text)" paper="var(--bg)" tint="color-mix(in srgb, var(--tint) 62%, var(--bg))" accent="var(--tint)" weight={2.5} offset={3} draw boil="hover" />
+                <Doodle name={object} strokes={OBJECTS[object]} ink="var(--text)" paper="var(--bg)" tint="color-mix(in srgb, var(--tint) 62%, var(--bg))" accent="var(--tint)" weight={2.9} offset={3} draw boil="hover" />
               </div>
             </article>
           );
