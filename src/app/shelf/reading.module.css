@@ -42,7 +42,7 @@
   align-items: flex-end;
   gap: 24px;
   max-width: 840px;
-  margin-top: 24px;
+  margin-top: 34px;
   padding: 12px 20px 10px 22px;
 }
 .opening,
@@ -180,9 +180,10 @@
 }
 
 /* ── 고르기와 책장 ── */
+/* 위의 구절과 다른 이야기라, 구절과 머리 사이보다 조금 더 띄웁니다. */
 .shelfTop {
   position: relative;
-  margin-top: 22px;
+  margin-top: 44px;
   padding-bottom: 5px;
 }
 /* 연도별, 갈래별. 고른 쪽에 연필 밑줄을 긋습니다. */
@@ -581,7 +582,7 @@
   }
   .passages {
     display: block;
-    margin-top: 22px;
+    margin-top: 30px;
     padding: 14px 12px 8px;
   }
   .passage blockquote {

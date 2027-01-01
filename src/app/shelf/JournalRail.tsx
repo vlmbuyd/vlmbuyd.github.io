@@ -40,8 +40,8 @@ const LONG = 10;
 
 type Props = {
   entries: RailEntry[];
-  /** journal: 사진을 흑백으로 접어 두는 회고, book: 표지를 흑백 사진처럼 접어 두고 펼치면 책을 세워 보여 주는 기록 */
-  kind?: 'journal' | 'book' | 'year';
+  /** journal: 사진을 흑백으로 접어 두는 글, year: 해마다 한 칸인 일기 */
+  kind?: 'journal' | 'year';
   initialIndex?: number;
   onVisit?: (id: string) => void;
   noun?: string;
@@ -165,7 +165,7 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
               }}
             >
               <div className={s.picture} data-cover={cover || undefined} aria-hidden="true">
-                {kind === 'book' || cover ? (
+                {cover ? (
                   <>
                     <div className={s.backdrop}>{picture}</div>
                     <div className={s.front}>{picture}</div>

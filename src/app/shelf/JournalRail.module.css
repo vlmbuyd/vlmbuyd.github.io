@@ -248,12 +248,10 @@
   opacity: 0;
   transform: translateY(10px) scale(0.97);
 }
-.shelf[data-kind='book'] .picture,
 .picture[data-cover] {
   overflow: hidden;
   filter: grayscale(1) contrast(1.08) brightness(0.42);
 }
-.shelf[data-kind='book'] .picture::after,
 .picture[data-cover]::after {
   content: '';
   position: absolute;
@@ -266,10 +264,6 @@
   opacity: 0.85;
   pointer-events: none;
 }
-.shelf[data-kind='book'] .book:not([data-open='true']):is(:hover, :focus-visible) .picture {
-  filter: grayscale(0.5) contrast(1.04) brightness(0.62);
-}
-.shelf[data-kind='book'] .book[data-open='true'] .picture,
 .book[data-open='true'] .picture[data-cover] {
   filter: none;
 }
