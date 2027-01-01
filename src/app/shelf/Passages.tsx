@@ -1,20 +1,21 @@
 'use client';
 /**
  * 서평에서 색연필로 칠해 둔 구절({{ }})을 낫표(「 」) 안에 하나씩 보여 줍니다. 한 해의 책이 아니라 책장 전체에서 꺼낸 말이라, 해를 고르는 줄보다 위에 둡니다.
- * - 연필로 그은 큰 낫표가 구절, 출처, 넘기는 화살표를 함께 감싸, 화살표가 이 구절을 넘기는 것임을 한눈에 알게 합니다.
+ * - 연필로 그은 큰 낫표가 구절과 출처를 감싸고, 그 안 어디를 눌러도 다음 구절로 넘어갑니다. 화살표 단추나 몇 번째인지는 두지 않습니다.
+ *   손을 올리면 낫표가 살짝 벌어지고, 누르면 오므라듭니다. 아직 눌러 보지 않았으면 이따금 톡톡 벌어지고 곁에 화살표가 그려집니다.
  * - 들를 때마다 다른 구절로 시작합니다. 첫 화면에 책도 함께 보이도록 짧은 구절부터 섞어 내고, 긴 구절은 뒤에서 만납니다.
- *   넘길 때는 화살표로 앞뒤 구절을 오갑니다.
  *   저절로 넘기지 않습니다. 읽는 빠르기가 저마다 다르기 때문입니다.
  * - 자리는 지금 구절만큼만 차지하고, 넘길 때는 그 높이까지 부드럽게 늘고 줄어듭니다.
  * - 한 카드에 칠한 구절은 문단이 떨어져 있어도 한 번에 보여 줍니다.
  * - 칠한 구절이 아직 없으면 방문한 사람에게는 아무것도 보이지 않고, 글쓴이에게만 칠하는 방법을 알려 줍니다.
  */
 import Link from 'next/link';
-import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type MouseEvent } from 'react';
 import { useOwner } from '@/app/maps/github';
 import HandMark from '@/components/HandMark';
 import { lineBreaks } from '@/components/Lines';
 import { vars } from '@/lib/css';
+import Nudge from './Nudge';
 import s from './reading.module.css';
 
 export type Passage = { text: string; title: string; author?: string; href: string; page?: string };
@@ -56,20 +57,21 @@ export default function Passages({ passages }: { passages: Passage[] }) {
     const brief = (i: number) => lines(passages[i].text) <= 3;
     setOrder([...deck.filter(brief), ...deck.filter((i) => !brief(i))]);
   }, [passages]);
-  /** 지금 자리와 넘긴 방향(1 다음, -1 이전, 0 아직 넘기지 않음) */
-  const [{ at, way }, setTurn] = useState({ at: 0, way: 0 });
+  const [turns, setTurns] = useState(0);
+  const at = turns % (order.length || 1);
   const many = passages.length > 1;
   const deck = useRef<HTMLDivElement>(null);
   const tall = useRef(0);
+  const press = useRef({ x: 0, y: 0 });
   useLayoutEffect(() => {
     const el = deck.current;
     if (!el) return;
     const [from, to] = [tall.current, el.offsetHeight];
     tall.current = to;
-    if (!way || from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!turns || from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const run = el.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
     return () => run.cancel();
-  }, [at, way, order]);
+  }, [turns, order]);
 
   if (!passages.length) {
     if (owner.status !== 'owner') return null;
@@ -80,10 +82,27 @@ export default function Passages({ passages }: { passages: Passage[] }) {
       </p>
     );
   }
-  const turn = (way: 1 | -1) => setTurn((t) => ({ at: (t.at + way + order.length) % order.length, way }));
+  /** 출처 링크를 누르거나 문장을 긁어 고른 것은 넘기는 손짓이 아닙니다. 키보드로 누른 단추(detail 0)에는 자리가 없습니다. */
+  const turn = (e: MouseEvent) => {
+    if ((e.target as Element).closest('a')) return;
+    if (e.detail && Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > 6) return;
+    setTurns((n) => n + 1);
+  };
   const p = passages[order[at]];
   return (
-    <section className={s.passages} aria-label="마음에 드는 구절">
+    <section
+      className={s.passages}
+      aria-label="마음에 드는 구절"
+      data-new={many && !turns ? '' : undefined}
+      {...(many && {
+        'data-turn': '',
+        'data-ph': 'book_passage_turn',
+        onClick: turn,
+        onPointerDown: (e) => (press.current = { x: e.clientX, y: e.clientY }),
+        // 잇달아 눌러 넘길 때 낱말이 골라지지 않게 합니다.
+        onMouseDown: (e) => e.detail > 1 && e.preventDefault(),
+      })}
+    >
       <svg className={s.opening} viewBox="0 0 46 60" aria-hidden="true">
         <path d="M44 3.2Q24 1.8 4 3.4Q2.4 28 3.8 57" />
       </svg>
@@ -91,7 +110,7 @@ export default function Passages({ passages }: { passages: Passage[] }) {
         <path d="M42.2 3Q43.8 30 42.4 56.4Q22 58.2 2 56.8" />
       </svg>
       <div className={s.deck} ref={deck} aria-live="polite">
-        <figure key={p.href + p.text} className={s.passage} style={vars({ '--way': way })}>
+        <figure key={p.href + p.text} className={s.passage} style={vars({ '--way': turns ? 1 : 0 })}>
           <blockquote onCopy={copyPlain}>
             {/* 떨어져 있던 문단은 조금 띄우고, 앞 문단을 그은 다음에 이어 긋습니다. */}
             {tied(p.text).split('\n\n').map((part, n) => (
@@ -107,21 +126,8 @@ export default function Passages({ passages }: { passages: Passage[] }) {
           </figcaption>
         </figure>
       </div>
-      {many && (
-        <div className={s.turns}>
-          <button type="button" aria-label="이전 구절" onClick={() => turn(-1)} data-ph="book_passage_turn">
-            <svg viewBox="0 0 40 20" aria-hidden="true">
-              <path d="M12 2 2 10l11 8M3 10q18-1 34 0" />
-            </svg>
-          </button>
-          <span>{at + 1} / {order.length}</span>
-          <button type="button" aria-label="다음 구절" onClick={() => turn(1)} data-ph="book_passage_turn">
-            <svg viewBox="0 0 40 20" aria-hidden="true">
-              <path d="M27 2 38 10 27 18M37 10q-16 1-34 0" />
-            </svg>
-          </button>
-        </div>
-      )}
+      {many && <button type="button" className={s.next} aria-label="다음 구절" />}
+      {many && !turns && <Nudge to="left" className={s.tapHere} />}
     </section>
   );
 }
