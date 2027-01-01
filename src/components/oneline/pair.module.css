@@ -46,27 +46,18 @@
   transform-origin: 0 -54px;
   transition: transform 500ms var(--ease);
 }
-/* 돌아본 얼굴. 눈만 반짝이고, 감으면 다시 뒷모습이 됩니다. */
-.face {
-  opacity: 0;
-  transform-origin: 0 -73px;
-  stroke: none;
+/* 손을 올리면 몸을 쭉 세우고 곁의 나에게 머리를 기댑니다. 얼굴은 그리지 않습니다. */
+.torso {
+  transform-origin: 0 0;
+  transition: transform 620ms var(--ease);
 }
-.eye {
-  fill: var(--graphite);
+.cat:hover .torso,
+:global([data-look]) .cat .torso {
+  transform: scale(0.96, 1.07);
 }
-.pupil {
-  fill: var(--bg);
-}
-.cat .nose {
-  fill: none;
-  stroke: var(--graphite);
-  stroke-width: 2;
-}
-.cat:hover .face,
-:global([data-look]) .face {
-  animation: none;
-  opacity: 1;
+.cat:hover .catHead,
+:global([data-look]) .cat .catHead {
+  transform: translate(3px, -4px) rotate(17deg);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -77,8 +68,13 @@
   .tail {
     animation: tail 2.6s steps(6, end) infinite alternate;
   }
-  .face {
-    animation: look 13s 3s steps(1) infinite;
+  .catHead > g {
+    transform-origin: 0 -54px;
+    animation: perk 11s 3s infinite;
+  }
+  .cat:hover .tail,
+  :global([data-look]) .cat .tail {
+    animation: swish 900ms ease-in-out infinite alternate;
   }
   :global([data-settling]) :is(.wave, .tail) {
     animation-play-state: paused;
@@ -101,17 +97,27 @@
     transform: rotate(9deg);
   }
 }
-@keyframes look {
+/* 꼬리를 바닥에서 들어 크게 한 번씩 흔듭니다 */
+@keyframes swish {
+  from {
+    transform: rotate(4deg);
+  }
+  to {
+    transform: rotate(38deg);
+  }
+}
+/* 무슨 소리를 들은 듯 고개를 두 번 까딱합니다 */
+@keyframes perk {
   0%,
-  11%,
+  9%,
   100% {
-    opacity: 0;
+    transform: none;
   }
-  1%,
-  6.5% {
-    opacity: 1;
+  2% {
+    transform: rotate(-9deg);
   }
+  4%,
   6% {
-    opacity: 0;
+    transform: rotate(7deg) translateY(-2px);
   }
 }
