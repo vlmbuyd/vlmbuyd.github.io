@@ -7,8 +7,8 @@
   padding-right: 118px;
 }
 .bookHead .insights {
-  font-size: 16.5px;
-  line-height: 1.95;
+  font-size: 17px;
+  line-height: 1.85;
 }
 /* 문장마다 한 줄. 한 줄에 하나씩 읽히게 이어 붙이지 않습니다. */
 .insights > span {
@@ -196,7 +196,7 @@
   position: relative;
   min-height: 40px;
   color: var(--text-3);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   letter-spacing: -0.02em;
   transition: color 200ms;
@@ -355,8 +355,9 @@
 }
 .year ul {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 36px clamp(16px, 2vw, 28px);
+  /* 개발 칸의 학습 노트와 표지 크기를 맞춥니다. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 36px clamp(16px, 2.4vw, 34px);
   margin: 0;
   padding: 0;
   list-style: none;

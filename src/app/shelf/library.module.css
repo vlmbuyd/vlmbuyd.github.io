@@ -6,8 +6,8 @@
 /* ── 틀: 왼쪽에 칸 이름, 오른쪽에 고른 칸 ── */
 .frame {
   display: grid;
-  grid-template-columns: 132px minmax(0, 1fr);
-  gap: clamp(36px, 4.6vw, 66px);
+  grid-template-columns: 138px minmax(0, 1fr);
+  gap: clamp(32px, 4.2vw, 60px);
   padding-top: 38px;
 }
 .main {
@@ -31,7 +31,7 @@
   gap: 10px;
   min-height: 46px;
   color: var(--text-2);
-  font-size: 18px;
+  font-size: 19.5px;
   font-weight: 550;
   letter-spacing: -0.02em;
   text-decoration: none;
@@ -56,8 +56,8 @@
   filter: url(#pencil);
 }
 .icon {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   transition: transform 420ms var(--spring);
 }
 /* 손을 올린 이름은 그림이 기울고 밑줄이 반쯤 그어집니다. 누르면 마저 그어집니다. */
@@ -89,7 +89,7 @@
   margin: 72px 0 28px;
   gap: 14px;
   color: color-mix(in srgb, var(--pencil-ochre) 78%, var(--text));
-  font-size: clamp(21px, 2vw, 25px);
+  font-size: clamp(23px, 2.1vw, 29px);
   letter-spacing: -0.045em;
 }
 .panel small,
@@ -101,7 +101,7 @@
 .volumes,
 .series {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 38px clamp(16px, 2vw, 30px);
 }
 .item {
@@ -206,12 +206,10 @@
 }
 .series article {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* 시리즈 표지도 학습 노트와 같은 크기로 보이게 나눕니다. */
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: clamp(16px, 2vw, 30px);
   align-items: start;
-}
-.series article > div {
-  grid-column: span 2;
 }
 .series h3 a {
   display: flex;
@@ -272,7 +270,7 @@
   text-wrap: balance;
   margin: 0;
   color: var(--text-2);
-  font-size: 15px;
+  font-size: 16.5px;
   line-height: 1.75;
   word-break: keep-all;
 }
@@ -343,11 +341,11 @@
   .series article {
     grid-template-columns: min(32%, 180px) minmax(0, 1fr);
   }
-  .series article > div {
-    grid-column: auto;
-  }
 }
 @media (max-width: 720px) {
+  .shelfHead p {
+    font-size: 15px;
+  }
   .panel h2 {
     margin: 46px 0 22px;
     gap: 9px;

@@ -47,7 +47,7 @@ export function lastActive({ data, posts }: Series) {
 export const recentFirst = <T extends Series>(list: T[]) => [...list].sort((a, b) => lastActive(b) - lastActive(a));
 
 /** 서재 첫 화면에 한 번에 보여 줄 묶음과 글의 수 */
-export const SHELF_PREVIEW = 6;
+export const SHELF_PREVIEW = 5;
 
 const started = ({ data }: Series) => (data.period ? new Date(data.period.from + '-01').valueOf() : Infinity);
 
