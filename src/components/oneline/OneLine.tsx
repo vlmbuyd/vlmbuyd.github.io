@@ -1,6 +1,6 @@
 'use client';
 /**
- * 첫 화면. 화면을 끝까지 가로지르는 연필 선 한가운데에 오브제가 옹기종기 모여 있고, 아래에는 나를 그린 그림(누르면 사진, Portrait.tsx)과 이름, 짧은 인사, 귀퉁이를 접은 쪽지 속 말 한 줄만 둡니다.
+ * 첫 화면. 화면을 끝까지 가로지르는 연필 선 한가운데에 오브제가 옹기종기 모여 있고, 아래에는 사진(누르면 소개 페이지)과 이름, 짧은 인사, 귀퉁이를 접은 쪽지 속 말 한 줄만 둡니다.
  * - 가운데에 온 오브제만 완성된 그림입니다. 획이 차례로 그어지고, 색연필로 칠해지고, 그 문장다운 몸짓을 한 번 합니다(drawings.ts 의 act).
  * - 문장이나 가운데 그림을 누르면 옆으로 한 칸 넘어갑니다. 기다리는 그림을 누르거나 옆으로 밀면 그쪽으로 넘어갑니다.
  * - 가만히 두면 저절로 넘어갑니다. 문장에 손을 올리거나 글자판으로 짚고 있으면 읽는 동안 기다리고, 직접 넘긴 뒤에는 조금 더 오래 머뭅니다.
@@ -8,15 +8,15 @@
  * 자리와 크기는 oneline.module.css 의 [data-slot] 에서 고칩니다. CSS transition 이 이어 주므로, 빨리 눌러도 지금 자리에서 이어 갑니다.
  * 문장은 src/data/page-copy.json 의 '/' 에 있고, 글쓴이가 고른 말만 적습니다.
  */
+import Link from 'next/link';
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as Press } from 'react';
 import copy from '@/data/page-copy.json';
-import { SITE } from '@/data/site';
+import { ME, SITE } from '@/data/site';
 import { vars } from '@/lib/css';
 import { track } from '@/scripts/analytics';
 import { lineBreaks } from '../Lines';
 import { DRAWINGS, type Drawing, type Part } from './drawings';
 import Sitter from '../Sitter';
-import Portrait from './Portrait';
 import s from './oneline.module.css';
 
 const home = copy['/'];
@@ -221,7 +221,12 @@ export default function OneLine() {
 
       <div className={`wrap ${s.words}`}>
         <div className={s.card}>
-          <Portrait />
+          <Link className={s.photo} href="/about/" aria-label="소개 페이지로 가기" onClick={() => track('home_photo')}>
+            <img {...ME} loading="lazy" decoding="async" />
+            <svg viewBox="0 0 120 150" aria-hidden="true">
+              <path filter="url(#pencil)" d="M-5 -4L124 -6L126 154L-6 155Z" />
+            </svg>
+          </Link>
           <div>
             <h1 id="intro-title">{SITE.name}</h1>
             <p className={s.role} data-page-field="첫인사">{lineBreaks(home['첫인사'])}</p>

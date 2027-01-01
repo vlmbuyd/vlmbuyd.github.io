@@ -167,6 +167,35 @@
   gap: clamp(24px, 2.6vw, 40px);
   text-align: left;
 }
+.photo {
+  position: relative;
+  flex: none;
+  width: clamp(108px, 8.6vw, 128px);
+  aspect-ratio: 4 / 5;
+  rotate: -2deg;
+  transition: rotate var(--t-base) var(--ease);
+}
+.photo:hover {
+  rotate: 0deg;
+}
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .words h1 {
   margin: 0;
   font-family: var(--font-title);
