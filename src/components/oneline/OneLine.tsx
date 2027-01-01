@@ -1,10 +1,9 @@
 'use client';
 /**
- * 첫 화면. 화면을 끝까지 가로지르는 연필 선 한가운데에 오브제가 옹기종기 모여 있고, 아래에는 사진(누르면 소개 페이지)과 이름, 짧은 인사, 귀퉁이를 접은 쪽지 속 말 한 줄만 둡니다.
+ * 첫 화면. 연필로 그은 선반 위에 오브제가 옹기종기 모여 있고, 아래에는 사진(누르면 소개 페이지)과 그 곁의 이름, 짧은 인사, 귀퉁이를 접은 쪽지 속 말 한 줄을 한 덩어리로 둡니다.
  * - 가운데에 온 오브제만 완성된 그림입니다. 획이 차례로 그어지고, 색연필로 칠해지고, 그 문장다운 몸짓을 한 번 합니다(drawings.ts 의 act).
  * - 문장이나 가운데 그림을 누르면 옆으로 한 칸 넘어갑니다. 기다리는 그림을 누르거나 옆으로 밀면 그쪽으로 넘어갑니다.
  * - 가만히 두면 저절로 넘어갑니다. 문장에 손을 올리거나 글자판으로 짚고 있으면 읽는 동안 기다리고, 직접 넘긴 뒤에는 조금 더 오래 머뭅니다.
- * - 선의 오른쪽 끝쪽에는 엎드려 책을 읽다가 누워서 생각하는 작은 내가 있습니다(Sitter.tsx 의 lounge). 누르면 돌아눕습니다.
  * 자리와 크기는 oneline.module.css 의 [data-slot] 에서 고칩니다. CSS transition 이 이어 주므로, 빨리 눌러도 지금 자리에서 이어 갑니다.
  * 문장은 src/data/page-copy.json 의 '/' 에 있고, 글쓴이가 고른 말만 적습니다.
  */
@@ -16,7 +15,6 @@ import { vars } from '@/lib/css';
 import { track } from '@/scripts/analytics';
 import { lineBreaks } from '../Lines';
 import { DRAWINGS, type Drawing, type Part } from './drawings';
-import Sitter from '../Sitter';
 import s from './oneline.module.css';
 
 const home = copy['/'];
@@ -37,18 +35,8 @@ const away = (i: number, at: number) => ((i - at + COUNT + 2) % COUNT) - 2;
 const STAY = 5600; // 저절로 넘어가기까지 머무는 시간(ms). 그림이 다 그려지는 데 2.4초쯤 걸립니다
 const LINGER = 9500; // 직접 넘긴 그림이 머무는 시간(ms)
 const SLIDE = 900; // 한 칸 넘어가는 시간(ms). oneline.module.css 의 --slide 와 같습니다
-/** 화면 끝까지 이어지는 연필 선. 오브제가 선 가운데는 평평하고 양옆은 느리게 물결칩니다. bow 는 가운데가 휘는 정도입니다. */
-const LEFT = [-700, -960, -1260, -1540, -1900];
-const line = (bow: number) => {
-  const side = (way: 1 | -1) => LEFT.map((x, i) => [x * -way, [5, -3, 4, -2, 2][i] * way] as const);
-  const curve = (from: readonly [number, number], to: readonly [number, number]) => {
-    const mid = (from[0] + to[0]) / 2;
-    return `C${mid} ${from[1]} ${mid} ${to[1]} ${to[0]} ${to[1]}`;
-  };
-  const points = [...side(-1).reverse(), [-400, 0] as const, [0, bow] as const, [400, 0] as const, ...side(1)];
-  return points.map((p, i) => (i ? curve(points[i - 1], p) : `M${p[0]} ${p[1]}`)).join('');
-};
-const CYCLE = 22000; // 끝쪽의 내가 한 바퀴 도는 시간(ms). Sitter.module.css 의 .lounge 와 같습니다
+/** 선반. 손으로 한 번에 그은 선이라 양 끝이 조금 들려 있습니다. bow 는 가운데가 휘는 정도입니다. */
+const line = (bow: number) => `M-430 -3C-300 1 -160 ${bow} 0 ${bow}C160 ${bow} 310 1 430 -2`;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** 면을 덮는 색연필 자국. 왼쪽부터 비스듬히 오가며 칠합니다. */
@@ -105,26 +93,12 @@ export default function OneLine() {
   const root = useRef<HTMLElement>(null);
   const row = useRef<HTMLDivElement>(null);
   const floor = useRef<SVGPathElement>(null);
-  const me = useRef<HTMLDivElement>(null);
   const was = useRef(0);
   const held = useRef(false);
   const grip = useRef<number | null>(null);
   const swiped = useRef(false);
 
   const { n, draw } = LINES[at];
-
-  /** 누르면 기다리지 않고 바로 돌아눕거나 다시 엎드립니다. 겹마다 같은 시계를 쓰므로 모두 같은 만큼 당깁니다. */
-  const rollOver = () => {
-    track('home_me');
-    if (calm()) return;
-    const all = me.current!.getAnimations({ subtree: true }).filter((a) => a.effect?.getTiming().duration === CYCLE);
-    const clock = all.find((a) => !a.effect!.getTiming().delay);
-    const now = Number(clock?.currentTime ?? 0) % CYCLE;
-    const reading = now < CYCLE * 0.54;
-    if (!reading && (now < CYCLE * 0.584 || now > CYCLE * 0.93)) return; // 이미 돌아눕는 중입니다
-    const by = CYCLE * (reading ? 0.54 : 0.93) - now;
-    all.forEach((a) => (a.currentTime = Number(a.currentTime) + by));
-  };
 
   const go = useCallback(
     (step: number, how: string) => {
@@ -214,37 +188,34 @@ export default function OneLine() {
             })}
           </div>
         </div>
-        <div ref={me} className={s.me} onClick={rollOver}>
-          <Sitter doing="lounge" />
-        </div>
       </div>
 
-      <div className={`wrap ${s.words}`}>
-        <div className={s.card}>
-          <Link className={s.photo} href="/about/" aria-label="소개 페이지로 가기" onClick={() => track('home_photo')}>
-            <img {...ME} loading="lazy" decoding="async" />
-            <svg viewBox="0 0 120 150" aria-hidden="true">
-              <path filter="url(#pencil)" d="M-5 -4L124 -6L126 154L-6 155Z" />
-            </svg>
-          </Link>
-          <div>
-            <h1 id="intro-title">{SITE.name}</h1>
-            <p className={s.role} data-page-field="첫인사">{lineBreaks(home['첫인사'])}</p>
-          </div>
-        </div>
-        <button type="button" className={s.say} onClick={press(1, 'sentence')} onPointerDown={() => (swiped.current = false)} onPointerEnter={(e) => (held.current = e.pointerType !== 'touch')} onPointerLeave={hold(false)} onFocus={(e) => (held.current = e.target.matches(':focus-visible'))} onBlur={hold(false)} aria-describedby="line-hint">
-          <svg className={s.fold} viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M1 23Q3.4 11.6 3 3Q12 3.6 23 1Z" />
+      <div className={`wrap ${s.card}`}>
+        <Link className={s.photo} href="/about/" aria-label="소개 페이지로 가기" onClick={() => track('home_photo')}>
+          <img {...ME} loading="lazy" decoding="async" />
+          <svg viewBox="0 0 160 200" aria-hidden="true">
+            <path filter="url(#pencil)" d="M-5 -4L164 -6L166 204L-6 205Z" />
           </svg>
-          <span className={s.stack} aria-live={mine ? 'polite' : 'off'}>
-            {LINES.map(({ n: k }) => (
-              <span key={k} className={s.sentence} data-on={k === n || undefined} aria-hidden={k !== n}>
-                <span data-page-field={`한 줄 ${k}`}>{lineBreaks(home[`한 줄 ${k}`])}</span>
-              </span>
-            ))}
-          </span>
-          <span id="line-hint" className="sr-only">누르면 다른 문장으로 바뀝니다.</span>
-        </button>
+        </Link>
+        <div className={s.words}>
+          <h1 id="intro-title">{SITE.name}</h1>
+          <p className={s.role} data-page-field="첫인사">{lineBreaks(home['첫인사'])}</p>
+          <button type="button" className={s.say} onClick={press(1, 'sentence')} onPointerDown={() => (swiped.current = false)} onPointerEnter={(e) => (held.current = e.pointerType !== 'touch')} onPointerLeave={hold(false)} onFocus={(e) => (held.current = e.target.matches(':focus-visible'))} onBlur={hold(false)} aria-describedby="line-hint">
+            <span className={s.slip} aria-hidden="true">
+              <svg className={s.fold} viewBox="0 0 24 24">
+                <path d="M0 24Q3.4 11.6 3 3Q12 3.6 24 0Z" />
+              </svg>
+            </span>
+            <span className={s.stack} aria-live={mine ? 'polite' : 'off'}>
+              {LINES.map(({ n: k }) => (
+                <span key={k} className={s.sentence} data-on={k === n || undefined} aria-hidden={k !== n}>
+                  <span data-page-field={`한 줄 ${k}`}>{lineBreaks(home[`한 줄 ${k}`])}</span>
+                </span>
+              ))}
+            </span>
+            <span id="line-hint" className="sr-only">누르면 다른 문장으로 바뀝니다.</span>
+          </button>
+        </div>
       </div>
     </section>
   );

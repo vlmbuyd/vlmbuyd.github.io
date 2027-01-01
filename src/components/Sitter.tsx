@@ -4,7 +4,6 @@
  *            엉킴이 풀리며 전구가 켜지면 다시 두드립니다. (바닥글, 소개 페이지로 가는 문)
  * - read  : 책장을 두어 번 넘기고 고개를 들어 여운에 잠깁니다. (서재 서평)
  * - write : 엎드려 두 발을 까딱이며 공책에 몇 줄 적다가 고개를 들면 생각 구름이 피어오릅니다. (서재 생각들)
- * - lounge: 엎드려 책을 읽다가 돌아누워 생각에 잠깁니다. 누르면 그 자리에서 돌아눕습니다. (첫 화면 선의 끝쪽)
  * 서재 감상평에서 뒤돌아 앉아 영화를 보는 모습은 FilmNight.tsx 에 있습니다.
  * 손을 올리면 다른 몸짓을 보여 줍니다. 감싼 요소 전체로 반응하게 하려면 그 요소에 sitter-host 클래스를 답니다.
  * 고개, 팔, 소품을 겹으로 나눠 움직이는 겹만 다시 칠합니다. 움직임은 Sitter.module.css 에 있습니다.
@@ -16,7 +15,7 @@ import { LINE, n, sparkle, Stroke, tones } from "./sketch/PencilStroke";
 import { SITTER } from "./sketch/sitterParts";
 import s from "./Sitter.module.css";
 
-export type Doing = "laptop" | "read" | "write" | "lounge";
+export type Doing = "laptop" | "read" | "write";
 
 const CLOUDS = [
   <Stroke
@@ -315,10 +314,19 @@ function Side({ doing }: { doing: "laptop" | "read" }) {
   );
 }
 
-/** 엎드린 몸. 두 발을 까딱이고 고개를 숙입니다. */
-function Prone() {
+/** 배를 깔고 엎드려 공책에 적는 사람. 두 발을 까딱이고, 고개를 들면 생각 구름이 피어오릅니다. */
+function Lying() {
   return (
     <>
+      <Layer lying>
+        <Stroke
+          d="M-10 1C50 -2 120 3 170 0S205 1 218 -1"
+          w={0.7}
+          className={s.ground}
+        />
+        <Stroke d="M146 -2L153 -13L194 -13L188 -2Z" w={0.85} fill="paper" />
+        <Stroke d="M171 -13L167 -2M175 -9L187 -9M174 -6L183 -6" w={0.45} />
+      </Layer>
       {[1, 0].map((k) => (
         <Layer key={k} lying className={clsx(s.shin, k === 1 && s.far)}>
           <Stroke d="M10 -8L4 -44L17 -47L26 -14Z" fill="paper" />
@@ -352,104 +360,26 @@ function Prone() {
           w={0.95}
           fill="ochre"
         />
+        {CLOUDS}
       </Layer>
-    </>
-  );
-}
-
-/** 바닥을 짚은 팔과 손. 공책에 적거나 책장을 넘깁니다. */
-const Forearm = () => (
-  <>
-    <Stroke
-      d="M139 -14C143 -20 152 -22 157 -18C162 -14 160 -7 154 -4C149 -2 143 -1 139 -1Z"
-      w={0.8}
-      fill="paper"
-    />
-    <Stroke d="M147 -11C150 -13 153 -13 156 -11" w={0.6} />
-    <Stroke
-      d="M110 -36C104 -22 104 -8 112 -1L140 -1L140 -14L125 -13C122 -18 124 -26 129 -33"
-      fill="paper"
-    />
-  </>
-);
-
-/** 배를 깔고 엎드려 공책에 적는 사람. 두 발을 까딱이고, 고개를 들면 생각 구름이 피어오릅니다. */
-function Lying() {
-  return (
-    <>
-      <Layer lying>
-        <Stroke
-          d="M-10 1C50 -2 120 3 170 0S205 1 218 -1"
-          w={0.7}
-          className={s.ground}
-        />
-        <Stroke d="M146 -2L153 -13L194 -13L188 -2Z" w={0.85} fill="paper" />
-        <Stroke d="M171 -13L167 -2M175 -9L187 -9M174 -6L183 -6" w={0.45} />
-      </Layer>
-      <Prone />
-      <Layer lying>{CLOUDS}</Layer>
       <Layer lying className={s.pen}>
         <Stroke
           d="M157 -9L163 -3L163 -12L155 -35C153 -39 148 -37 149 -33Z"
           w={0.65}
           fill="blue"
         />
-        <Forearm />
+        <Stroke
+          d="M139 -14C143 -20 152 -22 157 -18C162 -14 160 -7 154 -4C149 -2 143 -1 139 -1Z"
+          w={0.8}
+          fill="paper"
+        />
+        <Stroke d="M147 -11C150 -13 153 -13 156 -11" w={0.6} />
+        <Stroke
+          d="M110 -36C104 -22 104 -8 112 -1L140 -1L140 -14L125 -13C122 -18 124 -26 129 -33"
+          fill="paper"
+        />
       </Layer>
     </>
-  );
-}
-
-/** 엎드려 책을 읽다가 돌아눕는 사람. 누우면 책을 배 위에 덮어 두고, 한쪽 다리를 꼰 채 생각에 잠깁니다. */
-function Lounge() {
-  return (
-    <span className={s.roll}>
-      <span className={s.prone}>
-        <Prone />
-        <Layer lying>
-          <g transform="translate(168 -2)">
-            <Stroke d="M0 0L-19 -16L-9 -24L10 -8Z" w={0.8} fill="paper" />
-            <Stroke d="M0 0L22 -14L32 -22L10 -8Z" w={0.8} fill="paper" />
-            {TURN.map((d, i) => (
-              <path key={d} className={clsx(tones.paper, s.turn)} style={vars({ "--k": i })} d={d} strokeWidth={LINE * 0.7} />
-            ))}
-          </g>
-        </Layer>
-        <Layer lying className={s.flick}>
-          <Forearm />
-        </Layer>
-      </span>
-      <span className={s.supine}>
-        <Layer lying>
-          <Stroke d="M76 -26L48 -68C42 -73 31 -67 33 -58L54 -18Z" fill="paper" />
-        </Layer>
-        <Layer lying className={s.dangle}>
-          <Stroke d="M42 -71L4 -70L3 -56L38 -55C46 -57 48 -66 42 -71Z" fill="paper" />
-          <Stroke d="M5 -71L4 -55C-2 -54 -8 -55 -9 -59C-9 -66 -11 -76 -9 -84C-5 -88 2 -82 5 -71Z" w={0.9} fill="paper" />
-        </Layer>
-        <Layer lying>
-          <Stroke d="M19 -10L4 -13C-3 -11 -11 -7 -12 -1L18 -1Z" w={0.9} fill="paper" />
-          <Stroke d="M70 -29L38 -56C30 -61 21 -56 19 -48L4 -13L18 -9L33 -36L52 -7Z" fill="paper" />
-          {/* 머리를 받친 팔 */}
-          <Stroke d="M108 -20C124 -18 146 -15 172 -20C184 -19 186 -4 174 -1L110 -1Z" fill="paper" />
-        </Layer>
-        <Layer lying className={s.chest}>
-          <Stroke d="M122 -36C102 -38 80 -34 62 -28C46 -23 42 -6 52 -1L122 -1Z" fill="paper" />
-          <Stroke d="M62 -32L82 -49L106 -40L104 -35L83 -43L66 -27Z" w={0.8} fill="paper" />
-          <Stroke d="M116 -27C106 -18 94 -18 84 -27C80 -32 74 -37 77 -41C81 -43 86 -39 91 -35C98 -32 106 -36 114 -38" w={0.95} fill="paper" />
-        </Layer>
-        <Layer lying className={s.headUp}>
-          <g transform="matrix(0 -1 -1 0 42 0)">
-            <Face />
-          </g>
-        </Layer>
-        <Layer lying>
-          <Stroke d="M111 -29C101 -25 95 -16 94 -4L107 -2C108 -11 112 -18 118 -23Z" w={0.9} fill="ochre" />
-          <Stroke d="M109 -37C113 -46 124 -49 132 -44C137 -33 134 -16 128 -8C117 -5 107 -16 109 -37Z" w={0.95} fill="ochre" />
-          <g transform="translate(-30 2)">{CLOUDS}</g>
-        </Layer>
-      </span>
-    </span>
   );
 }
 
@@ -465,7 +395,7 @@ export default function Sitter({
       className={clsx(tones.sheet, s.sitter, s[doing], className)}
       aria-hidden="true"
     >
-      {doing === "lounge" ? <Lounge /> : doing === "write" ? <Lying /> : <Side doing={doing} />}
+      {doing === "write" ? <Lying /> : <Side doing={doing} />}
     </span>
   );
 }
