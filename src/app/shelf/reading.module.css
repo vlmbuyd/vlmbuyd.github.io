@@ -34,21 +34,28 @@
 }
 
 /* ── 칠한 구절 ── */
-/* 구절, 출처, 화살표를 연필 낫표(「 」) 하나로 묶습니다. 네모 상자로 두르지 않고 마주 보는 두 모서리만 긋습니다.
+/* 구절과 출처를 연필 낫표(「 」) 하나로 묶습니다. 네모 상자로 두르지 않고 마주 보는 두 모서리만 긋습니다.
    낫표는 연필 회색, 밑줄은 색연필이라 서로 섞여 보이지 않습니다. */
 .passages {
   position: relative;
-  display: flex;
-  align-items: flex-end;
-  gap: 24px;
-  max-width: 840px;
-  margin-top: 34px;
-  padding: 12px 20px 10px 22px;
+  margin-top: 42px;
+  padding: 26px 34px 24px 30px;
+}
+.passages[data-turn] {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* 키보드로 넘기는 단추. 눈에 보이는 단추 대신 칸 전체에 테두리를 둘러 알립니다. */
+.next {
+  position: absolute;
+  inset: -4px;
+  border-radius: 6px;
+  pointer-events: none;
 }
 .opening,
 .closing {
   position: absolute;
-  width: 24px;
+  width: 28px;
   height: auto;
   overflow: visible;
   fill: none;
@@ -58,6 +65,43 @@
   stroke-linejoin: round;
   filter: url(#pencil);
   pointer-events: none;
+  transition: translate 320ms var(--spring);
+}
+/* 손을 올리면 낫표가 벌어지고, 누르면 오므라듭니다. */
+@media (hover: hover) {
+  .passages[data-turn]:hover .opening {
+    translate: -6px -5px;
+  }
+  .passages[data-turn]:hover .closing {
+    translate: 6px 5px;
+  }
+}
+.passages[data-turn]:active .opening {
+  translate: 4px 3px;
+  transition-duration: 90ms;
+}
+.passages[data-turn]:active .closing {
+  translate: -4px -3px;
+  transition-duration: 90ms;
+}
+/* 첫 구절을 넘기기 전에만, 출처와 같은 줄에서 오른쪽 낫표를 가리킵니다. */
+.passages .tapHere {
+  position: absolute;
+  right: 36px;
+  bottom: 14px;
+  width: 42px;
+  scale: -1 1;
+  overflow: visible;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil);
+  pointer-events: none;
+}
+.passages[data-new] figcaption {
+  padding-right: 60px;
 }
 .opening {
   top: 0;
@@ -66,36 +110,6 @@
 .closing {
   right: 0;
   bottom: 0;
-}
-.turns {
-  display: flex;
-  align-items: center;
-  flex: none;
-  gap: 4px;
-  margin: 0 0 -8px auto;
-  color: var(--text-2);
-  font: 400 12.5px/1 var(--font-mono);
-}
-.turns button {
-  width: 44px;
-  height: 44px;
-  padding: 12px 7px;
-  color: var(--accent);
-  transition: translate 260ms var(--ease);
-}
-.turns button:first-child:is(:hover, :focus-visible) {
-  translate: -3px 0;
-}
-.turns button:last-child:is(:hover, :focus-visible) {
-  translate: 3px 0;
-}
-.turns svg {
-  overflow: visible;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  filter: url(#pencil);
 }
 .passage {
   margin: 0;
@@ -106,7 +120,7 @@
   margin: 0;
   padding-left: 10px;
   color: var(--text);
-  font: 700 17px / 1.8 var(--font-serif);
+  font: 700 20px / 1.85 var(--font-serif);
   letter-spacing: -0.02em;
   word-break: keep-all;
   text-wrap: pretty;
@@ -139,10 +153,10 @@
   }
 }
 .passage figcaption {
-  margin-top: 7px;
+  margin-top: 12px;
   padding-left: 10px;
   color: var(--text-3);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .passage a:is(:hover, :focus-visible) {
   color: var(--accent);
@@ -183,7 +197,7 @@
 /* 위의 구절과 다른 이야기라, 구절과 머리 사이보다 조금 더 띄웁니다. */
 .shelfTop {
   position: relative;
-  margin-top: 44px;
+  margin-top: 52px;
   padding-bottom: 5px;
 }
 /* 연도별, 갈래별. 고른 쪽에 연필 밑줄을 긋습니다. */
@@ -524,6 +538,29 @@
   .passage figcaption {
     animation-delay: 420ms;
   }
+  /* 머리말의 고리가 톡톡 내려앉는 사이사이에 낫표가 톡톡 벌어집니다. */
+  .passages[data-new] .opening {
+    --open: -6px -5px;
+    animation: bracket-tap 6s var(--ease-in-out) 4.2s infinite;
+  }
+  .passages[data-new] .closing {
+    --open: 6px 5px;
+    animation: bracket-tap 6s var(--ease-in-out) 4.2s infinite;
+  }
+  .passages[data-new]:is(:hover, :active) :is(.opening, .closing) {
+    animation: none;
+  }
+  @keyframes bracket-tap {
+    0%, 15%, 100% {
+      translate: none;
+    }
+    4%, 11% {
+      translate: var(--open);
+    }
+    7.5% {
+      translate: 0 0;
+    }
+  }
   @keyframes passage-in {
     from {
       opacity: 0;
@@ -581,16 +618,11 @@
     height: 100px;
   }
   .passages {
-    display: block;
-    margin-top: 30px;
-    padding: 14px 12px 8px;
+    margin-top: 34px;
+    padding: 22px 14px 20px 12px;
   }
   .passage blockquote {
-    font-size: 16px;
-  }
-  .turns {
-    justify-content: flex-end;
-    margin: -4px 0 0;
+    font-size: 17.5px;
   }
   .sheetBody {
     padding: 24px 20px 30px;
