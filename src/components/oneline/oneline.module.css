@@ -6,10 +6,11 @@
   unicode-range: U+4E4B, U+585E, U+7FC1, U+99AC;
 }
 /*
- * 첫 화면(OneLine.tsx). 연필 한 줄, 이름, 말 한 줄만 둡니다.
+ * 첫 화면(OneLine.tsx). 오브제가 늘어선 연필 한 줄, 이름, 말 한 줄만 둡니다.
  * --k 는 그림 한 칸의 크기입니다. 그림 칸은 가로 1800칸이고 가운데(200)가 화면 가운데에 옵니다.
  */
 .hero {
+  --slide: 900ms;
   --k: clamp(0.72px, 0.34px + 0.056vw, 1.25px);
   position: relative;
   display: flex;
@@ -21,12 +22,17 @@
   padding: calc(var(--header-h) + 20px) 0 30px;
   overflow: clip;
 }
-.sheet {
+.stage {
+  position: relative;
   flex: none;
-  display: block;
   width: calc(var(--k) * 1800);
-  max-width: none;
-  height: auto;
+  height: calc(var(--k) * 222);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stage svg {
+  display: block;
   overflow: visible;
   fill: none;
   stroke: var(--graphite);
@@ -34,11 +40,71 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.floor {
+.sheet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.hit {
+  fill: transparent;
+  stroke: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/*
+ * 줄 위의 오브제. --x 는 가운데에서 떨어진 거리, --size 는 크기, --ink 는 연필의 짙기입니다(OneLine.tsx 의 SLOTS).
+ * 작게 그려지는 만큼 선이 가늘어지지 않도록 기다리는 그림의 선은 조금 굵게 둡니다.
+ */
+.item {
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--k) * 200);
+  width: calc(var(--k) * 400);
+  height: 100%;
+  transform: translateX(calc(var(--k) * var(--x) * var(--near, 1))) scale(var(--size));
+  transform-origin: 50% 90.1%;
+  pointer-events: none;
+}
+.item > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.item > svg path {
+  pointer-events: none;
+}
+.item::before {
+  content: '';
+  position: absolute;
+  inset: 8% 18% 6%;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.item[data-out]::before {
+  display: none;
+}
+.item .rough {
+  stroke-width: 4.2;
+  opacity: var(--ink);
+}
+.again {
+  stroke-width: 2.4;
+  opacity: 0.55;
+  transform: rotate(1.1deg);
+  transform-origin: 200px 150px;
+}
+.done {
+  clip-path: inset(-30px 100% -30px -30px);
+}
+.item[data-on] .rough {
   opacity: 0;
 }
-.art {
-  transform-origin: 200px 220px;
+.item[data-on] .done {
+  clip-path: inset(-30px);
 }
 .fill {
   fill: color-mix(in srgb, var(--tint) 44%, var(--bg));
@@ -48,10 +114,8 @@
 .accent {
   stroke: var(--tint);
 }
-.hit {
-  fill: transparent;
-  stroke: none;
-  cursor: pointer;
+.item:not([data-on]):hover .rough {
+  opacity: 0.95;
 }
 
 /* 그림 곁의 나와 고양이. 아주 작게 줄여 그리므로 선은 그만큼 굵게 둡니다. */
@@ -131,17 +195,46 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* 첫 그림은 스크립트를 기다리지 않고 그려집니다 */
-  .hero[data-first] .line {
-    stroke-dasharray: 1 1;
-    animation: draw 1.7s var(--ease-in-out) both;
+  .item {
+    transition: transform var(--slide) cubic-bezier(0.5, 0.05, 0.16, 1);
   }
-  .hero[data-first] .mark {
-    stroke-dasharray: 1 1;
-    animation: draw 500ms calc(1.35s + var(--i, 0) * 140ms) ease-out both;
+  .rough {
+    transition: opacity 420ms ease-out;
   }
-  .hero[data-first] .fill {
-    animation: tint 600ms 1.6s ease-out both;
+  /* 가운데에 닿을 즈음 왼쪽부터 색이 칠해지고, 떠날 때는 먼저 색이 빠집니다 */
+  .item[data-on] .rough {
+    transition: opacity 300ms calc(var(--slide) * 0.95) ease-in;
+  }
+  .done {
+    transition:
+      opacity 240ms ease-out,
+      clip-path 0s 260ms;
+    opacity: 0;
+  }
+  .item[data-on] .done {
+    opacity: 1;
+    transition:
+      opacity 0s,
+      clip-path 720ms calc(var(--slide) * 0.5) var(--ease-in-out);
+    animation: land 460ms calc(var(--slide) * 0.66) ease-in-out;
+    transform-origin: 50% 90.1%;
+  }
+  /* 왼쪽 끝으로 나간 오브제는 그 자리에서 옅어진 뒤에 오른쪽 바깥으로 옮깁니다 */
+  .item[data-out] {
+    transition: transform 0s 420ms;
+  }
+  .item:not([data-on]) .again {
+    transition: transform 240ms var(--ease);
+  }
+  .item:not([data-on]):hover .again {
+    transform: rotate(-1.4deg);
+  }
+  /* 처음에는 줄이 먼저 그어지고, 가운데부터 바깥으로 하나씩 나타납니다 */
+  .hero[data-first] .item {
+    animation: rise 620ms calc(120ms + var(--i) * 130ms) var(--ease) backwards;
+  }
+  .hero[data-first] .item[data-on] .done {
+    animation: paint 900ms 520ms var(--ease-in-out) backwards;
   }
   .sentence[data-on] {
     animation: write 900ms var(--ease-in-out) both;
@@ -153,25 +246,16 @@
   .accent {
     animation: sway 3.2s steps(4, end) infinite alternate;
   }
-  /* 그림이나 문장에 손을 올리면 줄이 살짝 떨려 누를 수 있다는 것을 알립니다 */
-  .hero:has(:is(.pick, .say):hover) .art {
+  .item:not([data-on]) .accent {
+    animation: none;
+  }
+  /* 문장이나 가운데 그림에 손을 올리면 그림이 살짝 떨려 누를 수 있다는 것을 알립니다 */
+  .hero:has(.say:hover) .item[data-on] > .done,
+  .item[data-on]:hover > .done {
     animation: shiver 420ms ease-in-out;
   }
   :global([data-settling]) .accent {
     animation-play-state: paused;
-  }
-}
-@keyframes draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes tint {
-  from {
-    opacity: 0;
   }
 }
 @keyframes write {
@@ -180,6 +264,25 @@
   }
   to {
     clip-path: inset(-10px -6px -16px -6px);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+@keyframes paint {
+  from {
+    clip-path: inset(-30px 100% -30px -30px);
+  }
+}
+@keyframes land {
+  40% {
+    transform: scale(1.025, 0.95);
+  }
+  72% {
+    transform: scale(0.992, 1.018);
   }
 }
 @keyframes shiver {
@@ -197,6 +300,8 @@
 }
 @media (max-width: 760px) {
   .hero {
+    --k: clamp(0.58px, 0.17vw, 0.9px);
+    --near: 0.96;
     min-height: min(84svh, 640px);
   }
   .sentence {
