@@ -237,19 +237,21 @@ export default function Spotlight({ sets, hints, compact, editable }: {
           <path d="M22 7.4C17 6.6 11.5 7.6 3.5 6.9M8.8 2.6C6.6 4.6 4.8 6 2.8 7.1C5 8.4 6.8 9.8 8.4 11.6" />
         </svg>
       </button>
-      <div className={s.dots} data-paused={stopped || held || !seen || undefined}>
-        {items.map((item, i) => (
-          <button key={item.id} type="button" aria-label={`${i + 1}번째 글`} aria-current={i === at || undefined} data-ph="shelf_turn" data-ph-by="dot" onClick={() => go(i)}>
-            {/* 지금 글의 점이 다 채워지면 다음 책으로 넘어갑니다. 쉬는 동안에는 채워지던 자리에서 멈춥니다. */}
-            {i === at && items.length > 1 && <span className={s.tick} onAnimationEnd={() => move(which, (at + 1) % items.length, true)} />}
+      {!compact && (
+        <div className={s.dots} data-paused={stopped || held || !seen || undefined}>
+          {items.map((item, i) => (
+            <button key={item.id} type="button" aria-label={`${i + 1}번째 글`} aria-current={i === at || undefined} data-ph="shelf_turn" data-ph-by="dot" onClick={() => go(i)}>
+              {/* 지금 글의 점이 다 채워지면 다음 책으로 넘어갑니다. 쉬는 동안에는 채워지던 자리에서 멈춥니다. */}
+              {i === at && items.length > 1 && <span className={s.tick} onAnimationEnd={() => move(which, (at + 1) % items.length, true)} />}
+            </button>
+          ))}
+          <button type="button" className={s.hold} aria-label={stopped ? '자동으로 넘기기' : '자동 넘김 멈추기'} aria-pressed={stopped} onClick={() => setStopped(!stopped)}>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d={stopped ? 'M5 3.2C8 4.8 10.6 6.4 12.6 8.1C10.4 9.8 7.8 11.4 5.1 12.9C4.8 9.6 4.8 6.4 5 3.2Z' : 'M5.4 3.4C5.2 6.4 5.3 9.6 5.5 12.6M10.6 3.3C10.8 6.4 10.7 9.6 10.5 12.7'} />
+            </svg>
           </button>
-        ))}
-        <button type="button" className={s.hold} aria-label={stopped ? '자동으로 넘기기' : '자동 넘김 멈추기'} aria-pressed={stopped} onClick={() => setStopped(!stopped)}>
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d={stopped ? 'M5 3.2C8 4.8 10.6 6.4 12.6 8.1C10.4 9.8 7.8 11.4 5.1 12.9C4.8 9.6 4.8 6.4 5 3.2Z' : 'M5.4 3.4C5.2 6.4 5.3 9.6 5.5 12.6M10.6 3.3C10.8 6.4 10.7 9.6 10.5 12.7'} />
-          </svg>
-        </button>
-      </div>
+        </div>
+      )}
       <button type="button" className={s.navBtn} data-ph="shelf_turn" data-ph-by="arrow" onClick={() => go(at + 1)} aria-label="다음 글">
         <SketchFrame seed="spot:next" radius={14} />
         <svg viewBox="0 0 24 14" aria-hidden="true">
@@ -267,9 +269,9 @@ export default function Spotlight({ sets, hints, compact, editable }: {
       onFocus={(e) => e.target.matches(':focus-visible') && setHeld(true)}
       onBlur={() => setHeld(false)}
     >
-      {/* 글 탭에서는 아래 묶음의 머리 줄처럼, 이름과 넘김 단추를 연필 밑줄 위 한 줄에 둡니다. */}
+      {/* 글 탭에서는 이름과 넘김 화살표만 작게 한 줄에 둡니다. 저절로 넘어가지 않으므로 점과 멈춤 단추, 놀러 오는 손님도 두지 않습니다. */}
       {compact ? (
-        <header className={clsx(s.head, 'pencil-rule')}>
+        <header className={s.head}>
           {tabs}
           {nav}
         </header>
@@ -288,7 +290,7 @@ export default function Spotlight({ sets, hints, compact, editable }: {
         {lines('start', 3)}
         {items.flatMap((_, i) => (i === 0 ? [slot(i)] : [lines('b' + i, 3), slot(i)]))}
         {lines('end', 3)}
-        <ShelfPlay row={row} turn={`${which}:${at}`} seen={seen} onVisit={() => setVisited(true)} />
+        {!compact && <ShelfPlay row={row} turn={`${which}:${at}`} seen={seen} onVisit={() => setVisited(true)} />}
         {peek && peek.i !== at && (
           <span key={peek.i} className={s.peekSpot} style={vars({ '--x': peek.x + 'px', '--spine': spineColor(peek.i), '--turn': peek.i % 2 ? '3deg' : '-4deg', '--from': peek.i % 2 ? '58%' : '42%' })}>
             <Peek post={items[peek.i]} />
