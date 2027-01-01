@@ -1,61 +1,34 @@
-/* 머리는 서재(ShelfHead)와 같은 글자 크기로 낮게 둡니다. 1440x789 화면에서 첫 줄 카드의 프로젝트 이름까지 들어와야 합니다. */
+/* 들어섰을 때 팀 프로젝트의 첫 줄 카드가 보이는 선에서, 제목과 여백은 넉넉하게 둡니다. */
 .projects-page .head {
-    --scene-w: 200px;
-    --scene-top: 22px;
+    --scene-top: 20px;
     position: relative;
     isolation: isolate;
     display: grid;
     justify-items: start;
-    gap: 14px;
-    padding-block: 36px 0;
+    gap: 18px;
+    padding-block: 48px 0;
   }
 .projects-page h1 {
-    margin-top: 4px;
-    font: 400 clamp(44px, 5.3vw, 76px) / 1 var(--font-serif);
+    font: 400 clamp(48px, 6.4vw, 88px) / 1 var(--font-serif);
     letter-spacing: -0.03em;
   }
-.projects-page .lead,
-.projects-page .group-note {
+.projects-page .lead {
     max-width: 42em;
-    margin: 0;
-    color: var(--text-2);
-    font-size: 17px;
-    line-height: 1.75;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
     word-break: keep-all;
   }
 .projects-page .group {
-    padding-top: clamp(72px, 7vw, 104px);
+    position: relative;
+    padding-top: clamp(88px, 10vw, 140px);
   }
 .projects-page .head + .group {
-    padding-top: 48px;
+    padding-top: clamp(56px, 5vw, 76px);
   }
-.projects-page .group-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 20px;
-  }
-.projects-page .group-head h2 {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    color: color-mix(in srgb, var(--pencil-ochre) 78%, var(--text));
-    font-size: clamp(23px, 2.1vw, 29px);
-    letter-spacing: -0.045em;
-  }
-.projects-page .group-head small {
-    color: var(--text-2);
-    font: 400 13px/1.6 var(--font-mono);
-    letter-spacing: 0;
-  }
-/* 나에게만 보이는 단추가 있어도 카드가 아래로 밀리지 않습니다. */
-.projects-page .group-head > a {
-    margin-block: -8px;
-  }
-.projects-page .group-note {
-    margin-top: 8px;
+/* 나에게만 보이는 단추. 제목 줄 오른쪽 빈자리에 띄워, 있어도 카드가 아래로 밀리지 않습니다. */
+.projects-page .door {
+    position: absolute;
+    right: 0;
+    margin-top: -14px;
   }
 .projects-page .grid.grid--archive {
     gap: 48px 28px;
@@ -64,7 +37,7 @@
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 56px 32px;
-    padding-top: 22px;
+    padding-top: 28px;
     align-items: start;
   }
 @media (max-width: 960px) {.projects-page .grid {
@@ -79,19 +52,15 @@
   }
 @media (max-width: 720px) {
   .projects-page .head {
-    --scene-w: 104px;
+    --scene-w: 130px;
     --scene-top: 8px;
-    gap: 10px;
-    padding-top: 28px;
+    gap: 14px;
+    padding-top: 32px;
   }
   .projects-page h1 {
-    font-size: clamp(33px, 9.4vw, 42px);
+    font-size: clamp(38px, 11vw, 52px);
   }
-  .projects-page .lead,
-  .projects-page .group-note {
-    font-size: 14.5px;
-  }
-  .projects-page .head + .group {
-    padding-top: 36px;
+  .projects-page .lead {
+    font-size: 16px;
   }
 }
