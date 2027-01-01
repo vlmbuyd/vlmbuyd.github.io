@@ -339,6 +339,46 @@ export const applicationSchema = z.object({
     .default({ talks: [], notes: [] }),
 });
 
+/** 개발자가 아닌 분께 보여 주는 소개. content/profiles/story.md 하나가 웹 포트폴리오와 이력서 PDF 가 됩니다. */
+const storyPoint = z
+  .object({
+    title: z.string(),
+    body: z.string(),
+    /** 웹에서만 보이는 사진 */
+    media: z.object({ src: z.string(), alt: z.string(), caption: z.string() }).strict().optional(),
+  })
+  .strict();
+export const storySchema = z
+  .object({
+    headline: z.string(),
+    lead: z.string(),
+    intro: z.array(z.object({ title: z.string(), body: z.string() }).strict()).min(1),
+    /** 자세히 보여 줄 프로젝트. ref 는 content/projects 의 파일 이름이고, 이름, 기간, 그림은 그 파일에서 읽습니다. */
+    works: z
+      .array(
+        z
+          .object({
+            ref: z.string(),
+            what: z.string(),
+            body: z.string(),
+            role: z.string(),
+            team: z.string(),
+            /** true 면 프로젝트 파일의 기능 영상(features)을 함께 보여 줍니다. */
+            demo: z.boolean().default(false),
+            numbers: z.array(z.object({ value: z.string(), label: z.string() }).strict()).default([]),
+            points: z.array(storyPoint).min(1),
+          })
+          .strict(),
+      )
+      .min(1),
+    more: z.array(z.object({ ref: z.string(), what: z.string(), did: z.string() }).strict()).default([]),
+    craft: z.array(z.object({ title: z.string(), body: z.string(), href: z.string() }).strict()).default([]),
+    /** mark 는 활동 그림(ActivityMark)의 이름, motif 는 낙서 이름입니다. */
+    path: z.array(z.object({ period: z.string(), title: z.string(), note: z.string(), body: z.string(), href: z.string(), mark: z.string().optional(), motif: z.string().optional() }).strict()).default([]),
+    tools: z.array(z.object({ name: z.string(), items: z.string() }).strict()).default([]),
+  })
+  .strict();
+
 const link = z.object({ label: z.string(), href: z.string() });
 
 export const viewSchema = z.discriminatedUnion('type', [

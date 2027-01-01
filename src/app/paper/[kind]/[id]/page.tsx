@@ -11,6 +11,7 @@ import { applicationPath, applicationTitle, getApplication, pickQuestions, resol
 import { getApplications, getProjects, projectParts } from '@/lib/content';
 import { applicationPdf, projectPdf } from '@/lib/pdf';
 import { ApplicationCover, CaseList, Demos, Facts, More, PaperCase, PaperTalks, Shares, WebLink } from '../../Paper';
+import Resume from '../../Resume';
 import s from '../../paper.module.css';
 
 export const dynamicParams = false;
@@ -19,7 +20,7 @@ export const metadata: Metadata = { title: 'PDF 원본', robots: { index: false,
 const withCases = () => getProjects().filter((p) => projectParts(p).parts.some((x) => x.flow.length > 0));
 
 export function generateStaticParams() {
-  return [...withCases().map((p) => ({ kind: 'projects', id: p.id })), ...getApplications().map((a) => ({ kind: 'applications', id: a.id }))];
+  return [...withCases().map((p) => ({ kind: 'projects', id: p.id })), ...getApplications().map((a) => ({ kind: 'applications', id: a.id })), { kind: 'resumes', id: 'story' }];
 }
 
 function ProjectPaper({ id }: { id: string }) {
@@ -113,5 +114,6 @@ type Props = { params: Promise<{ kind: string; id: string }> };
 
 export default async function PaperPage({ params }: Props) {
   const { kind, id } = await params;
+  if (kind === 'resumes') return <Resume />;
   return kind === 'projects' ? <ProjectPaper id={id} /> : <ApplicationPaper id={id} />;
 }

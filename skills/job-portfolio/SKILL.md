@@ -86,6 +86,7 @@ description: 회사에 지원할 때 그 회사 공고(JD)에 맞춘 포트폴�
 | 무엇 | 어디 |
 | --- | --- |
 | 회사별 원본, 공통 원본 | `content/applications/<회사>.md`, `base.md`(`/portfolio/`) |
+| 개발자가 아닌 분께 보여 주는 포트폴리오와 이력서 | `content/profiles/story.md`(`/portfolio/story/`) |
 | 적을 수 있는 칸 | `src/lib/schema.ts` 의 `applicationSchema` |
 | 웹 화면 | `src/app/portfolio`, 사례 틀은 `src/components/cases` |
 | PDF 종이 | `src/app/paper`, 뽑고 검사하는 일은 `scripts/portfolio-pdf.mjs` |

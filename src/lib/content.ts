@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
 import type { z } from 'zod';
-import { activitySchema, applicationSchema, notebookSchema, openSourceSchema, postSchema, projectSchema, seriesSchema } from './schema';
+import { activitySchema, applicationSchema, notebookSchema, openSourceSchema, postSchema, projectSchema, seriesSchema, storySchema } from './schema';
 import GithubSlugger from 'github-slugger';
 import { parseSketch, type SketchSpec } from '@ds/visuals/spec';
 import { artFor } from './art';
@@ -21,6 +21,7 @@ export type SeriesEntry = Entry<z.infer<typeof seriesSchema>>;
 export type Series = SeriesEntry & { posts: Post[] };
 export type Project = Entry<z.infer<typeof projectSchema>>;
 export type Application = Entry<z.infer<typeof applicationSchema>>;
+export type Story = z.infer<typeof storySchema>;
 type ActivityData = z.infer<typeof activitySchema>;
 type ActivityRecord = ActivityData['records'][number];
 /** 블로그 글로 이어진 항목은 제목을 비워 두면 그 글의 제목을 씁니다. post 는 그 글의 저장소 경로입니다. */
@@ -408,4 +409,17 @@ export function projectParts(project: Project): { intro: string; parts: ProjectP
 /** 회사별 지원 포트폴리오. base 는 회사를 정하지 않은 공통 포트폴리오입니다. */
 export function getApplications(): Application[] {
   return load('applications', applicationSchema).filter((a) => !a.data.draft || process.env.NODE_ENV !== 'production');
+}
+
+/** 개발자가 아닌 분께 보여 주는 소개(content/profiles/story.md). 웹 포트폴리오와 이력서 PDF 가 함께 읽습니다. */
+export function getStory() {
+  const story = load('profiles', storySchema).find((x) => x.id === 'story');
+  if (!story) throw new Error('content/profiles/story.md 가 없습니다.');
+  const projects = getProjects();
+  const withProject = <T extends { ref: string }>(x: T) => {
+    const project = projects.find((p) => p.id === x.ref);
+    if (!project) throw new Error(`content/profiles/story.md: ${x.ref} 프로젝트가 없습니다.`);
+    return { ...x, project };
+  };
+  return { ...story.data, works: story.data.works.map(withProject), more: story.data.more.map(withProject) };
 }
