@@ -648,152 +648,142 @@
 }
 
 /*
- * 글 탭의 낮은 책꽂이. 모양은 그대로 두고 높이와 여백만 줄여, 첫 화면에 아래의 큰 카드가 함께 들어오게 합니다.
+ * 글 탭의 작은 책꽂이. 전체 글의 큰 카드를 줄인 것이 아니라 한 줄짜리 소식에 맞춰 따로 짠 모양입니다.
+ * 펼친 칸에는 작은 안내 한 줄, 제목, 설명 한 줄, 작은 그림만 두고, 밑줄과 손글씨와 얇은 책은 덜어 냅니다.
  */
 .compact {
-  container: shelf / inline-size;
-  position: relative;
-  margin-bottom: 48px;
+  margin-bottom: 76px;
 }
-/* 아래 묶음의 머리 줄(PostsBrowser 의 .topicHead)과 글자 크기, 여백, 밑줄을 맞춥니다. */
 .head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 20px;
-  padding-bottom: 12px;
+  margin-bottom: 12px;
 }
 .compact .spotTabs {
-  flex-wrap: nowrap;
-  min-width: 0;
+  gap: 16px;
   margin: 0;
-  white-space: nowrap;
 }
 .compact .spotTab {
-  padding: 0;
-  font-size: clamp(18px, 2vw, 22px);
-  font-weight: 700;
-  letter-spacing: -0.035em;
+  font-size: 14.5px;
+  font-weight: 600;
 }
 .compact .spotTab::after {
-  bottom: -1px;
+  height: 6px;
 }
-.compact .spineHint {
+.compact :is(.spotHint, .spineHint, .lines) {
   display: none;
-}
-.compact .spotHint {
-  font-size: 18px;
 }
 .compact .shelfRow {
-  /* 칸이 좁은 만큼 책등과 얇은 책을 촘촘히 꽂습니다. 손님(ShelfPlay)이 놀다 갈 자리는 남깁니다. */
-  --spine-w: 17px;
-  --spine-open: 38px;
-  --gap: 8px;
-  --lines-w: 17px;
-  --card-w: calc(100cqw - (var(--slots, 5) - 1) * var(--spine-w) - var(--slots, 5) * var(--lines-w) - (2 * var(--slots, 5) - 1) * var(--gap));
-  min-height: 226px;
+  --spine-w: 12px;
+  --spine-open: 30px;
+  --gap: 9px;
+  --card-w: calc(100cqw - (var(--slots, 5) - 1) * (var(--spine-w) + var(--gap)));
+  min-height: 136px;
 }
-/* 펼친 카드가 아래 카드와 머리 줄의 왼쪽 선에 맞도록 맨 앞의 얇은 책은 뺍니다. */
-.compact .lines:first-child {
-  display: none;
+.compact .slot[data-active] {
+  border-radius: 14px;
 }
-.compact .line {
-  width: 3px;
+.compact .slotFrame {
+  --sketch-ink: var(--line-strong);
+  --sketch-width: 1.3;
 }
-.compact .line:nth-child(3) {
-  width: 4px;
+.compact .feature {
+  --pic: 168px;
+  position: relative;
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: 7px;
+  padding: 16px calc(var(--pic) + 32px) 16px 24px;
 }
-.compact .spot .featureTop {
-  padding: 10px 22px;
+.compact .spot .featureTop,
+.compact .spot.feature .featureTop {
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.compact .spot .featureTop::after {
+  content: none;
+}
+.compact .featureTop time {
+  font-size: 11px;
 }
 .compact .spot .featureBody {
-  min-height: 184px;
+  display: block;
+  min-height: 0;
 }
 .compact .spot .featureText {
-  gap: 7px;
-  padding: 14px 22px 14px 24px;
+  gap: 5px;
+  padding: 0;
 }
 .compact .spot .featureTitle {
   -webkit-line-clamp: 2;
-  font-size: clamp(22px, 2vw, 26px);
+  font-size: 19px;
+  line-height: 1.34;
 }
 .compact .spot .featureDesc {
-  -webkit-line-clamp: 2;
-  font-size: 14px;
+  -webkit-line-clamp: 1;
+  font-size: 13.5px;
+}
+.compact :is(.featureTags, .featureEpisode) {
+  display: none;
+}
+.compact .featureMedia {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--pic);
 }
 .compact .spot .media > :global(:is(.thumb, .torn-print)) {
   inset: 14px 16px 14px 0;
+  border-radius: 10px;
+}
+.compact .spot .mediaPhoto > :global(.torn-print) {
+  border-radius: 0;
+}
+.compact .peekSpot {
+  width: 104px;
+  margin: -52px 0 0 -52px;
 }
 .compact .spotNav {
   flex: none;
   gap: 2px;
-  margin: 0;
+  margin: 0 -7px 0 0;
 }
 .compact .navBtn {
   width: 30px;
   height: 30px;
   --sketch-ink: transparent;
+  color: var(--text-3);
 }
-.compact .dots {
-  gap: 0;
+.compact .navBtn > svg:last-child {
+  width: 17px;
 }
-.compact .dots .hold {
-  margin-left: 0;
-}
-@container shelf (max-width: 700px) {
-  .compact .spotHint {
-    display: none;
+/* 옆 목차의 첫 줄과 높이를 맞춥니다. */
+@media (min-width: 961px) {
+  .compact {
+    margin-top: 8px;
   }
 }
-/* 휴대폰에서는 그림을 글 위에 쌓지 않고 오른쪽에 작게 두어, 카드 한 장이 화면을 다 차지하지 않게 합니다. */
 @media (max-width: 720px) {
   .compact {
-    margin-bottom: 36px;
-    padding-bottom: 26px;
-  }
-  /* 점을 카드 아래로 보낼 수 있게 머리 줄의 기준을 풀고, 밑줄은 다음 줄에 놓습니다. */
-  .compact .head {
-    position: static;
-    flex-wrap: wrap;
-    gap: 6px 0;
-    margin-bottom: 14px;
-    padding-bottom: 0;
-  }
-  .compact .head::after {
-    position: static;
-    flex: 0 0 100%;
-  }
-  .compact .spotTabs {
-    gap: 14px;
-  }
-  .compact .navBtn {
-    width: 36px;
-    height: 36px;
-  }
-  /* 점은 카드 아래 가운데에 두어 머리 줄을 비웁니다. */
-  .compact .dots {
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    translate: -50% 0;
+    margin-bottom: 56px;
   }
   .compact .shelfRow {
-    min-height: 0;
+    min-height: 124px;
   }
-  .compact .spot .featureTop {
-    padding: 10px 18px;
+  .compact .slotCard {
+    width: 100%;
   }
-  .compact .spot .featureBody {
-    grid-template-columns: minmax(0, 1fr) 38%;
-    min-height: 156px;
-  }
-  .compact .spot .featureText {
-    padding: 14px 12px 16px 18px;
+  .compact .feature {
+    --pic: 112px;
+    padding: 14px calc(var(--pic) + 20px) 14px 18px;
   }
   .compact .spot .featureTitle {
-    -webkit-line-clamp: 3;
-    font-size: 19px;
+    font-size: 17px;
   }
   .compact .spot .featureDesc {
     display: none;
@@ -804,5 +794,9 @@
   }
   .compact .spot .media > :global(:is(.thumb, .torn-print)) {
     inset: 12px 12px 12px 0;
+  }
+  .compact .navBtn {
+    width: 40px;
+    height: 36px;
   }
 }
