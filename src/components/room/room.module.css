@@ -1,14 +1,13 @@
 /*
- * 첫 화면. 소개 표지처럼 바탕을 비워 두고, 왼쪽에는 글을, 오른쪽에는 나와 고양이를 놓습니다.
- * 뒤의 배경은 상황마다 연필로 그려졌다가 지워집니다. 그림 칸(.stage)은 낙서 310 x 274 칸이고, 캔버스는 빛이 잘리지 않게 첫 화면 전체를 덮습니다.
+ * 소개 페이지의 쉬어 갈 때(Rest.tsx). 바탕을 비워 두고, 왼쪽에는 글을, 오른쪽에는 침대 위의 나와 고양이를 놓습니다.
+ * 뒤의 배경은 상황마다 연필로 그려졌다가 지워집니다. 그림 칸(.stage)은 낙서 310 x 274 칸이고, 캔버스는 전등 빛이 위에서 잘리지 않게 이 구역보다 한 뼘(--glow) 위까지 덮습니다.
  */
-.hero {
-  --tall: clamp(560px, min(90svh, 60vw), 980px); /* 아래 이야기가 조금 비치도록 화면을 다 채우지 않습니다 */
+.rest {
+  --glow: 190px;
+  --tall: clamp(480px, min(80svh, 52vw), 760px);
   position: relative;
   height: var(--tall);
-  margin-top: calc(var(--header-h) * -1);
   isolation: isolate;
-  overflow: clip;
 }
 .room {
   position: absolute;
@@ -18,9 +17,11 @@
 /* 세션 리플레이는 캔버스를 img 로 바꿔 보여 주므로, 캔버스의 모양은 태그 이름이 아니라 클래스로, 켜진 상태는 감싼 요소에 답니다. */
 .sheet {
   position: absolute;
-  inset: 0;
+  left: 0;
+  top: calc(-1 * var(--glow));
   width: 100%;
-  height: 100%;
+  height: calc(100% + var(--glow));
+  pointer-events: none;
   color: var(--graphite);
 }
 .room:not([data-live]) > .sheet {
@@ -29,7 +30,7 @@
 .stage {
   position: absolute;
   /* 넓은 화면에서 침대가 글을 덮지 않게 크기를 묶고, 커진 만큼은 오른쪽 여백으로 밀어 냅니다 */
-  --wide: min(calc((var(--tall) - var(--header-h)) * 1.075), 59%, calc(var(--wrap) * 0.77));
+  --wide: min(calc(var(--tall) * 1.06), 59%, calc(var(--wrap) * 0.77));
   right: max(calc((100% - var(--wrap)) / 2 - 10px - max(0px, var(--wide) - var(--wrap) * 0.7)), 14px);
   bottom: 4%;
   width: var(--wide);
@@ -79,156 +80,51 @@
   outline: 2px solid var(--accent);
 }
 
-/* ── 소개 글 ── */
-.hello {
+
+/* ── 곁의 글 ── */
+.words {
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
   height: 100%;
-  padding-top: var(--header-h);
   pointer-events: none;
 }
-.hello > * {
+.words > * {
   pointer-events: auto;
 }
-/* 글 위에 걸어 둔 사진 */
-.photo {
-  position: relative;
-  width: clamp(92px, min(8.6vw, 15svh), 138px);
-  margin: 0 0 clamp(14px, 2.4svh, 26px) 4px;
-  padding: 6px 6px 18px;
-  background: var(--photo-paper);
-  filter: brightness(0.94) saturate(0.92);
-  box-shadow: 0 8px 20px #0005;
-  transform: rotate(-3deg);
-  transform-origin: 50% 0;
-  transition: transform 520ms var(--spring), filter var(--t-slow) var(--ease);
+.words h2 {
+  font-size: clamp(25px, 2.7vw, 38px);
+  line-height: 1.36;
+  letter-spacing: -0.05em;
 }
-.photo:hover {
-  z-index: 1;
-  filter: none;
-  transform: rotate(-1deg) scale(1.5);
-}
-.photo::after {
-  content: '';
-  position: absolute;
-  top: -7px;
-  left: 31%;
-  width: 40%;
-  height: 14px;
-  background: color-mix(in srgb, var(--pencil-ochre) 72%, transparent);
-  transform: rotate(4deg);
-}
-.photo img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.words {
-  width: fit-content;
-  max-width: min(100%, 470px);
-}
-.hi {
-  margin: 0;
-  color: var(--accent);
-  font: 400 clamp(23px, 2.1vw, 32px)/1.3 var(--font-hand);
-}
-.words h1 {
-  margin: 6px 0 12px;
-  max-width: 8.5em;
-  font-size: clamp(27px, 3.1vw, 44px);
-  letter-spacing: -0.045em;
-  line-height: 1.3;
-}
-.focus {
-  margin: 0 0 8px;
-  color: var(--text-2);
-  font: 400 clamp(19px, 1.6vw, 24px)/1.4 var(--font-hand);
-}
-.line {
-  margin: 0;
-  max-width: 22em;
-  text-wrap: balance;
+.words > p {
+  margin: 18px 0 20px;
+  max-width: 24em;
   color: var(--text-2);
   font-size: clamp(15px, 1.2vw, 17px);
-  line-height: 1.75;
-}
-.quick {
-  margin: 12px 0 0 -4px;
-}
-/* 아래 이야기로 내려가는 단추 */
-.down {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  margin-top: clamp(14px, 3.4svh, 38px);
-  color: var(--text);
-  font: 400 clamp(20px, 1.7vw, 24px)/1.3 var(--font-hand);
-  transition: color var(--t-fast) var(--ease);
-}
-.down:hover {
-  color: var(--accent);
-}
-.down svg {
-  width: 17px;
-  overflow: visible;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: url(#pencil);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .down svg {
-    animation: nod 2.6s var(--ease-in-out) infinite;
-  }
-}
-@keyframes nod {
-  50% {
-    translate: 0 7px;
-  }
+  line-height: 1.9;
+  word-break: keep-all;
+  text-wrap: pretty;
 }
 
 @media (max-width: 960px) {
-  .hero {
+  .rest {
     height: auto;
-    padding: calc(var(--header-h) + 8px) 0 26px;
+    padding-bottom: 72px;
   }
   .stage {
     position: relative;
     right: auto;
     bottom: auto;
-    width: min(100%, 640px);
-    margin: 0 auto;
+    width: min(100%, 560px);
+    margin: 30px auto 0;
   }
   .room {
     position: static;
   }
-  .hello {
+  .words {
     height: auto;
-    padding-top: 6px;
-  }
-  .photo {
-    position: absolute;
-    right: 6px;
-    bottom: 34px;
-    width: clamp(92px, 25vw, 132px);
-    margin: 0;
-    transform: rotate(3deg);
-  }
-  .words h1 {
-    max-width: none;
-  }
-  .down {
-    margin-top: 18px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .photo {
-    transition: none;
   }
 }

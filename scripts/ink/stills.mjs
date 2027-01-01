@@ -1,7 +1,7 @@
 /**
- * 소개 페이지와 첫 화면의 멈춘 그림을 뽑습니다. 움직임 줄이기 설정, WebGL 이 없는 기기, 스크립트가 없을 때, 그리고 첫 화면이 뜨는 순간에 보이는 그림입니다.
- * 인형(src/app/about/puppet), 첫 화면(src/components/room)이나 장면을 고친 뒤 사이트를 띄워 두고 다시 뽑습니다.
- * 쓰는 법: node scripts/ink/stills.mjs [주소, 기본 http://localhost:3000]     첫 화면만 뽑으려면 두 번째에 room 을 적습니다.
+ * 소개 페이지의 멈춘 그림을 뽑습니다. 움직임 줄이기 설정, WebGL 이 없는 기기, 스크립트가 없을 때, 그리고 그림이 뜨는 순간에 보이는 그림입니다.
+ * 인형(src/app/about/puppet), 쉬어 갈 때의 침대 위(src/components/room)나 장면을 고친 뒤 사이트를 띄워 두고 다시 뽑습니다.
+ * 쓰는 법: node scripts/ink/stills.mjs [주소, 기본 http://localhost:3000]     침대 위만 뽑으려면 두 번째에 room 을 적습니다.
  */
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -81,9 +81,10 @@ const shot = (selector, seconds, cut, size) =>
   );
 const save = (name, data) => writeFileSync(new URL(`still-${name}.webp`, out), Buffer.from(data, 'base64'));
 
-/** 첫 화면: 뒤의 배경과 앞의 사람, 고양이를 겹쳐 뽑습니다. 캔버스는 그린 순간에만 읽을 수 있어 done 안에서 배경을 먼저 옮겨 둡니다. */
+/** 쉬어 갈 때: 책 읽는 모습을 뽑습니다. 뒤의 배경과 앞의 사람, 고양이를 겹쳐 뽑습니다. 캔버스는 그린 순간에만 읽을 수 있어 done 안에서 배경을 먼저 옮겨 둡니다. */
 const home = async () => {
-  await page.goto(`${base}/`, { waitUntil: 'load' });
+  await page.goto(`${base}/about/?room=read`, { waitUntil: 'load' });
+  await page.locator('[data-stage]').scrollIntoViewIfNeeded();
   await page.waitForSelector('[data-live] canvas[data-front]', { timeout: 60000 });
   const still = await page.evaluate(
     () =>
@@ -101,7 +102,7 @@ const home = async () => {
           };
           im.src = url;
         };
-        front.dispatchEvent(new CustomEvent('ink-still', { detail: { seconds: 0.6, done } }));
+        front.dispatchEvent(new CustomEvent('ink-still', { detail: { seconds: 11, done } }));
       }),
   );
   writeFileSync(new URL('../../public/home/home-still.webp', import.meta.url), Buffer.from(still, 'base64'));

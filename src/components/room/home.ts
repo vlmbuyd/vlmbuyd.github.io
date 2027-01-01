@@ -1,5 +1,6 @@
 /**
- * 첫 화면에서 벌어지는 일. 소개 표지의 나와 고양이(puppet/cover.ts)가 이번에는 침대 위에 있습니다.
+ * 소개 페이지의 쉬어 갈 때(Rest.tsx)에서 벌어지는 일. 소개 표지의 나와 고양이(puppet/cover.ts)가 이번에는 침대 위에 있습니다.
+ * 처음에는 첫 화면을 채우던 그림이라 일하는 상황까지 모두 PLAN 에 남아 있고, 지금 쓰는 곳에서는 쉬는 상황(REST)만 골라 보여 줍니다.
  * 상황(PLAN)이 바뀔 때마다 뒤의 배경(scenery.ts)이 지워지고 새로 그려지며, 그 앞에서 어울리는 일을 합니다.
  * 두드리기가 기본이고, 그 사이에 기타, 책, 영화, 꾸벅 졸기, 창밖 보기, 고양이와 놀기가 하나씩 섞입니다.
  * 종이비행기, 그림자놀이, 꿈처럼 한 장면을 통째로 쓰는 이야기는 acts.ts 에 있습니다. 순서는 들어올 때마다 섞입니다.
@@ -37,7 +38,9 @@ const PLAN: [SceneName, View | undefined, ...string[]][] = [
   ['music', undefined, 'focus'],
   ['window', 'day', 'code', 'fishbowl'],
 ];
-/** 몸짓을 바로 부를 때(?act=) 어울리는 배경 */
+/** 쉬는 모습만 이어 볼 때 고르는 일. 일하는 몸짓과 표지에도 나오는 장면(종이비행기, 비눗방울, 사진)은 뺍니다. */
+export const REST = ['read', 'film', 'guitar', 'gaze', 'knead', 'carol', 'wand', 'doze', 'cuddle', 'shadow', 'fishing', 'climb', 'whale', 'knit', 'mischief', 'dream', 'fishbowl'];
+/** 몸짓을 바로 부를 때(?room=) 어울리는 배경 */
 const WHERE: Record<string, number> = Object.fromEntries(PLAN.flatMap(([, , ...acts], i) => acts.filter((a) => a !== 'code').map((a) => [a, i])));
 /** 고양이가 올라앉는 자리. moods 는 위에서 하는 일, grab 은 앞발로 매달렸다가 올라서는 높은 자리입니다. */
 type Mood = 'view' | 'lounge' | 'nap' | 'me';
@@ -113,7 +116,7 @@ export class Home extends Cover {
   protected readonly laze = { ...LEAN, hx: 25, tilt: -24, ax: 129, bx: 139 };
   readonly chalk = CHALK;
 
-  constructor(readonly back: Scenery) {
+  constructor(readonly back: Scenery, private readonly only?: readonly string[]) {
     super();
     this.catQueue = ['peek', 'groom'];
     this.wearUntil = rand(16, 24);
@@ -131,9 +134,9 @@ export class Home extends Cover {
     const first = this.step_ < 0;
     this.step_ = this.deal();
     const [scene, view, ...rest] = PLAN[this.step_];
-    const own = rest.filter((a) => a !== 'code').sort(() => Math.random() - 0.5);
+    const own = rest.filter((a) => a !== 'code' && (!this.only || this.only.includes(a) || a === this.asked)).sort(() => Math.random() - 0.5);
     // 잠깐 들른 사람도 바로 볼 수 있게, 처음에는 두드리기를 짧게 하고 그 상황의 일을 먼저 합니다
-    const acts = first ? own : ['code', ...own];
+    const acts = first || this.only ? own : ['code', ...own];
     if (this.t > 1) yield* this.change(scene, view);
     else this.back.set(scene, view);
     yield* this.dress(own.some((a) => LISTEN.has(a)));
@@ -163,9 +166,16 @@ export class Home extends Cover {
   /** 다음 상황을 무작위로 고릅니다. 한 번 나온 상황은 나머지가 다 나온 뒤에 다시 나옵니다. */
   private deal() {
     if (this.asked) return WHERE[this.asked] ?? 0;
-    const all = PLAN.map((_, i) => i);
+    const { only } = this;
+    const all = PLAN.map((_, i) => i).filter((i) => !only || PLAN[i].slice(2).some((a) => only.includes(a!)));
     const pick = (from: number[]) => from[Math.floor(Math.random() * from.length)];
     if (this.step_ < 0) {
+      // 쉬는 모습만 볼 때는 곁의 글과 맞게 책이나 영화부터 봅니다
+      if (only) {
+        const at = pick([WHERE[only[0]], WHERE[only[1]]]);
+        this.deck = all.filter((i) => i !== at);
+        return at;
+      }
       // 요즘 처음으로 본 상황은 빼서, 다시 들어와도 다른 장면에서 시작합니다
       let past: number[] = [];
       try {

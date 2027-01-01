@@ -1,7 +1,8 @@
+import '@fontsource-variable/hahmlet';
 import copy from '@/data/page-copy.json';
 import { lineBreaks } from '@/components/Lines';
 import Link from 'next/link';
-import Hero from '@/components/room/Hero';
+import OneLine from '@/components/oneline/OneLine';
 import StoryTaster from '@/components/story/StoryTaster';
 import WritingBento, { type BentoItem } from '@/components/WritingBento';
 import ProjectCard from '@/components/ProjectCard';
@@ -85,7 +86,7 @@ export default function Home() {
 
   return (
     <div className="home">
-      <Hero />
+      <OneLine />
       <StoryTaster />
       {featured && (
         <section className="wrap section" id="work">
