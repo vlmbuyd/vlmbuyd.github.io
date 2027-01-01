@@ -695,7 +695,7 @@ app.once('browser-window-created', (_, win) => {
       let seen = await ask('edit_page', { version: at(added), edits: [{ do: 'text', old: 'TEST-MCP-BODY', new: 'TEST-CLOSED-EDIT' }] });
       await sees('Claude가 \'TEST-FROM-MCP\' 글에서 1곳을 고쳤어요');
       await click('nav [title="TEST-FROM-MCP"]');
-      await wait(`document.getElementById('title-input')?.value === 'TEST-FROM-MCP' && document.querySelector('.ProseMirror').innerText.includes('TEST-CLOSED-EDIT')`);
+      await wait(`document.getElementById('title-input')?.value === 'TEST-FROM-MCP' && document.querySelector('.ProseMirror')?.innerText.includes('TEST-CLOSED-EDIT')`);
       step('다른 AI 프로그램에서 글을 읽고 새 초안을 쓰고 닫힌 글 고치기');
 
       // 글쓴이가 쓰는 중인 글을 고쳐도 커서, 초점, 스크롤, 쓰던 글자는 그대로입니다.
