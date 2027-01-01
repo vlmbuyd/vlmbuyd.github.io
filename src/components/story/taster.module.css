@@ -4,7 +4,8 @@
  */
 .story {
   --turn: 620ms;
-  padding-block: clamp(52px, 7.6vw, 100px) clamp(48px, 6.6vw, 88px);
+  width: min(100% - 40px, 980px); /* 바로 위 첫 화면의 선반과 양 끝을 맞춥니다 */
+  padding-block: clamp(36px, 4vw, 56px) clamp(48px, 6.6vw, 88px);
   scroll-margin-top: calc(var(--header-h) - 24px);
 }
 .story h2 {
@@ -15,9 +16,9 @@
 }
 .book {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(300px, 36vw, 430px);
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 30vw, 400px);
   grid-template-rows: auto auto;
-  gap: 10px clamp(36px, 6vw, 96px);
+  gap: 10px clamp(32px, 4vw, 56px);
 }
 .page {
   display: contents;
@@ -32,7 +33,7 @@
 }
 .words {
   grid-area: 1 / 1;
-  margin-top: clamp(48px, 6.4vw, 84px); /* 글 길이가 달라도 제목은 늘 같은 자리에 있습니다 */
+  margin-top: clamp(30px, 3.6vw, 48px); /* 글 길이가 달라도 제목은 늘 같은 자리에 있습니다 */
 }
 .words h3 {
   margin: 0 0 clamp(18px, 2.2vw, 28px);
