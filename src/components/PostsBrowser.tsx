@@ -65,8 +65,10 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
   const [value, setValue] = useState<Section>('article');
   const [sub, setSub] = useState<string>('');
   const journal = useRef<HTMLElement>(null);
-  const layout = useRef<HTMLDivElement>(null);
-  /** 좁은 화면에서 분류 줄이 머리말 아래에 붙었는지. 붙었을 때만 바탕을 깔아, 그 전에는 위 책꽂이의 단추를 가리지 않습니다. */
+  const article = useRef<HTMLElement>(null);
+  /** 아직 맨 위 책꽂이를 보고 있는지. 개발과 회고가 함께 꽂혀 있으므로, 그동안은 분류 이름 대신 글 탭의 제목을 보여 줍니다. */
+  const [opening, setOpening] = useState(true);
+  /** 좁은 화면에서 분류 줄이 목록 위에 겹치기 시작했는지. 그때만 바탕을 깝니다. */
   const [stuck, setStuck] = useState(false);
   const sets = useMemo(() => spotlightSets(posts), [posts]);
   const groups = {
@@ -83,11 +85,9 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
   useLayoutEffect(() => {
     const target = journal.current;
     let threshold = 0;
-    let header = 0;
     function measure() {
       if (!target) return;
       const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-      header = document.querySelector('header')?.offsetHeight ?? 0;
       const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
       threshold = Math.max(window.innerHeight * 0.32, padding + margin + 24);
       sync();
@@ -95,7 +95,8 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
     function sync() {
       const top = target?.getBoundingClientRect().top;
       setValue(top !== undefined && top <= threshold ? 'journal' : 'article');
-      setStuck((layout.current?.getBoundingClientRect().top ?? Infinity) <= header + 1);
+      setStuck(window.scrollY > 4);
+      setOpening((article.current?.getBoundingClientRect().top ?? 0) > threshold);
       // 지금 읽고 있는 하위 묶음: 화면 위쪽 기준선을 지난 마지막 묶음
       let current = '';
       document.querySelectorAll<HTMLElement>('[data-topic]').forEach((el) => {
@@ -127,7 +128,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
   const choose = (category: Section) => {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const jumpTo = () => {
-      if (category === 'article') layout.current?.scrollIntoView({ behavior: 'instant' });
+      if (category === 'article') article.current?.scrollIntoView({ behavior: 'instant' });
       else journal.current?.scrollIntoView({ behavior: 'instant' });
     };
     setValue(category);
@@ -149,6 +150,10 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
     history.replaceState(history.state, '', url);
   };
 
+  const heading = opening
+    ? { key: 'opening', title: copy['/posts']['제목'], hint: copy['/posts']['소개'], field: '소개' }
+    : { key: value, title: CATEGORY_META[value].label, hint: CATEGORY_META[value].hint, field: CATEGORY_META[value].label };
+
   const subtopics = { article: topics, journal: journalTopics };
   const jump = (key: string) => {
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
@@ -156,21 +161,16 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
   };
 
   return (
-    <>
-    {/* 글 탭을 누르자마자 새 글이 꾸준히 올라온다는 것과 글마다 큰 카드가 한 화면에 함께 보이도록, 책꽂이를 낮게 얹습니다. */}
-    <div className={clsx('wrap', s.top)}>
-      <Spotlight sets={sets} hints={copy['/posts/all']} compact />
-    </div>
-    <div ref={layout} className={clsx('wrap', s.layout)}>
+    <div className={clsx('wrap', s.layout)}>
       {/* 주인에게만: 지금 보고 있는 분류(글 또는 일기)로 새 글을 시작합니다. */}
       <OwnerEdit write={{ category: value, label: `새 ${CATEGORY_META[value].label} 글` }} />
       <aside className={s.intro} data-stuck={stuck || undefined}>
         <div className={s.sticky}>
           <span className="eyebrow">Writing</span>
           {/* 분류가 바뀌면 제목과 한 줄 소개가 살짝 떠오르며 바뀝니다. */}
-          <div key={value} className={s.heading} aria-live="polite">
-            <h1 className={s.title}>{CATEGORY_META[value].label}</h1>
-            <p className={clsx(s.hint, 'hand')} data-page-field={CATEGORY_META[value].label}>{lineBreaks(CATEGORY_META[value].hint)}</p>
+          <div key={heading.key} className={s.heading} aria-live="polite">
+            <h1 className={s.title}>{heading.title}</h1>
+            <p className={clsx(s.hint, 'hand')} data-page-field={heading.field}>{lineBreaks(heading.hint)}</p>
           </div>
           {/* 목차의 첫 줄은 전체 글입니다. 아래의 개발과 회고를 합친 편 수를 적어, 두 갈래를 모두 펼친 페이지라는 걸 알려 줍니다. */}
           <AllPostsLink total={groups.article.length + groups.journal.length} className={s.allLink} />
@@ -182,7 +182,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
                     key={category}
                     type="button"
                     aria-controls={category}
-                    aria-current={category === value ? 'location' : undefined}
+                    aria-current={!opening && category === value ? 'location' : undefined}
                     className={s.item}
                     onClick={() => choose(category)}
                   >
@@ -230,6 +230,9 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
         </div>
       </aside>
 
+      <div className={s.main}>
+      {/* 책꽂이는 아래 묶음과 같은 칸, 같은 머리 줄로 두어 목록의 첫 묶음처럼 읽히게 합니다. 큰 카드의 그림까지 첫 화면에 함께 보입니다. */}
+      <Spotlight sets={sets} hints={copy['/posts/all']} compact />
       <div ref={list} className={s.list}>
         {sections.map(
           (category) =>
@@ -237,7 +240,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
               <section
                 key={category}
                 id={category}
-                ref={category === 'journal' ? journal : undefined}
+                ref={category === 'journal' ? journal : article}
                 className={clsx(s.section, category === 'journal' && s.journal)}
                 aria-label={CATEGORY_META[category].label}
               >
@@ -292,7 +295,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
             ),
         )}
       </div>
+      </div>
     </div>
-    </>
   );
 }

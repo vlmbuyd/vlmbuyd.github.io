@@ -211,6 +211,53 @@ export default function Spotlight({ sets, hints, compact, editable }: {
       </div>
     );
   };
+  const tabs = (
+    <div className={s.spotTabs} role="tablist" aria-label="글 고르기">
+      {sets.map((set, i) => (
+        <button key={set.key} type="button" role="tab" aria-selected={i === which} className={s.spotTab} data-ph="shelf_tab" data-ph-set={set.key} onClick={() => move(i, 0)}>
+          {set.title}
+        </button>
+      ))}
+      <span key={sets[which].key} className={clsx(s.spotHint, 'hand')} data-page-field={editable ? sets[which].title : undefined}>
+        {hints[sets[which].title]}
+      </span>
+      <span className={clsx(s.spineHint, 'hand')} data-gone={touched || visited || undefined} aria-hidden="true">
+        책등을 누르면 꺼내 볼 수 있어요
+        <svg viewBox="0 0 40 30">
+          <path d="M3 4C14 3 26 7 31 21M24.5 17.5C27 19.6 29.3 21.6 31.4 24.4C32.6 21.3 34 18.6 36.2 16" />
+        </svg>
+      </span>
+    </div>
+  );
+  const nav = (
+    <div className={s.spotNav}>
+      <button type="button" className={s.navBtn} data-ph="shelf_turn" data-ph-by="arrow" onClick={() => go(at - 1)} aria-label="이전 글">
+        <SketchFrame seed="spot:prev" radius={14} />
+        <svg viewBox="0 0 24 14" aria-hidden="true">
+          <path d="M22 7.4C17 6.6 11.5 7.6 3.5 6.9M8.8 2.6C6.6 4.6 4.8 6 2.8 7.1C5 8.4 6.8 9.8 8.4 11.6" />
+        </svg>
+      </button>
+      <div className={s.dots} data-paused={stopped || held || !seen || undefined}>
+        {items.map((item, i) => (
+          <button key={item.id} type="button" aria-label={`${i + 1}번째 글`} aria-current={i === at || undefined} data-ph="shelf_turn" data-ph-by="dot" onClick={() => go(i)}>
+            {/* 지금 글의 점이 다 채워지면 다음 책으로 넘어갑니다. 쉬는 동안에는 채워지던 자리에서 멈춥니다. */}
+            {i === at && items.length > 1 && <span className={s.tick} onAnimationEnd={() => move(which, (at + 1) % items.length, true)} />}
+          </button>
+        ))}
+        <button type="button" className={s.hold} aria-label={stopped ? '자동으로 넘기기' : '자동 넘김 멈추기'} aria-pressed={stopped} onClick={() => setStopped(!stopped)}>
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d={stopped ? 'M5 3.2C8 4.8 10.6 6.4 12.6 8.1C10.4 9.8 7.8 11.4 5.1 12.9C4.8 9.6 4.8 6.4 5 3.2Z' : 'M5.4 3.4C5.2 6.4 5.3 9.6 5.5 12.6M10.6 3.3C10.8 6.4 10.7 9.6 10.5 12.7'} />
+          </svg>
+        </button>
+      </div>
+      <button type="button" className={s.navBtn} data-ph="shelf_turn" data-ph-by="arrow" onClick={() => go(at + 1)} aria-label="다음 글">
+        <SketchFrame seed="spot:next" radius={14} />
+        <svg viewBox="0 0 24 14" aria-hidden="true">
+          <path d="M2 7.4C7 6.6 12.5 7.6 20.5 6.9M15.2 2.6C17.4 4.6 19.2 6 21.2 7.1C19 8.4 17.2 9.8 15.6 11.6" />
+        </svg>
+      </button>
+    </div>
+  );
   return (
     <section
       className={clsx(s.spotlight, compact && s.compact)}
@@ -220,22 +267,15 @@ export default function Spotlight({ sets, hints, compact, editable }: {
       onFocus={(e) => e.target.matches(':focus-visible') && setHeld(true)}
       onBlur={() => setHeld(false)}
     >
-      <div className={s.spotTabs} role="tablist" aria-label="글 고르기">
-        {sets.map((set, i) => (
-          <button key={set.key} type="button" role="tab" aria-selected={i === which} className={s.spotTab} data-ph="shelf_tab" data-ph-set={set.key} onClick={() => move(i, 0)}>
-            {set.title}
-          </button>
-        ))}
-        <span key={sets[which].key} className={clsx(s.spotHint, 'hand')} data-page-field={editable ? sets[which].title : undefined}>
-          {hints[sets[which].title]}
-        </span>
-        <span className={clsx(s.spineHint, 'hand')} data-gone={touched || visited || undefined} aria-hidden="true">
-          책등을 누르면 꺼내 볼 수 있어요
-          <svg viewBox="0 0 40 30">
-            <path d="M3 4C14 3 26 7 31 21M24.5 17.5C27 19.6 29.3 21.6 31.4 24.4C32.6 21.3 34 18.6 36.2 16" />
-          </svg>
-        </span>
-      </div>
+      {/* 글 탭에서는 아래 묶음의 머리 줄처럼, 이름과 넘김 단추를 연필 밑줄 위 한 줄에 둡니다. */}
+      {compact ? (
+        <header className={clsx(s.head, 'pencil-rule')}>
+          {tabs}
+          {nav}
+        </header>
+      ) : (
+        tabs
+      )}
       <div
         ref={row}
         key={sets[which].key}
@@ -255,33 +295,7 @@ export default function Spotlight({ sets, hints, compact, editable }: {
           </span>
         )}
       </div>
-      <div className={s.spotNav}>
-        <button type="button" className={s.navBtn} data-ph="shelf_turn" data-ph-by="arrow" onClick={() => go(at - 1)} aria-label="이전 글">
-          <SketchFrame seed="spot:prev" radius={14} />
-          <svg viewBox="0 0 24 14" aria-hidden="true">
-            <path d="M22 7.4C17 6.6 11.5 7.6 3.5 6.9M8.8 2.6C6.6 4.6 4.8 6 2.8 7.1C5 8.4 6.8 9.8 8.4 11.6" />
-          </svg>
-        </button>
-        <div className={s.dots} data-paused={stopped || held || !seen || undefined}>
-          {items.map((item, i) => (
-            <button key={item.id} type="button" aria-label={`${i + 1}번째 글`} aria-current={i === at || undefined} data-ph="shelf_turn" data-ph-by="dot" onClick={() => go(i)}>
-              {/* 지금 글의 점이 다 채워지면 다음 책으로 넘어갑니다. 쉬는 동안에는 채워지던 자리에서 멈춥니다. */}
-              {i === at && items.length > 1 && <span className={s.tick} onAnimationEnd={() => move(which, (at + 1) % items.length, true)} />}
-            </button>
-          ))}
-          <button type="button" className={s.hold} aria-label={stopped ? '자동으로 넘기기' : '자동 넘김 멈추기'} aria-pressed={stopped} onClick={() => setStopped(!stopped)}>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d={stopped ? 'M5 3.2C8 4.8 10.6 6.4 12.6 8.1C10.4 9.8 7.8 11.4 5.1 12.9C4.8 9.6 4.8 6.4 5 3.2Z' : 'M5.4 3.4C5.2 6.4 5.3 9.6 5.5 12.6M10.6 3.3C10.8 6.4 10.7 9.6 10.5 12.7'} />
-            </svg>
-          </button>
-        </div>
-        <button type="button" className={s.navBtn} data-ph="shelf_turn" data-ph-by="arrow" onClick={() => go(at + 1)} aria-label="다음 글">
-          <SketchFrame seed="spot:next" radius={14} />
-          <svg viewBox="0 0 24 14" aria-hidden="true">
-            <path d="M2 7.4C7 6.6 12.5 7.6 20.5 6.9M15.2 2.6C17.4 4.6 19.2 6 21.2 7.1C19 8.4 17.2 9.8 15.6 11.6" />
-          </svg>
-        </button>
-      </div>
+      {!compact && nav}
       <p className="sr-only" aria-live={touched ? 'polite' : 'off'}>
         {`${sets[which].title} ${items.length}편 가운데 ${at + 1}번째: ${titleOf(items[at])}`}
       </p>
