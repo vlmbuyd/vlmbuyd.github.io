@@ -34,11 +34,13 @@
 }
 
 /* ── 칠한 구절 ── */
-/* 구절, 출처, 화살표를 연필 낫표(「 」) 하나로 묶습니다. 네모 상자로 두르지 않고 마주 보는 두 모서리만 긋습니다. */
+/* 구절, 출처, 화살표를 연필 낫표(「 」) 하나로 묶습니다. 네모 상자로 두르지 않고 마주 보는 두 모서리만 긋습니다.
+   낫표는 연필 회색, 밑줄은 색연필이라 서로 섞여 보이지 않습니다. */
 .passages {
   position: relative;
-  margin: 2px 0 50px;
-  padding: 26px 40px 20px 34px;
+  max-width: 780px;
+  margin: 56px auto 24px;
+  padding: 34px 48px 26px 44px;
 }
 .opening,
 .closing {
@@ -47,8 +49,8 @@
   height: auto;
   overflow: visible;
   fill: none;
-  stroke: color-mix(in srgb, var(--pencil-ochre) 72%, var(--text-2));
-  stroke-width: 3;
+  stroke: color-mix(in srgb, var(--text-2) 72%, transparent);
+  stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;
   filter: url(#pencil);
@@ -96,11 +98,12 @@
   margin: 0;
 }
 .passage blockquote {
-  max-width: 42em;
+  /* 밑줄 그림(shade-under.webp)은 높이 0.56em 일 때 길이가 38em 입니다. 한 줄이 이보다 길면 앞이 끊겨 보입니다. */
+  max-width: 36em;
   margin: 0;
   padding-left: 10px;
   color: var(--text);
-  font: 700 clamp(16px, 1.35vw, 18.5px) / 1.9 var(--font-serif);
+  font: 700 clamp(16px, 1.4vw, 19px) / 1.95 var(--font-serif);
   letter-spacing: -0.02em;
   word-break: keep-all;
   text-wrap: pretty;
@@ -437,9 +440,6 @@
   top: 0;
   right: 14px;
   height: 152px;
-  color: var(--text-2);
-  font-size: 13px;
-  letter-spacing: -0.01em;
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -476,8 +476,11 @@
   stroke: var(--pencil-ochre);
   stroke-width: 4.4;
 }
-.cord:is(:hover, :focus-visible) {
-  color: var(--text);
+/* 아래로 당겨 보라는 화살표. 한 번 당겨 보면 사라집니다. */
+.cord .down {
+  width: 24px;
+  stroke: var(--accent);
+  stroke-width: 2;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -554,11 +557,10 @@
     --cord: 36;
     right: 0;
     height: 100px;
-    font-size: 12px;
   }
   .passages {
-    margin-bottom: 40px;
-    padding: 20px 20px 14px 12px;
+    margin: 36px 0 12px;
+    padding: 24px 18px 16px 14px;
   }
   .passage figcaption {
     margin-right: 0;

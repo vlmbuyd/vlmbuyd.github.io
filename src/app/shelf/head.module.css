@@ -69,16 +69,9 @@
 .peek {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
-  min-height: 44px;
+  gap: 14px;
+  min-height: 48px;
   margin: -4px 0 -6px;
-  color: var(--text-2);
-  font-size: 15px;
-  letter-spacing: -0.01em;
-  transition: color 200ms;
-}
-.peek:is(:hover, :focus-visible) {
-  color: var(--text);
 }
 .peek svg {
   flex: none;
@@ -91,7 +84,62 @@
   filter: url(#pencil);
 }
 .ticketIcon {
-  width: 54px;
+  width: 66px;
+}
+.peek .point {
+  width: 46px;
+  margin-top: -6px;
+  stroke: var(--accent);
+  stroke-width: 2.2;
+}
+.nudge > path {
+  stroke-dasharray: 1 1.2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nudge > path {
+    animation: nudge-draw 620ms var(--ease-in-out) 900ms backwards;
+  }
+  .nudge > path + path {
+    animation-duration: 320ms;
+    animation-delay: 1480ms;
+  }
+  @keyframes nudge-draw {
+    from {
+      stroke-dashoffset: 1.1;
+    }
+  }
+  /* 눌러 보기 전에만 톡톡 들썩입니다. */
+  .peek[data-new] .stub {
+    animation: stub-tap 6s var(--ease-in-out) 1.4s infinite;
+  }
+  .peek[data-new] .flap {
+    animation: flap-tap 6s var(--ease-in-out) 1.4s infinite;
+  }
+  .peek[data-new]:is(:hover, :focus-visible) :is(.stub, .flap) {
+    animation: none;
+  }
+  @keyframes stub-tap {
+    0%, 15%, 100% {
+      transform: none;
+    }
+    4%, 11% {
+      transform: rotate(9deg);
+    }
+    7.5% {
+      transform: rotate(2deg);
+    }
+  }
+  @keyframes flap-tap {
+    0%, 15%, 100% {
+      transform: none;
+    }
+    4%, 11% {
+      transform: scaleY(0.45);
+    }
+    7.5% {
+      transform: scaleY(0.85);
+    }
+  }
 }
 .stub,
 .flap {
@@ -114,7 +162,7 @@
   transform: translate(7px, 1px) rotate(13deg);
 }
 .letterIcon {
-  width: 42px;
+  width: 54px;
 }
 .flap {
   fill: color-mix(in oklab, var(--bg), var(--pencil-blue) 52%);

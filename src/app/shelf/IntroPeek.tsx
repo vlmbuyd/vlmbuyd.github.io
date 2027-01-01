@@ -3,11 +3,13 @@
  * 감상평과 생각들의 머리말을 꺼내 보는 단추와, 그 아래로 펼쳐지는 종이.
  * - ticket: 관람권. 누르면 반쪽이 뜯기고, 문단마다 한 장씩 이어진 관람권이 왼쪽에서 드르륵 뽑혀 나옵니다. (감상평)
  * - letter: 접어 둔 쪽지. 누르면 접힌 자리를 따라 한 칸씩 펴집니다. (생각들)
+ * 글로 안내하지 않습니다. 눌러 보기 전에는 그림이 이따금 살짝 들썩이고, 곁에 그림을 가리키는 화살표가 그려집니다.
  * 서평의 끈(IntroDrop)과 함께, 칸마다 꺼내는 방법이 다릅니다. 창을 띄우지 않고 아래 내용을 밀어 내리며, 다시 누르거나 Esc 를 누르면 접힙니다.
  */
 import { Children, useEffect, useId, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { vars } from '@/lib/css';
+import Nudge from './Nudge';
 import ShelfHead from './ShelfHead';
 import s from './head.module.css';
 
@@ -42,6 +44,7 @@ type Props = { kind: keyof typeof LOOK; label: string; what: string; lead: React
 
 export default function IntroPeek({ kind, label, what, lead, art, children }: Props) {
   const [open, setOpen] = useState(false);
+  const [used, setUsed] = useState(false);
   const id = useId();
   const look = LOOK[kind];
   useEffect(() => {
@@ -59,14 +62,19 @@ export default function IntroPeek({ kind, label, what, lead, art, children }: Pr
           type="button"
           className={s.peek}
           data-open={open || undefined}
+          data-new={!used || undefined}
+          aria-label={open ? look.shut : look.open}
           aria-expanded={open}
           aria-controls={id}
-          onClick={() => setOpen(!open)}
+          onClick={() => {
+            setOpen(!open);
+            setUsed(true);
+          }}
           data-ph="shelf_intro"
           data-ph-shelf={kind === 'ticket' ? 'reviews' : 'diary'}
         >
           {look.icon}
-          <span>{open ? look.shut : look.open}</span>
+          {!used && <Nudge to="left" className={s.point} />}
         </button>
       </ShelfHead>
       <div id={id} className={clsx(s.sheet, s[kind])} data-open={open || undefined} role="region" aria-label={label} inert={!open}>
