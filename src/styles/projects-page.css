@@ -22,7 +22,11 @@
     padding-top: clamp(88px, 10vw, 140px);
   }
 .projects-page .head + .group {
-    padding-top: clamp(56px, 5vw, 76px);
+    padding-top: clamp(60px, 5.8vw, 84px);
+  }
+/* 묶음 이름은 영문 제목의 절반쯤으로 두어, 둘이 나란히 커 보이지 않게 합니다. */
+.projects-page .group h2 {
+    font-size: clamp(30px, 3.2vw, 44px);
   }
 /* 나에게만 보이는 단추. 제목 줄 오른쪽 빈자리에 띄워, 있어도 카드가 아래로 밀리지 않습니다. */
 .projects-page .door {
