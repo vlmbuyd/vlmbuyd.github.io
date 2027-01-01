@@ -1,13 +1,12 @@
 'use client';
 /**
- * 서평 칸. 들어서자마자 책장이 보이고, 기록에서 읽어 낸 문장은 머리에, 색연필로 칠한 구절은 첫 줄의 빈자리에 놓습니다.
+ * 서평 칸. 들어서자마자 책장이 보이고, 기록에서 읽어 낸 문장은 머리에 한 줄씩 놓습니다.
  * - 책은 해마다(연도별) 또는 갈래마다(갈래별) 한 줄 띠로 나눕니다. 왼쪽에 큰 이름을 세우고 오른쪽에 책을 꽂습니다. 이름은 그 줄을 다 볼 때까지 따라옵니다.
  * - 눈금자에서 한 해나 한 갈래만 고를 수 있고, 고른 것은 주소에 남습니다. 완독한 책에는 작은 표시(DoneMark)를 붙입니다.
- * - 첫 줄의 책이 두 권 아래면 구절을 그 옆에 나란히, 더 많으면 그 아래 한 줄로 둡니다.
+ * - 색연필로 칠한 구절은 첫 묶음과 다음 묶음 사이에 쉬어 가는 띠로 둡니다. 책 옆에 끼우지 않으므로 책이 몇 권이든 자리가 밀리지 않습니다.
  */
 import Link from 'next/link';
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import clsx from 'clsx';
 import { vars } from '@/lib/css';
 import { circlePath, underlinePath } from '@/lib/handmark';
 import type { Book } from '@/lib/books';
@@ -33,8 +32,6 @@ const WAYS: { id: GroupBy; label: string; all: string }[] = [
   { id: 'year', label: '연도별', all: '모든 해' },
   { id: 'kind', label: '갈래별', all: '모든 갈래' },
 ];
-/** 구절을 책 옆에 나란히 둘 수 있는 첫 줄의 권수 */
-const BESIDE = 2;
 
 export default function AllBooks({ volumes, insights, passages, intro, art }: Props) {
   const [{ by, pick }, setView] = useState<{ by: GroupBy; pick: string }>({ by: 'year', pick: '' });
@@ -72,8 +69,7 @@ export default function AllBooks({ volumes, insights, passages, intro, art }: Pr
         <ShelfHead what="Books" art={art} className={s.bookHead}>
           <p className={s.insights}>
             {insights.map((line, i) => (
-              <Fragment key={i}>
-                <span style={vars({ '--swash': PAINT[i % PAINT.length], '--turn': i })}>
+                <span key={i} style={vars({ '--swash': PAINT[i % PAINT.length], '--turn': i })}>
                   {line.map((piece, k) =>
                     typeof piece === 'string' ? (
                       piece
@@ -84,8 +80,7 @@ export default function AllBooks({ volumes, insights, passages, intro, art }: Pr
                       </strong>
                     ),
                   )}
-                </span>{' '}
-              </Fragment>
+                </span>
             ))}
           </p>
         </ShelfHead>
@@ -125,36 +120,34 @@ export default function AllBooks({ volumes, insights, passages, intro, art }: Pr
 
         <div key={by + pick}>
           {shown.map(({ name, note, list }, at) => (
-            <section key={name} className={s.year}>
-              <svg viewBox="0 0 1000 6" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M0 3.4Q220 1.8 480 3.2T1000 2.6" />
-              </svg>
-              <header data-by={by}>
-                <h3>{name}</h3>
-                <span>{list.length}권</span>
-                {note && <small>{note}</small>}
-              </header>
-              <ul>
-                {list.map((v) => (
-                  <li key={v.id}>
-                    <Link className={lib.item} href={v.href} aria-label={`${v.title}, ${statusLabel(v.status)}, ${v.when}`} data-ph="book_open" style={vars({ '--order': Math.min(order.get(v.id)!, 12) })}>
-                      {v.cover}
-                      <div className={lib.detail}>
-                        <span className={s.when}>
-                          {v.when}
-                          {v.status === 'finished' && <DoneMark />}
-                        </span>
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-                {at === 0 && (
-                  <li className={clsx(s.aside, list.length <= BESIDE && s.beside)}>
-                    <Passages passages={passages} />
-                  </li>
-                )}
-              </ul>
-            </section>
+            <Fragment key={name}>
+              <section className={s.year}>
+                <svg viewBox="0 0 1000 6" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M0 3.4Q220 1.8 480 3.2T1000 2.6" />
+                </svg>
+                <header data-by={by}>
+                  <h3>{name}</h3>
+                  <span>{list.length}권</span>
+                  {note && <small>{note}</small>}
+                </header>
+                <ul>
+                  {list.map((v) => (
+                    <li key={v.id}>
+                      <Link className={lib.item} href={v.href} aria-label={`${v.title}, ${statusLabel(v.status)}, ${v.when}`} data-ph="book_open" style={vars({ '--order': Math.min(order.get(v.id)!, 12) })}>
+                        {v.cover}
+                        <div className={lib.detail}>
+                          <span className={s.when}>
+                            {v.when}
+                            {v.status === 'finished' && <DoneMark />}
+                          </span>
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              {at === 0 && <Passages passages={passages} />}
+            </Fragment>
           ))}
         </div>
       </div>

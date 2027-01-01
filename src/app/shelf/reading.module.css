@@ -7,13 +7,12 @@
   padding-right: 118px;
 }
 .bookHead .insights {
-  max-width: 25em;
-  text-wrap: pretty;
   font-size: 16.5px;
   line-height: 1.95;
 }
+/* 문장마다 한 줄. 한 줄에 하나씩 읽히게 이어 붙이지 않습니다. */
 .insights > span {
-  display: inline;
+  display: block;
 }
 .insights strong {
   position: relative;
@@ -37,26 +36,27 @@
 /* ── 칠한 구절 ── */
 .passages {
   position: relative;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 0 clamp(20px, 2.4vw, 34px);
+  align-items: center;
+  padding: 34px 0 38px;
 }
-/* 첫 줄의 책이 적으면 구절이 그 옆 빈자리에 서고, 많으면 아래 한 줄을 다 씁니다. */
-.aside {
-  grid-column: 1 / -1;
-  min-width: 0;
+/* 책의 띠와 세로줄을 맞춥니다. 이름이 서는 왼쪽 칸에는 넘기는 단추, 책이 서는 칸에는 구절이 옵니다. */
+.passages > .deck {
+  grid-area: 1 / 2;
 }
-.aside:empty {
-  display: none;
+.passages > button {
+  grid-area: 1 / 1;
 }
 .deck {
-  display: grid;
+  min-width: 0;
 }
 .passage {
-  grid-area: 1 / 1;
-  align-self: center;
   margin: 0;
-  visibility: hidden;
 }
 .passage blockquote {
-  max-width: 34em;
+  max-width: 42em;
   margin: 0;
   padding-left: 10px;
   color: var(--text);
@@ -92,9 +92,6 @@
     background-size: auto var(--h), 10px var(--h);
   }
 }
-.now {
-  visibility: visible;
-}
 .passage figcaption {
   margin-top: 14px;
   padding-left: 10px;
@@ -114,8 +111,6 @@
 }
 .another {
   min-height: 44px;
-  margin-top: 8px;
-  padding-left: 6px;
 }
 .another:is(:hover, :focus-visible) {
   color: var(--text);
@@ -208,7 +203,8 @@
   height: 6px;
 }
 .board,
-.year > svg {
+.year > svg,
+.passages > .rule {
   overflow: visible;
   fill: none;
   stroke: color-mix(in srgb, var(--text-2) 55%, transparent);
@@ -291,7 +287,8 @@
   gap: 0 clamp(20px, 2.4vw, 34px);
   padding: 30px 0 46px;
 }
-.year > svg {
+.year > svg,
+.passages > .rule {
   position: absolute;
   top: 0;
   left: 0;
@@ -468,11 +465,11 @@
       rotate: 1.8deg;
     }
   }
-  .now blockquote,
-  .now figcaption {
+  .passage blockquote,
+  .passage figcaption {
     animation: passage-in 420ms var(--ease) backwards;
   }
-  .now figcaption {
+  .passage figcaption {
     animation-delay: 420ms;
   }
   @keyframes passage-in {
@@ -488,13 +485,6 @@
   }
 }
 
-@media (min-width: 1100px) {
-  .beside {
-    grid-column: span 3;
-    align-self: center;
-    padding-left: 8px;
-  }
-}
 @media (max-width: 1023px) {
   .blind {
     width: 100%;
@@ -503,6 +493,15 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 22px;
     padding: 28px 0 46px;
+  }
+  .passages {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 28px 0 32px;
+  }
+  .passages > .deck,
+  .passages > button {
+    grid-area: auto;
   }
   .year header {
     position: static;
@@ -522,6 +521,7 @@
     display: none;
   }
   .bookHead .insights {
+    width: 100%;
     font-size: 15px;
     line-height: 1.9;
   }
