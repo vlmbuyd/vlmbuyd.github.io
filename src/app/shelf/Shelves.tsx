@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import clsx from 'clsx';
 import OwnerEdit, { type WritePreset } from '@/components/OwnerEdit';
-import { useLayoutEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { underlinePath } from '@/lib/handmark';
 import s from './library.module.css';
 
@@ -23,50 +24,69 @@ const writing: Record<Panel, WritePreset> = {
   reviews: { category: 'review', reviewKind: 'screen', label: '감상평 남기기' },
 };
 
-// 일기는 날짜별 주소와 검색 제외 설정을 유지하도록 별도 페이지에서 같은 탭을 씁니다.
-export function ShelfTabs({ active, choose }: { active: Shelf; choose?: (id: Panel) => void }) {
+/**
+ * 서재의 틀. 왼쪽에 칸 이름을 세로로 세워 두고, 오른쪽에 고른 칸을 펼칩니다. 내려 읽는 동안에도 이름이 따라와 언제든 다른 칸으로 옮겨 갑니다.
+ * 좁은 화면에서는 이름이 위쪽 한 줄로 눕습니다. 일기는 날짜별 주소와 검색 제외 설정을 유지하도록 별도 페이지(/diary)에서 같은 틀을 씁니다.
+ */
+export function ShelfFrame({ active, choose, children }: { active: Shelf; choose?: (id: Panel) => void; children: ReactNode }) {
+  /** 좁은 화면에서 이름 줄이 내용 위에 겹치기 시작했는지. 그때만 바탕을 깝니다. */
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const sync = () => setStuck(window.scrollY > 4);
+    sync();
+    window.addEventListener('scroll', sync, { passive: true });
+    return () => window.removeEventListener('scroll', sync);
+  }, []);
   return (
-    <div className={s.top}>
-      <div role="tablist" aria-label="서재 분류" className={s.tabs}>
-        {shelves.map(({ id, title, path }, i) => (
-          <Link
-            key={id}
-            id={'tab-' + id}
-            href={id === 'diary' ? '/diary/' : '/shelf/#' + id}
-            scroll={false}
-            role="tab"
-            data-ph="shelf_switch"
-            data-ph-shelf={id}
-            aria-controls={active === id ? 'panel-' + id : undefined}
-            aria-selected={active === id}
-            tabIndex={active === id ? 0 : -1}
-            onNavigate={(e) => {
-              if (active === id) return e.preventDefault();
-              if (choose && id !== 'diary') {
-                e.preventDefault();
-                choose(id);
-              }
-            }}
-            onKeyDown={(e) => {
-              const n = shelves.length;
-              const target = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1, ' ': i }[e.key];
-              if (target === undefined || e.altKey || e.metaKey || e.ctrlKey) return;
-              e.preventDefault();
-              const tab = document.getElementById('tab-' + shelves[target].id);
-              tab?.focus();
-              tab?.click();
-            }}
-          >
-            <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
-              <path d={path} />
-            </svg>
-            {title}
-            <svg className={s.stroke} viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
-              <path d={underlinePath(id)} pathLength={1} />
-            </svg>
-          </Link>
-        ))}
-      </div>
+    <div className={clsx('wrap', s.frame)}>
+      <aside className={s.dock} data-stuck={stuck || undefined}>
+        <div className={s.stick}>
+          <span className="eyebrow">Shelf</span>
+          <div role="tablist" aria-label="서재 분류" aria-orientation="vertical" className={s.tabs}>
+            {shelves.map(({ id, title, path }, i) => (
+              <Link
+                key={id}
+                id={'tab-' + id}
+                href={id === 'diary' ? '/diary/' : '/shelf/#' + id}
+                role="tab"
+                data-ph="shelf_switch"
+                data-ph-shelf={id}
+                aria-controls={active === id ? 'panel-' + id : undefined}
+                aria-selected={active === id}
+                tabIndex={active === id ? 0 : -1}
+                onNavigate={(e) => {
+                  if (active === id) return e.preventDefault();
+                  if (choose && id !== 'diary') {
+                    e.preventDefault();
+                    choose(id);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  const n = shelves.length;
+                  const [next, prev] = [(i + 1) % n, (i + n - 1) % n];
+                  const target = { ArrowDown: next, ArrowRight: next, ArrowUp: prev, ArrowLeft: prev, Home: 0, End: n - 1, ' ': i }[e.key];
+                  if (target === undefined || e.altKey || e.metaKey || e.ctrlKey) return;
+                  e.preventDefault();
+                  const tab = document.getElementById('tab-' + shelves[target].id);
+                  tab?.focus();
+                  tab?.click();
+                }}
+              >
+                <svg className={s.icon} viewBox="0 0 32 32" aria-hidden="true">
+                  <path d={path} />
+                </svg>
+                <span>
+                  {title}
+                  <svg className={s.stroke} viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
+                    <path d={underlinePath(id)} pathLength={1} />
+                  </svg>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </aside>
+      <div className={s.main}>{children}</div>
     </div>
   );
 }
@@ -90,17 +110,18 @@ export default function Shelves(panels: Record<Panel, ReactNode>) {
   function choose(id: Panel) {
     setActive(id);
     history.pushState(null, '', '#' + id);
+    // 내려 읽던 중에 옮기면 새 칸의 처음부터 보여 줍니다.
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
   return (
-    <>
+    <ShelfFrame active={active} choose={choose}>
       <OwnerEdit write={writing[active]} from={'/shelf/#' + active} />
-      <ShelfTabs active={active} choose={choose} />
       {shelves.map(({ id }) => id !== 'diary' && (
         <section key={id} id={'panel-' + id} role="tabpanel" aria-labelledby={'tab-' + id} hidden={active !== id} className={s.panel}>
           {panels[id]}
         </section>
       ))}
-    </>
+    </ShelfFrame>
   );
 }

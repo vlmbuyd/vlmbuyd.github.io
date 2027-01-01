@@ -123,13 +123,6 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
           </div>
         )}
       </div>
-      {years && (
-        // 연도 바로 아래에 그 해를 한 줄로 부르는 말과 짧은 소개를 둡니다.
-        <div className={s.preview} key={current.id}>
-          {current.title && <p className={s.yearLead} data-page-field={current.id + '년 제목'}>{lineBreaks(current.title)}</p>}
-          {current.excerpt && <p id={'intro-' + current.id} data-page-field={current.id + '년 소개'}>{lineBreaks(current.excerpt)}</p>}
-        </div>
-      )}
       <div className={s.strip} ref={strip} data-long={(!years && entries.length >= LONG) || undefined} style={vars({ '--count': entries.length })} onPointerLeave={() => window.clearTimeout(timer.current)}>
         <div className={s.track} ref={shelf}>
           {entries.map(({ id, href, title, label, excerpt, picture, cover, number: no, empty }, i) => empty ? (
@@ -194,6 +187,13 @@ export default function JournalRail({ entries, kind = 'journal', noun = '글', t
           ))}
         </div>
       </div>
+      {years && (
+        // 들어서자마자 사진이 보이도록, 그 해를 부르는 말과 짧은 소개는 사진 아래에 둡니다.
+        <div className={s.preview} key={current.id}>
+          {current.title && <p className={s.yearLead} data-page-field={current.id + '년 제목'}>{lineBreaks(current.title)}</p>}
+          {current.excerpt && <p id={'intro-' + current.id} data-page-field={current.id + '년 소개'}>{lineBreaks(current.excerpt)}</p>}
+        </div>
+      )}
       {!years && (
         <div className={s.preview} key={current.id}>
           <div className={s.caption}>

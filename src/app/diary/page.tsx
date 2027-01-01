@@ -8,13 +8,14 @@ import { journalPhotoStyle } from '@/lib/journalPhoto';
 import { PENCILS } from '@ds/tokens';
 import { vars } from '@/lib/css';
 import Doodle from '@/components/Doodle';
-import { ShelfTabs } from '../shelf/Shelves';
-import ShelfIntro from '../shelf/ShelfIntro';
+import Sitter from '@/components/Sitter';
+import { ShelfFrame } from '../shelf/Shelves';
 import BookCover from './BookCover';
 import DiaryShelf from './DiaryShelf';
-import IntroNote from '../shelf/IntroNote';
+import IntroPeek from '../shelf/IntroPeek';
 import s from './diary.module.css';
 import b from './books.module.css';
+import head from '../shelf/head.module.css';
 import lib from '../shelf/library.module.css';
 
 export const metadata: Metadata = {
@@ -22,6 +23,9 @@ export const metadata: Metadata = {
   description: '오래전부터 휴대폰 메모장과 일기장에 솔직하게 적어 온 그날의 생각.',
   robots: { index: false },
 };
+
+/** 머리말 한 문단. 첫 문단은 머리에 두고, 나머지는 접어 둔 쪽지(IntroPeek)에 담습니다. */
+const intro = (n: 1 | 2 | 3 | 4 | 5 | 6) => <p data-page-field={`소개 ${n}`}>{lineBreaks(copy['/diary'][`소개 ${n}`])}</p>;
 
 export default function DiaryPage() {
   const years = getDiaryYears();
@@ -50,20 +54,25 @@ export default function DiaryPage() {
   }));
 
   return (
-    <div className={clsx('wrap', s.archive)}>
-      <ShelfIntro />
-      <ShelfTabs active="diary" />
+    <ShelfFrame active="diary">
       <section id="panel-diary" className={lib.panel} role="tabpanel" aria-labelledby="tab-diary">
-        {years.length > 0 && (
-          <IntroNote label="생각들 소개" seed="diary" doing="write" art={<Doodle name="loopencil" ink="var(--text-2)" paper="var(--surface-2)" tint={PENCILS.blue} accent={PENCILS.blue} draw className="dancer" />}>
-            <p data-page-field="소개 1">{lineBreaks(copy['/diary']['소개 1'])}</p>
-            <p data-page-field="소개 2">{lineBreaks(copy['/diary']['소개 2'])}</p>
-            <p data-page-field="소개 3">{lineBreaks(copy['/diary']['소개 3'])}</p>
-            <p data-page-field="소개 4">{lineBreaks(copy['/diary']['소개 4'])}</p>
-            <p data-page-field="소개 5">{lineBreaks(copy['/diary']['소개 5'])}</p>
-            <p data-page-field="소개 6">{lineBreaks(copy['/diary']['소개 6'])}</p>
-          </IntroNote>
-        )}
+        <IntroPeek
+          kind="letter"
+          label="생각들 소개"
+          what="Days"
+          lead={intro(1)}
+          art={
+            <span className={clsx(head.writing, 'dance-on-hover')} data-draw="" data-reveal="">
+              <Doodle name="loopencil" ink="var(--text-2)" paper="var(--surface-2)" tint={PENCILS.blue} accent={PENCILS.blue} draw className="dancer" />
+              <Sitter doing="write" />
+            </span>
+          }
+        >
+          {/* 한 칸에 담을 문단끼리 묶습니다. 이름 없는 조각(<>)은 서버에서 풀려 칸이 나뉩니다. */}
+          <div>{intro(2)}{intro(3)}</div>
+          {intro(4)}
+          <div>{intro(5)}{intro(6)}</div>
+        </IntroPeek>
         <div className={lib.shelfHead}>
           <h2>연도별</h2>
           <p data-page-field="연도별">{lineBreaks(copy['/diary']['연도별'])}</p>
@@ -90,6 +99,6 @@ export default function DiaryPage() {
           ))}
         </ul>
       </section>
-    </div>
+    </ShelfFrame>
   );
 }

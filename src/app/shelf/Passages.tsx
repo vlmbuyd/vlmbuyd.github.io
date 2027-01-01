@@ -42,15 +42,16 @@ const Pencil = () => (
 
 export default function Passages({ passages }: { passages: Passage[] }) {
   const owner = useOwner();
-  // 서버에서는 순서를 정하지 않고, 화면에 펼쳐진 뒤에 한 번 섞습니다.
-  const [order] = useState(() => {
+  // 서버가 그린 화면과 어긋나지 않게, 처음에는 적힌 차례로 두고 화면에 펼쳐진 뒤에 한 번 섞습니다.
+  const [order, setOrder] = useState(() => passages.map((_, i) => i));
+  useEffect(() => {
     const deck = passages.map((_, i) => i);
     for (let i = deck.length - 1; i > 0; i--) {
       const k = Math.floor(Math.random() * (i + 1));
       [deck[i], deck[k]] = [deck[k], deck[i]];
     }
-    return deck;
-  });
+    setOrder(deck);
+  }, [passages]);
   const [at, setAt] = useState(0);
   const [held, setHeld] = useState(false);
   const many = passages.length > 1;

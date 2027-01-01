@@ -35,7 +35,7 @@ function scatter(id: string) {
  */
 export default function ReviewCards({ posts }: { posts: Post[] }) {
   return (
-    <ul className={s.grid}>
+    <ul className={s.grid} data-few={posts.length < 5 || undefined}>
       {posts.map((post, i) => {
         const { title, date, photo, review } = post.data;
         const work = review?.title ?? title;

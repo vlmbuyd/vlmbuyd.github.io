@@ -1,0 +1,311 @@
+/* 서재 네 칸의 머리. 첫 화면에 책과 글이 함께 들어오도록 낮게 둡니다. */
+.head {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 36px;
+  align-items: center;
+  min-height: 176px;
+}
+.words {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+.head h1 {
+  font: 400 clamp(40px, 4.6vw, 62px) / 1 var(--font-serif);
+  letter-spacing: -0.03em;
+}
+.words > p {
+  max-width: 34em;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 15.5px;
+  line-height: 1.75;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.art {
+  align-self: end;
+}
+/* 개발 칸의 책 선반은 머리 뒤에 옅게 깔립니다. 낮아진 머리에 맞춰 작게 둡니다. */
+.dev {
+  --scene-w: 190px;
+  --scene-top: -4px;
+}
+
+/* ── 감상평: 영화 보는 사람과 스티커 두 장 ── */
+.film {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 22px;
+}
+
+/* ── 생각들: 엎드려 적는 사람과 연필 ── */
+.writing {
+  position: relative;
+  display: block;
+  width: 210px;
+  height: 150px;
+}
+.writing > :global(.doodle-svg) {
+  position: absolute;
+  top: -8px;
+  right: 0;
+  width: 104px;
+  height: auto;
+}
+.writing > :last-child {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+}
+
+/* ── 머리말을 꺼내는 단추 ── */
+.peek {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 44px;
+  margin: -4px 0 -6px;
+  color: var(--text-2);
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  transition: color 200ms;
+}
+.peek:is(:hover, :focus-visible) {
+  color: var(--text);
+}
+.peek svg {
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil);
+}
+.ticketIcon {
+  width: 54px;
+}
+.stub,
+.flap {
+  transition: transform 520ms var(--spring);
+}
+.stub {
+  transform-box: fill-box;
+  transform-origin: 0 100%;
+}
+.stub > :first-child {
+  fill: color-mix(in oklab, var(--bg), var(--pencil-clay) 58%);
+}
+.dashes {
+  stroke-dasharray: 2 4;
+}
+.peek:is(:hover, :focus-visible) .stub {
+  transform: rotate(7deg);
+}
+.peek[data-open] .stub {
+  transform: translate(7px, 1px) rotate(13deg);
+}
+.letterIcon {
+  width: 42px;
+}
+.flap {
+  fill: color-mix(in oklab, var(--bg), var(--pencil-blue) 52%);
+  transform-origin: 22px 12px;
+}
+.peek:is(:hover, :focus-visible) .flap {
+  transform: scaleY(0.45);
+}
+.peek[data-open] .flap {
+  transform: scaleY(-0.8);
+}
+
+/* ── 꺼낸 종이 ── */
+.sheet {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 560ms var(--ease),
+    visibility 0s 560ms;
+}
+.sheet[data-open] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.clip {
+  min-height: 0;
+  overflow: hidden;
+}
+.leafIn {
+  word-break: keep-all;
+}
+.leafIn p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14.5px;
+  line-height: 1.85;
+}
+.leafIn p + p {
+  margin-top: 12px;
+}
+
+/* 관람권: 문단마다 한 장, 절취선으로 이어진 채 왼쪽에서 한 번에 뽑혀 나옵니다. 이어진 자리에는 위아래로 반달 홈이 파여 있습니다. */
+.ticket .paper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 22px 0 6px;
+  transform: translateX(-104%);
+  transition: transform 460ms cubic-bezier(0.5, 0, 0.75, 0.4);
+}
+.ticket[data-open] .paper {
+  transform: none;
+  transition: transform 980ms cubic-bezier(0.2, 0.9, 0.25, 1.02) 90ms;
+}
+.ticket .leaf {
+  --hole: 9px;
+  position: relative;
+  padding: 20px 26px 24px;
+  background: url(/textures/grain.png) 0 0 / 180px, color-mix(in oklab, var(--surface-2), var(--pencil-clay) 15%);
+  background-blend-mode: soft-light;
+  mask:
+    radial-gradient(circle var(--hole) at 0 0, #0000 97%, #000) 0 0 / 51% 51% no-repeat,
+    radial-gradient(circle var(--hole) at 100% 0, #0000 97%, #000) 100% 0 / 51% 51% no-repeat,
+    radial-gradient(circle var(--hole) at 0 100%, #0000 97%, #000) 0 100% / 51% 51% no-repeat,
+    radial-gradient(circle var(--hole) at 100% 100%, #0000 97%, #000) 100% 100% / 51% 51% no-repeat;
+}
+.ticket .leaf + .leaf::before {
+  content: '';
+  position: absolute;
+  inset: 14px auto 14px 0;
+  border-left: 2px dashed var(--line-strong);
+}
+.ticket small {
+  display: block;
+  margin-bottom: 8px;
+  color: color-mix(in srgb, var(--pencil-ochre) 78%, var(--text));
+  font: 400 12px/1.4 var(--font-mono);
+}
+
+/* 쪽지: 공책을 뜯어 세 번 접은 종이. 접힌 자리를 축으로 위에서부터 한 칸씩 펴집니다. */
+.letter .paper {
+  --sheet: color-mix(in oklab, var(--surface-2), var(--text) 4%);
+  max-width: 650px;
+  margin: 20px 0 6px;
+  perspective: 1100px;
+}
+.letter .leaf {
+  position: relative;
+  padding: 17px 30px 18px 46px;
+  background:
+    linear-gradient(90deg, #0000 29px, color-mix(in srgb, var(--pencil-clay) 42%, transparent) 29px 30px, #0000 30px),
+    var(--sheet);
+  opacity: 0;
+  transform: rotateX(-86deg);
+  transform-origin: 50% 0;
+  transition:
+    transform 260ms var(--ease) calc((2 - var(--i)) * 70ms),
+    opacity 160ms calc((2 - var(--i)) * 70ms + 90ms);
+}
+.letter[data-open] .leaf {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 620ms var(--ease) calc(var(--i) * 190ms + 60ms),
+    opacity 200ms calc(var(--i) * 190ms + 60ms);
+}
+.letter .leaf:first-child {
+  border-radius: 4px 4px 0 0;
+}
+.letter .leaf:last-child {
+  border-radius: 0 0 14px 4px;
+}
+/* 접었던 자국 */
+.letter .leaf + .leaf::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 14px;
+  border-top: 1px solid var(--line-strong);
+  background: linear-gradient(#0000001f, #0000);
+}
+
+@media (max-width: 1023px) {
+  .head {
+    min-height: 0;
+    gap: 0 18px;
+  }
+}
+@media (max-width: 720px) {
+  .head h1 {
+    font-size: clamp(33px, 9.4vw, 42px);
+  }
+  .words {
+    gap: 10px;
+  }
+  .words > p {
+    font-size: 14.5px;
+  }
+  .dev {
+    --scene-w: 120px;
+    --scene-top: -14px;
+  }
+  /* 글이 먼저입니다. 그림은 제목 오른쪽 빈자리에만 작게 둡니다. */
+  .head:has(> .art) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .art {
+    position: absolute;
+    top: -16px;
+    right: 0;
+  }
+  .film > :first-child,
+  .writing > :global(.doodle-svg) {
+    display: none;
+  }
+  .film,
+  .writing {
+    width: auto;
+    height: auto;
+    scale: 0.54;
+    transform-origin: 100% 0;
+  }
+  .writing > :last-child {
+    position: static;
+    margin-left: auto;
+  }
+  .ticket .paper {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ticket .leaf {
+    padding: 16px 20px 18px;
+  }
+  .ticket .leaf + .leaf::before {
+    inset: 0 14px auto;
+    border-left: 0;
+    border-top: 2px dashed var(--line-strong);
+  }
+  .letter .leaf {
+    padding: 15px 18px 16px 36px;
+    background:
+      linear-gradient(90deg, #0000 21px, color-mix(in srgb, var(--pencil-clay) 42%, transparent) 21px 22px, #0000 22px),
+      var(--sheet);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .ticket .paper,
+  .ticket[data-open] .paper,
+  .letter .leaf,
+  .letter[data-open] .leaf,
+  .stub,
+  .flap {
+    transition: none;
+  }
+}
