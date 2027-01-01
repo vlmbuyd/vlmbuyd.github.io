@@ -12,8 +12,8 @@ order: 1
 stats:
   - { value: '5', unit: '개', label: '스터디' }
   - { value: '6', unit: '회', label: '발표' }
-  - { value: '8', unit: '편', label: '기술 글' }
-  - { value: '13', unit: '편', label: '회고' }
+  - { group: 기술 글, unit: '편', label: '기술 글' }
+  - { group: 회고, unit: '편', label: '회고' }
 links:
   - { label: 테코톡 영상, href: 'https://www.youtube.com/watch?v=8iYymePD_sg' }
   - { label: knot 서비스, href: 'https://knoted.kr' }
@@ -294,6 +294,7 @@ records:
   - group: 회고
     part: 글
     display: levels
+    series: velog-우아한테크코스
     note: 회고마다 부족했던 점을 먼저 찾고, 다음 레벨의 액션 아이템을 정했습니다. 액션 아이템을 실제로 해 보고, 다음 회고에서 다시 돌아봤습니다.
     lessons:
       - label: 레벨1 회고에서 찾은 문제

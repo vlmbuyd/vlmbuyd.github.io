@@ -19,6 +19,8 @@ export const postSchema = z.object({
   /** 시리즈(책장) 이름. content/series 의 파일 이름과 같아야 합니다. */
   series: z.string().optional(),
   seriesOrder: z.number().optional(),
+  /** 제목의 머리 표시가 시리즈와 같아도 넣지 않기로 한 글이면 true (src/lib/seriesMatch.ts) */
+  standalone: z.boolean().optional(),
   /** 예전 형식의 키워드 하나. 새 글은 keywords 를 씁니다. */
   keyword: z.string().optional(),
   /** 정리 노트의 키워드. 책장 목록에서 제목 아래 손글씨 해시태그(#불변성)로 보여 줍니다. */
@@ -382,7 +384,8 @@ export const activitySchema = z.object({
   order: z.number().default(100),
   /** 프로젝트 쪽 activity 와 별개로, 이 활동에서 만든 것으로 함께 보여 줄 프로젝트 */
   projectIds: z.array(z.string()).default([]),
-  stats: z.array(z.object({ value: z.string(), unit: z.string().default(''), label: z.string() })).default([]),
+  /** group 에 기록 묶음의 이름을 적으면 그 묶음의 항목 수를 세어 보여 줍니다. */
+  stats: z.array(z.object({ value: z.string().optional(), group: z.string().optional(), unit: z.string().default(''), label: z.string() })).default([]),
   links: z.array(link).default([]),
   /**
    * 구역을 보여 줄 순서. talk, projects, light, thread:<파일>, group:<묶음 이름>.
@@ -437,6 +440,8 @@ export const activitySchema = z.object({
           .default([]),
         /** 같은 이름의 상위 구역 아래에 묶어 보여 줍니다. */
         part: z.string().optional(),
+        /** 시리즈 이름. 아래 items 에 적지 않은 그 시리즈의 글을 저절로 이어 놓습니다. */
+        series: z.string().optional(),
         items: z.array(
           z.object({
             /** 블로그 글로 이어진 항목은 비워 두면 글 제목을 그대로 씁니다. 일부러 줄여 부를 때만 적습니다. */

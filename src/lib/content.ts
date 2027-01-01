@@ -3,7 +3,8 @@
  * 파일 이름(확장자 제외)이 곧 주소입니다. 이름이 _ 로 시작하는 파일은 건너뜁니다.
  */
 import { thumbPhoto } from './journalPhoto';
-import { cardTags } from './cardTags';
+import { cardTags, cardTitle } from './cardTags';
+import { markLevel } from './seriesMatch';
 import 'server-only';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,8 +24,8 @@ export type Application = Entry<z.infer<typeof applicationSchema>>;
 type ActivityData = z.infer<typeof activitySchema>;
 type ActivityRecord = ActivityData['records'][number];
 /** 블로그 글로 이어진 항목은 제목을 비워 두면 그 글의 제목을 씁니다. post 는 그 글의 저장소 경로입니다. */
-export type ActivityItem = Omit<ActivityRecord['items'][number], 'title'> & { title: string; post?: string };
-export type Activity = Entry<Omit<ActivityData, 'records'> & { records: (Omit<ActivityRecord, 'items'> & { items: ActivityItem[] })[] }>;
+export type ActivityItem = Omit<ActivityRecord['items'][number], 'title'> & { title: string; post?: string; /** 활동 파일에 적힌 차례. 시리즈에서 저절로 이어진 항목에는 없습니다. */ at?: number };
+export type Activity = Entry<Omit<ActivityData, 'records' | 'stats'> & { stats: { value: string; unit: string; label: string }[]; records: (Omit<ActivityRecord, 'items'> & { items: ActivityItem[] })[] }>;
 export type OpenSourceEntry = Entry<z.infer<typeof openSourceSchema>>;
 export type NotebookEntry = Entry<z.infer<typeof notebookSchema>>;
 
@@ -114,25 +115,51 @@ export function getProjects() {
   return getArchive().filter((p) => p.data.caseStudy);
 }
 
+/** 묶음에 적지 않은 시리즈 글을 회차대로, 그 시리즈의 마지막 항목 바로 뒤에 놓습니다. */
+function withSeriesPosts(items: ActivityItem[], series: string | undefined, postOf: ReturnType<typeof makePostFinder>): ActivityItem[] {
+  if (!series) return items;
+  const posts = getSeries().find((s) => s.id === series)?.posts;
+  if (!posts) throw new Error(`content/series 에 없는 시리즈입니다: ${series}`);
+  const linked = items.map((item) => postOf(item.href)?.id);
+  const rest = posts.filter((p) => !linked.includes(p.id));
+  const after = linked.findLastIndex((id) => posts.some((p) => p.id === id)) + 1;
+  const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' });
+  return items.toSpliced(after || items.length, 0, ...rest.map((p) => ({
+    title: cardTitle(p.data.title),
+    level: markLevel(p.data.title),
+    meta: day.format(p.data.date).replaceAll('-', '.'),
+    note: p.data.description,
+    href: `/posts/${p.id}/`,
+    extra: [],
+  })));
+}
+
 export function getActivities(): Activity[] {
   const postOf = makePostFinder();
   return load('activities', activitySchema)
-    .map((activity) => ({
-      ...activity,
-      data: {
-        ...activity.data,
-        records: activity.data.records.map((group) => ({
-          ...group,
-          items: group.items.map((item): ActivityItem => {
-            if (item.title) return { ...item, title: item.title };
+    .map((activity) => {
+      const file = `content/activities/${activity.id}.md`;
+      const records = activity.data.records.map((group) => ({
+        ...group,
+        items: withSeriesPosts(
+          group.items.map((item, at): ActivityItem => {
+            if (item.title) return { ...item, title: item.title, at };
             // 글 제목을 옮겨 적지 않고 글에서 바로 읽어 와, 글 제목을 고치면 활동 페이지도 같이 바뀝니다.
             const post = postOf(item.href);
-            if (!post) throw new Error(`content/activities/${activity.id}.md 에서 제목을 비운 항목은 블로그 글로 이어져야 합니다. (${item.href ?? '주소 없음'})`);
-            return { ...item, title: post.data.title, post: postFile(post) };
+            if (!post) throw new Error(`${file} 에서 제목을 비운 항목은 블로그 글로 이어져야 합니다. (${item.href ?? '주소 없음'})`);
+            return { ...item, title: post.data.title, post: postFile(post), at };
           }),
-        })),
-      },
-    }))
+          group.series,
+          postOf,
+        ),
+      }));
+      const stats = activity.data.stats.map(({ value, group, unit, label }) => {
+        const count = value ?? records.find((r) => r.group === group)?.items.length;
+        if (count === undefined) throw new Error(`${file} 의 숫자 '${label}' 이 셀 묶음을 찾지 못했습니다. (${group ?? '묶음 없음'})`);
+        return { value: String(count), unit, label };
+      });
+      return { ...activity, data: { ...activity.data, stats, records } };
+    })
     .sort((a, b) => a.data.order - b.data.order || b.data.start.valueOf() - a.data.start.valueOf());
 }
 

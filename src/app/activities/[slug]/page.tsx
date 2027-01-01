@@ -29,7 +29,8 @@ type Params = { params: Promise<{ slug: string }> };
  * 항목 제목을 편집할 자리. 블로그 글에서 빌려 온 제목은 활동 파일이 아니라 그 글의 머리말을 고쳐,
  * 글 제목이 보이는 모든 페이지가 한 번에 바뀌게 합니다.
  */
-function titleEdit(it: { field: string; post?: string }) {
+function titleEdit(it: { field?: string; post?: string }) {
+  if (!it.field) return {};
   return it.post ? { 'data-page-field': 'title', 'data-page-post': it.post } : { 'data-page-field': it.field + '.title' };
 }
 
@@ -76,14 +77,14 @@ export default async function ActivityPage({ params }: Params) {
       ...g,
       field: `records.${index}`,
       items: await Promise.all(
-        g.items.map(async (it, k) => {
+        g.items.map(async (it) => {
           const main = resolve(it.href);
           const extra = it.extra.map((l) => {
             const r = resolve(l.href);
             return { label: l.label, href: r.href!, internal: r.internal, embed: l.embed };
           });
           const html = it.view?.type === 'doc' ? await docHtml(it.view.file, it.view.lang) : undefined;
-          return { ...it, main, extra, html, field: `records.${index}.items.${k}` };
+          return { ...it, main, extra, html, field: it.at === undefined ? undefined : `records.${index}.items.${it.at}` };
         }),
       ),
     })),
@@ -264,7 +265,7 @@ export default async function ActivityPage({ params }: Params) {
                     </span>
                     <span className="mono faint study-card-num">{String(k + 1).padStart(2, '0')}</span>
                     <strong className="study-card-title" {...titleEdit(it)}>{it.title}</strong>
-                    {it.note && <span className="study-card-note" data-page-field={it.field + '.note'}>{lineBreaks(it.note)}</span>}
+                    {it.note && <span className="study-card-note" data-page-field={it.field && it.field + '.note'}>{lineBreaks(it.note)}</span>}
                   </a>
                   {it.extra.length > 0 && (
                     <div className="study-card-links">
@@ -292,21 +293,21 @@ export default async function ActivityPage({ params }: Params) {
                       ) : (
                         <h3 className="mission-title" {...titleEdit(it)}>{it.title}</h3>
                       )}
-                      {it.meta && <span className="r-meta mono" data-page-field={it.field + '.meta'}>{it.meta}</span>}
+                      {it.meta && <span className="r-meta mono" data-page-field={it.field && it.field + '.meta'}>{it.meta}</span>}
                     </div>
-                    {it.note && <p className="r-note" data-page-field={it.field + '.note'}>{lineBreaks(it.note)}</p>}
+                    {it.note && <p className="r-note" data-page-field={it.field && it.field + '.note'}>{lineBreaks(it.note)}</p>}
                     {(it.wrestled || it.learned) && (
                       <dl className="mission-notes">
                         {it.wrestled && (
                           <div>
                             <dt>고민한 것</dt>
-                            <dd data-page-field={it.field + '.wrestled'}>{lineBreaks(it.wrestled)}</dd>
+                            <dd data-page-field={it.field && it.field + '.wrestled'}>{lineBreaks(it.wrestled)}</dd>
                           </div>
                         )}
                         {it.learned && (
                           <div>
                             <dt>배운 것</dt>
-                            <dd data-page-field={it.field + '.learned'}>{lineBreaks(it.learned)}</dd>
+                            <dd data-page-field={it.field && it.field + '.learned'}>{lineBreaks(it.learned)}</dd>
                           </div>
                         )}
                       </dl>
@@ -332,7 +333,7 @@ export default async function ActivityPage({ params }: Params) {
                   <PostCard key={it.title} post={toSummary(post)} index={k} showDescription={false} />
                 ) : (
                   <a key={it.title} className="post-card-fallback" href={it.main.href} target="_blank" rel="noopener">
-                    <span className="mono faint" data-page-field={it.meta ? it.field + '.meta' : undefined}>{it.meta}</span>
+                    <span className="mono faint" data-page-field={it.meta && it.field ? it.field + '.meta' : undefined}>{it.meta}</span>
                     <strong><span {...titleEdit(it)}>{it.title}</span> ↗</strong>
                   </a>
                 );
@@ -364,7 +365,7 @@ export default async function ActivityPage({ params }: Params) {
                   {!(topLevel && k === 0) && <PluckLine tone="quiet" />}
                   <div className={clsx('record', it.photo && 'with-photo')}>
                     <div className="r-text">
-                      {it.meta && <span className="r-meta mono" data-page-field={it.field + '.meta'}>{it.meta}</span>}
+                      {it.meta && <span className="r-meta mono" data-page-field={it.field && it.field + '.meta'}>{it.meta}</span>}
                       {it.presentation ? (
                         <Presentation field={it.field} deck={it.presentation} title={it.title} note={it.note}>
                           {links}
@@ -391,7 +392,7 @@ export default async function ActivityPage({ params }: Params) {
                           ) : (
                             <p className="r-title" {...titleEdit(it)}>{it.title}</p>
                           )}
-                          {it.note && <p className="r-note" data-page-field={it.field + '.note'}>{lineBreaks(it.note)}</p>}
+                          {it.note && <p className="r-note" data-page-field={it.field && it.field + '.note'}>{lineBreaks(it.note)}</p>}
                           {(it.extra.length > 0 || it.view) && (
                             <div className="r-actions">
                               {it.view && (
@@ -453,7 +454,7 @@ export default async function ActivityPage({ params }: Params) {
   );
 }
 
-type LevelItem = { field: string; title: string; meta?: string; note?: string; level?: string; main: { href?: string; internal?: boolean } };
+type LevelItem = { field?: string; title: string; meta?: string; note?: string; level?: string; main: { href?: string; internal?: boolean } };
 type Lesson = { label: string; found: string; action: string; result: string; links: { label: string; href?: string; internal?: boolean }[] };
 
 /** 회고를 레벨마다 한 줄로 나누고, 회고에서 찾은 문제와 액션 아이템을 위에 둡니다. */
@@ -500,11 +501,11 @@ function RetroLevels({ field, lessons, items }: { field: string; lessons: Lesson
               <div className="level-items">
                 {list.map((it) => (
                   <a key={it.title} className="level-card" href={it.main.href} {...ext(it.main.internal)}>
-                    <span className="mono faint" data-page-field={it.meta ? it.field + '.meta' : undefined}>{it.meta}</span>
+                    <span className="mono faint" data-page-field={it.meta && it.field ? it.field + '.meta' : undefined}>{it.meta}</span>
                     <strong>
                       <span {...titleEdit(it)}>{it.title}</span> <span aria-hidden="true">{it.main.internal ? '→' : '↗'}</span>
                     </strong>
-                    {it.note && <span className="muted" data-page-field={it.field + '.note'}>{lineBreaks(it.note)}</span>}
+                    {it.note && <span className="muted" data-page-field={it.field && it.field + '.note'}>{lineBreaks(it.note)}</span>}
                   </a>
                 ))}
               </div>
