@@ -54,7 +54,7 @@ export default function Passages({ passages }: { passages: Passage[] }) {
       const k = Math.floor(Math.random() * (i + 1));
       [deck[i], deck[k]] = [deck[k], deck[i]];
     }
-    const brief = (i: number) => lines(passages[i].text) <= 3;
+    const brief = (i: number) => lines(passages[i].text) <= 2;
     setOrder([...deck.filter(brief), ...deck.filter((i) => !brief(i))]);
   }, [passages]);
   const [turns, setTurns] = useState(0);

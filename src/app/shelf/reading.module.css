@@ -38,9 +38,8 @@
    낫표는 연필 회색, 밑줄은 색연필이라 서로 섞여 보이지 않습니다. */
 .passages {
   position: relative;
-  max-width: 840px;
-  margin-top: 34px;
-  padding: 12px 22px 12px;
+  margin-top: 42px;
+  padding: 26px 34px 24px 30px;
 }
 .passages[data-turn] {
   cursor: pointer;
@@ -56,7 +55,7 @@
 .opening,
 .closing {
   position: absolute;
-  width: 24px;
+  width: 28px;
   height: auto;
   overflow: visible;
   fill: none;
@@ -85,12 +84,13 @@
   translate: -4px -3px;
   transition-duration: 90ms;
 }
-/* 첫 구절을 넘기기 전에만 오른쪽 낫표를 가리킵니다. */
+/* 첫 구절을 넘기기 전에만, 출처와 같은 줄에서 오른쪽 낫표를 가리킵니다. */
 .passages .tapHere {
   position: absolute;
-  bottom: 10px;
-  left: calc(100% + 14px);
-  width: 46px;
+  right: 36px;
+  bottom: 14px;
+  width: 42px;
+  scale: -1 1;
   overflow: visible;
   fill: none;
   stroke: var(--accent);
@@ -100,18 +100,8 @@
   filter: url(#pencil);
   pointer-events: none;
 }
-/* 오른쪽에 자리가 없는 화면에서는 낫표 안쪽, 출처 옆에서 가리킵니다. */
-@media (max-width: 1279px) {
-  .passages .tapHere {
-    right: 32px;
-    left: auto;
-    bottom: 12px;
-    width: 38px;
-    scale: -1 1;
-  }
-  .passages[data-new] figcaption {
-    padding-right: 64px;
-  }
+.passages[data-new] figcaption {
+  padding-right: 60px;
 }
 .opening {
   top: 0;
@@ -130,7 +120,7 @@
   margin: 0;
   padding-left: 10px;
   color: var(--text);
-  font: 700 17px / 1.8 var(--font-serif);
+  font: 700 20px / 1.85 var(--font-serif);
   letter-spacing: -0.02em;
   word-break: keep-all;
   text-wrap: pretty;
@@ -163,10 +153,10 @@
   }
 }
 .passage figcaption {
-  margin-top: 7px;
+  margin-top: 12px;
   padding-left: 10px;
   color: var(--text-3);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .passage a:is(:hover, :focus-visible) {
   color: var(--accent);
@@ -207,7 +197,7 @@
 /* 위의 구절과 다른 이야기라, 구절과 머리 사이보다 조금 더 띄웁니다. */
 .shelfTop {
   position: relative;
-  margin-top: 44px;
+  margin-top: 52px;
   padding-bottom: 5px;
 }
 /* 연도별, 갈래별. 고른 쪽에 연필 밑줄을 긋습니다. */
@@ -628,11 +618,11 @@
     height: 100px;
   }
   .passages {
-    margin-top: 30px;
-    padding: 14px 12px;
+    margin-top: 34px;
+    padding: 22px 14px 20px 12px;
   }
   .passage blockquote {
-    font-size: 16px;
+    font-size: 17.5px;
   }
   .sheetBody {
     padding: 24px 20px 30px;
