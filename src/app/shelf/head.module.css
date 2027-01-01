@@ -1,4 +1,4 @@
-/* 서재 네 칸의 머리. 첫 화면에 책과 글이 함께 들어오도록 낮게 둡니다. */
+/* 서재 네 칸의 머리. 칸을 옮길 때 그림이 커졌다 작아졌다 하지 않게, 그림은 모두 폭 200px, 높이 150px 안팎입니다. 첫 화면에 책과 글이 함께 들어오도록 낮게 둡니다. */
 .head {
   position: relative;
   isolation: isolate;
@@ -29,10 +29,11 @@
 .art {
   align-self: end;
 }
-/* 개발 칸의 책 선반은 머리 뒤에 옅게 깔립니다. 낮아진 머리에 맞춰 작게 둡니다. */
+/* 개발 칸의 책 선반은 머리 뒤에 옅게 깔립니다. 낮아진 머리에 맞추되, 다른 칸의 그림과 비슷한 크기로 보이게 합니다. */
 .dev {
-  --scene-w: 190px;
-  --scene-top: -4px;
+  --scene-w: 236px;
+  --scene-top: -14px;
+  --scene-ink: 0.5;
 }
 
 /* ── 감상평: 영화 보는 사람과 스티커 두 장 ── */
@@ -61,6 +62,7 @@
   position: absolute;
   bottom: 0;
   left: 0;
+  width: 164px;
 }
 
 /* ── 머리말을 꺼내는 단추 ── */
@@ -254,6 +256,7 @@
   }
   .dev {
     --scene-w: 120px;
+    --scene-ink: 0.34;
     --scene-top: -14px;
   }
   /* 글이 먼저입니다. 그림은 제목 오른쪽 빈자리에만 작게 둡니다. */
@@ -278,6 +281,7 @@
   }
   .writing > :last-child {
     position: static;
+    width: 122px;
     margin-left: auto;
   }
   .ticket .paper {

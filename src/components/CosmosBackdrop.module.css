@@ -26,7 +26,7 @@
   top: var(--scene-top, 12%);
   right: 5%;
   width: var(--scene-w, clamp(180px, 20vw, 280px));
-  opacity: 0.34;
+  opacity: var(--scene-ink, 0.34);
   transition: opacity var(--t-slow) var(--ease);
 }
 :hover > .backdrop .scene {

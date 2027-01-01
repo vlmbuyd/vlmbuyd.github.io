@@ -1,14 +1,15 @@
 'use client';
 /**
- * 서평에서 색연필로 칠해 둔 구절({{ }})을 순서를 섞어 한 구절씩 보여 줍니다.
+ * 서평에서 색연필로 칠해 둔 구절({{ }})을 낫표(「 」) 안에 하나씩 보여 줍니다. 책의 띠 사이에서 쉬어 가는 자리입니다.
+ * - 연필로 그은 큰 낫표가 구절, 출처, 넘기는 화살표를 함께 감싸, 화살표가 이 구절을 넘기는 것임을 한눈에 알게 합니다.
+ * - 들를 때마다 다른 구절로 시작하고, 화살표로 앞뒤 구절을 오갑니다.
+ *   저절로 넘기지 않습니다. 구절마다 길이가 달라, 아래 책을 보는 동안 책장이 움직이기 때문입니다.
+ * - 자리는 지금 구절만큼만 차지하고, 넘길 때는 그 높이까지 부드럽게 늘고 줄어듭니다.
  * - 한 카드에 칠한 구절은 문단이 떨어져 있어도 한 번에 보여 줍니다.
- * - 가만히 두면 저절로 다음 구절로 넘어가고, 손을 올리거나 초점을 두면 멈춥니다. 움직임을 줄인 화면에서는 누를 때만 바뀝니다.
- * - 구절마다 길이가 달라도 아래 책장이 밀리지 않게, 모든 구절을 같은 자리에 겹쳐 가장 긴 구절만큼 자리를 잡습니다.
  * - 칠한 구절이 아직 없으면 방문한 사람에게는 아무것도 보이지 않고, 글쓴이에게만 칠하는 방법을 알려 줍니다.
  */
 import Link from 'next/link';
-import clsx from 'clsx';
-import { useEffect, useState, type ClipboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent } from 'react';
 import { useOwner } from '@/app/maps/github';
 import HandMark from '@/components/HandMark';
 import { lineBreaks } from '@/components/Lines';
@@ -16,8 +17,6 @@ import { vars } from '@/lib/css';
 import s from './reading.module.css';
 
 export type Passage = { text: string; title: string; author?: string; href: string; page?: string };
-
-const STAY = 11000;
 
 /** '하다.' 같은 짧은 끝말만 다음 줄로 떨어지지 않게 앞말에 붙입니다. 줄마다 긋는 칠에는 text-wrap 이 듣지 않습니다. */
 const tied = (text: string) => text.replace(/ (?=\S{1,4}$)/gm, '\u00a0');
@@ -52,15 +51,20 @@ export default function Passages({ passages }: { passages: Passage[] }) {
     }
     setOrder(deck);
   }, [passages]);
-  const [at, setAt] = useState(0);
-  const [held, setHeld] = useState(false);
+  /** 지금 자리와 넘긴 방향(1 다음, -1 이전, 0 아직 넘기지 않음) */
+  const [{ at, way }, setTurn] = useState({ at: 0, way: 0 });
   const many = passages.length > 1;
-
-  useEffect(() => {
-    if (!many || held || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const id = setTimeout(() => !document.hidden && setAt((i) => (i + 1) % order.length), STAY);
-    return () => clearTimeout(id);
-  }, [at, held, many, order.length]);
+  const deck = useRef<HTMLDivElement>(null);
+  const tall = useRef(0);
+  useLayoutEffect(() => {
+    const el = deck.current;
+    if (!el) return;
+    const [from, to] = [tall.current, el.offsetHeight];
+    tall.current = to;
+    if (!way || from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const run = el.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    return () => run.cancel();
+  }, [at, way, order]);
 
   if (!passages.length) {
     if (owner.status !== 'owner') return null;
@@ -71,33 +75,47 @@ export default function Passages({ passages }: { passages: Passage[] }) {
       </p>
     );
   }
-  const now = order[at];
+  const turn = (way: 1 | -1) => setTurn((t) => ({ at: (t.at + way + order.length) % order.length, way }));
+  const p = passages[order[at]];
   return (
-    <section className={s.passages} aria-label="마음에 드는 구절" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
-      <div className={s.deck}>
-        {passages.map((p, i) => (
-          <figure key={i === now ? `${i}-now` : i} className={clsx(s.passage, i === now && s.now)} inert={i !== now} aria-hidden={i !== now}>
-            <blockquote onCopy={copyPlain}>
-              {/* 떨어져 있던 문단은 조금 띄우고, 앞 문단을 그은 다음에 이어 긋습니다. */}
-              {tied(p.text).split('\n\n').map((part, n) => (
-                <span key={n} className={s.stanza} style={vars({ '--n': n })}>
-                  {i === now ? <HandMark kind="shade" seed={part}>{lineBreaks(part)}</HandMark> : lineBreaks(part)}
-                </span>
-              ))}
-            </blockquote>
-            <figcaption>
-              <Link href={p.href} data-ph="book_passage">
-                {[p.title, p.author, p.page && `${p.page}쪽`].filter(Boolean).join(', ')} <span aria-hidden="true">↗</span>
-              </Link>
-            </figcaption>
-          </figure>
-        ))}
+    <section className={s.passages} aria-label="마음에 드는 구절">
+      <svg className={s.opening} viewBox="0 0 46 60" aria-hidden="true">
+        <path d="M44 3.2Q24 1.8 4 3.4Q2.4 28 3.8 57" />
+      </svg>
+      <svg className={s.closing} viewBox="0 0 46 60" aria-hidden="true">
+        <path d="M42.2 3Q43.8 30 42.4 56.4Q22 58.2 2 56.8" />
+      </svg>
+      <div className={s.deck} ref={deck} aria-live="polite">
+        <figure key={p.href + p.text} className={s.passage} style={vars({ '--way': way })}>
+          <blockquote onCopy={copyPlain}>
+            {/* 떨어져 있던 문단은 조금 띄우고, 앞 문단을 그은 다음에 이어 긋습니다. */}
+            {tied(p.text).split('\n\n').map((part, n) => (
+              <span key={n} className={s.stanza} style={vars({ '--n': n })}>
+                <HandMark kind="shade" seed={part}>{lineBreaks(part)}</HandMark>
+              </span>
+            ))}
+          </blockquote>
+          <figcaption>
+            <Link href={p.href} data-ph="book_passage">
+              {[p.title, p.author, p.page && `${p.page}쪽`].filter(Boolean).join(', ')} <span aria-hidden="true">↗</span>
+            </Link>
+          </figcaption>
+        </figure>
       </div>
       {many && (
-        <button type="button" className={s.another} onClick={() => setAt((i) => (i + 1) % order.length)}>
-          <Pencil />
-          다른 구절
-        </button>
+        <div className={s.turns}>
+          <button type="button" aria-label="이전 구절" onClick={() => turn(-1)} data-ph="book_passage_turn">
+            <svg viewBox="0 0 40 20" aria-hidden="true">
+              <path d="M12 2 2 10l11 8M3 10q18-1 34 0" />
+            </svg>
+          </button>
+          <span>{at + 1} / {order.length}</span>
+          <button type="button" aria-label="다음 구절" onClick={() => turn(1)} data-ph="book_passage_turn">
+            <svg viewBox="0 0 40 20" aria-hidden="true">
+              <path d="M27 2 38 10 27 18M37 10q-16 1-34 0" />
+            </svg>
+          </button>
+        </div>
       )}
     </section>
   );

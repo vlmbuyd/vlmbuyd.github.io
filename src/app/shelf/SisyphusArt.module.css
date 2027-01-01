@@ -1,5 +1,7 @@
+/* 서재 네 칸의 머리 그림은 모두 200px 안팎으로 맞춥니다(head.module.css). */
 .art {
   display: block;
+  width: 200px;
 }
 .svg {
   display: block;

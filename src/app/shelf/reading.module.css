@@ -7,13 +7,12 @@
   padding-right: 118px;
 }
 .bookHead .insights {
-  max-width: 25em;
-  text-wrap: pretty;
   font-size: 16.5px;
   line-height: 1.95;
 }
+/* 문장마다 한 줄. 한 줄에 하나씩 읽히게 이어 붙이지 않습니다. */
 .insights > span {
-  display: inline;
+  display: block;
 }
 .insights strong {
   position: relative;
@@ -35,28 +34,69 @@
 }
 
 /* ── 칠한 구절 ── */
+/* 구절, 출처, 화살표를 연필 낫표(「 」) 하나로 묶습니다. 네모 상자로 두르지 않고 마주 보는 두 모서리만 긋습니다. */
 .passages {
   position: relative;
+  margin: 2px 0 50px;
+  padding: 26px 40px 20px 34px;
 }
-/* 첫 줄의 책이 적으면 구절이 그 옆 빈자리에 서고, 많으면 아래 한 줄을 다 씁니다. */
-.aside {
-  grid-column: 1 / -1;
-  min-width: 0;
+.opening,
+.closing {
+  position: absolute;
+  width: 42px;
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: color-mix(in srgb, var(--pencil-ochre) 72%, var(--text-2));
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pencil);
+  pointer-events: none;
 }
-.aside:empty {
-  display: none;
+.opening {
+  top: 0;
+  left: 0;
 }
-.deck {
-  display: grid;
+.closing {
+  right: 0;
+  bottom: 0;
+}
+.turns {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: -32px -6px 0 0;
+  color: var(--text-2);
+  font: 400 12.5px/1 var(--font-mono);
+}
+.turns button {
+  width: 48px;
+  height: 44px;
+  padding: 10px 8px;
+  color: var(--accent);
+  transition: translate 260ms var(--ease);
+}
+.turns button:first-child:is(:hover, :focus-visible) {
+  translate: -3px 0;
+}
+.turns button:last-child:is(:hover, :focus-visible) {
+  translate: 3px 0;
+}
+.turns svg {
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  filter: url(#pencil);
 }
 .passage {
-  grid-area: 1 / 1;
-  align-self: center;
   margin: 0;
-  visibility: hidden;
 }
 .passage blockquote {
-  max-width: 34em;
+  max-width: 42em;
   margin: 0;
   padding-left: 10px;
   color: var(--text);
@@ -92,11 +132,9 @@
     background-size: auto var(--h), 10px var(--h);
   }
 }
-.now {
-  visibility: visible;
-}
 .passage figcaption {
-  margin-top: 14px;
+  /* 오른쪽은 화살표 자리로 비웁니다. */
+  margin: 16px 170px 0 0;
   padding-left: 10px;
   color: var(--text-3);
   font-size: 14px;
@@ -104,7 +142,6 @@
 .passage a:is(:hover, :focus-visible) {
   color: var(--accent);
 }
-.another,
 .noPassage {
   display: flex;
   align-items: center;
@@ -112,20 +149,12 @@
   color: var(--text-2);
   font-size: 14px;
 }
-.another {
-  min-height: 44px;
-  margin-top: 8px;
-  padding-left: 6px;
-}
-.another:is(:hover, :focus-visible) {
-  color: var(--text);
-}
 .noPassage {
   margin: 34px 0 0;
   line-height: 1.7;
   word-break: keep-all;
 }
-:is(.another, .noPassage) svg {
+.noPassage svg {
   flex: none;
   width: 32px;
   overflow: visible;
@@ -143,12 +172,6 @@
 .scribble {
   stroke: var(--pencil-ochre);
   stroke-width: 3.4;
-  stroke-dasharray: 1 1.2;
-  stroke-dashoffset: 1.1;
-  transition: stroke-dashoffset 520ms var(--ease);
-}
-.another:is(:hover, :focus-visible) .scribble {
-  stroke-dashoffset: 0;
 }
 
 /* ── 고르기와 책장 ── */
@@ -468,33 +491,26 @@
       rotate: 1.8deg;
     }
   }
-  .now blockquote,
-  .now figcaption {
+  .passage blockquote,
+  .passage figcaption {
     animation: passage-in 420ms var(--ease) backwards;
   }
-  .now figcaption {
+  .passage figcaption {
     animation-delay: 420ms;
   }
   @keyframes passage-in {
     from {
       opacity: 0;
+      transform: translateX(calc(var(--way, 0) * 22px));
     }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scribble,
   .ruler svg {
     transition: none;
   }
 }
 
-@media (min-width: 1100px) {
-  .beside {
-    grid-column: span 3;
-    align-self: center;
-    padding-left: 8px;
-  }
-}
 @media (max-width: 1023px) {
   .blind {
     width: 100%;
@@ -522,6 +538,7 @@
     display: none;
   }
   .bookHead .insights {
+    width: 100%;
     font-size: 15px;
     line-height: 1.9;
   }
@@ -537,6 +554,16 @@
     right: 0;
     height: 100px;
     font-size: 12px;
+  }
+  .passages {
+    margin-bottom: 40px;
+    padding: 20px 20px 14px 12px;
+  }
+  .passage figcaption {
+    margin-right: 0;
+  }
+  .turns {
+    margin-top: 4px;
   }
   .sheetBody {
     padding: 24px 20px 30px;
