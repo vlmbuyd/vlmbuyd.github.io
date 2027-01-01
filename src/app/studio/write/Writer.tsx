@@ -40,7 +40,7 @@ function readBack() {
 
 export type { SeriesNext };
 
-export type PostIndex = { sha?: string; path: string; slug: string; title: string; category: string; date: string; series?: string };
+export type PostIndex = { sha?: string; path: string; slug: string; title: string; category: string; date: string; series?: string; seriesOrder?: number };
 
 function setQuery(q: Record<string, string> | null) {
   const url = new URL(location.href);

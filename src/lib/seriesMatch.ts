@@ -22,7 +22,7 @@ export function matchSeries(post: SeriesPost, posts: readonly SeriesPost[]) {
 }
 
 /** 시리즈의 다음 회차. 공부 시리즈에 끼운 블로그 글(5.5 같은 번호)은 노트의 차례를 밀지 않습니다. */
-export function nextOrder(series: string, category: string, posts: readonly SeriesPost[], atLeast = 1) {
-  const orders = posts.filter((p) => p.series === series && p.category === category).map((p) => p.seriesOrder ?? 0);
+export function nextOrder(series: string, posts: readonly SeriesPost[], atLeast = 1) {
+  const orders = posts.filter((p) => p.series === series).map((p) => p.seriesOrder ?? 0);
   return Math.max(atLeast, Math.floor(Math.max(0, ...orders)) + 1);
 }

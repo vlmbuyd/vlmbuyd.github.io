@@ -67,7 +67,7 @@ import Choice from './editor/Choice';
 import PlaceSheet from './editor/PlaceSheet';
 import SavedSheet from './editor/SavedSheet';
 import { baseOf, differs, isEmptyDraft, isSaved, savedDrafts } from './lib/drafts';
-import { prefixFor, seriesOf, withSeries, type Place, type PlaceInput, type PlaceProposal } from './lib/place';
+import { isStandalone, prefixFor, seriesOf, withSeries, type Place, type PlaceInput, type PlaceProposal } from './lib/place';
 import { SKETCH_EVENT, contextAround, sketchContext, type SketchEventDetail } from './editor/sketchView';
 import { MAP_EVENT, findMapBlock, type MapEventDetail } from './editor/mapView';
 import { CANVAS_LANG, readConceptMap, starterMap, type ConceptMap } from '@/lib/conceptMap';
@@ -84,6 +84,7 @@ import { metaPhoto } from './lib/fields';
 import { draftImageIds, storeImage } from './lib/images';
 import { ConflictError, fetchPost, publish, saveRepoDraft } from './lib/publish';
 import { drawForPublish, needsDoodle } from './lib/publishDoodle';
+import { comingOrder, seriesFor, settleSeries, type Settled } from './lib/publishSeries';
 import type { PostClash } from './lib/mergePost';
 import { liveAfterEdit, waitForLive } from '@/lib/waitForLive';
 import { slugify } from './lib/slug';
@@ -238,6 +239,10 @@ export default function Edit({
   const postsRef = useRef(posts);
   postsRef.current = posts;
   const allPosts = useCallback(() => ((desktop && knownPosts()) || postsRef.current).filter((p) => p.path !== draft.current.path), []);
+
+  const isFirst = () => !draft.current.path && !draft.current.publishedAt;
+  /** 시리즈와 회차를 견줄 글. 이 글이 시작된 저장소 초안은 뺍니다. */
+  const seriesPosts = () => allPosts().filter((p) => p.path !== draft.current.repoDraft);
 
   // 새로 그린 낙서는 발행 전이라 블로그의 모음에 아직 없습니다. 이 화면에서만 먼저 보이게 합니다.
   const doodle = draft.current.doodle;
@@ -906,6 +911,8 @@ export default function Edit({
   const [pub, setPub] = useState<PublishState>({ phase: 'idle' });
   /** 이번 발행에서 일러스트를 새로 그렸는지. 발행 창에 알리고 바꿀 길을 함께 둡니다. */
   const [drewNow, setDrewNow] = useState(false);
+  /** 이번 발행에서 저절로 맞춘 시리즈와 회차 */
+  const [settled, setSettled] = useState<Settled>();
   const liveAbort = useRef<AbortController | null>(null);
   const checks = useMemo(() => {
     const list: Check[] = [];
@@ -919,6 +926,16 @@ export default function Edit({
     const body = panel === 'publish' && editorRef.current ? docToMarkdown(editorRef.current.getJSON()) : null;
     if (owner.status !== 'owner') list.push({ id: 'github', label: 'GitHub 연결', tip: desktop ? '설정에서 토큰을 연결하면 발행할 수 있어요.' : '작업실에서 GitHub 를 연결해야 발행할 수 있어요.', ok: false, need: true, fix: desktop ? { label: '연결하기', run: () => setPanel('settings') } : undefined });
     if (isNew) list.push({ id: 'place', label: '올릴 자리', tip: unplaced ? '블로그의 어느 목록에 놓을지 정해 주세요.' : `${currentPlace?.label ?? here.series ?? CATEGORY_META[category].label}에 올라가요.`, ok: !unplaced, need: true, fix: { label: unplaced ? '정하기' : '바꾸기', run: openPlace } });
+    if (!unplaced && (here.series || !review)) {
+      const next = settleSeries(meta, seriesPosts(), places, isNew);
+      const label = currentPlace?.label ?? here.series;
+      const tip = next?.joins
+        ? `그대로 두면 올릴 때 ${next.place.label} ${next.order}번째 글로 함께 넣어요.`
+        : next
+          ? here.seriesOrder ? `${here.seriesOrder}번째에는 이미 다른 글이 있어요. 올릴 때 ${label} ${next.order}번째로 맞춰요.` : `올릴 때 ${label} ${next.order}번째로 맞춰요.`
+          : here.series ? `${label}${here.seriesOrder ? ` ${here.seriesOrder}번째` : ''} 글이에요.` : isStandalone(meta.extra) ? '시리즈에 넣지 않기로 한 글이에요.' : '이어지는 글이면 시리즈에 넣을 수 있어요.';
+      list.push({ id: 'series', label: '시리즈', tip, ok: true, fix: { label: next || here.series ? '바꾸기' : '넣기', run: isNew ? () => (openPlace(), (returnTo.current = 'publish')) : () => goPanel('info', 'publish') } });
+    }
     list.push({ id: 'title', label: '제목', tip: !meta.title.trim() ? '글 제목을 써 주세요. 제목으로 글 주소도 만들어요.' : slug ? meta.title : '제목에서 주소를 만들지 못했어요. 글자나 숫자를 넣어 주세요.', ok: !!meta.title.trim() && !!slug, need: true, fix: { label: '쓰기', run: to('title-input') } });
     const fm = checkFrontMatter(writeMeta({ ...meta, date: meta.date || nowISO() }, draft.current.frontMatter));
     if (fm) list.push({ id: 'format', label: '글 정보 형식', tip: fm, ok: false, need: true, fix: { label: '원문 보기', run: () => setPanel('source') } });
@@ -945,6 +962,13 @@ export default function Edit({
     publishing.current = true;
     await flush();
     const first = !draft.current.publishedAt && !draft.current.path;
+    const fit = settleSeries(metaRef.current, seriesPosts(), places, first);
+    setSettled(fit);
+    if (fit) {
+      if (!slugManual.current) prefixRef.current = prefixFor(fit.place, fit.order);
+      setMeta({ extra: withSeries(metaRef.current.extra, fit.place.series, fit.order), title: metaRef.current.title });
+      await flush();
+    }
     const drew = needsDoodle(metaRef.current, { first, own: draft.current.doodle?.name, place: currentPlace });
     setDrewNow(false);
     if (drew) {
@@ -998,13 +1022,14 @@ export default function Edit({
       if (desktop) keepTalk(r.path);
       await putDraft(draft.current);
       if (desktop) {
-        const post: PostIndex = { path: r.path.normalize('NFC'), sha: r.sha, slug: slugRef.current, title: live.title, category: live.category, date: live.date ?? '', series: seriesOf(live.extra).series };
+        const post: PostIndex = { path: r.path.normalize('NFC'), sha: r.sha, slug: slugRef.current, title: live.title, category: live.category, date: live.date ?? '', ...seriesOf(live.extra) };
         window.dispatchEvent(new CustomEvent<Published>('desktop:published', { detail: { id: draft.current.id, post, gone, first } }));
       }
       if (!stillSame) await flush();
       await addSnapshot({ draftId: draft.current.id, at: Date.now(), label: '발행', frontMatter: parts.frontMatter, body: parts.body });
       setSave({ kind: 'saved', at: Date.now() });
       if (r.sent) flash('다른 곳에서 먼저 고친 내용도 함께 담아 올렸어요.');
+      else if (fit && panelRef.current !== 'publish') flash(`${fit.place.label} ${fit.order}번째 글로 올렸어요. 글 정보에서 바꿀 수 있어요.`);
       else if (drew && panelRef.current !== 'publish') flash('글에 맞는 일러스트를 그려 함께 올렸어요. 썸네일에서 바꿀 수 있어요.');
       setPub({ phase: 'waiting', url: r.url });
       liveAbort.current?.abort();
@@ -1853,6 +1878,15 @@ export default function Edit({
             if (currentPlace && !slugManual.current) prefixRef.current = prefixFor(currentPlace, order);
             setMeta({ ...orderPatch(metaRef.current.extra, order), title: metaRef.current.title });
           }}
+          series={places.filter((p) => p.kind === 'series')}
+          joins={settleSeries(meta, seriesPosts(), places, isFirst())}
+          onSeries={(id) => {
+            const m = metaRef.current;
+            const p = places.find((x) => x.kind === 'series' && x.series === id);
+            const order = p && comingOrder(p, seriesPosts(), isFirst());
+            setMeta({ extra: withSeries(m.extra, p?.series, order, !p && !!seriesFor({ ...m, extra: '' }, seriesPosts())) });
+            return order;
+          }}
           onPlace={() => (openPlace(), (returnTo.current = 'info'))}
           onThumb={() => goPanel('thumb', 'info')}
           onError={flash}
@@ -1911,6 +1945,11 @@ export default function Edit({
               </button>
             </div>
           )}
+          {settled && (pub.phase === 'waiting' || pub.phase === 'live' || pub.phase === 'slow') && (
+            <p id="publish-series" className={s.hint}>
+              {settled.place.label} {settled.order}번째 글로 올렸어요. <button type="button" className={s.linkBtn} onClick={() => goPanel('info', 'publish')}>시리즈 바꾸기</button>
+            </p>
+          )}
           {drewNow && (pub.phase === 'waiting' || pub.phase === 'live' || pub.phase === 'slow') && (
             <p id="publish-drew" className={s.hint}>
               글에 맞는 일러스트를 그려 함께 올렸어요. <button type="button" className={s.linkBtn} onClick={() => goPanel('thumb', 'publish')}>다른 그림으로 바꾸기</button>
@@ -1953,11 +1992,14 @@ export default function Edit({
       )}
       {panel === 'place' && placeInput && (
         <PlaceSheet
-          places={places}
+          places={places.map((p) => (p.kind === 'series' ? { ...p, seriesOrder: comingOrder(p, seriesPosts(), true) } : p))}
           current={currentPlace?.id}
           input={placeInput}
           onPick={(p) => {
             placeAt(p);
+            // 시리즈 글로 보이는데도 직접 분류를 골랐으면, 발행할 때 저절로 들어가지 않게 적어 둡니다.
+            const m = metaRef.current;
+            if (p.kind === 'category' && seriesFor(m, seriesPosts())) setMeta({ extra: withSeries(m.extra, undefined, undefined, true) });
             leavePanel();
             flash(p.kind === 'series' ? `${p.label} ${p.seriesOrder ?? ''}번째로 놓았어요.`.replace(' 번째', '번째') : `${p.label}에 놓았어요.`);
           }}

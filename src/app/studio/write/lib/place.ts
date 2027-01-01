@@ -48,14 +48,17 @@ export function seriesOf(extra: string) {
   return { series, seriesOrder: order > 0 ? order : undefined };
 }
 
-/** extra 의 시리즈 줄을 바꿉니다. series 가 없으면 시리즈 줄을 지웁니다. */
-export function withSeries(extra: string, series?: string, order?: number) {
+/** 제목은 시리즈와 닮았어도 따로 두기로 한 글인지 (src/lib/seriesMatch.ts) */
+export const isStandalone = (extra: string) => /^standalone:\s*true\s*$/m.test(extra);
+
+/** extra 의 시리즈 줄을 바꿉니다. series 가 없으면 시리즈 줄을 지우고, alone 이면 저절로 다시 들어가지 않게 적어 둡니다. */
+export function withSeries(extra: string, series?: string, order?: number, alone = false) {
   const rest = extra
     .split('\n')
-    .filter((l) => !/^(series|seriesOrder):/.test(l))
+    .filter((l) => !/^(series|seriesOrder|standalone):/.test(l))
     .join('\n')
     .trim();
-  if (!series) return rest;
+  if (!series) return alone ? [rest, 'standalone: true'].filter(Boolean).join('\n') : rest;
   const lines = [`series: ${series}`, order && order > 0 ? `seriesOrder: ${order}` : ''].filter(Boolean);
   return [rest, ...lines].filter(Boolean).join('\n');
 }

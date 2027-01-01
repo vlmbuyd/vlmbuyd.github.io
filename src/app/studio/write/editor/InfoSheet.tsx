@@ -9,7 +9,8 @@ import type { Art } from '@/lib/art';
 import { CATEGORIES, type Category } from '@/lib/schema';
 import { readFields, withAlsoIn, withKeywords, withOrder } from '../lib/fields';
 import { reviewLabel, type Meta } from '../lib/frontmatter';
-import { seriesOf } from '../lib/place';
+import { seriesOf, type Place } from '../lib/place';
+import type { Settled } from '../lib/publishSeries';
 import Choice from './Choice';
 import PhotoPick from './PhotoPick';
 import ReviewFields from './ReviewFields';
@@ -41,13 +42,19 @@ type Props = {
   unplaced: boolean;
   onChange: (patch: Partial<Meta>) => void;
   onOrder: (order?: number) => void;
+  /** 서재의 시리즈. 이미 올린 글은 분류와 주소를 그대로 둔 채 시리즈만 고릅니다. */
+  series: Place[];
+  /** 시리즈를 바꾸고 새 회차를 돌려줍니다. */
+  onSeries: (series?: string) => number | undefined;
+  /** 그대로 올리면 저절로 들어갈 시리즈 */
+  joins?: Settled;
   onPlace: () => void;
   onThumb: () => void;
   onError: (m: string) => void;
   onClose: () => void;
 };
 
-export default function InfoSheet({ meta, draftId, art, place, published, unplaced, onChange, onOrder, onPlace, onThumb, onError, onClose }: Props) {
+export default function InfoSheet({ meta, draftId, art, place, published, unplaced, series: shelf, joins, onChange, onOrder, onSeries, onPlace, onThumb, onError, onClose }: Props) {
   const { category } = meta;
   const { keywords, alsoIn } = readFields(meta.extra);
   const { series, seriesOrder } = seriesOf(meta.extra);
@@ -66,11 +73,14 @@ export default function InfoSheet({ meta, draftId, art, place, published, unplac
           )}
         </Row>
 
-        {!unplaced && (series || category === 'article' || category === 'study') && (
-          <Row label="시리즈와 회차" hint={series ? '시리즈 안에서 이 글이 놓일 순서예요.' : '이어지는 글이면 시리즈에 넣을 수 있어요.'}>
+        {!unplaced && (series || category !== 'review') && (
+          <Row label="시리즈와 회차" hint={series ? '시리즈 안에서 이 글이 놓일 순서예요.' : joins ? `그대로 두면 올릴 때 ${joins.place.label} ${joins.order}번째 글로 들어가요.` : '이어지는 글이면 시리즈에 넣을 수 있어요.'}>
+            {published && (
+              <Choice id="info-series" label="시리즈" value={series ?? ''} options={[{ value: '', label: '넣지 않기' }, ...shelf.map((p) => ({ value: p.series!, label: p.label }))]} onChange={(v) => setOrder(String(onSeries(v || undefined) ?? ''))} />
+            )}
             {series ? (
               <>
-                <b>{place ?? series}</b>
+                {!published && <b>{place ?? series}</b>}
                 <input
                   id="info-order" className={s.short} inputMode="decimal" aria-label="회차" placeholder="회차" value={order}
                   onChange={(e) => {
@@ -81,7 +91,7 @@ export default function InfoSheet({ meta, draftId, art, place, published, unplac
                 />
                 <span>번째 글</span>
               </>
-            ) : published ? <span>시리즈에 넣지 않은 글이에요.</span> : <button type="button" onClick={onPlace}>시리즈 고르기</button>}
+            ) : !published && <button type="button" onClick={onPlace}>시리즈 고르기</button>}
           </Row>
         )}
 

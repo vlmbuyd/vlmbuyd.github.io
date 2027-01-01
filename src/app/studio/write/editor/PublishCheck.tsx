@@ -21,7 +21,7 @@ export default function PublishCheck({ items }: { items: Check[] }) {
               {!i.ok && <em className={clsx(i.need && s.need)}>{i.need ? '꼭 필요해요' : '채우면 좋아요'}</em>}
               <small>{i.tip}</small>
             </span>
-            {i.fix && (!i.ok || i.id === 'place' || i.id === 'thumb') && <button type="button" onClick={i.fix.run}>{i.fix.label}</button>}
+            {i.fix && (!i.ok || ['place', 'series', 'thumb'].includes(i.id)) && <button type="button" onClick={i.fix.run}>{i.fix.label}</button>}
           </li>
         ))}
       </ul>

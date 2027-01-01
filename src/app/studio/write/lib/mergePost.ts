@@ -8,7 +8,7 @@ import { docToMarkdown, markdownToDoc } from './markdown';
 
 export type PostClash = Clash & { where: string };
 
-const NAMES: Record<string, string> = { title: '제목', description: '한 줄 설명', tags: '태그', photo: '썸네일 사진', motif: '썸네일 낙서', color: '썸네일 바탕', date: '날짜', series: '시리즈', seriesOrder: '시리즈 순서', review: '작품 정보' };
+const NAMES: Record<string, string> = { title: '제목', description: '한 줄 설명', tags: '태그', photo: '썸네일 사진', motif: '썸네일 낙서', color: '썸네일 바탕', date: '날짜', series: '시리즈', seriesOrder: '시리즈 순서', standalone: '시리즈에 넣지 않기', review: '작품 정보' };
 /** 발행할 때마다 새로 적거나 파일 자리와 맞아야 하는 칸은 늘 내 것을 씁니다. */
 const MINE = new Set(['updated', 'category']);
 

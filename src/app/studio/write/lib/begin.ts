@@ -4,6 +4,7 @@ import { deleteDraft, listDrafts, newId, putDraft, type Draft } from './store';
 import { readMeta, reviewPreset, splitPost, writeMeta } from './frontmatter';
 import { fetchPost } from './publish';
 import { markdownToDoc } from './markdown';
+import { seriesOf } from './place';
 import { slugify } from './slug';
 import { templateFor } from './templates';
 
@@ -87,7 +88,7 @@ export async function noteDraft(note: { frontMatter: string; body: string }, nex
   // 채팅 AI 가 준 노트는 회차를 모릅니다. 시리즈만 있고 회차가 없으면 다음 회차와 파일 이름 앞머리를 붙입니다.
   let frontMatter = note.frontMatter;
   let prefix = '';
-  const series = /^series:\s*["']?([\w-]+)["']?\s*$/m.exec(frontMatter)?.[1];
+  const { series } = seriesOf(frontMatter);
   const coming = series && !/^seriesOrder:/m.test(frontMatter) ? next[series] : undefined;
   if (coming) {
     frontMatter = frontMatter.replace(/^(series:.*)$/m, `$1\nseriesOrder: ${coming.seriesOrder}`);

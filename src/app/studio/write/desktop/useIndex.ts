@@ -13,7 +13,7 @@ import type { PostIndex } from '../Writer';
 let known: PostIndex[] | null = null;
 export const knownPosts = () => known;
 
-const CACHE = 'desktop-post-index-v2';
+const CACHE = 'desktop-post-index-v3';
 
 async function sync(previous: PostIndex[]) {
   const known = new Map(previous.map((post) => [post.path, post]));
@@ -31,7 +31,7 @@ async function sync(previous: PostIndex[]) {
       const post = await fetchPost(path);
       const meta = readMeta(splitPost(post.text).frontMatter);
       const slug = path.split('/').pop()!.slice(0, -3);
-      items.push({ path, sha: post.sha, slug, title: meta.title || slug, category: meta.category, date: meta.date ?? '', series: seriesOf(meta.extra).series });
+      items.push({ path, sha: post.sha, slug, title: meta.title || slug, category: meta.category, date: meta.date ?? '', ...seriesOf(meta.extra) });
     }
   };
   await Promise.all([read(), read(), read(), read()]);
