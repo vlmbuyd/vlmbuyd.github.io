@@ -397,44 +397,6 @@
   line-height: 1.4;
   letter-spacing: -0.045em;
 }
-.works {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: clamp(30px, 3.4vw, 46px) clamp(18px, 2vw, 28px);
-  margin: clamp(26px, 3vw, 40px) 0 0;
-  padding: 0;
-  list-style: none;
-}
-/* 일곱 장이라 첫 줄은 세 장, 다음 줄은 네 장으로 놓아 빈칸을 남기지 않습니다 */
-.works li {
-  grid-column: span 3;
-}
-.works li:nth-child(-n + 3) {
-  grid-column: span 4;
-}
-.works a {
-  display: block;
-  color: var(--text);
-  --pencil-underline: var(--accent);
-}
-.works .work {
-  margin-bottom: 16px;
-}
-.works strong {
-  display: block;
-  font-size: clamp(16.5px, 1.35vw, 19px);
-  font-weight: 640;
-  letter-spacing: -0.035em;
-}
-.works a > span {
-  display: block;
-  margin-top: 4px;
-  color: var(--text-2);
-  font-size: 14.5px;
-  line-height: 1.6;
-  word-break: keep-all;
-  text-wrap: pretty;
-}
 .toolbox {
   margin-top: clamp(64px, 7vw, 100px);
 }
@@ -478,15 +440,6 @@
   .trait,
   .trait:nth-of-type(even) {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .works {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .works li:nth-child(n) {
-    grid-column: span 1;
-  }
-  .works li:first-child {
-    grid-column: span 2;
   }
   .toolbox dl {
     grid-template-columns: minmax(0, 1fr);

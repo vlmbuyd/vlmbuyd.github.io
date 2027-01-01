@@ -19,12 +19,12 @@ import Cover from './Cover';
 import NightClosing from './NightClosing';
 import OneScroll from './OneScroll';
 import Story from './Story';
-import PencilUnderline from '@/components/PencilUnderline';
-import ProjectVisual from '@/components/ProjectVisual';
 import Rest from '@/components/room/Rest';
 import RestShelf from './RestShelf';
 import { Moving, Thinking } from './Scenes';
 import Torn, { tornClip } from './Torn';
+import WorkBox from './WorkBox';
+import WorkCard from './WorkCard';
 import s from './about.module.css';
 
 export const metadata: Metadata = {
@@ -120,7 +120,7 @@ function Trait({ n }: { n: N }) {
   );
 }
 
-/** 사진첩으로 들어가는 문에 세워 둘 사진. 사진첩(content/album.yaml)에 있는 사진 가운데서 고릅니다. */
+/** 위에서 이미 이야기한 프로젝트. 나머지는 모두 아래 상자에 저절로 꽂힙니다. */
 const TOLD = ['knot', 'hanjari', 'ouch', 'falling'];
 
 export default function AboutPage() {
@@ -167,24 +167,12 @@ export default function AboutPage() {
         <Trait n={3} />
 
         <div className={s.more}>
-          <h3 data-reveal="">
-            <T field="그 밖에" />
-          </h3>
-          <ul className={s.works}>
-            {getArchive()
+          <WorkBox
+            title={<T field="그 밖에" />}
+            works={getArchive()
               .filter((p) => !TOLD.includes(p.id))
-              .map((p) => (
-                <li key={p.id} data-reveal="">
-                  <Link href={p.data.caseStudy ? `/projects/${p.id}` : '/projects'} className="dance-on-hover" data-ph="about_project" data-ph-project={p.id}>
-                    <ProjectVisual project={p} className={s.work} />
-                    <strong>
-                      <PencilUnderline seed={p.id}>{p.data.title}</PencilUnderline>
-                    </strong>
-                    <span>{p.data.tagline}</span>
-                  </Link>
-                </li>
-              ))}
-          </ul>
+              .map((p) => ({ id: p.id, title: p.data.title, tagline: p.data.tagline, href: p.data.caseStudy ? `/projects/${p.id}` : '/projects/#archive', card: <WorkCard project={p} /> }))}
+          />
           <div className={s.toolbox} data-reveal="">
             <h3>
               <T field="도구" />
