@@ -21,7 +21,7 @@
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/posts.webp" alt="글 묶음과 손그림 썸네일이 보이는 글 화면" /></td>
+    <td width="50%"><img src="docs/posts.webp" alt="최근 글 책꽂이와 손그림 썸네일 카드가 함께 보이는 글 화면" /></td>
     <td width="50%"><img src="docs/shelf.webp" alt="학습 노트가 책처럼 꽂힌 서재 화면" /></td>
   </tr>
   <tr>

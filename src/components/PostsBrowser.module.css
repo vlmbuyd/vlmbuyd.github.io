@@ -2,7 +2,10 @@
   display: grid;
   grid-template-columns: minmax(266px, 0.68fr) minmax(0, 1.6fr);
   gap: clamp(28px, 4vw, 56px);
-  padding-top: 56px;
+}
+/* 맨 위 책꽂이. 아래 큰 카드의 그림까지 첫 화면에 들어오도록 위아래 여백을 아낍니다. */
+.top {
+  padding-top: 28px;
 }
 .sticky {
   position: sticky;
@@ -216,19 +219,23 @@
   .layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
-    padding-top: 22px;
+  }
+  .top {
+    padding-top: 18px;
   }
   .intro {
     position: sticky;
     top: var(--header-h);
     z-index: 4;
-    background: var(--bg);
     transition: top 420ms var(--ease);
-    box-shadow: 0 -70px 0 var(--bg);
     margin-inline: -20px;
     padding-inline: 20px;
     padding-block: 12px 6px;
     border-bottom: 1px solid var(--line);
+  }
+  .intro[data-stuck] {
+    background: var(--bg);
+    box-shadow: 0 -70px 0 var(--bg);
   }
   :global(body:has(header[data-tucked])) .intro {
     top: 0;

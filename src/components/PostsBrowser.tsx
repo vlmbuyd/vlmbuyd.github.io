@@ -1,7 +1,7 @@
 'use client';
 
 import { lineBreaks } from '@/components/Lines';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
 import PostCard from './PostCard';
 import Floaters from './Floaters';
@@ -13,7 +13,9 @@ import { track } from '@/scripts/analytics';
 import type { PostSummary } from '@/lib/content';
 import OwnerEdit from './OwnerEdit';
 import PostsMore, { AllPostsLink } from './PostsMore';
-import { groupPosts, PREVIEW_COUNT, type PostTopic } from '@/lib/postGroups';
+import Spotlight from './Spotlight';
+import copy from '@/data/page-copy.json';
+import { groupPosts, PREVIEW_COUNT, spotlightSets, type PostTopic } from '@/lib/postGroups';
 import { rng } from '@ds/visuals/hash';
 import { vars } from '@/lib/css';
 import s from './PostsBrowser.module.css';
@@ -63,6 +65,10 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
   const [value, setValue] = useState<Section>('article');
   const [sub, setSub] = useState<string>('');
   const journal = useRef<HTMLElement>(null);
+  const layout = useRef<HTMLDivElement>(null);
+  /** 좁은 화면에서 분류 줄이 머리말 아래에 붙었는지. 붙었을 때만 바탕을 깔아, 그 전에는 위 책꽂이의 단추를 가리지 않습니다. */
+  const [stuck, setStuck] = useState(false);
+  const sets = useMemo(() => spotlightSets(posts), [posts]);
   const groups = {
     article: posts.filter((post) => post.category === 'article'),
     journal: posts.filter((post) => post.category === 'journal'),
@@ -77,9 +83,11 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
   useLayoutEffect(() => {
     const target = journal.current;
     let threshold = 0;
+    let header = 0;
     function measure() {
       if (!target) return;
       const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      header = document.querySelector('header')?.offsetHeight ?? 0;
       const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
       threshold = Math.max(window.innerHeight * 0.32, padding + margin + 24);
       sync();
@@ -87,6 +95,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
     function sync() {
       const top = target?.getBoundingClientRect().top;
       setValue(top !== undefined && top <= threshold ? 'journal' : 'article');
+      setStuck((layout.current?.getBoundingClientRect().top ?? Infinity) <= header + 1);
       // 지금 읽고 있는 하위 묶음: 화면 위쪽 기준선을 지난 마지막 묶음
       let current = '';
       document.querySelectorAll<HTMLElement>('[data-topic]').forEach((el) => {
@@ -118,7 +127,7 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
   const choose = (category: Section) => {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const jumpTo = () => {
-      if (category === 'article') window.scrollTo({ top: 0, behavior: 'instant' });
+      if (category === 'article') layout.current?.scrollIntoView({ behavior: 'instant' });
       else journal.current?.scrollIntoView({ behavior: 'instant' });
     };
     setValue(category);
@@ -147,10 +156,15 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
   };
 
   return (
-    <div className={clsx('wrap', s.layout)}>
+    <>
+    {/* 글 탭을 누르자마자 새 글이 꾸준히 올라온다는 것과 글마다 큰 카드가 한 화면에 함께 보이도록, 책꽂이를 낮게 얹습니다. */}
+    <div className={clsx('wrap', s.top)}>
+      <Spotlight sets={sets} hints={copy['/posts/all']} compact />
+    </div>
+    <div ref={layout} className={clsx('wrap', s.layout)}>
       {/* 주인에게만: 지금 보고 있는 분류(글 또는 일기)로 새 글을 시작합니다. */}
       <OwnerEdit write={{ category: value, label: `새 ${CATEGORY_META[value].label} 글` }} />
-      <aside className={s.intro}>
+      <aside className={s.intro} data-stuck={stuck || undefined}>
         <div className={s.sticky}>
           <span className="eyebrow">Writing</span>
           {/* 분류가 바뀌면 제목과 한 줄 소개가 살짝 떠오르며 바뀝니다. */}
@@ -279,5 +293,6 @@ export default function PostsBrowser({ posts }: { posts: PostSummary[] }) {
         )}
       </div>
     </div>
+    </>
   );
 }
