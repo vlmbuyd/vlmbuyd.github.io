@@ -129,15 +129,6 @@
   opacity: 1;
   translate: 0 2px;
 }
-.from {
-  margin-top: 16px;
-  padding: 4px 8px;
-  color: var(--text-3);
-  font-size: 14px;
-}
-.from:hover {
-  color: var(--text);
-}
 
 @media (prefers-reduced-motion: no-preference) {
   /* 첫 그림은 스크립트를 기다리지 않고 그려집니다 */
@@ -156,12 +147,6 @@
     animation: write 900ms var(--ease-in-out) both;
   }
   .hero[data-first] .sentence[data-on] {
-    animation: none;
-  }
-  .from[data-on] {
-    animation: tint 600ms 500ms ease-out both;
-  }
-  .hero[data-first] .from[data-on] {
     animation: none;
   }
   /* 가만히 둔 동안의 작은 움직임. 연필 결을 다시 칠하는 횟수를 줄이려고 성기게 끊습니다 */

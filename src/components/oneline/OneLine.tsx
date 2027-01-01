@@ -5,10 +5,9 @@
  * - 그림 곁에는 목도리를 두른 나와 고양이가 아주 작게 앉아 있습니다(Pair.tsx). 그림 쪽으로 고개를 돌리고, 줄이 튕기면 함께 들썩이며, 손을 올리면 고양이가 돌아봅니다.
  * - 처음에는 저절로 한 바퀴만 넘어갑니다. 한 번이라도 누르거나 손을 올려 두면 멈춥니다.
  * 움직임은 화면마다 그리지 않고 el.animate() 로 한 번에 맡겨, 스크롤을 붙잡지 않고 세션 리플레이에도 남습니다.
- * 문장은 src/data/page-copy.json 의 '/' 에 있고, 글이나 일기에 실제로 있는 이야기만 짧게 줄여 적습니다.
+ * 문장은 src/data/page-copy.json 의 '/' 에 있고, 글쓴이가 고른 말만 적습니다.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import copy from '@/data/page-copy.json';
 import { SITE } from '@/data/site';
 import { vars } from '@/lib/css';
@@ -20,16 +19,15 @@ import { Cat, Me } from './Pair';
 import s from './oneline.module.css';
 
 const home = copy['/'];
-/** 문장마다 그릴 그림과 그 말이 적힌 곳. 글은 '한 줄 번호'와 '한 줄 번호 출처'에 있습니다. */
+/** 문장마다 그릴 그림. 글은 page-copy.json 의 '한 줄 번호'에 있습니다. */
 const LINES = [
-  { n: 1, draw: 'gamepad', href: '/diary/2026/#2026-11-25' },
-  { n: 2, draw: 'vector', href: '/posts/실패하는-테스트부터/' },
-  { n: 3, draw: 'scale', href: '/posts/우테코-레벨2-회고-함께-얘기하고-싶은-사람/' },
-  { n: 4, draw: 'horse', href: '/diary/2021/#2021-11-16' },
-  { n: 5, draw: 'boat', href: '/diary/2023/#2023-05-27' },
-  { n: 6, draw: 'baseball', href: '/posts/ai-시대에-이렇게-죽을-순-없어/' },
-  { n: 7, draw: 'laptop', href: '/diary/2026/#2026-08-27' },
-] as const satisfies { n: number; draw: keyof typeof DRAWINGS; href: string }[];
+  { n: 1, draw: 'easel' },
+  { n: 2, draw: 'vector' },
+  { n: 3, draw: 'scale' },
+  { n: 4, draw: 'horse' },
+  { n: 5, draw: 'boat' },
+  { n: 6, draw: 'record' },
+] as const satisfies { n: number; draw: keyof typeof DRAWINGS }[];
 
 const FLOOR = 220;
 const PULL = 460; // 줄이 당겨져 튕기는 시간(ms)
@@ -199,13 +197,6 @@ export default function OneLine() {
           </span>
           <span id="line-hint" className="sr-only">누르면 다른 문장으로 바뀝니다.</span>
         </button>
-        <p className={s.stack}>
-          {LINES.map(({ n: k, href }) => (
-            <Link key={k} href={href} className={s.from} data-on={k === n || undefined} data-ph="home_line_source" data-ph-line={k} prefetch={false}>
-              <span data-page-field={`한 줄 ${k} 출처`}>{home[`한 줄 ${k} 출처`]}</span> <span className="arrow">→</span>
-            </Link>
-          ))}
-        </p>
       </div>
     </section>
   );
