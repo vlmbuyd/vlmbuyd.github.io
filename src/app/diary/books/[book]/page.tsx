@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { notFound } from 'next/navigation';
 import { lineBreaks } from '@/components/Lines';
 import { DIARY_BOOKS } from '@/data/diaryBooks';
+import { sharePreview } from '@/data/site';
 import { vars } from '@/lib/css';
 import { daysOf, getDiaryBooks } from '@/lib/diary';
 import { circleImage, underlineImage } from '@/lib/handmark';
@@ -20,7 +21,8 @@ export const generateStaticParams = () => DIARY_BOOKS.map(({ id }) => ({ book: i
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { book } = await params;
-  return { title: DIARY_BOOKS.find((q) => q.id === book)?.name, robots: { index: false } };
+  const title = DIARY_BOOKS.find((q) => q.id === book)?.name;
+  return { title, robots: { index: false }, ...sharePreview(title) };
 }
 
 export default async function DiaryBookPage({ params }: Params) {

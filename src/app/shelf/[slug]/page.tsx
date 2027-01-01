@@ -16,6 +16,7 @@ import PostCard from '@/components/PostCard';
 import SketchFrame from '@/components/sketch/SketchFrame';
 import ChapterArt from '@/components/ChapterArt';
 import QABoard, { QACards, QACount, byBookOrder, loadThread, type QAItem } from '@/components/QABoard';
+import { sharePreview } from '@/data/site';
 import { decodeSlug, getSeries, isNote, readingMinutes, toSummary, type Post } from '@/lib/content';
 import { formatDate } from '@/lib/format';
 import { renderMarkdown } from '@/lib/markdown';
@@ -38,7 +39,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
   const x = getSeries().find((v) => v.id === decodeSlug(slug));
-  return x ? { title: x.data.title, description: x.data.description } : {};
+  return x ? { title: x.data.title, description: x.data.description, ...sharePreview(x.data.title) } : {};
 }
 
 export default async function SeriesPage({ params }: Params) {

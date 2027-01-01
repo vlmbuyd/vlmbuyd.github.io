@@ -9,7 +9,7 @@ import clsx from 'clsx';
 import PluckLine from '@/components/PluckLine';
 import Thumbnail from '@/components/Thumbnail';
 import TocRail from '@/components/TocRail';
-import { DEFAULT_OPEN_GRAPH } from '@/data/site';
+import { DEFAULT_OPEN_GRAPH, sharePreview } from '@/data/site';
 import { artFor, getOpenSource, makeLinkResolver, OPEN_SOURCE_STATUS, readingMinutes } from '@/lib/content';
 import { vars } from '@/lib/css';
 import { formatDate } from '@/lib/format';
@@ -28,10 +28,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const entry = getOpenSource().find((o) => o.id === slug);
   if (!entry) return {};
   const { project, title, description, status } = entry.data;
+  const pageTitle = `${project} ${title}`;
   return {
-    title: `${project} ${title}`,
+    title: pageTitle,
     description,
-    openGraph: { ...DEFAULT_OPEN_GRAPH, type: 'article' },
+    ...sharePreview(pageTitle, { ...DEFAULT_OPEN_GRAPH, type: 'article' }),
     // 올리기 전에 검토하는 글은 주소를 아는 사람만 보도록 검색에서 뺍니다.
     ...(status === 'review' && { robots: { index: false } }),
   };

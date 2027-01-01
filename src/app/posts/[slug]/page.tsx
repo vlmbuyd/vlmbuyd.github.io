@@ -20,7 +20,7 @@ import PencilUnderline from '@/components/PencilUnderline';
 import SeriesPeek from '@/components/SeriesPeek';
 import { nextReads, seriesReads } from '@/lib/related';
 import SpoilerGate from '@/components/SpoilerGate';
-import { CATEGORY_META, DEFAULT_OPEN_GRAPH, REVIEW_KIND_LABEL } from '@/data/site';
+import { CATEGORY_META, DEFAULT_OPEN_GRAPH, REVIEW_KIND_LABEL, sharePreview } from '@/data/site';
 import { getPost, getPosts, getSeries, isNote, makeLinkResolver, postArt, readingMinutes, toSummary } from '@/lib/content';
 import { photoSize, renderMarkdown } from '@/lib/markdown';
 import { shadeAnchors } from '@/lib/passages';
@@ -47,11 +47,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return {
     title: post.data.title,
     description: post.data.description,
-    openGraph: {
+    ...sharePreview(post.data.title, {
       ...DEFAULT_OPEN_GRAPH,
       type: 'article',
       images: post.data.photo ? [post.data.photo] : DEFAULT_OPEN_GRAPH.images,
-    },
+    }),
   };
 }
 
