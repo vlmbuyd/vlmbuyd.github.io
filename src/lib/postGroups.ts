@@ -37,5 +37,18 @@ export const popularRank = (post: PostSummary) => {
   return i < 0 ? Infinity : i;
 };
 
+export type SpotlightSet = { key: string; title: string; items: PostSummary[] };
+
+/** 맨 위 책꽂이에 꽂는 두 묶음: 최근에 올린 글 다섯 편과 많이 읽힌 글. 글 탭과 전체 글이 함께 씁니다. */
+export function spotlightSets(posts: PostSummary[]): SpotlightSet[] {
+  const mine = posts.filter((post) => post.category === 'article' || post.category === 'journal');
+  const recent = [...mine].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+  const popular = mine.filter((post) => popularRank(post) !== Infinity).sort((a, b) => popularRank(a) - popularRank(b));
+  return [
+    { key: 'recent', title: '최근에 올린 글', items: recent },
+    { key: 'popular', title: '많이 읽힌 글', items: popular },
+  ].filter((set) => set.items.length > 0);
+}
+
 /** 전체 글에서 그 묶음 한 칸만 여는 주소 */
 export const topicHref = (section: PostSection, key: string) => `${ALL_POSTS_HREF}/?v=${section}&s=${key}`;
