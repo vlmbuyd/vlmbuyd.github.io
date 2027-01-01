@@ -2,10 +2,11 @@
   display: grid;
   grid-template-columns: minmax(266px, 0.68fr) minmax(0, 1.6fr);
   gap: clamp(28px, 4vw, 56px);
+  /* 큰 카드의 그림까지 첫 화면에 들어오도록 위 여백을 아낍니다. */
+  padding-top: 32px;
 }
-/* 맨 위 책꽂이. 아래 큰 카드의 그림까지 첫 화면에 들어오도록 위아래 여백을 아낍니다. */
-.top {
-  padding-top: 28px;
+.main {
+  min-width: 0;
 }
 .sticky {
   position: sticky;
@@ -218,10 +219,8 @@
 @media (max-width: 960px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-  }
-  .top {
-    padding-top: 18px;
+    gap: 20px;
+    padding-top: 10px;
   }
   .intro {
     position: sticky;
@@ -233,6 +232,7 @@
     padding-block: 12px 6px;
     border-bottom: 1px solid var(--line);
   }
+  /* 굴리기 전에는 바탕을 깔지 않아, 제목이 종이 위에 그대로 놓여 보입니다. */
   .intro[data-stuck] {
     background: var(--bg);
     box-shadow: 0 -70px 0 var(--bg);
@@ -273,6 +273,10 @@
   .section {
     scroll-margin-top: 138px;
   }
+  /* 개발을 고르면 위의 책꽂이가 덜 비치게 조금 더 올립니다. */
+  .section:first-child {
+    scroll-margin-top: 104px;
+  }
   /* 좁은 화면: 전체 글을 제목 줄 오른쪽 끝에 작게 둡니다. */
   .allLink {
     position: absolute;
@@ -307,7 +311,8 @@
   .sticky {
     position: static;
   }
-  .section {
+  .section,
+  .section:first-child {
     scroll-margin-top: 0;
   }
 }
