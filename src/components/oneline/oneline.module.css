@@ -6,18 +6,19 @@
   unicode-range: U+4E4B, U+585E, U+7FC1, U+99AC;
 }
 /*
- * 첫 화면(OneLine.tsx). 오브제가 늘어선 연필 한 줄, 이름, 말 한 줄만 둡니다.
- * --k 는 그림 한 칸의 크기입니다. 그림 칸은 가로 1800칸이고 가운데(200)가 화면 가운데에 옵니다.
+ * 첫 화면(OneLine.tsx). 짧은 선반 하나와 이름, 말 한 줄만 둡니다.
+ * --k 는 그림 한 칸의 크기입니다. 선반은 가로 1000칸이고 가운데가 화면 가운데에 옵니다.
  */
 .hero {
   --slide: 900ms;
-  --k: clamp(0.72px, 0.34px + 0.056vw, 1.25px);
+  --go: calc(var(--slide) * 0.6); /* 가운데에 닿아 그려지기 시작하는 때 */
+  --k: clamp(0.78px, 0.3px + 0.048vw, 1.12px);
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: clamp(540px, 84svh, 760px);
+  min-height: clamp(560px, 86svh, 780px);
   margin-top: calc(var(--header-h) * -1);
   padding: calc(var(--header-h) + 20px) 0 30px;
   overflow: clip;
@@ -25,8 +26,12 @@
 .stage {
   position: relative;
   flex: none;
-  width: calc(var(--k) * 1800);
-  height: calc(var(--k) * 222);
+  width: calc(var(--k) * 1000);
+  height: calc(var(--k) * 212);
+}
+.things {
+  position: absolute;
+  inset: 0;
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
@@ -36,7 +41,7 @@
   overflow: visible;
   fill: none;
   stroke: var(--graphite);
-  stroke-width: 3;
+  stroke-width: 2.7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -47,26 +52,50 @@
   height: 100%;
   pointer-events: none;
 }
-.hit {
-  fill: transparent;
-  stroke: none;
-  cursor: pointer;
-  pointer-events: auto;
+.again {
+  opacity: 0.6;
 }
 
 /*
- * 줄 위의 오브제. --x 는 가운데에서 떨어진 거리, --size 는 크기, --ink 는 연필의 짙기입니다(OneLine.tsx 의 SLOTS).
- * 작게 그려지는 만큼 선이 가늘어지지 않도록 기다리는 그림의 선은 조금 굵게 둡니다.
+ * 선반 위의 오브제. 가운데가 0 이고 좌우로 -2 부터 2 까지 보입니다. 3 은 선반 밖에서 기다리는 자리입니다.
+ * --x 는 가운데에서 떨어진 거리, --size 는 크기, --ink 는 연필의 짙기입니다.
  */
 .item {
+  --x: 0;
+  --size: 1;
+  --ink: 1;
   position: absolute;
-  top: 0;
-  left: calc(50% - var(--k) * 200);
-  width: calc(var(--k) * 400);
-  height: 100%;
-  transform: translateX(calc(var(--k) * var(--x) * var(--near, 1))) scale(var(--size));
-  transform-origin: 50% 90.1%;
+  bottom: calc(var(--k) * 6);
+  left: calc(50% - var(--k) * 110);
+  width: calc(var(--k) * 220);
+  height: calc(var(--k) * 206);
+  transform: translateX(calc(var(--k) * var(--x))) scale(var(--size));
+  transform-origin: 50% 97.1%;
   pointer-events: none;
+}
+.item:is([data-slot='1'], [data-slot='-1']) {
+  --x: 176;
+  --size: 0.66;
+  --ink: 0.66;
+}
+.item:is([data-slot='2'], [data-slot='-2']) {
+  --x: 306;
+  --size: 0.52;
+  --ink: 0.42;
+}
+.item:is([data-slot='3'], [data-slot='-3']) {
+  --x: 400;
+  --size: 0.4;
+  --ink: 0;
+}
+.item[data-slot='-1'] {
+  --x: -176;
+}
+.item[data-slot='-2'] {
+  --x: -306;
+}
+.item[data-slot='-3'] {
+  --x: -400;
 }
 .item > svg {
   position: absolute;
@@ -74,55 +103,95 @@
   width: 100%;
   height: 100%;
 }
-.item > svg path {
+.item > svg * {
   pointer-events: none;
 }
 .item::before {
   content: '';
   position: absolute;
-  inset: 8% 18% 6%;
+  inset: 4% 4% 0;
   cursor: pointer;
   pointer-events: auto;
 }
-.item[data-out]::before {
+.item[data-slot='3']::before {
   display: none;
 }
+/* 작게 그려지는 만큼 선이 가늘어지지 않게 굵기를 키웁니다 */
 .item .rough {
-  stroke-width: 4.2;
+  stroke-width: calc(2.5px / var(--size));
   opacity: var(--ink);
-}
-.again {
-  stroke-width: 2.4;
-  opacity: 0.55;
-  transform: rotate(1.1deg);
-  transform-origin: 200px 150px;
-}
-.done {
-  clip-path: inset(-30px 100% -30px -30px);
-}
-.item[data-on] .rough {
-  opacity: 0;
-}
-.item[data-on] .done {
-  clip-path: inset(-30px);
-}
-.fill {
-  fill: color-mix(in srgb, var(--tint) 44%, var(--bg));
-  stroke: none;
-  transform: translate(4px, 3px);
-}
-.accent {
-  stroke: var(--tint);
 }
 .item:not([data-on]):hover .rough {
   opacity: 0.95;
 }
+.done {
+  font-size: 2.9px;
+}
+.item:not([data-on]) .done,
+.item[data-on] .rough {
+  opacity: 0;
+}
+.accent {
+  stroke: var(--tint);
+}
+.full {
+  fill: color-mix(in srgb, var(--tint) 62%, var(--bg));
+}
+.paint {
+  stroke: color-mix(in srgb, var(--tint) 40%, var(--bg));
+  stroke-width: 7.4;
+}
 
-/* 그림 곁의 나와 고양이. 아주 작게 줄여 그리므로 선은 그만큼 굵게 둡니다. */
+/* 선반 왼쪽 끝에 세워 둔 사진. 그림들 사이에서 튀지 않게 빛을 조금 눌러 둡니다. */
+.frame {
+  position: absolute;
+  left: calc(var(--k) * 44);
+  bottom: calc(var(--k) * 9);
+  width: calc(var(--k) * 92);
+  transform: rotate(-2.4deg);
+  transform-origin: 0 100%;
+  transition: transform var(--t-base) var(--ease);
+}
+.frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 100 / 124;
+  object-fit: cover;
+  padding: 7%;
+  filter: saturate(0.55) brightness(0.86);
+  transition: filter var(--t-base) var(--ease);
+}
+.frame svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.frame:hover {
+  transform: none;
+}
+.frame:hover img {
+  filter: none;
+}
+
+/* 선반 오른쪽 끝의 나와 고양이. 작게 줄여 그리므로 선은 그만큼 굵게 둡니다. */
+.pairBox {
+  position: absolute;
+  right: calc(var(--k) * 8);
+  bottom: calc(var(--k) * 7);
+  width: calc(var(--k) * 130);
+  height: calc(var(--k) * 70);
+  cursor: pointer;
+}
+.pairBox > rect {
+  fill: transparent;
+  stroke: none;
+}
 .pair {
   --head: -7deg;
   --peer: -9deg;
-  stroke-width: 6;
+  stroke-width: 5.4;
 }
 
 /* ── 이름과 말 한 줄 ── */
@@ -130,36 +199,56 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-top: clamp(30px, 5.6svh, 54px);
+  margin-top: clamp(34px, 6svh, 60px);
   text-align: center;
 }
 .words h1 {
   margin: 0;
   font-family: var(--font-title);
-  font-size: clamp(42px, 4.6vw, 64px);
+  font-size: clamp(44px, 4.9vw, 70px);
   font-weight: 400;
   letter-spacing: -0.03em;
   line-height: 1.15;
 }
 .role {
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   color: var(--text-2);
   font-size: clamp(15px, 1.15vw, 17px);
 }
+/* 손으로 두른 상자. 선이 모서리를 조금씩 지나칩니다. */
 .say {
-  margin-top: clamp(20px, 4svh, 38px);
-  padding: 4px 12px;
+  position: relative;
+  margin-top: clamp(24px, 4.4svh, 40px);
+  padding: 14px clamp(26px, 3vw, 46px) 15px;
   border: 0;
   background: none;
   color: var(--text);
-  font: 400 clamp(25px, 2.3vw, 33px)/1.35 'Pen Hanja', var(--font-hand);
+  font: 400 clamp(24px, 2.1vw, 31px)/1.3 'Pen Hanja', var(--font-hand);
   cursor: pointer;
+}
+.box {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.72;
+  transition: opacity var(--t-base) var(--ease);
+}
+.box path {
+  vector-effect: non-scaling-stroke;
+}
+.say:hover .box {
+  opacity: 1;
 }
 .stack {
   display: grid;
   justify-items: center;
   align-items: center;
-  margin: 0;
 }
 .stack > * {
   grid-area: 1 / 1;
@@ -168,30 +257,18 @@
   visibility: hidden;
 }
 .sentence {
-  max-width: min(100%, 25em);
-  position: relative;
   text-wrap: balance;
   word-break: keep-all;
 }
-.sentence > svg {
-  position: absolute;
-  left: 0;
-  bottom: -9px;
-  width: 100%;
-  height: 11px;
-  overflow: visible;
-  fill: none;
-  stroke: var(--tint);
-  stroke-width: 2;
-  stroke-linecap: round;
-  opacity: 0.8;
+.sentence::before,
+.sentence::after {
+  content: '“';
+  margin-right: 0.3em;
+  color: var(--tint);
 }
-.sentence > svg path {
-  vector-effect: non-scaling-stroke;
-}
-.say:hover .sentence > svg {
-  opacity: 1;
-  translate: 0 2px;
+.sentence::after {
+  content: '”';
+  margin: 0 0 0 0.3em;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -201,61 +278,143 @@
   .rough {
     transition: opacity 420ms ease-out;
   }
-  /* 가운데에 닿을 즈음 왼쪽부터 색이 칠해지고, 떠날 때는 먼저 색이 빠집니다 */
+  /* 가운데에 닿으면 기다리던 연필 선 위로 획이 차례로 그어지고, 색이 칠해진 뒤 몸짓을 합니다 */
   .item[data-on] .rough {
-    transition: opacity 300ms calc(var(--slide) * 0.95) ease-in;
+    opacity: 0.5;
+    animation: fade 420ms calc(var(--go) + 280ms) ease-in forwards;
   }
-  .done {
-    transition:
-      opacity 240ms ease-out,
-      clip-path 0s 260ms;
-    opacity: 0;
+  .item:not([data-on]) .done {
+    transition: opacity 260ms ease-out;
   }
-  .item[data-on] .done {
-    opacity: 1;
-    transition:
-      opacity 0s,
-      clip-path 720ms calc(var(--slide) * 0.5) var(--ease-in-out);
-    animation: land 460ms calc(var(--slide) * 0.66) ease-in-out;
-    transform-origin: 50% 90.1%;
+  .item[data-on] .stroke {
+    stroke-dasharray: 1 2;
+    animation: draw 560ms calc(var(--go) + var(--n) * 90ms) var(--ease-in-out) backwards;
   }
-  /* 왼쪽 끝으로 나간 오브제는 그 자리에서 옅어진 뒤에 오른쪽 바깥으로 옮깁니다 */
-  .item[data-out] {
-    transition: transform 0s 420ms;
+  .item[data-on] .full {
+    animation:
+      draw 560ms calc(var(--go) + var(--n) * 90ms) var(--ease-in-out) backwards,
+      soak 420ms calc(var(--go) + 620ms) ease-out backwards;
   }
-  .item:not([data-on]) .again {
-    transition: transform 240ms var(--ease);
+  .item[data-on] .paint {
+    stroke-dasharray: 1 2;
+    animation: draw 900ms calc(var(--go) + 420ms) linear backwards;
   }
-  .item:not([data-on]):hover .again {
-    transform: rotate(-1.4deg);
+  .item[data-slot='3'],
+  .item[data-slot='-3'] {
+    transition: transform var(--slide) ease-in;
   }
-  /* 처음에는 줄이 먼저 그어지고, 가운데부터 바깥으로 하나씩 나타납니다 */
-  .hero[data-first] .item {
-    animation: rise 620ms calc(120ms + var(--i) * 130ms) var(--ease) backwards;
+  .item:not([data-on]):hover .rough {
+    animation: shiver 420ms ease-in-out;
   }
-  .hero[data-first] .item[data-on] .done {
-    animation: paint 900ms 520ms var(--ease-in-out) backwards;
-  }
-  .sentence[data-on] {
-    animation: write 900ms var(--ease-in-out) both;
-  }
-  .hero[data-first] .sentence[data-on] {
-    animation: none;
-  }
-  /* 가만히 둔 동안의 작은 움직임. 연필 결을 다시 칠하는 횟수를 줄이려고 성기게 끊습니다 */
-  .accent {
-    animation: sway 3.2s steps(4, end) infinite alternate;
-  }
-  .item:not([data-on]) .accent {
-    animation: none;
-  }
-  /* 문장이나 가운데 그림에 손을 올리면 그림이 살짝 떨려 누를 수 있다는 것을 알립니다 */
   .hero:has(.say:hover) .item[data-on] > .done,
   .item[data-on]:hover > .done {
     animation: shiver 420ms ease-in-out;
   }
-  :global([data-settling]) .accent {
-    animation-play-state: paused;
+  .done,
+  .rough {
+    transform-origin: 50% 97.1%;
+  }
+  /* 처음에는 선반 위에 하나씩 놓입니다 */
+  .hero[data-first] .item:not([data-on]) > .rough,
+  .frame,
+  .pairBox {
+    animation: rise 620ms calc(160ms + var(--i, 2.5) * 130ms) var(--ease) backwards;
+  }
+  .sentence[data-on] {
+    animation: write 900ms 200ms var(--ease-in-out) both;
+  }
+  .hero[data-first] .sentence[data-on] {
+    animation: none;
+  }
+
+  /* ── 문장마다 한 번 하는 몸짓(drawings.ts 의 act) ── */
+  .item[data-on] :is(.brush, .beat, .select, .point, .beam, .left, .right, .star, .rock, .route, .pin, .thud, .arrow) {
+    --at: calc(var(--go) + 1000ms);
+  }
+  /* 붓이 칠하는 동안 좌우로 오갑니다 */
+  .item[data-on] .brush {
+    animation: brush 1100ms calc(var(--go) + 420ms) ease-in-out;
+  }
+  /* 커서가 다가와 하트를 고르면 모서리 표시가 생기고, 하트가 두 번 뜁니다 */
+  .select {
+    transform-origin: -4px -70px;
+  }
+  .item[data-on] .select {
+    animation: select 380ms var(--at) var(--ease) backwards;
+  }
+  .item[data-on] .point {
+    animation: point 700ms calc(var(--at) - 420ms) var(--ease-in-out) backwards;
+  }
+  .beat {
+    transform-origin: -4px -66px;
+  }
+  .item[data-on] .beat {
+    animation: beat 900ms calc(var(--at) + 300ms) ease-in-out;
+  }
+  /* 시간 쪽으로 기울어 있다가, 별이 내려앉으면 수평이 됩니다 */
+  .beam {
+    transform-origin: 0 -148px;
+  }
+  .item[data-on] .beam {
+    animation: beam 1300ms var(--at) backwards;
+  }
+  .item[data-on] .left {
+    animation: left 1300ms var(--at) backwards;
+  }
+  .item[data-on] .right {
+    animation: right 1300ms var(--at) backwards;
+  }
+  .item[data-on] .star {
+    animation: star 420ms var(--at) cubic-bezier(0.5, 0, 0.9, 0.6) backwards;
+  }
+  /* 앞뒤로 흔들리다 차츰 멎습니다 */
+  .rock {
+    transform-origin: 0 -60px;
+  }
+  .item[data-on] .rock {
+    animation: rock 2600ms var(--at) ease-in-out;
+  }
+  /* 길이 꼬이며 이어지고, 그 끝에 핀이 꽂힙니다 */
+  .item[data-on] .route .stroke {
+    animation: draw 1100ms calc(var(--go) + 500ms) ease-in-out backwards;
+  }
+  .pin {
+    transform-origin: 62px -58px;
+  }
+  .item[data-on] .pin {
+    animation: pin 620ms calc(var(--go) + 1480ms) backwards;
+  }
+  /* 화살이 날아와 꽂히고 과녁이 부르르 떱니다 */
+  .item[data-on] .arrow {
+    animation: arrow 200ms calc(var(--at) + 260ms) cubic-bezier(0.5, 0, 1, 0.7) backwards;
+  }
+  .thud {
+    transform-origin: 0 0;
+  }
+  .item[data-on] .thud {
+    animation: thud 620ms calc(var(--at) + 450ms) ease-out;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1.02;
+    stroke-opacity: 0;
+  }
+  1% {
+    stroke-opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes soak {
+  from {
+    fill-opacity: 0;
+  }
+}
+@keyframes fade {
+  to {
+    opacity: 0;
   }
 }
 @keyframes write {
@@ -272,19 +431,6 @@
     translate: 0 10px;
   }
 }
-@keyframes paint {
-  from {
-    clip-path: inset(-30px 100% -30px -30px);
-  }
-}
-@keyframes land {
-  40% {
-    transform: scale(1.025, 0.95);
-  }
-  72% {
-    transform: scale(0.992, 1.018);
-  }
-}
 @keyframes shiver {
   25% {
     transform: scaleY(1.03) skewX(-1.2deg);
@@ -293,18 +439,193 @@
     transform: scaleY(0.985) skewX(0.8deg);
   }
 }
-@keyframes sway {
-  to {
-    transform: translate(1px, -4px);
+@keyframes brush {
+  20%,
+  60% {
+    transform: translate(-24px, 6px) rotate(-5deg);
+  }
+  40%,
+  80% {
+    transform: translate(24px, -4px) rotate(5deg);
   }
 }
+@keyframes select {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes point {
+  from {
+    opacity: 0;
+    transform: translate(46px, 26px);
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@keyframes beat {
+  18%,
+  54% {
+    transform: scale(1.16);
+  }
+  36% {
+    transform: scale(0.97);
+  }
+}
+@keyframes beam {
+  0%,
+  30% {
+    transform: rotate(-10deg);
+    animation-timing-function: ease-in-out;
+  }
+  55% {
+    transform: rotate(5deg);
+    animation-timing-function: ease-in-out;
+  }
+  78% {
+    transform: rotate(-2deg);
+    animation-timing-function: ease-in-out;
+  }
+}
+@keyframes left {
+  0%,
+  30% {
+    transform: translateY(12px);
+    animation-timing-function: ease-in-out;
+  }
+  55% {
+    transform: translateY(-6px);
+    animation-timing-function: ease-in-out;
+  }
+  78% {
+    transform: translateY(2px);
+    animation-timing-function: ease-in-out;
+  }
+}
+@keyframes right {
+  0%,
+  30% {
+    transform: translateY(-12px);
+    animation-timing-function: ease-in-out;
+  }
+  55% {
+    transform: translateY(6px);
+    animation-timing-function: ease-in-out;
+  }
+  78% {
+    transform: translateY(-2px);
+    animation-timing-function: ease-in-out;
+  }
+}
+@keyframes star {
+  from {
+    opacity: 0;
+    transform: translateY(-64px) rotate(-40deg);
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@keyframes rock {
+  14% {
+    transform: translateX(6px) rotate(9deg);
+  }
+  36% {
+    transform: translateX(-5px) rotate(-8deg);
+  }
+  57% {
+    transform: translateX(3px) rotate(5deg);
+  }
+  77% {
+    transform: translateX(-2px) rotate(-3deg);
+  }
+}
+@keyframes pin {
+  from {
+    opacity: 0;
+    transform: translateY(-46px);
+    animation-timing-function: ease-in;
+  }
+  45% {
+    opacity: 1;
+    transform: none;
+  }
+  60% {
+    transform: scale(1.1, 0.82);
+  }
+  80% {
+    transform: scale(0.97, 1.05);
+  }
+}
+@keyframes arrow {
+  from {
+    opacity: 0;
+    transform: translate(170px, -130px);
+  }
+  20% {
+    opacity: 1;
+  }
+}
+@keyframes thud {
+  12% {
+    transform: rotate(-5deg);
+  }
+  32% {
+    transform: rotate(3.4deg);
+  }
+  54% {
+    transform: rotate(-2deg);
+  }
+  76% {
+    transform: rotate(1deg);
+  }
+}
+/* 좁은 화면에서는 선반을 줄여 오브제 셋만 두고, 액자와 나를 그 곁으로 모읍니다 */
 @media (max-width: 760px) {
   .hero {
-    --k: clamp(0.58px, 0.17vw, 0.9px);
-    --near: 0.96;
-    min-height: min(84svh, 640px);
+    --k: clamp(0.5px, 0.153vw, 1px);
+    min-height: min(80svh, 600px);
   }
-  .sentence {
-    max-width: 10.5em;
+  .stage {
+    width: calc(var(--k) * 620);
+  }
+  .sheet {
+    max-width: none;
+    left: calc(var(--k) * -190);
+    width: calc(var(--k) * 1000);
+  }
+  .sheet path {
+    transform: scaleX(0.64);
+  }
+  .again {
+    display: none;
+  }
+  .item:is([data-slot='1'], [data-slot='-1']) {
+    --x: 152;
+    --size: 0.5;
+  }
+  .item:is([data-slot='2'], [data-slot='-2'], [data-slot='3'], [data-slot='-3']) {
+    --x: 230;
+    --size: 0.36;
+    --ink: 0;
+  }
+  .item[data-slot='-1'] {
+    --x: -152;
+  }
+  .item:is([data-slot='-2'], [data-slot='-3']) {
+    --x: -230;
+  }
+  .item:is([data-slot='2'], [data-slot='-2'])::before {
+    display: none;
+  }
+  .frame {
+    left: calc(var(--k) * 12);
+    width: calc(var(--k) * 84);
+  }
+  .pairBox {
+    right: calc(var(--k) * 6);
+    width: calc(var(--k) * 112);
+    height: calc(var(--k) * 60);
   }
 }
