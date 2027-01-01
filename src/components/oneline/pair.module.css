@@ -51,12 +51,10 @@
   transform-origin: 0 0;
   transition: transform 620ms var(--ease);
 }
-.cat:hover .torso,
-:global([data-look]) .cat .torso {
+.cat:hover .torso {
   transform: scale(0.96, 1.07);
 }
-.cat:hover .catHead,
-:global([data-look]) .cat .catHead {
+.cat:hover .catHead {
   transform: translate(3px, -4px) rotate(17deg);
 }
 
@@ -72,8 +70,7 @@
     transform-origin: 0 -54px;
     animation: perk 11s 3s infinite;
   }
-  .cat:hover .tail,
-  :global([data-look]) .cat .tail {
+  .cat:hover .tail {
     animation: swish 900ms ease-in-out infinite alternate;
   }
   :global([data-settling]) :is(.wave, .tail) {

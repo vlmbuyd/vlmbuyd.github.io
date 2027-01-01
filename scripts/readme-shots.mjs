@@ -112,7 +112,7 @@ async function tour() {
   const cam = await camera();
   await cam.play(HOLD + 1.2);
   for (let i = 0; i < TURNS; i++) {
-    await cam.page.evaluate(() => document.querySelector('#intro-title ~ button').click());
+    await cam.page.evaluate(() => document.querySelector('[aria-describedby="line-hint"]').click());
     await cam.play(2.6 + HOLD);
   }
   await down(cam);

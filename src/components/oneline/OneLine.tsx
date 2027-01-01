@@ -1,22 +1,22 @@
 'use client';
 /**
- * 첫 화면. 짧은 연필 선반 하나에 액자, 오브제, 나와 고양이가 옹기종기 모여 있고, 아래에는 이름과 손으로 두른 상자 속 말 한 줄만 둡니다.
+ * 첫 화면. 화면을 끝까지 가로지르는 연필 선 한가운데에 오브제가 옹기종기 모여 있고, 아래에는 나를 그린 그림(누르면 사진, Portrait.tsx)과 이름, 짧은 인사, 귀퉁이를 접은 쪽지 속 말 한 줄만 둡니다.
  * - 가운데에 온 오브제만 완성된 그림입니다. 획이 차례로 그어지고, 색연필로 칠해지고, 그 문장다운 몸짓을 한 번 합니다(drawings.ts 의 act).
  * - 문장이나 가운데 그림을 누르면 옆으로 한 칸 넘어갑니다. 기다리는 그림을 누르거나 옆으로 밀면 그쪽으로 넘어갑니다.
  * - 가만히 두면 저절로 넘어갑니다. 문장에 손을 올리거나 글자판으로 짚고 있으면 읽는 동안 기다리고, 직접 넘긴 뒤에는 조금 더 오래 머뭅니다.
- * - 선반 왼쪽 끝에는 사진 액자, 오른쪽 끝에는 목도리를 두른 나와 고양이(Pair.tsx)가 있습니다.
+ * - 선의 오른쪽 끝쪽에는 엎드려 책을 읽다가 누워서 생각하는 작은 내가 있습니다(Sitter.tsx 의 lounge). 누르면 돌아눕습니다.
  * 자리와 크기는 oneline.module.css 의 [data-slot] 에서 고칩니다. CSS transition 이 이어 주므로, 빨리 눌러도 지금 자리에서 이어 갑니다.
  * 문장은 src/data/page-copy.json 의 '/' 에 있고, 글쓴이가 고른 말만 적습니다.
  */
-import Link from 'next/link';
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as Press } from 'react';
 import copy from '@/data/page-copy.json';
-import { ME, SITE } from '@/data/site';
+import { SITE } from '@/data/site';
 import { vars } from '@/lib/css';
 import { track } from '@/scripts/analytics';
 import { lineBreaks } from '../Lines';
 import { DRAWINGS, type Drawing, type Part } from './drawings';
-import { Cat, Me } from './Pair';
+import Sitter from '../Sitter';
+import Portrait from './Portrait';
 import s from './oneline.module.css';
 
 const home = copy['/'];
@@ -37,7 +37,18 @@ const away = (i: number, at: number) => ((i - at + COUNT + 2) % COUNT) - 2;
 const STAY = 5600; // 저절로 넘어가기까지 머무는 시간(ms). 그림이 다 그려지는 데 2.4초쯤 걸립니다
 const LINGER = 9500; // 직접 넘긴 그림이 머무는 시간(ms)
 const SLIDE = 900; // 한 칸 넘어가는 시간(ms). oneline.module.css 의 --slide 와 같습니다
-const shelf = (bow: number) => `path("M-470 2Q-235 ${-2 + bow} 0 ${bow}T470 1")`;
+/** 화면 끝까지 이어지는 연필 선. 오브제가 선 가운데는 평평하고 양옆은 느리게 물결칩니다. bow 는 가운데가 휘는 정도입니다. */
+const LEFT = [-700, -960, -1260, -1540, -1900];
+const line = (bow: number) => {
+  const side = (way: 1 | -1) => LEFT.map((x, i) => [x * -way, [5, -3, 4, -2, 2][i] * way] as const);
+  const curve = (from: readonly [number, number], to: readonly [number, number]) => {
+    const mid = (from[0] + to[0]) / 2;
+    return `C${mid} ${from[1]} ${mid} ${to[1]} ${to[0]} ${to[1]}`;
+  };
+  const points = [...side(-1).reverse(), [-400, 0] as const, [0, bow] as const, [400, 0] as const, ...side(1)];
+  return points.map((p, i) => (i ? curve(points[i - 1], p) : `M${p[0]} ${p[1]}`)).join('');
+};
+const CYCLE = 22000; // 끝쪽의 내가 한 바퀴 도는 시간(ms). Sitter.module.css 의 .lounge 와 같습니다
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** 면을 덮는 색연필 자국. 왼쪽부터 비스듬히 오가며 칠합니다. */
@@ -91,11 +102,10 @@ export default function OneLine() {
   const [at, setAt] = useState(0);
   const [turned, setTurned] = useState(false); // 한 번이라도 넘겼는지
   const [mine, setMine] = useState(false); // 마지막에 직접 넘겼는지
-  const [seen, setSeen] = useState(false); // 손을 올리면 고양이가 돌아봅니다
   const root = useRef<HTMLElement>(null);
   const row = useRef<HTMLDivElement>(null);
   const floor = useRef<SVGPathElement>(null);
-  const pair = useRef<SVGGElement>(null);
+  const me = useRef<HTMLDivElement>(null);
   const was = useRef(0);
   const held = useRef(false);
   const grip = useRef<number | null>(null);
@@ -103,13 +113,18 @@ export default function OneLine() {
 
   const { n, draw } = LINES[at];
 
-  /** 나와 고양이가 차례로 들썩입니다. */
-  const hop = useCallback((high: number, delay = 0) => {
+  /** 누르면 기다리지 않고 바로 돌아눕거나 다시 엎드립니다. 겹마다 같은 시계를 쓰므로 모두 같은 만큼 당깁니다. */
+  const rollOver = () => {
+    track('home_me');
     if (calm()) return;
-    [...(pair.current?.children ?? [])].forEach((el, i) =>
-      el.animate([0, -high, 0, -high * 0.16, 0].map((y) => ({ transform: `translateY(${y}px)`, easing: 'ease-in-out' })), { duration: 380 + high * 6, delay: delay + i * 90 }),
-    );
-  }, []);
+    const all = me.current!.getAnimations({ subtree: true }).filter((a) => a.effect?.getTiming().duration === CYCLE);
+    const clock = all.find((a) => !a.effect!.getTiming().delay);
+    const now = Number(clock?.currentTime ?? 0) % CYCLE;
+    const reading = now < CYCLE * 0.54;
+    if (!reading && (now < CYCLE * 0.584 || now > CYCLE * 0.93)) return; // 이미 돌아눕는 중입니다
+    const by = CYCLE * (reading ? 0.54 : 0.93) - now;
+    all.forEach((a) => (a.currentTime = Number(a.currentTime) + by));
+  };
 
   const go = useCallback(
     (step: number, how: string) => {
@@ -143,9 +158,8 @@ export default function OneLine() {
       el.dataset.slot = ends[i];
     });
     // 오브제가 내려앉는 순간 선반이 살짝 휘었다 돌아옵니다.
-    floor.current?.animate([0, 6, -4, 2, 0].map((bow) => ({ d: shelf(bow) })) as Keyframe[], { duration: 520, delay: SLIDE * 0.62 });
-    hop(8, forward ? SLIDE * 0.2 : SLIDE * 0.1);
-  }, [at, hop]);
+    floor.current?.animate([0, 6, -4, 2, 0].map((bow) => ({ d: `path("${line(bow)}")` })) as Keyframe[], { duration: 520, delay: SLIDE * 0.62 });
+  }, [at]);
 
   // 가만히 두면 저절로 넘어갑니다. 화면 밖이거나 문장을 읽는 중이면 기다립니다.
   useEffect(() => {
@@ -160,28 +174,6 @@ export default function OneLine() {
     id = window.setTimeout(next, mine ? LINGER : STAY);
     return () => clearTimeout(id);
   }, [mine, go]);
-
-  // 나와 고양이는 마우스 쪽으로 고개를 조금 기울입니다.
-  useEffect(() => {
-    if (calm()) return;
-    let raf = 0;
-    const move = (e: PointerEvent) => {
-      if (e.pointerType === 'touch' || raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        const box = pair.current?.getBoundingClientRect();
-        if (!box?.width || box.bottom < 0) return;
-        const turn = Math.max(-1, Math.min(1, (e.clientX - box.left - box.width / 2) / 420));
-        pair.current!.style.setProperty('--head', `${(turn * 9).toFixed(1)}deg`);
-        pair.current!.style.setProperty('--peer', `${(turn * 12).toFixed(1)}deg`);
-      });
-    };
-    window.addEventListener('pointermove', move, { passive: true });
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('pointermove', move);
-    };
-  }, []);
 
   const press = (step: number, how: string) => () => {
     if (swiped.current) return;
@@ -208,8 +200,7 @@ export default function OneLine() {
         <div className={s.things} aria-hidden="true" onPointerDown={grab} onPointerUp={drop} onPointerLeave={() => (grip.current = null)} onPointerCancel={() => (grip.current = null)}>
           <svg className={s.sheet} viewBox="-500 -200 1000 212">
             <g filter="url(#pencil)">
-              <path ref={floor} d="M-470 2Q-235 -2 0 0T470 1" />
-              <path className={s.again} d="M-452 6Q-330 4 -250 5" />
+              <path ref={floor} d={line(0)} />
             </g>
           </svg>
           <div ref={row}>
@@ -223,35 +214,22 @@ export default function OneLine() {
             })}
           </div>
         </div>
-        <Link className={s.frame} href="/about/" onClick={() => track('home_photo')}>
-          <img {...ME} loading="lazy" decoding="async" />
-          <svg viewBox="0 0 100 124" aria-hidden="true">
-            <path filter="url(#pencil)" d="M2 3L98 1L99 122L1 123ZM9 10L91 9L92 114L8 115Z" />
-          </svg>
-        </Link>
-        <svg className={s.pairBox} viewBox="-60 -66 130 70" aria-hidden="true" onPointerEnter={() => setSeen(true)} onPointerLeave={() => setSeen(false)} onClick={() => (hop(14), track('home_pair'))}>
-          <rect x="-60" y="-66" width="130" height="70" />
-          <g ref={pair} className={s.pair} data-look={seen || undefined}>
-            <g>
-              <g transform="translate(14 0) scale(0.42)">
-                <Me />
-              </g>
-            </g>
-            <g>
-              <g transform="translate(-30 0) scale(0.42)">
-                <Cat />
-              </g>
-            </g>
-          </g>
-        </svg>
+        <div ref={me} className={s.me} onClick={rollOver}>
+          <Sitter doing="lounge" />
+        </div>
       </div>
 
       <div className={`wrap ${s.words}`}>
-        <h1 id="intro-title">{SITE.name}</h1>
-        <p className={s.role} data-page-field="자기소개">{lineBreaks(home['자기소개'])}</p>
+        <div className={s.card}>
+          <Portrait />
+          <div>
+            <h1 id="intro-title">{SITE.name}</h1>
+            <p className={s.role} data-page-field="첫인사">{lineBreaks(home['첫인사'])}</p>
+          </div>
+        </div>
         <button type="button" className={s.say} onClick={press(1, 'sentence')} onPointerDown={() => (swiped.current = false)} onPointerEnter={(e) => (held.current = e.pointerType !== 'touch')} onPointerLeave={hold(false)} onFocus={(e) => (held.current = e.target.matches(':focus-visible'))} onBlur={hold(false)} aria-describedby="line-hint">
-          <svg className={s.box} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M-0.8 3Q50 -1 100.7 2M0.3 -4Q-0.3 50 0.5 105M99.7 -5Q100.3 48 99.8 104M-0.5 99Q48 97 100.9 100" />
+          <svg className={s.fold} viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M1 23Q3.4 11.6 3 3Q12 3.6 23 1Z" />
           </svg>
           <span className={s.stack} aria-live={mine ? 'polite' : 'off'}>
             {LINES.map(({ n: k }) => (
