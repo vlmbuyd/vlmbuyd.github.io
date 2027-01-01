@@ -21,7 +21,10 @@ import NightClosing from './NightClosing';
 import OneScroll from './OneScroll';
 import Story from './Story';
 import PencilUnderline from '@/components/PencilUnderline';
+import ProjectVisual from '@/components/ProjectVisual';
 import Rest from '@/components/room/Rest';
+import RestShelf from './RestShelf';
+import { Moving, Thinking } from './Scenes';
 import Torn, { seeded, tornClip } from './Torn';
 import s from './about.module.css';
 
@@ -34,20 +37,6 @@ export const metadata: Metadata = {
 const text = copy['/about'];
 type Field = keyof typeof text;
 const T = ({ field }: { field: Field }) => <span data-page-field={field}>{lineBreaks(text[field])}</span>;
-
-/** 배포 직전 이틀 동안 실제로 끝낸 일 67가지 가운데 열 가지 */
-const TWO_DAYS: [kind: string, tone: 'plan' | 'draw' | 'code' | 'test', what: string][] = [
-  ['기획', 'plan', '전역 에러 정책에서 빠진 부분 반영'],
-  ['개발', 'code', 'Sentry 연결, 오류 안내 화면 구현'],
-  ['QA', 'test', 'QA 체크리스트를 E2E 테스트로 작성'],
-  ['개발', 'code', '탐색 마지막 대화 복원 구현'],
-  ['디자인', 'draw', 'Figma 텍스트 글꼴을 Pretendard로 변경'],
-  ['기획', 'plan', '데모데이 사용성 테스트 피드백 정리'],
-  ['디자인', 'draw', '약관 화면 상태와 흐름도 정리'],
-  ['QA', 'test', '홈 화면 E2E 테스트 정리'],
-  ['기획', 'plan', '스프린트 의사결정 확정, 문서 반영'],
-  ['개발', 'code', '릴리스 PR, 버전 태그 정리'],
-];
 
 /** 기능 제안 25건을 쪽지로 붙입니다. 팀원이 쓴 21장은 색이 있고, 나머지는 비어 있습니다. */
 function Notes() {
@@ -72,27 +61,7 @@ function Notes() {
 
 type N = keyof typeof TRAITS;
 const PROOFS: Record<N, React.ReactNode> = {
-  1: (
-    <div className={clsx(s.memo, s.tilt)}>
-      <figcaption>
-        <T field="1 사진" />
-      </figcaption>
-      <ul>
-        {TWO_DAYS.map(([kind, tone, what]) => (
-          <li key={what}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 13q4 3 6 7Q14 9 21 4" />
-            </svg>
-            <b data-tone={tone}>{kind}</b>
-            {what}
-          </li>
-        ))}
-      </ul>
-      <p>
-        <T field="1 나머지" />
-      </p>
-    </div>
-  ),
+  1: <Thinking />,
   2: (
     <>
       <div className={s.shot}>
@@ -115,7 +84,7 @@ const PROOFS: Record<N, React.ReactNode> = {
   ),
   3: (
     <>
-      <Screen src="/archive/knot/knot-answer-resume.mp4" alt="AI 답변을 받다가 새로고침해도 받던 자리부터 답변이 이어지는 knot의 탐색 화면" frame="bare" className={s.shot} />
+      <Moving />
       <figcaption className={s.note}>
         <T field="3 숫자" />
       </figcaption>
@@ -145,6 +114,14 @@ const PROOFS: Record<N, React.ReactNode> = {
         <T field="6 사진" />
       </figcaption>
     </div>
+  ),
+  7: (
+    <>
+      <Screen src="/archive/knot/knot-answer-resume.mp4" alt="AI 답변을 받다가 새로고침해도 받던 자리부터 답변이 이어지는 knot의 탐색 화면" frame="bare" className={s.shot} />
+      <figcaption className={s.note}>
+        <T field="7 숫자" />
+      </figcaption>
+    </>
   ),
 };
 
@@ -217,46 +194,57 @@ export default function AboutPage() {
           </figure>
         </div>
         <Trait n={1} />
+        <Trait n={4} />
         <Trait n={2} />
         <Trait n={3} />
-        <Trait n={4} />
+        <Trait n={7} />
         <div className={s.pair}>
           <Trait n={5} />
           <Trait n={6} />
         </div>
 
-        <div className={s.rest} data-reveal="">
-          <p>
+        <div className={s.more}>
+          <h3 data-reveal="">
             <T field="그 밖에" />
-          </p>
-          <ul className={s.others}>
+          </h3>
+          <ul className={s.works}>
             {getArchive()
               .filter((p) => !TOLD.includes(p.id))
-              .map(({ id, data: p }) => (
-                <li key={id}>
-                  <Link href={p.caseStudy ? `/projects/${id}` : '/projects'} data-ph="about_project" data-ph-project={id}>
-                    <PencilUnderline seed={id}>{p.title}</PencilUnderline>
+              .map((p) => (
+                <li key={p.id} data-reveal="">
+                  <Link href={p.data.caseStudy ? `/projects/${p.id}` : '/projects'} className="dance-on-hover" data-ph="about_project" data-ph-project={p.id}>
+                    <ProjectVisual project={p} className={s.work} />
+                    <strong>
+                      <PencilUnderline seed={p.id}>{p.data.title}</PencilUnderline>
+                    </strong>
+                    <span>{p.data.tagline}</span>
                   </Link>
                 </li>
               ))}
           </ul>
-          <dl className={s.tools}>
-            {SKILLS.map((g) => (
-              <div key={g.group}>
-                <dt>{g.group}</dt>
-                <dd>{g.items.join(', ')}</dd>
-              </div>
-            ))}
-          </dl>
-          <Link href="/#path" className="arrow-link">
-            걸어온 길 보기 <span className="arrow">→</span>
-          </Link>
+          <div className={s.toolbox} data-reveal="">
+            <h3>
+              <T field="도구" />
+            </h3>
+            <dl>
+              {SKILLS.map((g) => (
+                <div key={g.group}>
+                  <dt>{g.group}</dt>
+                  <dd>{g.items.join(', ')}</dd>
+                </div>
+              ))}
+            </dl>
+            <Link href="/#path" className="arrow-link">
+              걸어온 길 보기 <span className="arrow">→</span>
+            </Link>
+          </div>
         </div>
       </section>
 
-      <Rest title={<T field="쉼 제목" />} go={<T field="쉼 단추" />}>
+      <Rest name={<T field="쉼 이름" />} title={<T field="쉼 제목" />} go={<T field="쉼 단추" />}>
         <T field="쉼 이야기" />
       </Rest>
+      <RestShelf title={<T field="쉼 책장" />} />
 
       <AlbumDoor title={<T field="사진첩 제목" />} go={<T field="사진첩 단추" />} {...getAlbum()} />
 

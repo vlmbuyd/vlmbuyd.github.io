@@ -1,0 +1,174 @@
+/* 소개 페이지의 연필 그림(Scenes.tsx) */
+.sheet {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 2.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.thin {
+  stroke-width: 2;
+  opacity: 0.75;
+}
+
+/* ── 머리 둘레를 도는 일 ── */
+.thinking {
+  position: relative;
+  isolation: isolate;
+}
+/* 아래쪽을 지날 때는 내 등 뒤로 숨습니다 */
+.thinking .orbit {
+  z-index: -1;
+}
+.ring {
+  stroke-width: 1.8;
+  stroke-dasharray: 2 13;
+  opacity: 0.7;
+}
+/* 납작하게 누른 원 안에서 돌고, 그림은 다시 펴서 바로 세웁니다 */
+.orbit {
+  --flat: 0.44;
+  position: absolute;
+  left: 7.3%;
+  width: 85.4%;
+  top: calc(39.4% - 42.7cqw);
+  aspect-ratio: 1;
+  transform: scaleY(var(--flat));
+}
+.thinking {
+  container-type: inline-size;
+  aspect-ratio: 480 / 330;
+}
+.turn {
+  position: absolute;
+  inset: 0;
+}
+.item {
+  position: absolute;
+  left: calc(50% + 50% * var(--x));
+  top: calc(50% + 50% * var(--y));
+  width: 0;
+  height: 0;
+}
+.level {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  width: 17cqw;
+  margin: -9.5cqw 0 0 -8.5cqw;
+  transform-origin: 8.5cqw 9.5cqw;
+  transform: scaleY(calc(1 / var(--flat)));
+  font: 400 clamp(19px, 5cqw, 25px)/1.2 var(--font-hand);
+  color: var(--text);
+  white-space: nowrap;
+}
+.level svg {
+  width: 13.5cqw;
+  overflow: visible;
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.level .tinted {
+  fill: color-mix(in oklab, var(--tint) 52%, var(--bg));
+}
+
+/* ── 자리를 옮기는 패널 ── */
+.page {
+  fill: color-mix(in oklab, var(--surface) 70%, var(--bg));
+}
+.lifted {
+  fill: color-mix(in oklab, var(--pencil-blue) 34%, var(--bg));
+}
+.code {
+  stroke: var(--pencil-ochre);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .turn {
+    animation: turn 44s linear infinite;
+  }
+  .level {
+    animation: level 44s linear infinite;
+  }
+  .item {
+    animation: hide 44s linear calc(var(--i) * -11s) infinite;
+  }
+  .thinking:hover :is(.turn, .level, .item) {
+    animation-play-state: paused;
+  }
+  .panel {
+    animation: panel 9s var(--ease-in-out) infinite;
+  }
+  .body {
+    animation: body 9s var(--ease-in-out) infinite;
+  }
+  :global([data-settling]) :is(.turn, .level, .item, .panel, .body) {
+    animation-play-state: paused;
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* 눌린 원 안에서 거꾸로 돌려 늘 바로 서게 합니다 */
+@keyframes level {
+  from {
+    transform: rotate(0deg) scaleY(calc(1 / var(--flat)));
+  }
+  to {
+    transform: rotate(-360deg) scaleY(calc(1 / var(--flat)));
+  }
+}
+/* 등 뒤로 지나가는 동안 옅어집니다 */
+@keyframes hide {
+  0%,
+  2.5%,
+  22.5%,
+  100% {
+    opacity: 1;
+  }
+  6%,
+  19% {
+    opacity: 0;
+  }
+}
+@keyframes panel {
+  0%,
+  30%,
+  96%,
+  100% {
+    transform: none;
+  }
+  36% {
+    transform: translate(0, -9px) rotate(-1deg);
+  }
+  46% {
+    transform: translate(-248px, -9px) rotate(1deg);
+  }
+  51%,
+  80% {
+    transform: translate(-248px, 0);
+  }
+  86% {
+    transform: translate(-248px, -9px) rotate(1deg);
+  }
+}
+@keyframes body {
+  0%,
+  36%,
+  96%,
+  100% {
+    transform: none;
+  }
+  47%,
+  86% {
+    transform: translateX(176px);
+  }
+}

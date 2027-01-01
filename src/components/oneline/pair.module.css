@@ -1,0 +1,120 @@
+/* 나와 고양이(Pair.tsx). 선 색과 굵기는 감싼 svg 에서 물려받습니다. */
+.me,
+.cat {
+  --wool: color-mix(in oklab, var(--pencil-ochre) 86%, var(--bg));
+  --night: color-mix(in oklab, var(--pencil-blue) 20%, var(--bg));
+}
+.coat {
+  fill: color-mix(in oklab, var(--pencil-blue) 34%, var(--bg));
+}
+.trousers,
+.fur {
+  fill: var(--night);
+}
+.hair {
+  fill: color-mix(in oklab, var(--bg), black 45%);
+}
+.wool {
+  fill: var(--wool);
+}
+.cup {
+  fill: color-mix(in oklab, var(--text) 34%, var(--bg));
+}
+.band,
+.tail {
+  fill: none;
+}
+.me .thin,
+.cat .thin {
+  fill: none;
+  stroke-width: 1.7;
+  opacity: 0.75;
+}
+.me .yarn {
+  fill: none;
+  stroke: var(--wool);
+}
+.wave:not(:first-child) {
+  opacity: 0;
+}
+.head {
+  transform: rotate(var(--head, 0deg));
+  transform-origin: 2px -80px;
+  transition: transform 700ms var(--ease);
+}
+.tail {
+  transform-origin: -22px -3px;
+}
+.catHead {
+  transform: rotate(var(--peer, 0deg));
+  transform-origin: 0 -54px;
+  transition: transform 500ms var(--ease);
+}
+/* 돌아본 얼굴. 눈만 반짝이고, 감으면 다시 뒷모습이 됩니다. */
+.face {
+  opacity: 0;
+  transform-origin: 0 -73px;
+  stroke: none;
+}
+.eye {
+  fill: var(--graphite);
+}
+.pupil {
+  fill: var(--bg);
+}
+.cat .nose {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 2;
+}
+.cat:hover .face {
+  animation: none;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 장면 수는 scarf.ts 의 FRAMES 와 같아야 합니다 */
+  .wave {
+    animation: wave 1560ms steps(1) calc((var(--k) - 12) * 130ms) infinite;
+  }
+  .tail {
+    animation: tail 2.6s steps(6, end) infinite alternate;
+  }
+  .face {
+    animation: look 13s 3s steps(1) infinite;
+  }
+  :global([data-settling]) :is(.wave, .tail) {
+    animation-play-state: paused;
+  }
+}
+@keyframes wave {
+  0% {
+    opacity: 1;
+  }
+  8.333%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes tail {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+@keyframes look {
+  0%,
+  11%,
+  100% {
+    opacity: 0;
+  }
+  1%,
+  6.5% {
+    opacity: 1;
+  }
+  6% {
+    opacity: 0;
+  }
+}
