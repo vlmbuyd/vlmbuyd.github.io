@@ -266,6 +266,25 @@
 .item:is(:hover, :focus-visible) .detail {
   color: var(--accent);
 }
+/* 학습 노트 전체 목록. 표지는 서재와 비슷한 크기로 두고, 남는 폭은 아래의 짧은 소개가 씁니다. */
+.notes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 60px clamp(28px, 3.6vw, 52px);
+  padding-bottom: 96px;
+}
+.notes .volume {
+  width: min(100%, 196px);
+}
+.about {
+  margin: 12px 0 0;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.7;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+  text-wrap: pretty;
+}
 .volume {
   position: relative;
   container-type: inline-size;
@@ -460,7 +479,8 @@
   }
 }
 @media (max-width: 960px) {
-  .volumes {
+  .volumes,
+  .notes {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .series {
@@ -514,6 +534,24 @@
   .volumes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 26px 6%;
+  }
+  /* 소개가 잘게 끊기지 않게, 한 줄에 한 권씩 표지 옆에 글을 둡니다. */
+  .notes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+  }
+  .notes .item {
+    display: grid;
+    grid-template-columns: 36% minmax(0, 1fr);
+    column-gap: 18px;
+    align-content: center;
+    grid-template-rows: auto 1fr;
+  }
+  .notes .volume {
+    grid-row: span 2;
+  }
+  .notes .detail {
+    margin-top: 4px;
   }
 }
 .emptyReviews {
