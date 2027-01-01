@@ -39,10 +39,7 @@
   width: fit-content;
   height: fit-content;
   margin: auto;
-  transition:
-    translate 460ms cubic-bezier(0.2, 0.8, 0.25, 1),
-    rotate 460ms cubic-bezier(0.2, 0.8, 0.25, 1),
-    opacity 240ms ease-out;
+  transition: translate 1100ms var(--ease), opacity 900ms ease-in-out;
 }
 .print img {
   display: block;
@@ -51,15 +48,13 @@
   max-width: 100%;
   max-height: 440px;
 }
-/* 읽은 사진은 왼쪽 위로 빠지고, 다음 사진은 오른쪽 아래에서 들어옵니다 */
+/* 읽은 사진은 조금 떠오르며 옅어지고, 다음 사진은 그 자리로 조용히 올라옵니다 */
 .print[data-place='past'] {
-  translate: -18% -7%;
-  rotate: -9deg;
+  translate: 0 -12px;
   opacity: 0;
 }
 .print[data-place='next'] {
-  translate: 20% 9%;
-  rotate: 10deg;
+  translate: 0 14px;
   opacity: 0;
 }
 .inline {
@@ -77,7 +72,7 @@
     width: min(64vw, 270px);
     margin: 30px 0 6px;
   }
-  .part:nth-child(even) .inline {
+  .part:is(:nth-child(2), :nth-child(6)) .inline {
     margin-left: auto;
   }
   .inline img {
