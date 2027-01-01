@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { preload } from 'react-dom';
 import clsx from 'clsx';
 import BrandIcon from '@/components/BrandIcon';
+import HandMark from '@/components/HandMark';
 import { lineBreaks } from '@/components/Lines';
 import SketchFrame from '@/components/sketch/SketchFrame';
 import { TRAITS } from '@/data/about';
@@ -36,6 +37,29 @@ export const metadata: Metadata = {
 const text = copy['/about'];
 type Field = keyof typeof text;
 const T = ({ field }: { field: Field }) => <span data-page-field={field}>{lineBreaks(text[field])}</span>;
+
+/** 만드는 이야기에 앞서 어떤 사람인지 적은 긴 글. 문단마다 한 칸이고, mark 는 손으로 긋는 말입니다. */
+const SELF: { field: Field; mark?: string; kind?: 'under' | 'circle' }[] = [
+  { field: '말 1' },
+  { field: '말 2', mark: '나만의 한 줄' },
+  { field: '말 3' },
+  { field: '말 4', mark: '저만의 언어' },
+  { field: '말 5', mark: '약한 모습', kind: 'circle' },
+  { field: '말 6' },
+];
+
+/** 글을 고쳐 그을 말이 사라지면 표시 없이 글만 보입니다. */
+function Marked({ field, mark, kind }: (typeof SELF)[number]) {
+  const at = mark ? text[field].indexOf(mark) : -1;
+  if (!mark || at < 0) return <T field={field} />;
+  return (
+    <span data-page-field={field}>
+      {lineBreaks(text[field].slice(0, at))}
+      <HandMark kind={kind} seed={mark}>{mark}</HandMark>
+      {lineBreaks(text[field].slice(at + mark.length))}
+    </span>
+  );
+}
 
 type N = keyof typeof TRAITS;
 const PROOFS: Record<N, React.ReactNode> = {
@@ -144,21 +168,36 @@ export default function AboutPage() {
       <OneScroll />
 
       <section className={clsx('wrap', s.me)} id="me" aria-labelledby="me-title">
-        <div className={s.meHead}>
-          <div data-reveal="">
+        <div className={s.self}>
+          <header data-reveal="">
             <p className={s.name}>
               <T field="나 이름" />
             </p>
             <h2 id="me-title">
-              <T field="나 제목" />
+              <T field="말 제목" />
             </h2>
-            <p className={s.essay}>
-              <T field="나 이야기" />
-            </p>
+          </header>
+          <div className={s.prose}>
+            {SELF.map((one) => (
+              <p key={one.field} data-reveal="">
+                <Marked {...one} />
+              </p>
+            ))}
           </div>
           <figure className={clsx(s.print, s.tilt)} data-reveal="">
             <img src="/photos/yean-with-camera.webp" width={768} height={1024} alt="공원 광장에서 작은 카메라를 눈에 대고 사진을 찍는 김예안" loading="lazy" decoding="async" />
           </figure>
+        </div>
+        <div className={s.meHead} data-reveal="">
+          <p className={s.name}>
+            <T field="나 시작" />
+          </p>
+          <h2>
+            <T field="나 제목" />
+          </h2>
+          <p className={s.essay}>
+            <T field="나 이야기" />
+          </p>
         </div>
         <Trait n={1} />
         <Trait n={4} />
