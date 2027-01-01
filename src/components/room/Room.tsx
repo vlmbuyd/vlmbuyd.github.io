@@ -1,6 +1,7 @@
 'use client';
 /**
- * 첫 화면의 침대 위. 뒤의 캔버스에는 상황마다 그려지는 배경(scenery.ts)이, 앞의 캔버스에는 나와 고양이(home.ts)가 있습니다.
+ * 침대 위의 나와 고양이. 소개 페이지의 쉬어 갈 때(Rest.tsx)에서 쓰고, 화면 가까이 왔을 때 비로소 그림을 받아 움직입니다.
+ * 뒤의 캔버스에는 상황마다 그려지는 배경(scenery.ts)이, 앞의 캔버스에는 나와 고양이(home.ts)가 있습니다.
  * - 마우스를 옮기면 내가 눈으로 좇고, 배경이 조금 움직여 깊이가 생깁니다.
  * - 나를 누르면 손을 흔들고, 고양이를 누르면 다가와 쓰다듬을 받고, 뒤의 배경을 누르면 다음 상황으로 넘어갑니다.
  * 처음에는 멈춘 그림이 보이고, 첫 장이 그려지면 같은 자리에서 이어 움직입니다. 움직임 줄이기 설정이면 멈춘 그림으로 둡니다.
@@ -12,7 +13,7 @@ import { play } from '@/app/about/puppet/run';
 import { sheetUrl, versionOf } from '@/app/about/puppet/sheets';
 import { track } from '@/scripts/analytics';
 import props from './atlas.json';
-import { Home } from './home';
+import { Home, REST } from './home';
 import { Scenery } from './scenery';
 import s from './room.module.css';
 
@@ -27,14 +28,21 @@ export default function Room() {
   const [hi, spot] = [useRef<HTMLButtonElement>(null), useRef<HTMLButtonElement>(null)];
   const home = useRef<Home | null>(null);
   const [live, setLive] = useState(false);
+  const [close, setNear] = useState(false);
+
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && (setNear(true), io.disconnect()), { rootMargin: '700px' });
+    if (room.current) io.observe(room.current);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     const [box, far, near] = [stage.current, rear.current, front.current];
-    if (!box || !far || !near || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!close || !box || !far || !near || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const scenery = new Scenery();
-    const show = (home.current = new Home(scenery));
-    // /?act=guitar 처럼 열면 그 몸짓부터 봅니다. 개발할 때와 README 그림을 찍을 때(scripts/readme-shots.mjs) 씁니다.
-    const act = new URLSearchParams(location.search).get('act');
+    const show = (home.current = new Home(scenery, REST));
+    // /about/?room=guitar 처럼 열면 그 몸짓부터 봅니다. 개발할 때와 멈춘 그림을 뽑을 때(scripts/ink/stills.mjs) 씁니다.
+    const act = new URLSearchParams(location.search).get('room');
     if (act) show.cue(act);
     let dead = false;
     let ready = false;
@@ -101,7 +109,7 @@ export default function Room() {
       far.removeEventListener('webglcontextlost', lost);
       window.removeEventListener('pointermove', move);
     };
-  }, [front, rear, hi, spot]);
+  }, [close, front, rear, hi, spot]);
 
   const touch = (what: string, run: () => void) => () => {
     run();
@@ -118,8 +126,9 @@ export default function Room() {
             data-img="done"
             width={W * 4}
             height={H * 4}
-            fetchPriority="high"
-            alt="침대에 앉아 노트북으로 코딩하는 사람과 곁에 앉은 검은 고양이 그림. 노란 목도리를 둘렀고, 뒤에는 연필로 그린 창문 너머로 불 켜진 밤 동네가 보입니다."
+            loading="lazy"
+            decoding="async"
+            alt="침대에 앉아 무릎에 책을 펼친 사람과 곁의 검은 고양이 그림. 노란 목도리를 둘렀고, 뒤에는 연필로 그린 책장이 있습니다."
           />
         )}
         <button type="button" className={s.scene} aria-label="다음 장면 보기" onClick={touch('scene', () => home.current?.skip())} />

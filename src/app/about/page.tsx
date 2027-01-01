@@ -21,6 +21,7 @@ import NightClosing from './NightClosing';
 import OneScroll from './OneScroll';
 import Story from './Story';
 import PencilUnderline from '@/components/PencilUnderline';
+import Rest from '@/components/room/Rest';
 import Torn, { seeded, tornClip } from './Torn';
 import s from './about.module.css';
 
@@ -252,6 +253,10 @@ export default function AboutPage() {
           </Link>
         </div>
       </section>
+
+      <Rest title={<T field="쉼 제목" />} go={<T field="쉼 단추" />}>
+        <T field="쉼 이야기" />
+      </Rest>
 
       <AlbumDoor title={<T field="사진첩 제목" />} go={<T field="사진첩 단추" />} {...getAlbum()} />
 
