@@ -46,7 +46,7 @@ const SELF: { field: Field; mark?: string; kind?: 'under' | 'circle'; photo?: Sh
   { field: '말 3' },
   { field: '말 4', photo: { src: '/photos/yean-sheep.webp', width: 768, height: 1024, alt: '양 우리 앞에 쪼그려 앉아 양과 눈을 맞추는 김예안' } },
   { field: '말 5', mark: '약한 모습', kind: 'circle' },
-  { field: '말 6', photo: { src: '/photos/yean-lanterns.webp', width: 768, height: 1024, alt: '붉고 흰 등이 줄지어 걸린 회랑에 가방을 메고 선 김예안' } },
+  { field: '말 6' },
 ];
 
 /** 글을 고쳐 그을 말이 사라지면 표시 없이 글만 보입니다. */
