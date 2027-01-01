@@ -350,28 +350,6 @@
   color: var(--text-2);
   text-wrap: balance;
 }
-/* 쪽지 스물다섯 장 */
-.notes {
-  display: block;
-  width: min(100%, 400px);
-  margin-inline: auto;
-  overflow: visible;
-  fill: none;
-  stroke: var(--text-3);
-  stroke-width: 1.8;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-.notes g:not(.theirs),
-.notes .theirs path:last-child {
-  filter: url(#pencil);
-}
-.notes .theirs {
-  stroke: var(--ink);
-}
-.notes .theirs path:first-child {
-  fill: var(--pencil-ochre);
-}
 .shot {
   overflow: hidden;
   border-radius: 12px;
@@ -382,13 +360,12 @@
   width: 100%;
   height: auto;
 }
-.note strong {
-  display: block;
-  font-weight: 400;
-  color: var(--accent);
-}
 .tilt {
   rotate: 2deg;
+}
+.proof .print {
+  width: min(100%, 390px);
+  margin-inline: auto;
 }
 .phones {
   display: flex;
@@ -411,32 +388,6 @@
   margin: 34px 0 0 -4%;
   rotate: 4deg;
 }
-/* 나란히 놓는 둘 */
-.pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 9%;
-}
-.pair .trait {
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  align-items: start;
-}
-.pair .trait .proof {
-  order: -1;
-  display: grid;
-  align-content: end;
-  justify-items: center;
-  width: 100%;
-  max-width: 380px;
-  min-height: 330px;
-}
-.pair .trait h3 {
-  font-size: clamp(27px, 2.7vw, 37px);
-}
-.pair .notes {
-  width: 100%;
-}
 /* ── 이 밖에 만든 것과 도구 ── */
 .more {
   margin-top: clamp(96px, 11vw, 150px);
@@ -448,11 +399,18 @@
 }
 .works {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: clamp(30px, 3.4vw, 46px) clamp(18px, 2vw, 28px);
   margin: clamp(26px, 3vw, 40px) 0 0;
   padding: 0;
   list-style: none;
+}
+/* 일곱 장이라 첫 줄은 세 장, 다음 줄은 네 장으로 놓아 빈칸을 남기지 않습니다 */
+.works li {
+  grid-column: span 3;
+}
+.works li:nth-child(-n + 3) {
+  grid-column: span 4;
 }
 .works a {
   display: block;
@@ -517,13 +475,18 @@
     margin-inline: auto;
   }
   .meHead,
-  .pair,
   .trait,
   .trait:nth-of-type(even) {
     grid-template-columns: minmax(0, 1fr);
   }
   .works {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .works li:nth-child(n) {
+    grid-column: span 1;
+  }
+  .works li:first-child {
+    grid-column: span 2;
   }
   .toolbox dl {
     grid-template-columns: minmax(0, 1fr);
@@ -534,9 +497,5 @@
   }
   .trait:nth-of-type(even) .proof {
     order: 0;
-  }
-  .pair .trait .proof {
-    order: 1;
-    min-height: 0;
   }
 }
