@@ -1,6 +1,6 @@
 /**
  * 언덕에 나란히 앉은 나와 고양이의 뒷모습. 맨 끝 밤 언덕(NightClosing)의 두 뒷모습을 같은 연필 선으로 옮겼습니다.
- * 앉은 바닥의 가운데가 (0, 0)이고 위가 -y 입니다. 첫 화면과 소개 페이지가 함께 씁니다. 움직임은 pair.module.css 에 있습니다.
+ * 앉은 바닥의 가운데가 (0, 0)이고 위가 -y 입니다. 소개 페이지의 연필 그림(Scenes.tsx)이 씁니다. 움직임은 pair.module.css 에 있습니다.
  */
 import { vars } from '@/lib/css';
 import { WAVE } from './scarf';
