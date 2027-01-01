@@ -6,7 +6,7 @@
  * - 색연필로 칠한 구절은 첫 묶음과 다음 묶음 사이에 쉬어 가는 띠로 둡니다. 책 옆에 끼우지 않으므로 책이 몇 권이든 자리가 밀리지 않습니다.
  */
 import Link from 'next/link';
-import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { vars } from '@/lib/css';
 import { circlePath, underlinePath } from '@/lib/handmark';
 import type { Book } from '@/lib/books';
@@ -119,37 +119,36 @@ export default function AllBooks({ volumes, insights, passages, intro, art }: Pr
         <p className="sr-only" aria-live="polite">{order.size}권을 보고 있습니다.</p>
 
         <div key={by + pick}>
-          {shown.map(({ name, note, list }, at) => (
-            <Fragment key={name}>
-              <section className={s.year}>
-                <svg viewBox="0 0 1000 6" preserveAspectRatio="none" aria-hidden="true">
-                  <path d="M0 3.4Q220 1.8 480 3.2T1000 2.6" />
-                </svg>
-                <header data-by={by}>
-                  <h3>{name}</h3>
-                  <span>{list.length}권</span>
-                  {note && <small>{note}</small>}
-                </header>
-                <ul>
-                  {list.map((v) => (
-                    <li key={v.id}>
-                      <Link className={lib.item} href={v.href} aria-label={`${v.title}, ${statusLabel(v.status)}, ${v.when}`} data-ph="book_open" style={vars({ '--order': Math.min(order.get(v.id)!, 12) })}>
-                        {v.cover}
-                        <div className={lib.detail}>
-                          <span className={s.when}>
-                            {v.when}
-                            {v.status === 'finished' && <DoneMark />}
-                          </span>
-                        </div>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-              {at === 0 && <Passages passages={passages} />}
-            </Fragment>
+          {shown.map(({ name, note, list }) => (
+            <section key={name} className={s.year}>
+              <svg viewBox="0 0 1000 6" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 3.4Q220 1.8 480 3.2T1000 2.6" />
+              </svg>
+              <header data-by={by}>
+                <h3>{name}</h3>
+                <span>{list.length}권</span>
+                {note && <small>{note}</small>}
+              </header>
+              <ul>
+                {list.map((v) => (
+                  <li key={v.id}>
+                    <Link className={lib.item} href={v.href} aria-label={`${v.title}, ${statusLabel(v.status)}, ${v.when}`} data-ph="book_open" style={vars({ '--order': Math.min(order.get(v.id)!, 12) })}>
+                      {v.cover}
+                      <div className={lib.detail}>
+                        <span className={s.when}>
+                          {v.when}
+                          {v.status === 'finished' && <DoneMark />}
+                        </span>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
         </div>
+        {/* 모든 책에서 나온 말이라 어느 해에도 넣지 않고, 책장이 끝난 자리에 둡니다. */}
+        <Passages passages={passages} />
       </div>
     </div>
   );

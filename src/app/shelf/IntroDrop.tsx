@@ -5,11 +5,13 @@
  *   한 번 더 당기거나 밀어 올리면 종이가 줄 위로 도로 감기고, 고리가 뒤따라 올라와 통통 튑니다.
  * - 종이(y)와 고리(ring)는 무게가 다른 용수철 두 개입니다. 둘 사이가 벌어진 만큼 끈이 늘어나 보입니다.
  *   움직임 도중에 다시 당겨도 지금 자리와 빠르기에서 그대로 이어집니다.
+ * - 글로 안내하지 않습니다. 아직 당겨 보지 않았으면 고리가 이따금 톡톡 내려앉고, 그 아래에 화살표가 그려집니다.
  * - 종이에 가려질 아래 내용은 종이가 닿는 순간부터 함께 밀려 내려갑니다. 자리는 처음에 한 번만 잡고 그 뒤로는 transform 만 움직입니다.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import SketchFrame from '@/components/sketch/SketchFrame';
 import Sitter from '@/components/Sitter';
+import Nudge from './Nudge';
 import s from './reading.module.css';
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -21,6 +23,7 @@ const cordPath = (len: number, sway: number) =>
 
 export default function IntroDrop({ children, push }: { children: ReactNode; push: () => (HTMLElement | null)[] }) {
   const [open, setOpen] = useState(false);
+  const [used, setUsed] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const roll = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
@@ -119,6 +122,7 @@ export default function IntroDrop({ children, push }: { children: ReactNode; pus
     makeRoom();
     m.open = to;
     setOpen(to);
+    setUsed(true);
     if (calm()) {
       m.y = m.ring = to ? m.height : 0;
       draw(true);
@@ -163,6 +167,27 @@ export default function IntroDrop({ children, push }: { children: ReactNode; pus
     draw(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // 톡, 톡. 끈 끝을 누가 살짝 당겼다 놓은 것처럼 두 번 흔듭니다.
+  useEffect(() => {
+    if (used || calm()) return;
+    const tap = () => {
+      if (m.grab || m.open || document.hidden || !cord.current?.offsetParent) return;
+      m.vr += 250;
+      run();
+    };
+    const waits: number[] = [];
+    const twice = () => {
+      tap();
+      waits.push(window.setTimeout(tap, 420));
+    };
+    waits.push(window.setTimeout(twice, 1400));
+    const every = setInterval(twice, 6000);
+    return () => {
+      clearInterval(every);
+      waits.forEach(clearTimeout);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [used]);
   useEffect(() => {
     if (!open) return;
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && toggle(false);
@@ -208,6 +233,7 @@ export default function IntroDrop({ children, push }: { children: ReactNode; pus
           type="button"
           ref={cord}
           className={s.cord}
+          aria-label={open ? '머리말 접기' : '머리말 당겨 보기'}
           aria-expanded={open}
           aria-controls="shelf-intro"
           onPointerDown={down}
@@ -230,7 +256,7 @@ export default function IntroDrop({ children, push }: { children: ReactNode; pus
                 <path className={s.ring} d="M20 3Q31 4 31 15Q30.6 26 20 26Q9 25.6 9 14.6Q9.6 3.6 20.6 3.2Z" />
                 <path d="M16.4 1Q20 -1.6 23.8 1.2" />
               </svg>
-              <span>{open ? '당겨서 접기' : '머리말 당겨 보기'}</span>
+              {!used && <Nudge to="down" className={s.down} />}
             </span>
           </span>
         </button>

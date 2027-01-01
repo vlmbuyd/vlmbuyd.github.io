@@ -30,8 +30,10 @@
   .grid[data-few] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  /* 칸은 넓어도 사진은 다른 칸의 표지, 사진과 어울리는 크기로 줄여 놓습니다. */
   .grid[data-few] > li:nth-child(n) {
     --lane: 0px;
+    width: calc(var(--w, 100) * 0.8%);
   }
   .grid[data-few] > li:nth-child(even) {
     --lane: 52px;
