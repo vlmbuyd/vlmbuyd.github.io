@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readAt, readWhen, toStatus } from '../src/lib/bookStatus.ts';
+import { groupBooks } from '../src/lib/bookGroups.ts';
 import { josa } from '../src/lib/josa.ts';
 import { shadeAnchors, shadedPassages } from '../src/lib/passages.ts';
 import { readingInsights } from '../src/lib/reading.ts';
@@ -70,4 +71,11 @@ test('책의 상태와 때', () => {
 test('두드러지는 작가나 갈래가 없으면 적지 않는다', () => {
   assert.deepEqual(readingInsights([book('갑'), book('을')]), []);
   assert.deepEqual(readingInsights([]), []);
+});
+
+test('책장은 해마다 나누거나, 많은 갈래부터 나누고 한 권뿐인 갈래는 그 밖에로 모은다', () => {
+  const shelf = [['2026', '소설'], ['2026', '에세이'], ['2025', '철학'], ['2024', '에세이'], ['2024']].map(([year, kind]) => ({ year, kind }));
+  const sum = (groups) => groups.map((g) => [g.name, g.list.length, g.note]);
+  assert.deepEqual(sum(groupBooks(shelf, 'year')), [['2026', 2, undefined], ['2025', 1, undefined], ['2024', 2, undefined]]);
+  assert.deepEqual(sum(groupBooks(shelf, 'kind')), [['에세이', 2, undefined], ['그 밖에', 3, '소설, 철학']]);
 });

@@ -23,9 +23,9 @@
 /* 장면 자리 */
 .scene {
   position: absolute;
-  top: 12%;
+  top: var(--scene-top, 12%);
   right: 5%;
-  width: clamp(180px, 20vw, 280px);
+  width: var(--scene-w, clamp(180px, 20vw, 280px));
   opacity: 0.34;
   transition: opacity var(--t-slow) var(--ease);
 }

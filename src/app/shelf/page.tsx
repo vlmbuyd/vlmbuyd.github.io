@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import clsx from 'clsx';
 import Doodle from '@/components/Doodle';
+import CosmosBackdrop from '@/components/CosmosBackdrop';
 import FilmNight from '@/components/FilmNight';
 import BookCover from '@/components/BookCover';
 import { getBooks, type Book } from '@/lib/books';
@@ -16,35 +17,21 @@ import { vars } from '@/lib/css';
 import Shelves from './Shelves';
 import AllBooks, { type Volume as ShelfVolume } from './AllBooks';
 import HangingSpider from './HangingSpider';
-import IntroNote from './IntroNote';
-import ShelfIntro from './ShelfIntro';
+import IntroPeek from './IntroPeek';
+import RubberVisit from './RubberVisit';
+import ShelfHead from './ShelfHead';
 import SisyphusArt from './SisyphusArt';
-import ReadingBook, { TurnButton } from './ReadingBook';
 import type { Passage } from './Passages';
-import { DoneKey, DoneMark } from './DoneMark';
-import JournalRail, { type RailEntry } from './JournalRail';
 import ReviewCards from './ReviewCards';
 import Volume from './Volume';
-import { journalEntry } from './entries';
 import SeriesPreview from './SeriesPreview';
+import head from './head.module.css';
 import s from './library.module.css';
 
 export const metadata: Metadata = {
   title: '서재',
   description: '주제를 정해 공부한 노트와 여러 편에 나눠 쓴 시리즈, 서평과 감상평, 지나온 날의 기록을 모았습니다.',
 };
-
-function bookEntry(b: Book): RailEntry {
-  return {
-    id: b.id,
-    href: `/shelf/books/${b.id}`,
-    title: b.title,
-    excerpt: b.line,
-    meta: [b.author, readWhen(b), b.quoteCount ? '밑줄 ' + b.quoteCount + '곳' : ''].filter(Boolean),
-    mark: b.status === 'finished' ? <><DoneMark /><span className="sr-only">완독</span></> : undefined,
-    picture: <BookCover id={b.id} title={b.coverTitle} author={b.author} color={b.color} />,
-  };
-}
 
 export default function ShelfPage() {
   const series = getSeries();
@@ -59,6 +46,10 @@ export default function ShelfPage() {
 
   const dev = (
     <>
+      <ShelfHead what="Things" className={head.dev}>
+        <p data-page-field="소개">{lineBreaks(copy['/shelf']['소개'])}</p>
+        <CosmosBackdrop scene="shelf" />
+      </ShelfHead>
       <div className={s.shelfHead}>
         <h2>
           학습 노트 <small>{study.length}권</small>
@@ -96,43 +87,25 @@ export default function ShelfPage() {
     </>
   );
 
-  const rails = new Map(books.map((b) => [b.id, bookEntry(b)]));
-  const byTime = [...books].sort((a, b) => readAt(b).localeCompare(readAt(a)));
-  const introLines = (
-    <>
-      <p data-page-field="서평과 감상평 1">{lineBreaks(copy['/shelf']['서평과 감상평 1'])}</p>
-      <p data-page-field="서평과 감상평 2">{lineBreaks(copy['/shelf']['서평과 감상평 2'])}</p>
-      <p data-page-field="서평과 감상평 3">{lineBreaks(copy['/shelf']['서평과 감상평 3'])}</p>
-      <p data-page-field="서평과 감상평 4">{lineBreaks(copy['/shelf']['서평과 감상평 4'])}</p>
-    </>
-  );
-  // 서평 곁에는 돌을 밀어 올리는 시지프스, 감상평 곁에는 뒤돌아 앉아 영화를 보는 사람. 자유의 날개 문장과 나뭇잎 머리띠는 감상평 제목 곁에 작은 스티커로 붙입니다.
-  // 카드 칸이 아니라 제목 줄에 두어, 감상평이 몇 편이 되어도 자리가 바뀌지 않습니다.
-  // 감상평 탭의 스파이더맨(HangingSpider)은 이 그림들을 피해 빈자리에만 매달립니다.
-  const recordsIntro = (
-    <IntroNote label="서평 소개" seed="records" doing="read" art={<SisyphusArt />}>
-      {introLines}
-    </IntroNote>
-  );
-  const introAgain = [1, 2, 3, 4].map((n) => <p key={n}>{lineBreaks(copy['/shelf'][`서평과 감상평 ${n}` as '서평과 감상평 1'])}</p>);
-  const stickers = (
-    <span className={s.artPair} aria-hidden="true">
+  // 머리말은 서평의 끈(IntroDrop)과 감상평의 관람권(IntroPeek)에 같은 글로 담습니다.
+  const intro = ([1, 2, 3, 4] as const).map((n) => (
+    <p key={n} data-page-field={`서평과 감상평 ${n}`}>{lineBreaks(copy['/shelf'][`서평과 감상평 ${n}`])}</p>
+  ));
+  const filmArt = (
+    <span className={head.film}>
       {/* 보내 준 문장 그림과 머리띠 사진의 윤곽을 따라 블로그 낙서 결(분필 같은 연필 선, 거친 칠)로 다시 그린 그림.
           활동, 프로젝트 머리 그림처럼 늘 천천히 떠다니며 선이 꿈틀거리고, 마우스를 올리면 더 살아납니다. */}
-      <img className={s.band} src="/photos/review-headband.webp" alt="" width={520} height={188} loading="lazy" decoding="async" />
-      <img className={s.emblem} src="/photos/review-wings.webp" alt="" width={260} height={334} loading="lazy" decoding="async" />
+      <span className={s.artPair} aria-hidden="true">
+        <img className={s.band} src="/photos/review-headband.webp" alt="" width={520} height={188} loading="lazy" decoding="async" />
+        <img className={s.emblem} src="/photos/review-wings.webp" alt="" width={260} height={334} loading="lazy" decoding="async" />
+      </span>
+      <FilmNight />
     </span>
   );
 
-  const reviewsIntro = (
-    <IntroNote label="감상평 소개" seed="reviews" scene={<FilmNight />} artInside art={stickers}>
-      {introLines}
-    </IntroNote>
-  );
-
-  // 전체 보기: 다 읽은 책은 다 읽은 때, 아닌 책은 펼친 때로 늦은 것부터 꽂습니다. 책 감상 글도 한 권으로 함께 꽂습니다.
+  // 책장: 다 읽은 책은 다 읽은 때, 아닌 책은 펼친 때로 늦은 것부터 꽂습니다. 책 감상 글도 한 권으로 함께 꽂습니다.
   const volumes: ShelfVolume[] = [
-    ...books.map((b) => ({ at: readAt(b), id: b.id, href: `/shelf/books/${b.id}`, title: b.title, status: b.status, year: readAt(b).slice(0, 4), when: readWhen(b), cover: rails.get(b.id)!.picture })),
+    ...books.map((b) => ({ at: readAt(b), id: b.id, href: `/shelf/books/${b.id}`, title: b.title, status: b.status, year: readAt(b).slice(0, 4), when: readWhen(b), kind: b.categories[0], cover: <BookCover id={b.id} title={b.coverTitle} author={b.author} color={b.color} /> })),
     ...bookReviews.map((p) => {
       const day = p.data.date.toISOString().slice(0, 10);
       const title = p.data.review!.title;
@@ -152,33 +125,27 @@ export default function ShelfPage() {
   ];
   const insights = readingInsights(books);
 
-  const front = (
-    <>
-      {recordsIntro}
-      <div className={s.bookHeading}>
-        <h2>독서 기록</h2>
-        <TurnButton />
-        <DoneKey />
-      </div>
-      <JournalRail kind="book" noun="책" track="book_open" entries={byTime.map((b) => rails.get(b.id)!)} />
-      {bookReviews.length > 0 && <JournalRail noun="서평" entries={bookReviews.map(journalEntry)} />}
-    </>
+  const records = (
+    <AllBooks
+      volumes={volumes}
+      insights={insights}
+      passages={passages}
+      intro={intro}
+      art={<span className="dance-on-hover" data-draw="" data-reveal="" aria-hidden="true"><SisyphusArt /></span>}
+    />
   );
-  const records = <ReadingBook front={front} all={<AllBooks volumes={volumes} insights={insights} passages={passages} intro={introAgain} />} />;
 
   const reviewsPanel = (
     <>
       <HangingSpider />
-      {reviewsIntro}
+      <IntroPeek kind="ticket" label="감상평 소개" what="Scenes" lead={intro[0]} art={filmArt}>
+        {intro.slice(1)}
+      </IntroPeek>
+      <h2 className="sr-only">감상평 {screenReviews.length}편</h2>
       {screenReviews.length ? (
-        <>
-          <div className={clsx(s.shelfHead, s.reviewHead)}>
-            <h2>
-              감상평 <small>{screenReviews.length}편</small>
-            </h2>
-          </div>
+        <RubberVisit>
           <ReviewCards posts={[...screenReviews].sort((a, b) => b.data.date.getTime() - a.data.date.getTime())} />
-        </>
+        </RubberVisit>
       ) : (
         <div className={s.emptyReviews}>
           <Doodle name="clapper" ink="var(--text)" paper="var(--surface-2)" />
@@ -189,10 +156,7 @@ export default function ShelfPage() {
   );
 
   return (
-    <div className="wrap">
-      <ShelfIntro editable />
-      <Shelves dev={dev} records={records} reviews={reviewsPanel} />
-    </div>
+    <Shelves dev={dev} records={records} reviews={reviewsPanel} />
   );
 }
 

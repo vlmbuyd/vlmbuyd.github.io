@@ -1,7 +1,4 @@
 /* 서재에서 연도별로 고르는 일기장 */
-.archive {
-  padding-bottom: var(--space-8);
-}
 /* 접힌 해는 사진을 채워 자르고, 펼친 해는 흐린 사진 위에 사진 전체를 비율 그대로 올립니다. */
 .yearPhoto {
   position: absolute;
@@ -1238,9 +1235,6 @@
   }
 }
 @media (max-width: 560px) {
-  .archive .intro {
-    margin-block: var(--space-5);
-  }
   .yearStart {
     position: relative;
     display: block;

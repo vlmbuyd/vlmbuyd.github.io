@@ -1,94 +1,19 @@
-/* 서평 탭의 두 쪽: 첫 쪽에서 넘기는 단추와 전체 보기. 넘어가는 종이는 pageTurn.module.css 에 있습니다. */
-.book {
-  position: relative;
-}
-/* ── 넘기는 단추 ── */
-.turn {
-  --sketch-fill: var(--surface);
-  --sketch-ink: var(--text-3);
-  --sketch-width: 1.6;
-  position: relative;
-  isolation: isolate;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 42px;
-  margin-right: auto;
-  margin-left: 10px;
-  padding: 0 14px 1px 18px;
-  color: var(--text);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  transition:
-    transform var(--t-base) var(--spring),
-    color 200ms;
-}
-.turnFrame {
-  z-index: -1;
-}
-.turn:is(:hover, :focus-visible) {
-  color: var(--accent);
-}
-.turn:active {
-  transform: translateY(2px) rotate(-0.6deg);
-}
-.turn > svg:last-child,
-.back svg {
-  overflow: visible;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: url(#pencil);
-}
-.turn > svg:last-child {
-  width: 28px;
-  stroke: var(--accent);
-}
-.leaf {
-  fill: var(--surface);
-  transform-origin: 15px 13px;
-  transition: transform var(--t-slow) var(--ease);
-}
-.turn:is(:hover, :focus-visible) .leaf {
-  transform: scaleX(-1);
-}
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  color: var(--text-2);
-  font-size: 14px;
-  font-weight: 550;
-}
-.back svg {
-  width: 26px;
-  transition: transform var(--t-base) var(--spring);
-}
-.back:is(:hover, :focus-visible) {
-  color: var(--accent);
-}
-.back:is(:hover, :focus-visible) svg {
-  transform: translateX(-5px);
-}
-
-/* ── 전체 보기 ── */
+/* 서평 칸. 머리에는 기록에서 읽어 낸 문장, 오른쪽 위에는 머리말을 꺼내는 끈을 둡니다. */
 .all {
   position: relative;
-  padding-top: 26px;
 }
-.insights {
-  margin-top: 26px;
+/* 끈이 매달린 만큼 오른쪽을 비웁니다. */
+.bookHead {
+  padding-right: 118px;
 }
-.insights p {
-  margin: 0;
-  color: var(--text-2);
-  font-size: 19px;
-  line-height: 2.15;
-  letter-spacing: -0.02em;
+.bookHead .insights {
+  max-width: 25em;
+  text-wrap: pretty;
+  font-size: 16.5px;
+  line-height: 1.95;
+}
+.insights > span {
+  display: inline;
 }
 .insights strong {
   position: relative;
@@ -102,34 +27,24 @@
 /* 글 목록의 묶음 표지와 같은 마른 붓자국을 힘주는 말 밑에만 옅게 묻힙니다. */
 .insights .dab {
   --bleed: 6px;
-  inset: calc(34% - var(--bleed)) calc(-9px - var(--bleed)) calc(16% - var(--bleed)) calc(-8px - var(--bleed));
+  inset: calc(34% - var(--bleed)) calc(-7px - var(--bleed)) calc(16% - var(--bleed)) calc(-6px - var(--bleed));
   animation-delay: calc(200ms + var(--turn) * 150ms);
 }
 .dab > svg {
   opacity: 0.42;
 }
-.trail {
-  display: block;
-  width: 420px;
-  max-width: 100%;
-  margin-top: 14px;
-  overflow: visible;
-  fill: none;
-  stroke: var(--text-2);
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: url(#pencil);
-}
-.dots {
-  stroke: var(--text-3);
-  stroke-dasharray: 5 8;
-}
 
 /* ── 칠한 구절 ── */
 .passages {
   position: relative;
-  margin-top: 46px;
+}
+/* 첫 줄의 책이 적으면 구절이 그 옆 빈자리에 서고, 많으면 아래 한 줄을 다 씁니다. */
+.aside {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.aside:empty {
+  display: none;
 }
 .deck {
   display: grid;
@@ -145,7 +60,7 @@
   margin: 0;
   padding-left: 10px;
   color: var(--text);
-  font: 700 clamp(18px, 1.9vw, 24px) / 1.95 var(--font-serif);
+  font: 700 clamp(16px, 1.35vw, 18.5px) / 1.9 var(--font-serif);
   letter-spacing: -0.02em;
   word-break: keep-all;
   text-wrap: pretty;
@@ -239,13 +154,51 @@
 /* ── 고르기와 책장 ── */
 .shelfTop {
   position: relative;
-  margin-top: 34px;
+  margin-top: 22px;
   padding-bottom: 5px;
-  text-align: right;
 }
-/* 칠한 구절이 없으면 날아가는 책 그림과 완독 표시의 뜻이 한 줄에 놓입니다. */
-.shelfTop:first-child {
-  margin-top: -30px;
+/* 연도별, 갈래별. 고른 쪽에 연필 밑줄을 긋습니다. */
+.ways,
+.ways > div {
+  display: flex;
+  align-items: center;
+}
+.ways {
+  justify-content: space-between;
+}
+.ways > div {
+  gap: 20px;
+}
+.ways button {
+  position: relative;
+  min-height: 40px;
+  color: var(--text-3);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  transition: color 200ms;
+}
+.ways button:is([aria-pressed='true'], :hover, :focus-visible) {
+  color: var(--text);
+}
+.ways button svg {
+  position: absolute;
+  bottom: 1px;
+  left: -2px;
+  width: calc(100% + 4px);
+  height: 9px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--pencil-ochre);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1 1.2;
+  stroke-dashoffset: 1.1;
+  filter: url(#pencil);
+  transition: stroke-dashoffset 460ms var(--ease);
+}
+.ways button[aria-pressed='true'] svg {
+  stroke-dashoffset: 0;
 }
 .board {
   position: absolute;
@@ -268,7 +221,10 @@
 /* 줄 위에 새긴 눈금. 해마다 긴 눈금 하나, 사이에 짧은 눈금 셋. 눈금자는 책장 폭을 모두 씁니다. */
 .ruler {
   display: flex;
-  margin-top: 14px;
+  margin-top: 4px;
+}
+.ruler[data-by='kind'] button {
+  font-family: var(--font-sans);
 }
 .ruler button {
   --tick: color-mix(in srgb, var(--text-2) 70%, transparent);
@@ -331,9 +287,9 @@
 .year {
   position: relative;
   display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
-  gap: 0 clamp(20px, 3vw, 44px);
-  padding: 40px 0 58px;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 0 clamp(20px, 2.4vw, 34px);
+  padding: 30px 0 46px;
 }
 .year > svg {
   position: absolute;
@@ -353,7 +309,7 @@
 }
 .year h3 {
   margin: 0;
-  font: 400 clamp(44px, 4.6vw, 62px) / 1 var(--font-serif);
+  font: 400 clamp(38px, 3.6vw, 48px) / 1 var(--font-serif);
   letter-spacing: -0.02em;
 }
 .year header span {
@@ -361,6 +317,18 @@
   margin-top: 12px;
   color: var(--text-3);
   font: 400 13px/1 var(--font-mono);
+}
+/* 갈래 이름은 한글이라 숫자보다 작게 둡니다. */
+.year header[data-by='kind'] h3 {
+  font: 600 23px/1.3 var(--font-serif);
+  letter-spacing: -0.04em;
+}
+.year header small {
+  display: block;
+  margin-top: 8px;
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.5;
 }
 .year ul {
   display: grid;
@@ -377,7 +345,7 @@
   z-index: 2;
   top: 0;
   right: 0;
-  width: 590px;
+  width: 480px;
   height: 0;
   /* 탭 아래 연필 줄 위로는 보이지 않게 잘라, 종이가 줄 뒤에서 나오는 것처럼 보입니다. */
   clip-path: inset(0 -60px -3000px);
@@ -514,26 +482,23 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .leaf,
   .scribble,
-  .ruler svg,
-  .turn {
+  .ruler svg {
     transition: none;
   }
 }
 
-/* 종이가 문장 옆에 나란히 내려올 만큼 넓은 화면. 책 이름이 길어도 종이에 가려지지 않게 폭을 남깁니다. */
-@media (min-width: 1200px) {
-  .insights {
-    max-width: calc(100% - 606px);
-  }
-}
-@media (max-width: 1199px) {
-  .blind {
-    width: 100%;
+@media (min-width: 1100px) {
+  .beside {
+    grid-column: span 3;
+    align-self: center;
+    padding-left: 8px;
   }
 }
 @media (max-width: 1023px) {
+  .blind {
+    width: 100%;
+  }
   .year {
     grid-template-columns: minmax(0, 1fr);
     gap: 22px;
@@ -547,17 +512,30 @@
   }
 }
 @media (max-width: 720px) {
-  .all {
-    padding-top: 18px;
+  .bookHead {
+    padding-right: 0;
   }
-  .insights p {
-    font-size: 16px;
+  .bookHead h1 {
+    padding-right: 76px;
+  }
+  .bookHead > :last-child {
+    display: none;
+  }
+  .bookHead .insights {
+    font-size: 15px;
     line-height: 1.9;
   }
+  /* 글이 끈과 겹치지 않고 그 옆으로 돌아 흐릅니다. */
+  .bookHead .insights::before {
+    content: '';
+    float: right;
+    width: 98px;
+    height: 46px;
+  }
   .cord {
-    --cord: 48;
+    --cord: 36;
     right: 0;
-    height: 112px;
+    height: 100px;
     font-size: 12px;
   }
   .sheetBody {
@@ -566,21 +544,12 @@
   .reader {
     display: none;
   }
-  .passages {
-    margin-top: 36px;
-  }
-  .shelfTop.shelfTop {
-    margin-top: 14px;
-  }
   .ruler button {
     font-size: 13px;
   }
   .ruler svg {
     left: calc(50% - 25px);
     width: 50px;
-  }
-  .turn {
-    margin-left: 0;
   }
   .year ul {
     grid-template-columns: repeat(3, minmax(0, 1fr));

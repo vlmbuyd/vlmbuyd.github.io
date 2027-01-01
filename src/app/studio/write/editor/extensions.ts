@@ -103,7 +103,7 @@ const HandBracket = Mark.create({
   },
 });
 
-/** {{이렇게}} 쓰면 글자 뒤를 색연필로 칠합니다. 서평에서 칠한 구절은 서재의 전체 보기에서 한 줄씩 꺼내 보여 줍니다. */
+/** {{이렇게}} 쓰면 글자 뒤를 색연필로 칠합니다. 서평에서 칠한 구절은 서재의 서평 칸에서 한 줄씩 꺼내 보여 줍니다. */
 const HandShade = Mark.create({
   name: 'handShade',
   priority: 1110,

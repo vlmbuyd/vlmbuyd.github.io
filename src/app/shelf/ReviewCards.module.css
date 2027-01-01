@@ -25,6 +25,19 @@
   --lane: 26px;
 }
 
+/* 아직 몇 편 없을 때는 세 번째 칸을 비워 두지 않고 두 칸에 크게 놓습니다. */
+@media (min-width: 901px) {
+  .grid[data-few] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .grid[data-few] > li:nth-child(n) {
+    --lane: 0px;
+  }
+  .grid[data-few] > li:nth-child(even) {
+    --lane: 52px;
+  }
+}
+
 .card {
   --splash-a: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20300%20200%27%20preserveAspectRatio=%27none%27%3E%3Cfilter%20id=%27w%27%20x=%27-20%25%27%20y=%27-20%25%27%20width=%27140%25%27%20height=%27140%25%27%3E%3CfeTurbulence%20type=%27fractalNoise%27%20baseFrequency=%270.022%27%20numOctaves=%273%27%20seed=%274%27%20result=%27a%27/%3E%3CfeDisplacementMap%20in=%27SourceGraphic%27%20in2=%27a%27%20scale=%2722%27%20xChannelSelector=%27R%27%20yChannelSelector=%27G%27%20result=%27b%27/%3E%3CfeTurbulence%20type=%27fractalNoise%27%20baseFrequency=%270.16%27%20numOctaves=%272%27%20seed=%2711%27%20result=%27c%27/%3E%3CfeDisplacementMap%20in=%27b%27%20in2=%27c%27%20scale=%275%27%20xChannelSelector=%27R%27%20yChannelSelector=%27G%27/%3E%3C/filter%3E%3Cg%20fill=%27%23000%27%20stroke=%27%23000%27%20stroke-linecap=%27round%27%20filter=%27url%28%23w%29%27%3E%3Crect%20x=%2715%27%20y=%2713%27%20width=%27270%27%20height=%27174%27%20rx=%2714%27/%3E%3Cpath%20d=%27M270%2072%20Q282%2072%20294%2070%27%20stroke-width=%274%27/%3E%3Cpath%20d=%27M216%2030%20Q214%2020%20216%209%27%20stroke-width=%275%27/%3E%3C/g%3E%3Cg%20fill=%27%23000%27%3E%3Ccircle%20cx=%27286.1%27%20cy=%2743.9%27%20r=%271.1%27/%3E%3Ccircle%20cx=%27310.3%27%20cy=%2713.5%27%20r=%270.5%27/%3E%3Ccircle%20cx=%27278.4%27%20cy=%2712.9%27%20r=%271.2%27/%3E%3Ccircle%20cx=%272.9%27%20cy=%27119.1%27%20r=%270.7%27/%3E%3Ccircle%20cx=%2779.3%27%20cy=%27192.2%27%20r=%270.5%27/%3E%3C/g%3E%3C/svg%3E");
   --splash-b: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20300%20200%27%20preserveAspectRatio=%27none%27%3E%3Cfilter%20id=%27w%27%20x=%27-20%25%27%20y=%27-20%25%27%20width=%27140%25%27%20height=%27140%25%27%3E%3CfeTurbulence%20type=%27fractalNoise%27%20baseFrequency=%270.022%27%20numOctaves=%273%27%20seed=%279%27%20result=%27a%27/%3E%3CfeDisplacementMap%20in=%27SourceGraphic%27%20in2=%27a%27%20scale=%2722%27%20xChannelSelector=%27R%27%20yChannelSelector=%27G%27%20result=%27b%27/%3E%3CfeTurbulence%20type=%27fractalNoise%27%20baseFrequency=%270.16%27%20numOctaves=%272%27%20seed=%2716%27%20result=%27c%27/%3E%3CfeDisplacementMap%20in=%27b%27%20in2=%27c%27%20scale=%275%27%20xChannelSelector=%27R%27%20yChannelSelector=%27G%27/%3E%3C/filter%3E%3Cg%20fill=%27%23000%27%20stroke=%27%23000%27%20stroke-linecap=%27round%27%20filter=%27url%28%23w%29%27%3E%3Crect%20x=%2715%27%20y=%2713%27%20width=%27270%27%20height=%27174%27%20rx=%2714%27/%3E%3Cpath%20d=%27M175%20170%20Q172%20179%20177%20188%27%20stroke-width=%275%27/%3E%3Cpath%20d=%27M238%20170%20Q238%20178%20239%20186%27%20stroke-width=%274%27/%3E%3C/g%3E%3Cg%20fill=%27%23000%27%3E%3Ccircle%20cx=%2710.5%27%20cy=%27185.8%27%20r=%270.5%27/%3E%3Ccircle%20cx=%2722.1%27%20cy=%27159.6%27%20r=%271.1%27/%3E%3Ccircle%20cx=%27100.7%27%20cy=%27217.7%27%20r=%270.9%27/%3E%3Ccircle%20cx=%27226.8%27%20cy=%275.1%27%20r=%270.9%27/%3E%3Ccircle%20cx=%274.0%27%20cy=%2750.4%27%20r=%270.7%27/%3E%3C/g%3E%3C/svg%3E");

@@ -373,7 +373,7 @@
   --rail-height: clamp(236px, 30cqw, 336px);
   --spine: max(52px, 58cqw / max(1, var(--count) - 1) - var(--gap));
   --open: 42cqw;
-  margin-top: var(--space-5);
+  margin-top: var(--space-4);
 }
 .shelf[data-kind='year'] .track {
   width: 100%;
@@ -427,7 +427,7 @@
   line-height: 1.8;
 }
 .shelf[data-kind='year'] .preview {
-  margin-top: var(--space-3);
+  margin-top: var(--space-5);
   min-height: 7.4em;
 }
 .shelf[data-kind='year'] .preview .yearLead {
