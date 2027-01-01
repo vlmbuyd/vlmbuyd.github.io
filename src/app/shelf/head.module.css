@@ -10,6 +10,7 @@
 }
 .words {
   display: grid;
+  align-self: start;
   justify-items: start;
   gap: 14px;
 }
