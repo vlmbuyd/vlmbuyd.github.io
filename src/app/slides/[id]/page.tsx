@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getDecks, inkSlide } from '@/lib/slides';
 import { renderMarkdown } from '@/lib/markdown';
 import { isNote, makeLinkResolver } from '@/lib/content';
+import { sharePreview } from '@/data/site';
 import Deck from '../Deck';
 
 type Props = { params: Promise<{ id: string }> };
@@ -13,7 +14,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const deck = getDecks().find((d) => d.id === id);
   // 검색에는 슬라이드 대신 글이 나오게 합니다.
-  return deck ? { title: `${deck.post.data.title} 발표`, alternates: { canonical: `/posts/${deck.post.id}/` }, robots: { index: false } } : {};
+  const title = deck ? `${deck.post.data.title} 발표` : undefined;
+  return deck && title ? { title, alternates: { canonical: `/posts/${deck.post.id}/` }, robots: { index: false }, ...sharePreview(title) } : {};
 }
 
 export default async function SlidesPage({ params }: Props) {

@@ -8,6 +8,7 @@ import PageTurner from './PageTurner';
 import ReadingFlow from './ReadingFlow';
 import TocRail from '@/components/TocRail';
 import { getBook, getBooks, paraHtml, type BookBlock } from '@/lib/books';
+import { sharePreview } from '@/data/site';
 import { statusLabel } from '@/lib/bookStatus';
 import { vars } from '@/lib/css';
 import { underlineImage } from '@/lib/handmark';
@@ -22,7 +23,8 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const b = getBook((await params).id);
-  return b ? { title: `${b.title} | 서재`, description: b.line || `${b.author}의 《${b.title}》에서 밑줄 친 구절을 모았습니다.` } : {};
+  const title = b ? `${b.title} | 서재` : undefined;
+  return b && title ? { title, description: b.line || `${b.author}의 《${b.title}》에서 밑줄 친 구절을 모았습니다.`, ...sharePreview(title) } : {};
 }
 
 const dateLabel = (d?: string) => (d ? d.replace(/-/g, '.') : '');

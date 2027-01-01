@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import copy from '@/data/page-copy.json';
 /**
  * 사이트 전반의 기본 정보.
@@ -43,6 +44,19 @@ export const DEFAULT_OPEN_GRAPH = {
     alt: '별이 뜬 언덕에 나란히 앉은, 헤드폰을 쓰고 긴 목도리를 날리는 사람과 까만 고양이의 뒷모습을 분필 선으로 그린 그림과 김예안, 프로덕트 엔지니어, 프론트엔드에 집중이라는 글씨',
   }],
 };
+
+/**
+ * 링크를 공유할 때 보이는 제목.
+ * 루트 레이아웃의 '김예안 | %s' 는 브라우저 탭에만 남기고, og:title 과 twitter:title 에는 글 제목만 둡니다.
+ * 페이지에서 openGraph 나 twitter 를 적으면 루트 값이 통째로 바뀌므로, 사이트 이름과 기본 그림과 카드 종류를 여기서 다시 붙입니다.
+ */
+export function sharePreview(title: string | undefined, openGraph?: Metadata['openGraph']): Pick<Metadata, 'openGraph' | 'twitter'> {
+  if (!title) return {};
+  return {
+    openGraph: { ...DEFAULT_OPEN_GRAPH, ...openGraph, title },
+    twitter: { card: 'summary_large_image', title },
+  };
+}
 
 
 /** 상단 메뉴는 영어로, 네 칸까지만 둡니다. About 은 더 알고 싶은 사람이 찾는 자리라 맨 끝에 둡니다. also 는 같은 칸으로 표시할 다른 경로입니다. */

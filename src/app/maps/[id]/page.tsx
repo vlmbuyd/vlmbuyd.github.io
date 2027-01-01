@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { sharePreview } from '@/data/site';
 import { mapList, readCanvas } from '../read';
 import { readConcepts } from '../concepts';
 import ConceptCanvas from '../ConceptCanvas';
@@ -9,7 +10,7 @@ export const generateStaticParams = () => mapList().map(({ id }) => ({ id }));
 export async function generateMetadata({ params }: Props) {
   const { id } = await params;
   const record = mapList().find((m) => m.id === id);
-  return { title: record?.title, description: record?.note };
+  return { title: record?.title, description: record?.note, ...sharePreview(record?.title) };
 }
 
 export default async function MapPage({ params }: Props) {

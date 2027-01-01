@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { notFound } from 'next/navigation';
 import CoverArt from '../CoverArt';
 import { vars } from '@/lib/css';
+import { sharePreview } from '@/data/site';
 import { daysOf, getDiaryYears } from '@/lib/diary';
 import { circleImage, underlineImage } from '@/lib/handmark';
 import DiaryBrowser, { type Album } from '../DiaryBrowser';
@@ -19,7 +20,8 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { year } = await params;
-  return { title: `${year}년의 기록`, robots: { index: false } };
+  const title = `${year}년의 기록`;
+  return { title, robots: { index: false }, ...sharePreview(title) };
 }
 
 export default async function DiaryYearPage({ params }: Params) {
