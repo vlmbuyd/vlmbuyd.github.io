@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
 import { resolveApplication } from '../../../src/lib/applications.ts';
-import { applicationSchema } from '../../../src/lib/schema.ts';
+import { applicationSchema, storySchema } from '../../../src/lib/schema.ts';
 import { SHARE_NOTES, SHARE_PROJECTS, SHARE_TALKS } from '../../../src/data/shares.ts';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -35,6 +35,8 @@ const hasFigure = (source, { n, unit }) => {
 /** 답에 건 링크([말](주소))에서 화면에 보이는 말만 남깁니다. */
 const shown = (text) => text.replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1');
 
+const PHONE = /01[016-9][-.\s]?\d{3,4}[-.\s]?\d{4}|\+82/;
+
 export function checkText(id, data) {
   const errors = [];
   const warnings = [];
@@ -53,7 +55,7 @@ export function checkText(id, data) {
   ];
 
   const everything = JSON.stringify(data);
-  if (/01[016-9][-.\s]?\d{3,4}[-.\s]?\d{4}|\+82/.test(everything)) errors.push('전화번호가 있습니다. 이력서에만 적고 공개 페이지에는 넣지 않습니다.');
+  if (PHONE.test(everything)) errors.push('전화번호가 있습니다. 이력서에만 적고 공개 페이지에는 넣지 않습니다.');
   if (everything.includes(BLANK)) errors.push(`채우지 않은 자리(${BLANK})가 남아 있습니다.`);
   for (const [at, text] of mine) {
     if (/[·—–]/.test(text)) errors.push(`${at}: 가운뎃점이나 줄표가 있습니다. "${text.slice(0, 40)}"`);
@@ -103,11 +105,43 @@ export function checkApplication(id) {
   return { ...result, draft: data.draft };
 }
 
+/** 개발자가 아닌 분께 보여 주는 소개와 이력서(content/profiles/story.md). 숫자는 프로젝트, 활동, 글에 적힌 것만 씁니다. */
+export function checkStory(source = fs.readFileSync(`${root}content/profiles/story.md`, 'utf8')) {
+  const parsed = storySchema.safeParse(matter(source).data);
+  const id = 'story';
+  if (!parsed.success) return { id, errors: parsed.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`), warnings: [] };
+  const errors = [];
+  if (PHONE.test(source)) errors.push('전화번호가 있습니다. 직접 낼 PDF 에만 --phone 으로 넣습니다.');
+  const { works, more, craft, path, ...about } = parsed.data;
+  // 글의 날짜(2025-07-07)도 기간(2025.07)의 근거로 봅니다.
+  const places = (read('content/activities') + read('content/posts')).replace(/(\d{4})-(\d{2})-\d{2}/g, '$1.$2');
+  const project = (ref) => {
+    const file = `${root}content/projects/${ref}.md`;
+    if (fs.existsSync(file)) return fs.readFileSync(file, 'utf8');
+    errors.push(`${ref}: content/projects 에 없는 프로젝트입니다.`);
+    return '';
+  };
+  const parts = [
+    ['소개', about, read('content/projects')],
+    ...[...works, ...more].map(({ ref, ...x }) => [ref, x, project(ref)]),
+    ...craft.map(({ href, ...x }) => [x.title, x, read('content/projects')]),
+    ...path.map(({ href, ...x }) => [x.title, x, places + read('content/projects') + fs.readFileSync(`${root}src/data/resume.ts`, 'utf8')]),
+  ];
+  const words = (x) => (typeof x === 'string' ? [x] : x && typeof x === 'object' ? Object.entries(x).flatMap(([k, v]) => (k === 'src' ? [] : words(v))) : []);
+  for (const [at, x, facts] of parts)
+    for (const text of words(x)) {
+      if (/[·—–]/.test(text)) errors.push(`${at}: 가운뎃점이나 줄표가 있습니다. "${text.slice(0, 40)}"`);
+      if (/\bKnot\b|\bKNOT\b/.test(text)) errors.push(`${at}: 서비스 이름은 소문자 knot 로 적습니다.`);
+      for (const f of figures(text)) if (!hasFigure(facts, f)) errors.push(`${at}: "${f.all}" 의 근거를 찾지 못했습니다.`);
+    }
+  return { id, errors, warnings: [] };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const ids = process.argv.slice(2).length ? process.argv.slice(2) : applicationIds();
+  const ids = process.argv.slice(2).length ? process.argv.slice(2) : [...applicationIds(), 'story'];
   let bad = false;
   for (const id of ids) {
-    const { errors, warnings, draft } = checkApplication(id);
+    const { errors, warnings, draft } = id === 'story' ? checkStory() : checkApplication(id);
     console.log(`\n${id}${draft ? ' (초안, 배포하지 않음)' : ''}: ${errors.length ? `막음 ${errors.length}개` : '통과'}`);
     errors.forEach((e) => console.log('  막음  ' + e));
     warnings.forEach((w) => console.log('  살펴볼 것  ' + w));

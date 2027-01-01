@@ -2,6 +2,7 @@
  * 포트폴리오 PDF 를 빌드한 화면에서 새로 뽑습니다. 배포할 때마다 돌아서 PDF 가 늘 웹과 같은 내용입니다.
  *   npm run build && npm run portfolio:pdf
  * out/paper 의 페이지마다 PDF 하나를 만들고, 넘치거나 글꼴이 빠진 곳이 있으면 배포를 멈춥니다. 다 만들면 out/paper 는 지웁니다.
+ *   --phone 010-0000-0000 을 붙이면 직접 낼 이력서에 전화번호를 넣습니다. 내 컴퓨터에서만 쓰고, 나온 PDF 는 사이트나 저장소에 올리지 않습니다.
  *   --keep 을 붙이면 out/paper 를 남겨 두어 다시 뽑을 수 있습니다.
  */
 import assert from 'node:assert/strict';
@@ -18,6 +19,8 @@ const page = { width: Math.round(178 * MM), height: Math.floor(265 * MM) };
 const MAX_PAGES = 22;
 /** 지원서에 붙일 수 있는 크기(당근 50MB)보다 넉넉히 작게 둡니다. */
 const MAX_BYTES = 15e6;
+const phone = process.argv.includes('--phone') ? process.argv[process.argv.indexOf('--phone') + 1] : '';
+assert(!phone || !process.env.CI, '공개되는 PDF 에는 전화번호를 넣지 않습니다.');
 
 async function print(browser, path) {
   // 정적 HTML만 인쇄합니다. 방문 통계나 화면 효과를 실행하지 않습니다.
@@ -25,7 +28,11 @@ async function print(browser, path) {
   await tab.emulateMedia({ media: 'print', colorScheme: 'light', reducedMotion: 'reduce' });
   await tab.goto(browser.origin + path);
 
-  const { target, title: name, problems } = await tab.evaluate(async ({ site, page }) => {
+  const { target, title: name, problems } = await tab.evaluate(async ({ site, page, phone }) => {
+    for (const li of phone ? document.querySelectorAll('[data-phone]') : []) {
+      li.textContent = phone;
+      li.hidden = false;
+    }
     const paper = document.querySelector('[data-paper]');
     const problems = [];
     const say = (el) => `<${el.tagName.toLowerCase()}> ${(el.textContent || el.getAttribute('src') || '').trim().slice(0, 40)}`;
@@ -73,7 +80,7 @@ async function print(browser, path) {
     if (paper.querySelector('video')) problems.push('영상이 그림으로 바뀌지 않았습니다.');
     document.title = paper.dataset.title;
     return { target: paper.dataset.paper, title: paper.dataset.title, problems };
-  }, { site, page });
+  }, { site, page, phone });
   assert(!problems.length, `${path}\n${problems.join('\n')}`);
 
   const pdf = await tab.pdf({ preferCSSPageSize: true, printBackground: true, tagged: true, outline: true });

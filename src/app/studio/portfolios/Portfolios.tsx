@@ -16,7 +16,7 @@ import { toast } from '@/components/Toast';
 import { inOrder, isCommon, parseStates, readListed, stateCounts, stateOf, STATES, type Listed, type State, type States } from '@/lib/applicationNotes';
 import { artFor } from '@/lib/art';
 import { DOODLES } from '@/lib/doodles';
-import { applicationPath } from '@/lib/pdf';
+import { applicationPath, STORY_PATH } from '@/lib/pdf';
 import s from './portfolios.module.css';
 
 const FOLDER = 'content/applications';
@@ -127,7 +127,7 @@ function Shelf() {
           <div className={s.filter} role="group" aria-label="제출 상태로 나눠 보기">
             <button type="button" aria-pressed={!picked} onClick={() => setPicked(undefined)}>
               {!picked && <SketchFrame seed="filter:all" radius={12} className={s.picked} />}
-              전체 <span>{list.length}</span>
+              전체 <span>{list.length + 1}</span>
             </button>
             {counts.map((c) => (
               <button key={c.state} type="button" aria-pressed={picked === c.state} onClick={() => setPicked(c.state)}>
@@ -141,6 +141,7 @@ function Shelf() {
             {shown.map((a) => (
               <Card key={a.id} app={a} state={stateOf(a, states)} onChange={(state) => change(a.id, state)} />
             ))}
+            {!picked && <StoryCard />}
           </ul>
           <p className={s.where}>제출 상태는 이 브라우저에만 저장돼요.</p>
         </>
@@ -182,6 +183,21 @@ function Card({ app, state, onChange }: { app: Listed; state: State; onChange: (
           <Choice size="md" label={`${name} 제출 상태`} value={state} options={STATES.map((x) => ({ value: x, label: x }))} onChange={onChange} />
         </div>
       )}
+    </li>
+  );
+}
+
+/** 개발자가 아닌 분께 보여 주는 포트폴리오. 회사 파일이 아니라 content/profiles/story.md 에서 나오고, 제출 상태는 없습니다. */
+function StoryCard() {
+  return (
+    <li className={s.card} data-portfolio="story">
+      <SketchFrame seed="portfolio:story" radius={18} fill className={s.frame} />
+      <h2>
+        <Link href={STORY_PATH} className={s.open}>
+          <CompanyLogo name="쉽게 읽는 포트폴리오" />
+        </Link>
+      </h2>
+      <p className={s.position}>개발자가 아닌 분께 보여 줄 때 써요.</p>
     </li>
   );
 }

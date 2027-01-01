@@ -8,7 +8,7 @@ import { getProjects, makePostFinder, projectParts } from '../src/lib/content.ts
 import { renderMarkdown } from '../src/lib/markdown-shared.ts';
 import { pickQuestions, resolveApplication } from '../src/lib/applications.ts';
 import { inOrder, parseStates, readListed, stateCounts } from '../src/lib/applicationNotes.ts';
-import { applicationIds, checkApplication, checkText } from '../skills/job-portfolio/scripts/check.mjs';
+import { applicationIds, checkApplication, checkStory, checkText } from '../skills/job-portfolio/scripts/check.mjs';
 import { availableCases, availableTalks, draft } from '../skills/job-portfolio/scripts/new.mjs';
 
 const load = (id) => applicationSchema.parse(matter(fs.readFileSync(`content/applications/${id}.md`, 'utf8')).data);
@@ -122,4 +122,13 @@ test('회사 로고는 저장소에 있는 파일만 가리킨다', () => {
     assert.equal(applicationSchema.safeParse({ ...data, logo }).success, false, logo);
     assert.equal(readListed('x', `---\nlogo: ${logo}\n---\n`).logo, undefined, logo);
   }
+});
+
+test('쉽게 읽는 포트폴리오와 이력서는 근거 있는 숫자만 쓰고 전화번호를 담지 않는다', () => {
+  const source = fs.readFileSync('content/profiles/story.md', 'utf8');
+  assert.deepEqual(checkStory(source).errors, []);
+  assert.match(checkStory(source.replace('3,216명', '4,999명')).errors.join(), /4,999명/);
+  assert.match(checkStory(source.replace('headline: ', 'headline: 010-0000-0000 ')).errors.join(), /전화번호/);
+  // 회사 파일이 같은 주소(/portfolio/story/)를 쓰면 한쪽이 가려집니다.
+  assert.ok(!applicationIds().includes('story'));
 });
