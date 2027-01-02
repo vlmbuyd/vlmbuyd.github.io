@@ -200,13 +200,15 @@ app.once('browser-window-created', (_, win) => {
     await js(`${ed}.chain().focus('end').splitBlock().run()`);
     await paste('TEST-ONE TEST-TWO', look('TEST-ONE') + look('TEST-TWO'));
     await wait(`${mine}.length === 2 && !${mine}.some(p => p.querySelector('strong'))`);
-    // 굵은 글자 밑의 연필 선은 밑줄 단추로 지웁니다.
+    // 굵게는 글자만 굵게 하고, 밑줄 단추는 굵기를 둔 채 연필 선만 긋고 걷습니다.
     await js(`(() => { const e = ${ed}; const to = e.state.selection.to; e.chain().setTextSelection({ from: to - 8, to }).toggleBold().run(); })()`);
-    await wait(`document.querySelector('[aria-label="손 밑줄"][aria-pressed="true"]') && ${mine}[1].querySelector('strong')`);
-    await shot('under-off');
+    await wait(`document.querySelector('[aria-label="손 밑줄"][aria-pressed="false"]') && getComputedStyle(${mine}[1].querySelector('strong')).backgroundImage === 'none'`);
+    await click('[aria-label="손 밑줄"][aria-pressed="false"]');
+    await wait(`${mine}[1].querySelector('strong') && ${mine}[1].querySelector('[data-hand]')`);
+    await shot('bold-under');
     await click('[aria-label="손 밑줄"][aria-pressed="true"]');
-    await wait(`!${mine}[1].querySelector('strong, [data-hand]')`);
-    step('화면에서 복사한 글 붙여 넣기와 밑줄 지우기');
+    await wait(`${mine}[1].querySelector('strong') && !${mine}[1].querySelector('[data-hand]')`);
+    step('화면에서 복사한 글 붙여 넣기, 굵게와 밑줄 나누기');
 
     // 쓰는 글의 목차: 제목을 적으면 따라 늘고, 누르면 그 제목이 위쪽 막대 아래에 섭니다.
     const toc = `[...document.querySelectorAll('[data-editor-toc] a')]`;

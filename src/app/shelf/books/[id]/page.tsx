@@ -10,8 +10,6 @@ import TocRail from '@/components/TocRail';
 import { getBook, getBooks, paraHtml, type BookBlock } from '@/lib/books';
 import { sharePreview } from '@/data/site';
 import { statusLabel } from '@/lib/bookStatus';
-import { vars } from '@/lib/css';
-import { underlineImage } from '@/lib/handmark';
 import { shadeAnchors } from '@/lib/passages';
 import s from '../../shelf.module.css';
 
@@ -189,7 +187,7 @@ export default async function BookPage({ params }: Params) {
             {sec.entries.map((e) => {
               const paired = e.note && e.quotes.length > 0;
               return (
-                <div key={e.id} id={e.id} data-entry="" data-pair={paired || undefined} className={clsx(s.entry, 'pencil-emphasis', paired && s.paired)} style={vars({ '--underline': underlineImage(e.id) })}>
+                <div key={e.id} id={e.id} data-entry="" data-pair={paired || undefined} className={clsx(s.entry, paired && s.paired)}>
                   {e.quotes.length > 0 && (
                     <div className={s.clippings}>
                       {e.quotes.map(({ block, html }, qi) => (

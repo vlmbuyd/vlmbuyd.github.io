@@ -209,19 +209,6 @@ export function inkInput(input: HTMLElement, changed: () => void) {
     changed();
   }
 
-  /**
-   * 그 단추가 다루는 표시들. 굵은 글자 밑에도 연필 선을 긋는 화면에서는, 굵은 구절을 끝까지 고르면 밑줄 단추가 그 선까지 지웁니다.
-   * 굵은 문장의 일부만 골랐을 때는 그 말에만 밑줄을 더 긋거나 걷습니다. (글쓰기 편집기의 ink.ts 와 같은 규칙)
-   */
-  function seen(mark: Mark) {
-    const [from, to] = caret();
-    if (mark !== 'under' || from === to) return bit(mark);
-    const { atoms } = shot();
-    const within = [from, to].some(i => (atoms[i - 1]?.on ?? 0) & (atoms[i]?.on ?? 0) & bit('bold'));
-    const bold = within ? null : input.querySelector('[data-ink=bold]');
-    return bit('under') | (bold && getComputedStyle(bold).backgroundImage !== 'none' ? bit('bold') : 0);
-  }
-
   /** 고른 글자의 범위. 고른 것이 없으면 커서가 놓인 표시를 봅니다. */
   function range(marks: number): [number, number] {
     const [from, to] = caret();
@@ -236,7 +223,7 @@ export function inkInput(input: HTMLElement, changed: () => void) {
 
   /** 고른 글자가 모두 입고 있으면 벗기고, 아니면 입힙니다. 표시를 주지 않으면 입힌 것을 모두 벗깁니다. */
   function toggle(mark?: Mark) {
-    const marks = mark ? seen(mark) : ALL;
+    const marks = mark ? bit(mark) : ALL;
     const [from, to] = range(marks);
     const before = shot();
     const picked = before.atoms.slice(from, to).filter(a => a.ch.trim());
@@ -323,7 +310,7 @@ export function inkInput(input: HTMLElement, changed: () => void) {
     state() {
       const [from, to] = caret();
       const picked = shot().atoms.slice(from, to).filter(a => a.ch.trim());
-      return { any: picked.length > 0, on: MARKS.filter(mark => picked.length && picked.every(a => a.on & seen(mark))), some: picked.some(a => a.on) };
+      return { any: picked.length > 0, on: MARKS.filter(mark => picked.length && picked.every(a => a.on & bit(mark))), some: picked.some(a => a.on) };
     },
     /** 커서가 글의 맨 앞이나 맨 뒤에 있는지 */
     edge(way: 'start' | 'end') {
