@@ -112,7 +112,7 @@ export function checkStory(source = fs.readFileSync(`${root}content/profiles/sto
   if (!parsed.success) return { id, errors: parsed.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`), warnings: [] };
   const errors = [];
   if (PHONE.test(source)) errors.push('전화번호가 있습니다. 직접 낼 PDF 에만 --phone 으로 넣습니다.');
-  const { works, more, craft, startup, path, ...about } = parsed.data;
+  const { works, more, can, craft, startup, path, ...about } = parsed.data;
   // 글의 날짜(2025-07-07)도 기간(2025.07)의 근거로 봅니다.
   const places = (read('content/activities') + read('content/posts')).replace(/(\d{4})-(\d{2})-\d{2}/g, '$1.$2');
   const project = (ref) => {
@@ -124,6 +124,7 @@ export function checkStory(source = fs.readFileSync(`${root}content/profiles/sto
   const parts = [
     ['소개', about, read('content/projects')],
     ...[...works, ...more].map(({ ref, ...x }) => [ref, x, project(ref)]),
+    ...can.map(({ href, ...x }) => [x.title, x, places + read('content/projects')]),
     ...craft.map(({ href, ...x }) => [x.title, x, read('content/projects')]),
     ['창업', startup, places + read('content/projects')],
     ...path.map(({ href, ...x }) => [x.title, x, places + read('content/projects') + fs.readFileSync(`${root}src/data/resume.ts`, 'utf8')]),

@@ -421,5 +421,11 @@ export function getStory() {
     if (!project) throw new Error(`content/profiles/story.md: ${x.ref} 프로젝트가 없습니다.`);
     return { ...x, project };
   };
-  return { ...story.data, works: story.data.works.map(withProject), more: story.data.more.map(withProject) };
+  const { works, more, startup } = story.data;
+  return {
+    ...story.data,
+    works: works.map(withProject),
+    more: more.map(withProject),
+    startup: { ...startup, steps: startup.steps.map(({ ref, ...x }) => ({ ...x, project: ref ? withProject({ ref }).project : undefined })) },
+  };
 }

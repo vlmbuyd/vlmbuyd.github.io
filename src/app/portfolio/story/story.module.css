@@ -42,7 +42,6 @@
 }
 .body {
   margin-top: var(--space-3);
-  color: var(--text-2);
   font-size: 16px;
   line-height: 1.75;
   letter-spacing: -0.02em;
@@ -112,22 +111,57 @@
   letter-spacing: -0.02em;
   word-break: keep-all;
 }
-.media {
-  margin: var(--space-4) 0 0;
+/* 사진 곁에 모은 이력. 이름과 한 줄 설명만 둡니다. */
+.glance {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
 }
-.media img {
-  display: block;
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  max-height: 420px;
-  border-radius: 10px;
+.glance > div {
+  display: grid;
+  grid-template-columns: 6.4em minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
 }
-.media figcaption {
-  margin-top: var(--space-2);
-  font-size: 14px;
+.glance > div + div {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
 }
-/* 개발 이야기. 화면 하나와 문제, 해결, 결과를 나란히 두고, 한 줄 건너 자리를 바꿉니다. */
+.glance dt {
+  font-size: 16px;
+  line-height: 1.75;
+  letter-spacing: -0.025em;
+}
+.glance dt a {
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+.glance dt a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.glance dd {
+  margin: 0;
+}
+.glance ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.glance li {
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1.75;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.glance strong {
+  margin-right: 0.35em;
+  color: var(--text);
+  font-weight: 650;
+}
+/* 할 줄 아는 일과 개발로 해결한 문제. 화면 하나와 글을 나란히 두고, 한 줄 건너 자리를 바꿉니다. */
 .crafts {
   display: grid;
   gap: clamp(56px, 7vw, 88px);
@@ -141,7 +175,7 @@
   gap: var(--space-5) clamp(28px, 4vw, 56px);
   align-items: center;
 }
-.crafts > li:nth-child(even) > figure {
+.crafts > li:nth-child(even) > :first-child {
   order: 1;
 }
 .crafts > li:nth-child(even) {
@@ -152,9 +186,43 @@
 }
 .shot img {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   height: auto;
+  max-height: 560px;
+  margin-inline: auto;
   border-radius: 14px;
+}
+.doodle svg {
+  display: block;
+  width: min(62%, 280px);
+  height: auto;
+  margin-inline: auto;
+}
+/* 이력서에도 나오는 숫자 하나를 제목 아래에 크게 둡니다. */
+.value {
+  margin-top: var(--space-2);
+  color: var(--text-2);
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.value strong {
+  margin-right: 0.25em;
+  color: var(--accent-strong);
+  font-size: clamp(26px, 2.6vw, 32px);
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.045em;
+}
+/* 웹에서만 이어 적는 배경과 과정 */
+.more {
+  margin: var(--space-3) 0 var(--space-3);
+  color: var(--text-2);
+  font-size: 15.5px;
+  line-height: 1.75;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
 }
 .at {
   color: var(--text-2);
@@ -185,6 +253,14 @@
 .tools dd {
   margin: 0;
   color: var(--text-2);
+}
+.crafts dd strong {
+  color: var(--text);
+}
+.also {
+  margin: clamp(64px, 8vw, 104px) 0 var(--space-5);
+  font-size: clamp(21px, 2.1vw, 25px);
+  letter-spacing: -0.045em;
 }
 .terms {
   margin: var(--space-4) 0 var(--space-2);
@@ -229,7 +305,7 @@
   margin: var(--space-5) 0 var(--space-3);
 }
 .pitch p,
-.startup li > p:last-child {
+.startup li > p:not(.at, .idea) {
   color: var(--text-2);
   font-size: 16px;
   line-height: 1.75;
@@ -261,6 +337,11 @@
   font-weight: 600;
   letter-spacing: -0.025em;
   word-break: keep-all;
+}
+.shownBelow {
+  display: block;
+  max-width: 460px;
+  margin-top: var(--space-4);
 }
 .flush {
   margin-bottom: 0;
@@ -320,11 +401,15 @@
   .startup {
     grid-template-columns: minmax(0, 1fr);
   }
-  .crafts > li:nth-child(even) > figure {
+  .crafts > li:nth-child(even) > :first-child {
     order: 0;
   }
   .path a {
     grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .glance > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
   }
   .mark svg {
     width: 44px;

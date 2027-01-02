@@ -17,6 +17,8 @@ const MM = 96 / 25.4;
 const page = { width: Math.round(178 * MM), height: Math.floor(265 * MM) };
 /** 읽는 사람이 끝까지 볼 수 있는 길이. 넘으면 사례나 질문(deep)을 덜어 냅니다. */
 const MAX_PAGES = 22;
+/** 이력서는 두 쪽입니다. 넘으면 content/profiles/story.md 의 문장을 덜어 냅니다. */
+const MAX_RESUME_PAGES = 2;
 /** 지원서에 붙일 수 있는 크기(당근 50MB)보다 넉넉히 작게 둡니다. */
 const MAX_BYTES = 15e6;
 const phone = process.argv.includes('--phone') ? process.argv[process.argv.indexOf('--phone') + 1] : '';
@@ -87,7 +89,8 @@ async function print(browser, path) {
   await tab.close();
   const body = pdf.toString('latin1');
   const pages = body.match(/\/Type\s*\/Page\b/g)?.length ?? 0;
-  assert(pages > 0 && pages <= MAX_PAGES, `${path}: ${pages}쪽입니다. ${MAX_PAGES}쪽까지로 덜어 냅니다.`);
+  const limit = path.startsWith('/paper/resumes/') ? MAX_RESUME_PAGES : MAX_PAGES;
+  assert(pages > 0 && pages <= limit, `${path}: ${pages}쪽입니다. ${limit}쪽까지로 덜어 냅니다.`);
   // 한글이 시스템 글꼴로 바뀌면 배포 서버에서는 빈 사각형으로 남습니다. PDF 에 담긴 글꼴 이름으로 확인합니다.
   const embedded = [...new Set([...body.matchAll(/\/FontName\s*\/(?:[A-Z]{6}\+)?([\w-]+)/g)].map((m) => m[1]))];
   const strange = embedded.filter((f) => !/pretendard|jetbrains|nanum|gaegu|instrument|gowun/i.test(f));

@@ -340,19 +340,16 @@ export const applicationSchema = z.object({
 });
 
 /** 개발자가 아닌 분께 보여 주는 소개. content/profiles/story.md 하나가 웹 포트폴리오와 이력서 PDF 가 됩니다. */
-const storyPoint = z
-  .object({
-    title: z.string(),
-    body: z.string(),
-    /** 웹에서만 보이는 사진 */
-    media: z.object({ src: z.string(), alt: z.string(), caption: z.string() }).strict().optional(),
-  })
-  .strict();
 export const storySchema = z
   .object({
+    /** 이름 옆에 적는 쉬운 직무 이름 */
+    role: z.string(),
     headline: z.string(),
     lead: z.string(),
-    intro: z.array(z.object({ title: z.string(), body: z.string() }).strict()).min(1),
+    /** 할 줄 아는 일. body 는 이력서와 웹에 함께, story(배경과 과정)와 media 는 웹에만 나옵니다. go 는 링크에 적는 말이고, 보여 줄 사진이 없으면 motif 에 낙서 이름을 적습니다. */
+    can: z
+      .array(z.object({ title: z.string(), value: z.string(), label: z.string(), body: z.string(), story: z.string(), href: z.string(), go: z.string(), media: z.object({ src: z.string(), alt: z.string() }).strict().optional(), motif: z.string().optional() }).strict())
+      .min(1),
     /** 자세히 보여 줄 프로젝트. ref 는 content/projects 의 파일 이름이고, 이름, 기간, 그림은 그 파일에서 읽습니다. */
     works: z
       .array(
@@ -366,13 +363,12 @@ export const storySchema = z
             /** true 면 프로젝트 파일의 기능 영상(features)을 함께 보여 줍니다. */
             demo: z.boolean().default(false),
             numbers: z.array(z.object({ value: z.string(), label: z.string() }).strict()).default([]),
-            points: z.array(storyPoint).min(1),
           })
           .strict(),
       )
       .min(1),
     more: z.array(z.object({ ref: z.string(), what: z.string(), did: z.string() }).strict()).default([]),
-    /** 팀과 제품의 문제를 푼 일. at 은 프로젝트 이름, terms 는 개발자가 알아볼 용어입니다. */
+    /** 개발로 해결한 문제. at 은 프로젝트 이름, terms 는 개발자가 알아볼 용어, story 는 웹에만 덧붙이는 말입니다. */
     craft: z
       .array(
         z
@@ -382,6 +378,7 @@ export const storySchema = z
             problem: z.string(),
             solve: z.string(),
             result: z.string(),
+            story: z.string().optional(),
             terms: z.string(),
             href: z.string(),
             media: z.object({ src: z.string(), alt: z.string() }).strict(),
@@ -393,7 +390,7 @@ export const storySchema = z
       .object({
         lead: z.string(),
         href: z.string(),
-        steps: z.array(z.object({ period: z.coerce.string(), title: z.string(), what: z.string(), body: z.string() }).strict()).min(1),
+        steps: z.array(z.object({ ref: z.string().optional(), period: z.coerce.string(), title: z.string(), what: z.string(), body: z.string() }).strict()).min(1),
       })
       .strict(),
     /** mark 는 활동 그림(ActivityMark)의 이름, motif 는 낙서 이름입니다. */

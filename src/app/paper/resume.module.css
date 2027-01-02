@@ -1,195 +1,175 @@
-/* 이력서 한 부. 종이 크기와 쪽 번호, 글꼴은 paper.module.css 를 함께 씁니다. */
+/* 두 쪽 이력서. 종이 크기와 쪽 번호, 글꼴은 paper.module.css 를 함께 씁니다. 왼쪽 칸(34mm)은 모든 묶음에서 같은 줄에 섭니다. */
 .resume {
-  font-size: 9.4pt;
-  line-height: 1.56;
+  font-size: 9pt;
+  line-height: 1.58;
 }
 .resume h2 {
-  margin: 5mm 0 0;
-  padding-bottom: 1.6mm;
-  border-bottom: 0.6mm solid var(--text);
-  font-size: 13.5pt;
-  font-weight: 800;
+  margin: 5.5mm 0 0;
+  padding-bottom: 1.4mm;
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--accent-strong);
+  font-size: 12pt;
+  font-weight: 700;
   line-height: 1.4;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.035em;
+}
+.resume h3 {
+  font-size: 10pt;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: -0.03em;
 }
 .resume ul {
   list-style: none;
 }
-.resume h3 a,
-.resume dt a {
+.resume dd p {
+  color: var(--text-2);
+}
+.resume :is(dt, dd) a {
   color: var(--text);
+  font-weight: 700;
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
   text-underline-offset: 3px;
 }
 .head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 31mm;
-  gap: 8mm;
+  grid-template-columns: 16mm minmax(0, 1fr) auto;
+  gap: 5mm;
   align-items: center;
+  padding-bottom: 4mm;
+  border-bottom: 0.5mm solid var(--accent-strong);
 }
 .head img {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 4px;
+  border-radius: 1mm;
 }
 .who {
-  color: var(--text-2);
-  font-size: 10.5pt;
+  color: var(--accent-strong);
+  font-size: 9.6pt;
+  font-weight: 500;
 }
 .who strong {
-  margin-right: 0.3em;
+  display: block;
   color: var(--text);
-  font-size: 13pt;
-}
-.head h1 {
-  margin-top: 1.5mm;
-  font-size: 18pt;
-  line-height: 1.35;
-  letter-spacing: -0.05em;
-  text-wrap: balance;
-}
-.lead {
-  margin-top: 2mm !important;
-  color: var(--text-2);
-  font-size: 10pt;
+  font-size: 19pt;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.03em;
 }
 .contacts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5mm 5mm;
-  margin-top: 2.5mm !important;
-  font-weight: 600;
+  display: grid;
+  gap: 1.2mm;
+  text-align: right;
 }
-.contacts li[hidden] {
+.contacts a,
+.contacts span {
+  margin-left: 4mm;
+  color: var(--text);
+  font-size: 8.8pt;
+  font-weight: 500;
+}
+.contacts span[hidden] {
   display: none;
 }
-.intro {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 3.5mm 8mm;
-  margin-top: 6mm !important;
-}
-.intro strong {
-  font-size: 10.2pt;
-  letter-spacing: -0.03em;
-}
-.intro p {
-  margin-top: 0.6mm;
-  color: var(--text-2);
-}
-.work {
-  display: grid;
-  grid-template-columns: 38mm minmax(0, 1fr);
-  gap: 6mm;
-  padding: 3mm 0;
-}
-.work + .work {
-  border-top: 1px solid var(--line-strong);
-}
-.side {
-  color: var(--text-2);
-  font-size: 8.8pt;
-  line-height: 1.55;
-}
-.side h3 {
-  margin-bottom: 0.6mm;
-  color: var(--text);
-  font-size: 13pt;
-  line-height: 1.35;
-  letter-spacing: -0.04em;
-}
-.number {
-  margin-top: 1.6mm !important;
-}
-.number strong {
-  display: block;
-  color: var(--accent-strong);
-  font-size: 12pt;
-  line-height: 1.35;
-}
-.what {
-  font-size: 10.6pt;
+.resume h1 {
+  margin-top: 5mm;
+  font-size: 15.5pt;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  line-height: 1.45;
+  letter-spacing: -0.045em;
 }
-.role {
-  margin-top: 1mm !important;
+.lead {
+  margin-top: 1.5mm !important;
+  font-size: 9.8pt;
 }
-.role strong {
-  margin-right: 0.5em;
-  color: var(--accent-strong);
-}
-.points {
-  display: grid;
-  gap: 1.6mm;
-  margin-top: 2mm !important;
-}
-.points li {
-  position: relative;
-  padding-left: 3.4mm;
-  break-inside: avoid;
-}
-.points li::before {
-  content: '';
-  position: absolute;
-  top: 0.68em;
-  left: 0;
-  width: 1.1mm;
-  height: 1.1mm;
-  border-radius: 50%;
-  background: var(--accent-strong);
-}
-.points p {
-  color: var(--text-2);
-}
+.can > div,
 .rows > div {
   display: grid;
-  grid-template-columns: 38mm minmax(0, 1fr);
-  gap: 6mm;
-  padding: 1.5mm 0;
+  grid-template-columns: 34mm minmax(0, 1fr);
+  gap: 5mm;
+  padding: 2mm 0;
   break-inside: avoid;
 }
+.can > div + div,
 .rows > div + div {
   border-top: 1px solid var(--line);
 }
-.rows dt {
+.can dt {
+  color: var(--text-2);
+  font-size: 8.2pt;
+  line-height: 1.5;
+}
+.can dt strong {
+  display: block;
+  color: var(--accent-strong);
+  font-size: 13.5pt;
   font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.045em;
+}
+.craft {
+  padding-top: 2.6mm;
+  break-inside: avoid;
+}
+.craft dl {
+  display: grid;
+  grid-template-columns: 34mm minmax(0, 1fr);
+  gap: 0.6mm 5mm;
+  margin-top: 0.8mm;
+}
+.craft dt {
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+.craft dd {
+  color: var(--text-2);
+}
+.craft dd strong {
+  color: var(--text);
+  font-weight: 700;
+}
+/* 둘째 쪽은 늘 만든 서비스부터 시작합니다. */
+.next {
+  break-before: page;
+}
+.next h2 {
+  margin-top: 0 !important;
+}
+.rows dt {
+  font-size: 10pt;
+  font-weight: 700;
+  line-height: 1.5;
   letter-spacing: -0.03em;
 }
 .rows dt small {
   display: block;
   color: var(--text-2);
-  font-size: 8.6pt;
+  font-size: 8.2pt;
   font-weight: 400;
 }
-.rows dd {
+.number {
+  display: block;
+  margin-top: 0.8mm;
   color: var(--text-2);
+  font-size: 8.2pt;
+  font-weight: 400;
 }
-.rows dd strong {
+.number strong {
+  display: block;
+  color: var(--accent-strong);
+  font-size: 12.5pt;
+  line-height: 1.35;
+}
+.role > span {
+  display: inline-block;
+  margin-right: 1em;
+}
+.role strong,
+.rows dd p > strong {
   margin-right: 0.35em;
   color: var(--text);
   font-weight: 600;
-}
-.rows dd small {
-  display: block;
-  margin-top: 0.4mm;
-  font-size: 8.6pt;
-}
-.sub {
-  margin: 2mm 0 0.5mm !important;
-}
-.tools {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1mm 8mm;
-  margin-top: 2mm !important;
-  break-inside: avoid;
-}
-.tools dt {
-  font-weight: 700;
-}
-.tools dd {
-  color: var(--text-2);
 }
