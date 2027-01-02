@@ -333,32 +333,23 @@
   }
 
   /* ── 문장마다 한 번 하는 몸짓(drawings.ts 의 act) ── */
-  .item[data-on] :is(.brush, .beat, .select, .point, .beam, .left, .right, .star, .rock, .route, .pin, .thud, .arrow) {
+  .item[data-on] :is(.beat, .beam, .left, .right, .rock, .thud, .arrow) {
     --at: calc(var(--go) + 1000ms);
   }
-  /* 붓이 칠하는 동안 좌우로 오갑니다 */
-  .item[data-on] .brush {
-    animation: brush 1100ms calc(var(--go) + 420ms) ease-in-out;
+  /* 캔버스가 칠해진 뒤에 코드가 적힙니다 */
+  .item[data-on] .code .stroke {
+    animation-delay: calc(var(--go) + 700ms + var(--n) * 110ms);
   }
-  /* 커서가 다가와 하트를 고르면 모서리 표시가 생기고, 하트가 두 번 뜁니다 */
-  .select {
-    transform-origin: -4px -70px;
-  }
-  .item[data-on] .select {
-    animation: select 380ms var(--at) var(--ease) backwards;
-  }
-  .item[data-on] .point {
-    animation: point 700ms calc(var(--at) - 420ms) var(--ease-in-out) backwards;
-  }
+  /* 하트가 두 번 뜁니다 */
   .beat {
-    transform-origin: -4px -66px;
+    transform-origin: 0 -74px;
   }
   .item[data-on] .beat {
-    animation: beat 900ms calc(var(--at) + 300ms) ease-in-out;
+    animation: beat 900ms var(--at) ease-in-out;
   }
-  /* 시간 쪽으로 기울어 있다가, 별이 내려앉으면 수평이 됩니다 */
+  /* 한쪽으로 기울어 있다가 천천히 수평을 찾습니다 */
   .beam {
-    transform-origin: 0 -148px;
+    transform-origin: 0 -147px;
   }
   .item[data-on] .beam {
     animation: beam 1300ms var(--at) backwards;
@@ -368,9 +359,6 @@
   }
   .item[data-on] .right {
     animation: right 1300ms var(--at) backwards;
-  }
-  .item[data-on] .star {
-    animation: star 420ms var(--at) cubic-bezier(0.5, 0, 0.9, 0.6) backwards;
   }
   /* 앞뒤로 흔들리다 차츰 멎습니다 */
   .rock {
@@ -384,7 +372,7 @@
     animation: draw 1100ms calc(var(--go) + 500ms) ease-in-out backwards;
   }
   .pin {
-    transform-origin: 62px -58px;
+    transform-origin: 50px -5px;
   }
   .item[data-on] .pin {
     animation: pin 620ms calc(var(--go) + 1480ms) backwards;
@@ -444,31 +432,6 @@
     transform: scaleY(0.985) skewX(0.8deg);
   }
 }
-@keyframes brush {
-  20%,
-  60% {
-    transform: translate(-24px, 6px) rotate(-5deg);
-  }
-  40%,
-  80% {
-    transform: translate(24px, -4px) rotate(5deg);
-  }
-}
-@keyframes select {
-  from {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-}
-@keyframes point {
-  from {
-    opacity: 0;
-    transform: translate(46px, 26px);
-  }
-  30% {
-    opacity: 1;
-  }
-}
 @keyframes beat {
   18%,
   54% {
@@ -521,15 +484,6 @@
   78% {
     transform: translateY(-2px);
     animation-timing-function: ease-in-out;
-  }
-}
-@keyframes star {
-  from {
-    opacity: 0;
-    transform: translateY(-64px) rotate(-40deg);
-  }
-  30% {
-    opacity: 1;
   }
 }
 @keyframes rock {

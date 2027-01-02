@@ -24,7 +24,7 @@ const LINES = [
   { n: 2, draw: 'laptop' },
   { n: 3, draw: 'scale' },
   { n: 4, draw: 'horse' },
-  { n: 5, draw: 'map' },
+  { n: 5, draw: 'route' },
   { n: 6, draw: 'target' },
 ] as const satisfies { n: number; draw: keyof typeof DRAWINGS }[];
 const COUNT = LINES.length;
@@ -54,7 +54,6 @@ function scribble(d: string) {
 /** 오브제 하나. 기다리는 연필 선과 완성된 그림을 겹쳐 두고, 차례가 오면 바꿔 보여 줍니다. */
 const Thing = memo(function Thing({ draw }: { draw: keyof typeof DRAWINGS }) {
   const { parts } = DRAWINGS[draw] as Drawing;
-  const flatten = (ps: Part[]): Part[] => ps.flatMap((p) => [p, ...flatten(p.parts ?? [])]);
   let n = 0;
   const group = (p: Part, key: string) => (
     <g key={key} className={p.act && s[p.act]}>
@@ -71,13 +70,12 @@ const Thing = memo(function Thing({ draw }: { draw: keyof typeof DRAWINGS }) {
       {p.strokes.map((k, i) => (
         <path key={i} className={`${s.stroke} ${k.accent ? s.accent : ''} ${k.full ? s.full : ''}`} pathLength={1} d={k.d} style={vars({ '--n': n++, strokeWidth: k.w && `${k.w}em` })} />
       ))}
-      {p.parts?.map((c, i) => group(c, `${key}-${i}`))}
     </g>
   );
   return (
     <>
       <svg className={s.rough} viewBox="-110 -200 220 206" aria-hidden="true">
-        <path filter="url(#pencil)" d={flatten(parts).flatMap((p) => p.strokes.map((k) => k.d)).join('')} />
+        <path filter="url(#pencil)" d={parts.flatMap((p) => p.strokes.map((k) => k.d)).join('')} />
       </svg>
       <svg className={s.done} viewBox="-110 -200 220 206" aria-hidden="true">
         <g filter="url(#pencil)">{parts.map((p, i) => group(p, `${draw}-${i}`))}</g>
