@@ -24,12 +24,10 @@ import { CATEGORY_META, DEFAULT_OPEN_GRAPH, REVIEW_KIND_LABEL, sharePreview } fr
 import { getPost, getPosts, getSeries, isNote, makeLinkResolver, postArt, readingMinutes, toSummary } from '@/lib/content';
 import { photoSize, renderMarkdown } from '@/lib/markdown';
 import { shadeAnchors } from '@/lib/passages';
-import { underlineImage } from '@/lib/handmark';
 import { deckOf, previewSlide } from '@/lib/slides';
 import SlidesPeek from '@/components/SlidesPeek';
 import { chapterNumber, sharedChapter } from '@/lib/shelf';
 import { POST_VIDEOS } from '@/data/post-videos';
-import { vars } from '@/lib/css';
 import { formatDate } from '@/lib/format';
 import { journalPhotoStyle, thumbPhoto } from '@/lib/journalPhoto';
 import ReviewHead from './ReviewHead';
@@ -237,7 +235,7 @@ export default async function PostPage({ params }: Params) {
             </aside>
           )}
 
-          <div className={clsx(s.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(post.id) })}>
+          <div className={s.main}>
             {cover && (
               <figure className={s.cover}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}

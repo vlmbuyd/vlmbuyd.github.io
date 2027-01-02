@@ -11,9 +11,7 @@ import Thumbnail from '@/components/Thumbnail';
 import TocRail from '@/components/TocRail';
 import { DEFAULT_OPEN_GRAPH, sharePreview } from '@/data/site';
 import { artFor, getOpenSource, makeLinkResolver, OPEN_SOURCE_STATUS, readingMinutes } from '@/lib/content';
-import { vars } from '@/lib/css';
 import { formatDate } from '@/lib/format';
-import { underlineImage } from '@/lib/handmark';
 import { renderMarkdown } from '@/lib/markdown';
 import s from '../../posts/[slug]/post.module.css';
 
@@ -91,7 +89,7 @@ export default async function OpenSourcePage({ params }: Params) {
               </div>
             </dl>
           </aside>
-          <div className={clsx(s.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(entry.id) })}>
+          <div className={s.main}>
             <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />
           </div>
         </div>

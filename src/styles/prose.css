@@ -49,17 +49,9 @@
 .prose a:hover {
   text-decoration-color: var(--accent);
 }
-.pencil-emphasis :is(p, li) strong:not(:has(.hand-mark), .hand-mark strong) {
-  font-weight: 550;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-  padding-bottom: 5px;
-  background: var(--underline) left bottom / 100% 7px no-repeat;
-}
+/* 굵게는 글자만 굵습니다. 밑줄은 `==` 로 따로 긋습니다. */
 .prose strong {
   font-weight: 700;
-  /* 형광펜 대신 색연필로 슥 칠한 듯한 밑줄 */
-  background: linear-gradient(transparent 62%, color-mix(in srgb, var(--accent) 26%, transparent) 62%, color-mix(in srgb, var(--accent) 26%, transparent) 92%, transparent 92%);
 }
 .prose ul,
 .prose ol {
@@ -351,7 +343,6 @@
   font: 400 23px/1.2 var(--font-hand);
   letter-spacing: 0;
   color: color-mix(in srgb, var(--c) var(--writing-callout-label), var(--text));
-  background: none;
 }
 .qa-end > p:first-child > strong:first-child .hand-mark-line,
 .qa-end > p:first-child > strong:first-child svg {

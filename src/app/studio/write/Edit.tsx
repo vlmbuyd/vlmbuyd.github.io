@@ -15,8 +15,6 @@ import type { Slice } from '@tiptap/pm/model';
 import { TextSelection } from '@tiptap/pm/state';
 import { CATEGORY_META } from '@/data/site';
 import { CATEGORIES } from '@/lib/schema';
-import { underlineImage } from '@/lib/handmark';
-import { vars } from '@/lib/css';
 import { alignEditPosition, readPosition, takeEditPosition, type Position } from '@/lib/editPosition';
 import { useOwner } from '@/app/maps/github';
 import PluckLine from '@/components/PluckLine';
@@ -1567,7 +1565,7 @@ export default function Edit({
           <button type="button" id="template-clear" className={s.linkBtn} onClick={() => editor?.chain().setContent(emptyDoc(), { emitUpdate: true }).focus().run()}>빈 글로 시작</button>
         </p>
       )}
-      <div className={clsx(post.main, s.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(slug || 'draft') })} data-editor-area="">
+      <div className={clsx(post.main, s.main)} data-editor-area="">
         {editor && <BlockHandle editor={editor} onRevise={startRevise} onAsk={desktop ? askHere : undefined} />}
         <EditorContent editor={editor} />
         {editor && <TableBar editor={editor} />}
