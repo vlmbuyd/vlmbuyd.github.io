@@ -372,7 +372,30 @@ export const storySchema = z
       )
       .min(1),
     more: z.array(z.object({ ref: z.string(), what: z.string(), did: z.string() }).strict()).default([]),
-    craft: z.array(z.object({ title: z.string(), body: z.string(), href: z.string() }).strict()).default([]),
+    /** 개발 실력이 드러나는 일. at 은 프로젝트 이름, terms 는 개발자가 알아볼 용어입니다. */
+    craft: z
+      .array(
+        z
+          .object({
+            title: z.string(),
+            at: z.string(),
+            problem: z.string(),
+            solve: z.string(),
+            result: z.string(),
+            terms: z.string(),
+            href: z.string(),
+            media: z.object({ src: z.string(), alt: z.string() }).strict(),
+          })
+          .strict(),
+      )
+      .default([]),
+    startup: z
+      .object({
+        lead: z.string(),
+        href: z.string(),
+        steps: z.array(z.object({ period: z.coerce.string(), title: z.string(), what: z.string(), body: z.string() }).strict()).min(1),
+      })
+      .strict(),
     /** mark 는 활동 그림(ActivityMark)의 이름, motif 는 낙서 이름입니다. */
     path: z.array(z.object({ period: z.string(), title: z.string(), note: z.string(), body: z.string(), href: z.string(), mark: z.string().optional(), motif: z.string().optional() }).strict()).default([]),
     tools: z.array(z.object({ name: z.string(), items: z.string() }).strict()).default([]),
@@ -469,7 +492,8 @@ export const activitySchema = z.object({
         /** levels: 항목의 level마다 줄을 나눠 타임라인처럼 보여 줍니다. */
         /** studies: 스터디마다 그림을 붙인 카드로 보여 주고, 아래 스터디 구역으로 이어 줍니다. */
         /** missions: 미션마다 번호를 붙이고, 고민한 것과 배운 것을 나눠 보여 줍니다. */
-        display: z.enum(['list', 'cards', 'levels', 'studies', 'missions']).default('list'),
+        /** screens: 휴대폰 화면(photo)을 쓰는 차례대로 나란히 보여 줍니다. */
+        display: z.enum(['list', 'cards', 'levels', 'studies', 'missions', 'screens']).default('list'),
         /** 이 묶음 왼쪽에 둘 손그림 이름 (src/lib/doodles.ts) */
         art: z.string().optional(),
         /** 묶음 제목 위에 작게 붙는 말 (예: STUDY 01) */

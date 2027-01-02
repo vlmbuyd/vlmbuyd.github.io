@@ -86,6 +86,54 @@ export default function Resume() {
       </section>
 
       <section>
+        <h2>개발로 해결한 문제</h2>
+        <dl className={s.rows}>
+          {d.craft.map((c) => (
+            <div key={c.title}>
+              <dt>
+                <a href={web(c.href)}>{c.title}</a>
+                <small>{c.at}</small>
+              </dt>
+              <dd>
+                {c.problem} {c.solve} {c.result}
+                <small>개발 용어로는 {c.terms}</small>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section>
+        <h2>다루는 도구</h2>
+        <dl className={s.tools}>
+          {d.tools.map((t) => (
+            <div key={t.name}>
+              <dt>{t.name}</dt>
+              <dd>{t.items}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section>
+        <h2>창업 도전</h2>
+        <p className={s.sub}>{d.startup.lead.replace(/\n/g, ' ')}</p>
+        <dl className={s.rows}>
+          {d.startup.steps.map((x) => (
+            <div key={x.title}>
+              <dt>
+                {x.title}
+                <small>{x.period}</small>
+              </dt>
+              <dd>
+                <strong>{x.what}</strong> {x.body}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section>
         <h2>그 밖에 만든 것</h2>
         <dl className={s.rows}>
           {d.more.map((m) => (
@@ -96,18 +144,6 @@ export default function Resume() {
               <dd>
                 <strong>{m.what}</strong> {m.did}
               </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <section>
-        <h2>개발할 때 챙기는 점</h2>
-        <dl className={s.rows}>
-          {d.craft.map((c) => (
-            <div key={c.title}>
-              <dt>{c.title}</dt>
-              <dd>{c.body}</dd>
             </div>
           ))}
         </dl>
@@ -127,18 +163,6 @@ export default function Resume() {
                 <br />
                 {x.body}
               </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <section>
-        <h2>다루는 도구</h2>
-        <dl className={s.rows}>
-          {d.tools.map((t) => (
-            <div key={t.name}>
-              <dt>{t.name}</dt>
-              <dd>{t.items}</dd>
             </div>
           ))}
         </dl>

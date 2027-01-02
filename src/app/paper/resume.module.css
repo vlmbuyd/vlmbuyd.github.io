@@ -4,7 +4,7 @@
   line-height: 1.56;
 }
 .resume h2 {
-  margin: 5.5mm 0 0;
+  margin: 5mm 0 0;
   padding-bottom: 1.6mm;
   border-bottom: 0.6mm solid var(--text);
   font-size: 13.5pt;
@@ -67,8 +67,8 @@
 }
 .intro {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6mm;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3.5mm 8mm;
   margin-top: 6mm !important;
 }
 .intro strong {
@@ -148,7 +148,7 @@
   display: grid;
   grid-template-columns: 38mm minmax(0, 1fr);
   gap: 6mm;
-  padding: 1.7mm 0;
+  padding: 1.5mm 0;
   break-inside: avoid;
 }
 .rows > div + div {
@@ -171,4 +171,25 @@
   margin-right: 0.35em;
   color: var(--text);
   font-weight: 600;
+}
+.rows dd small {
+  display: block;
+  margin-top: 0.4mm;
+  font-size: 8.6pt;
+}
+.sub {
+  margin: 2mm 0 0.5mm !important;
+}
+.tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1mm 8mm;
+  margin-top: 2mm !important;
+  break-inside: avoid;
+}
+.tools dt {
+  font-weight: 700;
+}
+.tools dd {
+  color: var(--text-2);
 }
