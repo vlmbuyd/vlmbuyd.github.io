@@ -7,12 +7,12 @@
 }
 /*
  * 첫 화면(OneLine.tsx). 연필로 그은 선반과 그 아래의 사진, 이름, 말 한 줄만 둡니다.
- * --k 는 그림 한 칸의 크기입니다. 선반은 가운데 860칸이고, 사진과 글의 양 끝은 선반에 놓인 오브제의 양 끝과 비슷하게 맞춥니다.
+ * --k 는 그림 한 칸의 크기입니다. 선반은 1120칸(--wrap)이라 아래 장들과 양 끝이 같습니다.
  */
 .hero {
   --slide: 900ms;
   --go: calc(var(--slide) * 0.6); /* 가운데에 닿아 그려지기 시작하는 때 */
-  --k: clamp(0.78px, 0.3px + 0.048vw, 1.12px);
+  --k: min((100vw - 40px) / 1120, 1px);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -26,7 +26,7 @@
 .stage {
   position: relative;
   flex: none;
-  width: calc(var(--k) * 1000);
+  width: calc(var(--k) * 1120);
   height: calc(var(--k) * 212);
 }
 .things {
@@ -71,28 +71,28 @@
   pointer-events: none;
 }
 .item:is([data-slot='1'], [data-slot='-1']) {
-  --x: 176;
-  --size: 0.66;
+  --x: 204;
+  --size: 0.78;
   --ink: 0.66;
 }
 .item:is([data-slot='2'], [data-slot='-2']) {
-  --x: 306;
-  --size: 0.52;
+  --x: 382;
+  --size: 0.64;
   --ink: 0.42;
 }
 .item:is([data-slot='3'], [data-slot='-3']) {
-  --x: 400;
+  --x: 500;
   --size: 0.4;
   --ink: 0;
 }
 .item[data-slot='-1'] {
-  --x: -176;
+  --x: -204;
 }
 .item[data-slot='-2'] {
-  --x: -306;
+  --x: -382;
 }
 .item[data-slot='-3'] {
-  --x: -400;
+  --x: -500;
 }
 .item > svg {
   position: absolute;
@@ -143,14 +143,14 @@
 .card {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: clamp(30px, 3.4vw, 50px);
+  gap: clamp(28px, 3.4vw, 48px);
   margin-top: clamp(38px, 6.6svh, 62px);
 }
 .photo {
   position: relative;
   flex: none;
-  width: clamp(150px, 12.4vw, 184px);
+  width: clamp(150px, 13.6vw, 196px);
+  margin-left: 8px; /* 테두리가 선반의 왼쪽 끝과 맞습니다 */
   aspect-ratio: 4 / 5;
   rotate: -2deg;
   transition: rotate var(--t-base) var(--ease);
@@ -176,10 +176,19 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* 아래 장들의 머리처럼 이름은 왼쪽, 쪽지는 오른쪽 끝에 밑줄을 맞춰 둡니다. 자리가 모자라면 쪽지가 이름 아래로 내려옵니다. */
+.head {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: clamp(20px, 3svh, 28px) 32px;
+}
 .words h1 {
   margin: 0;
   font-family: var(--font-title);
-  font-size: clamp(38px, 3.9vw, 56px);
+  font-size: clamp(38px, 4.2vw, 60px);
   font-weight: 400;
   letter-spacing: -0.03em;
   line-height: 1.15;
@@ -195,7 +204,6 @@
 .say {
   --fold: 17px;
   position: relative;
-  margin-top: clamp(20px, 3svh, 28px);
   padding: 11px clamp(24px, 2.2vw, 32px) 12px;
   border: 0;
   background: none;
@@ -588,10 +596,10 @@
     width: calc(var(--k) * 620);
   }
   .sheet {
-    inset: auto auto calc(var(--k) * 4.3) calc(var(--k) * -10);
-    width: calc(var(--k) * 640);
-    height: calc(var(--k) * 135.7);
-    stroke-width: 4.2;
+    inset: auto auto calc(var(--k) * 6.1) calc(var(--k) * 35);
+    width: calc(var(--k) * 550);
+    height: calc(var(--k) * 104);
+    stroke-width: 5.5;
   }
   .item:is([data-slot='1'], [data-slot='-1']) {
     --x: 142;
@@ -615,8 +623,13 @@
     flex-direction: column;
     text-align: center;
   }
+  .head {
+    flex-direction: column;
+    align-items: center;
+  }
   .photo {
     width: 128px;
+    margin-left: 0;
   }
   .role {
     max-width: 20.8em;

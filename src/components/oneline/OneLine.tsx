@@ -1,6 +1,6 @@
 'use client';
 /**
- * 첫 화면. 연필로 그은 선반 위에 오브제가 옹기종기 모여 있고, 아래에는 사진(누르면 소개 페이지)과 그 곁의 이름, 짧은 인사, 귀퉁이를 접은 쪽지 속 말 한 줄을 한 덩어리로 둡니다.
+ * 첫 화면. 연필로 그은 선반 위에 오브제가 옹기종기 모여 있고, 아래에는 왼쪽부터 사진(누르면 소개 페이지), 이름과 짧은 인사, 귀퉁이를 접은 쪽지 속 말 한 줄을 선반과 같은 폭으로 둡니다.
  * - 가운데에 온 오브제만 완성된 그림입니다. 획이 차례로 그어지고, 색연필로 칠해지고, 그 문장다운 몸짓을 한 번 합니다(drawings.ts 의 act).
  * - 문장이나 가운데 그림을 누르면 옆으로 한 칸 넘어갑니다. 기다리는 그림을 누르거나 옆으로 밀면 그쪽으로 넘어갑니다.
  * - 가만히 두면 저절로 넘어갑니다. 문장에 손을 올리거나 글자판으로 짚고 있으면 읽는 동안 기다리고, 직접 넘긴 뒤에는 조금 더 오래 머뭅니다.
@@ -36,7 +36,7 @@ const STAY = 5600; // 저절로 넘어가기까지 머무는 시간(ms). 그림�
 const LINGER = 9500; // 직접 넘긴 그림이 머무는 시간(ms)
 const SLIDE = 900; // 한 칸 넘어가는 시간(ms). oneline.module.css 의 --slide 와 같습니다
 /** 선반. 손으로 한 번에 그은 선이라 양 끝이 조금 들려 있습니다. bow 는 가운데가 휘는 정도입니다. */
-const line = (bow: number) => `M-430 -3C-300 1 -160 ${bow} 0 ${bow}C160 ${bow} 310 1 430 -2`;
+const line = (bow: number) => `M-560 -3C-390 1 -200 ${bow} 0 ${bow}C200 ${bow} 400 1 560 -2`;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** 면을 덮는 색연필 자국. 왼쪽부터 비스듬히 오가며 칠합니다. */
@@ -172,7 +172,7 @@ export default function OneLine() {
     <section ref={root} className={s.hero} aria-labelledby="intro-title" data-first={!turned || undefined} style={vars({ '--tint': `var(--pencil-${DRAWINGS[draw].tint})` })}>
       <div className={s.stage}>
         <div className={s.things} aria-hidden="true" onPointerDown={grab} onPointerUp={drop} onPointerLeave={() => (grip.current = null)} onPointerCancel={() => (grip.current = null)}>
-          <svg className={s.sheet} viewBox="-500 -200 1000 212">
+          <svg className={s.sheet} viewBox="-560 -200 1120 212">
             <g filter="url(#pencil)">
               <path ref={floor} d={line(0)} />
             </g>
@@ -197,9 +197,11 @@ export default function OneLine() {
             <path filter="url(#pencil)" d="M-5 -4L164 -6L166 204L-6 205Z" />
           </svg>
         </Link>
-        <div className={s.words}>
-          <h1 id="intro-title">{SITE.name}</h1>
-          <p className={s.role} data-page-field="첫인사">{lineBreaks(home['첫인사'])}</p>
+        <div className={s.head}>
+          <div className={s.words}>
+            <h1 id="intro-title">{SITE.name}</h1>
+            <p className={s.role} data-page-field="첫인사">{lineBreaks(home['첫인사'])}</p>
+          </div>
           <button type="button" className={s.say} onClick={press(1, 'sentence')} onPointerDown={() => (swiped.current = false)} onPointerEnter={(e) => (held.current = e.pointerType !== 'touch')} onPointerLeave={hold(false)} onFocus={(e) => (held.current = e.target.matches(':focus-visible'))} onBlur={hold(false)} aria-describedby="line-hint">
             <span className={s.slip} aria-hidden="true">
               <svg className={s.fold} viewBox="0 0 24 24">
