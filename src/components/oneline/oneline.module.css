@@ -139,30 +139,34 @@
   stroke-width: 7.4;
 }
 
-/* ── 사진과 그 곁의 이름, 인사, 말 한 줄 ── */
+/* ── 왼쪽에 이름, 인사, 말 한 줄을 한 묶음으로, 오른쪽에 사진. 아래 이야기 장과 같은 짜임입니다 ── */
 .card {
   display: flex;
+  flex-direction: row-reverse;
   align-items: center;
-  gap: clamp(28px, 3.4vw, 48px);
+  justify-content: space-between;
+  gap: clamp(28px, 4vw, 56px);
   margin-top: clamp(38px, 6.6svh, 62px);
 }
 .photo {
   position: relative;
   flex: none;
-  width: clamp(150px, 13.6vw, 196px);
-  margin-left: 8px; /* 테두리가 선반의 왼쪽 끝과 맞습니다 */
-  aspect-ratio: 4 / 5;
-  rotate: -2deg;
+  width: clamp(270px, 27vw, 388px);
+  margin-right: 10px; /* 테두리가 선반의 오른쪽 끝과 맞습니다 */
+  aspect-ratio: 4 / 3;
+  rotate: 1.2deg;
   transition: rotate var(--t-base) var(--ease);
 }
 .photo:hover {
   rotate: 0deg;
 }
 .photo img {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 50% 30%;
 }
 .photo svg {
   position: absolute;
@@ -172,23 +176,20 @@
   overflow: visible;
   fill: none;
   stroke: var(--graphite);
-  stroke-width: 2.1;
+  stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* 아래 장들의 머리처럼 이름은 왼쪽, 쪽지는 오른쪽 끝에 밑줄을 맞춰 둡니다. 자리가 모자라면 쪽지가 이름 아래로 내려옵니다. */
 .head {
   display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: clamp(20px, 3svh, 28px) 32px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(22px, 3.4svh, 30px);
 }
 .words h1 {
   margin: 0;
   font-family: var(--font-title);
-  font-size: clamp(38px, 4.2vw, 60px);
+  font-size: clamp(40px, 4.6vw, 66px);
   font-weight: 400;
   letter-spacing: -0.03em;
   line-height: 1.15;
@@ -578,12 +579,11 @@
     text-align: center;
   }
   .head {
-    flex-direction: column;
     align-items: center;
   }
   .photo {
-    width: 128px;
-    margin-left: 0;
+    width: 212px;
+    margin-right: 0;
   }
   .role {
     max-width: 20.8em;
