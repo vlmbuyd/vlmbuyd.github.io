@@ -191,8 +191,8 @@ export default function OneLine() {
       <div className={`wrap ${s.card}`}>
         <Link className={s.photo} href="/about/" aria-label="소개 페이지로 가기" onClick={() => track('home_photo')}>
           <img {...ME} loading="lazy" decoding="async" />
-          <svg viewBox="0 0 280 210" aria-hidden="true">
-            <path filter="url(#pencil)" d="M-5 -4L284 -6L286 214L-6 215Z" />
+          <svg viewBox="0 0 160 200" aria-hidden="true">
+            <path filter="url(#pencil)" d="M-5 -4L164 -6L166 204L-6 205Z" />
           </svg>
         </Link>
         <div className={s.head}>
