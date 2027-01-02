@@ -163,6 +163,77 @@ export default function StoryPage() {
         })}
       </section>
 
+      <section className={a.section} aria-labelledby="craft-title">
+        <h2 id="craft-title" className={a.title}>
+          개발은 이렇게 합니다
+        </h2>
+        <ol className={s.crafts}>
+          {d.craft.map((c) => (
+            <li key={c.title}>
+              {c.media.src.endsWith('.mp4') ? (
+                <Screen {...c.media} frame="bare" />
+              ) : (
+                <figure className={s.shot}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img {...c.media} {...photoSize(c.media.src)} loading="lazy" decoding="async" />
+                </figure>
+              )}
+              <div>
+                <p className={s.at}>{c.at}</p>
+                <h3>{c.title}</h3>
+                <dl>
+                  <dt>문제</dt>
+                  <dd>{c.problem}</dd>
+                  <dt>해결</dt>
+                  <dd>{c.solve}</dd>
+                  <dt>결과</dt>
+                  <dd>{c.result}</dd>
+                </dl>
+                <p className={s.terms}>개발 용어로는 {c.terms}</p>
+                <Link href={c.href} data-ph="portfolio_proof">
+                  <Go>자세히 보기</Go>
+                </Link>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <dl className={s.tools}>
+          {d.tools.map((x) => (
+            <div key={x.name}>
+              <dt>{x.name}</dt>
+              <dd>{x.items}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section className={a.section} aria-labelledby="startup-title">
+        <h2 id="startup-title" className={a.title}>
+          창업에도 도전해 봤습니다
+        </h2>
+        <div className={s.startup}>
+          <div className={s.pitch}>
+            <Link href={d.startup.href} className="dance-on-hover" aria-label="창업에 도전한 기록 보기" data-ph="portfolio_path">
+              <ActivityMark motif="pitch" className="dancer" />
+            </Link>
+            <p>{lineBreaks(d.startup.lead)}</p>
+            <Link href={d.startup.href} data-ph="portfolio_path">
+              <Go>도전한 기록 보기</Go>
+            </Link>
+          </div>
+          <ol>
+            {d.startup.steps.map((x) => (
+              <li key={x.title}>
+                <p className={s.at}>{x.period}</p>
+                <h3>{x.title}</h3>
+                <p className={s.idea}>{x.what}</p>
+                <p>{x.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
       <section className={a.section} aria-labelledby="more-title">
         <h2 id="more-title" className={a.title}>
           이런 것도 만들었습니다
@@ -182,27 +253,6 @@ export default function StoryPage() {
             </li>
           ))}
         </ul>
-      </section>
-
-      <section className={a.section} aria-labelledby="craft-title">
-        <h2 id="craft-title" className={clsx(a.title, s.flush)}>
-          개발할 때는 이런 점을 챙깁니다
-        </h2>
-        <dl className={a.fit}>
-          {d.craft.map((c) => (
-            <div key={c.title}>
-              <dt>{c.title}</dt>
-              <dd>
-                {c.body}
-                <p className={a.fitCases}>
-                  <Link href={c.href} data-ph="portfolio_proof">
-                    개발 이야기로 자세히 보기
-                  </Link>
-                </p>
-              </dd>
-            </div>
-          ))}
-        </dl>
       </section>
 
       <section className={a.section} aria-labelledby="path-title">

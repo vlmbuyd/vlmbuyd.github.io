@@ -5,6 +5,7 @@ import { Fragment } from 'react';
 import clsx from 'clsx';
 import { notFound } from 'next/navigation';
 import PluckLine from '@/components/PluckLine';
+import Screen from '@/components/Screen';
 import ProjectCard from '@/components/ProjectCard';
 import ArchiveTile from '@/components/ArchiveTile';
 import TalkFeature from '@/components/TalkFeature';
@@ -322,6 +323,16 @@ export default async function ActivityPage({ params }: Params) {
                       </div>
                     )}
                   </div>
+                </li>
+              ))}
+            </ol>
+          ) : g.display === 'screens' ? (
+            <ol className="screens">
+              {g.items.map((it, k) => (
+                <li key={it.title} data-reveal="" style={vars({ '--d': k })}>
+                  {it.photo && <Screen {...it.photo} frame="phone" />}
+                  <h3 {...titleEdit(it)}>{it.title}</h3>
+                  {it.note && <p data-page-field={it.field && it.field + '.note'}>{lineBreaks(it.note)}</p>}
                 </li>
               ))}
             </ol>

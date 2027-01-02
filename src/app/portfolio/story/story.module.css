@@ -127,6 +127,141 @@
   margin-top: var(--space-2);
   font-size: 14px;
 }
+/* 개발 이야기. 화면 하나와 문제, 해결, 결과를 나란히 두고, 한 줄 건너 자리를 바꿉니다. */
+.crafts {
+  display: grid;
+  gap: clamp(56px, 7vw, 88px);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.crafts > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: var(--space-5) clamp(28px, 4vw, 56px);
+  align-items: center;
+}
+.crafts > li:nth-child(even) > figure {
+  order: 1;
+}
+.crafts > li:nth-child(even) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+}
+.shot {
+  margin: 0;
+}
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+}
+.at {
+  color: var(--text-2);
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+.crafts h3 {
+  font-size: clamp(21px, 2.1vw, 25px);
+  line-height: 1.45;
+  letter-spacing: -0.045em;
+  word-break: keep-all;
+}
+.crafts dl {
+  display: grid;
+  grid-template-columns: 3.2em minmax(0, 1fr);
+  gap: var(--space-2) 0;
+  margin: var(--space-4) 0 0;
+  font-size: 16px;
+  line-height: 1.75;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.crafts dt {
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+.crafts dd,
+.tools dd {
+  margin: 0;
+  color: var(--text-2);
+}
+.terms {
+  margin: var(--space-4) 0 var(--space-2);
+  color: var(--text-2);
+  font-size: 14.5px;
+  line-height: 1.65;
+  letter-spacing: -0.015em;
+  word-break: keep-all;
+}
+.tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) clamp(28px, 4vw, 56px);
+  margin: clamp(56px, 7vw, 88px) 0 0;
+  font-size: 15.5px;
+  line-height: 1.7;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.tools dt {
+  font-weight: 600;
+}
+.startup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: var(--space-6) clamp(28px, 5vw, 72px);
+  align-items: start;
+  margin-top: var(--space-6);
+}
+@media (min-width: 761px) {
+  .pitch {
+    position: sticky;
+    top: calc(var(--header-h) + var(--space-6));
+  }
+}
+.pitch svg {
+  display: block;
+  width: clamp(150px, 17vw, 210px);
+  height: auto;
+}
+.pitch p {
+  margin: var(--space-5) 0 var(--space-3);
+}
+.pitch p,
+.startup li > p:last-child {
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1.75;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.startup ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.startup li {
+  padding: var(--space-5) 0;
+}
+.startup li:first-child {
+  padding-top: 0;
+}
+.startup li + li {
+  border-top: 1px solid var(--line);
+}
+.startup h3 {
+  font-size: 20px;
+  line-height: 1.5;
+  letter-spacing: -0.04em;
+}
+.idea {
+  margin-bottom: var(--space-2);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  word-break: keep-all;
+}
 .flush {
   margin-bottom: 0;
 }
@@ -178,8 +313,15 @@
 }
 @media (max-width: 760px) {
   .top,
-  .demos {
+  .demos,
+  .crafts > li,
+  .crafts > li:nth-child(even),
+  .tools,
+  .startup {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .crafts > li:nth-child(even) > figure {
+    order: 0;
   }
   .path a {
     grid-template-columns: 44px minmax(0, 1fr);
