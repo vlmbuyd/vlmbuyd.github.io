@@ -372,7 +372,7 @@ export const storySchema = z
       )
       .min(1),
     more: z.array(z.object({ ref: z.string(), what: z.string(), did: z.string() }).strict()).default([]),
-    /** 개발 실력이 드러나는 일. at 은 프로젝트 이름, terms 는 개발자가 알아볼 용어입니다. */
+    /** 팀과 제품의 문제를 푼 일. at 은 프로젝트 이름, terms 는 개발자가 알아볼 용어입니다. */
     craft: z
       .array(
         z

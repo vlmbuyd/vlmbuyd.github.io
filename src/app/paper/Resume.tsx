@@ -86,7 +86,7 @@ export default function Resume() {
       </section>
 
       <section>
-        <h2>개발로 해결한 문제</h2>
+        <h2>팀과 제품의 문제를 푼 일</h2>
         <dl className={s.rows}>
           {d.craft.map((c) => (
             <div key={c.title}>

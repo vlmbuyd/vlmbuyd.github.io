@@ -165,7 +165,7 @@ export default function StoryPage() {
 
       <section className={a.section} aria-labelledby="craft-title">
         <h2 id="craft-title" className={a.title}>
-          개발은 이렇게 합니다
+          팀과 제품의 문제를 이렇게 풀었습니다
         </h2>
         <ol className={s.crafts}>
           {d.craft.map((c) => (
@@ -227,7 +227,7 @@ export default function StoryPage() {
                 <p className={s.at}>{x.period}</p>
                 <h3>{x.title}</h3>
                 <p className={s.idea}>{x.what}</p>
-                <p>{x.body}</p>
+                <p>{lineBreaks(x.body)}</p>
               </li>
             ))}
           </ol>
