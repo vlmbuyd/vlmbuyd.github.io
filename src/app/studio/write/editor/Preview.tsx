@@ -17,9 +17,7 @@ import clsx from 'clsx';
 import DOMPurify from 'dompurify';
 import PluckLine from '@/components/PluckLine';
 import { CATEGORY_META } from '@/data/site';
-import { underlineImage } from '@/lib/handmark';
 import { formatDate } from '@/lib/format';
-import { vars } from '@/lib/css';
 import { findPage, loadPages } from '@/lib/pageIndex';
 import { alignEditPosition, readPosition, type Position } from '@/lib/editPosition';
 import { attachPhotoReader } from '@/scripts/photoReader';
@@ -186,7 +184,7 @@ export default function Preview({ meta, body, slug, art, series, place, box }: P
             )}
           </aside>
         )}
-        <div className={clsx(post.main, 'pencil-emphasis')} style={vars({ '--underline': underlineImage(slug || 'draft') })}>
+        <div className={post.main}>
           {error && <p className={s.error}>미리보기를 그리지 못했어요. {error}</p>}
           {html == null && !error && <p className="faint">그리는 중이에요</p>}
           {meta.spoiler ? (

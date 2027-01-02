@@ -1,4 +1,4 @@
-// 표시 단추: 눈에 보이는 선은 한 번에 지워지고, 화면의 굵은 글꼴은 붙여 넣은 글에 따라오지 않습니다.
+// 표시 단추: 굵게와 밑줄은 따로 켜고 끄고, 화면의 굵은 글꼴은 붙여 넣은 글에 따라오지 않습니다.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getSchema } from '@tiptap/core';
@@ -32,13 +32,13 @@ function pressAt(doc, start, end, steps) {
 const under = () => flipInk('handUnder')();
 const bold = () => flipInk('bold')();
 
-test('굵은 글자 밑의 연필 선도 밑줄 단추 한 번에 지워진다', () => {
-  for (const md of ['**늘 민감할 필요는 없다.**', '==늘 민감할 필요는 없다.==', '**==늘 민감할 필요는 없다.==**', '**늘 민감할** ==필요는 없다.==']) {
-    assert.ok(isInked(press(md).state, 'handUnder'), md);
-    assert.equal(press(md, under).md, '늘 민감할 필요는 없다.', md);
-  }
-  assert.equal(press('늘 **민감할** 필요', under).md.replaceAll('**', ''), '==늘 민감할 필요==');
-  assert.equal(press('{{**늘 민감할**}}', under).md, '{{늘 민감할}}');
+test('굵게와 밑줄은 서로 다른 표시라서 따로 켜지고 따로 지워진다', () => {
+  const both = '**==늘 민감할 필요는 없다.==**';
+  assert.ok(!isInked(press('**늘 민감할 필요는 없다.**').state, 'handUnder'));
+  assert.ok(!isInked(press('==늘 민감할 필요는 없다.==').state, 'bold'));
+  assert.equal(press('**늘 민감할 필요는 없다.**', under).md, both);
+  assert.equal(press(both, under).md, '**늘 민감할 필요는 없다.**');
+  assert.equal(press(both, bold).md, '==늘 민감할 필요는 없다.==');
 });
 
 test('굵은 문장의 일부에는 밑줄을 따로 긋고 걷는다', () => {
