@@ -14,33 +14,33 @@
   opacity: 0.75;
 }
 
-/* ── 머리 둘레를 도는 일 ── */
-.thinking {
+/* ── 머리 둘레를 도는 일(Immersed.tsx) ── */
+.immersed {
   position: relative;
-  isolation: isolate;
+  container-type: inline-size;
+  aspect-ratio: 236 / 200;
 }
-/* 아래쪽을 지날 때는 내 등 뒤로 숨습니다 */
-.thinking .orbit {
-  z-index: -1;
-}
-.ring {
-  stroke-width: 1.8;
-  stroke-dasharray: 2 13;
-  opacity: 0.7;
-}
-/* 납작하게 누른 원 안에서 돌고, 그림은 다시 펴서 바로 세웁니다 */
-.orbit {
-  --flat: 0.44;
+.still,
+.moving {
   position: absolute;
-  left: 7.3%;
-  width: 85.4%;
-  top: calc(39.4% - 42.7cqw);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.immersed:not([data-live]) > .moving,
+.immersed[data-live] > .still {
+  visibility: hidden;
+}
+/* 납작하게 누른 원 안에서 돌고, 그림은 다시 펴서 바로 세웁니다. 원의 가운데는 머리이고, 아래쪽은 몸 뒤라 보이지 않습니다. */
+.orbit {
+  --flat: 0.7;
+  --r: 41cqw;
+  position: absolute;
+  left: calc(44% - var(--r));
+  top: calc(43% - var(--r));
+  width: calc(var(--r) * 2);
   aspect-ratio: 1;
   transform: scaleY(var(--flat));
-}
-.thinking {
-  container-type: inline-size;
-  aspect-ratio: 480 / 330;
 }
 .turn {
   position: absolute;
@@ -50,32 +50,22 @@
   position: absolute;
   left: calc(50% + 50% * var(--x));
   top: calc(50% + 50% * var(--y));
-  width: 0;
-  height: 0;
 }
 .level {
   position: absolute;
-  display: grid;
-  justify-items: center;
-  width: 17cqw;
-  margin: -9.5cqw 0 0 -8.5cqw;
-  transform-origin: 8.5cqw 9.5cqw;
-  transform: scaleY(calc(1 / var(--flat)));
-  font: 400 clamp(19px, 5cqw, 25px)/1.2 var(--font-hand);
-  color: var(--text);
-  white-space: nowrap;
-}
-.level svg {
-  width: 13.5cqw;
+  width: 16.5cqw;
+  max-width: none;
+  margin: -8cqw 0 0 -8.25cqw;
   overflow: visible;
   fill: none;
   stroke: var(--graphite);
-  stroke-width: 3;
+  stroke-width: 2.7;
   stroke-linecap: round;
   stroke-linejoin: round;
+  transform: scaleY(calc(1 / var(--flat)));
 }
-.level .tinted {
-  fill: color-mix(in oklab, var(--tint) 52%, var(--bg));
+.tinted {
+  fill: color-mix(in oklab, var(--tint) 70%, var(--bg));
 }
 
 /* ── 자리를 옮기는 패널 ── */
@@ -98,9 +88,6 @@
   }
   .item {
     animation: hide 44s linear calc(var(--i) * -11s) infinite;
-  }
-  .thinking:hover :is(.turn, .level, .item) {
-    animation-play-state: paused;
   }
   .panel {
     animation: panel 9s var(--ease-in-out) infinite;
@@ -126,16 +113,17 @@
     transform: rotate(-360deg) scaleY(calc(1 / var(--flat)));
   }
 }
-/* 등 뒤로 지나가는 동안 옅어집니다 */
+/* 몸과 노트북 뒤로 지나가는 아래쪽에서는 사라졌다가, 등 뒤에서 다시 떠오릅니다 */
 @keyframes hide {
   0%,
-  2.5%,
-  22.5%,
-  100% {
+  19% {
+    opacity: 0;
+  }
+  27%,
+  92% {
     opacity: 1;
   }
-  6%,
-  19% {
+  100% {
     opacity: 0;
   }
 }

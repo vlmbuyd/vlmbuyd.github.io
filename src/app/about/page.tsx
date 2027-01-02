@@ -22,7 +22,8 @@ import OneScroll from './OneScroll';
 import Story from './Story';
 import Rest from '@/components/room/Rest';
 import RestShelf from './RestShelf';
-import { Moving, Thinking } from './Scenes';
+import Immersed from './Immersed';
+import { Moving } from './Scenes';
 import SelfStory, { type Shot } from './SelfStory';
 import Torn, { tornClip } from './Torn';
 import WorkBox from './WorkBox';
@@ -64,7 +65,7 @@ function Marked({ field, mark, kind }: Omit<(typeof SELF)[number], 'photo'>) {
 
 type N = keyof typeof TRAITS;
 const PROOFS: Record<N, React.ReactNode> = {
-  1: <Thinking />,
+  1: <Immersed />,
   2: (
     <>
       <div className={s.shot}>
@@ -182,17 +183,6 @@ export default function AboutPage() {
           }
           paragraphs={SELF.map(({ photo, ...one }) => ({ key: one.field, text: <Marked {...one} />, photo }))}
         />
-        <div className={s.meHead} data-reveal="">
-          <p className={s.name}>
-            <T field="나 시작" />
-          </p>
-          <h2>
-            <T field="나 제목" />
-          </h2>
-          <p className={s.essay}>
-            <T field="나 이야기" />
-          </p>
-        </div>
         <Trait n={1} />
         <Trait n={4} />
         <Trait n={5} />

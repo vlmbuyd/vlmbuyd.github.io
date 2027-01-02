@@ -114,6 +114,11 @@ if (room) {
 }
 await page.waitForSelector('[data-live]');
 save('cover', await shot('header > canvas', 0.2, { x: -21, y: -880 / 6, w: 195, h: 920 / 6 }, [1170, 920]));
+/** 제품을 만들 때: 헤드폰을 쓰고 두드리는 모습. 자리는 Immersed.tsx 의 그림 칸과 같습니다. */
+await page.goto(`${base}/about/`, { waitUntil: 'load' });
+await page.locator('#me-1').scrollIntoViewIfNeeded();
+await page.waitForSelector('#me-1 [data-live]', { timeout: 60000 });
+save('focus', await shot('#me-1 canvas', 1, { x: -36, y: -192, w: 236, h: 200 }, [944, 800]));
 
 await home();
 
